@@ -166,12 +166,6 @@
   flex-direction: column;
   gap: var(--sp-6);
 }
-.center[data-wide] {
-  align-items: flex-start;
-}
-.center[data-wide] .form {
-  max-width: 600px;
-}
 .step {
   display: flex;
   flex-direction: column;
@@ -350,5 +344,16 @@
   }
   .side {
     padding: var(--sp-4);
+  }
+}
+/* Side by side: the presentation stays in place, only the right-hand column scrolls (long help and legal pages). */
+@media (min-width: 960px) {
+  .intro {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
   }
 }
