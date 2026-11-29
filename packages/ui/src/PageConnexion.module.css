@@ -166,6 +166,12 @@
   flex-direction: column;
   gap: var(--sp-6);
 }
+.center[data-wide] {
+  align-items: flex-start;
+}
+.center[data-wide] .form {
+  max-width: 600px;
+}
 .step {
   display: flex;
   flex-direction: column;
