@@ -124,6 +124,21 @@ model TemplateVersion {
   @@map("template_versions")
 }
 
+/// Templates added by the firm beside the catalogue; written by `app.add_template` and `app.remove_template` only.
+model CustomTemplate {
+  id           String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  code         String    @unique
+  name         String
+  kind         String
+  createdBy    String    @map("created_by") @db.Uuid
+  onBehalfOfId String?   @map("on_behalf_of_id") @db.Uuid
+  removedAt    DateTime? @map("removed_at") @db.Timestamptz(3)
+  removedBy    String?   @map("removed_by") @db.Uuid
+  createdAt    DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@map("custom_templates")
+}
+
 enum MessageSide {
   DEBTOR
   STAFF

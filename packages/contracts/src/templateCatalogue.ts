@@ -8,7 +8,7 @@ import type { TemplateDetail } from './templates';
 const FIRST = 'Ce courrier fait suite à notre premier courrier {dossier.premier_courrier_reference} du {dossier.premier_courrier_date}.';
 export type StoredTemplate = Omit<
   TemplateDetail,
-  'canImport' | 'canValidate' | 'validator' | 'samples' | 'source' | 'versions' | 'fileName' | 'fileSize' | 'block' | 'status' | 'pending'
+  'canImport' | 'canValidate' | 'validator' | 'samples' | 'source' | 'versions' | 'fileName' | 'fileSize' | 'block' | 'status' | 'pending' | 'custom'
 > & {
   isReminder: boolean;
 };
@@ -46,6 +46,23 @@ const t = (
   ...more,
 });
 const line = (label: string, detail: string, amount: string) => ({ label, detail, amount });
+/** What a template added by the firm says until a file replaces it: a value in brackets, so that nothing leaves with it. */
+const STARTER = '[TEXTE DU MODÈLE À IMPORTER]';
+/** A template added by the firm, as the catalogue's are: its first version is a starter text. */
+export const customTemplate = ({ code, name, kind, date: created }: { code: string; name: string; kind: 'LETTER' | 'EMAIL' | 'SMS'; date: string }) =>
+  t(
+    code,
+    name,
+    kind === 'LETTER' ? 'Courrier' : kind === 'EMAIL' ? 'E-mail' : 'SMS',
+    kind,
+    1,
+    created,
+    'Legarec',
+    0,
+    'Modèle ajouté par le cabinet',
+    kind === 'SMS' ? null : `${name} – dossier {dossier.reference}`,
+    kind === 'SMS' ? STARTER : `Madame, Monsieur,\n\n${STARTER}`,
+  );
 export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
   t(
     'amiable',

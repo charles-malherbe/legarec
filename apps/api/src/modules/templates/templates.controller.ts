@@ -1,4 +1,4 @@
-import { REQUEST_BODIES, templateDetail, templatesData } from '@legarec/contracts';
+import { REQUEST_BODIES, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -30,6 +30,26 @@ export class TemplatesController {
   @ApiOkResponse({ standardSchema: templateDetail })
   detail(@Param('id') id: string) {
     return this.templates.detail(currentActor() as StaffActor, id);
+  }
+
+  /** A template added by the firm: a starter text in brackets until a file is imported and published. */
+  @Post()
+  @Edits()
+  @Commits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: templateCreated })
+  create(@Body({ schema: bodies['POST /templates'] }) { name, kind }: In<'POST /templates'>) {
+    return this.templates.create(name, kind);
+  }
+
+  /** Only a template added by the firm; it is kept, hidden, with its versions. */
+  @Delete(':id')
+  @Edits()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  remove(@Param('id') id: string) {
+    return this.templates.remove(id);
   }
 
   @Post(':id/import')

@@ -75,6 +75,8 @@ export const AUDIT_ACTIONS = {
   TEMPLATE_CANCELLED: 'Import d’un modèle annulé',
   TEMPLATE_PUBLISHED: 'Modèle publié',
   TEMPLATE_REJECTED: 'Modèle refusé',
+  TEMPLATE_ADDED: 'Modèle ajouté',
+  TEMPLATE_REMOVED: 'Modèle supprimé',
   // Money
   PAYMENT_RECORDED: 'Paiement enregistré',
   PAYMENT_SETTLED: 'Paiement définitif, quittance émise',
