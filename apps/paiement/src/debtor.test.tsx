@@ -73,16 +73,15 @@ it('takes only digits in the SIREN boxes and only letters in the code boxes', as
   expect(screen.getAllByLabelText(/^SIREN, chiffre \d sur 9$/u)).toHaveLength(9);
   expect(screen.getAllByLabelText(/^Code d’accès, lettre \d sur 4$/u)).toHaveLength(4);
 });
-it('opens the file of an individual with its year and its 5 digits', async () => {
+it('opens the file of an individual: one box per character, « LGR- » and « - » filled in advance', async () => {
   open();
   await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
-  expect(screen.getByText('LGR-')).toBeVisible();
-  const year = screen.getByRole('combobox', { name: 'Année du dossier' });
-  expect(year).toHaveValue(new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()));
-  expect(screen.getAllByLabelText(/^Référence du dossier, chiffre \d sur 5$/u)).toHaveLength(5);
-  await userEvent.type(await first('Référence du dossier'), '0a02-20');
-  expect(boxes('Référence du dossier')).toBe('00220');
-  await userEvent.selectOptions(year, '2026');
+  const row = screen.getByRole('group', { name: 'Référence du dossier' });
+  // L, G, R, - then 4 boxes, -, 5 boxes: only the 9 digits are typed.
+  expect([...row.querySelectorAll('[aria-hidden] span')].map((box) => box.textContent).join('')).toBe('LGR--');
+  expect(screen.getAllByLabelText(/^Référence du dossier, chiffre \d sur 9$/u)).toHaveLength(9);
+  await userEvent.type(await first('Référence du dossier'), '2a0 2-6x00220');
+  expect(boxes('Référence du dossier')).toBe('202600220');
   await userEvent.type(await first('Code d’accès'), 'brtv');
   await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
   expect(await screen.findByRole('heading', { name: /^Bonjour/u })).toBeVisible();
@@ -98,13 +97,12 @@ it('asks who signs in, a company being chosen first', async () => {
   await userEvent.click(within(group).getByRole('radio', { name: /Une entreprise/u }));
   expect(await first('SIREN')).toBeVisible();
 });
-it('takes a whole reference pasted: its year and its 5 digits', async () => {
+it('takes a whole reference pasted into its 9 boxes', async () => {
   open();
   await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
   await userEvent.click(await first('Référence du dossier'));
   await userEvent.paste('lgr-2026-00181');
-  expect(boxes('Référence du dossier')).toBe('00181');
-  expect(screen.getByRole('combobox', { name: 'Année du dossier' })).toHaveValue('2026');
+  expect(boxes('Référence du dossier')).toBe('202600181');
 });
 it('locks after 5 failures, blocks after 10', async () => {
   const codes: string[] = [];

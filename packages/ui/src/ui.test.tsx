@@ -191,29 +191,12 @@ describe('ChampCases', () => {
     await userEvent.paste('LGR-2027-12345');
     expect(read()).toBe('712345');
   });
-  it('lets the page take a whole paste, and shows its own controls between the boxes', async () => {
-    const taken: string[] = [];
-    renderUi(
-      <ChampCases
-        label="Dossier"
-        motif={[
-          'LGR-',
-          <select key="y" aria-label="Année">
-            <option>2026</option>
-          </select>,
-          '-',
-          5,
-        ]}
-        accept="digits"
-        value=""
-        onChange={noop}
-        onPasteText={(text) => (taken.push(text), true)}
-      />,
-    );
-    expect(screen.getByRole('combobox', { name: 'Année' })).toBeVisible();
-    await userEvent.click(screen.getAllByLabelText(/^Dossier, chiffre \d sur 5$/u)[0]!);
-    await userEvent.paste('LGR-2026-00181');
-    expect(taken).toEqual(['LGR-2026-00181']);
+  it('shows the printed texts one fixed box per character, never focused', () => {
+    renderUi(<ChampCases label="Dossier" motif={['LGR-', 4, '-', 5]} accept="digits" value="2026" printedBoxes onChange={noop} />);
+    const group = screen.getByRole('group', { name: 'Dossier' });
+    expect(within(group).getAllByRole('textbox')).toHaveLength(9);
+    expect(group).toHaveTextContent('LGR--');
+    expect(screen.getAllByLabelText(/^Dossier, chiffre \d sur 9$/u)[3]).toHaveValue('6');
   });
   it('has no accessibility violation', async () => {
     const { container } = renderUi(<Reference initial="6" />);

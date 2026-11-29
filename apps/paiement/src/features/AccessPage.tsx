@@ -25,10 +25,6 @@ const FAILURES: Record<DebtorAccessError['code'], (error: DebtorAccessError) => 
   TOO_MANY: () => 'Trop de demandes depuis cette connexion. Réessayez plus tard ou appelez le 01 87 88 02 98.',
 };
 
-/** The first year of a Legarec reference; the list of years runs from it to the current year (Paris). */
-const FIRST_YEAR = 2026;
-const currentYear = () => Number(new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()));
-const yearsOffered = () => Array.from({ length: Math.max(1, currentYear() - FIRST_YEAR + 1) }, (_, at) => currentYear() - at);
 /** Who signs in: a company with its SIREN, an individual with the reference of their file. */
 const WHO = [
   { kind: 'SIREN', label: 'Une entreprise', hint: 'avec votre SIREN', icon: 'building' },
@@ -36,12 +32,8 @@ const WHO = [
 ] as const;
 const SIREN: MotifCases = [3, 3, 3];
 const CODE: MotifCases = [4];
-/** A full reference, typed, pasted or carried by a link: its year and its 5 digits. */
-const REFERENCE = /LGR-(\d{4})-(\d{5})/u;
-const referenceOf = (text: string) => {
-  const found = REFERENCE.exec(text.toUpperCase().replace(/\s/gu, ''));
-  return found ? { year: Number(found[1]), number: found[2]! } : null;
-};
+/** LGR-AAAA-NNNNN, one box per character: « LGR- » and « - » filled in advance, the year and the number typed. */
+const REFERENCE: MotifCases = ['LGR-', 4, '-', 5];
 
 export function AccessPage() {
   const { token } = useParams();
@@ -62,39 +54,12 @@ function AccessForm({ initial, unknownLink }: { initial?: { kind: DebtorIdentifi
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [kind, setKind] = useState<DebtorIdentifier['kind']>(initial?.kind ?? 'SIREN');
-  // What each tab's boxes hold, kept apart: switching tabs never mixes a SIREN with a reference.
-  const linked = initial?.kind === 'REFERENCE' ? referenceOf(initial.value) : null;
+  // What each choice's boxes hold, kept apart: switching never mixes a SIREN with a reference.
   const [typed, setTyped] = useState<Record<DebtorIdentifier['kind'], string>>(() => ({
     SIREN: initial?.kind === 'SIREN' ? keptOf(initial.value, SIREN, 'digits') : '',
-    REFERENCE: linked?.number ?? '',
+    REFERENCE: initial?.kind === 'REFERENCE' ? keptOf(initial.value, REFERENCE, 'digits') : '',
   }));
-  // The year of the reference: chosen in a list, the current year unless a link says otherwise.
-  const [year, setYear] = useState(() => linked?.year ?? currentYear());
-  const years = yearsOffered();
-  if (!years.includes(year)) years.push(year);
-  const value = kind === 'SIREN' ? typed.SIREN : `LGR-${year}-${typed.REFERENCE}`;
-  const takeReference = (text: string) => {
-    const found = referenceOf(text);
-    if (!found) return false;
-    setYear(found.year);
-    setTyped((all) => ({ ...all, REFERENCE: found.number }));
-    return true;
-  };
-  const motif: MotifCases =
-    kind === 'SIREN'
-      ? SIREN
-      : [
-          'LGR-',
-          <select key="year" aria-label="Année du dossier" className={css.year} value={year} onChange={(event) => setYear(Number(event.currentTarget.value))}>
-            {years.map((offered) => (
-              <option key={offered} value={offered}>
-                {offered}
-              </option>
-            ))}
-          </select>,
-          '-',
-          5,
-        ];
+  const value = kind === 'SIREN' ? typed.SIREN : `LGR-${typed.REFERENCE.slice(0, 4)}-${typed.REFERENCE.slice(4)}`;
   const [code, setCode] = useState('');
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState<{ value?: string; code?: string }>({});
@@ -195,14 +160,14 @@ function AccessForm({ initial, unknownLink }: { initial?: { kind: DebtorIdentifi
             help={
               kind === 'SIREN'
                 ? '9 chiffres'
-                : 'Indiquée en haut du courrier, de l’e-mail ou du SMS reçu (LGR-AAAA-NNNNN) : choisissez l’année, puis les 5 derniers chiffres.'
+                : 'LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS reçu : l’année (4 chiffres), puis le numéro (5 chiffres).'
             }
-            motif={motif}
+            motif={kind === 'SIREN' ? SIREN : REFERENCE}
+            printedBoxes={kind === 'REFERENCE'}
             accept="digits"
             value={typed[kind]}
             error={errors.value}
             onChange={(next) => setTyped((all) => ({ ...all, [kind]: next }))}
-            onPasteText={kind === 'REFERENCE' ? takeReference : undefined}
           />
           <ChampCases
             label="Code d’accès"
