@@ -28,30 +28,83 @@ const open = (path = '/', debtor: string | null = null) => {
 const call = (path: string, body?: unknown) =>
   fetch(`/api/debtor${path}`, { method: body === undefined ? 'GET' : 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
+/** What a run of boxes holds, read box by box. */
+const boxes = (label: string) =>
+  screen
+    .getAllByLabelText(new RegExp(`^${label}, (chiffre|lettre) \\d+ sur \\d+$`, 'u'))
+    .map((box) => (box as HTMLInputElement).value)
+    .join('');
+const first = (label: string) => screen.findByLabelText(new RegExp(`^${label}, (chiffre|lettre) 1 sur \\d+$`, 'u'));
 const access = (value: string, code: string, kind = 'SIREN') => call('/access', { identifier: { kind, value }, code, remember: false });
 
 it('opens the file with a SIREN and a lowercase code, never in the URL', async () => {
   open();
-  await userEvent.type(await screen.findByLabelText('SIREN'), '732829320');
-  await userEvent.type(screen.getByLabelText('Code d’accès'), 'kxpm');
-  expect(screen.getByLabelText('Code d’accès')).toHaveValue('KXPM');
-  expect(screen.getByLabelText('Code d’accès')).toHaveAttribute('type', 'text');
+  await userEvent.type(await first('SIREN'), '732829320');
+  await userEvent.type(await first('Code d’accès'), 'kxpm');
+  expect(boxes('SIREN')).toBe('732829320');
+  expect(boxes('Code d’accès')).toBe('KXPM');
+  expect(await first('Code d’accès')).toHaveAttribute('type', 'text');
   await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
   expect(await screen.findByRole('heading', { name: 'Bonjour Monsieur Durand' })).toBeVisible();
   expect(window.location.href).not.toMatch(/KXPM|732/);
 });
 it('checks the SIREN key and the code', async () => {
   open();
-  await userEvent.type(await screen.findByLabelText('SIREN'), '732829321');
-  await userEvent.type(screen.getByLabelText('Code d’accès'), 'KOIM');
+  await userEvent.type(await first('SIREN'), '732829321');
+  await userEvent.type(await first('Code d’accès'), 'KOIM');
   await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
   expect(screen.getByText('Ce SIREN n’est pas valide (9 chiffres).')).toBeVisible();
   expect(screen.getByText('Le code comporte 4 lettres, sans I ni O.')).toBeVisible();
 });
 it('pre-fills the identifier from an opaque link, never the code', async () => {
   open('/demo');
-  expect(await screen.findByLabelText('SIREN')).toHaveValue('732 829 320');
-  expect(screen.getByLabelText('Code d’accès')).toHaveValue('');
+  await first('SIREN');
+  expect(boxes('SIREN')).toBe('732829320');
+  expect(boxes('Code d’accès')).toBe('');
+});
+it('takes only digits in the SIREN boxes and only letters in the code boxes', async () => {
+  open();
+  await userEvent.type(await first('SIREN'), '7a3 2-8');
+  expect(boxes('SIREN')).toBe('7328');
+  await userEvent.keyboard('{Backspace}{Backspace}');
+  expect(boxes('SIREN')).toBe('73');
+  await userEvent.type(await first('Code d’accès'), '1k2x?pm');
+  expect(boxes('Code d’accès')).toBe('KXPM');
+  expect(screen.getAllByLabelText(/^SIREN, chiffre \d sur 9$/u)).toHaveLength(9);
+  expect(screen.getAllByLabelText(/^Code d’accès, lettre \d sur 4$/u)).toHaveLength(4);
+});
+it('opens the file of an individual with its year and its 5 digits', async () => {
+  open();
+  await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
+  expect(screen.getByText('LGR-')).toBeVisible();
+  const year = screen.getByRole('combobox', { name: 'Année du dossier' });
+  expect(year).toHaveValue(new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()));
+  expect(screen.getAllByLabelText(/^Référence du dossier, chiffre \d sur 5$/u)).toHaveLength(5);
+  await userEvent.type(await first('Référence du dossier'), '0a02-20');
+  expect(boxes('Référence du dossier')).toBe('00220');
+  await userEvent.selectOptions(year, '2026');
+  await userEvent.type(await first('Code d’accès'), 'brtv');
+  await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
+  expect(await screen.findByRole('heading', { name: /^Bonjour/u })).toBeVisible();
+  expect(window.location.href).not.toMatch(/BRTV|LGR/);
+});
+it('asks who signs in, a company being chosen first', async () => {
+  open();
+  const group = await screen.findByRole('group', { name: 'Vous êtes' });
+  expect(within(group).getByRole('radio', { name: /Une entreprise/u })).toBeChecked();
+  await userEvent.click(within(group).getByRole('radio', { name: /Un particulier/u }));
+  expect(within(group).getByRole('radio', { name: /Un particulier/u })).toBeChecked();
+  expect(await first('Référence du dossier')).toBeVisible();
+  await userEvent.click(within(group).getByRole('radio', { name: /Une entreprise/u }));
+  expect(await first('SIREN')).toBeVisible();
+});
+it('takes a whole reference pasted: its year and its 5 digits', async () => {
+  open();
+  await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
+  await userEvent.click(await first('Référence du dossier'));
+  await userEvent.paste('lgr-2026-00181');
+  expect(boxes('Référence du dossier')).toBe('00181');
+  expect(screen.getByRole('combobox', { name: 'Année du dossier' })).toHaveValue('2026');
 });
 it('locks after 5 failures, blocks after 10', async () => {
   const codes: string[] = [];
@@ -74,7 +127,7 @@ it('stops a sweep over many debtors from one address', async () => {
 });
 it('sends the code by SMS after confirmation, with a limit', async () => {
   open();
-  await userEvent.type(await screen.findByLabelText('SIREN'), '732829320');
+  await userEvent.type(await first('SIREN'), '732829320');
   await userEvent.click(screen.getByRole('button', { name: 'Recevoir mon code par SMS' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer le SMS' }));
   expect(await screen.findByText(/Si un numéro est enregistré/)).toBeVisible();

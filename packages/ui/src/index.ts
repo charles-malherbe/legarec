@@ -8,6 +8,7 @@ export * from './Avatar';
 export * from './Bouton';
 export * from './Champ';
 export * from './ChampAdresse';
+export * from './ChampCases';
 export * from './Interrupteur';
 export * from './Case';
 export * from './Reglage';
