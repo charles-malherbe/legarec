@@ -10,6 +10,7 @@ import {
   Carte,
   Case,
   Champ,
+  ChampCases,
   DepotFichiers,
   EditeurTexte,
   Embleme,
@@ -17,6 +18,7 @@ import {
   Icone,
   Indicateur,
   Interrupteur,
+  keptOf,
   Onglets,
   PageConnexion,
   PageLegale,
@@ -158,6 +160,64 @@ describe('Champ', () => {
     expect(button).toHaveFocus();
     await userEvent.click(button);
     expect(show).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ChampCases', () => {
+  function Reference({ initial = '' }: { initial?: string }) {
+    const [value, setValue] = useState(initial);
+    return <ChampCases label="Référence" motif={['LGR-202', 1, '-', 5]} accept="digits" value={value} help="Sur le courrier" onChange={setValue} />;
+  }
+  const all = () => screen.getAllByLabelText(/^Référence, chiffre \d sur 6$/u);
+  const read = () =>
+    all()
+      .map((box) => (box as HTMLInputElement).value)
+      .join('');
+  it('keeps the printed texts out of what is pasted or typed', () => {
+    expect(keptOf('lgr-2026-00181', ['LGR-202', 1, '-', 5], 'digits')).toBe('600181');
+    expect(keptOf('512 334 871', [3, 3, 3], 'digits')).toBe('512334871');
+    expect(keptOf('k1o x-pIm', [4], 'letters')).toBe('KXPM');
+  });
+  it('moves to the next box, goes back with Retour arrière and fills every box from a paste', async () => {
+    renderUi(<Reference />);
+    expect(screen.getByRole('group', { name: 'Référence' })).toHaveAccessibleDescription('Sur le courrier');
+    await userEvent.type(all()[0]!, '6x00');
+    expect(read()).toBe('600');
+    expect(all()[3]).toHaveFocus();
+    await userEvent.keyboard('{Backspace}');
+    expect(read()).toBe('60');
+    expect(all()[2]).toHaveFocus();
+    await userEvent.click(all()[0]!);
+    await userEvent.paste('LGR-2027-12345');
+    expect(read()).toBe('712345');
+  });
+  it('lets the page take a whole paste, and shows its own controls between the boxes', async () => {
+    const taken: string[] = [];
+    renderUi(
+      <ChampCases
+        label="Dossier"
+        motif={[
+          'LGR-',
+          <select key="y" aria-label="Année">
+            <option>2026</option>
+          </select>,
+          '-',
+          5,
+        ]}
+        accept="digits"
+        value=""
+        onChange={noop}
+        onPasteText={(text) => (taken.push(text), true)}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Année' })).toBeVisible();
+    await userEvent.click(screen.getAllByLabelText(/^Dossier, chiffre \d sur 5$/u)[0]!);
+    await userEvent.paste('LGR-2026-00181');
+    expect(taken).toEqual(['LGR-2026-00181']);
+  });
+  it('has no accessibility violation', async () => {
+    const { container } = renderUi(<Reference initial="6" />);
+    expect(await axeViolations(container)).toEqual([]);
   });
 });
 

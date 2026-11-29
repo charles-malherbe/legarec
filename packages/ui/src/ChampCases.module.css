@@ -1,0 +1,77 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+  min-width: 0;
+}
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+/* One row at every width: the boxes narrow rather than wrap (9 boxes still fit at 390 px). */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.run {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.printed {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.control {
+  display: flex;
+  flex: none;
+}
+.box {
+  box-sizing: border-box;
+  flex: 0 1 var(--control-lg);
+  width: var(--control-lg);
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.box[data-size='lg'] {
+  height: var(--control-lg);
+}
+.box[data-invalid] {
+  border-color: var(--danger-fg);
+}
+.box:focus {
+  outline: 2px solid var(--marine);
+  outline-offset: 1px;
+}
+.help {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--danger-fg);
+}
