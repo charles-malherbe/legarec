@@ -75,7 +75,7 @@ it('takes only digits in the SIREN boxes and only letters in the code boxes', as
 });
 it('opens the file of an individual with its year and its 5 digits', async () => {
   open();
-  await userEvent.click(await screen.findByRole('tab', { name: 'Particulier' }));
+  await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
   expect(screen.getByText('LGR-')).toBeVisible();
   const year = screen.getByRole('combobox', { name: 'Année du dossier' });
   expect(year).toHaveValue(new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()));
@@ -88,9 +88,19 @@ it('opens the file of an individual with its year and its 5 digits', async () =>
   expect(await screen.findByRole('heading', { name: /^Bonjour/u })).toBeVisible();
   expect(window.location.href).not.toMatch(/BRTV|LGR/);
 });
+it('asks who signs in, a company being chosen first', async () => {
+  open();
+  const group = await screen.findByRole('group', { name: 'Vous êtes' });
+  expect(within(group).getByRole('radio', { name: /Une entreprise/u })).toBeChecked();
+  await userEvent.click(within(group).getByRole('radio', { name: /Un particulier/u }));
+  expect(within(group).getByRole('radio', { name: /Un particulier/u })).toBeChecked();
+  expect(await first('Référence du dossier')).toBeVisible();
+  await userEvent.click(within(group).getByRole('radio', { name: /Une entreprise/u }));
+  expect(await first('SIREN')).toBeVisible();
+});
 it('takes a whole reference pasted: its year and its 5 digits', async () => {
   open();
-  await userEvent.click(await screen.findByRole('tab', { name: 'Particulier' }));
+  await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
   await userEvent.click(await first('Référence du dossier'));
   await userEvent.paste('lgr-2026-00181');
   expect(boxes('Référence du dossier')).toBe('00181');

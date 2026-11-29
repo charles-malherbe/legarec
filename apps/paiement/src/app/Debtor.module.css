@@ -282,3 +282,95 @@
   outline: 2px solid var(--marine);
   outline-offset: 1px;
 }
+/* « Vous êtes » : two cards side by side (one above the other under 420 px), the chosen one marked in marine. */
+.who {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: var(--sp-3);
+}
+.who legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+.who label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 64px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+.who label:hover {
+  border-color: var(--marine);
+}
+.who label[data-checked] {
+  border-color: var(--marine);
+  background: var(--bleu-pale);
+  box-shadow: inset 0 0 0 1px var(--marine);
+}
+/* The radio stays for the keyboard and screen readers; the card shows the choice. */
+.who input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.who label:has(input:focus-visible) {
+  outline: 2px solid var(--marine);
+  outline-offset: 2px;
+}
+.whoIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  color: var(--marine);
+  background: var(--surface-2);
+}
+.who label[data-checked] .whoIcon {
+  color: var(--surface);
+  background: var(--marine);
+}
+.whoText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.whoText strong {
+  font-size: var(--fs-base);
+  color: var(--text);
+}
+.whoText span {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.whoCheck {
+  display: none;
+  margin-left: auto;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-full);
+  color: var(--surface);
+  background: var(--marine);
+}
+.who label[data-checked] .whoCheck {
+  display: grid;
+}

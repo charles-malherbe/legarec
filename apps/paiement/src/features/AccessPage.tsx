@@ -9,7 +9,7 @@ import {
   type DebtorIdentifier,
 } from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
-import { Alerte, Bouton, Case, ChampCases, keptOf, Onglets, useConfirm, type MotifCases } from '@legarec/ui';
+import { Alerte, Bouton, Case, ChampCases, Icone, keptOf, useConfirm, type MotifCases } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
@@ -29,6 +29,11 @@ const FAILURES: Record<DebtorAccessError['code'], (error: DebtorAccessError) => 
 const FIRST_YEAR = 2026;
 const currentYear = () => Number(new Intl.DateTimeFormat('fr-FR', { year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date()));
 const yearsOffered = () => Array.from({ length: Math.max(1, currentYear() - FIRST_YEAR + 1) }, (_, at) => currentYear() - at);
+/** Who signs in: a company with its SIREN, an individual with the reference of their file. */
+const WHO = [
+  { kind: 'SIREN', label: 'Une entreprise', hint: 'avec votre SIREN', icon: 'building' },
+  { kind: 'REFERENCE', label: 'Un particulier', hint: 'avec votre référence', icon: 'user' },
+] as const;
 const SIREN: MotifCases = [3, 3, 3];
 const CODE: MotifCases = [4];
 /** A full reference, typed, pasted or carried by a link: its year and its 5 digits. */
@@ -155,29 +160,35 @@ function AccessForm({ initial, unknownLink }: { initial?: { kind: DebtorIdentifi
           <div className={css.text}>
             <h1 id="acces-titre">Accéder à mon dossier</h1>
           </div>
-          <p>Munissez-vous du courrier ou de l’e-mail reçu : il porte votre code d’accès à 4 lettres.</p>
+          <p>Munissez-vous du courrier, de l’e-mail ou du SMS reçu : il porte votre identifiant et votre code d’accès à 4 lettres.</p>
           {unknownLink && <Alerte tone="warning" text="Ce lien n’est plus valable. Saisissez votre identifiant." />}
-          <Onglets
-            label="Votre identifiant"
-            items={[
-              {
-                label: 'Entreprise',
-                selected: kind === 'SIREN',
-                pick: () => {
-                  setKind('SIREN');
-                  setErrors({});
-                },
-              },
-              {
-                label: 'Particulier',
-                selected: kind === 'REFERENCE',
-                pick: () => {
-                  setKind('REFERENCE');
-                  setErrors({});
-                },
-              },
-            ]}
-          />
+          <fieldset className={css.who}>
+            <legend>Vous êtes</legend>
+            {WHO.map((option) => (
+              <label key={option.kind} data-checked={kind === option.kind || undefined}>
+                <input
+                  type="radio"
+                  name="qui"
+                  value={option.kind}
+                  checked={kind === option.kind}
+                  onChange={() => {
+                    setKind(option.kind);
+                    setErrors({});
+                  }}
+                />
+                <span className={css.whoIcon} aria-hidden>
+                  <Icone icon={option.icon} size={20} />
+                </span>
+                <span className={css.whoText}>
+                  <strong>{option.label}</strong>
+                  <span>{option.hint}</span>
+                </span>
+                <span className={css.whoCheck} aria-hidden>
+                  <Icone icon="check" size={14} />
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <ChampCases
             key={kind}
             label={kind === 'SIREN' ? 'SIREN' : 'Référence du dossier'}
