@@ -1,5 +1,6 @@
 import { templateCreated, templateDetail, templatesData } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
+import { checkTemplate } from '@legarec/contracts/templateCheck';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -85,6 +86,18 @@ describe('templates', () => {
     expect(report.checks.length).toBeLessThanOrEqual(31);
     expect(report.checks.at(-1)?.label).toMatch(/^Et \d+ autres points$/u);
     expect(await rows("SELECT entity_type FROM audit_log WHERE action = 'TEMPLATE_IMPORTED' LIMIT 1")).toEqual([{ entity_type: 'template_version' }]);
+  });
+
+  it('shows the three reminders by e-mail, their own text accepted by the checks of an import', async () => {
+    const list = templatesData.parse((await call('officerA', 'GET', '')).body);
+    for (const level of [1, 2, 3]) {
+      const id = `relance-email-${level}`;
+      expect(list.items.find((item) => item.id === id)).toMatchObject({ name: `Relance e-mail niveau ${level}`, channel: 'E-mail', custom: false });
+      const shown = await detail('officerA', id);
+      expect(shown).toMatchObject({ kind: 'EMAIL', status: 'PUBLISHED', block: 'mentions_recouvrement' });
+      expect(shown.body).toContain('Nous intervenons en qualité de mandataire de la société {creancier.nom}.');
+      expect(checkTemplate({ ...TEMPLATE_CATALOGUE.find((item) => item.id === id)!, block: shown.block }, shown.source).accepted).toBe(true);
+    }
   });
 
   it('refuses a file beyond 500 Ko', async () => {
