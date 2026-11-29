@@ -235,7 +235,7 @@ describe('PageConnexion', () => {
         </PageConnexion>
       </PortailContext.Provider>,
     );
-    expect(screen.getByRole('link', { name: 'Centre d’aide' })).toHaveAttribute('href', '/aide');
+    expect(screen.getByRole('link', { name: 'Aide à la connexion' })).toHaveAttribute('href', '/aide');
   });
 
   it('does not link the help page to itself', () => {
