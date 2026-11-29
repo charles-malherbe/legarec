@@ -68,9 +68,9 @@ export function App() {
             <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
             <Route path="/activation/:token" element={<ActivationPage />} />
             <Route path="/aide" element={<HelpPage />} />
-            <Route path="/mentions-legales" element={<PageLegale page="mentions" />} />
-            <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
-            <Route path="/cookies" element={<PageLegale page="cookies" />} />
+            <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />
+            <Route path="/confidentialite" element={<PageLegale page="confidentialite" connexion />} />
+            <Route path="/cookies" element={<PageLegale page="cookies" connexion />} />
             <Route element={<RequireSession />}>
               <Route element={<Shell />}>
                 <Route index element={<DashboardPage />} />

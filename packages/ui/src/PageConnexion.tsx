@@ -43,8 +43,8 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
     ],
   },
 };
-/** `help`: false on the help page itself. */
-export function PageConnexion({ children, help = true }: { children: ReactNode; help?: boolean }) {
+/** `help`: false on the help page itself. `wide`: a page to read (help, legal pages) rather than a form. */
+export function PageConnexion({ children, help = true, wide = false }: { children: ReactNode; help?: boolean; wide?: boolean }) {
   const portal = PORTAILS[useContext(PortailContext)];
   // Display choices are remembered on the device before login (no session yet).
   const [dark, setDark] = useLocalStorage({ key: 'lg-login-dark', defaultValue: false });
@@ -91,7 +91,7 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
             </>
           )}
         </div>
-        <div className={css.center}>
+        <div className={css.center} data-wide={wide || undefined}>
           <div className={css.form}>{children}</div>
         </div>
         <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" helpHref={portal.help.href} />

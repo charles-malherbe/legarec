@@ -1,0 +1,183 @@
+.root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.main {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-6);
+}
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.summaryTitle {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.summary ol {
+  margin: 0;
+  padding-left: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+}
+.summary a,
+.section a,
+.contact a {
+  color: var(--marine-text);
+  font-weight: 600;
+}
+.summary a {
+  font-weight: 500;
+  text-decoration: none;
+}
+.summary a:hover,
+.section a:hover,
+.contact a:hover {
+  text-decoration: underline;
+}
+/* Same sections as before, with room above when reached from the summary. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  scroll-margin-top: var(--sp-6);
+}
+.section h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.section p {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+  margin-top: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.contact strong {
+  color: var(--text);
+}
+.contactLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+  align-self: flex-start;
+  max-width: 100%;
+}
+.tabs a {
+  padding: var(--sp-1h) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-2);
+  text-decoration: none;
+}
+.tabs a:hover {
+  color: var(--text);
+}
+.tabs a[aria-current='page'] {
+  background: var(--surface);
+  color: var(--marine-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.tabs a:focus-visible,
+.summary a:focus-visible,
+.section a:focus-visible,
+.contact a:focus-visible {
+  outline: 2px solid var(--marine-text);
+  outline-offset: 2px;
+}
+/* A label and its value: side by side, stacked on a phone. */
+.rows {
+  margin: var(--sp-1) 0 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-2h) var(--sp-4);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+}
+.rows > div + div {
+  border-top: 1px solid var(--border);
+}
+.rows dt {
+  font-weight: 600;
+  color: var(--text);
+}
+.rows dd {
+  margin: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.rows a,
+.list a {
+  color: var(--marine-text);
+  font-weight: 600;
+}
+.list {
+  margin: 0;
+  padding-left: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+@media (max-width: 559px) {
+  .rows > div {
+    grid-template-columns: 1fr;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0;
+  }
+  .tabs a {
+    flex: none;
+    padding: var(--sp-1h) var(--sp-2);
+  }
+}

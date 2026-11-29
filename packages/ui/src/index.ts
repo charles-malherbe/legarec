@@ -41,5 +41,6 @@ export * from './Embleme';
 export * from './Marque';
 export * from './DepotFichiers';
 export * from './FilMessages';
+export * from './PageInfo';
 export * from './PageLegale';
 export * from './EditeurTexte';
