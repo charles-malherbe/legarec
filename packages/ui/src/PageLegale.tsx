@@ -1,14 +1,16 @@
-import { Fragment } from 'react';
 import { Bouton } from './Bouton';
+import { PageConnexion } from './PageConnexion';
+import page from './PageConnexion.module.css';
 import css from './PageLegale.module.css';
 import { PiedDePage } from './PiedDePage';
 
 type Section = [heading: string, text: string];
 
 /** Approved by the firm. Bracketed values come from the firm. */
-const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string; sections: Section[] }> = {
+const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string; intro: string; sections: Section[] }> = {
   mentions: {
     title: 'Mentions légales',
+    intro: 'Qui édite ce site, qui l’héberge, et le cadre de l’activité du cabinet.',
     sections: [
       [
         'Éditeur',
@@ -25,6 +27,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
   },
   confidentialite: {
     title: 'Confidentialité (RGPD)',
+    intro: 'Comment Legarec traite vos données personnelles, et comment exercer vos droits.',
     sections: [
       [
         'Qui traite vos données',
@@ -67,6 +70,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
   },
   cookies: {
     title: 'Cookies',
+    intro: 'Les cookies déposés par ce site, et ce qu’ils gardent.',
     sections: [
       [
         'Cookies utilisés',
@@ -78,22 +82,41 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
   },
 };
 
-/** Public legal pages. */
-export function PageLegale({ page, homeHref = '/' }: { page: keyof typeof PAGES; homeHref?: string }) {
-  const { title, sections } = PAGES[page];
+const CONTACT = 'Legarec, cabinet de recouvrement amiable, Paris · 01 87 88 02 98 · dpo@legarec.fr';
+
+/**
+ * Public legal pages. `connexion`: inside the frame of the sign-in pages, laid out like « Aide à la connexion » (espace and
+ * partenaires); otherwise a page of its own (paiement, whose sign-in has another frame).
+ */
+export function PageLegale({ page: name, homeHref = '/', connexion = false }: { page: keyof typeof PAGES; homeHref?: string; connexion?: boolean }) {
+  const { title, intro, sections } = PAGES[name];
+  const content = (
+    <div className={page.step}>
+      <Bouton
+        variant="link"
+        size="sm"
+        icon="arrow-left"
+        label={connexion ? 'Retour à la connexion' : 'Retour'}
+        href={connexion ? '/connexion' : homeHref}
+        layout={{ alignSelf: 'flex-start' }}
+      />
+      <div className={page.heading}>
+        <h1>{title}</h1>
+        <p>{intro}</p>
+      </div>
+      {sections.map(([heading, text]) => (
+        <section key={heading} className={css.section}>
+          <h2>{heading}</h2>
+          <p>{text}</p>
+        </section>
+      ))}
+      <p className={css.contact}>{CONTACT}</p>
+    </div>
+  );
+  if (connexion) return <PageConnexion>{content}</PageConnexion>;
   return (
     <div data-brand className={css.root}>
-      <main className={css.main}>
-        <Bouton variant="link" size="sm" icon="arrow-left" label="Retour" href={homeHref} layout={{ alignSelf: 'flex-start' }} />
-        <h1>{title}</h1>
-        {sections.map(([heading, text]) => (
-          <Fragment key={heading}>
-            <h2>{heading}</h2>
-            <p>{text}</p>
-          </Fragment>
-        ))}
-        <p>Legarec, cabinet de recouvrement amiable, Paris · 01 87 88 02 98 · dpo@legarec.fr</p>
-      </main>
+      <main className={css.main}>{content}</main>
       <PiedDePage />
     </div>
   );

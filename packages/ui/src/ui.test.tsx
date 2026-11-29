@@ -19,6 +19,7 @@ import {
   Interrupteur,
   Onglets,
   PageConnexion,
+  PageLegale,
   PageHeader,
   Pagination,
   PiedDePage,
@@ -181,6 +182,24 @@ describe('Champ, password', () => {
   it('keeps the warning off the other fields', () => {
     renderUi(<Champ label="Nom" value="" onChange={noop} />);
     expect(document.getElementById(`${screen.getByLabelText('Nom').id}-caps`)).toBeNull();
+  });
+});
+
+describe('PageLegale', () => {
+  it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
+    renderUi(<PageLegale page="confidentialite" connexion />);
+    expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Confidentialité (RGPD)' })).toBeVisible();
+    expect(screen.getByText('Comment Legarec traite vos données personnelles, et comment exercer vos droits.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute('href', '/connexion');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent)).toContain('Vos droits');
+  });
+
+  it('stays a page of its own without the frame, its way back to the home of the portal', () => {
+    renderUi(<PageLegale page="cookies" homeHref="/acces" />);
+    expect(screen.queryByRole('region', { name: 'Présentation' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Cookies' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Retour' })).toHaveAttribute('href', '/acces');
   });
 });
 
