@@ -1,124 +1,123 @@
-import { PageInfo, type InfoSection } from './PageInfo';
+import { Bouton } from './Bouton';
+import { PageConnexion } from './PageConnexion';
+import page from './PageConnexion.module.css';
+import css from './PageLegale.module.css';
+import { PiedDePage } from './PiedDePage';
 
-/** Approved by the firm, then simplified at its request (DECISIONS.md, 29/11/2026). Bracketed values come from the firm. */
-const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string; intro: string; sections: InfoSection[]; summary?: boolean }> = {
+type Section = [heading: string, text: string];
+
+/** Approved by the firm. Bracketed values come from the firm. */
+const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string; intro: string; sections: Section[] }> = {
   mentions: {
     title: 'Mentions légales',
-    intro: 'Qui édite ce site, qui l’héberge et ce que fait le cabinet.',
+    intro: 'Qui édite ce site, qui l’héberge, et le cadre de l’activité du cabinet.',
     sections: [
-      {
-        heading: 'Éditeur',
-        rows: [
-          ['Société', 'Legarec, [FORME JURIDIQUE ET CAPITAL]'],
-          ['Siège', '[ADRESSE DU CABINET]'],
-          ['SIREN', '[SIREN]'],
-          ['RCS', '[RCS]'],
-          ['TVA intracommunautaire', '[N° TVA]'],
-          ['Téléphone', '01 87 88 02 98'],
-          ['Directeur de la publication', '[DIRECTEUR DE LA PUBLICATION]'],
-        ],
-      },
-      { heading: 'Hébergeur', text: '[HÉBERGEUR : nom, adresse, téléphone].' },
-      {
-        heading: 'Activité',
-        text: 'Recouvrement amiable de créances pour le compte d’autrui (articles L124-1 et R124-1 et suivants du Code des procédures civiles d’exécution). Legarec n’est ni avocat ni commissaire de justice : il ne prend aucune mesure d’exécution forcée.',
-      },
-      { heading: 'Propriété intellectuelle', text: 'Les textes, la marque et les graphismes de ce site ne peuvent pas être repris sans autorisation.' },
+      [
+        'Éditeur',
+        'Legarec, [FORME JURIDIQUE ET CAPITAL], cabinet de recouvrement amiable de créances pour le compte d’autrui. Siège : [ADRESSE DU CABINET]. SIREN : [SIREN]. RCS : [RCS]. TVA intracommunautaire : [N° TVA]. Téléphone : 01 87 88 02 98.',
+      ],
+      ['Directeur de la publication', '[DIRECTEUR DE LA PUBLICATION].'],
+      ['Hébergeur', '[HÉBERGEUR : nom, adresse, téléphone].'],
+      [
+        'Activité',
+        'Legarec exerce une activité de recouvrement amiable (articles L124-1 et R124-1 et suivants du Code des procédures civiles d’exécution). Le cabinet n’est ni commissaire de justice ni avocat et ne prend aucune mesure d’exécution forcée.',
+      ],
+      ['Propriété intellectuelle', 'Les textes, la marque et les éléments graphiques de ce site ne peuvent être repris sans autorisation.'],
     ],
   },
   confidentialite: {
     title: 'Confidentialité (RGPD)',
-    intro: 'Ce que nous faisons de vos données, et vos droits.',
-    summary: true,
+    intro: 'Comment Legarec traite vos données personnelles, et comment exercer vos droits.',
     sections: [
-      {
-        heading: 'Qui est responsable',
-        rows: [
-          ['Les dossiers', 'Le créancier. Legarec agit pour lui, en sous-traitant (article 28 du RGPD).'],
-          ['Comptabilité, sécurité, personnel et téléphonie du cabinet', 'Legarec.'],
-        ],
-      },
-      {
-        heading: 'Pourquoi, et sur quelle base',
-        rows: [
-          ['Recouvrer à l’amiable les créances confiées', 'Intérêt légitime du créancier'],
-          ['Tenir la comptabilité', 'Obligation légale'],
-          ['Protéger le service, former les équipes, garder la preuve des démarches (dont l’enregistrement des appels)', 'Intérêt légitime du cabinet'],
-        ],
-      },
-      {
-        heading: 'Quelles données',
-        rows: [
-          ['Dossier', 'Identité, coordonnées, factures, paiements, échanges et pièces, transmis par le créancier ou par vous'],
-          ['Appels', 'Enregistrements, toujours annoncés'],
-          ['Connexion', 'Adresse IP, date, actions sensibles'],
-          ['Comptes des créanciers et des collaborateurs', 'Identité, e-mail, rôle, journal de connexion'],
-        ],
-      },
-      {
-        heading: 'Qui les reçoit',
-        list: [
-          'Le créancier.',
-          'Les collaborateurs habilités du cabinet.',
-          'Ses prestataires techniques : hébergement, courrier, e-mail, SMS, téléphonie.',
-          'Si besoin, l’avocat ou le commissaire de justice choisi par le créancier.',
-          'Assistance par IA : [FOURNISSEUR IA], hébergé dans l’Union européenne.',
-        ],
-        text: 'Transferts hors de l’Union européenne : [PRESTATAIRES CONCERNÉS ET GARANTIES].',
-      },
-      {
-        heading: 'Combien de temps',
-        rows: [
-          ['Dossiers clos', '5 ans, en archive à accès restreint'],
-          ['Pièces comptables', '10 ans'],
-          ['Enregistrements d’appels', '6 mois'],
-          ['Journal des actions et des connexions', '1 an'],
-          ['Comptes', 'Tant qu’ils existent'],
-        ],
-      },
-      {
-        heading: 'Aucune décision automatique',
-        list: [
-          'Une IA peut aider nos collaborateurs à résumer ou à rédiger. Elle n’envoie rien : un collaborateur relit et valide toujours.',
-          'Un indicateur de risque (montant, ancienneté, promesses non tenues) aide à organiser le travail sur les dossiers d’entreprises. Il n’existe pas pour les particuliers.',
-        ],
-      },
-      {
-        heading: 'Vos droits',
-        text: 'Accès, rectification, effacement, limitation et opposition : écrivez à dpo@legarec.fr. Une demande sur un dossier est transmise au créancier. Vous pouvez aussi saisir la CNIL (cnil.fr).',
-      },
+      [
+        'Qui traite vos données',
+        'Legarec traite les données des dossiers pour recouvrer à l’amiable les créances que ses clients lui confient. Il agit alors en sous-traitant du créancier, responsable du traitement (article 28 du RGPD). Legarec est responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
+      ],
+      [
+        'Pourquoi et sur quelle base',
+        'Pour les dossiers : l’intérêt légitime du créancier à recouvrer sa créance. Pour la comptabilité : les obligations légales du cabinet. Pour la sécurité et les enregistrements d’appels : l’intérêt légitime du cabinet à protéger ses services, former ses équipes et conserver la preuve de ses démarches.',
+      ],
+      [
+        'Quelles données et d’où elles viennent',
+        'Identité, coordonnées, factures, paiements, échanges et pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. S’y ajoutent les enregistrements d’appels, lorsqu’ils sont annoncés, et les données de connexion : adresse IP, date, actions sensibles.',
+      ],
+      [
+        'À qui elles sont communiquées',
+        'Au créancier, aux collaborateurs habilités du cabinet et à ses prestataires techniques (hébergement, courrier, e-mail, SMS, téléphonie) ; le cas échéant, à l’avocat ou au commissaire de justice choisi par le créancier. Fournisseur de l’assistance par IA : [FOURNISSEUR IA], hébergé dans l’Union européenne.',
+      ],
+      ['Transferts hors de l’Union européenne', '[PRESTATAIRES CONCERNÉS ET GARANTIES].'],
+      [
+        'Combien de temps',
+        'Dossiers soldés ou irrécouvrables : 5 ans après leur clôture, en archive à accès restreint. Factures et pièces comptables : 10 ans. Enregistrements d’appels : 6 mois. Journal des actions : 1 an.',
+      ],
+      [
+        'Assistance par intelligence artificielle',
+        'Une assistance peut aider nos collaborateurs à résumer ou à rédiger. Elle ne prend aucune décision et n’envoie aucun message : un collaborateur relit et valide toujours.',
+      ],
+      [
+        'Priorité des dossiers d’entreprises',
+        'Un indicateur de risque, calculé par des règles simples (montant, ancienneté, promesses non tenues), peut aider à organiser le travail. Il est indicatif, n’existe pas pour les particuliers et n’entraîne aucune décision automatique.',
+      ],
+      [
+        'Comptes des créanciers et des collaborateurs',
+        'Identité, adresse e-mail, rôle et journal de connexion, pour l’accès au service et sa sécurité. Conservation : durée du compte ; journal : 1 an.',
+      ],
+      [
+        'Vos droits',
+        'Accès, rectification, effacement, limitation et opposition : dpo@legarec.fr. Une demande concernant un dossier est transmise au créancier. Vous pouvez saisir la CNIL (cnil.fr).',
+      ],
     ],
   },
   cookies: {
     title: 'Cookies',
-    intro: 'Ce que ce site garde dans votre navigateur.',
+    intro: 'Les cookies déposés par ce site, et ce qu’ils gardent.',
     sections: [
-      {
-        heading: 'Seulement les cookies nécessaires',
-        text: 'Ils servent à la connexion et à la sécurité. Pas de mesure d’audience, pas de publicité : aucun consentement n’est donc demandé (article 82 de la loi Informatique et Libertés).',
-      },
-      {
-        heading: 'Combien de temps',
-        rows: [
-          ['Cookies de connexion', 'Jusqu’à la fin de votre session, ou 30 jours si vous avez demandé à mémoriser votre appareil'],
-          ['Préférences d’affichage (thème, confort de lecture)', 'Gardées dans votre navigateur, jamais envoyées au cabinet'],
-        ],
-      },
+      [
+        'Cookies utilisés',
+        'Seuls les cookies nécessaires à la connexion et à la sécurité sont déposés, sans consentement préalable (article 82 de la loi Informatique et Libertés). Aucune mesure d’audience, aucune publicité.',
+      ],
+      ['Durée', 'Ils disparaissent à la fin de votre session, ou après 30 jours si vous avez demandé à mémoriser votre appareil.'],
+      ['Préférences d’affichage', 'Vos choix d’affichage (thème, confort de lecture) sont gardés dans votre navigateur et ne nous sont pas transmis.'],
     ],
   },
 };
 
-/** Public legal pages. `connexion`: inside the frame of the sign-in pages (espace, partenaires); otherwise a page of its own (paiement). */
+const CONTACT = 'Legarec, cabinet de recouvrement amiable, Paris · 01 87 88 02 98 · dpo@legarec.fr';
+
+/**
+ * Public legal pages. `connexion`: inside the frame of the sign-in pages, laid out like « Aide à la connexion » (espace and
+ * partenaires); otherwise a page of its own (paiement, whose sign-in has another frame).
+ */
 export function PageLegale({ page: name, homeHref = '/', connexion = false }: { page: keyof typeof PAGES; homeHref?: string; connexion?: boolean }) {
-  const { title, intro, sections, summary } = PAGES[name];
+  const { title, intro, sections } = PAGES[name];
+  const content = (
+    <div className={page.step}>
+      <Bouton
+        variant="link"
+        size="sm"
+        icon="arrow-left"
+        label={connexion ? 'Retour à la connexion' : 'Retour'}
+        href={connexion ? '/connexion' : homeHref}
+        layout={{ alignSelf: 'flex-start' }}
+      />
+      <div className={page.heading}>
+        <h1>{title}</h1>
+        <p>{intro}</p>
+      </div>
+      {sections.map(([heading, text]) => (
+        <section key={heading} className={css.section}>
+          <h2>{heading}</h2>
+          <p>{text}</p>
+        </section>
+      ))}
+      <p className={css.contact}>{CONTACT}</p>
+    </div>
+  );
+  if (connexion) return <PageConnexion>{content}</PageConnexion>;
   return (
-    <PageInfo
-      title={title}
-      intro={intro}
-      sections={sections}
-      summary={summary}
-      back={connexion ? { href: '/connexion', label: 'Retour à la connexion' } : { href: homeHref, label: 'Retour' }}
-      connexion={connexion}
-    />
+    <div data-brand className={css.root}>
+      <main className={css.main}>{content}</main>
+      <PiedDePage />
+    </div>
   );
 }
