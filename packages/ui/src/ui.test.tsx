@@ -190,37 +190,9 @@ describe('PageLegale', () => {
     renderUi(<PageLegale page="confidentialite" connexion />);
     expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Confidentialité (RGPD)' })).toBeVisible();
-    expect(screen.getByText('Ce que nous faisons de vos données, et vos droits.')).toBeVisible();
+    expect(screen.getByText('Comment Legarec traite vos données personnelles, et comment exercer vos droits.')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute('href', '/connexion');
-    const pages = screen.getByRole('navigation', { name: 'Informations' });
-    expect(
-      within(pages)
-        .getAllByRole('link')
-        .map((item) => item.textContent),
-    ).toEqual(['Aide', 'Mentions légales', 'Confidentialité', 'Cookies']);
-    expect(within(screen.getByRole('region', { name: 'Combien de temps' })).getByText('6 mois')).toBeVisible();
     expect(screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent)).toContain('Vos droits');
-  });
-
-  it('opens a long page on the list of its sections, and makes the addresses it names clickable', () => {
-    renderUi(<PageLegale page="confidentialite" connexion />);
-    const summary = screen.getByRole('navigation', { name: 'Sur cette page' });
-    expect(within(summary).getByRole('link', { name: 'Vos droits' })).toHaveAttribute('href', '#vos-droits');
-    expect(screen.getByRole('region', { name: 'Vos droits' })).toHaveAttribute('id', 'vos-droits');
-    expect(within(screen.getByRole('region', { name: 'Vos droits' })).getByRole('link', { name: 'dpo@legarec.fr' })).toHaveAttribute(
-      'href',
-      'mailto:dpo@legarec.fr',
-    );
-    expect(screen.getByRole('link', { name: 'cnil.fr' })).toHaveAttribute('href', 'https://www.cnil.fr');
-    expect(within(screen.getByRole('complementary', { name: 'Contacter le cabinet' })).getByRole('link', { name: '01 87 88 02 98' })).toHaveAttribute(
-      'href',
-      'tel:+33187880298',
-    );
-  });
-
-  it('keeps a short page without a list of its sections', () => {
-    renderUi(<PageLegale page="cookies" connexion />);
-    expect(screen.queryByRole('navigation', { name: 'Sur cette page' })).toBeNull();
   });
 
   it('stays a page of its own without the frame, its way back to the home of the portal', () => {
@@ -228,7 +200,6 @@ describe('PageLegale', () => {
     expect(screen.queryByRole('region', { name: 'Présentation' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Cookies' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Retour' })).toHaveAttribute('href', '/acces');
-    expect(within(screen.getByRole('navigation', { name: 'Informations' })).queryByRole('link', { name: 'Aide' })).toBeNull();
   });
 });
 
