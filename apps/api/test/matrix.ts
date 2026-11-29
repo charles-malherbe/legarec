@@ -189,6 +189,18 @@ const templateIn = (code: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', t
   );
   return `/staff/templates/${code}${then}`;
 };
+let added = 0;
+/** A template added by the firm, another one each time, to be removed. */
+const customTemplate = async (test: TestApp) => {
+  const code = `perso-${(++added).toString(16).padStart(12, '0')}`;
+  await test.database.admin.query("INSERT INTO custom_templates (code, name, kind, created_by) VALUES ($1, $2, 'LETTER', $3)", [
+    code,
+    `Modèle de la matrice ${added}`,
+    test.s.manager,
+  ]);
+  return `/staff/templates/${code}`;
+};
+let named = 0;
 const TEMPLATE_SOURCE =
   '<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n  <p>Bonjour {{debiteur.raison_sociale}}</p>\n  {{> mentions_recouvrement}}\n</body>\n</html>\n';
 let sirens = 900_000_000;
@@ -829,6 +841,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // or the manager on their behalf. The liar is let in by the guard, then refused by PostgreSQL.
   'GET /staff/templates': { expect: staffOf(200) },
   'GET /staff/templates/:id': { path: () => '/staff/templates/amiable', expect: staffOf(200) },
+  'POST /staff/templates': {
+    body: () => ({ name: `Relance ajoutée ${++named}`, kind: 'LETTER' }),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
+  },
+  'DELETE /staff/templates/:id': { path: customTemplate, expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }) },
   'POST /staff/templates/:id/import': {
     path: () => '/staff/templates/amiable/import',
     body: () => ({ source: TEMPLATE_SOURCE, fileName: 'amiable.html' }),

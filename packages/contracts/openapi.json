@@ -11456,6 +11456,9 @@
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
+                          },
+                          "custom": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -11464,7 +11467,8 @@
                           "channel",
                           "category",
                           "date",
-                          "uses"
+                          "uses",
+                          "custom"
                         ],
                         "additionalProperties": false
                       }
@@ -11484,6 +11488,41 @@
         ],
         "x-access": {
           "portal": "staff"
+        }
+      },
+      "post": {
+        "operationId": "TemplatesController_create",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
         }
       }
     },
@@ -11522,6 +11561,9 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "custom": {
+                      "type": "boolean"
                     },
                     "kind": {
                       "type": "string",
@@ -11733,6 +11775,7 @@
                     "category",
                     "date",
                     "uses",
+                    "custom",
                     "kind",
                     "registered",
                     "quote",
@@ -11766,6 +11809,25 @@
         ],
         "x-access": {
           "portal": "staff"
+        }
+      },
+      "delete": {
+        "operationId": "TemplatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
         }
       }
     },

@@ -315,6 +315,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { text: 'Bonjour, je ne fais plus partie du cabinet.', until: null },
       { text: 'Bonjour, je suis absent.', until: '2026-12-05' },
     ],
+    'POST /templates': [{ name: 'Relance après appel', kind: 'LETTER' }, { name: 'Rappel SMS', kind: 'SMS' }],
     'POST /templates/:id/import': [{ fileName: 'mise-en-demeure-v5.html', source: '<p>{{debiteur.raison_sociale}}</p>' }],
     'POST /templates/:id/restore': [{}, { version: 3 }],
     'POST /templates/:id/submit': [{ acknowledged: true }],

@@ -2137,7 +2137,7 @@ export interface paths {
         };
         get: operations["TemplatesController_list"];
         put?: never;
-        post?: never;
+        post: operations["TemplatesController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2154,7 +2154,7 @@ export interface paths {
         get: operations["TemplatesController_detail"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["TemplatesController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7088,7 +7088,29 @@ export interface operations {
                             category: "COLLECTION" | "BILLING";
                             date: string;
                             uses: number;
+                            custom: boolean;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    TemplatesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
                     };
                 };
             };
@@ -7116,6 +7138,7 @@ export interface operations {
                         category: "COLLECTION" | "BILLING";
                         date: string;
                         uses: number;
+                        custom: boolean;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;
@@ -7167,6 +7190,23 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    TemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

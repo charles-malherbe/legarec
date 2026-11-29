@@ -1,4 +1,4 @@
-import { templateDetail, templatesData } from '@legarec/contracts';
+import { templateCreated, templateDetail, templatesData } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -93,5 +93,40 @@ describe('templates', () => {
 
   it('keeps one version in force per template', async () => {
     expect(await rows("SELECT count(*)::int AS n FROM template_versions WHERE state = 'PUBLISHED'")).toEqual([{ n: 1 }]);
+  });
+
+  it('a template added by the firm starts in brackets, follows the same validation, and is removed with its versions kept', async () => {
+    expect((await call('officerA', 'POST', '', { name: 'Relance après appel', kind: 'LETTER' })).status).toBe(403);
+    const created = await call('manager', 'POST', '', { name: 'Relance après appel', kind: 'LETTER' });
+    expect(created.status).toBe(200);
+    const { id } = templateCreated.parse(created.body);
+    expect(id).toMatch(/^perso-[0-9a-f]{12}$/u);
+    // Two templates in service never share a name, nor one of the catalogue.
+    expect((await call('director', 'POST', '', { name: 'relance après appel', kind: 'EMAIL' })).status).toBe(409);
+    expect((await call('director', 'POST', '', { name: 'Mise en demeure', kind: 'LETTER' })).status).toBe(409);
+    const list = templatesData.parse((await call('officerA', 'GET', '')).body);
+    expect(list.items.find((item) => item.id === id)).toMatchObject({ name: 'Relance après appel', channel: 'Courrier', category: 'COLLECTION', custom: true });
+    expect(list.items.find((item) => item.id === 'amiable')).toMatchObject({ custom: false });
+    const fresh = await detail('officerA', id);
+    expect(fresh).toMatchObject({ kind: 'LETTER', version: 1, status: 'PUBLISHED', usedBy: 'Modèle ajouté par le cabinet' });
+    expect(fresh.body).toContain('[TEXTE DU MODÈLE À IMPORTER]');
+    const source = fresh.source.replace('[TEXTE DU MODÈLE À IMPORTER]', 'Nous faisons suite à notre appel.');
+    expect((await call('manager', 'POST', `/${id}/import`, { source, fileName: 'appel.html' })).status).toBe(204);
+    expect((await detail('manager', id)).pending).toMatchObject({ accepted: true });
+    expect((await call('manager', 'POST', `/${id}/submit`, { acknowledged: true })).status).toBe(204);
+    // Removed: the catalogue's never, the firm's by the Director or the manager; the version that waited is cancelled.
+    expect((await call('director', 'DELETE', '/amiable')).status).toBe(409);
+    expect((await call('officerA', 'DELETE', `/${id}`)).status).toBe(403);
+    expect((await call('manager', 'DELETE', `/${id}`)).status).toBe(204);
+    expect((await call('manager', 'DELETE', `/${id}`)).status).toBe(404);
+    expect((await call('officerA', 'GET', `/${id}`)).status).toBe(404);
+    expect(templatesData.parse((await call('officerA', 'GET', '')).body).items.some((item) => item.id === id)).toBe(false);
+    expect(await rows('SELECT state FROM template_versions WHERE template_code = $1', [id])).toEqual([{ state: 'CANCELLED' }]);
+    expect(await rows("SELECT action FROM audit_log WHERE action IN ('TEMPLATE_ADDED', 'TEMPLATE_REMOVED') ORDER BY occurred_at")).toEqual([
+      { action: 'TEMPLATE_ADDED' },
+      { action: 'TEMPLATE_REMOVED' },
+    ]);
+    // Its name is free again.
+    expect((await call('director', 'POST', '', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
 });

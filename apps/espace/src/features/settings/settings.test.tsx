@@ -436,7 +436,30 @@ describe('templates', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Valider et publier' }));
     expect(await screen.findByText('Version 5 publiée')).toBeVisible();
   });
+  it('adds a template, opens it to import its text, then removes it; the catalogue’s are never removed', async () => {
+    openAs('cl', '/parametres/modeles');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter un modèle' }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Mise en demeure');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter le modèle' }));
+    expect(await screen.findByText('Un modèle porte déjà ce nom.')).toBeVisible();
+    await userEvent.clear(screen.getByRole('textbox', { name: /Nom du modèle/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Relance après appel');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter le modèle' }));
+    expect(await screen.findByRole('heading', { name: 'Relance après appel', level: 1 })).toBeVisible();
+    expect(screen.getByText(/\[TEXTE DU MODÈLE À IMPORTER\]/)).toBeVisible();
+    openAs('cl', '/parametres/modeles');
+    expect(await screen.findByRole('link', { name: 'Ouvrir : Relance après appel' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Supprimer : Mise en demeure' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Relance après appel' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Supprimer le modèle' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Ouvrir : Relance après appel' })).toBeNull());
+    expect(await screen.findByText('Modèle supprimé.')).toBeVisible();
+  });
   it('lets officers read only', async () => {
+    openAs('hb', '/parametres/modeles');
+    await screen.findByRole('link', { name: 'Ouvrir : Mise en demeure' });
+    expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();
+    expect((await call('hb', '/templates', { name: 'Relance après appel', kind: 'LETTER' })).status).toBe(403);
     openAs('hb', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
     expect(screen.queryByRole('button', { name: 'Choisir un fichier' })).toBeNull();

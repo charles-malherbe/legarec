@@ -169,7 +169,15 @@ export function Topbar(props: TopbarProps) {
               return (
                 <li key={step.label} data-last={last || undefined}>
                   {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
-                  {!last && step.href ? <Link to={step.href}>{step.label}</Link> : <span aria-current={last ? 'page' : undefined}>{step.label}</span>}
+                  {!last && step.href ? (
+                    <Link to={step.href} title={step.label}>
+                      {step.label}
+                    </Link>
+                  ) : (
+                    <span aria-current={last ? 'page' : undefined} title={step.label}>
+                      {step.label}
+                    </span>
+                  )}
                 </li>
               );
             })}

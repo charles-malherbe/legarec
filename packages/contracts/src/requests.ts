@@ -224,6 +224,10 @@ export const redirectionBody = z.object({ to: redirectionTarget });
 export const autoReplyBody = z.object({ text: line(2000), until: z.iso.date().nullable() });
 
 /** Beyond the size of a template the API answers 413; beyond this, nothing is read. */
+export const templateCreateBody = z.object({
+  name: z.string().trim().min(2).max(80),
+  kind: z.enum(['LETTER', 'EMAIL', 'SMS']),
+});
 export const templateImportBody = z.object({ source: z.string().max(1_000_000), fileName: z.string().max(200) });
 export const templateRestoreBody = z.object({ version: z.number().int().positive().max(100_000).optional() });
 export const templateSubmitBody = z.object({ acknowledged: z.boolean() });
@@ -325,6 +329,7 @@ export const REQUEST_BODIES = {
     'POST /mailboxes/:id/redirections': redirectionBody,
     'PUT /mailboxes/:id/redirections/:redirectionId': redirectionBody,
     'PUT /mailboxes/:id/auto-reply': autoReplyBody,
+    'POST /templates': templateCreateBody,
     'POST /templates/:id/import': templateImportBody,
     'POST /templates/:id/restore': templateRestoreBody,
     'POST /templates/:id/submit': templateSubmitBody,

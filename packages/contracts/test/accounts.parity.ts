@@ -617,6 +617,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'GET /templates/inconnu', status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'POST /templates/amiable/import', body: { source: '<p>x</p>', fileName: 'x.html' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates/amiable/review', body: { approved: true }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'officer', request: 'POST /templates', body: { name: 'Relance après appel', kind: 'LETTER' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
+  { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('CONFLICT') },
 ];
 
 /** Sign-in of the creditors. */

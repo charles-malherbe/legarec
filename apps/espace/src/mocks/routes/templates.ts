@@ -1,6 +1,7 @@
 import { TEMPLATE_MAX_BYTES, type Session, type TemplateDetail } from '@legarec/contracts';
 import {
   blockOf,
+  customTemplate,
   renderPreview as render,
   slug,
   sourceOf,
@@ -18,10 +19,17 @@ type Info = { request: Request; params: Record<string, unknown> };
 type Progress = { status: TemplateDetail['status']; pending: TemplateDetail['pending']; by: string; bump: number };
 let progress: Record<string, Progress> = {};
 let cancelled: Record<string, Progress> = {};
+/** Templates added by the firm during the visit. */
+let added: Stored[] = [];
+let drawn = 0;
 export const resetTemplates = () => {
   cancelled = {};
   progress = {};
+  added = [];
 };
+const all = () => [...TEMPLATES, ...added];
+const isCustom = (id: string) => added.some((item) => item.id === id);
+const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
 const imports = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 const detail = (item: Stored, session: Session): TemplateDetail => {
@@ -31,6 +39,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
   const { isReminder: _isReminder, ...shown } = item;
   return {
     ...shown,
+    custom: isCustom(item.id),
     version,
     block: blockOf(item),
     status: state.status,
@@ -57,7 +66,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
 };
 const onTemplate = (allow: (session: Session) => boolean, resolve: (item: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
   guarded<Info>(allow, (info, session) => {
-    const item = TEMPLATES.find((entry) => entry.id === info.params.id);
+    const item = all().find((entry) => entry.id === info.params.id);
     return item ? resolve(item, session, info) : notFound();
   });
 
@@ -65,8 +74,33 @@ export const templateHandlers = [
   http.get(
     '/api/templates',
     guarded(staff, () =>
-      HttpResponse.json({ items: TEMPLATES.map(({ id, name, channel, category, date, uses }) => ({ id, name, channel, category, date, uses })) }),
+      HttpResponse.json({
+        items: all().map(({ id, name, channel, category, date, uses }) => ({ id, name, channel, category, date, uses, custom: isCustom(id) })),
+      }),
     ),
+  ),
+  http.post(
+    '/api/templates',
+    guarded(imports, async ({ request }, session) => {
+      const { name, kind } = (await request.json()) as { name: string; kind: 'LETTER' | 'EMAIL' | 'SMS' };
+      const wanted = name.trim();
+      if (all().some((item) => item.name.toLowerCase() === wanted.toLowerCase())) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+      const id = `perso-${(++drawn).toString(16).padStart(12, '0')}`;
+      added.push(customTemplate({ code: id, name: wanted, kind, date: today() }));
+      audit(session, `Modèle « ${wanted} » ajouté`);
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.delete(
+    '/api/templates/:id',
+    onTemplate(imports, (item, session) => {
+      if (!isCustom(item.id)) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+      added = added.filter((entry) => entry.id !== item.id);
+      delete progress[item.id];
+      delete cancelled[item.id];
+      audit(session, `Modèle « ${item.name} » supprimé`);
+      return done();
+    }),
   ),
   http.get(
     '/api/templates/:id',

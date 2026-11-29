@@ -1,6 +1,15 @@
 import { TEMPLATE_MAX_BYTES, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
-import { blockOf, renderPreview, slug, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
+import {
+  blockOf,
+  customTemplate,
+  renderPreview,
+  slug,
+  sourceOf,
+  TEMPLATE_CATALOGUE,
+  TEMPLATE_SAMPLES,
+  type StoredTemplate,
+} from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Database } from '../../platform/database/database';
@@ -47,24 +56,45 @@ const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
 export class TemplatesService {
   constructor(@Inject(Database) private readonly database: Database) {}
 
-  private item(id: string): StoredTemplate {
-    const found = TEMPLATE_CATALOGUE.find((entry) => entry.id === id);
+  /** The templates added by the firm and not removed, oldest first, as the catalogue shows them. */
+  private async added(): Promise<StoredTemplate[]> {
+    const rows = await this.database.tx.customTemplate.findMany({ where: { removedAt: null }, orderBy: { createdAt: 'asc' } });
+    return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: date(row.createdAt) }));
+  }
+
+  private async item(id: string): Promise<StoredTemplate> {
+    const found = TEMPLATE_CATALOGUE.find((entry) => entry.id === id) ?? (await this.added()).find((entry) => entry.id === id);
     if (!found) throw notFound();
     return found;
   }
 
   async list(): Promise<z.infer<typeof templatesData>> {
     const published = await this.database.tx.templateVersion.findMany({ where: { state: 'PUBLISHED' }, select: { templateCode: true, publishedAt: true } });
+    const added = await this.added();
     return {
-      items: TEMPLATE_CATALOGUE.map(({ id, name, channel, category }) => {
+      items: [...TEMPLATE_CATALOGUE, ...added].map(({ id, name, channel, category, date: created }) => {
         const current = published.find((row) => row.templateCode === id);
-        return { id, name, channel, category, date: current?.publishedAt ? date(current.publishedAt) : '—', uses: 0 };
+        const custom = !TEMPLATE_CATALOGUE.some((entry) => entry.id === id);
+        return { id, name, channel, category, date: current?.publishedAt ? date(current.publishedAt) : custom ? created : '—', uses: 0, custom };
       }),
     };
   }
 
+  /** Added by the Director or the manager (PostgreSQL checks it again, and that no template in service has the name). */
+  async create(name: string, kind: 'LETTER' | 'EMAIL' | 'SMS'): Promise<{ id: string }> {
+    if (TEMPLATE_CATALOGUE.some((entry) => entry.name.toLowerCase() === name.trim().toLowerCase())) throw new ApiError(409, 'CONFLICT');
+    const [row] = await this.database.tx.$queryRaw<{ code: string }[]>`SELECT app.add_template(${name.trim()}, ${kind}) AS code`;
+    return { id: row!.code };
+  }
+
+  /** Only a template added by the firm: those of the catalogue are used by the reminders and the letters. */
+  async remove(id: string): Promise<void> {
+    if (TEMPLATE_CATALOGUE.some((entry) => entry.id === id)) throw new ApiError(409, 'CONFLICT');
+    await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
+  }
+
   async detail(actor: StaffActor, id: string): Promise<TemplateDetail> {
-    const item = this.item(id);
+    const item = await this.item(id);
     const { tx } = this.database;
     const rows = await tx.templateVersion.findMany({
       where: { templateCode: id, state: { in: ['IMPORTED', 'RESTORED', 'WAITING', 'PUBLISHED', 'ARCHIVED'] } },
@@ -87,6 +117,7 @@ export class TemplatesService {
     const [may] = await tx.$queryRaw<{ validates: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS validates`;
     return {
       ...shown,
+      custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id),
       body: current ? textOf(current.source) : item.body,
       version,
       date: current?.publishedAt ? date(current.publishedAt) : '—',
@@ -131,7 +162,7 @@ export class TemplatesService {
 
   /** Checked here (fields, mandatory block, scripts, external resources), then kept for the validation. */
   async import(id: string, source: string, fileName: string): Promise<void> {
-    const item = this.item(id);
+    const item = await this.item(id);
     if (Buffer.byteLength(source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
     const report = checkTemplate({ ...item, block: blockOf(item) }, source);
     await this.database.tx.$executeRaw`SELECT app.import_template(${id}, ${source}, ${fileName.trim() || 'modele.html'}, ${report.accepted},
@@ -139,13 +170,13 @@ export class TemplatesService {
   }
 
   async cancel(id: string, undo: boolean): Promise<void> {
-    this.item(id);
+    await this.item(id);
     await this.database.tx.$executeRaw`SELECT app.cancel_template(${id}, ${undo})`;
   }
 
   /** A version of before comes back as a new one, checked again, then validated as any other. */
   async restore(id: string, number: number | undefined): Promise<void> {
-    const item = this.item(id);
+    const item = await this.item(id);
     const wanted = number ?? 1;
     let source: string;
     if (wanted === 1) source = sourceOf(item);
@@ -160,7 +191,7 @@ export class TemplatesService {
   }
 
   async submit(id: string, acknowledged: boolean): Promise<void> {
-    this.item(id);
+    await this.item(id);
     const pending = await this.database.tx.templateVersion.findFirst({
       where: { templateCode: id, state: { in: ['IMPORTED', 'RESTORED'] } },
       select: { hasWarnings: true },
@@ -171,7 +202,7 @@ export class TemplatesService {
   }
 
   async review(id: string, approved: boolean, reason: string | undefined): Promise<void> {
-    this.item(id);
+    await this.item(id);
     await this.database.tx.$executeRaw`SELECT app.review_template(${id}, ${approved}, ${reason ?? ''})`;
   }
 }
