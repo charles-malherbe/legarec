@@ -14,8 +14,9 @@
   color: var(--text);
 }
 .crumbs {
-  flex: 1 1 240px;
-  min-width: 0;
+  /* Its own width first; below about 18 rem, the tools go to the next row rather than squeeze it. */
+  flex: 1 1 auto;
+  min-width: min(100%, 18rem);
   padding: var(--sp-3) 0;
   overflow: hidden;
 }
@@ -36,13 +37,21 @@
   gap: var(--sp-1h);
   min-width: 0;
   flex: 0 2 auto;
+  white-space: nowrap;
+}
+/* A step never breaks onto a second line: what does not fit ends with an ellipsis, the current page last of all. */
+.crumbs li > svg {
+  flex: none;
 }
 .crumbs li[data-last] {
   flex-shrink: 1;
 }
 .crumbs :is(a, span) {
+  display: block;
+  min-width: 0;
   color: var(--text-3);
   text-decoration: none;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
