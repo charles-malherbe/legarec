@@ -5,8 +5,9 @@
 .root {
   min-height: 64px;
   padding: 0 var(--sp-8);
+  /* One row at every width: the breadcrumb and the search give way first, the tools never move to a second row. */
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--sp-3) var(--sp-4);
   background: var(--surface);
@@ -14,9 +15,10 @@
   color: var(--text);
 }
 .crumbs {
-  /* Its own width first; below about 18 rem, the tools go to the next row rather than squeeze it. */
-  flex: 1 1 auto;
-  min-width: min(100%, 18rem);
+  /* Its own width when there is room: it gives way only once the search is at its smallest, each step then ending with an
+     ellipsis, on the same row. */
+  flex: 1 1 max-content;
+  min-width: 6rem;
   padding: var(--sp-3) 0;
   overflow: hidden;
 }
@@ -24,6 +26,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  /* 2 px more than the breadcrumb, out of its own measure: the browser measures a text a fraction of a pixel short, which
+     would end a step that fits with an ellipsis. */
+  width: calc(100% + 2px);
   display: flex;
   align-items: center;
   gap: var(--sp-1h);
@@ -60,9 +65,9 @@
   font-weight: 500;
 }
 .searchBox {
-  flex: 1 1 280px;
-  max-width: 420px;
-  min-width: 200px;
+  /* Gives way before the breadcrumb, down to 160 px: its weight leaves the breadcrumb whole until then. */
+  flex: 0 1000 420px;
+  min-width: 160px;
 }
 .search {
   box-sizing: border-box;
@@ -101,6 +106,7 @@
   background: var(--surface-2);
 }
 .tools {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -132,6 +138,7 @@
   margin: 0 var(--sp-1);
 }
 .iconButton {
+  flex: none;
   position: relative;
   box-sizing: border-box;
   width: 40px;
@@ -632,9 +639,22 @@
   gap: var(--sp-1);
   flex-shrink: 0;
 }
-@media (max-width: 1023px) {
-  .searchKbd {
+/* Below 1180 px the search and « Créer » keep their icon (their names stay the same): the room goes to the breadcrumb. */
+@media (max-width: 1179px) {
+  .createText,
+  .divider,
+  .searchKbd,
+  .searchText {
     display: none;
+  }
+  .searchBox {
+    flex: none;
+    min-width: 0;
+  }
+  .search {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
   }
 }
 @media (max-width: 767px) {
@@ -648,9 +668,18 @@
   .createText {
     display: none;
   }
+  /* No breadcrumb here: the search shows its text again. */
   .searchBox {
     min-width: 0;
     flex: 1 1 120px;
+  }
+  .searchText {
+    display: block;
+  }
+  .search {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0 var(--sp-2h);
   }
   .delegation,
   .offline {
