@@ -111,3 +111,17 @@ it('deposits several invoices of one debtor', async () => {
   expect((await call('cb', '/portal/claims', { ...claim, invoices: [invoice, invoice] })).status).toBe(422);
   expect((await call('cb', '/portal/claims', { ...claim, invoices: [invoice, { ...invoice, number: 'F-2' }] })).status).toBe(204);
 });
+it('helps whoever cannot sign in, as the staff portal does', async () => {
+  openAs('none', '/aide');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Aide à la connexion' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute('href', '/connexion');
+  expect(screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent)).toEqual([
+    'Mot de passe oublié',
+    'Compte bloqué',
+    'Invitation',
+    'Double authentification',
+    'Toujours bloqué ?',
+    'Déconnexion automatique',
+    'Vous êtes collaborateur du cabinet ?',
+  ]);
+});

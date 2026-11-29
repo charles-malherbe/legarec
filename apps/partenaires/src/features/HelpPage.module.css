@@ -14,3 +14,7 @@
   line-height: 1.5;
   color: var(--text-2);
 }
+.section a {
+  color: var(--marine-text);
+  font-weight: 600;
+}

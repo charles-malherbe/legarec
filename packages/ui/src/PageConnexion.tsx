@@ -35,7 +35,7 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
     headline: 'Suivez vos créances confiées à Legarec.',
     title: 'Connexion à votre espace créancier',
     text: 'Suivez vos dossiers et transmettez vos pièces.',
-    help: { href: '/aide', label: 'Centre d’aide' },
+    help: { href: '/aide', label: 'Aide à la connexion' },
     features: [
       { icon: 'chart', title: 'Avancement de vos dossiers', text: 'Relances, promesses, échéanciers et contentieux' },
       { icon: 'upload', title: 'Transmission des pièces', text: 'Factures, contrats et justificatifs, en toute sécurité' },
