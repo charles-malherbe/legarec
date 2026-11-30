@@ -185,6 +185,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /cases/:id/notes': [{ text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
+    'POST /imports/creditors/:id': [new TextEncoder().encode('debiteur;siret\r\n')],
+    'POST /imports/:id/confirm': [{ expected: 22 }],
     'POST /cases/:id/coordinates': [
       { kind: 'PHONE', label: 'Mobile', value: '0611223344', primary: false, replaces: 'p1', source: 'CALL' },
       { kind: 'EMAIL', label: 'Comptabilité', value: 'compta@batiplus.example', primary: true, replaces: null, source: 'CREDITOR' },
@@ -384,7 +386,7 @@ const MAY_BE_EMPTY = [
 /** Answers of the browser, fields of a setting, terms of a contract: their content is checked further by the API. */
 const OPEN = ['POST /account/two-factor/webauthn/verify', 'PUT /settings/:scope/:id'];
 /** Their body is a file, not JSON: tested on their own below. */
-const FILES = ['POST /documents/import', 'POST /debtor/attachments', 'POST /portal/attachments', 'POST /portal/imports'];
+const FILES = ['POST /documents/import', 'POST /debtor/attachments', 'POST /portal/attachments', 'POST /portal/imports', 'POST /imports/creditors/:id'];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)
     .filter(([route]) => !FILES.includes(route))

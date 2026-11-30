@@ -142,6 +142,7 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
   ['/creanciers', [{ label: 'Portefeuille' }, { label: 'Créanciers' }]],
   ['/debiteurs/nouveau', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Nouveau débiteur' }]],
+  ['/debiteurs/import', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Importer des factures' }]],
   ['/debiteurs/', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Fiche débiteur' }]],
   ['/debiteurs', [{ label: 'Portefeuille' }, { label: 'Débiteurs' }]],
   ['/relances', [{ label: 'Recouvrement' }, { label: 'Relances' }]],

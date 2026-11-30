@@ -186,8 +186,8 @@ describe('rights of the roles that face the outside', () => {
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, first_due_on, id, method, months, status, threshold_months, total_cents)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decision, id, plan_id, step)',
       // Its imports of claims, until it confirms them.
-      'claim_imports INSERT (claims, creditor_id, errors, id, lines, status, total_cents, uploaded_by, valid)',
-      'claim_imports SELECT (claims, confirmed_at, created_at, created_count, creditor_id, errors, expires_at, id, lines, status, total_cents, uploaded_by, valid)',
+      'claim_imports INSERT (by_staff, claims, creditor_id, errors, id, lines, status, total_cents, uploaded_by, valid)',
+      'claim_imports SELECT (by_staff, claims, confirmed_at, created_at, created_count, creditor_id, errors, expires_at, id, lines, status, total_cents, uploaded_by, valid)',
       'claim_imports UPDATE (claims, confirmed_at, created_count, errors, status)',
     ],
     legarec_debtor: [
@@ -269,8 +269,11 @@ describe('rights of the roles inside', () => {
       'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
       'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (category, title)',
-      'claim_deposits SELECT (address, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
-      'claim_imports SELECT (confirmed_at, created_at, created_count, creditor_id, id, lines, status, total_cents, uploaded_by, valid)',
+      'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
+      // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
+      'claim_imports INSERT (by_staff, claims, creditor_id, errors, id, lines, status, total_cents, uploaded_by, valid)',
+      'claim_imports SELECT (by_staff, claims, confirmed_at, created_at, created_count, creditor_id, errors, expires_at, id, lines, status, total_cents, uploaded_by, valid)',
+      'claim_imports UPDATE (claims, confirmed_at, created_count, errors, status)',
       // The journal of the assistant: read with the case; the decision said by whoever acts on it.
       'ai_suggestions SELECT (case_id, created_at, creditor_id, decision, events, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
@@ -419,7 +422,7 @@ describe('rights of the roles inside', () => {
       'claim_deposits INSERT (*)',
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
-      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, siren, vat_number)',
+      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, siren, status, vat_number)',
       'delegations INSERT (granted_by, kind)',
       'delegations SELECT (*)',
       'delegations UPDATE (withdrawn_at, withdrawn_by)',
@@ -798,6 +801,7 @@ describe('rights on the functions', () => {
     ['litigation_rules', []],
     ...['remittance_core', 'remittance_sources', 'remittance_summary', 'note_settlement'].map((name) => [name, []] as [string, string[]]),
     ...['creditor_decide_plan', 'creditor_upload', 'creditor_deposit'].map((name) => [name, ['partner']] as [string, string[]]),
+    ['staff_deposit', ['staff']],
     ...['debtor_accept_plan', 'debtor_file'].map((name) => [name, ['debtor']] as [string, string[]]),
     ['queue_plan_pdf', []],
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
@@ -829,7 +833,7 @@ describe('rights on the functions', () => {
       'save_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
       'import_template cancel_template submit_template review_template add_template remove_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
-      'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit',
+      'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
       'debtor_link ask_code_by_sms firm_payment_settings limited_message',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',

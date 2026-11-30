@@ -56,6 +56,7 @@ import { AiJournalController } from '../ai/journal.controller';
 import { NotificationsController } from './notifications/notifications.controller';
 import { NotificationsService } from './notifications/notifications.service';
 import { DepositsController } from './deposits/deposits.controller';
+import { StaffImportsController } from './deposits/imports.controller';
 import { DepositsService } from './deposits/deposits.service';
 import { LitigationController } from './litigation/litigation.controller';
 import { LitigationService } from './litigation/litigation.service';
@@ -88,6 +89,7 @@ export const controllers: Type[] = [
   HooksController,
   LitigationController,
   DepositsController,
+  StaffImportsController,
   RemittancesController,
   CreditNotesController,
   BillingController,

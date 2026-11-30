@@ -222,7 +222,8 @@ export function CasesPage() {
           },
         ]}
         actions={[
-          { label: 'Importer des factures', href: '/creanciers/md' },
+          // The Director imports a file for a creditor (30/11/2026).
+          ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
           { label: 'Exporter', soon: true },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}

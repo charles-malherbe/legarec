@@ -310,6 +310,58 @@ describe('an import of claims', () => {
     expect(await rows('SELECT other_emails, other_phones FROM claim_deposits WHERE id = $1', [waiting!.id])).toEqual([{ other_emails: [], other_phones: [] }]);
   });
 
+  it('lets the Director import for a creditor and opens each debtor at once', async () => {
+    const lines = [
+      'debiteur;siret;email;telephone;adresse;numero_facture;date_emission;date_echeance;montant_ttc',
+      'Ferme Aubry;;contact@aubry.example | gerant@aubry.example;04 11 22 33 44;2 route Haute, 26000 Valence;A-1;01/09/2026;01/10/2026;150',
+      'Ferme Aubry;;;;2 route Haute, 26000 Valence;A-2;02/09/2026;02/10/2026;50',
+      'Atelier Brun;;;;9 rue Basse, 26000 Valence;B-1;01/09/2026;01/10/2026;80',
+    ].join('\r\n');
+    const upload = (as: string, creditor: string) =>
+      test.call('POST', `/staff/imports/creditors/${creditor}`, {
+        as,
+        file: new TextEncoder().encode(lines),
+        headers: { 'content-type': 'text/csv', 'idempotency-key': randomUUID() },
+      });
+    // The Director alone; never for an unknown creditor.
+    expect((await upload('manager', test.s.creditorA)).status).toBe(403);
+    expect((await upload('director', randomUUID())).status).toBe(404);
+    const answer = await upload('director', test.s.creditorA);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const report = answer.body as { id: string; valid: number; contacts: number };
+    expect(report).toMatchObject({ valid: 3, contacts: 1 });
+    // Neither the creditor nor another account confirms it; nor a number other than the one shown.
+    expect((await call('partnerA', 'POST', `/partner/portal/imports/${report.id}/confirm`)).status).toBe(404);
+    expect((await call('director', 'POST', `/staff/imports/${report.id}/confirm`, { expected: 2 })).status).toBe(409);
+    const done = await call('director', 'POST', `/staff/imports/${report.id}/confirm`, { expected: 3 });
+    expect(done.status, JSON.stringify(done.body)).toBe(200);
+    expect(done.body).toEqual({ created: 3, pending: 0 });
+    const opened = await rows<{ id: string; officer_id: string | null; status: string }>(
+      "SELECT c.id, c.officer_id, c.status FROM cases c WHERE c.deposited_name IN ('Ferme Aubry', 'Atelier Brun') ORDER BY c.deposited_name DESC",
+    );
+    expect(opened.map(({ officer_id, status }) => ({ officer_id, status }))).toEqual([
+      { officer_id: null, status: 'NEW' },
+      { officer_id: null, status: 'NEW' },
+    ]);
+    expect(await rows("SELECT number, claimed_cents FROM case_invoices WHERE case_id = $1 ORDER BY number", [opened[0]!.id])).toEqual([
+      { number: 'A-1', claimed_cents: 15000 },
+      { number: 'A-2', claimed_cents: 5000 },
+    ]);
+    expect(await rows('SELECT kind, value, is_primary FROM case_contacts WHERE case_id = $1 ORDER BY kind, is_primary DESC', [opened[0]!.id])).toEqual([
+      { kind: 'PHONE', value: '04 11 22 33 44', is_primary: true },
+      { kind: 'EMAIL', value: 'contact@aubry.example', is_primary: true },
+      { kind: 'EMAIL', value: 'gerant@aubry.example', is_primary: false },
+    ]);
+    // Never told as deposited by the creditor; nothing left waiting; the audit says how many.
+    expect(await rows("SELECT kind FROM case_events WHERE case_id = $1 AND kind IN ('CASE_DEPOSITED', 'DEPOSIT_ACCEPTED')", [opened[0]!.id])).toEqual([
+      { kind: 'DEPOSIT_ACCEPTED' },
+    ]);
+    expect(await rows("SELECT count(*)::int AS n FROM claim_deposits WHERE by_staff AND status = 'PENDING'")).toEqual([{ n: 0 }]);
+    expect(await rows("SELECT params FROM audit_log WHERE action = 'CLAIMS_IMPORTED'")).toEqual([{ params: { count: 2 } }]);
+    // Once only.
+    expect((await call('director', 'POST', `/staff/imports/${report.id}/confirm`, { expected: 3 })).status).toBe(404);
+  });
+
   it('cuts a number too long in what it says of a line', async () => {
     const answer = await send(
       'partnerA',

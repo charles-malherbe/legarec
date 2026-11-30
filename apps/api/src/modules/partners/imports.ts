@@ -4,7 +4,8 @@ import { readSheet } from 'read-excel-file/node';
 import type { z } from 'zod';
 import { Database } from '../../platform/database/database';
 import { RateLimits } from '../../platform/limits/rate-limits';
-import { ApiError, notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
+import { Audit } from '../../platform/audit/audit';
 import { withinZipLimits } from './zip-limits';
 
 type Cell = string | number | boolean | Date | null | undefined;
@@ -133,13 +134,21 @@ export class ClaimImports {
   constructor(
     @Inject(Database) private readonly database: Database,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(Audit) private readonly audit: Audit,
   ) {}
 
-  async read(bytes: Uint8Array, declared: string): Promise<ImportReport> {
+  /**
+   * `forCreditor`: the Director imports for this creditor (30/11/2026); without it, the creditor signed in imports for itself.
+   * The Director's imports are counted and kept by account, the creditor's by creditor.
+   */
+  async read(bytes: Uint8Array, declared: string, forCreditor?: string): Promise<ImportReport> {
     const [who] = await this.database.tx.$queryRaw<
-      { user_id: string; creditor: string }[]
+      { user_id: string; creditor: string | null }[]
     >`SELECT app.user_id() AS user_id, app.partner_creditor() AS creditor`;
-    await this.limits.take({ name: 'claim-import', max: 20, seconds: 3600 }, who!.creditor);
+    const creditor = forCreditor ?? who!.creditor!;
+    if (forCreditor && !(await this.database.tx.creditor.findFirst({ where: { id: forCreditor, status: 'ACTIVE' }, select: { id: true } }))) throw notFound();
+    const owner = forCreditor ? who!.user_id : creditor;
+    await this.limits.take({ name: 'claim-import', max: 20, seconds: 3600 }, owner);
     const type = declared.split(';')[0]!.trim().toLowerCase();
     let rows: Cell[][];
     try {
@@ -156,11 +165,13 @@ export class ClaimImports {
     const total = claims.reduce((sum, claim) => sum + claim.invoices.reduce((all, invoice) => all + invoice.amount, 0), 0);
     const { tx } = this.database;
     // At most 10 waiting per creditor, counted under a lock of the creditor.
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`claim-import:${who!.creditor}`}, 0))::text`;
-    const waiting = await tx.claimImport.count({ where: { status: 'PENDING', expiresAt: { gt: new Date() } } });
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`claim-import:${owner}`}, 0))::text`;
+    const waiting = await tx.claimImport.count({
+      where: { status: 'PENDING', expiresAt: { gt: new Date() }, ...(forCreditor ? { uploadedBy: who!.user_id } : {}) },
+    });
     if (waiting >= 10) throw new ApiError(429, 'TOO_MANY');
     const { id } = await tx.claimImport.create({
-      data: { creditorId: who!.creditor, uploadedBy: who!.user_id, lines, valid, totalCents: BigInt(total), claims, errors },
+      data: { creditorId: creditor, uploadedBy: who!.user_id, byStaff: Boolean(forCreditor), lines, valid, totalCents: BigInt(total), claims, errors },
       select: { id: true },
     });
     return { id, lines, valid, total, contacts, errors };
@@ -184,6 +195,38 @@ export class ClaimImports {
       else refused += claim.invoices.length;
     }
     await tx.claimImport.update({ where: { id }, data: { status: 'CONFIRMED', confirmedAt: new Date(), createdCount: created, claims: [], errors: [] } });
+    return { created, pending: refused + (found.errors as unknown[]).length };
+  }
+
+  /**
+   * The Director's own import, confirmed: each debtor opened at once as a case held by nobody, as an accepted deposit is
+   * (`app.staff_deposit`). Those that cannot be opened (a case already open, no mandate in force) are counted as pending.
+   */
+  async open(id: string, expected: number): Promise<z.infer<typeof importDone>> {
+    const { tx } = this.database;
+    const [me] = await tx.$queryRaw<{ user_id: string }[]>`SELECT app.user_id() AS user_id`;
+    await tx.$queryRaw`SELECT id FROM claim_imports WHERE id = ${id}::uuid FOR UPDATE`;
+    const found = await tx.claimImport.findFirst({
+      where: { id, byStaff: true, uploadedBy: me!.user_id, status: 'PENDING', expiresAt: { gt: new Date() } },
+      select: { creditorId: true, valid: true, claims: true, errors: true },
+    });
+    if (!found) throw notFound();
+    // What was shown is what is opened.
+    if (found.valid !== expected) throw conflict('CHANGED');
+    let created = 0;
+    let opened = 0;
+    let refused = 0;
+    for (const claim of found.claims as Claim[]) {
+      const [row] = await tx.$queryRaw<{ outcome: string }[]>`
+        SELECT outcome FROM app.staff_deposit(${found.creditorId}::uuid, ${claim.debtor}, ${claim.siret}, ${claim.address}, ${claim.email}, ${claim.phone},
+          ${JSON.stringify(claim.invoices)}::jsonb, ${claim.otherEmails ?? []}::text[], ${claim.otherPhones ?? []}::text[])`;
+      if (row?.outcome === 'OPENED') {
+        created += claim.invoices.length;
+        opened += 1;
+      } else refused += claim.invoices.length;
+    }
+    await tx.claimImport.update({ where: { id }, data: { status: 'CONFIRMED', confirmedAt: new Date(), createdCount: created, claims: [], errors: [] } });
+    await this.audit.log({ action: 'CLAIMS_IMPORTED', params: { count: opened } });
     return { created, pending: refused + (found.errors as unknown[]).length };
   }
 }

@@ -109,6 +109,8 @@ export const importReport = z.object({
 });
 export type ImportReport = z.infer<typeof importReport>;
 export const importDone = z.object({ created: z.number().int(), pending: z.number().int() });
+/** The Director's confirmation of an import: the number of invoices shown, so that what opens is what was read. */
+export const importOpening = z.object({ expected: z.number().int().min(0).max(5000) });
 
 export const portalPayouts = z.object({
   rateLabel: z.string(),

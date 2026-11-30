@@ -203,6 +203,7 @@ model ClaimImport {
   id           String       @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   creditorId   String       @map("creditor_id") @db.Uuid
   uploadedBy   String       @map("uploaded_by") @db.Uuid
+  byStaff      Boolean      @default(false) @map("by_staff")
   status       ImportStatus @default(PENDING)
   lines        Int
   valid        Int
@@ -239,6 +240,7 @@ model ClaimDeposit {
   phone        String?
   otherEmails  String[]      @default([]) @map("other_emails")
   otherPhones  String[]      @default([]) @map("other_phones")
+  byStaff      Boolean       @default(false) @map("by_staff")
   invoices     Json?
   files        String[]      @default([]) @db.Uuid
   totalCents   BigInt        @map("total_cents")
