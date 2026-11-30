@@ -45,3 +45,34 @@ describe('claims deposited by creditors (question 155)', () => {
     for (const account of ['hb', 'dev']) expect((await call(account, '/deposits')).status).toBe(403);
   });
 });
+
+describe('the import of invoices by the Director (30/11/2026)', () => {
+  it('reads the file for the creditor chosen, then opens the cases after a confirmation', async () => {
+    const page = openAs('ad', '/debiteurs');
+    expect(await screen.findByRole('link', { name: 'Importer des factures' })).toHaveAttribute('href', '/debiteurs/import');
+    page.unmount();
+    openAs('ad', '/debiteurs/import');
+    await userEvent.selectOptions(await screen.findByLabelText(/^Créancier/), 'Matériaux Delta');
+    await userEvent.upload(
+      screen.getByLabelText('Déposez votre fichier CSV ou Excel'),
+      new File(['debiteur;siret\r\n'], 'factures.csv', { type: 'text/csv' }),
+    );
+    expect(await screen.findByText('24 lignes analysées')).toBeVisible();
+    expect(screen.getByText('3 contacts supplémentaires')).toBeVisible();
+    expect(screen.getByText('Ligne 7')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Importer les 22 factures' }));
+    const box = await dialog();
+    expect(box.getByText('Matériaux Delta')).toBeVisible();
+    await userEvent.click(box.getByRole('button', { name: 'Ouvrir les dossiers' }));
+    expect(await screen.findByText(/^22 factures importées : les dossiers sont ouverts/)).toBeVisible();
+  });
+
+  it('is for the Director alone', async () => {
+    const page = openAs('cl', '/debiteurs');
+    expect(await screen.findByRole('heading', { name: 'Débiteurs' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Importer des factures' })).toBeNull();
+    page.unmount();
+    openAs('cl', '/debiteurs/import');
+    expect(await screen.findByRole('heading', { name: /accès|refusé/i })).toBeVisible();
+  });
+});

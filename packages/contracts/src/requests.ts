@@ -12,7 +12,7 @@ import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate,
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
 import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
-import { newClaim } from './portal';
+import { importOpening, newClaim } from './portal';
 import { preferences } from './roles';
 import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
 import { billingType, newMember, staffRole } from './steering';
@@ -277,6 +277,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/notes': caseNote,
     'POST /deposits/:id/accept': depositAcceptance,
     'POST /deposits/:id/refuse': depositRefusal,
+    'POST /imports/creditors/:id': fileBody,
+    'POST /imports/:id/confirm': importOpening,
     'POST /cases/:id/coordinates': newCoordinateBody,
     'PUT /cases/:id/coordinates/:coordinateId': coordinateBody,
     'POST /cases/search': searchBody,

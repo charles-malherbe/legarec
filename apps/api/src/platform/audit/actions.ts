@@ -58,6 +58,7 @@ export const AUDIT_ACTIONS = {
   CASE_DEPOSITED: 'Créance déposée par un créancier : {count} factures',
   DEPOSIT_ACCEPTED: 'Créance déposée : dossier ouvert',
   DEPOSIT_REFUSED: 'Créance déposée : refusée',
+  CLAIMS_IMPORTED: 'Import de créances par le Directeur : {count} dossiers ouverts',
   CASE_INVOICES_ADDED: 'Factures ajoutées à un dossier : {count}',
   // Debtors
   DEBTOR_SIGNED_IN: 'Connexion d’un débiteur',

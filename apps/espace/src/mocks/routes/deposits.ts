@@ -1,4 +1,4 @@
-import type { DepositItem } from '@legarec/contracts';
+import type { DepositItem, ImportReport } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, notFound } from '../http';
 import { currentSession } from '../state';
@@ -42,8 +42,11 @@ const DEMO: DepositItem[] = [
   },
 ];
 let waiting = [...DEMO];
+/** The Director's imports read and not yet confirmed (30/11/2026). */
+let imports: (ImportReport & { creditorId: string })[] = [];
 export const resetDeposits = () => {
   waiting = [...DEMO];
+  imports = [];
 };
 export const depositsWaiting = () => waiting.length;
 
@@ -52,7 +55,36 @@ const validates = () => {
   return session?.role === 'DIRECTOR' || session?.role === 'COLLECTION_MANAGER';
 };
 
+const director = () => currentSession()?.role === 'DIRECTOR';
+
 export const depositHandlers = [
+  // The same answers as the API: the file read for the creditor chosen, then each debtor opened at once.
+  http.post('/api/imports/creditors/:id', ({ params, request }) => {
+    if (!director()) return forbidden();
+    if (!/csv|spreadsheet|excel|text\/plain/u.test(request.headers.get('content-type') ?? '')) return HttpResponse.json({ code: 'UNREADABLE' }, { status: 422 });
+    const report: ImportReport = {
+      id: `imp-${imports.length + 1}`,
+      lines: 24,
+      valid: 22,
+      total: 4831000,
+      contacts: 3,
+      errors: [
+        { line: 7, message: 'Échéance manquante pour la facture MD-73102' },
+        { line: 19, message: 'Montant illisible (« 1.2OO,00 »)' },
+      ],
+    };
+    imports = [...imports, { ...report, creditorId: String(params.id) }];
+    return HttpResponse.json(report);
+  }),
+  http.post('/api/imports/:id/confirm', async ({ params, request }) => {
+    if (!director()) return forbidden();
+    const report = imports.find((item) => item.id === params.id);
+    if (!report) return notFound();
+    const { expected } = (await request.json()) as { expected: number };
+    if (expected !== report.valid) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+    imports = imports.filter((item) => item !== report);
+    return HttpResponse.json({ created: report.valid, pending: report.errors.length });
+  }),
   http.get('/api/deposits', () => (validates() ? HttpResponse.json({ items: waiting, count: waiting.length }) : forbidden())),
   http.post('/api/deposits/:id/accept', async ({ params, request }) => {
     if (!validates()) return forbidden();

@@ -483,6 +483,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ reason: 'Motif du refus' }),
     expect: only({ director: 404, manager: 404, managerAlone: 404, liar: 403 }),
   },
+  // The Director's import of claims for a creditor (30/11/2026): the Director alone; the file of the matrix is a PDF.
+  'POST /staff/imports/creditors/:id': {
+    path: (test) => `/staff/imports/creditors/${test.s.creditorA}`,
+    file: PDF,
+    expect: only({ director: 422, liar: 422 }),
+  },
+  'POST /staff/imports/:id/confirm': {
+    path: () => `/staff/imports/${randomUUID()}/confirm`,
+    body: () => ({ expected: 1 }),
+    expect: only({ director: 404, liar: 404 }),
+  },
   'POST /staff/cases/:id/notes': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/notes`,
     body: () => ({ text: 'Rappeler après le 5.' }),
