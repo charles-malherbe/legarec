@@ -4720,6 +4720,8 @@ export interface operations {
                             address: string;
                             email: string;
                             phone: string;
+                            otherEmails: string[];
+                            otherPhones: string[];
                             invoices: {
                                 number: string;
                                 /** Format: date */
@@ -8005,6 +8007,8 @@ export interface operations {
                         lines: number;
                         valid: number;
                         total: number;
+                        /** @default 0 */
+                        contacts: number;
                         errors: {
                             line: number;
                             message: string;

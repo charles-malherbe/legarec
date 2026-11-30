@@ -237,6 +237,8 @@ model ClaimDeposit {
   address      String?
   email        String?
   phone        String?
+  otherEmails  String[]      @default([]) @map("other_emails")
+  otherPhones  String[]      @default([]) @map("other_phones")
   invoices     Json?
   files        String[]      @default([]) @db.Uuid
   totalCents   BigInt        @map("total_cents")

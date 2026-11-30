@@ -45,7 +45,7 @@ export function DepositsTab({
     { k: 'Créancier', v: row.creditor },
     { k: 'Débiteur (nom donné)', v: `${row.debtor} · ${row.identifier}` },
     { k: 'Adresse', v: row.address || '—' },
-    { k: 'Contacts (non vérifiés)', v: [row.email, row.phone].filter(Boolean).join(' · ') || '—' },
+    { k: 'Contacts (non vérifiés)', v: [row.email, ...row.otherEmails, row.phone, ...row.otherPhones].filter(Boolean).join(' · ') || '—' },
     {
       k: 'Factures',
       v: `${row.invoices.map((line) => `${line.number} (${formatCents(line.amount)}, échue le ${formatDate(line.dueOn)})`).join(', ')} · ${formatCents(row.total)}`,

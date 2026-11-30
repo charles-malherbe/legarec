@@ -189,7 +189,7 @@ function Batch() {
     <section aria-label="Import en lot" className={css.panel}>
       <DepotFichiers
         label="Déposez votre fichier CSV ou Excel"
-        hint="Une ligne par facture · Les PDF des factures peuvent être joints dans un fichier .zip"
+        hint="Une ligne par facture · Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | » · Les PDF des factures peuvent être joints dans un fichier .zip"
         accept=".csv,.xlsx,.zip"
         files={files}
         onChange={(next) => void analyse(next)}
@@ -214,6 +214,9 @@ function Batch() {
           <div className={css.inline}>
             <strong>{report.lines} lignes analysées</strong>
             <Badge label={`${report.valid} prêtes à importer · ${formatCents(report.total)}`} tone="success" />
+            {report.contacts > 0 && (
+              <Badge label={`${report.contacts} contact${report.contacts > 1 ? 's' : ''} supplémentaire${report.contacts > 1 ? 's' : ''}`} tone="info" />
+            )}
             {report.errors.length > 0 && <Badge label={`${report.errors.length} à corriger`} tone="warning" />}
           </div>
           <ul className={css.errors}>

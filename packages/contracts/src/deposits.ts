@@ -15,6 +15,9 @@ export const depositItem = z.object({
   address: z.string(),
   email: z.string(),
   phone: z.string(),
+  /** Given besides the first address and number, by an import. */
+  otherEmails: z.array(z.string()),
+  otherPhones: z.array(z.string()),
   invoices: z.array(z.object({ number: z.string(), issuedOn: z.iso.date(), dueOn: z.iso.date(), amount: cents })),
   total: cents,
   files: z.number().int(),

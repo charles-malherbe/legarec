@@ -242,10 +242,12 @@ export class PortalService {
     address: string;
     invoices: unknown[];
     attachments: string[];
+    otherEmails?: string[];
+    otherPhones?: string[];
   }): Promise<void> {
     const [row] = await this.database.tx.$queryRaw<{ outcome: string }[]>`
       SELECT outcome FROM app.creditor_deposit(${body.debtor}, ${body.siret.replace(/\s/gu, '')}, ${body.address}, ${body.email}, ${body.phone},
-        ${JSON.stringify(body.invoices)}::jsonb, ${body.attachments}::uuid[])`;
+        ${JSON.stringify(body.invoices)}::jsonb, ${body.attachments}::uuid[], ${body.otherEmails ?? []}::text[], ${body.otherPhones ?? []}::text[])`;
     switch (row?.outcome) {
       // Waiting for the team before it becomes a case (question 155): the creditor is told nothing more.
       case 'DEPOSITED':

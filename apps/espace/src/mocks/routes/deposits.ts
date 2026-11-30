@@ -14,6 +14,8 @@ const DEMO: DepositItem[] = [
     address: '18 chemin des Scieurs, 38500 Voiron',
     email: 'compta@arnal.example',
     phone: '04 76 00 00 21',
+    otherEmails: ['direction@arnal.example'],
+    otherPhones: ['06 12 34 56 78'],
     invoices: [
       { number: 'MA-1042', issuedOn: '2026-08-28', dueOn: '2026-09-27', amount: 486000 },
       { number: 'MA-1077', issuedOn: '2026-09-15', dueOn: '2026-10-15', amount: 129000 },
@@ -31,6 +33,8 @@ const DEMO: DepositItem[] = [
     address: '3 rue des Arts, 75011 Paris',
     email: '',
     phone: '',
+    otherEmails: [],
+    otherPhones: [],
     invoices: [{ number: 'ER-2290', issuedOn: '2026-09-01', dueOn: '2026-10-01', amount: 98000 }],
     total: 98000,
     files: 0,

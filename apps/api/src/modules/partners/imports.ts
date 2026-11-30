@@ -61,19 +61,33 @@ function dayOf(cell: Cell): string | null {
   const date = `${year}-${month!.padStart(2, '0')}-${day!.padStart(2, '0')}`;
   return new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date ? date : null;
 }
+/** Several addresses or numbers in one cell, separated by « | » (the « ; » already separates the columns). */
+const valuesOf = (cell: Cell) =>
+  text(cell)
+    .split('|')
+    .map((value) => value.trim())
+    .filter(Boolean);
+const emailKey = (value: string) => value.toLowerCase();
+const phoneKey = (value: string) => value.replace(/\D/gu, '').replace(/^33(?=[1-9])/u, '0');
+/** The first value stays the first; the others follow once each, in the order they come. */
+function merged(first: string, others: string[], found: string[], key: (value: string) => string) {
+  const all = [first, ...others, ...found].filter(Boolean);
+  const kept = all.filter((value, index) => all.findIndex((other) => key(other) === key(value)) === index);
+  return { first: kept[0] ?? '', others: kept.slice(1) };
+}
 const amountOf = (cell: Cell) => (typeof cell === 'number' ? Math.round(cell * 100) : parseCents(text(cell)));
 
 /** Each line read and checked; the claims of one debtor go together, as one deposit. */
-export function readClaims(rows: Cell[][]): { lines: number; claims: Claim[]; errors: ImportReport['errors'] } {
+export function readClaims(rows: Cell[][]): { lines: number; claims: Claim[]; contacts: number; errors: ImportReport['errors'] } {
   const [header = [], ...body] = rows;
   const names = header.map((cell) => text(cell).toLowerCase());
   const at = (row: Cell[], column: (typeof COLUMNS)[number]) => row[names.indexOf(column)];
   const errors: ImportReport['errors'] = [];
   const missing = COLUMNS.filter((column) => !names.includes(column));
-  if (missing.length) return { lines: 0, claims: [], errors: [{ line: 1, message: `Colonnes manquantes : ${missing.join(', ')}` }] };
+  if (missing.length) return { lines: 0, claims: [], contacts: 0, errors: [{ line: 1, message: `Colonnes manquantes : ${missing.join(', ')}` }] };
   const lines = body.filter((row) => row.some((cell) => text(cell) !== ''));
   if (lines.length > LINES_MAX)
-    return { lines: lines.length, claims: [], errors: [{ line: 1, message: `Plus de ${LINES_MAX} lignes : découpez le fichier.` }] };
+    return { lines: lines.length, claims: [], contacts: 0, errors: [{ line: 1, message: `Plus de ${LINES_MAX} lignes : découpez le fichier.` }] };
   const groups = new Map<string, Claim>();
   body.forEach((row, index) => {
     const line = index + 2;
@@ -93,21 +107,24 @@ export function readClaims(rows: Cell[][]): { lines: number; claims: Claim[]; er
     const key = `${text(at(row, 'debiteur')).toLowerCase()}|${siret}`;
     const known = groups.get(key);
     const invoice = { number, issuedOn, dueOn, amount };
-    const candidate: Claim = known
-      ? { ...known, invoices: [...known.invoices, invoice] }
-      : {
-          debtor: text(at(row, 'debiteur')),
-          siret,
-          email: text(at(row, 'email')),
-          phone: text(at(row, 'telephone')),
-          address: text(at(row, 'adresse')),
-          invoices: [invoice],
-        };
+    // Every address and number of the debtor, on any of its lines: the first given stays the first.
+    const emails = merged(known?.email ?? '', known?.otherEmails ?? [], valuesOf(at(row, 'email')), emailKey);
+    const phones = merged(known?.phone ?? '', known?.otherPhones ?? [], valuesOf(at(row, 'telephone')), phoneKey);
+    const candidate: Claim = {
+      ...(known ?? { debtor: text(at(row, 'debiteur')), siret, address: text(at(row, 'adresse')), invoices: [] }),
+      email: emails.first,
+      phone: phones.first,
+      otherEmails: emails.others,
+      otherPhones: phones.others,
+      invoices: [...(known?.invoices ?? []), invoice],
+    };
     const parsed = newClaim.safeParse(candidate);
     if (!parsed.success) return refused(parsed.error.issues[0]?.message ?? 'Ligne illisible');
     groups.set(key, parsed.data);
   });
-  return { lines: lines.length, claims: [...groups.values()], errors: errors.slice(0, 200) };
+  const claims = [...groups.values()];
+  const contacts = claims.reduce((sum, claim) => sum + claim.otherEmails.length + claim.otherPhones.length, 0);
+  return { lines: lines.length, claims, contacts, errors: errors.slice(0, 200) };
 }
 
 /** The import of a file of claims by a creditor: read here, kept until confirmed, then deposited claim by claim. */
@@ -134,7 +151,7 @@ export class ClaimImports {
     } catch {
       throw new ApiError(422, 'UNREADABLE');
     }
-    const { lines, claims, errors } = readClaims(rows);
+    const { lines, claims, contacts, errors } = readClaims(rows);
     const valid = claims.reduce((sum, claim) => sum + claim.invoices.length, 0);
     const total = claims.reduce((sum, claim) => sum + claim.invoices.reduce((all, invoice) => all + invoice.amount, 0), 0);
     const { tx } = this.database;
@@ -146,7 +163,7 @@ export class ClaimImports {
       data: { creditorId: who!.creditor, uploadedBy: who!.user_id, lines, valid, totalCents: BigInt(total), claims, errors },
       select: { id: true },
     });
-    return { id, lines, valid, total, errors };
+    return { id, lines, valid, total, contacts, errors };
   }
 
   /** Each claim deposited as one typed by hand; those that are refused are counted as pending, with the lines in error. */
@@ -160,7 +177,8 @@ export class ClaimImports {
     let refused = 0;
     for (const claim of found.claims as Claim[]) {
       const [row] = await tx.$queryRaw<{ outcome: string }[]>`
-        SELECT outcome FROM app.creditor_deposit(${claim.debtor}, ${claim.siret}, ${claim.address}, ${claim.email}, ${claim.phone}, ${JSON.stringify(claim.invoices)}::jsonb, '{}'::uuid[])`;
+        SELECT outcome FROM app.creditor_deposit(${claim.debtor}, ${claim.siret}, ${claim.address}, ${claim.email}, ${claim.phone}, ${JSON.stringify(claim.invoices)}::jsonb, '{}'::uuid[],
+          ${claim.otherEmails ?? []}::text[], ${claim.otherPhones ?? []}::text[])`;
       // Deposited, waiting for the team (question 155).
       if (row?.outcome === 'DEPOSITED') created += claim.invoices.length;
       else refused += claim.invoices.length;
