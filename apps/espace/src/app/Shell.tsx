@@ -1,4 +1,14 @@
-import { caseDetail, creditorDetail, hasDelegation, ROLE_LABELS, searchHit, shellData, type Notification } from '@legarec/contracts';
+import {
+  caseDetail,
+  creditorDetail,
+  firmGroups,
+  hasDelegation,
+  technicalGroups,
+  ROLE_LABELS,
+  searchHit,
+  shellData,
+  type Notification,
+} from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
 import { applyDisplay } from '@legarec/tokens';
 import { useIdle, SessionExpiry, Sidebar, Topbar, type SidebarGroup, type Tone, type TopbarProps } from '@legarec/ui';
@@ -153,6 +163,13 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/', [{ label: 'Pilotage' }, { label: 'Tableau de bord' }]],
 ];
 
+/** The title of the settings section an address opens: « /parametres/regles » → « Règles et validations ». */
+function sectionTitle(pathname: string) {
+  const [, technical, id] = /^\/parametres\/(techniques\/)?([^/]+)$/u.exec(pathname) ?? [];
+  if (!id) return undefined;
+  return (technical ? technicalGroups() : firmGroups()).flatMap((group) => group.items).find((item) => item.id === id)?.title;
+}
+
 function useOnline() {
   return useSyncExternalStore(
     (notify) => {
@@ -277,9 +294,11 @@ export function Shell() {
   const active =
     [...items, '/parametres'].filter((href) => href === pathname || (href !== '/' && pathname.startsWith(`${href}/`))).sort((a, b) => b.length - a.length)[0] ??
     '';
-  const trail = TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [
+  const found = TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [
     { label: 'Legarec' },
   ];
+  // A settings section names itself (« Règles et validations ») instead of « Détail ».
+  const trail = found.at(-1)?.label === 'Détail' ? [...found.slice(0, -1), { label: sectionTitle(pathname) ?? 'Détail' }] : found;
   // Breadcrumb of a file, read from the same answer as the page.
   const caseId = /^\/debiteurs\/(?!nouveau$)([^/]+)$/.exec(pathname)?.[1];
   const { data: openCase } = useApi(caseDetail, `/cases/${caseId}`, { enabled: !!caseId && user.role !== 'DEVELOPER' });

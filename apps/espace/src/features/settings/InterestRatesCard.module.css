@@ -1,0 +1,23 @@
+.body {
+  display: flex;
+  flex-direction: column;
+}
+/* The entry of a rate: inside the card's margins, its fields on one row, one under the other on a phone. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--border);
+}
+.proposal {
+  margin: 0;
+  padding: 0 var(--sp-5) var(--sp-4);
+}
+@media (max-width: 767px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
