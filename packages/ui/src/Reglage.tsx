@@ -19,6 +19,8 @@ export interface ReglageProps extends LayoutProps {
   badgeTone?: Tone;
   suffix?: string;
   mono?: boolean;
+  /** A short value (« 2 », « 6 mois »): a narrow field instead of a wide one. */
+  narrow?: boolean;
   disabled?: boolean;
   first?: boolean;
   fieldId?: string;
@@ -50,7 +52,7 @@ export function Reglage(props: ReglageProps) {
         </div>
         {props.description && <span className={css.description}>{props.description}</span>}
       </div>
-      <div className={css.control} data-field={field || undefined}>
+      <div className={css.control} data-field={field || undefined} data-narrow={props.narrow || undefined}>
         {kind === 'switch' && (
           <Interrupteur checked={!!props.checked} locked={props.locked} label={label} disabled={props.disabled} onToggle={props.onToggle} />
         )}

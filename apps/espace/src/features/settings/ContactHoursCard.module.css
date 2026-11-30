@@ -1,0 +1,42 @@
+/* One row per day: the day, the hours of calls, the hours of e-mails and SMS. */
+.grid {
+  display: flex;
+  flex-direction: column;
+}
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 13rem) minmax(0, 13rem);
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2h) var(--sp-5);
+}
+.head {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--surface-3);
+}
+.row + .row {
+  border-top: 1px solid var(--surface-3);
+}
+.day {
+  font-weight: 500;
+  color: var(--text);
+}
+.cell {
+  min-width: 0;
+}
+/* On a phone, the day goes above its two hours. */
+@media (max-width: 559px) {
+  .head,
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .head > :first-child {
+    display: none;
+  }
+  .day {
+    grid-column: 1 / -1;
+  }
+}

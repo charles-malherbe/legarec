@@ -45,6 +45,9 @@
   max-width: 420px;
   justify-content: flex-start;
 }
+.control[data-field][data-narrow] {
+  flex: 0 1 180px;
+}
 .value {
   font-size: var(--fs-base);
   color: var(--text);
