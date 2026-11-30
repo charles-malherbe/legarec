@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
+import css from './InterestRatesCard.module.css';
 
 /**
  * Hors maquette (question 146) : taux saisis chaque semestre (question 75). Le taux de la BCE sert entre professionnels,
@@ -80,9 +81,9 @@ export function InterestRatesCard() {
       {!data ? (
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       ) : (
-        <div className={layout.stack}>
+        <div className={css.body}>
           {data.items.length === 0 ? (
-            <EtatListe kind="empty" title="Aucun taux saisi" text="Sans taux, aucun intérêt n’est calculé pour le semestre." />
+            <EtatListe kind="empty" compact title="Aucun taux saisi" text="Sans taux, aucun intérêt n’est calculé pour le semestre." />
           ) : (
             <Tableau
               caption="Taux d’intérêt saisis"
@@ -99,7 +100,7 @@ export function InterestRatesCard() {
             />
           )}
           {data.canEdit && (
-            <div className={layout.inline} style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <div className={css.form}>
               <Champ label="Taux" type="select" value={kind} options={KINDS} onChange={setKind} />
               <Champ
                 label="Semestre"
@@ -113,7 +114,7 @@ export function InterestRatesCard() {
             </div>
           )}
           {data.canEdit && proposal && (
-            <p className={layout.hint}>
+            <p className={`${layout.hint} ${css.proposal}`}>
               Taux publié par la Banque centrale européenne, en vigueur au {formatDate(semester)} : {proposal.rate.toLocaleString('fr-FR')} % (depuis le{' '}
               {formatDate(proposal.since)}).{' '}
               <Bouton

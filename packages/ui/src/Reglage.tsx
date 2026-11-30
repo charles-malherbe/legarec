@@ -45,6 +45,8 @@ export function Reglage(props: ReglageProps) {
             <span className={css.label}>{label}</span>
           )}
           {props.badge && <Badge label={props.badge} tone={props.badgeTone ?? 'neutral'} />}
+          {/* A switch always on says why it cannot be turned off, not only in its tooltip. */}
+          {!props.badge && kind === 'switch' && props.locked && props.checked && <Badge label="Obligatoire" tone="neutral" />}
         </div>
         {props.description && <span className={css.description}>{props.description}</span>}
       </div>

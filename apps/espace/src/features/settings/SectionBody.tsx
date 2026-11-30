@@ -1,7 +1,7 @@
 import { isFirmIdentity, settingProblems, settingsSection, type SettingTable } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, EtatListe, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { toCsv } from '../../shared/csv';
 import layout from '@legarec/ui/layout.module.css';
@@ -94,29 +94,32 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
       {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
       {data.blocks.map((item) => (
-        <Carte key={item.id} title={item.title} description={item.description} padding="none">
-          {item.fields.map((field, index) => (
-            <Reglage
-              key={field.id}
-              first={index === 0}
-              kind={field.kind}
-              label={field.label}
-              description={field.description}
-              value={String(draft[field.id] ?? field.value)}
-              checked={Boolean(draft[field.id] ?? field.checked)}
-              options={field.options}
-              locked={field.locked}
-              disabled={!data.canEdit || (field.locked && field.kind === 'text')}
-              status={field.status ?? undefined}
-              statusTone={field.statusTone}
-              error={problems[field.id]}
-              onChange={(value) => set(field.id, value)}
-              onToggle={(value) => set(field.id, value)}
-            />
-          ))}
-        </Carte>
+        <Fragment key={item.id}>
+          <Carte title={item.title} description={item.description} padding="none">
+            {item.fields.map((field, index) => (
+              <Reglage
+                key={field.id}
+                first={index === 0}
+                kind={field.kind}
+                label={field.label}
+                description={field.description}
+                value={String(draft[field.id] ?? field.value)}
+                checked={Boolean(draft[field.id] ?? field.checked)}
+                options={field.options}
+                locked={field.locked}
+                disabled={!data.canEdit || (field.locked && field.kind === 'text')}
+                status={field.status ?? undefined}
+                statusTone={field.statusTone}
+                error={problems[field.id]}
+                onChange={(value) => set(field.id, value)}
+                onToggle={(value) => set(field.id, value)}
+              />
+            ))}
+          </Carte>
+          {/* The rates come right after « Intérêts de retard », which they feed. */}
+          {id === 'regles' && item.id === 'fees' && <InterestRatesCard />}
+        </Fragment>
       ))}
-      {id === 'regles' && <InterestRatesCard />}
       {id === 'rgpd' && <GdprRegistryCard />}
       {data.tables.map((item) =>
         id === 'audit' ? (
