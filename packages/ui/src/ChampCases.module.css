@@ -30,9 +30,29 @@
   color: var(--text-2);
   white-space: nowrap;
 }
-.control {
-  display: flex;
-  flex: none;
+.row[data-printed-boxes] {
+  gap: var(--sp-1);
+}
+/* A box filled in advance (« L », « - »): the size of the others, greyed, never focused. */
+.fixed {
+  box-sizing: border-box;
+  flex: 0 1 var(--control-lg);
+  width: var(--control-lg);
+  min-width: 0;
+  height: var(--control-md);
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text-3);
+  background: var(--surface-2);
+  user-select: none;
+}
+.fixed[data-size='lg'] {
+  height: var(--control-lg);
 }
 .box {
   box-sizing: border-box;

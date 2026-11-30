@@ -1,13 +1,10 @@
-import { isValidElement, useId, useRef, type ClipboardEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { Icone } from './Icone';
 import css from './ChampCases.module.css';
 import type { LayoutProps } from './types';
 
-/**
- * A run of boxes (a number), a text printed between them, never typed (« LGR- », « - »), or a control of the page
- * set between them (the year of a reference).
- */
-export type MotifCases = (number | string | ReactElement)[];
+/** A run of boxes to fill (a number) or a text printed between them, never typed (« LGR- », « - »). */
+export type MotifCases = (number | string)[];
 export interface ChampCasesProps extends LayoutProps {
   label: string;
   /** What is typed so far, without the printed texts: « 732829320 », « KXPM », « 600181 ». */
@@ -19,8 +16,8 @@ export interface ChampCasesProps extends LayoutProps {
   error?: string;
   size?: 'md' | 'lg';
   onChange: (value: string) => void;
-  /** Sees a paste first: true when it took it whole (a full reference sets its year and its number). */
-  onPasteText?: (text: string) => boolean;
+  /** The printed texts shown one fixed box per character, filled in advance and never typed (« L », « G », « R », « - »). */
+  printedBoxes?: boolean;
 }
 
 const KEPT = { digits: /\d/gu, letters: /[A-HJ-NP-Z]/gu };
@@ -36,7 +33,7 @@ export function keptOf(text: string, motif: MotifCases, accept: ChampCasesProps[
 }
 
 /** One box per character: the next box takes the focus, Retour arrière goes back, a paste fills them all. */
-export function ChampCases({ label, value, motif, accept, help, error, size = 'lg', onChange, onPasteText, layout }: ChampCasesProps) {
+export function ChampCases({ label, value, motif, accept, help, error, size = 'lg', onChange, printedBoxes = false, layout }: ChampCasesProps) {
   const id = useId();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const total = motif.reduce<number>((sum, part) => sum + (typeof part === 'number' ? part : 0), 0);
@@ -81,10 +78,6 @@ export function ChampCases({ label, value, motif, accept, help, error, size = 'l
   const onPaste = (index: number, event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
     const text = event.clipboardData.getData('text');
-    if (onPasteText?.(text)) {
-      focus(total - 1);
-      return;
-    }
     const kept = keptOf(text, motif, accept);
     // A whole identifier pasted replaces what was there; a few characters go where the focus is.
     if (kept.length >= total) {
@@ -99,12 +92,16 @@ export function ChampCases({ label, value, motif, accept, help, error, size = 'l
       <span id={`${id}-label`} className={css.label}>
         {label}
       </span>
-      <div role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className={css.row}>
+      <div role="group" aria-labelledby={`${id}-label`} aria-describedby={describedBy} className={css.row} data-printed-boxes={printedBoxes || undefined}>
         {motif.map((part, partIndex) => {
-          if (isValidElement(part))
+          if (typeof part === 'string' && printedBoxes)
             return (
-              <span key={partIndex} className={css.control}>
-                {part}
+              <span key={partIndex} aria-hidden className={css.run}>
+                {[...part].map((char, charIndex) => (
+                  <span key={charIndex} className={css.fixed} data-size={size}>
+                    {char}
+                  </span>
+                ))}
               </span>
             );
           if (typeof part === 'string')
