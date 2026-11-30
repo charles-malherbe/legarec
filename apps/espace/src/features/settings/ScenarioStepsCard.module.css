@@ -1,0 +1,98 @@
+/* A timeline: the day on the left, a line joining the channels, the step, its switch on the right. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--surface-3);
+}
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.5rem 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2h) var(--sp-5);
+}
+/* The line between two channels. */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(50% + 1rem);
+  bottom: calc(-50% + 1rem);
+  left: calc(var(--sp-5) + 3.5rem + var(--sp-3) + 1rem - 1px);
+  width: 2px;
+  background: var(--surface-3);
+}
+.day {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--marine);
+  text-align: right;
+  white-space: nowrap;
+}
+.dot {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-full);
+  color: var(--marine);
+  background: var(--bleu-pale);
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  min-width: 0;
+}
+.title {
+  font-weight: 500;
+  color: var(--text);
+}
+.channel {
+  margin-right: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-transform: none;
+  color: var(--text-3);
+}
+.description {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+/* A step turned off: greyed, its channel too. */
+.step[data-off] .day,
+.step[data-off] .title {
+  color: var(--text-3);
+}
+.step[data-off] .dot {
+  color: var(--text-3);
+  background: var(--surface-2);
+}
+@media (max-width: 559px) {
+  .step {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    padding: var(--sp-2h) var(--sp-5);
+  }
+  .day {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: left;
+  }
+  .dot {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .text {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .step > :last-child {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .step:not(:last-child)::after {
+    left: calc(var(--sp-5) + 1rem - 1px);
+  }
+}

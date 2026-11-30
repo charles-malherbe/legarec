@@ -125,10 +125,13 @@ describe('settings', () => {
   });
   it('sets the hours day by day, refuses a range written wrong, and the agenda follows them (question 160)', async () => {
     openAs('ad', '/parametres/relances');
-    const [callSaturday] = await screen.findAllByLabelText('Samedi');
+    // One row per day, the hours of calls then those of e-mails and SMS.
+    expect(await screen.findByRole('table', { name: 'Plages horaires par jour' })).toBeVisible();
+    const callSaturday = screen.getByLabelText('Plages des appels, Samedi');
     expect(callSaturday).toHaveValue('09:00–12:00');
-    await userEvent.clear(callSaturday!);
-    await userEvent.type(callSaturday!, '9h-17h');
+    expect(screen.getByLabelText('Plages des e-mails et SMS, Samedi')).toHaveValue('09:00–19:00');
+    await userEvent.clear(callSaturday);
+    await userEvent.type(callSaturday, '9h-17h');
     await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
     expect(await screen.findByText('Format attendu : 09:00–19:00, ou vide pour aucun contact ce jour-là.')).toBeVisible();
     expect(await axeViolations(document.body)).toEqual([]);

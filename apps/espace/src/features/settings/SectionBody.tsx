@@ -10,7 +10,9 @@ import { TemplatesCard } from '../templates/TemplatesCard';
 import { AiJournalCard } from './AiJournalCard';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
+import { ContactHoursCard } from './ContactHoursCard';
 import { InterestRatesCard } from './InterestRatesCard';
+import { ScenarioStepsCard } from './ScenarioStepsCard';
 import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
@@ -93,33 +95,61 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
       {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
-      {data.blocks.map((item) => (
-        <Fragment key={item.id}>
-          <Carte title={item.title} description={item.description} padding="none">
-            {item.fields.map((field, index) => (
-              <Reglage
-                key={field.id}
-                first={index === 0}
-                kind={field.kind}
-                label={field.label}
-                description={field.description}
-                value={String(draft[field.id] ?? field.value)}
-                checked={Boolean(draft[field.id] ?? field.checked)}
-                options={field.options}
-                locked={field.locked}
-                disabled={!data.canEdit || (field.locked && field.kind === 'text')}
-                status={field.status ?? undefined}
-                statusTone={field.statusTone}
-                error={problems[field.id]}
-                onChange={(value) => set(field.id, value)}
-                onToggle={(value) => set(field.id, value)}
-              />
-            ))}
-          </Carte>
-          {/* The rates come right after « Intérêts de retard », which they feed. */}
-          {id === 'regles' && item.id === 'fees' && <InterestRatesCard />}
-        </Fragment>
-      ))}
+      {data.blocks.map((item) => {
+        const sends = item.id === 'call-hours' ? data.blocks.find((other) => other.id === 'send-hours') : undefined;
+        if (sends)
+          return (
+            <ContactHoursCard
+              key={item.id}
+              calls={item}
+              sends={sends}
+              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
+              problems={problems}
+              disabled={!data.canEdit}
+              onChange={set}
+            />
+          );
+        if (id === 'scenarios' && item.id === 'steps')
+          return (
+            <ScenarioStepsCard
+              key={item.id}
+              block={item}
+              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
+              checkedOf={(fieldId, saved) => Boolean(draft[fieldId] ?? saved)}
+              disabled={!data.canEdit}
+              onChange={set}
+            />
+          );
+        if (item.id === 'send-hours' && data.blocks.some((other) => other.id === 'call-hours')) return null;
+        return (
+          <Fragment key={item.id}>
+            <Carte title={item.title} description={item.description} padding="none">
+              {item.fields.map((field, index) => (
+                <Reglage
+                  key={field.id}
+                  first={index === 0}
+                  kind={field.kind}
+                  label={field.label}
+                  description={field.description}
+                  value={String(draft[field.id] ?? field.value)}
+                  checked={Boolean(draft[field.id] ?? field.checked)}
+                  options={field.options}
+                  narrow={field.kind === 'select' && field.options.every((option) => option.length <= 10)}
+                  locked={field.locked}
+                  disabled={!data.canEdit || (field.locked && field.kind === 'text')}
+                  status={field.status ?? undefined}
+                  statusTone={field.statusTone}
+                  error={problems[field.id]}
+                  onChange={(value) => set(field.id, value)}
+                  onToggle={(value) => set(field.id, value)}
+                />
+              ))}
+            </Carte>
+            {/* The rates come right after « Intérêts de retard », which they feed. */}
+            {id === 'regles' && item.id === 'fees' && <InterestRatesCard />}
+          </Fragment>
+        );
+      })}
       {id === 'rgpd' && <GdprRegistryCard />}
       {data.tables.map((item) =>
         id === 'audit' ? (
