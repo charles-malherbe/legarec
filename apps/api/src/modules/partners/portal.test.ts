@@ -269,6 +269,47 @@ describe('an import of claims', () => {
     expect(await send('partnerA', bomb, XLSX)).toMatchObject({ status: 422, body: { code: 'UNREADABLE' } });
   });
 
+  it('keeps every address and number of a debtor, on its lines or several in one cell, and opens them as contacts', async () => {
+    const lines = [
+      'debiteur;siret;email;telephone;adresse;numero_facture;date_emission;date_echeance;montant_ttc',
+      'Cave Morel;;compta@morel.example;01 23 45 67 89;8 quai Nord, 69002 Lyon;M-1;01/09/2026;01/10/2026;100',
+      'Cave Morel;;Compta@Morel.example | direction@morel.example;06 11 22 33 44 | +33 1 23 45 67 89;8 quai Nord, 69002 Lyon;M-2;01/09/2026;01/10/2026;200',
+      'Cave Morel;;pas-une-adresse;;8 quai Nord, 69002 Lyon;M-3;01/09/2026;01/10/2026;300',
+    ].join('\r\n');
+    const answer = await send('partnerA', lines);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const report = answer.body as { id: string; valid: number; contacts: number; errors: { line: number }[] };
+    // The same address and the same number written twice count once; a wrong address refuses its line only.
+    expect(report).toMatchObject({ valid: 2, contacts: 2 });
+    expect(report.errors.map((error) => error.line)).toEqual([4]);
+    expect((await call('partnerA', 'POST', `/partner/portal/imports/${report.id}/confirm`)).status).toBe(200);
+    const [waiting] = await rows<{ id: string; email: string; phone: string; other_emails: string[]; other_phones: string[]; total: number }>(
+      "SELECT id, email, phone, other_emails, other_phones, total_cents::int AS total FROM claim_deposits WHERE debtor_name = 'Cave Morel' AND status = 'PENDING'",
+    );
+    expect(waiting).toMatchObject({
+      email: 'compta@morel.example',
+      phone: '01 23 45 67 89',
+      other_emails: ['direction@morel.example'],
+      other_phones: ['06 11 22 33 44'],
+    });
+    const shown = depositsData.parse((await call('manager', 'GET', '/staff/deposits')).body).items.find((item) => item.id === waiting!.id);
+    expect(shown).toMatchObject({ otherEmails: ['direction@morel.example'], otherPhones: ['06 11 22 33 44'] });
+    const accepted = await call('manager', 'POST', `/staff/deposits/${waiting!.id}/accept`, { expectedTotal: waiting!.total });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    expect(
+      await rows('SELECT kind, value, is_primary FROM case_contacts WHERE case_id = $1 ORDER BY kind, is_primary DESC', [
+        (accepted.body as { caseId: string }).caseId,
+      ]),
+    ).toEqual([
+      { kind: 'PHONE', value: '01 23 45 67 89', is_primary: true },
+      { kind: 'PHONE', value: '06 11 22 33 44', is_primary: false },
+      { kind: 'EMAIL', value: 'compta@morel.example', is_primary: true },
+      { kind: 'EMAIL', value: 'direction@morel.example', is_primary: false },
+    ]);
+    // Opened, the deposit forgets them.
+    expect(await rows('SELECT other_emails, other_phones FROM claim_deposits WHERE id = $1', [waiting!.id])).toEqual([{ other_emails: [], other_phones: [] }]);
+  });
+
   it('cuts a number too long in what it says of a line', async () => {
     const answer = await send(
       'partnerA',

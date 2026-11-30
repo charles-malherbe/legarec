@@ -295,6 +295,7 @@ export const handlers = [
         lines: 24,
         valid: 22,
         total: 4831000,
+        contacts: 3,
         errors: [
           { line: 7, message: 'Échéance manquante pour la facture MD-73102' },
           { line: 19, message: 'Montant illisible (« 1.2OO,00 »)' },

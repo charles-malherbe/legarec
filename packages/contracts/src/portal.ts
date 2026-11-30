@@ -59,6 +59,8 @@ export const portalCase = z.object({
 export type PortalCase = z.infer<typeof portalCase>;
 export const portalCases = z.object({ items: z.array(portalCase), counts: z.record(z.string(), z.number().int()) });
 
+/** A case keeps 20 contacts at most: the first address or number, and 19 others of each kind. */
+export const OTHER_CONTACTS_MAX = 19;
 const french = (message: string, max: number) => z.string().trim().min(1, { error: message }).max(max, atMost(max));
 const claimInvoice = z
   .object({
@@ -79,6 +81,15 @@ export const newClaim = z
     phone: z.string().trim().max(30, atMost(30)),
     address: french('Saisissez l’adresse du débiteur.', 300),
     invoices: z.array(claimInvoice).min(1).max(50),
+    /** The other addresses and numbers of the debtor (an import reads them all): opened as contacts besides the first. */
+    otherEmails: z
+      .array(z.email({ error: 'Saisissez une adresse e-mail valide.' }).max(EMAIL_MAX, atMost(EMAIL_MAX)))
+      .max(OTHER_CONTACTS_MAX, { error: `${OTHER_CONTACTS_MAX + 1} adresses e-mail au plus par débiteur.` })
+      .default([]),
+    otherPhones: z
+      .array(z.string().trim().min(1).max(30, atMost(30)))
+      .max(OTHER_CONTACTS_MAX, { error: `${OTHER_CONTACTS_MAX + 1} numéros au plus par débiteur.` })
+      .default([]),
   })
   .refine((value) => value.siret === '' || isValidSiret(value.siret), { path: ['siret'], error: 'Ce SIRET n’est pas valide (14 chiffres).' })
   .refine((value) => new Set(value.invoices.map((item) => item.number)).size === value.invoices.length, {
@@ -92,6 +103,8 @@ export const importReport = z.object({
   lines: z.number().int(),
   valid: z.number().int(),
   total: cents,
+  /** Addresses and numbers read besides the first of each debtor. */
+  contacts: z.number().int().default(0),
   errors: z.array(z.object({ line: z.number().int(), message: z.string() })),
 });
 export type ImportReport = z.infer<typeof importReport>;

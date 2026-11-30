@@ -269,7 +269,7 @@ describe('rights of the roles inside', () => {
       'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
       'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (category, title)',
-      'claim_deposits SELECT (address, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, phone, reason, siret, status, total_cents)',
+      'claim_deposits SELECT (address, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       'claim_imports SELECT (confirmed_at, created_at, created_count, creditor_id, id, lines, status, total_cents, uploaded_by, valid)',
       // The journal of the assistant: read with the case; the decision said by whoever acts on it.
       'ai_suggestions SELECT (case_id, created_at, creditor_id, decision, events, feature, id, model, outcome, output, prompt_version)',
@@ -760,7 +760,9 @@ describe('rights on the functions', () => {
     ...['save_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
-    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
     ['template_editor', []],
     ...['debtor_sign_in', 'resume_debtor_session', 'close_debtor_session', 'debtor_access_alert'].map((name) => [name, ['auth']] as [string, string[]]),
     ...['forget_debtor_access', 'set_code_hmac'].map((name) => [name, ['staff']] as [string, string[]]),

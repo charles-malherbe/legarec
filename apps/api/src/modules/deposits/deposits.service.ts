@@ -40,6 +40,8 @@ export class DepositsService {
       address: row.address ?? '',
       email: row.email ?? '',
       phone: row.phone ?? '',
+      otherEmails: row.otherEmails,
+      otherPhones: row.otherPhones,
       invoices: ((row.invoices ?? []) as Line[]).map((line) => ({ number: line.number, issuedOn: line.issuedOn, dueOn: line.dueOn, amount: line.amount })),
       total: Number(row.totalCents),
       files: row.files.length,
