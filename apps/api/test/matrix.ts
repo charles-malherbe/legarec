@@ -823,6 +823,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ kind: 'ECB', validFrom: `${2030 + (rateTurn++ % 40)}-01-01`, rateBp: 215, expected: null }),
     expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
+  // No rate of that value is shown to anybody: refused as changed, once the guard and PostgreSQL let the caller in.
+  'POST /staff/interest-rates/removal': {
+    body: () => ({ kind: 'LEGAL_INDIVIDUAL', validFrom: '2079-07-01', expected: 4999 }),
+    expect: only({ director: 409, manager: 409, developer: 409, liar: 403 }),
+  },
   // Documents: the cases one reads; a file is read from the disk, which the test does not fill: 500 for whoever gets that far.
   'GET /staff/documents': { expect: withCases(200) },
   'POST /staff/documents/import': { file: PDF, expect: withCases(200) },

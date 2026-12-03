@@ -11328,6 +11328,30 @@
         }
       }
     },
+    "/staff/interest-rates/removal": {
+      "post": {
+        "operationId": "InterestRatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "interest-rates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE",
+            "OFFICE"
+          ]
+        }
+      }
+    },
     "/staff/documents": {
       "get": {
         "operationId": "DocumentsController_list",

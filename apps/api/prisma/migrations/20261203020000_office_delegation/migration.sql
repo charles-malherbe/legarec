@@ -282,6 +282,21 @@ BEGIN
 END
 $$;
 
+-- Removed as they are saved (migration 20261203000000_interest_rate_removal).
+CREATE OR REPLACE FUNCTION app.remove_interest_rate(wanted interest_rate_kind, semester date, expected integer) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF NOT app.acts_as_director('ADMINISTRATIVE', 'OFFICE') THEN
+    PERFORM app.refuse('42501');
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('rate:' || wanted::text || semester::text, 0));
+  IF (SELECT r.rate_bp FROM public.interest_rates r WHERE r.kind = wanted AND r.valid_from = semester) IS DISTINCT FROM expected THEN
+    PERFORM app.refuse('LG409');
+  END IF;
+  DELETE FROM public.interest_rates r WHERE r.kind = wanted AND r.valid_from = semester;
+END
+$$;
+
 -- The Developer holds it from now on, given by the Director in office (request of 03/12/2026); the Director withdraws it in
 -- Mon compte › Délégations.
 INSERT INTO delegations (kind, granted_by)
