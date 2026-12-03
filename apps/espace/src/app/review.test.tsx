@@ -63,6 +63,16 @@ describe('accounts', () => {
     for (const officerId of ['dev', 'lp', 'cb', 'zz', '']) expect(await status('cl', '/cases/assign', { ids: ['demo'], officerId })).toBe(422);
     expect(await status('cl', '/cases/assign', { ids: ['demo'], officerId: 'hb' })).toBe(204);
   });
+  it('opens the list each account figure counts', async () => {
+    openAs('cl', '/parametres/users');
+    const figure = await screen.findByRole('button', { name: /^Invitations/ });
+    await userEvent.click(figure);
+    expect(figure).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('tab', { name: /Invitations/ })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('button', { name: /^Accès créanciers/ }));
+    expect(screen.getByRole('tab', { name: /Créanciers/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('button', { name: /^2FA à activer/ })).toBeNull();
+  });
   it('describes the end of a creditor account without any mailbox', async () => {
     openAs('cl', '/parametres/users');
     await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
