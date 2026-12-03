@@ -19,6 +19,9 @@ import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
 import css from './Settings.module.css';
 
+/** An example of the value expected, for the text settings that are empty until the firm types them. */
+const PLACEHOLDERS: Record<string, string> = { instance: 'https://votre-cabinet.3cx.fr' };
+
 export function SectionBody({ scope, id, label }: { scope: string; id: string; label: string }) {
   const path = `/settings/${scope}/${id}`;
   const { data, error, refetch } = useApi(settingsSection, path);
@@ -148,6 +151,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
                   options={field.options}
                   narrow={field.kind === 'select' && field.options.every((option) => option.length <= 10)}
                   locked={field.locked}
+                  placeholder={PLACEHOLDERS[field.id]}
                   disabled={!data.canEdit || (field.locked && field.kind === 'text')}
                   status={field.status ?? undefined}
                   statusTone={field.statusTone}
