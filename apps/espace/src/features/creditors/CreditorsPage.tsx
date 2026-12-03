@@ -1,5 +1,5 @@
 import { creditorListItem, formatCents } from '@legarec/contracts';
-import { Badge, EtatListe, Indicateur, PageHeader, Progression, Toolbar } from '@legarec/ui';
+import { Badge, EtatListe, PageHeader, Progression, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -35,6 +35,11 @@ export function CreditorsPage() {
     onClear: () => setQuery(''),
   });
   const sum = (key: 'debtors' | 'invoices' | 'outstanding' | 'recovered') => data.reduce((total, item) => total + item[key], 0);
+  // Figures of the creditors listed, never typed here: the rate weighted by what each creditor entrusted, the mean fee.
+  const entrusted = sum('outstanding');
+  const meanRate = entrusted > 0 ? Math.round(data.reduce((total, item) => total + item.rate * item.outstanding, 0) / entrusted) : null;
+  const fees = data.map((item) => Number.parseFloat(item.fee.replace(',', '.'))).filter((value) => Number.isFinite(value));
+  const meanFee = fees.length > 0 ? (fees.reduce((total, value) => total + value, 0) / fees.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : null;
   return (
     <>
       <PageHeader
@@ -48,8 +53,8 @@ export function CreditorsPage() {
         }
         stats={[
           { label: 'Encours confié', value: formatCents(sum('outstanding')), sub: `${sum('invoices').toLocaleString('fr-FR')} factures` },
-          { label: 'Recouvré en 2026', value: formatCents(sum('recovered')), sub: '55 % du montant confié', tone: 'success' },
-          { label: 'Commission moyenne', value: '8 % HT', sub: 'sur les sommes encaissées' },
+          { label: 'Recouvré en 2026', value: formatCents(sum('recovered')), sub: meanRate === null ? ' ' : `Taux moyen : ${meanRate} %`, tone: 'success' },
+          { label: 'Commission moyenne', value: meanFee === null ? '—' : `${meanFee} % HT`, sub: 'sur les sommes encaissées' },
           {
             label: 'Conventions à renouveler',
             value: String(data.filter((item) => item.status === 'RENEWAL').length),
@@ -58,7 +63,8 @@ export function CreditorsPage() {
           },
         ]}
         actions={[
-          { label: 'Importer des créances', disabled: true },
+          // The Director's import (30/11/2026): a creditor is chosen there.
+          ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des créances', href: '/debiteurs/import' }] : []),
           ...(canCreate ? [{ label: '+ Nouveau créancier', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
         ]}
       />
@@ -80,12 +86,6 @@ export function CreditorsPage() {
               ),
             )}
           </div>
-          <section aria-label="Indicateurs du portefeuille" className={css.kpis}>
-            <Indicateur size="lg" label="Encours confié" value={formatCents(sum('outstanding'))} />
-            <Indicateur size="lg" label="Recouvré en 2026" value={formatCents(sum('recovered'))} />
-            <Indicateur size="lg" label="Honoraires facturés 2026" value={formatCents(13407000)} />
-            <Indicateur size="lg" label="À reverser au 15 décembre" value={formatCents(8624000)} />
-          </section>
         </>
       )}
       <Toolbar
