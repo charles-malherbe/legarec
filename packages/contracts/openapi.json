@@ -11656,6 +11656,12 @@
                           },
                           "custom": {
                             "type": "boolean"
+                          },
+                          "hideable": {
+                            "type": "boolean"
+                          },
+                          "hidden": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -11665,7 +11671,9 @@
                           "category",
                           "date",
                           "uses",
-                          "custom"
+                          "custom",
+                          "hideable",
+                          "hidden"
                         ],
                         "additionalProperties": false
                       }
@@ -11760,6 +11768,12 @@
                       "maximum": 9007199254740991
                     },
                     "custom": {
+                      "type": "boolean"
+                    },
+                    "hideable": {
+                      "type": "boolean"
+                    },
+                    "hidden": {
                       "type": "boolean"
                     },
                     "kind": {
@@ -11973,6 +11987,8 @@
                     "date",
                     "uses",
                     "custom",
+                    "hideable",
+                    "hidden",
                     "kind",
                     "registered",
                     "quote",
@@ -12010,6 +12026,48 @@
       },
       "delete": {
         "operationId": "TemplatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/templates/{id}/hide": {
+      "post": {
+        "operationId": "TemplatesController_hide",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/templates/{id}/show": {
+      "post": {
+        "operationId": "TemplatesController_show",
         "parameters": [],
         "responses": {
           "204": {

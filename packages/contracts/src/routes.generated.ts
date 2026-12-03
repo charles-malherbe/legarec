@@ -2208,6 +2208,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/templates/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TemplatesController_hide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/templates/{id}/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TemplatesController_show"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/templates/{id}/import": {
         parameters: {
             query?: never;
@@ -7212,6 +7244,8 @@ export interface operations {
                             date: string;
                             uses: number;
                             custom: boolean;
+                            hideable: boolean;
+                            hidden: boolean;
                         }[];
                     };
                 };
@@ -7262,6 +7296,8 @@ export interface operations {
                         date: string;
                         uses: number;
                         custom: boolean;
+                        hideable: boolean;
+                        hidden: boolean;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;
@@ -7317,6 +7353,40 @@ export interface operations {
         };
     };
     TemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TemplatesController_hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TemplatesController_show: {
         parameters: {
             query?: never;
             header?: never;
