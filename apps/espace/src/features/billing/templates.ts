@@ -2,6 +2,8 @@ import type { BillingLine, BillingType } from '@legarec/contracts';
 
 interface Template {
   id: string;
+  /** Its template in Paramètres › Modèles: once removed there, it is no longer offered (03/12/2026). */
+  code?: string;
   label: string;
   hint: string;
   lines: BillingLine[];
@@ -18,6 +20,7 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
     templates: [
       {
         id: 'commission',
+        code: 'fac-com',
         label: 'Facture de commission mensuelle',
         hint: 'Commission sur les sommes recouvrées, déduite du reversement',
         lines: [
@@ -27,6 +30,7 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
       },
       {
         id: 'frais',
+        code: 'fac-frais',
         label: 'Refacturation de frais de procédure',
         hint: 'Frais de commissaire de justice et de greffe avancés',
         lines: [
@@ -36,6 +40,7 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
       },
       {
         id: 'forfait',
+        code: 'fac-forfait',
         label: 'Facture forfaitaire',
         hint: 'Mise en place ou traitement spécifique',
         lines: [line('Mise en place du portefeuille et import des factures depuis l’ERP', '1', '450,00')],
@@ -51,6 +56,7 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
     templates: [
       {
         id: 'amiable',
+        code: 'dev-amiable',
         label: 'Devis recouvrement amiable',
         hint: 'Commission et frais de dossier',
         lines: [line('Frais d’ouverture de dossier', '40', '15,00'), line('Commission de 8 % sur encaissements (estimation sur 120 000 €)', '1', '9600,00')],
@@ -76,7 +82,7 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
     legal:
       'Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.',
     templates: [
-      { id: 'convention', label: 'Convention de recouvrement amiable', hint: 'Contrat cadre avec un créancier', lines: [] },
+      { id: 'convention', code: 'con-convention', label: 'Convention de recouvrement amiable', hint: 'Contrat cadre avec un créancier', lines: [] },
       { id: 'avenant', label: 'Avenant tarifaire', hint: 'Modifie le taux ou les frais d’une convention', lines: [] },
       { id: 'mandat', label: 'Mandat de recouvrement judiciaire', hint: 'Autorise les procédures pour un dossier', lines: [] },
     ],

@@ -1,4 +1,4 @@
-import { TEMPLATE_MAX_BYTES, type Session, type TemplateDetail } from '@legarec/contracts';
+import { REMOVABLE_CATALOGUE_TEMPLATES, TEMPLATE_MAX_BYTES, type Session, type TemplateDetail } from '@legarec/contracts';
 import {
   blockOf,
   customTemplate,
@@ -21,14 +21,18 @@ let progress: Record<string, Progress> = {};
 let cancelled: Record<string, Progress> = {};
 /** Templates added by the firm during the visit. */
 let added: Stored[] = [];
+/** Billing templates of the catalogue removed during the visit. */
+let removed: string[] = [];
 let drawn = 0;
 export const resetTemplates = () => {
   cancelled = {};
   progress = {};
   added = [];
+  removed = [];
 };
-const all = () => [...TEMPLATES, ...added];
+const all = () => [...TEMPLATES.filter((item) => !removed.includes(item.id)), ...added];
 const isCustom = (id: string) => added.some((item) => item.id === id);
+const isRemovable = (id: string) => isCustom(id) || REMOVABLE_CATALOGUE_TEMPLATES.includes(id);
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
 const imports = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
@@ -40,6 +44,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
   return {
     ...shown,
     custom: isCustom(item.id),
+    removable: isRemovable(item.id),
     version,
     block: blockOf(item),
     status: state.status,
@@ -75,7 +80,17 @@ export const templateHandlers = [
     '/api/templates',
     guarded(staff, () =>
       HttpResponse.json({
-        items: all().map(({ id, name, channel, category, date, uses }) => ({ id, name, channel, category, date, uses, custom: isCustom(id) })),
+        items: all().map(({ id, name, channel, category, date, uses, usedBy }) => ({
+          id,
+          name,
+          channel,
+          category,
+          date,
+          uses,
+          custom: isCustom(id),
+          removable: isRemovable(id),
+          usedBy,
+        })),
       }),
     ),
   ),
@@ -94,7 +109,8 @@ export const templateHandlers = [
   http.delete(
     '/api/templates/:id',
     onTemplate(imports, (item, session) => {
-      if (!isCustom(item.id)) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+      if (!isRemovable(item.id)) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+      if (!isCustom(item.id)) removed.push(item.id);
       added = added.filter((entry) => entry.id !== item.id);
       delete progress[item.id];
       delete cancelled[item.id];

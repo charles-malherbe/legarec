@@ -139,6 +139,17 @@ model CustomTemplate {
   @@map("custom_templates")
 }
 
+/// A billing template of the catalogue removed by the firm (03/12/2026); kept for the record.
+model CatalogueTemplateRemoval {
+  id           String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  code         String   @unique
+  removedBy    String   @map("removed_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  removedAt    DateTime @default(dbgenerated("now()")) @map("removed_at") @db.Timestamptz(3)
+
+  @@map("catalogue_template_removals")
+}
+
 enum MessageSide {
   DEBTOR
   STAFF

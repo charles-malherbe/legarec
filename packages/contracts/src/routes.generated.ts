@@ -7208,6 +7208,8 @@ export interface operations {
                             date: string;
                             uses: number;
                             custom: boolean;
+                            removable: boolean;
+                            usedBy: string;
                         }[];
                     };
                 };
@@ -7258,13 +7260,14 @@ export interface operations {
                         date: string;
                         uses: number;
                         custom: boolean;
+                        removable: boolean;
+                        usedBy: string;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;
                         quote: boolean;
                         version: number;
                         author: string;
-                        usedBy: string;
                         subject: string | null;
                         body: string;
                         lines: {

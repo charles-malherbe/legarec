@@ -300,7 +300,8 @@ describe('rights of the roles inside', () => {
       // Messages of the space of the debtor: read; written by their functions.
       'portal_message_attachments SELECT (case_id, creditor_id, document_id, id, message_id)',
       'portal_messages SELECT (author_id, case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_data, request_kind, side, text)',
-      // Templates: every version read, and those added by the firm; written by their functions.
+      // Templates: every version read, those added by the firm and the billing ones removed; written by their functions.
+      'catalogue_template_removals SELECT (code, id, on_behalf_of_id, removed_at, removed_by)',
       'custom_templates SELECT (code, created_at, created_by, id, kind, name, on_behalf_of_id, removed_at, removed_by)',
       'template_versions SELECT (accepted, checks, created_at, file_name, has_warnings, id, imported_by, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
       // Money: read only; written by the functions of the money.
@@ -490,6 +491,8 @@ describe('rights of the roles inside', () => {
       'lockouts SELECT (blocked_at, debtor_id, failures, key_hash, last_failure_at, locked_until, scope)',
       'lockouts UPDATE (blocked_at, debtor_id, failures, last_failure_at, locked_until)',
       // Templates: their steps, by their functions.
+      'catalogue_template_removals INSERT (code, id, on_behalf_of_id, removed_by)',
+      'catalogue_template_removals SELECT (*)',
       'custom_templates INSERT (code, created_by, id, kind, name, on_behalf_of_id)',
       'custom_templates SELECT (*)',
       'custom_templates UPDATE (removed_at, removed_by)',
@@ -764,7 +767,7 @@ describe('rights on the functions', () => {
     ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
-    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template'].map(
+    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'remove_catalogue_template'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ['template_editor', []],
@@ -832,7 +835,7 @@ describe('rights on the functions', () => {
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
-      'import_template cancel_template submit_template review_template add_template remove_template template_editor',
+      'import_template cancel_template submit_template review_template add_template remove_template remove_catalogue_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
       'debtor_link ask_code_by_sms firm_payment_settings limited_message',

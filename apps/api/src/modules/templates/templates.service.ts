@@ -1,4 +1,4 @@
-import { TEMPLATE_MAX_BYTES, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
+import { REMOVABLE_CATALOGUE_TEMPLATES, TEMPLATE_MAX_BYTES, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import {
   blockOf,
@@ -62,8 +62,14 @@ export class TemplatesService {
     return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: date(row.createdAt) }));
   }
 
+  /** The catalogue without the billing templates the firm removed (03/12/2026). */
+  private async catalogue(): Promise<StoredTemplate[]> {
+    const removed = new Set((await this.database.tx.catalogueTemplateRemoval.findMany({ select: { code: true } })).map((row) => row.code));
+    return TEMPLATE_CATALOGUE.filter((entry) => !removed.has(entry.id));
+  }
+
   private async item(id: string): Promise<StoredTemplate> {
-    const found = TEMPLATE_CATALOGUE.find((entry) => entry.id === id) ?? (await this.added()).find((entry) => entry.id === id);
+    const found = (await this.catalogue()).find((entry) => entry.id === id) ?? (await this.added()).find((entry) => entry.id === id);
     if (!found) throw notFound();
     return found;
   }
@@ -72,25 +78,27 @@ export class TemplatesService {
     const published = await this.database.tx.templateVersion.findMany({ where: { state: 'PUBLISHED' }, select: { templateCode: true, publishedAt: true } });
     const added = await this.added();
     return {
-      items: [...TEMPLATE_CATALOGUE, ...added].map(({ id, name, channel, category, date: created }) => {
+      items: [...(await this.catalogue()), ...added].map(({ id, name, channel, category, date: created, usedBy }) => {
         const current = published.find((row) => row.templateCode === id);
         const custom = !TEMPLATE_CATALOGUE.some((entry) => entry.id === id);
-        return { id, name, channel, category, date: current?.publishedAt ? date(current.publishedAt) : custom ? created : '—', uses: 0, custom };
+        const removable = custom || REMOVABLE_CATALOGUE_TEMPLATES.includes(id);
+        return { id, name, channel, category, date: current?.publishedAt ? date(current.publishedAt) : custom ? created : '—', uses: 0, custom, removable, usedBy };
       }),
     };
   }
 
   /** Added by the Director or the manager (PostgreSQL checks it again, and that no template in service has the name). */
   async create(name: string, kind: 'LETTER' | 'EMAIL' | 'SMS'): Promise<{ id: string }> {
-    if (TEMPLATE_CATALOGUE.some((entry) => entry.name.toLowerCase() === name.trim().toLowerCase())) throw new ApiError(409, 'CONFLICT');
+    if ((await this.catalogue()).some((entry) => entry.name.toLowerCase() === name.trim().toLowerCase())) throw new ApiError(409, 'CONFLICT');
     const [row] = await this.database.tx.$queryRaw<{ code: string }[]>`SELECT app.add_template(${name.trim()}, ${kind}) AS code`;
     return { id: row!.code };
   }
 
-  /** Only a template added by the firm: those of the catalogue are used by the reminders and the letters. */
+  /** A template added by the firm, or a billing one of the catalogue: those of the reminders and the letters are sent. */
   async remove(id: string): Promise<void> {
-    if (TEMPLATE_CATALOGUE.some((entry) => entry.id === id)) throw new ApiError(409, 'CONFLICT');
-    await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
+    if (REMOVABLE_CATALOGUE_TEMPLATES.includes(id)) await this.database.tx.$executeRaw`SELECT app.remove_catalogue_template(${id})`;
+    else if (TEMPLATE_CATALOGUE.some((entry) => entry.id === id)) throw new ApiError(409, 'CONFLICT');
+    else await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
   }
 
   async detail(actor: StaffActor, id: string): Promise<TemplateDetail> {
@@ -118,6 +126,7 @@ export class TemplatesService {
     return {
       ...shown,
       custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id),
+      removable: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id) || REMOVABLE_CATALOGUE_TEMPLATES.includes(id),
       body: current ? textOf(current.source) : item.body,
       version,
       date: current?.publishedAt ? date(current.publishedAt) : '—',

@@ -13,9 +13,15 @@ export const templateSummary = z.object({
   category: z.enum(['COLLECTION', 'BILLING']),
   date: z.string(),
   uses: z.number().int(),
-  /** Added by the firm: it may be removed. The catalogue's own never are (reminders and letters use them). */
+  /** Added by the firm. */
   custom: z.boolean(),
+  /** Added by the firm, or a billing template of the catalogue (03/12/2026): those of the reminders and letters stay. */
+  removable: z.boolean(),
+  /** Where it is used, said beside a template that cannot be removed. */
+  usedBy: z.string(),
 });
+/** The templates of the catalogue that no sending uses: Facturation › Créer depuis un modèle only (03/12/2026). */
+export const REMOVABLE_CATALOGUE_TEMPLATES: readonly string[] = ['fac-com', 'fac-frais', 'fac-forfait', 'dev-amiable', 'con-convention'];
 export const templatesData = z.object({ items: z.array(templateSummary) });
 export const templateDetail = templateSummary.extend({
   kind: templateKind,
@@ -23,7 +29,6 @@ export const templateDetail = templateSummary.extend({
   quote: z.boolean(),
   version: z.number().int(),
   author: z.string(),
-  usedBy: z.string(),
   subject: z.string().nullable(),
   body: z.string(),
   lines: z.array(z.object({ label: z.string(), detail: z.string(), amount: z.string() })),

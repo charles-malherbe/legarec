@@ -8,6 +8,7 @@ import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Templates.module.css';
+import { removal } from './removal';
 
 /** The preview loads nothing from outside, whatever the file contains. */
 const PREVIEW_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`;
@@ -192,6 +193,18 @@ function Template({ item }: { item: TemplateDetail }) {
         actions={[
           { label: 'Liste des champs de fusion', href: '/parametres/champs-de-fusion' },
           { label: `Télécharger le fichier ${extension.toUpperCase()}`, primary: true, onPress: download },
+          ...(item.canImport && item.removable
+            ? [
+                {
+                  label: 'Supprimer le modèle',
+                  icon: 'trash' as const,
+                  onPress: () =>
+                    confirm(
+                      removal(item, () => change(path, { method: 'DELETE' }), toast, () => void navigate('/parametres/modeles', { replace: true })),
+                    ),
+                },
+              ]
+            : []),
         ]}
       />
       {item.status === 'WAITING' && (

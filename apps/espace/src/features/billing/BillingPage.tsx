@@ -11,6 +11,8 @@ import {
   type BillingType,
   type CreditNoteDraft,
   creditNotesData,
+  REMOVABLE_CATALOGUE_TEMPLATES,
+  templatesData,
 } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
@@ -261,14 +263,20 @@ function DocumentCreator({
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [templateId, setTemplateId] = useState(TYPES[type].templates[0]!.id);
-  const [clientId, setClientId] = useState((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? '');
   const definition = TYPES[type];
-  const template = definition.templates.find((item) => item.id === templateId) ?? definition.templates[0]!;
-  const [lines, setLines] = useState<BillingLine[]>(
+  // A template removed in Paramètres › Modèles is no longer offered (03/12/2026); with none left, the lines are typed.
+  const kept = useApi(templatesData, '/templates').data?.items;
+  const offered = definition.templates.filter((item) => !kept || !item.code || !REMOVABLE_CATALOGUE_TEMPLATES.includes(item.code) || kept.some((entry) => entry.id === item.code));
+  const blank = { id: 'vierge', label: definition.label, hint: 'Sans modèle : lignes à saisir', lines: [] as BillingLine[] };
+  const [templateId, setTemplateId] = useState((offered[0] ?? blank).id);
+  const [clientId, setClientId] = useState((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? '');
+  const template = offered.find((item) => item.id === templateId) ?? offered[0] ?? blank;
+  // The lines of the template chosen until they are changed; a template removed meanwhile gives way to the first one offered.
+  const [edited, setLines] = useState<BillingLine[] | null>(
     // The list only holds the total with VAT: the copy starts from the amount before VAT.
-    copy?.amount ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', ',') }] : template.lines,
+    copy?.amount ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', ',') }] : null,
   );
+  const lines = edited ?? template.lines;
   const [terms, setTerms] = useState(CONTRACT_TERMS);
   const client = data.clients.find((item) => item.id === clientId) ?? data.clients[0] ?? NO_CLIENT;
   const contract = type === 'CONTRACT';
@@ -345,7 +353,7 @@ function DocumentCreator({
           {picker}
           <fieldset className={css.fieldset}>
             <legend>2. Modèle</legend>
-            {definition.templates.map((item) => (
+            {(offered.length > 0 ? offered : [blank]).map((item) => (
               <label key={item.id} className={css.choice} data-on={item.id === template.id || undefined}>
                 <span className={layout.inline}>
                   <input
@@ -354,7 +362,7 @@ function DocumentCreator({
                     checked={item.id === template.id}
                     onChange={() => {
                       setTemplateId(item.id);
-                      setLines(item.lines);
+                      setLines(null);
                     }}
                   />
                   <strong>{item.label}</strong>

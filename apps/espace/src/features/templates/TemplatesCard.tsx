@@ -7,6 +7,7 @@ import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import css from '../settings/Settings.module.css';
+import { removal } from './removal';
 
 const TONES: Record<string, Tone> = {
   'E-mail': 'info',
@@ -40,21 +41,7 @@ export function TemplatesCard() {
       </div>
     );
   const items = data.items.filter((item) => tab === 'all' || item.category === tab);
-  const remove = (item: (typeof data.items)[number]) =>
-    confirm({
-      tone: 'danger',
-      title: `Supprimer le modèle « ${item.name} » ?`,
-      body: 'Il disparaît de la liste et ne peut plus être utilisé. Ses versions restent conservées dans l’historique ; une version en attente de validation est annulée.',
-      confirmLabel: 'Supprimer le modèle',
-      details: [
-        { k: 'Modèle', v: item.name },
-        { k: 'Canal', v: item.channel },
-      ],
-      onConfirm: async () => {
-        await change(`/templates/${item.id}`, { method: 'DELETE' });
-        toast({ message: 'Modèle supprimé.' });
-      },
-    });
+  const remove = (item: (typeof data.items)[number]) => confirm(removal(item, () => change(`/templates/${item.id}`, { method: 'DELETE' }), toast));
   return (
     <Carte
       title="Modèles de documents"
@@ -75,10 +62,11 @@ export function TemplatesCard() {
               <span className={layout.strong}>{item.name}</span>
               <span className={layout.hint}>
                 Modifié le {item.date} · utilisé {item.uses.toLocaleString('fr-FR')} fois ce mois
+                {edits && !item.removable && ` · ${item.usedBy} : ne se supprime pas`}
               </span>
             </span>
             <Bouton variant="secondary" size="sm" label="Ouvrir" ariaLabel={`Ouvrir : ${item.name}`} href={`/parametres/modeles/${item.id}`} />
-            {edits && item.custom && (
+            {edits && item.removable && (
               <Bouton variant="danger-outline" size="sm" icon="trash" label="Supprimer" ariaLabel={`Supprimer : ${item.name}`} onPress={() => remove(item)} />
             )}
           </li>

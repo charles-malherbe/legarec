@@ -142,4 +142,19 @@ describe('templates', () => {
     // Its name is free again.
     expect((await call('director', 'POST', '', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
+
+  it('a billing template of the catalogue is removed; those the reminders and letters send stay', async () => {
+    const list = templatesData.parse((await call('officerA', 'GET', '')).body);
+    expect(list.items.find((item) => item.id === 'fac-forfait')).toMatchObject({ custom: false, removable: true });
+    expect(list.items.find((item) => item.id === 'demeure')).toMatchObject({ removable: false, usedBy: 'Scénario standard, étape J+60, après accord du créancier' });
+    expect((await call('director', 'DELETE', '/demeure')).status).toBe(409);
+    expect((await call('officerA', 'DELETE', '/fac-forfait')).status).toBe(403);
+    expect((await call('director', 'DELETE', '/fac-forfait')).status).toBe(204);
+    expect((await call('manager', 'DELETE', '/fac-forfait')).status).toBe(404);
+    expect((await call('officerA', 'GET', '/fac-forfait')).status).toBe(404);
+    expect(templatesData.parse((await call('officerA', 'GET', '')).body).items.some((item) => item.id === 'fac-forfait')).toBe(false);
+    expect(await rows("SELECT count(*)::int AS n FROM audit_log WHERE action = 'TEMPLATE_REMOVED' AND entity_type = 'catalogue_template'")).toEqual([{ n: 1 }]);
+    // Its name is free for a template added by the firm.
+    expect((await call('manager', 'POST', '', { name: 'Facture forfaitaire', kind: 'LETTER' })).status).toBe(200);
+  });
 });

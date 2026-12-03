@@ -11623,6 +11623,12 @@
                           },
                           "custom": {
                             "type": "boolean"
+                          },
+                          "removable": {
+                            "type": "boolean"
+                          },
+                          "usedBy": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -11632,7 +11638,9 @@
                           "category",
                           "date",
                           "uses",
-                          "custom"
+                          "custom",
+                          "removable",
+                          "usedBy"
                         ],
                         "additionalProperties": false
                       }
@@ -11729,6 +11737,12 @@
                     "custom": {
                       "type": "boolean"
                     },
+                    "removable": {
+                      "type": "boolean"
+                    },
+                    "usedBy": {
+                      "type": "string"
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -11751,9 +11765,6 @@
                       "maximum": 9007199254740991
                     },
                     "author": {
-                      "type": "string"
-                    },
-                    "usedBy": {
                       "type": "string"
                     },
                     "subject": {
@@ -11940,12 +11951,13 @@
                     "date",
                     "uses",
                     "custom",
+                    "removable",
+                    "usedBy",
                     "kind",
                     "registered",
                     "quote",
                     "version",
                     "author",
-                    "usedBy",
                     "subject",
                     "body",
                     "lines",
