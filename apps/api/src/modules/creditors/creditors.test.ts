@@ -182,6 +182,30 @@ describe('who sees what', () => {
     const { portfolio } = creditorDetail.parse((await call('officerA', 'GET', `/${s.creditorA}`)).body);
     expect(portfolio).toHaveLength(1);
     expect(portfolio[0]).toMatchObject({ id: s.cases.ofA, amount: 1000, invoices: [{ number: 'A-1', left: 1000, state: 'UNPAID' }] });
+
+    // What came back (03/12/2026): this year for « Recouvré », since the start for the rate; the history of the cases.
+    const pay = (caseId: string, cents: number, on: string, cheque: string) =>
+      rows(
+        `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, cheque_number, bank, recorded_by)
+           VALUES ($1, $2, 'CHEQUE', $3, 'RECEIVED', $4::date, $5, 'BNP', $6) RETURNING id)
+         INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT $1, $2, p.id, 'OVERPAYMENT', $3 FROM p`,
+        [caseId, s.creditorA, cents, on, cheque, s.manager],
+      );
+    const year = dayOf(new Date()).slice(0, 4);
+    await pay(s.cases.ofA, 300, `${year}-01-02`, '7100001');
+    await pay(s.cases.unassigned, 100, `${Number(year) - 1}-06-01`, '7100002');
+    await rows(
+      "INSERT INTO case_events (case_id, creditor_id, kind, title, actor_kind, actor_label) VALUES ($1, $2, 'NOTE', 'Promesse de paiement notée', 'STAFF', 'Alba Test'), ($3, $2, 'NOTE', 'Note hors périmètre', 'STAFF', 'Alba Test')",
+      [s.cases.ofA, s.creditorA, s.cases.unassigned],
+    );
+    expect(await of('director')).toMatchObject({ recovered: 300, rate: 27 });
+    expect(await of('officerA')).toMatchObject({ recovered: 300, rate: 30 });
+    const detail = creditorDetail.parse((await call('officerA', 'GET', `/${s.creditorA}`)).body);
+    expect(detail).toMatchObject({ recovered: 300, rate: 30 });
+    const titles = detail.activity.map((item) => item.what);
+    expect(titles).toContain('promesse de paiement notée · Alba Test');
+    expect(titles.join()).not.toContain('hors périmètre');
+    expect(detail.contact.email).not.toBe('contact@legarec.fr');
   });
 
   it('the Developer reads none', async () => {

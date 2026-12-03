@@ -1,8 +1,9 @@
-import { creditorDetail, formatCents, formatDate, type CaseStatus, type InvoiceState } from '@legarec/contracts';
+import { creditorDetail, formatCents, formatDate, todayInParis, type CaseStatus, type InvoiceState } from '@legarec/contracts';
 import { toTelHref } from '@legarec/platform';
 import { Badge, Bouton, Carte, EtatListe, Icone, Onglets, Tableau, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
 import { ready } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
@@ -33,6 +34,7 @@ export function CreditorPage() {
   const user = useCurrentUser();
   const [tab, setTab] = useTabParam(SLUGS, 'portfolio');
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const scope = useCreditorScope();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
   if (isPending)
     return (
@@ -49,6 +51,11 @@ export function CreditorPage() {
   const canChange = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
   const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
   const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
+  const year = todayInParis().slice(0, 4);
+  const amicableFee = data.mandateTerms.find((term) => term.label === 'Honoraires amiable')?.value;
+  const hasPayouts = data.payouts.length > 0 || data.nextPayout.net > 0;
+  const { contact } = data;
+  const hasContact = !!(contact.name || contact.phone || contact.email);
   return (
     <>
       <section aria-label="Créancier" className={layout.card}>
@@ -56,18 +63,24 @@ export function CreditorPage() {
           <span aria-hidden className={layout.initials} data-size="lg" data-dark>
             {data.initials}
           </span>
-          <div className={`${layout.text} ${layout.grow}`}>
+          <div className={`${layout.text} ${css.identity}`}>
             <span className={layout.inline}>
               <h1 className={layout.ficheTitle}>{data.name}</h1>
               <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
             </span>
             <p className={layout.body}>
-              {data.sector} · SIREN {data.siren} · Mandat signé le {formatDate(data.mandateSince)} · Gestionnaire : {data.ownerName}
+              {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${data.ownerName}`]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            <p className={`${layout.muted} ${layout.num}`}>
+              {[data.siren && `SIREN ${data.siren}`, data.siret && `SIRET ${data.siret}`].filter(Boolean).join(' · ')}
             </p>
           </div>
           <div className={layout.inline}>
             <Bouton variant="secondary" label="Importer des factures (CSV)" soon />
             <Bouton variant="secondary" label="Rapport créancier" soon />
+            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${data.id}/modifier`} />}
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
         </div>
@@ -77,7 +90,7 @@ export function CreditorPage() {
               ['Débiteurs', data.debtors],
               ['Factures impayées', data.invoices],
               ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
-              ['Recouvré en 2026', formatCents(data.recovered, { decimals: 'never' })],
+              [`Recouvré en ${year}`, formatCents(data.recovered, { decimals: 'never' })],
               ['Taux de recouvrement', `${data.rate} %`],
             ] as const
           ).map(([label, value]) => (
@@ -98,7 +111,16 @@ export function CreditorPage() {
       <div className={layout.columns}>
         {tab !== 'mandate' && (
           <div className={layout.wide}>
-            {tab === 'portfolio' && (
+            {tab === 'portfolio' && data.portfolio.length === 0 && (
+              <Carte title="Débiteurs et factures" padding="none">
+                <EtatListe
+                  kind="empty"
+                  title="Aucun dossier en cours"
+                  text={canChange ? 'Ajoutez un débiteur pour confier un premier dossier à ce créancier.' : 'Aucun dossier de ce créancier ne vous est attribué.'}
+                />
+              </Carte>
+            )}
+            {tab === 'portfolio' && data.portfolio.length > 0 && (
               <Carte
                 title="Débiteurs et factures"
                 description="Dépliez un débiteur pour voir ses factures impayées"
@@ -108,7 +130,7 @@ export function CreditorPage() {
                 footer={
                   <>
                     {data.portfolio.length} débiteurs affichés sur {data.totalDebtors} ·{' '}
-                    <Link to="/debiteurs" className={layout.link}>
+                    <Link to="/debiteurs" className={layout.link} onClick={() => scope.setId(data.id)}>
                       Voir tous les débiteurs de ce créancier →
                     </Link>
                   </>
@@ -186,11 +208,18 @@ export function CreditorPage() {
             {tab === 'payouts' && (
               <Carte
                 title="Reversements"
-                description="Commission de 8 % HT retenue · versement le 15 de chaque mois"
-                badge={`Prochain : ${formatCents(data.nextPayout.net)}`}
+                description={amicableFee ? `Honoraires amiable retenus : ${amicableFee}` : undefined}
+                badge={data.nextPayout.net > 0 ? `Prochain : ${formatCents(data.nextPayout.net)}` : undefined}
                 badgeTone="marine"
                 padding="none"
               >
+                {data.payouts.length === 0 ? (
+                  <EtatListe
+                    kind="empty"
+                    title="Aucun reversement pour le moment"
+                    text="Les reversements validés dans Facturation › Reversements apparaîtront ici, avec leur relevé."
+                  />
+                ) : (
                 <Tableau
                   caption="Reversements"
                   hideCaption
@@ -213,11 +242,15 @@ export function CreditorPage() {
                     },
                   ]}
                 />
+                )}
               </Carte>
             )}
             {tab === 'activity' && (
               <Carte title="Activité sur le portefeuille" padding="none">
-                <ul className={layout.list}>
+                {data.activity.length === 0 && (
+                  <EtatListe kind="empty" title="Aucune activité pour le moment" text="Les étapes des dossiers de ce créancier apparaîtront ici." />
+                )}
+                <ul className={layout.list} hidden={data.activity.length === 0}>
                   {data.activity.map((item) => (
                     <li key={item.id}>
                       <span aria-hidden className={layout.dot} data-tone={dotTone(item.status)} />
@@ -233,60 +266,83 @@ export function CreditorPage() {
           </div>
         )}
         {(tab === 'portfolio' || tab === 'mandate') && (
-          <aside className={layout.aside} aria-label="Mandat et contact">
+          <aside className={tab === 'mandate' ? css.panels : layout.aside} aria-label="Mandat et contact">
             <Carte
               title="Convention de mandat"
               actionLabel={canChange ? 'Modifier' : undefined}
               actionHref={canChange ? `/creanciers/${data.id}/modifier` : undefined}
             >
-              <dl className={layout.facts}>
-                {data.mandateTerms.map((term) => (
-                  <div key={term.label}>
-                    <dt>{term.label}</dt>
-                    <dd>{term.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Carte>
-            <Carte title="Reversements au créancier">
-              <div className={layout.stack}>
-                <div className={layout.text}>
-                  <span className={layout.muted}>Prochain reversement · {formatDate(data.nextPayout.date)}</span>
-                  <strong className={layout.num}>{formatCents(data.nextPayout.net)}</strong>
-                  <span className={layout.hint}>
-                    {formatCents(data.nextPayout.gross)} encaissés − {formatCents(data.nextPayout.fee)} d&apos;honoraires
-                  </span>
-                </div>
+              {data.mandateTerms.length === 0 ? (
+                <p className={layout.muted}>Aucun mandat en vigueur.</p>
+              ) : (
                 <dl className={layout.facts}>
-                  {data.payouts.slice(0, 3).map((item) => (
-                    <div key={item.id}>
-                      <dt>{formatDate(item.date)}</dt>
-                      <dd>{formatCents(item.net)}</dd>
+                  {data.mandateTerms.map((term) => (
+                    <div key={term.label}>
+                      <dt>{term.label}</dt>
+                      <dd>{term.value}</dd>
                     </div>
                   ))}
                 </dl>
-              </div>
+              )}
             </Carte>
-            <Carte title="Interlocuteur créancier">
-              <div className={layout.stack}>
-                <div className={layout.text}>
-                  <strong>{data.contact.name}</strong>
-                  <span className={layout.muted}>{data.contact.title}</span>
+            <Carte title="Reversements au créancier">
+              {hasPayouts ? (
+                <div className={layout.stack}>
+                  <div className={layout.text}>
+                    <span className={layout.muted}>Prochain reversement · {formatDate(data.nextPayout.date)}</span>
+                    <strong className={layout.num}>{formatCents(data.nextPayout.net)}</strong>
+                    <span className={layout.hint}>
+                      {formatCents(data.nextPayout.gross)} encaissés − {formatCents(data.nextPayout.fee)} d&apos;honoraires
+                    </span>
+                  </div>
+                  <dl className={layout.facts}>
+                    {data.payouts.slice(0, 3).map((item) => (
+                      <div key={item.id}>
+                        <dt>{formatDate(item.date)}</dt>
+                        <dd>{formatCents(item.net)}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-                <a href={toTelHref(data.contact.phone)} className={layout.link}>
-                  {data.contact.phone}
-                </a>
-                {/* An address is data: it stays plain text, readable, until the e-mails are ready. */}
-                {ready('emails') ? (
-                  <Link to="/e-mails" state={{ to: data.contact.email }} className={layout.link}>
-                    {data.contact.email}
-                  </Link>
+              ) : (
+                <p className={layout.muted}>Aucun reversement pour le moment.</p>
+              )}
+            </Carte>
+            <Carte
+              title="Interlocuteur créancier"
+              actionLabel={!hasContact && canChange ? 'Ajouter' : undefined}
+              actionHref={!hasContact && canChange ? `/creanciers/${data.id}/modifier` : undefined}
+            >
+              <div className={layout.stack}>
+                {hasContact ? (
+                  <>
+                    {(contact.name || contact.title) && (
+                      <div className={layout.text}>
+                        {contact.name && <strong>{contact.name}</strong>}
+                        {contact.title && <span className={layout.muted}>{contact.title}</span>}
+                      </div>
+                    )}
+                    {contact.phone && (
+                      <a href={toTelHref(contact.phone)} className={layout.link}>
+                        {contact.phone}
+                      </a>
+                    )}
+                    {/* An address is data: it stays plain text, readable, until the e-mails are ready. */}
+                    {contact.email &&
+                      (ready('emails') ? (
+                        <Link to="/e-mails" state={{ to: contact.email }} className={layout.link}>
+                          {contact.email}
+                        </Link>
+                      ) : (
+                        <span>{contact.email}</span>
+                      ))}
+                  </>
                 ) : (
-                  <span>{data.contact.email}</span>
+                  <p className={layout.muted}>Aucun interlocuteur enregistré.</p>
                 )}
                 <Badge
-                  label={`Accès espace créancier : ${data.contact.portalEnabled ? 'activé' : 'non activé'}`}
-                  tone={data.contact.portalEnabled ? 'success' : 'neutral'}
+                  label={`Accès espace créancier : ${contact.portalEnabled ? 'activé' : 'non activé'}`}
+                  tone={contact.portalEnabled ? 'success' : 'neutral'}
                   layout={{ alignSelf: 'flex-start' }}
                 />
               </div>

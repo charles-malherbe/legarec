@@ -66,6 +66,25 @@ describe('the list of creditors', () => {
   });
 });
 
+describe('the file of a creditor', () => {
+  it('says who it is, opens its form and its own debtors (03/12/2026)', async () => {
+    openAs('cl', '/creanciers/md');
+    expect(await screen.findByText('SIREN 401 228 975 · SIRET 401 228 975 00027')).toBeVisible();
+    expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
+    expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', '/creanciers/md/modifier');
+    await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));
+    expect(await screen.findByRole('button', { name: 'Revenir à tous les créanciers' })).toBeVisible();
+  });
+
+  it('shows the terms and the contacts side by side, and says when a list is empty', async () => {
+    openAs('cl', '/creanciers/md?onglet=convention');
+    expect(await screen.findByRole('heading', { name: 'Interlocuteur créancier' })).toBeVisible();
+    expect(screen.getByRole('complementary', { name: 'Mandat et contact' }).className).toMatch(/panels/u);
+    openAs('hb', '/creanciers/md?onglet=reversements');
+    expect(await screen.findByText('Aucun reversement pour le moment')).toBeVisible();
+  });
+});
+
 describe('a creditor', () => {
   it('is created after a confirmation, with its account', async () => {
     openAs('cl', '/creanciers/nouveau');
