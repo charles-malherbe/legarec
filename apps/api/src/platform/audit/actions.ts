@@ -89,6 +89,8 @@ export const AUDIT_ACTIONS = {
   PLAN_DEBTOR_ACCEPTED: 'Échéancier de {months} mois accepté par le débiteur',
   ECB_RATE_SAVED: 'Taux de la BCE saisi pour le semestre du {day}',
   LEGAL_RATE_SAVED: 'Taux légal des particuliers saisi pour le semestre du {day}',
+  ECB_RATE_REMOVED: 'Taux de la BCE supprimé pour le semestre du {day}',
+  LEGAL_RATE_REMOVED: 'Taux légal des particuliers supprimé pour le semestre du {day}',
   CONTACT_ADDED: 'Coordonnée d’un débiteur ajoutée',
   CONTACT_CHANGED: 'Coordonnée d’un débiteur modifiée',
   // Platform

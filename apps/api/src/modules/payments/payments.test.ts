@@ -288,6 +288,21 @@ describe('interest rates', () => {
     expect(listed.canEdit).toBe(false);
     expect(await rows("SELECT action FROM audit_log WHERE action = 'ECB_RATE_SAVED'")).toHaveLength(2);
   });
+
+  it('removed by the Director or the manager on their behalf, from the value shown', async () => {
+    const body = { kind: 'LEGAL_INDIVIDUAL', validFrom: '2027-01-01' };
+    expect((await call('director', 'PUT', '/interest-rates', { ...body, rateBp: 300, expected: null })).status).toBe(204);
+    const remove = (as: string, expected: number) => call(as, 'POST', '/interest-rates/removal', { ...body, expected });
+    expect((await remove('officerA', 300)).status).toBe(403);
+    expect((await remove('developer', 300)).status).toBe(403);
+    // Changed since it was shown.
+    expect((await remove('manager', 250)).status).toBe(409);
+    expect((await remove('manager', 300)).status).toBe(204);
+    expect(await rows("SELECT 1 FROM interest_rates WHERE kind = 'LEGAL_INDIVIDUAL' AND valid_from = '2027-01-01'")).toHaveLength(0);
+    // Already gone.
+    expect((await remove('director', 300)).status).toBe(409);
+    expect(await rows("SELECT action FROM audit_log WHERE action = 'LEGAL_RATE_REMOVED'")).toHaveLength(1);
+  });
 });
 
 describe('payment plans', () => {

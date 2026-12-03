@@ -618,6 +618,19 @@ export const collectionHandlers = [
     ),
   ),
   http.post(
+    '/api/interest-rates/removal',
+    guarded(
+      (session) => session.role === 'DIRECTOR' || (session.role === 'COLLECTION_MANAGER' && session.activeDelegations.includes('ADMINISTRATIVE')),
+      async ({ request }) => {
+        const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; expected: number };
+        const found = interestRates.find((rate) => rate.kind === body.kind && rate.validFrom === body.validFrom);
+        if (found?.rateBp !== body.expected) return conflict('CHANGED');
+        interestRates = interestRates.filter((rate) => rate !== found);
+        return done();
+      },
+    ),
+  ),
+  http.post(
     '/api/payment-plans/:id/reminder',
     guarded<Info>(staffWithCases, async ({ params, request }, session) => {
       const plan = plans.find((item) => item.id === params.id);
