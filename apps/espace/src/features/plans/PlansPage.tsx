@@ -135,7 +135,7 @@ export function PlansPage() {
         statsLabel="Indicateurs des échéanciers"
         description={s ? `${s.active} plans de paiement actifs · ${formatCents(s.remaining)} restant à percevoir · tous créanciers` : ' '}
         stats={[
-          { label: 'À percevoir en décembre', value: s ? formatCents(s.nextMonth) : '', sub: s ? `${s.nextMonthCount} échéances` : ' ' },
+          { label: 'À percevoir en décembre', value: s ? formatCents(s.nextMonth, { decimals: 'never' }) : '', sub: s ? `${s.nextMonthCount} échéances` : ' ' },
           { label: 'Échéances honorées', value: s ? `${s.honored} %` : '', sub: '▲ 3 pts sur 90 jours', tone: 'success' },
           { label: 'Plans en défaut', value: String(s?.defaults ?? ''), sub: 'Dès 1 échéance impayée', tone: 'danger' },
           { label: 'À valider', value: String(pending), sub: 'par un responsable', tone: 'warning' },
