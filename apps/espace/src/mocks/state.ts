@@ -24,7 +24,7 @@ export const state = {
   readNotifications: new Set<string>(),
   priorities: new Map<string, boolean>(),
   preferences: new Map<string, Session['preferences']>(),
-  delegations: ['TECHNICAL', 'ADMINISTRATIVE'] as Session['activeDelegations'],
+  delegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'] as Session['activeDelegations'],
   names: new Map<string, { firstName: string; lastName: string }>(),
   /** The last cases opened by each account, the latest first (as `users.recent_case_ids`). */
   recentCases: new Map<string, string[]>(),

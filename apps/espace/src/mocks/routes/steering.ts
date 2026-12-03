@@ -3,6 +3,7 @@ import {
   newMember,
   staffRole,
   canAccessBilling,
+  administersOffice,
   hasDelegation,
   ROLE_LABELS,
   type Agent,
@@ -367,9 +368,11 @@ const MEMBER_CREDITORS = [
 /** What was asked no longer holds. */
 const changed = () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
 /** Account support is part of the technical delegation; the Director's own account is out of the manager's reach. */
-const manages = (session: Session) => administers(session) || hasDelegation(session, 'TECHNICAL');
+const manages = (session: Session) => administersTeam(session) || hasDelegation(session, 'TECHNICAL');
 let members = seedMembers();
 export const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
+/** The team, the firm, the templates, the rates: also the Developer with the delegation without any case. */
+export const administersTeam = (session: Session) => administersOffice(session);
 const supports = (session: Session) => session.role === 'DEVELOPER';
 const steers = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 
@@ -542,18 +545,19 @@ export const steeringHandlers = [
           members: supports(session) ? members.filter((item) => item.role !== 'CREDITOR').map((item) => ({ ...item, cases: 0 })) : members,
           canSupport: manages(session),
           creditors: administers(session) ? MEMBER_CREDITORS : [],
-          canInvite: administers(session),
-          canDisable: administers(session),
+          canInvite: administersTeam(session),
+          canDisable: administersTeam(session),
           canEditExtension: supports(session) && hasDelegation(session, 'TECHNICAL'),
         }),
     ),
   ),
   http.post(
     '/api/members',
-    guarded<Info>(administers, async ({ request }, session) => {
+    guarded<Info>(administersTeam, async ({ request }, session) => {
       const parsed = newMember.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const body = parsed.data;
+      if ((body.role === 'CREDITOR' && session.role === 'DEVELOPER') || (body.role === 'DIRECTOR' && session.role !== 'DIRECTOR')) return forbidden();
       const creditor = body.role === 'CREDITOR' ? MEMBER_CREDITORS.find((item) => item.id === body.creditorId) : null;
       if (creditor === undefined) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       if (members.some((item) => item.email.toLowerCase() === body.email.toLowerCase())) return HttpResponse.json({ code: 'EMAIL_TAKEN' }, { status: 409 });
@@ -575,7 +579,7 @@ export const steeringHandlers = [
   ),
   http.delete(
     '/api/members/:id',
-    guarded<Info>(administers, ({ params }, session) => {
+    guarded<Info>(administersTeam, ({ params }, session) => {
       const item = members.find((entry) => entry.id === params.id && entry.status === 'INVITED');
       if (!item) return notFound();
       audit(session, 'Invitation annulée', 'ADMINISTRATIVE');
@@ -586,10 +590,10 @@ export const steeringHandlers = [
   ),
   http.post(
     '/api/members/:id/disable',
-    guarded<Info>(administers, async ({ params, request }, session) => {
+    guarded<Info>(administersTeam, async ({ params, request }, session) => {
       const item = members.find((entry) => entry.id === params.id);
       if (item?.status !== 'ACTIVE') return notFound();
-      if (item.role === 'DIRECTOR' || item.id === session.userId) return forbidden();
+      if (item.role === 'DIRECTOR' || item.id === session.userId || (session.role === 'DEVELOPER' && item.role === 'CREDITOR')) return forbidden();
       if (((await request.json()) as { cases: number }).cases !== item.cases) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       audit(session, `Compte désactivé (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
       item.status = 'DISABLED';
@@ -599,7 +603,7 @@ export const steeringHandlers = [
   ),
   http.put(
     '/api/members/:id/role',
-    guarded<Info>(administers, async ({ params, request }, session) => {
+    guarded<Info>(administersTeam, async ({ params, request }, session) => {
       const item = members.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       const parsed = staffRole.safeParse(((await request.json()) as { role: unknown }).role);
@@ -607,6 +611,9 @@ export const steeringHandlers = [
       const role = parsed.data;
       // A creditor account never becomes a staff account, and nobody changes their own role.
       if (item.id === session.userId || item.role === 'CREDITOR' || item.role === 'DIRECTOR' || item.status !== 'ACTIVE') return forbidden();
+      // Nobody but the Director names a Director; the Developer gives away no case (03/12/2026).
+      if (role === 'DIRECTOR' && session.role !== 'DIRECTOR') return forbidden();
+      if (session.role === 'DEVELOPER' && item.role !== role && item.cases > 0) return changed();
       const holder = UNIQUE_ROLES.includes(role) ? members.find((entry) => entry.role === role && entry.status !== 'DISABLED' && entry !== item) : undefined;
       if (holder) return HttpResponse.json({ code: 'ROLE_TAKEN', holder: `${holder.firstName} ${holder.lastName}` }, { status: 409 });
       audit(session, `Rôle modifié : ${ROLE_LABELS[item.role]} → ${ROLE_LABELS[role]}`, 'ADMINISTRATIVE');
@@ -649,7 +656,7 @@ export const steeringHandlers = [
           audit(session, 'Compte débloqué', delegation);
           return done();
         case 'enable':
-          if (!administers(session)) return forbidden();
+          if (!administersTeam(session)) return forbidden();
           if (item.status !== 'DISABLED') return forbidden();
           {
             const holder = UNIQUE_ROLES.includes(item.role) ? members.find((entry) => entry.role === item.role && entry.status !== 'DISABLED') : undefined;

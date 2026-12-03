@@ -82,7 +82,8 @@ describe('team', () => {
     expect(await list('manager')).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: false });
     expect(await list('managerAlone')).toMatchObject({ canInvite: false, canDisable: false, canSupport: false, canEditExtension: false, creditors: [] });
     const developer = await list('developer');
-    expect(developer).toMatchObject({ canInvite: false, canDisable: false, canSupport: true, canEditExtension: true, creditors: [] });
+    // With the delegation without any case: the team, never the creditors (03/12/2026).
+    expect(developer).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: true, creditors: [] });
     const ids = (data: typeof director) => data.members.map((member) => member.id);
     expect(ids(director)).toEqual(expect.arrayContaining([s.director, s.manager, s.developer, s.officerA, s.officerB, s.partnerA, s.partnerB]) as unknown);
     expect(ids(developer)).toEqual(expect.arrayContaining([s.director, s.manager, s.developer, s.officerA, s.officerB]) as unknown);
@@ -335,7 +336,8 @@ describe('disabling', () => {
       ['director', s.director],
       ['manager', s.manager],
       ['managerAlone', id],
-      ['developer', id],
+      ['developer', s.director],
+      ['developer', s.developer],
       ['officerA', id],
       ['liar', id],
     ] as const)

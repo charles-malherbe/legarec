@@ -2096,6 +2096,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/interest-rates/removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InterestRatesController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents": {
         parameters: {
             query?: never;
@@ -2776,7 +2792,7 @@ export interface operations {
                         email: string;
                         /** @enum {string} */
                         role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                        activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                        activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                         directorName: string;
                         twoFactorEnabled: boolean;
                         extension: string | null;
@@ -2819,7 +2835,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -2876,7 +2892,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -2977,7 +2993,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3200,7 +3216,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3257,7 +3273,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3358,7 +3374,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -4101,6 +4117,7 @@ export interface operations {
                     "application/json": {
                         technical: boolean;
                         administrative: boolean;
+                        office: boolean;
                         developer: string;
                         manager: string;
                     };
@@ -7031,6 +7048,23 @@ export interface operations {
         };
     };
     InterestRatesController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InterestRatesController_remove: {
         parameters: {
             query?: never;
             header?: never;

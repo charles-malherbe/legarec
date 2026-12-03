@@ -1,4 +1,4 @@
-import { NOTIFICATION_KINDS, ROLE_LABELS, type AccountData, type Session } from '@legarec/contracts';
+import { DELEGATION_LABELS, NOTIFICATION_KINDS, ROLE_LABELS, type AccountData, type Delegation, type Session } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
@@ -27,10 +27,11 @@ const seed = (session: Session): AccountData => ({
   dailySummary: true,
   quietHours: true,
 });
+const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE', office: 'OFFICE' };
 const accounts = new Map<string, AccountData>();
 export const resetAccounts = () => {
   accounts.clear();
-  state.delegations = ['TECHNICAL', 'ADMINISTRATIVE'];
+  state.delegations = ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'];
   state.names.clear();
 };
 const own = (session: Session) => {
@@ -155,9 +156,9 @@ export const accountHandlers = [
       (session) => session.role === 'DIRECTOR',
       async ({ params, request }, session) => {
         const { active } = (await request.json()) as { active: boolean };
-        if (params.kind !== 'technical' && params.kind !== 'administrative') return notFound();
-        const kind = params.kind === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE';
-        audit(session, `Délégation ${kind === 'TECHNICAL' ? 'technique' : 'administrative'} ${active ? 'redonnée' : 'retirée'}`);
+        const kind = KINDS[String(params.kind)];
+        if (!kind) return notFound();
+        audit(session, `Délégation ${DELEGATION_LABELS[kind]} ${active ? 'redonnée' : 'retirée'}`);
         state.delegations = active ? [...new Set([...state.delegations, kind] as const)] : state.delegations.filter((item) => item !== kind);
         return done();
       },
@@ -171,6 +172,7 @@ export const accountHandlers = [
         HttpResponse.json({
           technical: state.delegations.includes('TECHNICAL'),
           administrative: state.delegations.includes('ADMINISTRATIVE'),
+          office: state.delegations.includes('OFFICE'),
           developer: 'Nora Petit',
           manager: 'Camille Laurent',
         }),

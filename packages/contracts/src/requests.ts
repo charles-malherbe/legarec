@@ -171,6 +171,9 @@ export const interestRateBody = z.object({
   expected: z.number().int().min(0).max(5000).nullable(),
 });
 
+/** A rate removed, from the value the screen showed: changed since, it is refused (409). */
+export const interestRateRemoval = interestRateBody.pick({ kind: true, validFrom: true }).extend({ expected: z.number().int().min(0).max(5000) });
+
 export const composeBody = z.object({
   template: letterTemplate,
   caseIds: z.array(id).min(1).max(1).nullable(),
@@ -304,6 +307,7 @@ export const REQUEST_BODIES = {
     'POST /payment-plans/:id/reminder': installmentReminderBody,
     'PUT /sendings/:id/settlement': sendingSettlementBody,
     'PUT /interest-rates': interestRateBody,
+    'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,
     'POST /documents/compose/draft': letterDraftBody,
     'POST /emails/messages': outgoingMessage,
