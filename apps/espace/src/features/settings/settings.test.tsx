@@ -239,6 +239,13 @@ describe('firm identity', () => {
     expect(screen.getAllByLabelText('Code postal')[0]).toHaveValue('80000');
     expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR40512384920');
     expect(screen.getByText('Conforme au SIREN')).toBeVisible();
+    // And what is still to be typed of the legal notices and of the account; never the share capital (03/12/2026).
+    expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de [MONTANT DU CAPITAL] €');
+    expect(screen.getByLabelText('Capital et RCS')).toHaveValue('RCS Amiens 512 384 920');
+    expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
+    expect(screen.getByLabelText('Titulaire du compte')).toHaveValue('BATIPLUS');
+    expect(screen.getByLabelText('Ordre des chèques')).toHaveValue('BATIPLUS');
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('[HÉBERGEUR : nom, adresse, téléphone]');
     // The IBAN is grouped by 4, checked, and read as a RIB.
     await userEvent.type(screen.getByLabelText('IBAN du compte dédié'), 'fr7630006000011234567890189');
     expect(screen.getByLabelText('IBAN du compte dédié')).toHaveValue('FR76 3000 6000 0112 3456 7890 189');
