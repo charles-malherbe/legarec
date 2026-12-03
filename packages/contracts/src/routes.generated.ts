@@ -6125,8 +6125,7 @@ export interface operations {
                             name: string;
                             title: string;
                             phone: string;
-                            /** Format: email */
-                            email: string;
+                            email: string | "";
                             portalEnabled: boolean;
                         };
                     };
