@@ -42,6 +42,8 @@ const staffOf = (status: number, some: Some = {}): Record<Caller, number> => ({
 const only = (some: Some): Record<Caller, number> => ({ ...elsewhere, ...some });
 const administers = only({ director: 204, manager: 204 });
 const supports = only({ director: 204, manager: 204, developer: 204 });
+/** The team: also the Developer, with the delegation without any case (OFFICE). */
+const team = supports;
 
 const token = randomBytes(32).toString('base64url');
 const email = () => `${randomUUID()}@exemple.test`;
@@ -389,16 +391,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/members': { expect: staffOf(200, { officerA: 403, officerB: 403 }) },
   'POST /staff/members': {
     body: () => ({ firstName: 'Nora', lastName: 'Test', role: 'CLAIMS_OFFICER', email: `n${randomBytes(6).toString('hex')}@legarec.fr` }),
-    expect: administers,
+    expect: team,
   },
-  'DELETE /staff/members/:id': { path: member('INVITED'), expect: administers },
-  'POST /staff/members/:id/disable': { path: member('ACTIVE', '/disable'), body: () => ({ reason: 'Départ', cases: 0 }), expect: administers },
-  'POST /staff/members/:id/enable': { path: member('DISABLED', '/enable'), expect: administers },
+  'DELETE /staff/members/:id': { path: member('INVITED'), expect: team },
+  'POST /staff/members/:id/disable': { path: member('ACTIVE', '/disable'), body: () => ({ reason: 'Départ', cases: 0 }), expect: team },
+  'POST /staff/members/:id/enable': { path: member('DISABLED', '/enable'), expect: team },
   // The role is taken: what the test of the members proves otherwise.
   'PUT /staff/members/:id/role': {
     path: member('ACTIVE', '/role'),
     body: () => ({ role: 'DEVELOPER' }),
-    expect: only({ director: 409, manager: 409, liar: 409 }),
+    expect: only({ director: 409, manager: 409, developer: 409, liar: 409 }),
   },
   'PUT /staff/members/:id/extension': { path: member('ACTIVE', '/extension'), body: () => ({ extension: '118' }), expect: only({ developer: 204 }) },
   'POST /staff/members/:id/reset-link': { path: member('ACTIVE', '/reset-link'), expect: supports },
@@ -578,7 +580,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     },
     // Each caller changes something.
     body: () => ({ calls: String(1 + (settingTurn++ % 2) * 2) }),
-    expect: only({ director: 204, manager: 204 }),
+    // The Developer too, with the delegation without any case.
+    expect: only({ director: 204, manager: 204, developer: 204 }),
   },
   'GET /staff/secrets': { expect: only({ director: 200, developer: 200, liar: 200 }) },
   'POST /staff/secrets': {
@@ -818,7 +821,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'PUT /staff/interest-rates': {
     // Each caller writes a semester of its own: the value shown is that of nobody.
     body: () => ({ kind: 'ECB', validFrom: `${2030 + (rateTurn++ % 40)}-01-01`, rateBp: 215, expected: null }),
-    expect: only({ director: 204, manager: 204, liar: 403 }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
+  },
+  // No rate of that value is shown to anybody: refused as changed, once the guard and PostgreSQL let the caller in.
+  'POST /staff/interest-rates/removal': {
+    body: () => ({ kind: 'LEGAL_INDIVIDUAL', validFrom: '2079-07-01', expected: 4999 }),
+    expect: only({ director: 409, manager: 409, developer: 409, liar: 403 }),
   },
   // Documents: the cases one reads; a file is read from the disk, which the test does not fill: 500 for whoever gets that far.
   'GET /staff/documents': { expect: withCases(200) },
@@ -883,7 +891,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/templates/:id/review': {
     path: templateIn('rappel', 'WAITING', '/review'),
     body: () => ({ approved: true }),
-    expect: only({ director: 204, manager: 204, liar: 403 }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
   // Debtors: no account; the sign-in answers the same to whoever is there.
   'POST /debtor/access': {

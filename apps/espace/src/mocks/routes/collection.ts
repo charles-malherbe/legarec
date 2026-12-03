@@ -1,4 +1,5 @@
 import {
+  administersOffice,
   contactHours,
   LITIGATION_STAGES,
   litigationConsentBody,
@@ -599,20 +600,33 @@ export const collectionHandlers = [
       (_info, session) =>
         HttpResponse.json({
           items: interestRates,
-          canEdit: session.role === 'DIRECTOR' || (session.role === 'COLLECTION_MANAGER' && session.activeDelegations.includes('ADMINISTRATIVE')),
+          canEdit: administersOffice(session),
         }),
     ),
   ),
   http.put(
     '/api/interest-rates',
     guarded(
-      (session) => session.role === 'DIRECTOR' || (session.role === 'COLLECTION_MANAGER' && session.activeDelegations.includes('ADMINISTRATIVE')),
+      administersOffice,
       async ({ request }) => {
         const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; rateBp: number };
         interestRates = [
           { ...body, enteredBy: 'Alice Durand', updatedAt: new Date().toISOString() },
           ...interestRates.filter((rate) => rate.kind !== body.kind || rate.validFrom !== body.validFrom),
         ];
+        return done();
+      },
+    ),
+  ),
+  http.post(
+    '/api/interest-rates/removal',
+    guarded(
+      administersOffice,
+      async ({ request }) => {
+        const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; expected: number };
+        const found = interestRates.find((rate) => rate.kind === body.kind && rate.validFrom === body.validFrom);
+        if (found?.rateBp !== body.expected) return conflict('CHANGED');
+        interestRates = interestRates.filter((rate) => rate !== found);
         return done();
       },
     ),

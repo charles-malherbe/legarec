@@ -43,15 +43,22 @@ export function MembersCard() {
       body:
         item.role === 'CREDITOR'
           ? 'Le compte est désactivé (jamais supprimé). Il n’accède plus au portail partenaires ; ses dossiers et l’historique sont conservés.'
-          : 'Le compte est désactivé (jamais supprimé). Ses dossiers sont réattribués par le Responsable, le mot de passe de sa boîte OVH est retiré et l’historique est conservé.',
+          : user.role === 'DEVELOPER'
+            ? // The Developer sees no case: someone who holds some is disabled by the Director or the manager (03/12/2026).
+              'Le compte est désactivé (jamais supprimé), le mot de passe de sa boîte OVH est retiré et l’historique est conservé. Un collaborateur qui a encore des dossiers est désactivé par le Directeur ou le Responsable, qui les réattribuent.'
+            : 'Le compte est désactivé (jamais supprimé). Ses dossiers sont réattribués par le Responsable, le mot de passe de sa boîte OVH est retiré et l’historique est conservé.',
       confirmLabel: 'Désactiver',
       reasonLabel: 'Motif',
       details: [
         { k: item.role === 'CREDITOR' ? 'Interlocuteur' : 'Collaborateur', v: `${item.firstName} ${item.lastName}` },
         { k: 'Rôle', v: ROLE_LABELS[item.role] },
-        item.role === 'CREDITOR'
-          ? { k: 'Créancier', v: item.creditor ?? '' }
-          : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${manager.firstName} ${manager.lastName}` : ''}` },
+        ...(user.role === 'DEVELOPER' && item.role !== 'CREDITOR'
+          ? []
+          : [
+              item.role === 'CREDITOR'
+                ? { k: 'Créancier', v: item.creditor ?? '' }
+                : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${manager.firstName} ${manager.lastName}` : ''}` },
+            ]),
       ],
       onConfirm: async (reason) => {
         await change(`/members/${item.id}/disable`, { body: { reason, cases: item.cases } });
@@ -312,7 +319,8 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
           label="Rôle"
           type="select"
           value={role}
-          options={[...STAFF, 'CREDITOR' as const].map((value) => ({ value, label: ROLE_LABELS[value] }))}
+          // No creditor account without access to the creditors: the Developer, with the delegation without any case.
+          options={[...STAFF, ...(creditors.length > 0 ? (['CREDITOR'] as const) : [])].map((value) => ({ value, label: ROLE_LABELS[value] }))}
           onChange={(value) => setRole(roleSchema.parse(value))}
         />
         {partner && (
