@@ -16,7 +16,7 @@ export interface AiBudgetCardProps {
 const euros = (micro: number) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: micro % 1_000_000 ? 2 : 0 }).format(micro / 1_000_000);
 /** « 40 € » as typed: the bare number in the field, the euro sign beside it. */
-const bare = (value: string) => value.replace(/[\s  €]/gu, '');
+const bare = (value: string) => value.replace(/[\s\u00a0\u202f\u20ac]/gu, '');
 
 /**
  * Paramètres › Assistant IA › Fournisseur et budget (03/12/2026): the budget typed as an amount in euros, and what this
