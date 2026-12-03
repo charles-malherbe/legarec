@@ -162,7 +162,7 @@ export class SettingsController {
   }
 
   /** What the API knows by itself; the services tell theirs with their own lot. */
-  private async statuses(scope: Scope, values: SettingValues): Promise<Record<string, { status: string; statusTone: 'neutral' | 'warning' }>> {
+  private async statuses(scope: Scope, values: SettingValues): Promise<Record<string, { status: string; statusTone: 'neutral' | 'success' | 'warning' }>> {
     const { tx } = this.database;
     if (scope === 'firm') {
       const missing = values
@@ -170,8 +170,25 @@ export class SettingsController {
         .blocks.flatMap((block) => block.fields)
         .filter((field) => field.kind === 'text' && /\[/u.test(field.value)).length;
       const active = await tx.user.count({ where: { status: 'ACTIVE' } });
+      // What each tile says comes from what is recorded, never from the mockup (03/12/2026).
+      const switches = (section: string, block: string) =>
+        values
+          .section('firm', section)!
+          .blocks.find((item) => item.id === block)!
+          .fields.filter((item) => item.kind === 'switch' && !item.locked);
+      const steps = switches('scenarios', 'steps');
+      const on = steps.filter((item) => item.checked).length;
+      const features = switches('ia', 'features').filter((item) => item.checked).length;
       return {
         users: { status: active === 1 ? '1 compte actif' : `${active} comptes actifs`, statusTone: 'neutral' },
+        scenarios: on
+          ? { status: `${on} étape${on > 1 ? 's' : ''} active${on > 1 ? 's' : ''} sur ${steps.length}`, statusTone: 'success' }
+          : { status: 'Aucune étape active', statusTone: 'warning' },
+        reversements: { status: `Fréquence : ${values.text('firm', 'reversements', 'frequency').toLowerCase()}`, statusTone: 'neutral' },
+        ia: {
+          status: features ? `${features} fonction${features > 1 ? 's' : ''} choisie${features > 1 ? 's' : ''}` : 'Aucune fonction choisie',
+          statusTone: 'neutral',
+        },
         ...(missing ? { cabinet: { status: missing === 1 ? '1 valeur à compléter' : `${missing} valeurs à compléter`, statusTone: 'warning' as const } } : {}),
       };
     }
