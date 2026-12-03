@@ -16,7 +16,7 @@ import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
 import { containing } from '../../platform/database/sql';
 import { conflict, invalid, notFound } from '../../platform/errors/api-error';
-import { capitalized, ago, dayOf } from '../../platform/format';
+import { capitalized, ago, dayOf, moment } from '../../platform/format';
 import { STATUS_LABELS } from '../cases/labels';
 import { lateDays } from './late';
 import { currentOf, dayText, percent, stateOf, termsOf } from './mandates';
@@ -48,8 +48,14 @@ interface Totals {
   debtors: number;
   invoices: number;
   outstanding: number;
+  /** Principal of every invoice entrusted, paid or not. */
+  entrusted: number;
+  /** Payments received this year, in Paris, a bounced cheque left out. */
+  recoveredYear: number;
+  /** Payments received since the start, a bounced cheque left out. */
+  recoveredTotal: number;
 }
-const NONE: Totals = { debtors: 0, invoices: 0, outstanding: 0 };
+const NONE: Totals = { debtors: 0, invoices: 0, outstanding: 0, entrusted: 0, recoveredYear: 0, recoveredTotal: 0 };
 
 /** Two months before its end, a mandate is to be renewed. */
 const RENEWAL_DAYS = 60;
@@ -114,13 +120,14 @@ export class CreditorsService {
       // Payments and remittances: with their own modules.
       payouts: [],
       nextPayout: { date: dayOf(new Date()), net: 0, gross: 0, fee: 0 },
-      activity: [],
+      activity: await this.activity(id),
       mandateTerms: current ? termsOf(current, 'creditor') : [],
       contact: {
         name: main?.name ?? '',
         title: main?.title ?? '',
         phone: main?.phone ?? '',
-        email: main?.email ?? 'contact@legarec.fr',
+        // No address is made up: the firm's own was shown for a creditor without a main contact.
+        email: main?.email ?? '',
         portalEnabled: item.portalEnabled,
       },
     };
@@ -342,13 +349,54 @@ export class CreditorsService {
 
   /** What the person sees of the cases of each creditor. */
   private async totals(ids: string[]): Promise<Map<string, Totals>> {
-    const rows = await this.database.tx.$queryRaw<{ creditor_id: string; debtors: number; invoices: number; outstanding: bigint }[]>`
-      SELECT c.creditor_id, count(DISTINCT c.debtor_id)::int AS debtors, coalesce(sum(i.invoices), 0)::int AS invoices, coalesce(sum(i.amount), 0)::bigint AS outstanding
+    // What the actor may read of the cases (row security): the same figures as the list of cases.
+    const rows = await this.database.tx.$queryRaw<
+      { creditor_id: string; debtors: number; invoices: number; outstanding: bigint; entrusted: bigint; recovered_year: bigint; recovered_total: bigint }[]
+    >`
+      SELECT c.creditor_id, count(DISTINCT c.debtor_id)::int AS debtors, coalesce(sum(i.invoices), 0)::int AS invoices,
+        coalesce(sum(i.amount), 0)::bigint AS outstanding, coalesce(sum(i.principal), 0)::bigint AS entrusted,
+        coalesce(sum(p.year), 0)::bigint AS recovered_year, coalesce(sum(p.total), 0)::bigint AS recovered_total
       FROM cases c LEFT JOIN LATERAL (
-        SELECT count(*) AS invoices, sum(principal_cents - principal_paid_cents) AS amount FROM case_invoices WHERE case_id = c.id AND principal_paid_cents < principal_cents
-      ) i ON true
+        SELECT count(*) FILTER (WHERE principal_paid_cents < principal_cents) AS invoices,
+          sum(principal_cents - principal_paid_cents) FILTER (WHERE principal_paid_cents < principal_cents) AS amount,
+          sum(principal_cents) AS principal
+        FROM case_invoices WHERE case_id = c.id
+      ) i ON true LEFT JOIN LATERAL (
+        SELECT sum(amount_cents) FILTER (WHERE received_on >= date_trunc('year', now() AT TIME ZONE 'Europe/Paris')::date) AS year,
+          sum(amount_cents) AS total
+        FROM payments WHERE case_id = c.id AND status <> 'BOUNCED'
+      ) p ON true
       WHERE c.creditor_id = ANY (${ids}::uuid[]) GROUP BY 1`;
-    return new Map(rows.map((row) => [row.creditor_id, { debtors: row.debtors, invoices: row.invoices, outstanding: Number(row.outstanding) }]));
+    return new Map(
+      rows.map((row) => [
+        row.creditor_id,
+        {
+          debtors: row.debtors,
+          invoices: row.invoices,
+          outstanding: Number(row.outstanding),
+          entrusted: Number(row.entrusted),
+          recoveredYear: Number(row.recovered_year),
+          recoveredTotal: Number(row.recovered_total),
+        },
+      ]),
+    );
+  }
+
+  /** The last steps of its cases, as the actor may read them: the history of each case. */
+  private async activity(creditorId: string): Promise<z.infer<typeof creditorDetail>['activity']> {
+    const events = await this.database.tx.caseEvent.findMany({
+      where: { creditorId },
+      orderBy: { occurredAt: 'desc' },
+      take: 8,
+      select: { id: true, title: true, actorLabel: true, occurredAt: true, case: { select: { status: true, debtor: { select: { name: true } } } } },
+    });
+    return events.map((event) => ({
+      id: event.id,
+      who: event.case.debtor.name,
+      what: `${event.title.charAt(0).toLowerCase()}${event.title.slice(1)} · ${event.actorLabel}`,
+      when: moment(event.occurredAt).slice(0, 16),
+      status: event.case.status,
+    }));
   }
 
   private async portfolio(creditorId: string): Promise<z.infer<typeof creditorDetail>['portfolio']> {
@@ -392,7 +440,7 @@ export class CreditorsService {
       manager: { firstName: string; lastName: string } | null;
       mandates: MandateRow[];
     },
-    { debtors, invoices, outstanding }: Totals,
+    { debtors, invoices, outstanding, entrusted, recoveredYear, recoveredTotal }: Totals,
   ): CreditorListItem {
     const current = currentOf(item.mandates);
     const last = item.mandates.at(-1);
@@ -410,8 +458,9 @@ export class CreditorsService {
       debtors,
       invoices,
       outstanding,
-      recovered: 0,
-      rate: 0,
+      recovered: recoveredYear,
+      // Of all that was entrusted, what came back (interest and indemnities make it go above the principal).
+      rate: entrusted ? Math.min(100, Math.round((recoveredTotal / entrusted) * 100)) : 0,
       fee: current ? `${percent(current.amicableRateBp)} HT` : '—',
       owner: item.manager ? shortName(item.manager) : '',
       status: current && !renewal ? 'ACTIVE' : 'RENEWAL',

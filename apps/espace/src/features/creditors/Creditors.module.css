@@ -108,3 +108,17 @@
   background: var(--bleu-200);
   color: var(--marine-text);
 }
+/* Onglet « Convention et contacts » : les cartes côte à côte, plutôt qu’étirées sur toute la largeur. */
+.panels {
+  display: grid;
+  flex: 1 1 100%;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: var(--sp-6);
+  align-items: start;
+}
+/* Le nom et l’identité gardent leur largeur : les boutons passent à la ligne plutôt que de les écraser. */
+.identity {
+  flex: 1 1 420px;
+  min-width: 0;
+}
