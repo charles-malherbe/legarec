@@ -126,6 +126,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
             <FirmCard
               key={item.id}
               block={item}
+              fields={data.blocks.flatMap((other) => other.fields)}
               valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
               problems={problems}
               disabled={!data.canEdit}

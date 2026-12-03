@@ -48,6 +48,7 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
         <span>
           {record.line}, {record.postalCode} {record.city} · TVA {record.vatNumber}
         </span>
+        {(record.legalForm || record.manager) && <span>{[record.legalForm, record.manager].filter(Boolean).join(' · ')}</span>}
         {!record.active && <span className={css.warning}>Entreprise cessée selon le répertoire Sirene.</span>}
       </span>
       <Bouton

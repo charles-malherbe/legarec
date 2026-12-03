@@ -19,6 +19,10 @@ export const COMPANY = {
   nom_complet: 'BATIPLUS (BATIPLUS)',
   nature_juridique: '5710',
   etat_administratif: 'A',
+  dirigeants: [
+    { denomination: 'CABINET AUDIT NORD', type_dirigeant: 'personne morale', qualite: 'Commissaire aux comptes titulaire' },
+    { nom: 'LEROUX', prenoms: 'PAUL HENRI', qualite: 'Président', type_dirigeant: 'personne physique' },
+  ],
   siege: {
     siret: '51238492000027',
     numero_voie: '8',
