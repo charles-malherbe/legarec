@@ -97,9 +97,9 @@ export class TemplatesController {
     return this.templates.submit(id, acknowledged);
   }
 
-  /** The Director, or the manager on their behalf. */
+  /** The Director, or on their behalf the manager or the Developer. */
   @Post(':id/review')
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

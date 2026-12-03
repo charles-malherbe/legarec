@@ -1,5 +1,5 @@
 import { formatDate, interestRates, todayInParis } from '@legarec/contracts';
-import { ecbRateOn } from '@legarec/platform';
+import { ApiError, ecbRateOn } from '@legarec/platform';
 import { Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -76,6 +76,46 @@ export function InterestRatesCard() {
       },
     });
   };
+  type Rate = NonNullable<typeof data>['items'][number];
+  const edit = (row: Rate) => {
+    setKind(row.kind);
+    setSemester(row.validFrom);
+    setRate((row.rateBp / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    setProblem(undefined);
+  };
+  const remove = (row: Rate) =>
+    confirm({
+      tone: 'danger',
+      title: 'Supprimer ce taux ?',
+      body: 'Sans taux, aucun intérêt n’est calculé pour ce semestre.',
+      details: [
+        { k: 'Taux', v: KIND_LABELS[row.kind] ?? row.kind },
+        { k: 'Semestre', v: semesterLabel(row.validFrom) },
+        { k: 'Valeur', v: percent(row.rateBp) },
+      ],
+      confirmLabel: 'Supprimer le taux',
+      onConfirm: async () => {
+        try {
+          await change('/interest-rates/removal', { body: { kind: row.kind, validFrom: row.validFrom, expected: row.rateBp } });
+        } catch (failure) {
+          toast(
+            failure instanceof ApiError && failure.status === 409
+              ? { message: 'Ce taux vient d’être modifié par quelqu’un d’autre : rien n’a été supprimé.', tone: 'danger' }
+              : { message: 'La suppression n’a pas abouti. Réessayez.', tone: 'danger' },
+          );
+          return;
+        }
+        toast({
+          message: 'Taux supprimé.',
+          undo: () =>
+            void change('/interest-rates', { method: 'PUT', body: { kind: row.kind, validFrom: row.validFrom, rateBp: row.rateBp, expected: null } }).catch(() =>
+              toast({ message: 'L’annulation n’a pas abouti.', tone: 'danger' }),
+            ),
+        });
+      },
+    });
+  // A rate of an older semester, chosen to be corrected, stays in the list.
+  const semesterChoices = choices.includes(semester) ? choices : [...choices, semester].sort();
   return (
     <Carte title="Taux d’intérêt" description="Publiés chaque semestre : à saisir par le Directeur." padding="none">
       {!data ? (
@@ -96,6 +136,24 @@ export function InterestRatesCard() {
                 { key: 'kind', label: 'Taux', render: (row) => KIND_LABELS[row.kind] },
                 { key: 'rate', label: 'Valeur', render: (row) => percent(row.rateBp) },
                 { key: 'by', label: 'Saisi par', render: (row) => `${row.enteredBy} · ${formatDate(row.updatedAt)}` },
+                ...(data.canEdit
+                  ? [
+                      {
+                        key: 'actions',
+                        label: 'Actions',
+                        align: 'right' as const,
+                        render: (row: Rate) => {
+                          const name = `${KIND_LABELS[row.kind]}, ${semesterLabel(row.validFrom)}`;
+                          return (
+                            <span className={css.actions}>
+                              <Bouton variant="secondary" size="sm" label="Modifier" ariaLabel={`Modifier : ${name}`} onPress={() => edit(row)} />
+                              <Bouton variant="danger-outline" size="sm" icon="trash" label="Supprimer" ariaLabel={`Supprimer : ${name}`} onPress={() => remove(row)} />
+                            </span>
+                          );
+                        },
+                      },
+                    ]
+                  : []),
               ]}
             />
           )}
@@ -106,7 +164,7 @@ export function InterestRatesCard() {
                 label="Semestre"
                 type="select"
                 value={semester}
-                options={choices.map((value) => ({ value, label: semesterLabel(value) }))}
+                options={semesterChoices.map((value) => ({ value, label: semesterLabel(value) }))}
                 onChange={setSemester}
               />
               <Champ label="Valeur" value={rate} suffix="%" inputMode="decimal" placeholder="2,15" error={problem} onChange={setRate} />

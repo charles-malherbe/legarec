@@ -279,11 +279,11 @@ describe('session of a cookie', () => {
 
   it('gives the delegation of its role, while it holds and while the Director who gave it is there', async () => {
     const held = async (userId: string) => (await resume(await open(userId)))?.delegations;
-    expect(await held(s.developer)).toEqual(['TECHNICAL']);
+    expect(await held(s.developer)).toEqual(['OFFICE', 'TECHNICAL']);
     expect(await held(s.manager)).toEqual(['ADMINISTRATIVE']);
     for (const id of [s.director, s.officerA]) expect(await held(id)).toEqual([]);
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL");
-    expect(await held(s.developer)).toEqual([]);
+    expect(await held(s.developer)).toEqual(['OFFICE']);
     expect(await held(s.manager)).toEqual(['ADMINISTRATIVE']);
     await rows("INSERT INTO delegations (kind, granted_by) VALUES ('TECHNICAL', $1)", [s.director]);
     await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [s.director]);
@@ -292,7 +292,7 @@ describe('session of a cookie', () => {
     } finally {
       await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [s.director]);
     }
-    expect(await held(s.developer)).toEqual(['TECHNICAL']);
+    expect(await held(s.developer)).toEqual(['OFFICE', 'TECHNICAL']);
   });
 });
 
@@ -517,13 +517,17 @@ describe('first Director', () => {
       await empty.admin.query("UPDATE users SET status = 'ACTIVE' WHERE id = $1", [created!.id]);
       expect((await empty.admin.query('SELECT kind::text, granted_by, withdrawn_at FROM delegations ORDER BY 1')).rows).toEqual([
         { kind: 'ADMINISTRATIVE', granted_by: created!.id, withdrawn_at: null },
+        { kind: 'OFFICE', granted_by: created!.id, withdrawn_at: null },
         { kind: 'TECHNICAL', granted_by: created!.id, withdrawn_at: null },
       ]);
       // Disabled then enabled again: what was withdrawn stays withdrawn.
       await empty.admin.query("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL'");
       await empty.admin.query("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [created!.id]);
       await empty.admin.query("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [created!.id]);
-      expect((await empty.admin.query('SELECT kind::text FROM delegations WHERE withdrawn_at IS NULL')).rows).toEqual([{ kind: 'ADMINISTRATIVE' }]);
+      expect((await empty.admin.query('SELECT kind::text FROM delegations WHERE withdrawn_at IS NULL ORDER BY 1')).rows).toEqual([
+        { kind: 'ADMINISTRATIVE' },
+        { kind: 'OFFICE' },
+      ]);
       // Another one once they have left, and not before.
       const another = () =>
         database.run(
@@ -632,12 +636,15 @@ describe('what is done to the account of someone else', () => {
         ...[invited, disabled].map((id): [Actor, string, string] => [actor, `SELECT app.support('${id}', 'RESET_LINK', '{}')`, refused]),
         [actor, `SELECT app.support('${unknown}', 'RESET_LINK', '{}')`, none],
       ]),
-      // The Developer supports the team, and sets its telephones: nothing else.
-      [developer(), `SELECT app.invite_member('CLAIMS_OFFICER', 'A', 'B', 'x@legarec.fr', NULL)`, refused],
-      [developer(), `SELECT app.cancel_invitation('${invited}')`, refused],
-      [developer(), `SELECT app.disable_member('${active}', 'x', 0)`, refused],
-      [developer(), `SELECT app.enable_member('${disabled}')`, refused],
-      [developer(), `SELECT app.set_member_role('${active}', 'CLAIMS_OFFICER')`, refused],
+      // The Developer supports the team, sets its telephones and, with the delegation without any case (03/12/2026),
+      // administers it: never the accounts of the creditors.
+      [developer(), `SELECT app.invite_member('CLAIMS_OFFICER', 'A', 'B', 'x@legarec.fr', NULL)`, done],
+      [developer(), `SELECT app.invite_member('CREDITOR', 'A', 'B', 'x@exemple.test', '${s.creditorA}')`, refused],
+      [developer(), `SELECT app.cancel_invitation('${invited}')`, done],
+      [developer(), `SELECT app.disable_member('${active}', 'x', 0)`, done],
+      [developer(), `SELECT app.disable_member('${creditor}', 'x', 0)`, refused],
+      [developer(), `SELECT app.enable_member('${disabled}')`, done],
+      [developer(), `SELECT app.set_member_role('${active}', 'CLAIMS_OFFICER')`, done],
       [developer(), `SELECT app.set_extension('${active}', '118')`, done],
       ...[creditor, invited, disabled, unknown].map((id): [Actor, string, string] => [developer(), `SELECT app.set_extension('${id}', '118')`, none]),
       ...[invited, disabled, creditor].map((id): [Actor, string, string] => [developer(), `SELECT app.support('${id}', 'RESET_LINK', '{}')`, refused]),
@@ -663,6 +670,26 @@ describe('what is done to the account of someone else', () => {
       await expect(under).rejects.toThrow(/withdrawn/u);
       expect(await rows('SELECT two_factor_required FROM users WHERE id = $1', [id])).toEqual([{ two_factor_required: false }]);
       await rows('INSERT INTO delegations (kind, granted_by) VALUES ($1::delegation_kind, $2)', [kind, s.director]);
+    }
+  });
+
+  it('gives the Developer, with the delegation without any case, nothing that asks for the administrative one', async () => {
+    const may = async (actor: Actor, kinds: string) =>
+      (await run(actor, (tx) => tx.$queryRawUnsafe<{ may: boolean }[]>(`SELECT app.acts_as_director(${kinds}) AS may`)))[0]!.may;
+    for (const actingFor of ['TECHNICAL', 'OFFICE'] as const) {
+      const actor = staff(s.developer, 'DEVELOPER', { actingFor });
+      expect(await may(actor, "'ADMINISTRATIVE'"), actingFor).toBe(false);
+      expect(await may(actor, "'ADMINISTRATIVE', 'OFFICE'"), actingFor).toBe(true);
+    }
+    expect(await may(manager(), "'OFFICE'")).toBe(false);
+    // Withdrawn by the Director: the team goes back to the Director and the manager.
+    const id = await account('ACTIVE');
+    await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'OFFICE' AND withdrawn_at IS NULL");
+    try {
+      expect(await answer(developer(), `SELECT app.disable_member('${id}', 'x', 0)`)).toBe('42501');
+      expect(await answer(developer(), `SELECT app.support('${id}', 'RESET_LINK', '{}')`)).toBe('done');
+    } finally {
+      await rows("INSERT INTO delegations (kind, granted_by) VALUES ('OFFICE', $1)", [s.director]);
     }
   });
 
@@ -752,6 +779,8 @@ describe('what is done to the account of someone else', () => {
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.support('${s.partnerA}', 'RESET_LINK', '{}')`],
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.support('${s.director}', 'SECOND_FACTOR_REQUIRED', '{}')`],
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.invite_member('DIRECTOR', 'A', 'B', 'x@legarec.fr', NULL)`],
+      [manager, `SELECT app.invite_member('DIRECTOR', 'A', 'B', 'x@legarec.fr', NULL)`],
+      [staff(s.developer, 'DEVELOPER', { actingFor: 'OFFICE' }), `SELECT app.invite_member('CREDITOR', 'A', 'B', 'x@exemple.test', '${s.creditorA}')`],
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.set_member_role('${s.officerB}', 'DIRECTOR')`],
     ];
     for (const [actor, statement] of refused)

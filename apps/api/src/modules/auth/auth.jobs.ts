@@ -1,4 +1,4 @@
-import { ROLE_LABELS } from '@legarec/contracts';
+import { DELEGATE_ROLE, DELEGATION_LABELS, ROLE_LABELS } from '@legarec/contracts';
 import type { Config } from '../../platform/config/config';
 import { newToken } from '../../platform/crypto/keyring';
 import type { Transaction } from '../../platform/database/database';
@@ -25,7 +25,7 @@ const fullName = (user: { firstName: string; lastName: string }) => `${user.firs
 
 /** Whoever started it still administers or supports the accounts. */
 const stillInCharge = async (tx: Transaction) => {
-  const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.acts_as_director('TECHNICAL', 'ADMINISTRATIVE') AS may`;
+  const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.acts_as_director('TECHNICAL', 'ADMINISTRATIVE', 'OFFICE') AS may`;
   return row?.may === true;
 };
 /** Told to the holder of the account, who started it themselves. */
@@ -139,7 +139,7 @@ export function accountJobs({ keys, portals, mail }: Parts): Record<string, JobD
             where: { id: id(payload.delegationId) },
             select: { kind: true, grantedAt: true, withdrawnAt: true, grantedBy: { select: person } },
           });
-          const role = delegation?.kind === 'TECHNICAL' ? 'DEVELOPER' : 'COLLECTION_MANAGER';
+          const role = DELEGATE_ROLE[delegation?.kind ?? 'ADMINISTRATIVE'];
           return { delegation, holder: await tx.user.findFirst({ where: { role, status: 'ACTIVE' }, select: person }) };
         });
         const { delegation, holder } = found;
@@ -152,7 +152,7 @@ export function accountJobs({ keys, portals, mail }: Parts): Record<string, JobD
           delegation: {
             from_name: director,
             to_name: fullName(holder),
-            scope_label: delegation.kind === 'TECHNICAL' ? 'technique' : 'administrative',
+            scope_label: DELEGATION_LABELS[delegation.kind],
             status_label: payload.active ? 'accordée' : 'retirée',
             changed_by: director,
             changed_at: longMoment(payload.active ? delegation.grantedAt : (delegation.withdrawnAt ?? new Date())),

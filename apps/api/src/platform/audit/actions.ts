@@ -1,4 +1,4 @@
-import { ROLE_LABELS, type Role } from '@legarec/contracts';
+import { DELEGATION_LABELS, ROLE_LABELS, type Role } from '@legarec/contracts';
 
 /**
  * Every sensitive action, with the French sentence of the audit screen. Values between braces come from the parameters,
@@ -89,6 +89,8 @@ export const AUDIT_ACTIONS = {
   PLAN_DEBTOR_ACCEPTED: 'Échéancier de {months} mois accepté par le débiteur',
   ECB_RATE_SAVED: 'Taux de la BCE saisi pour le semestre du {day}',
   LEGAL_RATE_SAVED: 'Taux légal des particuliers saisi pour le semestre du {day}',
+  ECB_RATE_REMOVED: 'Taux de la BCE supprimé pour le semestre du {day}',
+  LEGAL_RATE_REMOVED: 'Taux légal des particuliers supprimé pour le semestre du {day}',
   CONTACT_ADDED: 'Coordonnée d’un débiteur ajoutée',
   CONTACT_CHANGED: 'Coordonnée d’un débiteur modifiée',
   // Platform
@@ -125,7 +127,7 @@ export const AUDIT_ACTIONS = {
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
-const WORDS: Record<string, string> = { ...ROLE_LABELS, TECHNICAL: 'technique', ADMINISTRATIVE: 'administrative' } satisfies Record<Role, string> &
+const WORDS: Record<string, string> = { ...ROLE_LABELS, ...DELEGATION_LABELS } satisfies Record<Role, string> &
   Record<string, string>;
 
 export function auditSentence(action: string, params: Record<string, unknown>): string {
