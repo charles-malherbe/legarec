@@ -74,7 +74,8 @@ export async function startApp(controllers: Type[] = [], { env = {}, next, sessi
     director: { kind: 'staff', userId: s.director, role: 'DIRECTOR', delegations: [] },
     manager: { kind: 'staff', userId: s.manager, role: 'COLLECTION_MANAGER', delegations: ['ADMINISTRATIVE'] },
     managerAlone: { kind: 'staff', userId: s.manager, role: 'COLLECTION_MANAGER', delegations: [] },
-    developer: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL'] },
+    // Both of the Developer's since 03/12/2026: the technical one, and the administrative one without any case.
+    developer: { kind: 'staff', userId: s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'OFFICE'] },
     officerA: { kind: 'staff', userId: s.officerA, role: 'CLAIMS_OFFICER', delegations: [] },
     officerB: { kind: 'staff', userId: s.officerB, role: 'CLAIMS_OFFICER', delegations: [] },
     // Claims delegations the table does not give: the database must not believe it.

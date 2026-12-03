@@ -1,4 +1,4 @@
-import { interestRates, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
+import { administersOffice, interestRates, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -133,12 +133,12 @@ export class InterestRatesController {
         enteredBy: people.get(row.enteredBy) ?? '',
         updatedAt: row.updatedAt.toISOString(),
       })),
-      canEdit: actor.role === 'DIRECTOR' || actor.actingFor === 'ADMINISTRATIVE',
+      canEdit: administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
     };
   }
 
   @Put()
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -146,5 +146,16 @@ export class InterestRatesController {
     await this.database.tx
       .$executeRaw`SELECT app.save_interest_rate(${kind}::interest_rate_kind, ${validFrom}::date, ${rateBp}::integer, ${expected}::integer)`;
     await this.audit.log({ action: kind === 'ECB' ? 'ECB_RATE_SAVED' : 'LEGAL_RATE_SAVED', params: { day: validFrom } });
+  }
+
+  /** A rate typed by mistake: the semester has no rate any more, and no interest until one is typed. */
+  @Post('removal')
+  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@Body({ schema: bodies['POST /interest-rates/removal'] }) { kind, validFrom, expected }: In<'POST /interest-rates/removal'>) {
+    await this.database.tx.$executeRaw`SELECT app.remove_interest_rate(${kind}::interest_rate_kind, ${validFrom}::date, ${expected}::integer)`;
+    await this.audit.log({ action: kind === 'ECB' ? 'ECB_RATE_REMOVED' : 'LEGAL_RATE_REMOVED', params: { day: validFrom } });
   }
 }

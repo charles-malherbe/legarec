@@ -19,6 +19,7 @@ enum UserStatus {
 enum DelegationKind {
   TECHNICAL
   ADMINISTRATIVE
+  OFFICE
 
   @@map("delegation_kind")
 }

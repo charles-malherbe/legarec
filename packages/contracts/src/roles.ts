@@ -14,11 +14,21 @@ export const ROLE_LABELS: Record<Role, string> = {
 /** Roles held by a single person; the API refuses a second holder. */
 export const UNIQUE_ROLES: readonly Role[] = ['DEVELOPER', 'DIRECTOR', 'COLLECTION_MANAGER'];
 
-export const delegation = z.enum(['TECHNICAL', 'ADMINISTRATIVE']);
+/**
+ * OFFICE: the administrative delegation without any case (03/12/2026), held by the Developer: the team, the settings of the
+ * firm, the validation of the templates, the interest rates. Never a case, a creditor or money.
+ */
+export const delegation = z.enum(['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE']);
 export type Delegation = z.infer<typeof delegation>;
 
 /** The only role that may receive each delegation of the Director. */
-export const DELEGATE_ROLE: Record<Delegation, Role> = { TECHNICAL: 'DEVELOPER', ADMINISTRATIVE: 'COLLECTION_MANAGER' };
+export const DELEGATE_ROLE: Record<Delegation, Role> = { TECHNICAL: 'DEVELOPER', ADMINISTRATIVE: 'COLLECTION_MANAGER', OFFICE: 'DEVELOPER' };
+/** How each delegation is named on the screens and in the e-mails. */
+export const DELEGATION_LABELS: Record<Delegation, string> = {
+  TECHNICAL: 'technique',
+  ADMINISTRATIVE: 'administrative',
+  OFFICE: 'administrative, sans dossiers',
+};
 
 export const preferences = z.object({
   theme: z.enum(['light', 'dark', 'system']),
@@ -69,6 +79,11 @@ export function canActOnCase(actor: Actor, item: { officerId: string | null; off
 
 export function canAccessTechnicalSettings(actor: Pick<Session, 'role'>): boolean {
   return actor.role === 'DEVELOPER' || actor.role === 'DIRECTOR';
+}
+
+/** The Director, or a delegate for what reads no case: the team, the firm, the templates, the interest rates. */
+export function administersOffice(actor: Actor): boolean {
+  return actor.role === 'DIRECTOR' || hasDelegation(actor, 'ADMINISTRATIVE') || hasDelegation(actor, 'OFFICE');
 }
 
 export function canAccessBilling(actor: Actor): boolean {

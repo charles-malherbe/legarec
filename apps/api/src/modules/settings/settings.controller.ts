@@ -1,4 +1,5 @@
 import {
+  administersOffice,
   hasDelegation,
   isFirmIdentity,
   REQUEST_BODIES,
@@ -98,7 +99,7 @@ export class SettingsController {
   }
 
   @Put(':scope/:id')
-  @StaffOrDelegate(['ADMINISTRATIVE', 'TECHNICAL'], 'DIRECTOR')
+  @StaffOrDelegate(['ADMINISTRATIVE', 'TECHNICAL', 'OFFICE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -157,7 +158,7 @@ export class SettingsController {
 
   private canEdit(scope: Scope, actor: StaffActor): boolean {
     const who = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
-    return actor.role === 'DIRECTOR' || hasDelegation(who, scope === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE');
+    return scope === 'technical' ? actor.role === 'DIRECTOR' || hasDelegation(who, 'TECHNICAL') : administersOffice(who);
   }
 
   /** What the API knows by itself; the services tell theirs with their own lot. */

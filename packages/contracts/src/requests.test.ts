@@ -268,6 +268,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { decision: 'APPROVED', version: 2 },
     ],
     'PUT /interest-rates': [{ kind: 'ECB', validFrom: '2026-07-01', rateBp: 215, expected: null }],
+    'POST /interest-rates/removal': [{ kind: 'ECB', validFrom: '2026-07-01', expected: 215 }],
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /documents/compose': [
       { ...letter, template: 'FORMAL_NOTICE', caseIds: ['demo'], filters: null, expected: 1 },
