@@ -73,6 +73,12 @@ export interface CompanyRecord {
   name: string;
   /** Legal category of the Insee, 4 digits (5499: SARL…). */
   legalCategory: string;
+  /** Its usual short name (SAS, SARL…); empty for a category not listed here. */
+  legalForm: string;
+  /** False for a sole trader: no share capital to state. */
+  hasCapital: boolean;
+  /** First manager who is a person, as the legal notices name them: « Marie Dubreuil, Présidente ». */
+  manager: string;
   /** False once the company has ceased. */
   active: boolean;
   line: string;
@@ -88,6 +94,17 @@ const companyAnswer = z.object({
       nom_complet: z.string(),
       nature_juridique: z.string().nullable().optional(),
       etat_administratif: z.string().nullable().optional(),
+      dirigeants: z
+        .array(
+          z.object({
+            nom: z.string().nullable().optional(),
+            prenoms: z.string().nullable().optional(),
+            qualite: z.string().nullable().optional(),
+            type_dirigeant: z.string().nullable().optional(),
+          }),
+        )
+        .nullable()
+        .optional(),
       siege: z.object({
         siret: z.string(),
         numero_voie: z.string().nullable().optional(),
@@ -101,6 +118,20 @@ const companyAnswer = z.object({
     }),
   ),
 });
+/** The legal categories of the Insee a firm of recovery may have, by their usual short name. */
+const LEGAL_FORMS: Record<string, string> = {
+  '1000': 'Entreprise individuelle',
+  '5202': 'SNC',
+  '5485': 'SELARL',
+  '5498': 'EURL',
+  '5499': 'SARL',
+  '5599': 'SA',
+  '5699': 'SA',
+  '5710': 'SAS',
+  '5720': 'SASU',
+  '5785': 'SELAS',
+  '6540': 'SCI',
+};
 const STREET_TYPES: Record<string, string> = {
   AV: 'avenue',
   AVENUE: 'avenue',
@@ -124,7 +155,7 @@ const softened = (text: string) =>
   text
     .toLowerCase()
     .replace(/(^|[\s'-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
-    .replace(/\b(De|Du|Des|La|Le|Les|Et|D'|L')(?=\s|\p{L})/gu, (word) => word.toLowerCase());
+    .replace(/\b(?:(?:De|Du|Des|La|Le|Les|Et)(?=\s)|(?:D'|L')(?=\p{L}))/gu, (word) => word.toLowerCase());
 
 /** The register entry of a SIREN (9 digits) or a SIRET (14 digits); null if unknown or out of reach. */
 export async function findCompany(number: string, signal?: AbortSignal): Promise<CompanyRecord | null> {
@@ -136,6 +167,8 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
   const found = answer?.results.find((item) => item.siren === siren);
   if (!found) return null;
   const office = found.siege;
+  const person = (found.dirigeants ?? []).find((item) => item.type_dirigeant === 'personne physique' && item.nom);
+  const category = found.nature_juridique ?? '';
   const street = [office.numero_voie, office.indice_repetition, office.type_voie && (STREET_TYPES[office.type_voie] ?? office.type_voie), office.libelle_voie]
     .filter(Boolean)
     .join(' ');
@@ -143,7 +176,12 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
     siren,
     siret: office.siret,
     name: found.nom_raison_sociale ?? found.nom_complet,
-    legalCategory: found.nature_juridique ?? '',
+    legalCategory: category,
+    legalForm: LEGAL_FORMS[category] ?? '',
+    hasCapital: !category.startsWith('1'),
+    manager: person
+      ? [softened([person.prenoms?.split(/\s+/u)[0], person.nom].filter(Boolean).join(' ')), person.qualite].filter(Boolean).join(', ')
+      : '',
     active: found.etat_administratif !== 'C',
     line: softened([street, office.complement_adresse].filter(Boolean).join(', ')).replace(
       /^(\d+) (Bis|Ter)\b/u,

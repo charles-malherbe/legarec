@@ -21,6 +21,8 @@ type Block = SettingsSection['blocks'][number];
 type Field = Block['fields'][number];
 export interface FirmCardProps {
   block: Block;
+  /** Every field of Paramètres › Cabinet: the register fills some of other blocks. */
+  fields: Field[];
   valueOf: (fieldId: string, saved: string) => string;
   problems: Record<string, string>;
   disabled: boolean;
@@ -41,8 +43,8 @@ const nineDigits = (value: string) => /^\d{9}$/u.test(compact(value));
  * by 4 and shown as a RIB; the opening hours are two days and two times. What is saved stays one line of text per value,
  * as the letters and the pages print it.
  */
-export function FirmCard({ block, valueOf, problems, disabled: locked, onChange }: FirmCardProps) {
-  const value = (id: string) => valueOf(id, block.fields.find((field) => field.id === id)?.value ?? '');
+export function FirmCard({ block, fields, valueOf, problems, disabled: locked, onChange }: FirmCardProps) {
+  const value = (id: string) => valueOf(id, fields.find((field) => field.id === id)?.value ?? '');
   const row = (field: Field, index: number) => {
     const current = value(field.id);
     // The identity is the Director's alone: locked for everyone else (question 116).
@@ -102,9 +104,19 @@ export function FirmCard({ block, valueOf, problems, disabled: locked, onChange 
               <FicheSirene
                 number={current}
                 onUse={(record) => {
+                  const office = addressLine({ address: record.line, postalCode: record.postalCode, city: record.city });
                   onChange('name', record.name);
-                  onChange('address', addressLine({ address: record.line, postalCode: record.postalCode, city: record.city }));
+                  onChange('address', office);
                   onChange('vat', record.vatNumber);
+                  // The legal notices and the account: only what is still to be typed (03/12/2026). The register has
+                  // no share capital, and the registry is the one of the head office, to be checked before saving.
+                  const fill = (id: string, next: string) => next && isPlaceholder(value(id)) && onChange(id, next);
+                  fill('legalForm', record.legalForm && (record.hasCapital ? `${record.legalForm} au capital de [MONTANT DU CAPITAL] €` : record.legalForm));
+                  fill('rcs', record.city && `RCS ${record.city} ${sirenGroups(record.siren)}`);
+                  fill('publisher', record.manager);
+                  fill('holder', record.name);
+                  fill('chequePayee', record.name);
+                  fill('chequeAddress', office);
                 }}
               />
             )}
