@@ -93,13 +93,18 @@ export function DashboardPage() {
         stats={[
           {
             label: 'Encours total',
-            value: data ? formatCents(data.outstanding) : '',
+            value: data ? formatCents(data.outstanding, { decimals: 'never' }) : '',
             sub: data ? `${data.debtors} débiteurs · ${data.invoices.toLocaleString('fr-FR')} factures` : ' ',
           },
-          { label: 'Échu à plus de 30 jours', value: data ? formatCents(data.overdue30) : '', tone: 'danger', sub: data?.overdue30Sub ?? ' ' },
+          {
+            label: 'Échu à plus de 30 jours',
+            value: data ? formatCents(data.overdue30, { decimals: 'never' }) : '',
+            tone: 'danger',
+            sub: data?.overdue30Sub ?? ' ',
+          },
           {
             label: 'Recouvré',
-            value: current ? formatCents(current.recovered) : '',
+            value: current ? formatCents(current.recovered, { decimals: 'never' }) : '',
             tone: 'success',
             bar: current?.targetRatio ?? undefined,
             barTone: 'or',

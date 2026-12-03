@@ -27,6 +27,7 @@ const identity = {
   name: 'Boulangeries Rivaud',
   sector: '',
   vatNumber: '',
+  siret: '',
   address: '6 rue du Four',
   postalCode: '69100',
   city: 'Villeurbanne',
@@ -108,6 +109,15 @@ describe('a creditor', () => {
     const sent = { ...body(), ...some };
     expect((await call('director', 'POST', '', sent)).status).toBe(422);
     expect(await rows('SELECT count(*) FROM creditors')).toEqual(before);
+  });
+
+  it('keeps the SIRET of its head office, which starts with its SIREN (03/12/2026)', async () => {
+    const number = siren();
+    expect((await call('director', 'POST', '', body({ siren: number, identity: { ...identity, siret: '73282900100017' } }))).status).toBe(422);
+    const id = await create({ siren: number, identity: { ...identity, siret: `${number}00017` } });
+    expect((await file(id)).identity.siret).toBe(`${number}00017`);
+    const listed = (await call('director', 'GET', '')).body as { id: string; siret: string }[];
+    expect(listed.find((item) => item.id === id)?.siret).toBe(`${number.replace(/(\d{3})(?=\d)/gu, '$1 ')} 00017`);
   });
 
   it('is never managed by a Developer nor by a disabled account', async () => {

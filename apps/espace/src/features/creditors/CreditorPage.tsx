@@ -76,8 +76,8 @@ export function CreditorPage() {
             [
               ['Débiteurs', data.debtors],
               ['Factures impayées', data.invoices],
-              ['Encours confié', formatCents(data.outstanding)],
-              ['Recouvré en 2026', formatCents(data.recovered)],
+              ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
+              ['Recouvré en 2026', formatCents(data.recovered, { decimals: 'never' })],
               ['Taux de recouvrement', `${data.rate} %`],
             ] as const
           ).map(([label, value]) => (

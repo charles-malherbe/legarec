@@ -317,7 +317,7 @@ const bankAccount = (then: string) => async (test: TestApp, id: string) => {
   return `/bank-accounts/${rows[0]!.id}/${then}`;
 };
 const creditorBody = () => ({
-  identity: { legalName: 'X', name: 'X', sector: '', vatNumber: '', address: 'x', postalCode: '69000', city: 'Lyon', managerId: null, portalEnabled: true },
+  identity: { legalName: 'X', name: 'X', sector: '', vatNumber: '', siret: '', address: 'x', postalCode: '69000', city: 'Lyon', managerId: null, portalEnabled: true },
   contacts: [{ name: 'X', title: '', email: email(), phone: '', isMain: true }],
 });
 const MANDATE = {

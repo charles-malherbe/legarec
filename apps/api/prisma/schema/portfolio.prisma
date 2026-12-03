@@ -59,6 +59,7 @@ model Creditor {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   legalName     String?        @map("legal_name")
   vatNumber     String?        @map("vat_number")
+  siret         String?
   sector        String?
   address       String?
   postalCode    String?        @map("postal_code")

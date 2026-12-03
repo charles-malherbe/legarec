@@ -35,3 +35,9 @@
   box-shadow: var(--shadow-lg);
   font-size: var(--fs-sm);
 }
+
+/* A line of the form on its whole width: the register entry under the SIREN. */
+.wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+}

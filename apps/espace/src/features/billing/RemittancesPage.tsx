@@ -179,7 +179,7 @@ export function RemittancesPage() {
         description={data ? `Prochain lot · paiements définitifs jusqu’au ${formatDate(data.until)}` : ' '}
         statsLabel="Lot à valider"
         stats={[
-          { label: 'À verser', value: data ? formatCents(total) : '', sub: `${ready.length} virement${ready.length > 1 ? 's' : ''}` },
+          { label: 'À verser', value: data ? formatCents(total, { decimals: 'never' }) : '', sub: `${ready.length} virement${ready.length > 1 ? 's' : ''}` },
           { label: 'Encaissé', value: data ? formatCents(sum((row) => row.collected)) : '', sub: `${sum((row) => row.payments)} encaissements` },
           {
             label: 'Honoraires TTC',

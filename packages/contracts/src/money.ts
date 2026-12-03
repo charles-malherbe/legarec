@@ -12,8 +12,12 @@ export const enteredAmount = cents.max(AMOUNT_MAX, { error: 'Ce montant dépasse
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 const euroRound = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
-/** `48 200 €` when the amount is round, `1 250,50 €` otherwise (narrow no-break space). */
-export function formatCents(value: Cents, options: { decimals?: 'auto' | 'always' } = {}): string {
+/**
+ * `48 200 €` when the amount is round, `1 250,50 €` otherwise (narrow no-break space). `never`: to the nearest euro,
+ * for the key figures and statistics of a page (03/12/2026).
+ */
+export function formatCents(value: Cents, options: { decimals?: 'auto' | 'always' | 'never' } = {}): string {
+  if (options.decimals === 'never') return euroRound.format(Math.round(value / 100));
   const round = value % 100 === 0 && options.decimals !== 'always';
   return (round ? euroRound : euro).format(value / 100);
 }

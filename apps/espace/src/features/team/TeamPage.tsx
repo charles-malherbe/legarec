@@ -109,14 +109,19 @@ function Activity() {
                     value: data ? `${total('promises')} · ${formatCents(total('promisedAmount'))}` : '',
                     sub: data.summary ? `${data.summary.promisesKept} % tenues sur 30 jours` : '',
                   },
-                  { label: 'Encaissé', value: data ? formatCents(total('cashed')) : '', sub: 'paiements reçus sur la période', tone: 'success' },
+                  {
+                    label: 'Encaissé',
+                    value: data ? formatCents(total('cashed'), { decimals: 'never' }) : '',
+                    sub: 'paiements reçus sur la période',
+                    tone: 'success',
+                  },
                   { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
                 ]
               : [
                   { label: 'Appels passés', ...unknown },
                   { label: 'Taux de joignabilité', ...unknown },
                   { label: 'Promesses obtenues', ...unknown },
-                  { label: 'Encaissé', value: formatCents(total('cashed')), sub: 'paiements reçus sur la période', tone: 'success' },
+                  { label: 'Encaissé', value: formatCents(total('cashed'), { decimals: 'never' }), sub: 'paiements reçus sur la période', tone: 'success' },
                   { label: 'Durée moyenne', ...unknown },
                 ]
         }

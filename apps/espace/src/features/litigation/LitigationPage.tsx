@@ -48,7 +48,10 @@ export function LitigationPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
-  const partners = [ALL_PARTNERS, ...[...new Set((data?.cases ?? []).map((item) => item.partnerName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))];
+  const partners = [
+    ALL_PARTNERS,
+    ...[...new Set((data?.cases ?? []).map((item) => item.partnerName).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+  ];
   const rows = (data?.cases ?? []).filter(
     (item) =>
       (stage < 0 || item.stage === stage) &&
@@ -156,7 +159,7 @@ export function LitigationPage() {
         statsLabel="Indicateurs du contentieux"
         description={s ? `${s.count} dossiers en phase judiciaire · ${formatCents(s.amount)} · tous créanciers` : ' '}
         stats={[
-          { label: 'Montant en contentieux', value: s ? formatCents(s.amount) : '', sub: s ? `${s.count} dossiers` : ' ' },
+          { label: 'Montant en contentieux', value: s ? formatCents(s.amount, { decimals: 'never' }) : '', sub: s ? `${s.count} dossiers` : ' ' },
           { label: `Titres exécutoires (${new Date().getFullYear()})`, value: String(s?.titles ?? ''), sub: 'obtenus dans l’année', tone: 'success' },
           { label: 'En attente d’accord créancier', value: String(s?.waiting ?? ''), sub: 'avant engagement de frais', tone: 'warning' },
         ]}
