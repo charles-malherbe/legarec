@@ -1,4 +1,4 @@
-import { TEMPLATE_MAX_BYTES, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
+import { administersOffice, TEMPLATE_MAX_BYTES, type Delegation, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import {
   blockOf,
@@ -34,6 +34,11 @@ const textOf = (source: string) =>
     .trim();
 
 /** The first 30 lines of a report, then how many more: a file badly made is told so, without filling the database. */
+/** Who may publish a template: the Director, and the delegates whose delegation is open. */
+const validatorOf = (open: readonly Delegation[]) => {
+  const delegates = [open.includes('ADMINISTRATIVE') && 'Responsable', open.includes('OFFICE') && 'Développeur'].filter(Boolean);
+  return delegates.length ? `Directeur, ou ${delegates.join(' ou ')} par délégation` : 'Directeur';
+};
 const SHOWN_CHECKS = 30;
 const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
   checks.length <= SHOWN_CHECKS
@@ -114,7 +119,6 @@ export class TemplatesService {
     const source = current?.source ?? sourceOf(item);
     const version = current?.number ?? 1;
     const { isReminder: _isReminder, ...shown } = item;
-    const [may] = await tx.$queryRaw<{ validates: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS validates`;
     return {
       ...shown,
       custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id),
@@ -137,9 +141,9 @@ export class TemplatesService {
       fileSize: size(source),
       source,
       canImport: actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER',
-      canValidate: may?.validates === true,
-      validator:
-        actor.actingFor === 'ADMINISTRATIVE' || actor.delegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
+      // Read without acting for anyone: the delegations held say it, and the validation checks them again.
+      canValidate: administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
+      validator: validatorOf(actor.delegations),
       samples: TEMPLATE_SAMPLES,
       versions: [
         ...rows

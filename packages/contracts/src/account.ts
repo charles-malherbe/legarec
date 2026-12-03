@@ -44,7 +44,7 @@ export const totpSetup = z.object({ uri: z.string(), key: z.string() });
 export type TotpSetup = z.infer<typeof totpSetup>;
 /** Opaque WebAuthn creation options, passed as is to the browser. */
 export const webauthnOptions = z.looseObject({ challenge: z.string() });
-export const delegationsData = z.object({ technical: z.boolean(), administrative: z.boolean(), developer: z.string(), manager: z.string() });
+export const delegationsData = z.object({ technical: z.boolean(), administrative: z.boolean(), office: z.boolean(), developer: z.string(), manager: z.string() });
 export const supportTicket = z.object({
   subject: z.string().max(200, atMost(200)),
   message: z.string().trim().min(10, { error: 'Décrivez votre question en quelques mots.' }).max(5000, atMost(5000)),

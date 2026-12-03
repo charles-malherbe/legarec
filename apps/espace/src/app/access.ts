@@ -15,8 +15,11 @@ export function canOpen(path: string, user: Session): boolean {
 
 /** Screens used under a delegation of the Director show the « Pour le compte du Directeur » banner. */
 export function delegationFor(path: string, user: Session): string | null {
-  if (path.startsWith('/parametres/techniques') && hasDelegation(user, 'TECHNICAL')) return 'technique';
+  if (path.startsWith('/parametres/techniques')) return hasDelegation(user, 'TECHNICAL') ? 'technique' : null;
   const administrative = ['/facturation', '/parametres', '/equipe'];
   if (administrative.some((route) => path.startsWith(route)) && hasDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
+  // The Developer's: without any case (03/12/2026).
+  const office = ['/parametres', '/equipe'];
+  if (office.some((route) => path.startsWith(route)) && hasDelegation(user, 'OFFICE')) return 'administrative';
   return null;
 }
