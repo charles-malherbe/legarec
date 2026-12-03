@@ -1,4 +1,12 @@
-import { hasDelegation, type CreditorFile, type CreditorListItem, type MandateForm, type MandateVersion, type NewCreditor } from '@legarec/contracts';
+import {
+  hasDelegation,
+  siretMatches,
+  type CreditorFile,
+  type CreditorListItem,
+  type MandateForm,
+  type MandateVersion,
+  type NewCreditor,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
@@ -58,7 +66,7 @@ export class CreditorsService {
   async list(): Promise<CreditorListItem[]> {
     const found = await this.database.tx.creditor.findMany({
       where: { status: 'ACTIVE' },
-      select: { id: true, name: true, siren: true, sector: true, manager: person, mandates: { orderBy: { startsOn: 'asc' } } },
+      select: { id: true, name: true, siren: true, siret: true, sector: true, manager: person, mandates: { orderBy: { startsOn: 'asc' } } },
       orderBy: { name: 'asc' },
     });
     const totals = await this.totals(found.map((item) => item.id));
@@ -84,6 +92,7 @@ export class CreditorsService {
         id: true,
         name: true,
         siren: true,
+        siret: true,
         sector: true,
         portalEnabled: true,
         createdAt: true,
@@ -145,6 +154,7 @@ export class CreditorsService {
         name: true,
         legalName: true,
         vatNumber: true,
+        siret: true,
         sector: true,
         address: true,
         postalCode: true,
@@ -177,6 +187,7 @@ export class CreditorsService {
         name: item.name,
         sector: item.sector ?? '',
         vatNumber: item.vatNumber ?? '',
+        siret: item.siret ?? '',
         address: item.address ?? '',
         postalCode: item.postalCode ?? '',
         city: item.city ?? '',
@@ -206,6 +217,7 @@ export class CreditorsService {
     const { tx } = this.database;
     const siren = compact(body.siren);
     if (await tx.creditor.findUnique({ where: { siren }, select: { id: true } })) throw conflict('SIREN_TAKEN');
+    if (!siretMatches(siren, body.identity.siret)) throw invalid({ fields: ['identity.siret'] });
     await this.checkManager(body.identity.managerId);
     const id = randomUUID();
     await tx.creditor.create({ data: { id, siren, ...columns(body.identity), updatedBy: actor.userId }, select: { id: true } });
@@ -218,6 +230,8 @@ export class CreditorsService {
   async change(actor: StaffActor, id: string, { version, identity, contacts }: z.infer<typeof creditorChanges>): Promise<void> {
     const { tx } = this.database;
     await this.checkManager(identity.managerId);
+    const held = await tx.creditor.findUnique({ where: { id }, select: { siren: true } });
+    if (held && !siretMatches(held.siren ?? '', identity.siret)) throw invalid({ fields: ['identity.siret'] });
     const { count } = await tx.creditor.updateMany({
       where: { id, version },
       data: { ...columns(identity), version: { increment: 1 }, updatedBy: actor.userId, updatedAt: new Date() },
@@ -373,6 +387,7 @@ export class CreditorsService {
       id: string;
       name: string;
       siren: string | null;
+      siret: string | null;
       sector: string | null;
       manager: { firstName: string; lastName: string } | null;
       mandates: MandateRow[];
@@ -390,6 +405,8 @@ export class CreditorsService {
       name: item.name,
       sector: item.sector ?? '',
       siren: (item.siren ?? '').replace(/(\d{3})(?=\d)/gu, '$1 '),
+      // Grouped as the firm writes it: 512 384 920 00027.
+      siret: item.siret ? `${item.siret.slice(0, 9).replace(/(\d{3})(?=\d)/gu, '$1 ')} ${item.siret.slice(9)}` : '',
       debtors,
       invoices,
       outstanding,
@@ -409,6 +426,7 @@ function columns(identity: Identity) {
     legalName: identity.legalName,
     sector: identity.sector || null,
     vatNumber: identity.vatNumber ? compact(identity.vatNumber) : null,
+    siret: identity.siret ? compact(identity.siret) : null,
     address: identity.address,
     postalCode: identity.postalCode,
     city: identity.city,

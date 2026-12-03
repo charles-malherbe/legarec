@@ -93,16 +93,40 @@ describe('a creditor', () => {
       'Indiquez la raison sociale.',
       'Entre 0 et 100 %.',
       'Cet IBAN n’est pas valide.',
-      'Indiquez la date d’effet.',
     ])
       expect(screen.getAllByText(message)[0]).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
+  it('is filled from the Sirene register, SIRET and holder included, and says what is left (03/12/2026)', async () => {
+    openAs('ad', '/creanciers/nouveau');
+    await type('SIREN', '512384920');
+    await userEvent.click(await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de BATIPLUS' }));
+    expect(screen.getByLabelText(/^SIRET du siège/)).toHaveValue('512 384 920 00027');
+    expect(screen.getByLabelText(/^Titulaire/)).toHaveValue('BATIPLUS');
+    expect(screen.getByLabelText(/^Date d’effet/)).not.toHaveValue('');
+    expect(screen.getByText(/champs? à compléter/)).toBeVisible();
+    await type('SIRET du siège', '401 228 975 00027');
+    await press('Créer le créancier');
+    expect(screen.getAllByText('Le SIRET commence par le SIREN.')[0]).toBeVisible();
+  });
+
   it('whose SIREN is taken says so, and keeps what was typed', async () => {
     await call('ad', '/creditors', {
       siren: '732829007',
-      identity: { legalName: 'X', name: 'X', sector: '', vatNumber: '', address: 'x', postalCode: '69000', city: 'Lyon', managerId: null, portalEnabled: true },
+      identity: {
+        legalName: 'X',
+        name: 'X',
+        sector: '',
+        vatNumber: '',
+        siret: '',
+        address: 'x',
+        postalCode: '69000',
+        city: 'Lyon',
+        managerId: null,
+        portalEnabled: true,
+      },
       contacts: [{ name: 'X', title: '', email: 'x@exemple.test', phone: '', isMain: true }],
       mandate: {
         startsOn: '2026-01-01',

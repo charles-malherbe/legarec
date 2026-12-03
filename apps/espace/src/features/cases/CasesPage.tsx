@@ -211,12 +211,16 @@ export function CasesPage() {
         statsLabel="Indicateurs du portefeuille"
         description={data ? `${data.counts.all} débiteurs · ${s?.invoices.toLocaleString('fr-FR')} factures impayées · identification par SIRET` : ' '}
         stats={[
-          { label: 'Encours total', value: s ? formatCents(s.outstanding) : '', sub: s ? `${s.invoices.toLocaleString('fr-FR')} factures` : ' ' },
+          {
+            label: 'Encours total',
+            value: s ? formatCents(s.outstanding, { decimals: 'never' }) : '',
+            sub: s ? `${s.invoices.toLocaleString('fr-FR')} factures` : ' ',
+          },
           { label: 'En retard', value: String(s?.overdue ?? ''), tone: 'danger', sub: s ? `${formatCents(s.overdueAmount)} à plus de 60 j` : ' ' },
           { label: 'Promesses à contrôler', value: String(s?.promises ?? ''), tone: 'warning', sub: s ? `dont ${s.promisesToday} aujourd’hui` : ' ' },
           {
             label: 'Recouvré en novembre',
-            value: s ? formatCents(s.recovered) : '',
+            value: s ? formatCents(s.recovered, { decimals: 'never' }) : '',
             tone: 'success',
             sub: s && s.targetRatio !== null ? `${s.targetRatio} % de l’objectif` : ' ',
           },

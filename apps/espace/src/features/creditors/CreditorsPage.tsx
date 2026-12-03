@@ -22,7 +22,7 @@ export function CreditorsPage() {
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('outstanding');
   const { data = [], isPending, error, refetch } = useApi(z.array(creditorListItem), '/creditors');
   const rows = data
-    .filter((item) => matches(query, item.name, item.sector, item.siren))
+    .filter((item) => matches(query, item.name, item.sector, item.siren, item.siret))
     .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
   const state = listState({
     pending: isPending,
@@ -47,8 +47,12 @@ export function CreditorsPage() {
             : `${data.length} mandats actifs · ${sum('debtors')} débiteurs · ${sum('invoices').toLocaleString('fr-FR')} factures impayées confiées`
         }
         stats={[
-          { label: 'Encours confié', value: formatCents(sum('outstanding')), sub: `${sum('invoices').toLocaleString('fr-FR')} factures` },
-          { label: 'Recouvré en 2026', value: formatCents(sum('recovered')), sub: '55 % du montant confié', tone: 'success' },
+          {
+            label: 'Encours confié',
+            value: formatCents(sum('outstanding'), { decimals: 'never' }),
+            sub: `${sum('invoices').toLocaleString('fr-FR')} factures`,
+          },
+          { label: 'Recouvré en 2026', value: formatCents(sum('recovered'), { decimals: 'never' }), sub: '55 % du montant confié', tone: 'success' },
           { label: 'Commission moyenne', value: '8 % HT', sub: 'sur les sommes encaissées' },
           {
             label: 'Conventions à renouveler',
@@ -81,10 +85,10 @@ export function CreditorsPage() {
             )}
           </div>
           <section aria-label="Indicateurs du portefeuille" className={css.kpis}>
-            <Indicateur size="lg" label="Encours confié" value={formatCents(sum('outstanding'))} />
-            <Indicateur size="lg" label="Recouvré en 2026" value={formatCents(sum('recovered'))} />
-            <Indicateur size="lg" label="Honoraires facturés 2026" value={formatCents(13407000)} />
-            <Indicateur size="lg" label="À reverser au 15 décembre" value={formatCents(8624000)} />
+            <Indicateur size="lg" label="Encours confié" value={formatCents(sum('outstanding'), { decimals: 'never' })} />
+            <Indicateur size="lg" label="Recouvré en 2026" value={formatCents(sum('recovered'), { decimals: 'never' })} />
+            <Indicateur size="lg" label="Honoraires facturés 2026" value={formatCents(13407000, { decimals: 'never' })} />
+            <Indicateur size="lg" label="À reverser au 15 décembre" value={formatCents(8624000, { decimals: 'never' })} />
           </section>
         </>
       )}
@@ -112,7 +116,9 @@ export function CreditorsPage() {
                   <Link to={`/creanciers/${item.id}`} className={layout.strong}>
                     {item.name}
                   </Link>
-                  <span className={layout.muted}>{item.sector}</span>
+                  {/* Under the name, the SIREN in place of the sector, then the SIRET of the head office when known (03/12/2026). */}
+                  <span className={`${layout.muted} ${layout.num}`}>SIREN {item.siren}</span>
+                  {item.siret && <span className={`${layout.hint} ${layout.num}`}>SIRET {item.siret}</span>}
                 </span>
                 <Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />
               </div>
@@ -121,8 +127,8 @@ export function CreditorsPage() {
                   [
                     ['Débiteurs', item.debtors],
                     ['Factures impayées', item.invoices],
-                    ['Encours confié', formatCents(item.outstanding)],
-                    ['Recouvré 2026', formatCents(item.recovered)],
+                    ['Encours confié', formatCents(item.outstanding, { decimals: 'never' })],
+                    ['Recouvré 2026', formatCents(item.recovered, { decimals: 'never' })],
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label}>

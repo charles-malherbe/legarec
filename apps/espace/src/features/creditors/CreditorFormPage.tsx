@@ -1,4 +1,19 @@
-import { creditorChoices, creditorCreated, creditorFile, formatCents, formatDate, isValidIban, newCreditor, type CreditorFile } from '@legarec/contracts';
+import {
+  creditorChoices,
+  creditorCreated,
+  creditorFile,
+  formatCents,
+  formatDate,
+  ibanGroups,
+  isValidIban,
+  isValidSiren,
+  newCreditor,
+  phoneGroups,
+  sirenGroups,
+  siretMatches,
+  todayInParis,
+  type CreditorFile,
+} from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Case, Champ, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import { vatNumberOf } from '@legarec/platform';
 import layout from '@legarec/ui/layout.module.css';
@@ -17,11 +32,17 @@ const EMPTY_IDENTITY = {
   name: '',
   sector: '',
   vatNumber: '',
+  siret: '',
   address: '',
   postalCode: '',
   city: '',
   managerId: null as string | null,
   portalEnabled: true,
+};
+/** « 512 384 920 00027 »: the SIREN by 3, then the NIC. */
+const siretGroups = (value: string) => {
+  const digits = value.replace(/\D/gu, '');
+  return digits.length === 14 ? `${sirenGroups(digits.slice(0, 9))} ${digits.slice(9)}` : value.trim();
 };
 const EMPTY_CONTACT = { name: '', title: '', email: '', phone: '', isMain: false };
 const EMPTY_ACCOUNT = { holder: '', iban: '', bic: '' };
@@ -66,7 +87,7 @@ function IdentityFields({
   onChange: (value: Identity) => void;
   errors: Errors;
   managers: { id: string; name: string }[];
-  siren: { value: string; onChange?: (value: string) => void };
+  siren: { value: string; onChange?: (value: string) => void; problem?: string };
 }) {
   const set = (key: keyof Identity) => (next: string) => onChange({ ...value, [key]: next });
   const field = (key: Exclude<keyof Identity, 'managerId' | 'portalEnabled'>, label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
@@ -79,26 +100,41 @@ function IdentityFields({
         required
         readOnly={!siren.onChange}
         inputMode="numeric"
+        maxLength={11}
+        placeholder="123 456 789"
         autocomplete="off"
+        help={siren.onChange ? 'Commencez par lui : le répertoire Sirene remplit le reste' : undefined}
         value={siren.value}
-        error={errors.siren}
-        onChange={siren.onChange}
+        error={errors.siren ?? siren.problem}
+        onChange={siren.onChange && ((next) => siren.onChange?.(next.replace(/[^\d\s]/gu, '')))}
+        onBlur={() => siren.onChange?.(sirenGroups(siren.value))}
       />
+      {field('siret', 'SIRET du siège', {
+        optional: true,
+        inputMode: 'numeric',
+        maxLength: 17,
+        placeholder: '123 456 789 00012',
+        help: 'Affiché sous le nom dans la liste des créanciers',
+        onBlur: () => onChange({ ...value, siret: siretGroups(value.siret) }),
+      })}
       {siren.onChange && (
-        <FicheSirene
-          number={siren.value}
-          onUse={(record) =>
-            onChange({
-              ...value,
-              legalName: record.name,
-              name: value.name || record.name,
-              vatNumber: record.vatNumber,
-              address: record.line,
-              postalCode: record.postalCode,
-              city: record.city,
-            })
-          }
-        />
+        <div className={css.wide}>
+          <FicheSirene
+            number={siren.value}
+            onUse={(record) =>
+              onChange({
+                ...value,
+                legalName: record.name,
+                name: value.name || record.name,
+                vatNumber: record.vatNumber,
+                siret: siretGroups(record.siret),
+                address: record.line,
+                postalCode: record.postalCode,
+                city: record.city,
+              })
+            }
+          />
+        </div>
       )}
       {field('legalName', 'Raison sociale', { required: true })}
       {field('name', 'Nom affiché', { required: true })}
@@ -152,7 +188,7 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
               {field('name', 'Nom', { required: true })}
               {field('title', 'Fonction', { optional: true })}
               {field('email', 'E-mail', { type: 'email', required: true })}
-              {field('phone', 'Téléphone', { type: 'tel', optional: true })}
+              {field('phone', 'Téléphone', { type: 'tel', optional: true, onBlur: () => change(index, { phone: phoneGroups(contact.phone) }) })}
             </div>
             <div className={layout.between}>
               <label className={css.radio}>
@@ -204,15 +240,21 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
   const [siren, setSiren] = useState('');
   const [identity, setIdentity] = useState(EMPTY_IDENTITY);
   const [contacts, setContacts] = useState<Contact[]>([{ ...EMPTY_CONTACT, isMain: true }]);
-  const [mandate, setMandate] = useState<MandateText>({ ...EMPTY_MANDATE, amicableRate: percentOf(rate) });
+  // In force from today unless said otherwise (03/12/2026).
+  const [mandate, setMandate] = useState<MandateText>({ ...EMPTY_MANDATE, startsOn: todayInParis(), amicableRate: percentOf(rate) });
   const [account, setAccount] = useState(EMPTY_ACCOUNT);
   const [errors, setErrors] = useState<Errors>({});
-  const typed = bankAccess && (account.holder || account.iban || account.bic);
+  // The holder follows the legal name by itself: an account is typed once its IBAN or BIC is.
+  const typed = bankAccess && (account.iban || account.bic);
+  // What is still to type, said in the bar at the bottom while the form is filled (03/12/2026).
+  const preview = newCreditor.safeParse({ siren, identity, contacts, mandate: asMandate(mandate) });
+  const missing = preview.success ? 0 : new Set(preview.error.issues.map((issue) => issue.path.join('.'))).size;
 
   const submit = () => {
     const terms = asMandate(mandate);
     const parsed = newCreditor.safeParse({ siren, identity, contacts, mandate: terms });
     const found: Errors = parsed.success ? {} : errorsOf(parsed.error.issues);
+    if (!found['identity.siret'] && !siretMatches(siren, identity.siret)) found['identity.siret'] = 'Le SIRET commence par le SIREN.';
     if (typed) {
       if (!account.holder.trim()) found['account.holder'] = 'Indiquez le titulaire.';
       if (!isValidIban(account.iban)) found['account.iban'] = 'Cet IBAN n’est pas valide.';
@@ -220,13 +262,20 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
         found['account.bic'] = 'Ce BIC n’est pas valide (8 ou 11 caractères).';
     }
     setErrors(found);
-    if (!parsed.success || Object.keys(found).length) return;
+    if (!parsed.success || Object.keys(found).length) {
+      // Straight to the first field to correct.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('form[aria-label="Nouveau créancier"] [aria-invalid="true"]')?.focus());
+      return;
+    }
     const { data } = parsed;
     confirm({
       title: 'Créer ce créancier ?',
       body: 'Le mandat s’applique aux dossiers ouverts à partir de sa date d’effet. Sans convention signée, la fiche affiche une alerte.',
       details: [
-        { k: 'Créancier', v: `${data.identity.name} · SIREN ${data.siren}` },
+        {
+          k: 'Créancier',
+          v: `${data.identity.name} · ${data.identity.siret ? `SIRET ${siretGroups(data.identity.siret)}` : `SIREN ${sirenGroups(data.siren)}`}`,
+        },
         {
           k: 'Mandat',
           v: data.mandate.endsOn
@@ -282,11 +331,16 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
       <Carte title="1. Identité" description="Reprise sur les courriers, les factures et dans l’espace créancier">
         <IdentityFields
           value={identity}
-          onChange={setIdentity}
+          onChange={(next) => {
+            // The account of the creditor is in its legal name, until typed otherwise.
+            if (!account.holder || account.holder === identity.legalName) setAccount({ ...account, holder: next.legalName });
+            setIdentity(next);
+          }}
           errors={errors}
           managers={managers}
           siren={{
             value: siren,
+            problem: /^\d{9}$/u.test(siren.replace(/\s/gu, '')) && !isValidSiren(siren) ? 'Ce SIREN n’est pas valide : vérifiez les chiffres.' : undefined,
             onChange: (value) => {
               // Follows the SIREN until it is typed by hand.
               if (!identity.vatNumber || identity.vatNumber === vatNumberOf(siren)) setIdentity({ ...identity, vatNumber: vatNumberOf(value) });
@@ -317,9 +371,19 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
               value={account.iban}
               error={errors['account.iban']}
               autocomplete="off"
-              onChange={(iban) => setAccount({ ...account, iban })}
+              placeholder="FR76 3000 6000 0112 3456 7890 189"
+              help={isValidIban(account.iban) ? 'IBAN valide' : undefined}
+              onChange={(iban) => setAccount({ ...account, iban: ibanGroups(iban) })}
             />
-            <Champ label="BIC" mono value={account.bic} error={errors['account.bic']} autocomplete="off" onChange={(bic) => setAccount({ ...account, bic })} />
+            <Champ
+              label="BIC"
+              mono
+              maxLength={11}
+              value={account.bic}
+              error={errors['account.bic']}
+              autocomplete="off"
+              onChange={(bic) => setAccount({ ...account, bic: bic.replace(/\s/gu, '').toUpperCase() })}
+            />
           </div>
         ) : (
           <Alerte
@@ -339,7 +403,10 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
         />
       </Carte>
       <div className={css.bar}>
-        <span>Créancier non enregistré</span>
+        <span role="status">
+          Créancier non enregistré
+          {missing > 0 ? ` · ${missing} champ${missing > 1 ? 's' : ''} à compléter` : ' · prêt à créer'}
+        </span>
         <span className={layout.inline}>
           <Bouton label="Annuler" variant="secondary" href="/creanciers" />
           <Bouton type="submit" label="Créer le créancier" />
