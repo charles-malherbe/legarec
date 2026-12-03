@@ -22,7 +22,7 @@ afterAll(async () => {
 
 describe('delegations', () => {
   it('are open from the first day, with their holders', async () => {
-    expect(await read()).toEqual({ technical: true, administrative: true, developer: 'Devon Test', manager: 'Remi Test' });
+    expect(await read()).toEqual({ technical: true, administrative: true, office: true, developer: 'Devon Test', manager: 'Remi Test' });
     await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.developer]);
     expect((await read()).developer).toBe('aucun titulaire');
     await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.developer]);

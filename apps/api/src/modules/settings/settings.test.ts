@@ -115,7 +115,9 @@ describe('who changes what', () => {
   it.each([
     ['manager', 'firm/relances', { calls: '1' }, 204],
     ['managerAlone', 'firm/relances', { calls: '1' }, 403],
-    ['developer', 'firm/relances', { calls: '1' }, 403],
+    // With the delegation without any case (03/12/2026); the identity stays the Director's.
+    ['developer', 'firm/relances', { calls: '1' }, 204],
+    ['developer', 'firm/cabinet', { iban: IBAN }, 403],
     ['officerA', 'firm/relances', { calls: '1' }, 403],
     ['developer', 'techniques/securite', { x5: false }, 204],
     ['manager', 'techniques/securite', { x5: false }, 403],
@@ -137,7 +139,10 @@ describe('who changes what', () => {
     const manager = staff(test.s.manager, 'COLLECTION_MANAGER', 'ADMINISTRATIVE');
     for (const key of ['firm.cabinet.iban', 'firm.cabinet.chequePayee', 'technical.securite.x5', 'autre.x.y'])
       await expect(save(manager, key), key).rejects.toThrow();
-    await expect(save(staff(test.s.developer, 'DEVELOPER', 'TECHNICAL'), 'firm.cabinet.name')).rejects.toThrow();
+    // Acting for either of them, the Developer holds the delegation without any case: the firm, never its identity.
+    const developer = staff(test.s.developer, 'DEVELOPER', 'TECHNICAL');
+    await expect(save(developer, 'firm.cabinet.iban')).rejects.toThrow();
+    await save(developer, 'firm.cabinet.name');
     await save(manager, 'firm.cabinet.name');
   });
 

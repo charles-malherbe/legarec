@@ -13,7 +13,7 @@ import { checkTemplate } from '@legarec/contracts/templateCheck';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
-import { administers } from './steering';
+import { administersTeam } from './steering';
 
 type Info = { request: Request; params: Record<string, unknown> };
 type Progress = { status: TemplateDetail['status']; pending: TemplateDetail['pending']; by: string; bump: number };
@@ -48,7 +48,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     fileSize: item.kind === 'SMS' ? '0,2 Ko' : item.kind === 'INVOICE' ? '7,8 Ko' : '6,4 Ko',
     source: sourceOf(item),
     canImport: imports(session),
-    canValidate: administers(session),
+    canValidate: administersTeam(session),
     validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
     samples: SAMPLES,
     versions: [
@@ -158,7 +158,7 @@ export const templateHandlers = [
   ),
   http.post(
     '/api/templates/:id/review',
-    onTemplate(administers, async (item, session, { request }) => {
+    onTemplate(administersTeam, async (item, session, { request }) => {
       const state = progress[item.id];
       const { approved } = (await request.json()) as { approved: boolean };
       if (state?.status !== 'WAITING') return forbidden();

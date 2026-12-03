@@ -40,7 +40,7 @@ describe('password', () => {
         email: email.officerA,
         role: 'CLAIMS_OFFICER',
         extension: null,
-        activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'],
+        activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'],
         directorName: 'Dora Test',
         twoFactorEnabled: false,
         preferences: { theme: 'light', density: 'comfortable', lowVision: false, menuCollapsed: false, menuClosedGroups: [] },
@@ -58,14 +58,14 @@ describe('password', () => {
       const { activeDelegations, directorName } = staffSession.parse((await browser.session()).body);
       return { activeDelegations, directorName };
     };
-    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'], directorName: 'Dora Test' });
+    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'], directorName: 'Dora Test' });
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL'");
-    expect(await read()).toEqual({ activeDelegations: ['ADMINISTRATIVE'], directorName: 'Dora Test' });
+    expect(await read()).toEqual({ activeDelegations: ['ADMINISTRATIVE', 'OFFICE'], directorName: 'Dora Test' });
     await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.director]);
     expect(await read()).toEqual({ activeDelegations: [], directorName: '' });
     await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.director]);
     await rows("UPDATE delegations SET withdrawn_at = NULL, withdrawn_by = NULL WHERE kind = 'TECHNICAL'");
-    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'], directorName: 'Dora Test' });
+    expect(await read()).toEqual({ activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'], directorName: 'Dora Test' });
   });
 
   it('opens the portal of the creditors', async () => {

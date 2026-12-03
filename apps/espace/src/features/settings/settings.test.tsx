@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetAccounts } from '../../mocks/routes/account';
+import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { resetTemplates } from '../../mocks/routes/templates';
@@ -16,6 +17,7 @@ afterEach(() => {
   resetTemplates();
   resetSteering();
   resetAccounts();
+  resetCollection();
 });
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
@@ -45,13 +47,35 @@ describe('settings', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Enregistrer le taux' }));
     expect(await screen.findByText('Taux enregistré.')).toBeVisible();
     expect(await screen.findByRole('cell', { name: '2,50 %' })).toBeVisible();
+    // Modifier takes the row back into the form.
+    const name = /^Taux de la BCE, (1er|2d) semestre \d{4}$/u;
+    await userEvent.click(screen.getByRole('button', { name: (text) => text.startsWith('Modifier : ') && name.test(text.slice(11)) }));
+    expect(screen.getByLabelText('Valeur')).toHaveValue('2,50');
+    // Supprimer asks first, then can be undone.
+    await userEvent.click(screen.getByRole('button', { name: (text) => text.startsWith('Supprimer : ') && name.test(text.slice(12)) }));
+    expect((await inDialog()).getByText('Sans taux, aucun intérêt n’est calculé pour ce semestre.')).toBeVisible();
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Supprimer le taux' }));
+    expect(await screen.findByText('Taux supprimé.')).toBeVisible();
+    expect(await screen.findByText('Aucun taux saisi')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(await screen.findByRole('cell', { name: '2,50 %' })).toBeVisible();
+  });
+  it('offers neither Modifier nor Supprimer to an officer, and the API refuses the removal', async () => {
+    openAs('hb', '/parametres/regles');
+    expect(await screen.findByText('Aucun taux saisi')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Enregistrer le taux' })).toBeNull();
+    expect((await call('hb', '/interest-rates/removal', { kind: 'ECB', validFrom: '2026-07-01', expected: 215 })).status).toBe(403);
   });
   it('is read-only for an officer and refused by the API', async () => {
     openAs('hb', '/parametres/regles');
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(await screen.findByLabelText('Durée maximale sans validation')).toBeDisabled();
     expect((await call('hb', '/settings/firm/regles?version=0', { duration: '12 mois' }, 'PUT')).status).toBe(403);
+    // The Developer, with the delegation without any case (03/12/2026); refused once it is withdrawn.
+    expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(204);
+    await call('ad', '/delegations/office', { active: false }, 'PUT');
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
+    await call('ad', '/delegations/office', { active: true }, 'PUT');
     expect((await call('ad', '/settings/firm/regles?version=0', { duration: '3 mois' }, 'PUT')).status).toBe(204);
   });
   it('refuses an option out of the list and never takes a text between brackets for bank details', async () => {
@@ -123,17 +147,30 @@ describe('settings', () => {
     expect(await screen.findByText(/rien n’a été annulé/)).toBeVisible();
     expect(await (await call('ad', '/settings/firm/relances')).text()).toContain('"value":"1"');
   });
-  it('sets the hours day by day, refuses a range written wrong, and the agenda follows them (question 160)', async () => {
+  it('reads each limit with its unit, smallest first', async () => {
+    openAs('ad', '/parametres/relances');
+    const calls = await screen.findByRole('combobox', { name: 'Appels' });
+    expect(within(calls).getAllByRole('option').map((option) => option.textContent)).toEqual(['1 par semaine', '2 par semaine', '3 par semaine']);
+    expect(within(screen.getByRole('combobox', { name: 'Courriers' })).getAllByRole('option')[0]).toHaveTextContent('1 par mois');
+    expect(calls).toHaveValue('2');
+  });
+  it('sets the hours day by day with a switch and two times, refuses an end before the start, and the agenda follows them (question 160)', async () => {
     openAs('ad', '/parametres/relances');
     // One row per day, the hours of calls then those of e-mails and SMS.
     expect(await screen.findByRole('table', { name: 'Plages horaires par jour' })).toBeVisible();
-    const callSaturday = screen.getByLabelText('Plages des appels, Samedi');
-    expect(callSaturday).toHaveValue('09:00–12:00');
-    expect(screen.getByLabelText('Plages des e-mails et SMS, Samedi')).toHaveValue('09:00–19:00');
-    await userEvent.clear(callSaturday);
-    await userEvent.type(callSaturday, '9h-17h');
+    expect(screen.getByLabelText('Début, Plages des appels, Samedi')).toHaveValue('09:00');
+    const callEnd = screen.getByLabelText('Fin, Plages des appels, Samedi');
+    expect(callEnd).toHaveValue('12:00');
+    expect(screen.getByLabelText('Fin, Plages des e-mails et SMS, Samedi')).toHaveValue('19:00');
+    // Closed, then open again with the usual hours.
+    await userEvent.click(screen.getByRole('switch', { name: 'Plages des e-mails et SMS, Samedi : ouvert' }));
+    expect(screen.queryByLabelText('Début, Plages des e-mails et SMS, Samedi')).toBeNull();
+    expect(screen.getAllByText('Aucun envoi')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('switch', { name: 'Plages des e-mails et SMS, Samedi : ouvert' }));
+    expect(screen.getByLabelText('Début, Plages des e-mails et SMS, Samedi')).toHaveValue('09:00');
+    fireEvent.change(callEnd, { target: { value: '08:00' } });
     await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
-    expect(await screen.findByText('Format attendu : 09:00–19:00, ou vide pour aucun contact ce jour-là.')).toBeVisible();
+    expect(await screen.findByText('L’heure de fin doit suivre l’heure de début.')).toBeVisible();
     expect(await axeViolations(document.body)).toEqual([]);
     const { version } = (await (await call('ad', '/settings/firm/relances')).json()) as { version: number };
     expect((await call('ad', `/settings/firm/relances?version=${version}`, { 'call-sat': '09:00–17:00' }, 'PUT')).status).toBe(204);

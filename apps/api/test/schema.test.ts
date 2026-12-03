@@ -547,6 +547,7 @@ describe('rights of the roles inside', () => {
       'case_invoices SELECT (case_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices UPDATE (principal_paid_cents, state)',
       'installments INSERT (amount_cents, case_id, creditor_id, due_on, number, plan_id)',
+      'interest_rates DELETE (*)',
       'interest_rates INSERT (entered_by, kind, on_behalf_of_id, rate_bp, valid_from)',
       'interest_rates SELECT (entered_by, kind, on_behalf_of_id, rate_bp, valid_from)',
       'interest_rates UPDATE (entered_by, on_behalf_of_id, rate_bp, updated_at)',
@@ -760,7 +761,7 @@ describe('rights on the functions', () => {
     ['correct_debtor', ['staff']],
     ['is_claims_officer', ['staff']],
     ['director_id', ['staff']],
-    ...['save_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template'].map(
@@ -830,7 +831,7 @@ describe('rights on the functions', () => {
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
-      'save_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
+      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
       'import_template cancel_template submit_template review_template add_template remove_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
