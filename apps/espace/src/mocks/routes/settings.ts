@@ -22,7 +22,7 @@ import { audit, auditEntries, resetAudit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
 import { closeMailboxRequest, mailboxRequests, resetMailboxRequests } from '../mailboxRequests';
 import { asInMockup } from '../settingsDemo';
-import { administers } from './steering';
+import { administers, administersTeam } from './steering';
 
 type Info = { request: Request; params: Record<string, unknown> };
 const staff = (session: Session) => session.role !== 'CREDITOR';
@@ -46,7 +46,7 @@ const SCOPES: Record<string, 'firm' | 'technical'> = { firm: 'firm', techniques:
 const scopeOf = (value: unknown) => SCOPES[String(value)] ?? null;
 const canRead = (scope: 'firm' | 'technical', session: Session) => (scope === 'technical' ? canAccessTechnicalSettings(session) : staff(session));
 const canEdit = (scope: 'firm' | 'technical', session: Session) =>
-  scope === 'technical' ? session.role === 'DIRECTOR' || hasDelegation(session, 'TECHNICAL') : administers(session);
+  scope === 'technical' ? session.role === 'DIRECTOR' || hasDelegation(session, 'TECHNICAL') : administersTeam(session);
 const seesMembers = (session: Session) => session.role !== 'CLAIMS_OFFICER';
 /** The GDPR registry names debtors: no access for the Developer, nor beyond one's duty for officers. */
 const keepsRegistry = (session: Session) => administers(session);

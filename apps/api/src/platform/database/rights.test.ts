@@ -356,6 +356,7 @@ describe('audit log', () => {
       const open = { withdrawn_by: null, granted_by: s.director };
       expect(await given()).toEqual([
         { kind: 'ADMINISTRATIVE', ...open },
+        { kind: 'OFFICE', ...open },
         { kind: 'TECHNICAL', ...open },
       ]);
       await test.admin.query("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [s.director]);
@@ -366,6 +367,7 @@ describe('audit log', () => {
         // Ended, and not given again by themselves: they were open from the first day of the application only.
         expect(await given()).toEqual([
           { kind: 'ADMINISTRATIVE', ...open, withdrawn_by: next!.id },
+          { kind: 'OFFICE', ...open, withdrawn_by: next!.id },
           { kind: 'TECHNICAL', ...open, withdrawn_by: next!.id },
         ]);
       } finally {
@@ -375,6 +377,7 @@ describe('audit log', () => {
       await expect(log(manager())).rejects.toThrow(/delegation withdrawn/u);
       await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('ADMINISTRATIVE', true)`);
       await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('TECHNICAL', true)`);
+      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('OFFICE', true)`);
       expect(await log(manager())).toMatchObject({ on_behalf_of_id: s.director });
     });
   });

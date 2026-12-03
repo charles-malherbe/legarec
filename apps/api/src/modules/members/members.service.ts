@@ -1,4 +1,4 @@
-import { hasDelegation, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
+import { administersOffice, hasDelegation, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import type { newMember } from '@legarec/contracts';
@@ -46,7 +46,9 @@ export class MembersService {
   async list(actor: StaffActor) {
     const { tx } = this.database;
     const who = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
-    const administers = actor.role === 'DIRECTOR' || hasDelegation(who, 'ADMINISTRATIVE');
+    const administers = administersOffice(who);
+    // The accounts of the creditors belong to a creditor: not with the delegation without any case.
+    const forCreditors = actor.role === 'DIRECTOR' || hasDelegation(who, 'ADMINISTRATIVE');
     const users = await tx.user.findMany({
       where: { anonymizedAt: null },
       select: {
@@ -98,7 +100,7 @@ export class MembersService {
       canDisable: administers,
       canSupport: administers || hasDelegation(who, 'TECHNICAL'),
       canEditExtension: hasDelegation(who, 'TECHNICAL'),
-      creditors: administers ? await tx.creditor.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : [],
+      creditors: forCreditors ? await tx.creditor.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : [],
     };
   }
 
