@@ -299,6 +299,23 @@ describe('what is shown of the settings', () => {
     expect(Number.parseInt((await status())!, 10)).toBe(before - 1);
   });
 
+  it('says on each tile what is recorded', async () => {
+    const tiles = async () =>
+      new Map(
+        settingsHub
+          .parse((await get('director', 'firm')).body)
+          .groups.flatMap((group) => group.tiles)
+          .map((tile) => [tile.id, [tile.status, tile.statusTone]]),
+      );
+    const before = await tiles();
+    expect(before.get('reversements')).toEqual(['Fréquence : mensuelle, le 15', 'neutral']);
+    expect(before.get('ia')?.[0]).toMatch(/^\d+ fonctions? choisies?$|^Aucune fonction choisie$/u);
+    const [count, total] = (before.get('scenarios')?.[0] ?? '').match(/\d+/gu)!.map(Number);
+    await put('director', 'firm/scenarios', { s1: false });
+    expect((await tiles()).get('scenarios')?.[0]).toBe(`${count! - 1} étape${count! - 1 > 1 ? 's' : ''} active${count! - 1 > 1 ? 's' : ''} sur ${total}`);
+    await put('director', 'firm/scenarios', { s1: true });
+  });
+
   it('is the extension of those who are there', async () => {
     const name = async () => JSON.stringify(await section('director', 'techniques/telephonie'));
     await rows("UPDATE users SET extension = '4817' WHERE id = $1", [test.s.officerB]);

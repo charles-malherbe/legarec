@@ -85,6 +85,19 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
               onChange={setQuery}
             />
           </div>
+          {!data.canEdit && (
+            // Said once for the page, not on every tile (03/12/2026).
+            <Alerte
+              tone="neutral"
+              icon="lock"
+              compact
+              text={
+                scope === 'firm'
+                  ? 'Lecture seule : vous consultez ces paramètres, ils sont modifiés par le Directeur ou par délégation.'
+                  : 'Lecture seule : la configuration technique est modifiée par le Directeur ou, par délégation, par le Développeur.'
+              }
+            />
+          )}
           {hits.length === 0 && <EtatListe kind="noresult" actionLabel="Effacer la recherche" onAction={() => setQuery('')} />}
           <div className={css.groups}>
             {hits.map((item) => (
@@ -99,7 +112,6 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
                       icon={tile.icon as IconName}
                       status={tile.status}
                       statusTone={tile.statusTone}
-                      badge={data.canEdit || tile.id === 'users' ? undefined : 'Lecture seule'}
                       href={`${base}/${tile.id}`}
                       soon={!!pending(`${base}/${tile.id}`)}
                     />

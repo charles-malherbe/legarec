@@ -6,11 +6,12 @@ const ok = (label: string) => ({ text: label, tone: 'success' as Tone });
 const STATUS: Record<string, [string, Tone]> = {
   cabinet: ['RC professionnelle à renouveler dans 40 jours', 'warning'],
   users: ['8 comptes actifs', 'neutral'],
-  scenarios: ['Scénario B2B actif · 6 étapes', 'success'],
+  // As the API says it from the recorded values (03/12/2026).
+  scenarios: ['5 étapes actives sur 6', 'success'],
   modeles: ['12 modèles', 'neutral'],
   sms: ['OVHcloud connecté · 1 196 SMS ce mois', 'success'],
-  reversements: ['Prochain reversement le 1er décembre', 'info'],
-  ia: ['Désactivé en production · 6,40 € sur 40 € ce mois', 'info'],
+  reversements: ['Fréquence : mensuelle, le 15', 'neutral'],
+  ia: ['4 fonctions choisies', 'neutral'],
   telephonie: ['3CX connecté · 4 postes', 'success'],
   emails: ['Resend et OVH connectés', 'success'],
   boites: ['1 boîte à reconnecter', 'warning'],
