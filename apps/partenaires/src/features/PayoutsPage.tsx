@@ -22,19 +22,19 @@ export function PayoutsPage() {
           <section aria-label="Prochain reversement" className={css.kpis}>
             <div className={css.kpi}>
               <span>Prochain reversement · {data.next.date}</span>
-              <strong>{formatCents(data.next.net)}</strong>
+              <strong>{formatCents(data.next.net, { decimals: 'never' })}</strong>
               <small>
-                {formatCents(data.next.collected)} encaissés − {formatCents(data.next.fee)} de commission
+                {formatCents(data.next.collected, { decimals: 'never' })} encaissés − {formatCents(data.next.fee, { decimals: 'never' })} de commission
               </small>
             </div>
             <div className={css.kpi}>
               <span>Reversé en 2026</span>
-              <strong>{formatCents(data.year.paid)}</strong>
-              <small>sur {formatCents(data.year.recovered)} recouvrés</small>
+              <strong>{formatCents(data.year.paid, { decimals: 'never' })}</strong>
+              <small>sur {formatCents(data.year.recovered, { decimals: 'never' })} recouvrés</small>
             </div>
             <div className={css.kpi}>
               <span>Commissions 2026</span>
-              <strong>{formatCents(data.year.fees)}</strong>
+              <strong>{formatCents(data.year.fees, { decimals: 'never' })}</strong>
               <small>8 % HT des sommes recouvrées</small>
             </div>
           </section>

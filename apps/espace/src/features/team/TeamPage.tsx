@@ -106,7 +106,7 @@ function Activity() {
                   },
                   {
                     label: 'Promesses obtenues',
-                    value: data ? `${total('promises')} · ${formatCents(total('promisedAmount'))}` : '',
+                    value: data ? `${total('promises')} · ${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
                     sub: data.summary ? `${data.summary.promisesKept} % tenues sur 30 jours` : '',
                   },
                   {

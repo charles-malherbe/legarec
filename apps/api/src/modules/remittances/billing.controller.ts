@@ -107,15 +107,15 @@ export class BillingController {
       }),
       nextNumbers: { INVOICE: data.nextInvoice },
       stats: [
-        { label: `Facturé en ${year}`, value: `${formatCents(data.yearNet)} HT`, sub: `${plural(data.yearCount, 'facture', 'factures')}, avoirs déduits` },
+        { label: `Facturé en ${year}`, value: `${formatCents(data.yearNet, { decimals: 'never' })} HT`, sub: `${plural(data.yearCount, 'facture', 'factures')}, avoirs déduits` },
         {
           label: `Facturé en ${paris({ month: 'long' })}`,
-          value: `${formatCents(data.monthNet)} HT`,
+          value: `${formatCents(data.monthNet, { decimals: 'never' })} HT`,
           sub: `${plural(data.monthCount, 'facture', 'factures')}, avoirs déduits`,
         },
         {
           label: 'À encaisser',
-          value: formatCents(data.dueGross),
+          value: formatCents(data.dueGross, { decimals: 'never' }),
           sub: plural(data.dueCount, 'facture non réglée', 'factures non réglées'),
           ...(data.dueCount > 0 ? { tone: 'warning' as const } : {}),
         },

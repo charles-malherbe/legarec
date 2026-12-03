@@ -181,8 +181,8 @@ export class PortalService {
       }));
     return {
       kpis: [
-        { label: `Montant confié en ${year}`, value: formatCents(entrusted), hint: `${plural(invoices, 'facture')} · ${plural(debtors, 'débiteur')}` },
-        { label: 'Montant recouvré', value: formatCents(recovered), hint: `dont ${formatCents(lastMonth)} ce mois-ci` },
+        { label: `Montant confié en ${year}`, value: formatCents(entrusted, { decimals: 'never' }), hint: `${plural(invoices, 'facture')} · ${plural(debtors, 'débiteur')}` },
+        { label: 'Montant recouvré', value: formatCents(recovered, { decimals: 'never' }), hint: `dont ${formatCents(lastMonth, { decimals: 'never' })} ce mois-ci` },
         {
           label: 'Taux de recouvrement',
           value: entrusted ? `${Math.round((recoveredOfYear / entrusted) * 100)} %` : '—',
