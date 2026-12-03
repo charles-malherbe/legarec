@@ -634,6 +634,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
   { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('CONFLICT') },
+  { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /templates/fac-com/hide', status: 409, answer: code('CONFLICT') },
+  { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CONFLICT') },
 ];
 
 /** Sign-in of the creditors. */

@@ -1,5 +1,6 @@
 import {
   billingData,
+  BILLING_MODEL_OF,
   billingTotals,
   formatCents,
   formatDate,
@@ -11,6 +12,8 @@ import {
   type BillingType,
   type CreditNoteDraft,
   creditNotesData,
+  isHideableTemplate,
+  templatesData,
 } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
@@ -47,6 +50,12 @@ type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; draft?: Cr
 export function BillingPage() {
   const toast = useToast();
   const { data, isPending, error, refetch } = useApi(billingData, '/billing');
+  // Read with the page, so that a model hidden in Paramètres › Modèles is never offered, even for an instant.
+  const hiddenModels = new Set(
+    (useApi(templatesData, '/templates').data?.items ?? []).flatMap((item) =>
+      item.hidden && isHideableTemplate(item.id) ? [BILLING_MODEL_OF[item.id as keyof typeof BILLING_MODEL_OF]] : [],
+    ),
+  );
   const [creating, setCreating] = useState(true);
   const [tab, setTab] = useState<Kind>('INVOICE');
   const [query, setQuery] = useState('');
@@ -104,6 +113,7 @@ export function BillingPage() {
       )}
       {data && creating && (
         <Creator
+          hiddenModels={hiddenModels}
           key={`${seed.key}`}
           data={data}
           seed={seed}
@@ -225,7 +235,19 @@ export function BillingPage() {
 }
 
 /** « Créer depuis un modèle »: the type first; an « Avoir » corrects an invoice already issued. */
-function Creator({ data, seed, onClose, onIssued }: { data: BillingData; seed: Seed; onClose: () => void; onIssued: () => void }) {
+function Creator({
+  data,
+  seed,
+  hiddenModels,
+  onClose,
+  onIssued,
+}: {
+  data: BillingData;
+  seed: Seed;
+  hiddenModels: Set<string>;
+  onClose: () => void;
+  onIssued: () => void;
+}) {
   const [type, setType] = useState<Kind>(seed.type);
   const picker = (
     <fieldset className={css.fieldset}>
@@ -242,29 +264,43 @@ function Creator({ data, seed, onClose, onIssued }: { data: BillingData; seed: S
   );
   if (type === 'CREDIT_NOTE')
     return <CreditNoteCreator typePicker={picker} invoiceNumber={seed.invoice} draft={seed.draft} onClose={onClose} onIssued={onIssued} />;
-  return <DocumentCreator key={type} data={data} type={type} copy={type === seed.type ? seed.copy : undefined} picker={picker} onClose={onClose} />;
+  return (
+    <DocumentCreator
+      key={type}
+      data={data}
+      type={type}
+      copy={type === seed.type ? seed.copy : undefined}
+      hiddenModels={hiddenModels}
+      picker={picker}
+      onClose={onClose}
+    />
+  );
 }
 
 function DocumentCreator({
   data,
   type,
   copy,
+  hiddenModels,
   picker,
   onClose,
 }: {
   data: BillingData;
   type: BillingType;
   copy?: Copy;
+  hiddenModels: Set<string>;
   picker: React.ReactNode;
   onClose: () => void;
 }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [templateId, setTemplateId] = useState(TYPES[type].templates[0]!.id);
-  const [clientId, setClientId] = useState((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? '');
   const definition = TYPES[type];
-  const template = definition.templates.find((item) => item.id === templateId) ?? definition.templates[0]!;
+  // A model hidden in Paramètres › Modèles is not offered; each type keeps at least one (the commission invoice is never hidden).
+  const models = definition.templates.filter((item) => !hiddenModels.has(`${type}:${item.id}`));
+  const [templateId, setTemplateId] = useState(models[0]!.id);
+  const [clientId, setClientId] = useState((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? '');
+  const template = models.find((item) => item.id === templateId) ?? models[0]!;
   const [lines, setLines] = useState<BillingLine[]>(
     // The list only holds the total with VAT: the copy starts from the amount before VAT.
     copy?.amount ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', ',') }] : template.lines,
@@ -345,7 +381,7 @@ function DocumentCreator({
           {picker}
           <fieldset className={css.fieldset}>
             <legend>2. Modèle</legend>
-            {definition.templates.map((item) => (
+            {models.map((item) => (
               <label key={item.id} className={css.choice} data-on={item.id === template.id || undefined}>
                 <span className={layout.inline}>
                   <input

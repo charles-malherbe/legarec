@@ -1,4 +1,4 @@
-import { administersOffice, TEMPLATE_MAX_BYTES, type Delegation, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
+import { administersOffice, isHideableTemplate, TEMPLATE_MAX_BYTES, type Delegation, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import {
   blockOf,
@@ -73,14 +73,29 @@ export class TemplatesService {
     return found;
   }
 
+  private async hiddenCodes(): Promise<Set<string>> {
+    return new Set((await this.database.tx.hiddenTemplate.findMany({ select: { code: true } })).map((row) => row.code));
+  }
+
   async list(): Promise<z.infer<typeof templatesData>> {
     const published = await this.database.tx.templateVersion.findMany({ where: { state: 'PUBLISHED' }, select: { templateCode: true, publishedAt: true } });
     const added = await this.added();
+    const hidden = await this.hiddenCodes();
     return {
       items: [...TEMPLATE_CATALOGUE, ...added].map(({ id, name, channel, category, date: created }) => {
         const current = published.find((row) => row.templateCode === id);
         const custom = !TEMPLATE_CATALOGUE.some((entry) => entry.id === id);
-        return { id, name, channel, category, date: current?.publishedAt ? date(current.publishedAt) : custom ? created : '—', uses: 0, custom };
+        return {
+          id,
+          name,
+          channel,
+          category,
+          date: current?.publishedAt ? date(current.publishedAt) : custom ? created : '—',
+          uses: 0,
+          custom,
+          hideable: isHideableTemplate(id),
+          hidden: hidden.has(id),
+        };
       }),
     };
   }
@@ -96,6 +111,12 @@ export class TemplatesService {
   async remove(id: string): Promise<void> {
     if (TEMPLATE_CATALOGUE.some((entry) => entry.id === id)) throw new ApiError(409, 'CONFLICT');
     await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
+  }
+
+  /** A template of billing hidden or shown again (03/12/2026): the Director or the manager, PostgreSQL checks it again. */
+  async hide(id: string, hide: boolean): Promise<void> {
+    if (!isHideableTemplate(id)) throw (TEMPLATE_CATALOGUE.some((entry) => entry.id === id) ? new ApiError(409, 'CONFLICT') : notFound());
+    await this.database.tx.$executeRaw`SELECT app.hide_template(${id}, ${hide})`;
   }
 
   async detail(actor: StaffActor, id: string): Promise<TemplateDetail> {
@@ -122,6 +143,8 @@ export class TemplatesService {
     return {
       ...shown,
       custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id),
+      hideable: isHideableTemplate(id),
+      hidden: (await this.hiddenCodes()).has(id),
       body: current ? textOf(current.source) : item.body,
       version,
       date: current?.publishedAt ? date(current.publishedAt) : '—',

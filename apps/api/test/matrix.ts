@@ -202,6 +202,12 @@ const customTemplate = async (test: TestApp) => {
   ]);
   return `/staff/templates/${code}`;
 };
+/** A template of billing, shown or hidden before each call, so that every role meets the same state. */
+const hiddenTemplate = (hidden: boolean, action: 'hide' | 'show') => async (test: TestApp) => {
+  await test.database.admin.query("DELETE FROM hidden_templates WHERE code = 'fac-forfait'");
+  if (hidden) await test.database.admin.query("INSERT INTO hidden_templates (code, hidden_by) VALUES ('fac-forfait', $1)", [test.s.manager]);
+  return `/staff/templates/fac-forfait/${action}`;
+};
 let named = 0;
 const TEMPLATE_SOURCE =
   '<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n  <p>Bonjour {{debiteur.raison_sociale}}</p>\n  {{> mentions_recouvrement}}\n</body>\n</html>\n';
@@ -865,6 +871,14 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
   },
   'DELETE /staff/templates/:id': { path: customTemplate, expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }) },
+  'POST /staff/templates/:id/hide': {
+    path: hiddenTemplate(false, 'hide'),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'POST /staff/templates/:id/show': {
+    path: hiddenTemplate(true, 'show'),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
   'POST /staff/templates/:id/import': {
     path: () => '/staff/templates/amiable/import',
     body: () => ({ source: TEMPLATE_SOURCE, fileName: 'amiable.html' }),
