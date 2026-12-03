@@ -180,15 +180,15 @@ export function RemittancesPage() {
         statsLabel="Lot à valider"
         stats={[
           { label: 'À verser', value: data ? formatCents(total, { decimals: 'never' }) : '', sub: `${ready.length} virement${ready.length > 1 ? 's' : ''}` },
-          { label: 'Encaissé', value: data ? formatCents(sum((row) => row.collected)) : '', sub: `${sum((row) => row.payments)} encaissements` },
+          { label: 'Encaissé', value: data ? formatCents(sum((row) => row.collected), { decimals: 'never' }) : '', sub: `${sum((row) => row.payments)} encaissements` },
           {
             label: 'Honoraires TTC',
-            value: data ? formatCents(sum((row) => row.feesGross)) : '',
+            value: data ? formatCents(sum((row) => row.feesGross), { decimals: 'never' }) : '',
             sub: `${ready.filter((row) => row.feesGross > 0).length} factures de commission`,
           },
           {
             label: 'Reporté',
-            value: data ? formatCents(deferred.reduce((all, row) => all + row.collected, 0)) : '',
+            value: data ? formatCents(deferred.reduce((all, row) => all + row.collected, 0), { decimals: 'never' }) : '',
             sub: `${deferred.length} créancier${deferred.length > 1 ? 's' : ''} sous le seuil`,
             tone: deferred.length ? 'warning' : undefined,
           },

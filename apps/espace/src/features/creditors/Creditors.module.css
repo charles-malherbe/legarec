@@ -108,8 +108,3 @@
   background: var(--bleu-200);
   color: var(--marine-text);
 }
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
-  gap: var(--sp-4);
-}

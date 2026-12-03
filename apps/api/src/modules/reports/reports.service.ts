@@ -120,8 +120,8 @@ export class ReportsService {
       return {
         text: `${text} (${upTo})`,
         kpis: [
-          kpi('Recouvré', formatCents(recovered.amount), plural(recovered.count, 'paiement', 'paiements')),
-          kpi('Nouvelles créances confiées', formatCents(entrusted.amount), plural(entrusted.count, 'facture', 'factures')),
+          kpi('Recouvré', formatCents(recovered.amount, { decimals: 'never' }), plural(recovered.count, 'paiement', 'paiements')),
+          kpi('Nouvelles créances confiées', formatCents(entrusted.amount, { decimals: 'never' }), plural(entrusted.count, 'facture', 'factures')),
           // Of all that was entrusted, whatever the period: the rate of the dashboard.
           kpi(
             'Taux de recouvrement',
@@ -171,7 +171,7 @@ export class ReportsService {
           `Année ${year}`,
           from,
           MONTHS.map((label, index) => monthBar(index + 1, label)),
-          [kpi('Irrécouvrable', formatCents(data.lost.left), plural(data.lost.count, 'dossier', 'dossiers'), data.lost.count ? 'bad' : 'neutral')],
+          [kpi('Irrécouvrable', formatCents(data.lost.left, { decimals: 'never' }), plural(data.lost.count, 'dossier', 'dossiers'), data.lost.count ? 'bad' : 'neutral')],
         ),
       },
       // Of the closed cases the person reads. A case closes settled or lost: no other issue is recorded.

@@ -157,7 +157,7 @@ export function LitigationPage() {
         title="Contentieux"
         loading={isPending}
         statsLabel="Indicateurs du contentieux"
-        description={s ? `${s.count} dossiers en phase judiciaire · ${formatCents(s.amount)} · tous créanciers` : ' '}
+        description={s ? `${s.count} dossiers en phase judiciaire · ${formatCents(s.amount, { decimals: 'never' })} · tous créanciers` : ' '}
         stats={[
           { label: 'Montant en contentieux', value: s ? formatCents(s.amount, { decimals: 'never' }) : '', sub: s ? `${s.count} dossiers` : ' ' },
           { label: `Titres exécutoires (${new Date().getFullYear()})`, value: String(s?.titles ?? ''), sub: 'obtenus dans l’année', tone: 'success' },

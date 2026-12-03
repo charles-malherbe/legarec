@@ -1,5 +1,5 @@
 import { creditorListItem, formatCents } from '@legarec/contracts';
-import { Badge, EtatListe, Indicateur, PageHeader, Progression, Toolbar } from '@legarec/ui';
+import { Badge, EtatListe, PageHeader, Progression, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -84,12 +84,6 @@ export function CreditorsPage() {
               ),
             )}
           </div>
-          <section aria-label="Indicateurs du portefeuille" className={css.kpis}>
-            <Indicateur size="lg" label="Encours confié" value={formatCents(sum('outstanding'), { decimals: 'never' })} />
-            <Indicateur size="lg" label="Recouvré en 2026" value={formatCents(sum('recovered'), { decimals: 'never' })} />
-            <Indicateur size="lg" label="Honoraires facturés 2026" value={formatCents(13407000, { decimals: 'never' })} />
-            <Indicateur size="lg" label="À reverser au 15 décembre" value={formatCents(8624000, { decimals: 'never' })} />
-          </section>
         </>
       )}
       <Toolbar

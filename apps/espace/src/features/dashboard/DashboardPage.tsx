@@ -227,7 +227,7 @@ export function DashboardPage() {
             <section aria-labelledby="balance-titre" className={css.card} data-grow="1b" data-padded>
               <div>
                 <h2 id="balance-titre">Balance âgée</h2>
-                <span className={css.sub}>Encours de {formatCents(data.outstanding)} par ancienneté</span>
+                <span className={css.sub}>Encours de {formatCents(data.outstanding, { decimals: 'never' })} par ancienneté</span>
               </div>
               <div role="img" aria-label={data.aging.map((item) => `${item.label} ${item.percent} %`).join(', ')} className={css.stack}>
                 {data.aging.map((item, index) => (
@@ -240,7 +240,7 @@ export function DashboardPage() {
                     <span aria-hidden className={css.swatch} data-rank={index} />
                     <span className={css.agingLabel}>{item.label}</span>
                     <span className={css.percent}>{item.percent} %</span>
-                    <strong>{formatCents(item.amount)}</strong>
+                    <strong>{formatCents(item.amount, { decimals: 'never' })}</strong>
                   </li>
                 ))}
               </ul>
@@ -357,7 +357,7 @@ function MonthlyChart({ data }: { data: Dashboard }) {
       <div className={css.chartHead}>
         <div>
           <h2 id="mois-titre">Montants recouvrés</h2>
-          <span className={css.sub}>6 derniers mois{data.monthlyTarget ? ` · objectif mensuel ${formatCents(data.monthlyTarget)}` : ''}</span>
+          <span className={css.sub}>6 derniers mois{data.monthlyTarget ? ` · objectif mensuel ${formatCents(data.monthlyTarget, { decimals: 'never' })}` : ''}</span>
         </div>
         {ratio !== null && (
           <span className={css.target}>

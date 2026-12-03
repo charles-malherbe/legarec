@@ -57,6 +57,15 @@ describe('who opens the screen', () => {
   });
 });
 
+describe('the list of creditors', () => {
+  it('shows its key figures once, in the page header (03/12/2026)', async () => {
+    openAs('cl', '/creanciers');
+    expect(await screen.findByText('SIREN 401 228 975')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Indicateurs du portefeuille' })).toBeNull();
+    expect(screen.queryByText('À reverser au 15 décembre')).toBeNull();
+  });
+});
+
 describe('a creditor', () => {
   it('is created after a confirmation, with its account', async () => {
     openAs('cl', '/creanciers/nouveau');
