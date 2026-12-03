@@ -8908,8 +8908,7 @@
                             "type": "string",
                             "enum": [
                               "BUSINESS",
-                              "CONSUMER",
-                              "KEY_ACCOUNTS"
+                              "CONSUMER"
                             ]
                           },
                           "startsOn": {
@@ -9490,8 +9489,7 @@
                           "type": "string",
                           "enum": [
                             "BUSINESS",
-                            "CONSUMER",
-                            "KEY_ACCOUNTS"
+                            "CONSUMER"
                           ]
                         },
                         "fixedIndemnity": {

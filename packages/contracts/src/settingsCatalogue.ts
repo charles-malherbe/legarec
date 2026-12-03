@@ -149,7 +149,7 @@ export const firmGroups = (): SettingGroup[] => [
     items: [
       section('scenarios', 'Scénarios de relance', 'Étapes automatiques après l’échéance', 'route', '', 'neutral', [
         block('steps', 'Scénarios de relance', 'Les étapes se déclenchent après l’échéance de chaque facture et apparaissent dans l’agenda des relances.', [
-          select('scenario', 'Scénario', '', ['Professionnels (B2B), standard', 'Particuliers (B2C)', 'Grands comptes']),
+          select('scenario', 'Scénario', '', ['Professionnels (B2B), standard', 'Particuliers (B2C)']),
           sw('s1', 'J−3 · E-mail · Rappel avant échéance', 'Modèle « Rappel courtois »'),
           sw('s2', 'J+7 · E-mail · Relance n°1, rappel amiable', 'Avec relevé de compte et lien de paiement'),
           sw('s3', 'J+21 · SMS · Relance SMS', 'Lien de paiement court'),

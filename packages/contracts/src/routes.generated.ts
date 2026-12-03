@@ -6200,7 +6200,7 @@ export interface operations {
                             fixedIndemnity: boolean;
                             reportingDay: number;
                             /** @enum {string} */
-                            scenario: "BUSINESS" | "CONSUMER" | "KEY_ACCOUNTS";
+                            scenario: "BUSINESS" | "CONSUMER";
                             /** Format: date */
                             startsOn: string;
                             /** Format: date */
@@ -6409,7 +6409,7 @@ export interface operations {
                             /** Format: date */
                             since: string;
                             /** @enum {string} */
-                            scenario: "BUSINESS" | "CONSUMER" | "KEY_ACCOUNTS";
+                            scenario: "BUSINESS" | "CONSUMER";
                             fixedIndemnity: boolean;
                             terms: {
                                 label: string;
