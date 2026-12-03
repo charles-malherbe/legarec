@@ -15,8 +15,23 @@ export const templateSummary = z.object({
   uses: z.number().int(),
   /** Added by the firm: it may be removed. The catalogue's own never are (reminders and letters use them). */
   custom: z.boolean(),
+  /** A template of billing that the firm may hide (03/12/2026); the monthly commission invoice never is. */
+  hideable: z.boolean(),
+  /** Hidden: kept with its versions, out of the choices of Facturation, shown again at will. */
+  hidden: z.boolean(),
 });
 export const templatesData = z.object({ items: z.array(templateSummary) });
+
+/** Templates of billing the firm may hide (03/12/2026): all but the monthly commission invoice, which the remittances need. */
+export const HIDEABLE_TEMPLATES = ['fac-frais', 'fac-forfait', 'dev-amiable', 'con-convention'] as const;
+export const isHideableTemplate = (id: string) => (HIDEABLE_TEMPLATES as readonly string[]).includes(id);
+/** The model of Facturation that a template of the catalogue stands for: `<type>:<model>`. */
+export const BILLING_MODEL_OF: Record<(typeof HIDEABLE_TEMPLATES)[number], string> = {
+  'fac-frais': 'INVOICE:frais',
+  'fac-forfait': 'INVOICE:forfait',
+  'dev-amiable': 'QUOTE:amiable',
+  'con-convention': 'CONTRACT:convention',
+};
 export const templateDetail = templateSummary.extend({
   kind: templateKind,
   registered: z.boolean(),

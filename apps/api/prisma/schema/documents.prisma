@@ -258,3 +258,13 @@ model ClaimDeposit {
   @@index([decidedAt], map: "claim_deposits_decided_at")
   @@map("claim_deposits")
 }
+
+/// Templates of billing hidden by the firm; written by `app.hide_template` only.
+model HiddenTemplate {
+  code         String   @id
+  hiddenBy     String   @map("hidden_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  hiddenAt     DateTime @default(dbgenerated("now()")) @map("hidden_at") @db.Timestamptz(3)
+
+  @@map("hidden_templates")
+}

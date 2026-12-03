@@ -528,6 +528,24 @@ describe('templates', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Ouvrir : Relance après appel' })).toBeNull());
     expect(await screen.findByText('Modèle supprimé.')).toBeVisible();
   });
+  it('hides a template of billing from Facturation, undoes it, and never hides the commission invoice (03/12/2026)', async () => {
+    openAs('ad', '/parametres/modeles');
+    await userEvent.click(await screen.findByRole('button', { name: 'Masquer : Facture forfaitaire' }));
+    expect(await screen.findByText('« Facture forfaitaire » est masqué : il n’est plus proposé dans Facturation.')).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
+    expect(screen.getByText('Masqué')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Masquer : Facture de commission mensuelle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Masquer : Mise en demeure' })).toBeNull();
+    openAs('ad', '/facturation');
+    expect(await screen.findByRole('radio', { name: /Refacturation de frais de procédure/ })).toBeVisible();
+    expect(screen.queryByRole('radio', { name: /Facture forfaitaire/ })).toBeNull();
+    openAs('ad', '/parametres/modeles');
+    await userEvent.click(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
+    expect((await call('hb', '/templates/fac-forfait/show', {})).status).toBe(403);
+    expect((await call('ad', '/templates/fac-com/hide', {})).status).toBe(409);
+  });
   it('lets officers read only', async () => {
     openAs('hb', '/parametres/modeles');
     await screen.findByRole('link', { name: 'Ouvrir : Mise en demeure' });

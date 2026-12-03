@@ -8,7 +8,7 @@ import type { TemplateDetail } from './templates';
 const FIRST = 'Ce courrier fait suite à notre premier courrier {dossier.premier_courrier_reference} du {dossier.premier_courrier_date}.';
 export type StoredTemplate = Omit<
   TemplateDetail,
-  'canImport' | 'canValidate' | 'validator' | 'samples' | 'source' | 'versions' | 'fileName' | 'fileSize' | 'block' | 'status' | 'pending' | 'custom'
+  'canImport' | 'canValidate' | 'validator' | 'samples' | 'source' | 'versions' | 'fileName' | 'fileSize' | 'block' | 'status' | 'pending' | 'custom' | 'hideable' | 'hidden'
 > & {
   isReminder: boolean;
 };

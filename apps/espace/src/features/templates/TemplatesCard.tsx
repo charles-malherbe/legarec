@@ -55,6 +55,19 @@ export function TemplatesCard() {
         toast({ message: 'Modèle supprimé.' });
       },
     });
+  // A template of billing, hidden or shown again at once (03/12/2026): reversible, so a message with « Annuler ».
+  const toggle = async (item: (typeof data.items)[number], hide: boolean) => {
+    const path = (to: boolean) => `/templates/${item.id}/${to ? 'hide' : 'show'}`;
+    try {
+      await change(path(hide), { method: 'POST' });
+      toast({
+        message: hide ? `« ${item.name} » est masqué : il n’est plus proposé dans Facturation.` : `« ${item.name} » est de nouveau proposé dans Facturation.`,
+        undo: () => void change(path(!hide), { method: 'POST' }),
+      });
+    } catch {
+      toast({ message: 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.', tone: 'danger' });
+    }
+  };
   return (
     <Carte
       title="Modèles de documents"
@@ -69,15 +82,28 @@ export function TemplatesCard() {
       </div>
       <ul className={layout.list}>
         {items.map((item) => (
-          <li key={item.id}>
+          <li key={item.id} data-hidden={item.hidden || undefined}>
             <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
             <span className={`${layout.text} ${layout.grow}`}>
-              <span className={layout.strong}>{item.name}</span>
+              <span className={layout.inline}>
+                <span className={layout.strong}>{item.name}</span>
+                {item.hidden && <Badge label="Masqué" tone="neutral" />}
+              </span>
               <span className={layout.hint}>
                 Modifié le {item.date} · utilisé {item.uses.toLocaleString('fr-FR')} fois ce mois
               </span>
             </span>
             <Bouton variant="secondary" size="sm" label="Ouvrir" ariaLabel={`Ouvrir : ${item.name}`} href={`/parametres/modeles/${item.id}`} />
+            {edits && item.hideable && (
+              <Bouton
+                variant="secondary"
+                size="sm"
+                icon={item.hidden ? 'eye' : 'eye-off'}
+                label={item.hidden ? 'Réafficher' : 'Masquer'}
+                ariaLabel={`${item.hidden ? 'Réafficher' : 'Masquer'} : ${item.name}`}
+                onPress={() => void toggle(item, !item.hidden)}
+              />
+            )}
             {edits && item.custom && (
               <Bouton variant="danger-outline" size="sm" icon="trash" label="Supprimer" ariaLabel={`Supprimer : ${item.name}`} onPress={() => remove(item)} />
             )}

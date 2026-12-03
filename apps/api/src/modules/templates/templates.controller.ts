@@ -52,6 +52,25 @@ export class TemplatesController {
     return this.templates.remove(id);
   }
 
+  /** A template of billing, out of the choices of Facturation (03/12/2026); kept with its versions. */
+  @Post(':id/hide')
+  @Edits()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  hide(@Param('id') id: string) {
+    return this.templates.hide(id, true);
+  }
+
+  @Post(':id/show')
+  @Edits()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  show(@Param('id') id: string) {
+    return this.templates.hide(id, false);
+  }
+
   @Post(':id/import')
   @Edits()
   @Commits()

@@ -1,4 +1,4 @@
-import { TEMPLATE_MAX_BYTES, type Session, type TemplateDetail } from '@legarec/contracts';
+import { isHideableTemplate, TEMPLATE_MAX_BYTES, type Session, type TemplateDetail } from '@legarec/contracts';
 import {
   blockOf,
   customTemplate,
@@ -22,10 +22,13 @@ let cancelled: Record<string, Progress> = {};
 /** Templates added by the firm during the visit. */
 let added: Stored[] = [];
 let drawn = 0;
+/** Templates of billing hidden during the visit (03/12/2026). */
+let hidden = new Set<string>();
 export const resetTemplates = () => {
   cancelled = {};
   progress = {};
   added = [];
+  hidden = new Set();
 };
 const all = () => [...TEMPLATES, ...added];
 const isCustom = (id: string) => added.some((item) => item.id === id);
@@ -40,6 +43,8 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
   return {
     ...shown,
     custom: isCustom(item.id),
+    hideable: isHideableTemplate(item.id),
+    hidden: hidden.has(item.id),
     version,
     block: blockOf(item),
     status: state.status,
@@ -75,7 +80,17 @@ export const templateHandlers = [
     '/api/templates',
     guarded(staff, () =>
       HttpResponse.json({
-        items: all().map(({ id, name, channel, category, date, uses }) => ({ id, name, channel, category, date, uses, custom: isCustom(id) })),
+        items: all().map(({ id, name, channel, category, date, uses }) => ({
+          id,
+          name,
+          channel,
+          category,
+          date,
+          uses,
+          custom: isCustom(id),
+          hideable: isHideableTemplate(id),
+          hidden: hidden.has(id),
+        })),
       }),
     ),
   ),
@@ -101,6 +116,18 @@ export const templateHandlers = [
       audit(session, `Modèle « ${item.name} » supprimé`);
       return done();
     }),
+  ),
+  ...(['hide', 'show'] as const).map((action) =>
+    http.post(
+      `/api/templates/:id/${action}`,
+      onTemplate(imports, (item, session) => {
+        if (!isHideableTemplate(item.id) || hidden.has(item.id) === (action === 'hide')) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+        if (action === 'hide') hidden.add(item.id);
+        else hidden.delete(item.id);
+        audit(session, action === 'hide' ? `Modèle « ${item.name} » masqué` : `Modèle « ${item.name} » réaffiché`);
+        return done();
+      }),
+    ),
   ),
   http.get(
     '/api/templates/:id',

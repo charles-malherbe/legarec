@@ -142,4 +142,29 @@ describe('templates', () => {
     // Its name is free again.
     expect((await call('director', 'POST', '', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
+  it('hides a template of billing and shows it again, never the commission invoice (03/12/2026)', async () => {
+    const item = async (id: string) => templatesData.parse((await call('officerA', 'GET', '')).body).items.find((entry) => entry.id === id);
+    expect(await item('fac-forfait')).toMatchObject({ category: 'BILLING', hideable: true, hidden: false });
+    expect(await item('fac-com')).toMatchObject({ hideable: false, hidden: false });
+    expect(await item('amiable')).toMatchObject({ hideable: false });
+    // The Director or the manager; the monthly commission and the templates of recovery never.
+    expect((await call('officerA', 'POST', '/fac-forfait/hide')).status).toBe(403);
+    expect((await call('director', 'POST', '/fac-com/hide')).status).toBe(409);
+    expect((await call('director', 'POST', '/amiable/hide')).status).toBe(409);
+    expect((await call('director', 'POST', '/inconnu/hide')).status).toBe(404);
+    expect((await call('manager', 'POST', '/fac-forfait/hide')).status).toBe(204);
+    expect((await call('manager', 'POST', '/fac-forfait/hide')).status).toBe(409);
+    expect(await item('fac-forfait')).toMatchObject({ hidden: true });
+    expect((await detail('officerA', 'fac-forfait')).hidden).toBe(true);
+    // Shown again: as it was, and said in the audit log.
+    expect((await call('director', 'POST', '/fac-forfait/show')).status).toBe(204);
+    expect((await call('director', 'POST', '/fac-forfait/show')).status).toBe(409);
+    expect(await item('fac-forfait')).toMatchObject({ hidden: false });
+    expect(await rows("SELECT action FROM audit_log WHERE action IN ('TEMPLATE_HIDDEN', 'TEMPLATE_SHOWN') ORDER BY occurred_at")).toEqual([
+      { action: 'TEMPLATE_HIDDEN' },
+      { action: 'TEMPLATE_SHOWN' },
+    ]);
+    // PostgreSQL holds the list too, whoever writes.
+    await expect(rows("INSERT INTO hidden_templates (code, hidden_by) VALUES ('fac-com', $1)", [test.s.manager])).rejects.toThrow(/check/u);
+  });
 });
