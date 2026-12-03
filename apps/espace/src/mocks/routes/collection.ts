@@ -28,6 +28,8 @@ const reads = (session: Session, officerId: string | null) =>
     ? officerId === null || officerId === session.userId || OFFICERS[officerId]?.role === 'CLAIMS_OFFICER'
     : officerId === session.userId);
 const acts = (session: Session, officerId: string | null) => (session.role === 'DIRECTOR' ? officerId === session.userId : reads(session, officerId));
+/** Index of the closed stage, last of the litigation stages. */
+const CLOSED = LITIGATION_STAGES.findIndex((stage) => stage.code === 'CLOSED');
 
 const MD = ['md', 'Matériaux Delta'],
   ER = ['er', 'Énergies Rhône'],
@@ -332,8 +334,8 @@ const seedLitigation = (): StoredLitigation[] =>
       ],
       [
         'lemaire',
-        3,
-        '2026-10-01',
+        2,
+        '2026-09-12',
         'Transports Lemaire',
         '868 426 842 00068',
         TL,
@@ -347,12 +349,11 @@ const seedLitigation = (): StoredLitigation[] =>
           step('Accord écrit du créancier reçu', '2026-06-10', 'Claire Lambert'),
           step('Contentieux : Injonction de payer', '2026-07-01', 'Claire Lambert'),
           step('Contentieux : Titre exécutoire', '2026-09-12', 'Claire Lambert'),
-          step('Contentieux : Exécution forcée', '2026-10-01', 'Claire Lambert'),
         ],
       ],
       [
         'morin',
-        4,
+        3,
         '2026-11-10',
         'Boulangerie Morin',
         '181 003 393 00012',
@@ -427,7 +428,7 @@ const followed = <S extends z.ZodType<{ version: number }>>(
     const item = litigation.find((entry) => entry.id === params.id && reads(session, entry.officerId));
     if (!item) return notFound();
     if (!acts(session, item.officerId)) return forbidden();
-    if (item.stage === 4) return conflict('LITIGATION_CLOSED');
+    if (item.stage === CLOSED) return conflict('LITIGATION_CLOSED');
     if (item.version !== body.data.version) return conflict('CHANGED');
     const refused = apply(item, body.data, session);
     if (refused) return refused;
@@ -648,9 +649,9 @@ export const collectionHandlers = [
     '/api/litigation',
     guarded(staffWithCases, (_info, session) => {
       const visible = litigation.filter((item) => reads(session, item.officerId));
-      const open = visible.filter((item) => item.stage < 4);
+      const open = visible.filter((item) => item.stage < CLOSED);
       return HttpResponse.json({
-        cases: visible.map(({ officerId, ...item }) => ({ ...item, canAct: item.stage < 4 && acts(session, officerId) })),
+        cases: visible.map(({ officerId, ...item }) => ({ ...item, canAct: item.stage < CLOSED && acts(session, officerId) })),
         stageTotals: LITIGATION_STAGES.map((_, index) => {
           const list = visible.filter((item) => item.stage === index);
           return { count: list.length, amount: list.reduce((sum, item) => sum + item.amount, 0) };

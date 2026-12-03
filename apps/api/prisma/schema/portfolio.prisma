@@ -578,7 +578,6 @@ enum LitigationStage {
   FORMAL_NOTICE
   PAYMENT_ORDER
   ENFORCEABLE_TITLE
-  ENFORCEMENT
   CLOSED
 
   @@map("litigation_stage")
