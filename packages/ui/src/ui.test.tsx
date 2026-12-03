@@ -635,9 +635,41 @@ describe('DepotFichiers', () => {
     await userEvent.upload(input, new File(['x'], 'F-2026-0712.pdf', { type: 'application/pdf' }));
     expect(within(screen.getByRole('list', { name: 'Fichiers choisis' })).getByText('F-2026-0712.pdf')).toBeVisible();
     await userEvent.upload(input, new File(['x'], 'outil.exe', { type: 'application/octet-stream' }), { applyAccept: false });
-    expect(screen.getByRole('alert')).toHaveTextContent('Fichier refusé : PDF, 10 Mo maximum.');
+    expect(screen.getByRole('alert')).toHaveTextContent('« outil.exe » refusé : format non accepté (PDF).');
     await userEvent.click(screen.getByRole('button', { name: 'Retirer F-2026-0712.pdf' }));
     expect(screen.queryByRole('list', { name: 'Fichiers choisis' })).toBeNull();
+  });
+  it('says why each file is refused, never lists a file twice, and counts what is listed', async () => {
+    renderUi(<Drop />);
+    const input = screen.getByLabelText('Déposez vos factures');
+    const invoice = new File(['x'.repeat(2_400_000)], 'F-2026-0712.pdf', { type: 'application/pdf', lastModified: 1 });
+    const big = new File(['x'.repeat(10_500_000)], 'scan.pdf', { type: 'application/pdf' });
+    await userEvent.upload(input, [invoice, new File(['x'], 'avoir.pdf', { type: 'application/pdf' })]);
+    expect(screen.getByText('2 fichiers · 2,4 Mo')).toBeVisible();
+    expect(screen.getByText('2,4 Mo')).toBeVisible();
+    await userEvent.upload(input, [invoice, big], { applyAccept: false });
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('« F-2026-0712.pdf » est déjà dans la liste.');
+    expect(alert).toHaveTextContent('« scan.pdf » refusé : 10,5 Mo, au-delà de 10 Mo.');
+    expect(within(screen.getByRole('list', { name: 'Fichiers choisis' })).getAllByRole('listitem')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Tout retirer' }));
+    expect(screen.queryByRole('list', { name: 'Fichiers choisis' })).toBeNull();
+  });
+  it('shows where each file stands and keeps a sent file in the list', () => {
+    const files = [new File(['x'], 'a.pdf'), new File(['x'], 'b.pdf')];
+    renderUi(
+      <DepotFichiers
+        label="Déposez vos factures"
+        accept=".pdf"
+        multiple
+        files={files}
+        onChange={() => undefined}
+        states={[{ label: 'Rattaché au dossier', tone: 'success', locked: true }, { label: 'Échec', tone: 'danger' }]}
+      />,
+    );
+    expect(screen.getByText('Rattaché au dossier')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Retirer a.pdf' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retirer b.pdf' })).toBeVisible();
   });
 });
 

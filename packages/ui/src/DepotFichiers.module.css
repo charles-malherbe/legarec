@@ -5,10 +5,6 @@
   min-width: 0;
 }
 .drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-2);
   padding: var(--sp-6) var(--sp-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--r-md);
@@ -16,10 +12,27 @@
   color: var(--text-2);
   text-align: center;
 }
-.drop[data-accept],
-.drop[data-reject] {
+/* Mantine puts the content in an inner block: icon, label, hint and button one under the other. */
+.inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.drop[data-accept] {
   background: var(--bleu-pale);
+  border-style: solid;
   border-color: var(--marine);
+  color: var(--marine-text);
+}
+.drop[data-reject] {
+  background: var(--danger-bg);
+  border-style: solid;
+  border-color: var(--danger-fg);
+  color: var(--danger-fg);
+}
+.drop[data-disabled] {
+  opacity: 0.6;
 }
 .label {
   font-size: var(--fs-base);
@@ -35,6 +48,18 @@
   font-size: var(--fs-sm);
   color: var(--danger-fg);
 }
+.error ul {
+  margin: 0;
+  padding-left: var(--sp-4);
+}
+.summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
 .files {
   list-style: none;
   margin: 0;
@@ -45,8 +70,13 @@
 }
 .files li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-1h) var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
   font-size: var(--fs-sm);
 }
 .name {

@@ -3,6 +3,17 @@ import { useId, useRef, useState } from 'react';
 import { Bouton } from './Bouton';
 import css from './DepotFichiers.module.css';
 import { Icone } from './Icone';
+import type { IconName } from './icons';
+import { Statut } from './Statut';
+import type { Tone } from './types';
+
+/** Where a file stands once the page sends it: shown beside its name. */
+export interface EtatFichier {
+  label: string;
+  tone: Tone;
+  /** Sent or being sent: it can no longer be removed from the list. */
+  locked?: boolean;
+}
 
 export interface DepotFichiersProps {
   label: string;
@@ -12,29 +23,55 @@ export interface DepotFichiersProps {
   maxMb?: number;
   files: File[];
   onChange: (files: File[]) => void;
+  /** The state of each file, by its position in `files`. */
+  states?: (EtatFichier | undefined)[];
+  /** While the files are sent: nothing is added nor removed. */
+  busy?: boolean;
 }
+
+/** « 820 Ko », « 2,4 Mo »: as the file explorer says it. */
+export const tailleFichier = (bytes: number) =>
+  bytes < 1_000_000
+    ? `${Math.max(1, Math.round(bytes / 1000)).toLocaleString('fr-FR')} Ko`
+    : `${(bytes / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`;
+
+const ICONS: Record<string, IconName> = { png: 'image', jpg: 'image', jpeg: 'image' };
+const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**
  * Drag-and-drop and file picker, on the dropzone of Mantine: a file dropped beside the zone never opens in the tab. The
- * files are only listed here: the API reads and checks them (real type, ClamAV).
+ * files are only listed here: the API reads and checks them (real type, ClamAV). Each refused file says why, a file
+ * already listed is not added twice, and the page may show where each file stands once sent (03/12/2026).
  */
-export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files, onChange }: DepotFichiersProps) {
+export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files, onChange, states, busy }: DepotFichiersProps) {
   const open = useRef<() => void>(null);
-  const [error, setError] = useState('');
+  const [problems, setProblems] = useState<string[]>([]);
   const hintId = useId();
   const extensions = accept.split(',').map((item) => item.trim().toLowerCase());
+  const formats = extensions.map((ext) => ext.slice(1).toUpperCase()).join(', ');
   const add = (picked: File[]) => {
-    const allowed = picked.filter((file) => extensions.some((ext) => file.name.toLowerCase().endsWith(ext)) && file.size <= maxMb * 1_000_000);
-    setError(allowed.length < picked.length ? `Fichier refusé : ${extensions.map((ext) => ext.slice(1).toUpperCase()).join(', ')}, ${maxMb} Mo maximum.` : '');
+    if (busy) return;
+    const refused: string[] = [];
+    const allowed: File[] = [];
+    for (const file of picked) {
+      if (!extensions.some((ext) => file.name.toLowerCase().endsWith(ext))) refused.push(`« ${file.name} » refusé : format non accepté (${formats}).`);
+      else if (file.size > maxMb * 1_000_000) refused.push(`« ${file.name} » refusé : ${tailleFichier(file.size)}, au-delà de ${maxMb} Mo.`);
+      else if (multiple && [...files, ...allowed].some((other) => sameFile(other, file))) refused.push(`« ${file.name} » est déjà dans la liste.`);
+      else allowed.push(file);
+    }
+    setProblems(refused);
     if (allowed.length > 0) onChange(multiple ? [...files, ...allowed] : allowed.slice(0, 1));
   };
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  const removable = files.filter((_file, index) => !states?.[index]?.locked);
   return (
     <div className={css.root}>
       <Dropzone
         unstyled
-        className={css.drop}
+        classNames={{ root: css.drop, inner: css.inner }}
         openRef={open}
         multiple={multiple}
+        disabled={busy}
         // The extension and the size are checked here, to say why a file is refused; the picker opens with the button.
         onDrop={add}
         onReject={(rejected) => add(rejected.map((item) => item.file))}
@@ -43,38 +80,83 @@ export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files
         useFsAccessApi={false}
         inputProps={{ accept, 'aria-label': label, 'aria-describedby': hint ? hintId : undefined }}
       >
-        <Icone icon="upload" size={22} />
+        <Dropzone.Idle>
+          <Icone icon="upload" size={22} />
+        </Dropzone.Idle>
+        <Dropzone.Accept>
+          <Icone icon="check" size={22} />
+        </Dropzone.Accept>
+        <Dropzone.Reject>
+          <Icone icon="alert" size={22} />
+        </Dropzone.Reject>
         <span className={css.label}>{label}</span>
+        <Dropzone.Accept>
+          <span className={css.hint}>Relâchez pour ajouter {multiple ? 'les fichiers' : 'le fichier'}</span>
+        </Dropzone.Accept>
         {hint && (
           <span id={hintId} className={css.hint}>
             {hint}
           </span>
         )}
-        <Bouton variant="secondary" size="sm" label="Choisir un fichier" onPress={() => open.current?.()} />
+        <Bouton
+          variant="secondary"
+          size="sm"
+          icon="upload"
+          label={multiple ? 'Choisir des fichiers' : 'Choisir un fichier'}
+          disabled={busy}
+          onPress={() => open.current?.()}
+        />
       </Dropzone>
-      {error && (
-        <p role="alert" className={css.error}>
-          {error}
-        </p>
+      {problems.length > 0 && (
+        <div role="alert" className={css.error}>
+          {problems.length === 1 ? (
+            problems[0]
+          ) : (
+            <ul>
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {files.length > 0 && (
-        <ul className={css.files} aria-label="Fichiers choisis">
-          {files.map((file, index) => (
-            <li key={`${file.name}-${index}`}>
-              <Icone icon="file" size={16} />
-              <span className={css.name}>{file.name}</span>
-              <span className={css.hint}>{Math.max(1, Math.round(file.size / 1000)).toLocaleString('fr-FR')} Ko</span>
-              <Bouton
-                variant="ghost"
-                size="xs"
-                icon="x"
-                iconOnly
-                label={`Retirer ${file.name}`}
-                onPress={() => onChange(files.filter((_item, position) => position !== index))}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {multiple && (
+            <div className={css.summary}>
+              <span>
+                {files.length} fichier{files.length > 1 ? 's' : ''} · {tailleFichier(total)}
+              </span>
+              {removable.length > 1 && !busy && (
+                <Bouton variant="link" size="sm" label="Tout retirer" onPress={() => onChange(files.filter((_file, index) => states?.[index]?.locked))} />
+              )}
+            </div>
+          )}
+          <ul className={css.files} aria-label="Fichiers choisis">
+            {files.map((file, index) => {
+              const state = states?.[index];
+              const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+              return (
+                <li key={`${file.name}-${file.size}-${index}`}>
+                  <Icone icon={ICONS[extension] ?? 'file'} size={16} />
+                  <span className={css.name}>{file.name}</span>
+                  <span className={css.hint}>{tailleFichier(file.size)}</span>
+                  {state && <Statut label={state.label} tone={state.tone} size="sm" />}
+                  {!state?.locked && !busy && (
+                    <Bouton
+                      variant="ghost"
+                      size="xs"
+                      icon="x"
+                      iconOnly
+                      label={`Retirer ${file.name}`}
+                      onPress={() => onChange(files.filter((_item, position) => position !== index))}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );
