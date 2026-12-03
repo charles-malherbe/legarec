@@ -545,6 +545,15 @@ export const PBX_URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](
 /** The hours of Paramètres › Relances, day by day: empty is no contact that day (question 160). */
 const HOURS_FIELDS = CONTACT_DAYS.flatMap(([key]) => [`call-${key}`, `send-${key}`]);
 
+/**
+ * The monthly budget of the assistant (Paramètres › Assistant IA), « 40 € » or « 12,50 € », in millionths of a euro; null when
+ * it is not an amount. The same reading for the screen, the simulations and the API.
+ */
+export function aiBudgetMicro(text: string): number | null {
+  const found = /^(\d{1,5})(?:[,.](\d{1,2}))?$/u.exec(text.replace(/[\s\u00a0\u202f€]/gu, ''));
+  return found ? Number(found[1]) * 1_000_000 + Number((found[2] ?? '').padEnd(2, '0')) * 10_000 : null;
+}
+
 /** What cannot be recorded, by field, with the sentence shown beside it. The same rules for the screen, the simulations and the API. */
 export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'>, changes: Record<string, string | boolean>): Record<string, string> {
   const problems: Record<string, string> = {};
@@ -561,6 +570,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
     } else if (section.id === 'relances' && HOURS_FIELDS.includes(id)) {
       const problem = hoursProblem(next);
       if (problem) problems[id] = problem;
+    } else if (section.id === 'ia' && id === 'budget') {
+      if (aiBudgetMicro(next) === null) problems[id] = 'Saisissez un montant en euros, par exemple 40.';
     } else if (section.id === 'telephonie' && id === 'instance') {
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';

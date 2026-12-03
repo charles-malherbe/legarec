@@ -488,6 +488,7 @@ export const settingsHandlers = [
           ignored: count('IGNORED'),
           reported: count('REPORTED'),
         },
+        monthSpentMicro: 6_400_000,
       });
     }),
   ),

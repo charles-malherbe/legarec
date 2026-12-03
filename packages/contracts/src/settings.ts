@@ -233,6 +233,8 @@ export const aiJournal = z.object({
     ignored: z.number().int().nonnegative(),
     reported: z.number().int().nonnegative(),
   }),
+  /** What this month has cost so far, every case included, in millionths of a euro: shown beside the budget. */
+  monthSpentMicro: z.number().int().nonnegative(),
 });
 export type AiJournal = z.infer<typeof aiJournal>;
 export type AiJournalEntry = AiJournal['items'][number];

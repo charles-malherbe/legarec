@@ -7,6 +7,7 @@ import { toCsv } from '../../shared/csv';
 import layout from '@legarec/ui/layout.module.css';
 import { MembersCard } from '../team/MembersCard';
 import { TemplatesCard } from '../templates/TemplatesCard';
+import { AiBudgetCard } from './AiBudgetCard';
 import { AiJournalCard } from './AiJournalCard';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
@@ -124,6 +125,17 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
         if (scope === 'firm' && id === 'cabinet' && FIRM_BLOCKS.includes(item.id))
           return (
             <FirmCard
+              key={item.id}
+              block={item}
+              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
+              problems={problems}
+              disabled={!data.canEdit}
+              onChange={set}
+            />
+          );
+        if (scope === 'firm' && id === 'ia' && item.id === 'budget')
+          return (
+            <AiBudgetCard
               key={item.id}
               block={item}
               valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}

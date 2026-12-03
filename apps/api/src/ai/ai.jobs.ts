@@ -1,4 +1,4 @@
-import { formatCents } from '@legarec/contracts';
+import { aiBudgetMicro, formatCents } from '@legarec/contracts';
 import type { Transaction } from '../platform/database/database';
 import { dayOf } from '../platform/format';
 import { GiveUp } from '../platform/queue/errors';
@@ -16,12 +16,8 @@ const short = (day: Date) => `${dayOf(day).slice(8, 10)}/${dayOf(day).slice(5, 7
 export function aiSettings(values: SettingValues, feature: string): { on: boolean; budgetMicro: number } {
   const fields = values.section('firm', 'ia')?.blocks.flatMap((block) => block.fields) ?? [];
   const on = fields.find((field) => field.id === feature)?.checked;
-  const typed = values
-    .text('firm', 'ia', 'budget')
-    .replace(/[\s\u00a0\u202f€]/gu, '')
-    .replace(',', '.');
-  const euros = Number.parseFloat(typed);
-  return { on: on === true, budgetMicro: Number.isFinite(euros) && euros >= 0 ? Math.round(euros * 1_000_000) : 0 };
+  // Unreadable (typed before it was checked): no budget, so nothing leaves.
+  return { on: on === true, budgetMicro: aiBudgetMicro(values.text('firm', 'ia', 'budget')) ?? 0 };
 }
 
 /** What the case says, read with the rights of the colleague who asked. */
