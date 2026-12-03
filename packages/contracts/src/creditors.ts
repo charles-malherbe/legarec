@@ -46,7 +46,7 @@ export const creditorDetail = creditorListItem.extend({
   nextPayout: z.object({ date: z.iso.date(), net: cents, gross: cents, fee: cents }),
   activity: z.array(z.object({ id: z.string(), who: z.string(), what: z.string(), when: z.string(), status: caseStatus.nullable() })),
   mandateTerms: z.array(z.object({ label: z.string(), value: z.string() })),
-  contact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.email(), portalEnabled: z.boolean() }),
+  contact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.union([z.email(), z.literal('')]), portalEnabled: z.boolean() }),
 });
 export type CreditorDetail = z.infer<typeof creditorDetail>;
 

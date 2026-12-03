@@ -61,7 +61,7 @@ describe('litigation in a minimal follow-up', () => {
     expect(file).toMatchObject({ stage: 1, consent: 'RECEIVED', court: 'Tribunal de commerce de Lyon', partnerName: 'Me Durieux', version: 4 });
     expect(file.events.map((event) => event.title)).toEqual(['Passage en contentieux', 'Accord écrit du créancier reçu', 'Contentieux : Injonction de payer']);
     // PostgreSQL notes who ticked the agreement, and when.
-    expect(await rows('SELECT consent_noted_by = $2 AS noted, stage_since = current_date AS today FROM litigation_files WHERE case_id = $1', [id, test.s.officerA])).toEqual([
+    expect(await rows("SELECT consent_noted_by = $2 AS noted, stage_since = (now() AT TIME ZONE 'Europe/Paris')::date AS today FROM litigation_files WHERE case_id = $1", [id, test.s.officerA])).toEqual([
       { noted: true, today: true },
     ]);
     // The creditor reads the steps, never the reason typed by the team, nor the court or the partner.
