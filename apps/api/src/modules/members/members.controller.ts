@@ -12,10 +12,10 @@ import { MembersService } from './members.service';
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const me = () => currentActor() as StaffActor;
-/** The Director, or the manager on their behalf. */
-const Administers = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR');
+/** The Director, or on their behalf the manager, or the Developer with the delegation without any case. */
+const Administers = () => StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR');
 /** The Director, the Developer for the team, or the manager. */
-const Supports = () => StaffOrDelegate(['TECHNICAL', 'ADMINISTRATIVE'], 'DIRECTOR');
+const Supports = () => StaffOrDelegate(['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR');
 
 @ApiTags('members')
 @Controller('staff/members')

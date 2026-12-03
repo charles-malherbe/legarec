@@ -1,4 +1,4 @@
-import { ROLE_LABELS, type Role } from '@legarec/contracts';
+import { DELEGATION_LABELS, ROLE_LABELS, type Role } from '@legarec/contracts';
 
 /**
  * Every sensitive action, with the French sentence of the audit screen. Values between braces come from the parameters,
@@ -127,7 +127,7 @@ export const AUDIT_ACTIONS = {
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
-const WORDS: Record<string, string> = { ...ROLE_LABELS, TECHNICAL: 'technique', ADMINISTRATIVE: 'administrative' } satisfies Record<Role, string> &
+const WORDS: Record<string, string> = { ...ROLE_LABELS, ...DELEGATION_LABELS } satisfies Record<Role, string> &
   Record<string, string>;
 
 export function auditSentence(action: string, params: Record<string, unknown>): string {
