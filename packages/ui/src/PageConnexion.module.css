@@ -177,7 +177,7 @@
   gap: var(--sp-1h);
   align-items: flex-start;
 }
-.heading h1 {
+.root .heading h1 {
   margin: 0;
   font-size: var(--fs-2xl);
   letter-spacing: -0.02em;
