@@ -61,11 +61,10 @@ export const MANDATE_INTEREST_LABELS: Record<z.infer<typeof mandateInterest>, st
   CONTRACT: 'Taux prévu au contrat du créancier',
   NONE: 'Aucun',
 };
-export const scenarioCode = z.enum(['BUSINESS', 'CONSUMER', 'KEY_ACCOUNTS']);
+export const scenarioCode = z.enum(['BUSINESS', 'CONSUMER']);
 export const SCENARIO_LABELS: Record<z.infer<typeof scenarioCode>, string> = {
   BUSINESS: 'Professionnels (B2B), standard',
   CONSUMER: 'Particuliers (B2C)',
-  KEY_ACCOUNTS: 'Grands comptes',
 };
 
 export const creditorIdentity = z.object({
