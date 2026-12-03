@@ -32,9 +32,6 @@
   border-color: var(--violet);
 }
 .columnHead[data-stage='3'] {
-  border-color: var(--danger);
-}
-.columnHead[data-stage='4'] {
   border-color: var(--success);
 }
 .card {

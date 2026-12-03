@@ -96,6 +96,18 @@ describe('litigation', () => {
     expect(await screen.findByRole('button', { name: 'Passer à : Titre exécutoire' })).toBeVisible();
     expect(screen.getByText('Contentieux : Injonction de payer')).toBeVisible();
   });
+  it('goes from the enforceable title to closing, without « Exécution forcée » (03/12/2026)', async () => {
+    openAs('cl', '/contentieux');
+    const tabs = await screen.findByRole('tablist', { name: 'Étape de la procédure' });
+    expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent?.replace(/\d+/gu, '').trim())).toEqual([
+      'Toutes',
+      'Mise en demeure',
+      'Injonction de payer',
+      'Titre exécutoire',
+      'Clos',
+    ]);
+    expect(screen.queryByText(/Exécution forcée/u)).toBeNull();
+  });
   it('asks for the agreement of the creditor before any step, with a box to tick', async () => {
     openAs('cl', '/contentieux');
     await userEvent.click(await screen.findByRole('button', { name: /Garage Valmont/ }));
@@ -128,7 +140,7 @@ describe('litigation', () => {
     expect((await call('dev', '/litigation')).status).toBe(403);
     expect((await call('hb', '/litigation/bellet/consent', { version: 1 })).status).toBe(404);
     expect((await call('cl', '/litigation/valmont/stage', { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(409);
-    expect((await call('cl', '/litigation/bellet/stage', { stage: 'ENFORCEMENT', version: 1 })).status).toBe(409);
+    expect((await call('cl', '/litigation/bellet/stage', { stage: 'ENFORCEABLE_TITLE', version: 1 })).status).toBe(409);
     expect((await call('cl', '/litigation/bellet/stage', { stage: 'PAYMENT_ORDER', version: 7 })).status).toBe(409);
     expect((await call('cl', '/litigation/morin', { court: '', partnerName: '', version: 1 }, 'PUT')).status).toBe(409);
   });

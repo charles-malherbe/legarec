@@ -129,10 +129,9 @@ export const LITIGATION_STAGES = [
   { code: 'FORMAL_NOTICE', label: 'Mise en demeure', hint: 'Accord créancier, LRAR' },
   { code: 'PAYMENT_ORDER', label: 'Injonction de payer', hint: 'ou procédure simplifiée' },
   { code: 'ENFORCEABLE_TITLE', label: 'Titre exécutoire', hint: 'Signification, délai d’opposition' },
-  { code: 'ENFORCEMENT', label: 'Exécution forcée', hint: 'Commandement, saisies' },
   { code: 'CLOSED', label: 'Clos', hint: 'Recouvré ou irrécouvrable' },
 ] as const;
-export const litigationStage = z.enum(['FORMAL_NOTICE', 'PAYMENT_ORDER', 'ENFORCEABLE_TITLE', 'ENFORCEMENT', 'CLOSED']);
+export const litigationStage = z.enum(['FORMAL_NOTICE', 'PAYMENT_ORDER', 'ENFORCEABLE_TITLE', 'CLOSED']);
 export type LitigationStage = z.infer<typeof litigationStage>;
 /** Written agreement of the creditor, when the mandate asks for one (question 163): a box ticked by the team. */
 export const litigationConsent = z.enum(['NOT_NEEDED', 'WAITING', 'RECEIVED']);
@@ -142,7 +141,7 @@ export const litigationOutcome = z.enum(['SETTLED', 'LOST']);
 export const litigationCase = z.object({
   id: z.string(),
   caseId: z.string(),
-  stage: z.number().int().min(0).max(4),
+  stage: z.number().int().min(0).max(3),
   stageSince: z.iso.date(),
   debtor: z.string(),
   /** « SIRET … », « SIREN … » or « Particulier ». */
