@@ -2776,7 +2776,7 @@ export interface operations {
                         email: string;
                         /** @enum {string} */
                         role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                        activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                        activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                         directorName: string;
                         twoFactorEnabled: boolean;
                         extension: string | null;
@@ -2819,7 +2819,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -2876,7 +2876,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -2977,7 +2977,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3200,7 +3200,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3257,7 +3257,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3358,7 +3358,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -4101,6 +4101,7 @@ export interface operations {
                     "application/json": {
                         technical: boolean;
                         administrative: boolean;
+                        office: boolean;
                         developer: string;
                         manager: string;
                     };

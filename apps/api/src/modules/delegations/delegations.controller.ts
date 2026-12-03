@@ -10,7 +10,7 @@ import { notFound } from '../../platform/errors/api-error';
 import { Outbox } from '../../platform/queue/outbox';
 
 const bodies = REQUEST_BODIES.staff;
-const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE' };
+const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE', office: 'OFFICE' };
 
 /** The Director alone gives or withdraws a delegation, with immediate effect; a delegate never takes one back. */
 @ApiTags('delegations')
@@ -37,7 +37,11 @@ export class DelegationsController {
       const person = people.find((item) => item.role === role);
       return person ? `${person.firstName} ${person.lastName}` : 'aucun titulaire';
     };
-    return { technical: holds('TECHNICAL'), administrative: holds('ADMINISTRATIVE'), developer: holder('DEVELOPER'), manager: holder('COLLECTION_MANAGER') };
+    return {
+      technical: holds('TECHNICAL'),
+      administrative: holds('ADMINISTRATIVE'),
+      office: holds('OFFICE'),
+      developer: holder('DEVELOPER'), manager: holder('COLLECTION_MANAGER') };
   }
 
   @RequiresProof()

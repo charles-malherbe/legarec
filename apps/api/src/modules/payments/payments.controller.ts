@@ -1,4 +1,4 @@
-import { interestRates, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
+import { administersOffice, interestRates, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -133,12 +133,12 @@ export class InterestRatesController {
         enteredBy: people.get(row.enteredBy) ?? '',
         updatedAt: row.updatedAt.toISOString(),
       })),
-      canEdit: actor.role === 'DIRECTOR' || actor.actingFor === 'ADMINISTRATIVE',
+      canEdit: administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
     };
   }
 
   @Put()
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

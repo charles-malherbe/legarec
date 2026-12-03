@@ -206,7 +206,7 @@ function Delegations() {
   const client = useQueryClient();
   const toast = useToast();
   if (!data) return null;
-  const set = async (kind: 'technical' | 'administrative', active: boolean, silent = false) => {
+  const set = async (kind: 'technical' | 'administrative' | 'office', active: boolean, silent = false) => {
     try {
       await change(`/delegations/${kind}`, { method: 'PUT', body: { active } });
     } catch {
@@ -230,6 +230,12 @@ function Delegations() {
         description={`Responsable du recouvrement : ${data.manager}. Facturation, reversements, modèles, invitations, paramètres du cabinet.`}
         checked={data.administrative}
         onToggle={(next) => void set('administrative', next)}
+      />
+      <Reglage
+        label="Administrative, sans dossiers"
+        description={`Développeur : ${data.developer}. Comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.`}
+        checked={data.office}
+        onToggle={(next) => void set('office', next)}
       />
     </Carte>
   );

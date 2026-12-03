@@ -51,7 +51,11 @@ describe('settings', () => {
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(await screen.findByLabelText('Durée maximale sans validation')).toBeDisabled();
     expect((await call('hb', '/settings/firm/regles?version=0', { duration: '12 mois' }, 'PUT')).status).toBe(403);
+    // The Developer, with the delegation without any case (03/12/2026); refused once it is withdrawn.
+    expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(204);
+    await call('ad', '/delegations/office', { active: false }, 'PUT');
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
+    await call('ad', '/delegations/office', { active: true }, 'PUT');
     expect((await call('ad', '/settings/firm/regles?version=0', { duration: '3 mois' }, 'PUT')).status).toBe(204);
   });
   it('refuses an option out of the list and never takes a text between brackets for bank details', async () => {

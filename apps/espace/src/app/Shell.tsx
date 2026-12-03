@@ -389,7 +389,7 @@ export function Shell() {
             onLowVision: (lowVision) => void updatePreferences({ lowVision }),
           }}
           delegation={
-            acting && (hasDelegation(user, 'TECHNICAL') || hasDelegation(user, 'ADMINISTRATIVE'))
+            acting && (hasDelegation(user, 'TECHNICAL') || hasDelegation(user, 'ADMINISTRATIVE') || hasDelegation(user, 'OFFICE'))
               ? { directorName: user.directorName, kinds: acting }
               : undefined
           }
