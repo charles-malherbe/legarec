@@ -8,7 +8,21 @@ import {
   type DocumentItem,
 } from '@legarec/contracts';
 import { ApiError, download, saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, DepotFichiers, EtatListe, PageHeader, Pagination, Tableau, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  DepotFichiers,
+  EtatListe,
+  PageHeader,
+  Pagination,
+  Tableau,
+  Toolbar,
+  useConfirm,
+  useToast,
+  type EtatFichier,
+  type Tone,
+} from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -41,6 +55,11 @@ export function DocumentsPage() {
   const [creditor, setCreditor] = useState('all');
   const [files, setFiles] = useState<File[]>([]);
   const [importProblem, setImportProblem] = useState('');
+  // Where each file stands once sent, by the file itself: the list may change meanwhile.
+  const [sent, setSent] = useState(() => new Map<File, EtatFichier>());
+  const [sending, setSending] = useState(false);
+  const toSend = files.filter((file) => !sent.get(file)?.locked);
+  const mark = (file: File, state: EtatFichier) => setSent((before) => new Map(before).set(file, state));
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [selected, setSelected] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -66,30 +85,40 @@ export function DocumentsPage() {
   });
   const importFiles = () => {
     setImportProblem('');
+    const batch = toSend;
     confirm({
-      title: `Importer ${files.length} fichier${files.length > 1 ? 's' : ''} ?`,
+      title: `Importer ${batch.length} fichier${batch.length > 1 ? 's' : ''} ?`,
       body: 'Les fichiers sont rattachés automatiquement à leur dossier par numéro de facture. Les fichiers non reconnus restent à classer.',
       confirmLabel: 'Importer',
-      details: files.map((file) => ({ k: 'Fichier', v: file.name })),
+      details: batch.map((file) => ({ k: 'Fichier', v: file.name })),
       onConfirm: async () => {
-        // Each file is received on its own: the ones already sent are never sent twice.
-        let pending = files;
+        // Each file is received on its own and says where it stands: one that fails never stops the others, and the
+        // ones already sent are never sent twice (03/12/2026).
+        setSending(true);
         let attached = 0;
-        try {
-          for (const file of files) {
+        let filed = 0;
+        let failed = 0;
+        for (const file of batch) {
+          mark(file, { label: 'Envoi…', tone: 'info', locked: true });
+          try {
             const { status } = await upload(importedDocument, '/documents/import', file);
             if (status === 'ATTACHED') attached += 1;
-            pending = pending.filter((item) => item !== file);
+            else filed += 1;
+            mark(
+              file,
+              status === 'ATTACHED' ? { label: 'Rattaché au dossier', tone: 'success', locked: true } : { label: 'À classer', tone: 'warning', locked: true },
+            );
+          } catch (problem) {
+            failed += 1;
+            mark(file, { label: problem instanceof ApiError && problem.status === 415 ? 'Format refusé' : 'Échec', tone: 'danger' });
           }
-          const left = files.length - attached;
-          toast({ message: `Fichiers importés : ${attached} rattaché${attached > 1 ? 's' : ''}, ${left} à classer.` });
-        } catch {
-          const sent = files.length - pending.length;
-          setImportProblem(
-            `${sent} fichier${sent > 1 ? 's' : ''} importé${sent > 1 ? 's' : ''}, ${pending.length} en échec. Les fichiers restants sont conservés : réessayez pour ceux-là seulement.`,
-          );
         }
-        setFiles(pending);
+        setSending(false);
+        if (attached + filed > 0) toast({ message: `Fichiers importés : ${attached} rattaché${attached > 1 ? 's' : ''}, ${filed} à classer.` });
+        if (failed > 0)
+          setImportProblem(
+            `${failed} fichier${failed > 1 ? 's' : ''} en échec, ${failed > 1 ? 'restés' : 'resté'} dans la liste : réessayez pour ${failed > 1 ? 'ceux-là' : 'celui-là'} seulement, ou retirez-${failed > 1 ? 'les' : 'le'}.`,
+          );
         await refetch();
       },
     });
@@ -168,9 +197,22 @@ export function DocumentsPage() {
               multiple
               files={files}
               onChange={setFiles}
+              states={files.map((file) => sent.get(file))}
+              busy={sending}
             />
             {importProblem && <Alerte tone="danger" compact text={importProblem} />}
-            {files.length > 0 && <Bouton full label={`Importer (${files.length})`} onPress={importFiles} />}
+            {toSend.length > 0 && <Bouton full icon="upload" loading={sending} label={`Importer (${toSend.length})`} onPress={importFiles} />}
+            {!sending && files.length > toSend.length && (
+              <Bouton
+                variant="link"
+                size="sm"
+                label="Effacer les fichiers importés"
+                onPress={() => {
+                  setFiles(toSend);
+                  setImportProblem('');
+                }}
+              />
+            )}
           </div>
         </div>
         <section aria-label="Liste des documents" className={layout.card}>

@@ -67,6 +67,11 @@ it('imports files after a confirmation', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Importer (1)' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Importer' }));
   expect(await screen.findByText('Fichiers importés : 1 rattaché, 0 à classer.')).toBeVisible();
+  // The file stays listed with where it stands, until the list is cleared (03/12/2026).
+  expect(screen.getByText('Rattaché au dossier')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Importer \(/ })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Effacer les fichiers importés' }));
+  expect(screen.queryByRole('list', { name: 'Fichiers choisis' })).toBeNull();
 });
 it('manages an account and refuses a second holder of a unique role', async () => {
   openAs('cl', '/parametres/users');
