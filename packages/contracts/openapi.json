@@ -4229,7 +4229,7 @@
                           "stage": {
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 4
+                            "maximum": 3
                           },
                           "stageSince": {
                             "type": "string",
