@@ -1,5 +1,5 @@
 import { membersData, role as roleSchema, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Indicateur, type IndicateurProps, Onglets, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../app/session';
 import { matches } from '../../shared/listState';
 import { MemberDetail } from './MemberDetail';
 import layout from '@legarec/ui/layout.module.css';
+import css from './Team.module.css';
 
 const STATUS = { ACTIVE: ['Actif', 'success'], INVITED: ['Invitation envoyée', 'info'], DISABLED: ['Désactivé', 'neutral'] } as const;
 const KINDS = [
@@ -89,28 +90,78 @@ export function MembersCard() {
   const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email));
   const open = data.members.find((item) => item.id === openId);
   const team = data.members.filter(KINDS[0][2]);
-  const figures = [
-    ['Équipe active', `${team.filter((item) => item.status === 'ACTIVE').length} / ${team.length}`, 'comptes internes'],
-    ...(user.role === 'DEVELOPER' ? [] : [['Accès créanciers', String(data.members.filter(KINDS[1][2]).length), 'espace créancier']]),
-    [
-      '2FA à activer',
-      String(data.members.filter((item) => item.status === 'ACTIVE' && !item.twoFactor).length),
-      `dont ${data.members.filter((item) => item.status === 'ACTIVE' && !item.twoFactor && item.twoFactorRequired).length} obligatoire`,
-    ],
-    ['Invitations', String(data.members.filter(KINDS[2][2]).length), 'en attente d’activation'],
+  const active = (item: Member) => item.status === 'ACTIVE';
+  const teamActive = team.filter(active).length;
+  const teamOff = team.length - teamActive;
+  const partners = data.members.filter(KINDS[1][2]);
+  const firms = new Set(partners.map((item) => item.creditor).filter(Boolean)).size;
+  const exposed = data.members.filter((item) => active(item) && !item.twoFactor);
+  const mandatory = exposed.filter((item) => item.twoFactorRequired).length;
+  const protectedShare = data.members.filter(active).length ? Math.round((100 * (data.members.filter(active).length - exposed.length)) / data.members.filter(active).length) : 100;
+  const pending = data.members.filter(KINDS[2][2]).length;
+  const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
+  // Each figure says what it counts and opens the list behind it (03/12/2026).
+  const figures: (Pick<IndicateurProps, 'label' | 'value' | 'sub' | 'tone' | 'subTone' | 'bar' | 'barTone'> & { opens?: (typeof KINDS)[number][0] })[] = [
+    {
+      label: 'Équipe active',
+      value: `${teamActive} / ${team.length}`,
+      sub: teamOff ? `dont ${plural(teamOff, 'désactivé')}` : 'comptes internes',
+      bar: team.length ? Math.round((100 * teamActive) / team.length) : 0,
+      barTone: 'success',
+      opens: 'team',
+    },
+    ...(user.role === 'DEVELOPER'
+      ? []
+      : [
+          {
+            label: 'Accès créanciers',
+            value: String(partners.filter(active).length),
+            sub: partners.length ? `pour ${plural(firms, 'créancier')}` : 'aucun accès ouvert',
+            opens: 'creditors' as const,
+          },
+        ]),
+    {
+      label: '2FA à activer',
+      value: String(exposed.length),
+      tone: exposed.length ? 'warning' : 'success',
+      sub: mandatory ? `dont ${plural(mandatory, 'obligatoire')}` : exposed.length ? 'aucune obligatoire' : 'tous les comptes actifs protégés',
+      subTone: mandatory ? 'danger' : 'default',
+      bar: protectedShare,
+      barTone: mandatory ? 'danger' : exposed.length ? 'warning' : 'success',
+    },
+    {
+      label: 'Invitations',
+      value: String(pending),
+      sub: pending ? 'en attente d’activation' : 'aucune en attente',
+      opens: 'pending',
+    },
   ];
+  const show = (next: (typeof KINDS)[number][0]) => {
+    setKind(next);
+    setQuery('');
+  };
   return (
     <>
       <section aria-label="Synthèse des comptes" className={layout.card}>
-        <dl className={layout.figures}>
-          {figures.map(([label, value, hint]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-              <dd className={layout.hint}>{hint}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className={css.figures}>
+          {figures.map(({ opens, ...figure }) =>
+            opens ? (
+              <button
+                key={figure.label}
+                type="button"
+                className={css.figure}
+                aria-pressed={kind === opens}
+                onClick={() => show(opens)}
+              >
+                <Indicateur variant="cell" {...figure} />
+              </button>
+            ) : (
+              <div key={figure.label} className={css.figure}>
+                <Indicateur variant="cell" {...figure} />
+              </div>
+            ),
+          )}
+        </div>
       </section>
       <Carte
         title="Collaborateurs"
