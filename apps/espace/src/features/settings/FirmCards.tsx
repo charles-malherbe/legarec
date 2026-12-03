@@ -1,0 +1,251 @@
+import {
+  addressLine,
+  addressParts,
+  ibanGroups,
+  isPlaceholder,
+  isValidIban,
+  openingParts,
+  openingText,
+  phoneGroups,
+  ribOf,
+  sirenGroups,
+  WEEK_DAYS,
+  type OpeningHours,
+  type SettingsSection,
+} from '@legarec/contracts';
+import { vatNumberOf } from '@legarec/platform';
+import { Badge, Bouton, Carte, Champ, ChampAdresse, FicheSirene, Reglage } from '@legarec/ui';
+import css from './Settings.module.css';
+
+type Block = SettingsSection['blocks'][number];
+type Field = Block['fields'][number];
+export interface FirmCardProps {
+  block: Block;
+  valueOf: (fieldId: string, saved: string) => string;
+  problems: Record<string, string>;
+  disabled: boolean;
+  onChange: (fieldId: string, value: string) => void;
+}
+
+/** The blocks of Paramètres › Cabinet drawn with fields of their own; the others as every section draws them. */
+export const FIRM_BLOCKS = ['identity', 'bank', 'legal'];
+
+const compact = (value: string) => value.replace(/\s/gu, '').toUpperCase();
+const shown = (value: string) => (isPlaceholder(value) ? '' : value);
+/** The register is asked for any 9 digits; the key of the SIREN is checked on saving. */
+const nineDigits = (value: string) => /^\d{9}$/u.test(compact(value));
+
+/**
+ * Paramètres › Cabinet (03/12/2026): each value typed as it is written. The SIREN looks up the Sirene register and gives
+ * the name, the head office and the VAT number; an address is proposed by the Base Adresse Nationale; the IBAN is grouped
+ * by 4 and shown as a RIB; the opening hours are two days and two times. What is saved stays one line of text per value,
+ * as the letters and the pages print it.
+ */
+export function FirmCard({ block, valueOf, problems, disabled: locked, onChange }: FirmCardProps) {
+  const value = (id: string) => valueOf(id, block.fields.find((field) => field.id === id)?.value ?? '');
+  const row = (field: Field, index: number) => {
+    const current = value(field.id);
+    // The identity is the Director's alone: locked for everyone else (question 116).
+    const disabled = locked || field.locked;
+    // A value still between brackets is said to be missing, whatever its field.
+    const missing = isPlaceholder(current) ? { badge: 'À compléter', badgeTone: 'warning' as const } : {};
+    const common = { key: field.id, first: index === 0, label: field.label, description: field.description || undefined, error: problems[field.id], ...missing };
+    switch (field.id) {
+      case 'address':
+      case 'chequeAddress':
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <ChampAdresse
+              label="Numéro et voie"
+              value={addressParts(current)}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, addressLine(next))}
+            />
+            {problems[field.id] && <p className={css.fieldError}>{problems[field.id]}</p>}
+          </Reglage>
+        );
+      case 'phone':
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <Champ
+              label={field.label}
+              hideLabel
+              type="tel"
+              inputMode="tel"
+              autocomplete="tel"
+              value={current}
+              error={problems[field.id]}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, next)}
+              onBlur={() => onChange(field.id, phoneGroups(current))}
+            />
+          </Reglage>
+        );
+      case 'hours':
+        return <HoursRow key={field.id} common={common} current={current} disabled={disabled} onChange={(next) => onChange(field.id, next)} />;
+      case 'siren':
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <Champ
+              label={field.label}
+              hideLabel
+              inputMode="numeric"
+              maxLength={11}
+              placeholder="123 456 789"
+              value={shown(current)}
+              error={problems[field.id]}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, next.replace(/[^\d\s]/gu, ''))}
+              onBlur={() => onChange(field.id, sirenGroups(current))}
+            />
+            {!disabled && nineDigits(current) && (
+              <FicheSirene
+                number={current}
+                onUse={(record) => {
+                  onChange('name', record.name);
+                  onChange('address', addressLine({ address: record.line, postalCode: record.postalCode, city: record.city }));
+                  onChange('vat', record.vatNumber);
+                }}
+              />
+            )}
+          </Reglage>
+        );
+      case 'vat': {
+        const siren = compact(value('siren'));
+        const computed = nineDigits(siren) ? vatNumberOf(siren) : '';
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <Champ
+              label={field.label}
+              hideLabel
+              mono
+              maxLength={20}
+              placeholder="FR00 123456789"
+              value={shown(current)}
+              error={problems[field.id]}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, next.toUpperCase())}
+              onBlur={() => onChange(field.id, compact(current))}
+            />
+            {computed && compact(current) !== computed && !disabled && (
+              <div className={css.hintRow}>
+                <span>Calculé à partir du SIREN : {computed}</span>
+                <Bouton variant="secondary" size="sm" label="Utiliser ce numéro" onPress={() => onChange(field.id, computed)} />
+              </div>
+            )}
+            {computed && compact(current) === computed && <Badge label="Conforme au SIREN" tone="success" />}
+          </Reglage>
+        );
+      }
+      case 'iban': {
+        const rib = ribOf(current);
+        const valid = isValidIban(current);
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <Champ
+              label={field.label}
+              hideLabel
+              mono
+              maxLength={42}
+              placeholder="FR76 3000 1007 9412 3456 7890 185"
+              autocomplete="off"
+              value={shown(current)}
+              error={problems[field.id]}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, ibanGroups(next))}
+            />
+            {valid && rib && (
+              <dl className={css.rib} aria-label="Relevé d’identité bancaire">
+                <div>
+                  <dt>Banque</dt>
+                  <dd>{rib.bank}</dd>
+                </div>
+                <div>
+                  <dt>Guichet</dt>
+                  <dd>{rib.branch}</dd>
+                </div>
+                <div>
+                  <dt>N° de compte</dt>
+                  <dd>{rib.account}</dd>
+                </div>
+                <div>
+                  <dt>Clé RIB</dt>
+                  <dd>{rib.key}</dd>
+                </div>
+              </dl>
+            )}
+            {valid && <Badge label="Clé de contrôle exacte" tone="success" />}
+            {!valid && compact(shown(current)).length >= 15 && !problems[field.id] && <Badge label="Clé de contrôle inexacte : vérifiez l’IBAN" tone="danger" />}
+          </Reglage>
+        );
+      }
+      case 'bic': {
+        const bic = compact(current);
+        const country = compact(value('iban')).slice(0, 2);
+        const mismatch = /^[A-Z]{6}/u.test(bic) && /^[A-Z]{2}$/u.test(country) && bic.slice(4, 6) !== country;
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <Champ
+              label={field.label}
+              hideLabel
+              mono
+              maxLength={11}
+              placeholder="BNPAFRPPXXX"
+              autocomplete="off"
+              value={shown(current)}
+              error={problems[field.id]}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, next.replace(/[^A-Za-z\d]/gu, '').toUpperCase())}
+            />
+            {mismatch && <Badge label={`Pays du BIC (${bic.slice(4, 6)}) différent de celui de l’IBAN (${country})`} tone="warning" />}
+          </Reglage>
+        );
+      }
+      default:
+        return (
+          <Reglage
+            {...common}
+            kind="text"
+            value={current}
+            disabled={disabled}
+            onChange={(next) => onChange(field.id, next)}
+          />
+        );
+    }
+  };
+  return (
+    <Carte title={block.title} description={block.description} padding="none">
+      {block.fields.map(row)}
+    </Carte>
+  );
+}
+
+function HoursRow({
+  common,
+  current,
+  disabled,
+  onChange,
+}: {
+  common: { first: boolean; label: string; description?: string; error?: string; badge?: string; badgeTone?: 'warning' };
+  current: string;
+  disabled: boolean;
+  onChange: (next: string) => void;
+}) {
+  const parts = openingParts(current);
+  // Written otherwise before: kept as it is, typed as text.
+  if (!parts) return <Reglage {...common} kind="text" value={current} disabled={disabled} onChange={onChange} />;
+  const set = (change: Partial<OpeningHours>) => onChange(openingText({ ...parts, ...change }));
+  const days = WEEK_DAYS.map((day) => ({ value: day, label: day }));
+  return (
+    <Reglage {...common} kind="custom" wide>
+      <div className={css.hoursGrid}>
+        <Champ label="Du" type="select" value={parts.from} options={days} disabled={disabled} onChange={(day) => set({ from: day as OpeningHours['from'] })} />
+        <Champ label="Au" type="select" value={parts.to} options={days} disabled={disabled} onChange={(day) => set({ to: day as OpeningHours['to'] })} />
+        <Champ label="Ouverture" type="time" value={parts.opens} disabled={disabled} onChange={(time) => time && set({ opens: time })} />
+        <Champ label="Fermeture" type="time" value={parts.closes} disabled={disabled} onChange={(time) => time && set({ closes: time })} />
+      </div>
+      <span className={css.hoursText}>Affiché : {current}</span>
+      {common.error && <p className={css.fieldError}>{common.error}</p>}
+    </Reglage>
+  );
+}

@@ -88,3 +88,53 @@
 .pad {
   padding: var(--sp-4) var(--sp-5);
 }
+/* Paramètres › Cabinet (03/12/2026). */
+.fieldError {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--danger-fg);
+}
+.hintRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.rib {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: var(--sp-1) var(--sp-5);
+}
+.rib div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+.rib dt {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.rib dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.hoursGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.hoursText {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+@media (max-width: 600px) {
+  .rib {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

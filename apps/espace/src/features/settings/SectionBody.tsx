@@ -11,6 +11,7 @@ import { AiJournalCard } from './AiJournalCard';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
 import { ContactHoursCard } from './ContactHoursCard';
+import { FIRM_BLOCKS, FirmCard } from './FirmCards';
 import { InterestRatesCard } from './InterestRatesCard';
 import { ScenarioStepsCard } from './ScenarioStepsCard';
 import { MailboxesCard } from './MailboxesCard';
@@ -116,6 +117,17 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
               block={item}
               valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
               checkedOf={(fieldId, saved) => Boolean(draft[fieldId] ?? saved)}
+              disabled={!data.canEdit}
+              onChange={set}
+            />
+          );
+        if (scope === 'firm' && id === 'cabinet' && FIRM_BLOCKS.includes(item.id))
+          return (
+            <FirmCard
+              key={item.id}
+              block={item}
+              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
+              problems={problems}
               disabled={!data.canEdit}
               onChange={set}
             />
