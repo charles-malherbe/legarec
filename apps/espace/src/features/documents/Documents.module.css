@@ -4,6 +4,9 @@
   gap: var(--sp-5);
   align-items: start;
 }
+.categories {
+  padding: var(--sp-2);
+}
 .category {
   box-sizing: border-box;
   width: 100%;
@@ -82,6 +85,20 @@
   font-size: var(--fs-xs);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+/* The preview: one column beside the list; under it (below 1600 px), the sheet beside its details. */
+.details {
+  padding: var(--sp-5);
+}
+@media (min-width: 768px) and (max-width: 1599px) {
+  .aside {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .aside .preview {
+    margin-right: 0;
+  }
 }
 .h2 {
   margin: 0;
@@ -274,8 +291,27 @@
     width: auto;
   }
 }
-@media (max-width: 1023px) {
+/* Below 1200 px the list takes the whole width: the categories go above it, side by side, and the drop zone beside them. */
+@media (max-width: 1199px) {
   .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid3 > :first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+    align-items: start;
+  }
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+  }
+  .category {
+    width: auto;
+  }
+}
+@media (max-width: 767px) {
+  .grid3 > :first-child {
     grid-template-columns: minmax(0, 1fr);
   }
 }

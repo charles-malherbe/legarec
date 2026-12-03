@@ -155,7 +155,7 @@ export function DocumentsPage() {
       />
       <div className={css.grid3}>
         <div className={layout.stack}>
-          <nav aria-label="Catégories de documents" className={layout.card} style={{ padding: 'var(--sp-2)' }}>
+          <nav aria-label="Catégories de documents" className={`${layout.card} ${css.categories}`}>
             {category_('all', 'Tous les documents', data?.total)}
             {documentCategory.options.map((id) => category_(id, DOCUMENT_CATEGORIES[id], data?.counts[id]))}
           </nav>
@@ -185,8 +185,8 @@ export function DocumentsPage() {
                   label: 'Créancier',
                   value: creditor,
                   options: [
-                    { value: 'all', label: 'Tous' },
-                    ...[...new Set((data?.items ?? []).map((item) => item.creditor))].map((value) => ({ value, label: value })),
+                    { value: 'all', label: 'Tous les créanciers' },
+                    ...[...new Set((data?.items ?? []).map((item) => item.creditor))].sort((a, b) => a.localeCompare(b, 'fr')).map((value) => ({ value, label: value })),
                   ],
                   onChange: setCreditor,
                 },
@@ -257,7 +257,7 @@ export function DocumentsPage() {
           )}
         </section>
         {current ? (
-          <aside aria-label="Aperçu du document" className={layout.card}>
+          <aside aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`}>
             <div className={css.preview}>
               <span className={layout.between}>
                 <strong>LEGAREC</strong>
@@ -267,7 +267,7 @@ export function DocumentsPage() {
               <strong>{current.title}</strong>
               <span>Pour le compte de {current.creditor}</span>
             </div>
-            <div className={layout.stack} style={{ padding: 'var(--sp-5)' }}>
+            <div className={`${layout.stack} ${css.details}`}>
               <div className={layout.text}>
                 <h2 className={css.h2}>{current.name}</h2>
                 <span className={layout.hint}>

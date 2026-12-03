@@ -32,7 +32,8 @@ export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files
     <div className={css.root}>
       <Dropzone
         unstyled
-        className={css.drop}
+        // The children are drawn inside the inner block of Mantine: it carries the column, not the root.
+        classNames={{ root: css.drop, inner: css.inner }}
         openRef={open}
         multiple={multiple}
         // The extension and the size are checked here, to say why a file is refused; the picker opens with the button.
