@@ -21,6 +21,8 @@ export interface ReglageProps extends LayoutProps {
   mono?: boolean;
   /** A short value (« 2 », « 6 mois »): a narrow field instead of a wide one. */
   narrow?: boolean;
+  /** `custom`: fields of their own (an address, hours), as wide as a text field may be. */
+  wide?: boolean;
   disabled?: boolean;
   first?: boolean;
   fieldId?: string;
@@ -52,7 +54,7 @@ export function Reglage(props: ReglageProps) {
         </div>
         {props.description && <span className={css.description}>{props.description}</span>}
       </div>
-      <div className={css.control} data-field={field || undefined} data-narrow={props.narrow || undefined}>
+      <div className={css.control} data-field={field || props.wide || undefined} data-wide={props.wide || undefined} data-narrow={props.narrow || undefined}>
         {kind === 'switch' && (
           <Interrupteur checked={!!props.checked} locked={props.locked} label={label} disabled={props.disabled} onToggle={props.onToggle} />
         )}

@@ -1,4 +1,4 @@
-import { FIRM_IDENTITY_FIELDS, firmIdentity } from './firm';
+import { FIRM_IDENTITY_FIELDS, firmIdentity, openingParts } from './firm';
 import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 
@@ -565,6 +565,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
     else if (section.id === 'cabinet' && id === 'phone' && !PHONE.test(next)) problems[id] = 'Ce numéro de téléphone n’est pas valide.';
+    else if (section.id === 'cabinet' && id === 'hours' && (openingParts(next)?.opens ?? '') >= (openingParts(next)?.closes ?? '~'))
+      problems[id] = 'L’heure de fermeture doit suivre l’heure d’ouverture.';
     else if (MAY_BE_EMPTY.includes(id) && !GOAL.test(next)) problems[id] = 'Saisissez un nombre entier.';
   }
   return problems;

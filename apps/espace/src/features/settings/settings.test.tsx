@@ -1,5 +1,5 @@
 import { checkTemplate } from '@legarec/contracts/templateCheck';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -191,6 +191,32 @@ describe('firm identity', () => {
     const journal = await (await call('ad', '/settings/techniques/audit')).text();
     expect(journal).toContain('Identifiants du cabinet modifiés : iban');
     expect(journal).not.toContain('WEST');
+  });
+  it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
+    openAs('ad', '/parametres/cabinet');
+    // The SIREN fills the name, the head office and the VAT number from the Sirene register.
+    await userEvent.type(await screen.findByLabelText('SIREN'), '512384920');
+    await userEvent.click(await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de BATIPLUS' }));
+    expect(screen.getByLabelText('Raison sociale')).toHaveValue('BATIPLUS');
+    expect(screen.getAllByLabelText('Code postal')[0]).toHaveValue('80000');
+    expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR40512384920');
+    expect(screen.getByText('Conforme au SIREN')).toBeVisible();
+    // The IBAN is grouped by 4, checked, and read as a RIB.
+    await userEvent.type(screen.getByLabelText('IBAN du compte dédié'), 'fr7630006000011234567890189');
+    expect(screen.getByLabelText('IBAN du compte dédié')).toHaveValue('FR76 3000 6000 0112 3456 7890 189');
+    const rib = screen.getByLabelText('Relevé d’identité bancaire');
+    expect(rib).toHaveTextContent('Banque30006');
+    expect(rib).toHaveTextContent('Clé RIB89');
+    await userEvent.type(screen.getByLabelText('BIC'), 'deutdeff');
+    expect(screen.getByText('Pays du BIC (DE) différent de celui de l’IBAN (FR)')).toBeVisible();
+    // The hours: two days and two times, printed as the letters print them; closing before opening is refused.
+    await userEvent.selectOptions(screen.getByLabelText('Au'), 'Samedi');
+    expect(screen.getByText('Affiché : Lundi au samedi, 9 h – 19 h')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Fermeture'), { target: { value: '08:30' } });
+    expect(screen.getByText('Affiché : Lundi au samedi, 9 h – 8 h 30')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('L’heure de fermeture doit suivre l’heure d’ouverture.')).toBeVisible();
   });
   it('is locked for the delegate', async () => {
     openAs('cl', '/parametres/cabinet');
