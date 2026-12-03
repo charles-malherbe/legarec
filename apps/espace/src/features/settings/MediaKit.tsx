@@ -96,28 +96,6 @@ export function MediaKit() {
           ))}
         </div>
       </Carte>
-      <Carte title="Typographie et usage">
-        <div className={layout.stack}>
-          <div className={layout.text}>
-            <span className={layout.strong}>Lora · titres et citations</span>
-            <span className={layout.hint}>Graisses régulière à grasse, italique · licence libre (SIL Open Font License)</span>
-          </div>
-          <div className={layout.text}>
-            <span className={layout.strong}>Poppins · texte courant</span>
-            <span className={layout.hint}>Interfaces et supports numériques · licence libre (SIL Open Font License)</span>
-          </div>
-          <div className={layout.text}>
-            <span className={layout.strong}>Georgia et Arial · e-mails, documents Word ou PowerPoint</span>
-            <span className={layout.hint}>Georgia pour les titres, Arial pour le texte : polices installées sur tous les postes</span>
-          </div>
-          <ul className={`${css.notes} ${layout.body}`}>
-            <li>Laisser autour du logo un espace libre au moins égal à la hauteur des capitales du logotype, sans texte ni bord de page.</li>
-            <li>Couleur sur fond clair, négatif sur fond marine.</li>
-            <li>Ne pas déformer, recolorer, ajouter d’effet ni poser le logo sur un fond peu contrasté.</li>
-            <li>Ne pas écrire LEGAREC en capitales suivi de « cabinet de recouvrement », ni recomposer le logotype avec une autre police.</li>
-          </ul>
-        </div>
-      </Carte>
     </>
   );
 }

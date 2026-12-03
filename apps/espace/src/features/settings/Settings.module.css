@@ -81,10 +81,6 @@
   letter-spacing: 0.04em;
   overflow-wrap: anywhere;
 }
-.notes {
-  margin: 0;
-  padding-left: var(--sp-5);
-}
 .pad {
   padding: var(--sp-4) var(--sp-5);
 }
