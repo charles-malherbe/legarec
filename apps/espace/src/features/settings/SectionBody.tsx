@@ -1,4 +1,4 @@
-import { isFirmIdentity, settingProblems, settingsSection, type SettingTable } from '@legarec/contracts';
+import { isFirmIdentity, settingProblems, settingsSection, type SettingsSection, type SettingTable } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, EtatListe, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { Fragment, useState } from 'react';
@@ -145,8 +145,8 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
                   description={field.description}
                   value={String(draft[field.id] ?? field.value)}
                   checked={Boolean(draft[field.id] ?? field.checked)}
-                  options={field.options}
-                  narrow={field.kind === 'select' && field.options.every((option) => option.length <= 10)}
+                  options={id === 'relances' && item.id === 'limits' ? limitOptions(field) : field.options}
+                  narrow={field.kind === 'select' && (item.id === 'limits' || field.options.every((option) => option.length <= 10))}
                   locked={field.locked}
                   disabled={!data.canEdit || (field.locked && field.kind === 'text')}
                   status={field.status ?? undefined}
@@ -199,6 +199,12 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       )}
     </div>
   );
+}
+
+/** A contact limit read as it counts (03/12/2026): « 1 par semaine », « 2 par mois »…, smallest first; the value stays the number. */
+function limitOptions(field: SettingsSection['blocks'][number]['fields'][number]) {
+  const per = /mois/u.test(field.description) ? 'par mois' : 'par semaine';
+  return [...field.options].sort((a, b) => Number(a) - Number(b)).map((value) => ({ value, label: `${value} ${per}` }));
 }
 
 const cellText = (cell: SettingTable['rows'][number][number]) => (typeof cell === 'string' ? cell : cell.text);
