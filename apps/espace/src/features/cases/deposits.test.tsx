@@ -67,6 +67,19 @@ describe('the import of invoices by the Director (30/11/2026)', () => {
     expect(await screen.findByText(/^22 factures importées : les dossiers sont ouverts/)).toBeVisible();
   });
 
+  it('starts from the page of a creditor, chosen already', async () => {
+    const page = openAs('ad', '/creanciers/md');
+    const link = await screen.findByRole('link', { name: 'Importer des factures (CSV)' });
+    expect(link).toHaveAttribute('href', '/debiteurs/import?creancier=md');
+    page.unmount();
+    openAs('ad', '/debiteurs/import?creancier=md');
+    await screen.findByRole('option', { name: 'Matériaux Delta' });
+    expect(screen.getByLabelText(/^Créancier/)).toHaveValue('md');
+    const other = openAs('cl', '/creanciers/md');
+    expect(await within(other.container).findByRole('heading', { name: 'Matériaux Delta' })).toBeVisible();
+    expect(within(other.container).queryByRole('link', { name: 'Importer des factures (CSV)' })).toBeNull();
+  });
+
   it('is for the Director alone', async () => {
     const page = openAs('cl', '/debiteurs');
     expect(await screen.findByRole('heading', { name: 'Débiteurs' })).toBeVisible();

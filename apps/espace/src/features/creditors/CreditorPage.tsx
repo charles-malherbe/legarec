@@ -2,7 +2,8 @@ import { creditorDetail, formatCents, formatDate, type CaseStatus, type InvoiceS
 import { toTelHref } from '@legarec/platform';
 import { Badge, Bouton, Carte, EtatListe, Icone, Onglets, Tableau, type Tone } from '@legarec/ui';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
 import { ready } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
@@ -33,6 +34,8 @@ export function CreditorPage() {
   const user = useCurrentUser();
   const [tab, setTab] = useTabParam(SLUGS, 'portfolio');
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const scope = useCreditorScope();
+  const navigate = useNavigate();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
   if (isPending)
     return (
@@ -47,6 +50,8 @@ export function CreditorPage() {
       </div>
     );
   const canChange = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  // The fees of the mandate in force, as the convention says them (« 8 % HT du recouvré »).
+  const fee = data.mandateTerms.find((term) => term.label === 'Honoraires amiable')?.value.replace(/ du recouvré$/u, '');
   const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
   const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
   return (
@@ -66,7 +71,8 @@ export function CreditorPage() {
             </p>
           </div>
           <div className={layout.inline}>
-            <Bouton variant="secondary" label="Importer des factures (CSV)" soon />
+            {/* The Director's import (30/11/2026), this creditor already chosen. */}
+            {user.role === 'DIRECTOR' && <Bouton variant="secondary" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />}
             <Bouton variant="secondary" label="Rapport créancier" soon />
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
@@ -108,7 +114,16 @@ export function CreditorPage() {
                 footer={
                   <>
                     {data.portfolio.length} débiteurs affichés sur {data.totalDebtors} ·{' '}
-                    <Link to="/debiteurs" className={layout.link}>
+                    {/* « Créancier actif » is the filter of the lists: set to this creditor, the list shows only its debtors. */}
+                    <Link
+                      to="/debiteurs"
+                      className={layout.link}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        scope.setId(data.id);
+                        void navigate('/debiteurs');
+                      }}
+                    >
                       Voir tous les débiteurs de ce créancier →
                     </Link>
                   </>
@@ -186,7 +201,7 @@ export function CreditorPage() {
             {tab === 'payouts' && (
               <Carte
                 title="Reversements"
-                description="Commission de 8 % HT retenue · versement le 15 de chaque mois"
+                description={`${fee ? `Commission de ${fee} retenue` : 'Commission du mandat retenue'} · versement le 15 de chaque mois`}
                 badge={`Prochain : ${formatCents(data.nextPayout.net)}`}
                 badgeTone="marine"
                 padding="none"
@@ -233,7 +248,7 @@ export function CreditorPage() {
           </div>
         )}
         {(tab === 'portfolio' || tab === 'mandate') && (
-          <aside className={layout.aside} aria-label="Mandat et contact">
+          <aside className={tab === 'mandate' ? css.mandate : layout.aside} aria-label="Mandat et contact">
             <Carte
               title="Convention de mandat"
               actionLabel={canChange ? 'Modifier' : undefined}

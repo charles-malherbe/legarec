@@ -3,7 +3,7 @@ import { saveFile, upload } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Champ, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -40,7 +40,9 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [creditorId, setCreditorId] = useState('');
+  // From the page of a creditor: chosen already.
+  const [params] = useSearchParams();
+  const [creditorId, setCreditorId] = useState(params.get('creancier') ?? '');
   const [files, setFiles] = useState<File[]>([]);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [failed, setFailed] = useState(false);

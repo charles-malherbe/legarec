@@ -113,3 +113,23 @@
   grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: var(--sp-4);
 }
+
+/* « Convention et contacts » on its own: the convention on the left, the remittances and the contact on the right. */
+.mandate {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-6);
+  align-items: start;
+}
+.mandate > :first-child {
+  grid-row: span 2;
+}
+@media (max-width: 1023px) {
+  .mandate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mandate > :first-child {
+    grid-row: auto;
+  }
+}
