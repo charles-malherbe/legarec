@@ -108,7 +108,7 @@ export const AUDIT_ACTIONS = {
   // Litigation (question 163)
   LITIGATION_OPENED: 'Dossier passé en contentieux',
   LITIGATION_CONSENT_NOTED: 'Accord écrit du créancier noté pour le contentieux',
-  LITIGATION_STAGE_CHANGED: 'Contentieux : étape {stage} sur 4',
+  LITIGATION_STAGE_CHANGED: 'Contentieux : étape {stage} sur 3',
   LITIGATION_CLOSED: 'Procédure contentieuse close',
   // Remittances
   REMITTANCES_VALIDATED: 'Lot de reversements validé : {count} virements',

@@ -347,7 +347,7 @@ export function LitigationPage() {
                 {current.consent === 'WAITING' ? (
                   <Bouton label="Noter l’accord du créancier" onPress={() => noteConsent(current)} />
                 ) : (
-                  current.stage < 3 && <Bouton label={`Passer à : ${labelOf(current.stage + 1)}`} onPress={() => advance(current)} />
+                  LITIGATION_STAGES[current.stage + 1]?.code !== 'CLOSED' && <Bouton label={`Passer à : ${labelOf(current.stage + 1)}`} onPress={() => advance(current)} />
                 )}
                 <Bouton variant="secondary" label="Clore la procédure" onPress={() => close(current)} />
               </div>

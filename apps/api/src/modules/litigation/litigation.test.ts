@@ -122,7 +122,10 @@ describe('litigation in a minimal follow-up', () => {
     expect((await call('officerB', 'PUT', `/litigation/${file.id}`, { court: 'x', partnerName: '', version: 1 })).status).toBe(404);
     expect((await call('developer', 'GET', '/litigation')).status).toBe(403);
     // The rules hold in PostgreSQL too, whoever writes.
-    await expect(rows("UPDATE litigation_files SET stage = 'ENFORCEMENT', version = version + 1 WHERE id = $1", [file.id])).rejects.toThrow(/one step at a time/u);
+    await expect(rows("UPDATE litigation_files SET stage = 'ENFORCEABLE_TITLE', version = version + 1 WHERE id = $1", [file.id])).rejects.toThrow(/one step at a time/u);
+    // The stage « Exécution forcée » is withdrawn (03/12/2026): neither the API nor PostgreSQL knows it.
+    expect((await call('manager', 'POST', `/litigation/${file.id}/stage`, { stage: 'ENFORCEMENT', version: 1 })).status).toBe(422);
+    await expect(rows("UPDATE litigation_files SET stage = 'ENFORCEMENT' WHERE id = $1", [file.id])).rejects.toThrow(/invalid input value/u);
     await expect(rows("UPDATE litigation_files SET court = 'x', version = 900000 WHERE id = $1", [file.id])).rejects.toThrow(/one version at a time/u);
   });
 
@@ -155,7 +158,7 @@ describe('litigation in a minimal follow-up', () => {
       { status: 'SETTLED', closed: true },
       { status: 'LOST', closed: true },
     ]);
-    expect((await fileOf('officerA', owing))!).toMatchObject({ stage: 4, canAct: false });
+    expect((await fileOf('officerA', owing))!).toMatchObject({ stage: 3, canAct: false });
     expect((await call('officerA', 'PUT', `/litigation/${lost.id}`, { court: 'x', partnerName: '', version: 2 })).body).toEqual({ code: 'LITIGATION_CLOSED' });
     await expect(rows("UPDATE litigation_files SET court = 'x' WHERE id = $1", [lost.id])).rejects.toThrow(/litigation closed/u);
     // A case that comes back from a closed procedure is not sent again: one follow-up per case.
