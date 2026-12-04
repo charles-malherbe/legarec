@@ -1,4 +1,4 @@
-import { contactHours, formatCents, reminderAmount, type AutomaticEmail } from '@legarec/contracts';
+import { contactHours, formatCents, reminderAmount, UNCERTAIN_SETTLE_DAYS, type AutomaticEmail } from '@legarec/contracts';
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
 import { Audit } from '../../platform/audit/audit';
@@ -318,6 +318,39 @@ export const sentNote = (caseId: string, line: { channel: string; template: stri
 /** How long a sent line may stay without its event before the sweep writes it: far more than the two writes of a task take. */
 const UNSAID_MS = 2 * 60_000;
 
+/** The history of an e-mail noted as sent for want of any answer: as when a person notes it (« Relance notée partie »). */
+const NOTED_TITLES: Record<string, string> = {
+  DOCUMENT: 'Document noté parti',
+  CLEARANCE: 'Attestation de solde notée partie',
+  PORTAL_NOTICE: 'Avis de nouveau message noté parti',
+};
+
+/**
+ * No e-mail stays uncertain for ever. One that Resend never settled (no event) and that nobody noted within
+ * `UNCERTAIN_SETTLE_DAYS` of its request is noted as sent on the day it was asked: the cautious reading that the cap of
+ * the debtor, the next level and the gap of 7 days already make of it, so nothing they decide changes. Forward only, as
+ * `keep_sending` wants (`UNCERTAIN` → `SENT`); a line settled meanwhile, by a person or an event, is left alone. The age
+ * is read on the clock of the database. Registered letters stay with a person: only MySendingBox makes a first letter.
+ */
+export async function settleUnanswered(asApplication: Run): Promise<number> {
+  return asApplication(async (tx) => {
+    const lines = await tx.$queryRaw<{ id: string; case_id: string; template: string; level: number | null; created_at: Date }[]>`
+      SELECT s.id, s.case_id, s.template, s.level, s.created_at FROM sendings s
+      WHERE s.status = 'UNCERTAIN' AND s.channel = 'EMAIL' AND s.created_at <= now() - make_interval(days => ${UNCERTAIN_SETTLE_DAYS}::int)
+      ORDER BY s.created_at, s.id LIMIT 200`;
+    let settled = 0;
+    for (const line of lines) {
+      const { count } = await tx.sending.updateMany({ where: { id: line.id, status: 'UNCERTAIN' }, data: { status: 'SENT', sentAt: line.created_at } });
+      if (!count) continue;
+      settled += 1;
+      const title = NOTED_TITLES[line.template] ?? 'Relance notée partie';
+      const detail = `${detailOf({ channel: 'EMAIL', template: line.template, level: line.level })} · sans réponse de Resend en ${UNCERTAIN_SETTLE_DAYS} jours`;
+      await tx.$executeRaw`SELECT app.add_case_event(${line.case_id}::uuid, 'REMINDER_SENT', ${title}, ${detail}, 'info'::event_tone, false) WHERE app.case_writable(${line.case_id}::uuid)`;
+    }
+    return settled;
+  });
+}
+
 /**
  * No line stays queued for ever. Every few minutes: those whose task was abandoned before anything left (the author gone,
  * a task refused or interrupted before the line was taken) fail with its code; those that have waited beyond their time
@@ -350,6 +383,7 @@ export async function sweepSendings(asApplication: Run, now: Date = new Date()):
     if (!code) continue;
     if ((await markFailed(asApplication, line.id, line.case_id, code, 'QUEUED')).failed) failed += 1;
   }
+  await settleUnanswered(asApplication);
   // Sent a moment ago at least, and no « Relance envoyée » on the case since: the task was cut between its two writes.
   const before = new Date(now.getTime() - UNSAID_MS);
   await asApplication(async (tx) => {
