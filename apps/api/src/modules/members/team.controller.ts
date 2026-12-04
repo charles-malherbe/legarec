@@ -8,6 +8,7 @@ import { Database } from '../../platform/database/database';
 import { forbidden } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { csvFile } from '../../platform/http/csv';
+import { SettingValues } from '../settings/values';
 
 type Data = z.infer<typeof teamData>;
 interface Read {
@@ -22,10 +23,15 @@ interface Read {
         outstanding: number;
         cashed: number;
         creditors: string[];
+        promises: number;
+        promised: number;
+        due: number;
+        kept: number;
       }[];
 }
 /** Today, the last 7 days, the last 30 days: today included. */
 const DAYS = { day: 0, week: 6, month: 29 } as const;
+const share = (kept: number, due: number) => (due ? Math.round((kept / due) * 100) : null);
 const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')} ${word}${count > 1 ? 's' : ''}`;
 
 /**
@@ -61,7 +67,21 @@ export class TeamController {
   private async activity(period: z.infer<typeof teamQuery>['period']): Promise<Data> {
     const today = dayOf(new Date());
     const since = new Date(Date.parse(`${today}T12:00:00Z`) - DAYS[period] * 86_400_000).toISOString().slice(0, 10);
+    const kept = new Date(Date.parse(`${today}T12:00:00Z`) - 30 * 86_400_000).toISOString().slice(0, 10);
     const [{ data }] = (await this.database.tx.$queryRaw<{ data: Read }[]>`
+      WITH promises AS (
+        -- A promise of payment is kept when the case received, from the call to the promised day, at least what was promised.
+        SELECT l.taken_by AS agent, (l.qualified_at AT TIME ZONE 'Europe/Paris')::date AS made_on, l.promise_cents AS cents, l.promise_on AS due_on,
+          (SELECT coalesce(sum(p.amount_cents), 0) FROM payments p WHERE p.case_id = l.case_id AND p.status <> 'BOUNCED'
+            AND p.received_on >= (l.qualified_at AT TIME ZONE 'Europe/Paris')::date AND p.received_on <= l.promise_on) >= l.promise_cents AS kept
+        FROM calls l WHERE l.outcome = 'PROMISE_TO_PAY' AND l.promise_cents IS NOT NULL AND l.promise_on IS NOT NULL
+        UNION ALL
+        -- A payment plan asked for, unless refused or cancelled; kept while it runs or once paid, not kept once in default,
+        -- unknown while it waits for its agreements.
+        SELECT pp.requested_by, (pp.created_at AT TIME ZONE 'Europe/Paris')::date, pp.total_cents, pp.first_due_on,
+          CASE WHEN pp.status IN ('ACTIVE', 'DONE') THEN true WHEN pp.status = 'DEFAULT' THEN false END
+        FROM payment_plans pp WHERE pp.status NOT IN ('REFUSED', 'CANCELLED')
+      )
       SELECT jsonb_build_object(
         'role', app.staff_role(),
         -- Nothing is computed for whoever will be refused.
@@ -72,12 +92,22 @@ export class TeamController {
             'cashed', (SELECT coalesce(sum(p.amount_cents), 0) FROM payments p JOIN cases c ON c.id = p.case_id
               WHERE c.officer_id = u.id AND p.status <> 'BOUNCED' AND p.received_on >= ${since}::date AND p.received_on <= ${today}::date),
             'creditors', (SELECT coalesce(jsonb_agg(k.name ORDER BY k.name), '[]') FROM creditors k
-              WHERE k.id IN (SELECT c.creditor_id FROM cases c WHERE c.officer_id = u.id AND c.closed_on IS NULL))
+              WHERE k.id IN (SELECT c.creditor_id FROM cases c WHERE c.officer_id = u.id AND c.closed_on IS NULL)),
+            -- Promises obtained over the period: a promise of payment on a call sheet, a payment plan asked for.
+            'promises', (SELECT count(*) FROM promises o WHERE o.agent = u.id AND o.made_on >= ${since}::date AND o.made_on <= ${today}::date),
+            'promised', (SELECT coalesce(sum(o.cents), 0) FROM promises o WHERE o.agent = u.id AND o.made_on >= ${since}::date AND o.made_on <= ${today}::date),
+            -- Kept: those due in the 30 days before today, whatever the period.
+            'due', (SELECT count(*) FROM promises o WHERE o.agent = u.id AND o.kept IS NOT NULL AND o.due_on >= ${kept}::date AND o.due_on < ${today}::date),
+            'kept', (SELECT count(*) FROM promises o WHERE o.agent = u.id AND o.kept AND o.due_on >= ${kept}::date AND o.due_on < ${today}::date)
           ) ORDER BY u.last_name, u.first_name, u.id), '[]')
           FROM users u WHERE u.status = 'ACTIVE' AND u.role IN ('CLAIMS_OFFICER', 'COLLECTION_MANAGER')) END
       ) AS data`) as [{ data: Read }];
     // The role as PostgreSQL knows it: individual figures are for the Director and the manager alone.
     if ((data.role !== 'DIRECTOR' && data.role !== 'COLLECTION_MANAGER') || !data.agents) throw forbidden();
+    // Optional: empty, no goal is shown (as on the dashboard).
+    const typed = (await SettingValues.read(this.database.tx)).text('firm', 'regles', 'monthly-goal').replace(/\s/gu, '').replace(',', '.');
+    const goal = typed ? Math.round(Number(typed) * 100) || null : null;
+    const due = data.agents.reduce((sum, agent) => sum + agent.due, 0);
     return {
       agents: data.agents.map((agent) => ({
         id: agent.id,
@@ -91,16 +121,16 @@ export class TeamController {
               : agent.creditors.join(', '),
         book: `${plural(agent.debtors, 'débiteur')} · ${formatCents(agent.outstanding)}`,
         cashed: agent.cashed,
-        // Unknown without the telephony: none of these is a figure, and the screen shows none.
+        // Unknown without the telephony: none of these is a figure, and the screen shows none. Promises are read above.
         presence: 'AWAY',
         status: '—',
         calls: 0,
         goal: 0,
         reached: 0,
-        promises: 0,
-        promisedAmount: 0,
+        promises: agent.promises,
+        promisedAmount: agent.promised,
         average: '—',
-        kept: 0,
+        kept: share(agent.kept, agent.due),
         login: '—',
         pause: '—',
         live: null,
@@ -110,6 +140,12 @@ export class TeamController {
       callsTotal: 0,
       alerts: [],
       telephony: false,
+      promises: true,
+      promisesKept: share(
+        data.agents.reduce((sum, agent) => sum + agent.kept, 0),
+        due,
+      ),
+      cashGoal: goal,
     };
   }
 }

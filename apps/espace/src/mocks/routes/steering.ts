@@ -496,7 +496,9 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
     promisesKept: 78,
     team: personal ? team.filter((item) => item.id === session.userId) : team,
     scheduled: personal ? [] : scheduled,
-    ...(personal ? {} : { scheduledRecipients: reportRecipients().map((item) => ({ id: item.id, name: `${item.firstName} ${item.lastName}`, role: ROLE_LABELS[item.role] })) }),
+    ...(personal
+      ? {}
+      : { scheduledRecipients: reportRecipients().map((item) => ({ id: item.id, name: `${item.firstName} ${item.lastName}`, role: ROLE_LABELS[item.role] })) }),
   };
 };
 
@@ -518,6 +520,10 @@ const teamOf = (period: string): z.infer<typeof teamData> => {
     callsTotal: 75,
     telephony: true,
     summary: { promisesKept: 78, averageDuration: '4 min 05' },
+    promises: true,
+    promisesKept: 78,
+    // The monthly goal is empty until the firm types it.
+    cashGoal: null,
     alerts: [
       'Sarah Morel est en pause depuis 9 min (41 min cumulées aujourd’hui).',
       'Camille Laurent : 18 appels sur 40, sous les 50 % de l’objectif à midi.',

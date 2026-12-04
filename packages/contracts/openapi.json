@@ -8260,6 +8260,7 @@
                             "type": "string"
                           },
                           "kept": {
+                            "nullable": true,
                             "type": "number"
                           },
                           "login": {
@@ -8415,6 +8416,21 @@
                         "averageDuration"
                       ],
                       "additionalProperties": false
+                    },
+                    "promises": {
+                      "type": "boolean"
+                    },
+                    "promisesKept": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "cashGoal": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
