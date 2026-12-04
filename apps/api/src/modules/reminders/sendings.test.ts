@@ -1083,14 +1083,14 @@ describe('what has changed between the request and the departure', () => {
     const recent = await eligible(test.s.officerA);
     const letter = await eligible(test.s.officerA);
     const line = async (made: Made, channel: string, days: number) => {
-      const [made_] = await rows<{ id: string; created_at: Date }>(
+      const [written] = await rows<{ id: string; created_at: Date }>(
         `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
-         SELECT c.id, c.creditor_id, $2::sending_channel, 'FRIENDLY', 1, CASE WHEN $2 = 'EMAIL' THEN (SELECT id FROM case_contacts WHERE case_id = c.id) END, $3,
+         SELECT c.id, c.creditor_id, $2::sending_channel, 'FRIENDLY', CASE WHEN $2 = 'EMAIL' THEN 1 END, CASE WHEN $2 = 'EMAIL' THEN (SELECT id FROM case_contacts WHERE case_id = c.id) END, $3,
            now() - make_interval(days => $4::int) FROM cases c WHERE c.id = $1 RETURNING id, created_at`,
         [made.id, channel, test.s.officerA, days],
       );
-      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [made_!.id]);
-      return made_!;
+      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [written!.id]);
+      return written!;
     };
     const asked = await line(old, 'EMAIL', 15);
     await line(recent, 'EMAIL', 13);
