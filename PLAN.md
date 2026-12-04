@@ -104,7 +104,7 @@
 - [ ] Reporté à la mission API : dépôt des logos (`media.legarec.fr`), valeurs entre crochets (Paramètres, variables du serveur, fiches créanciers, numéro SMS) : lots L et N
 - [ ] Mission API, relevé par la relecture sécurité (repris dans « Points à reprendre du front », en fin de fichier) :
   - [x] SIREN, IBAN et BIC des e-mails lus dans les Paramètres saisis par le Directeur, pas dans l'environnement ; aucun envoi tant qu'une valeur est entre crochets : fait (`emailConfigOf`, `FIRM_INCOMPLETE` sur les relances, messages, modèles et PDF ; vérifié le 04/12/2026)
-  - [ ] code d'accès retiré de tout message entrant avant stockage, affichage, IA ou journal ; jamais dans une file d'attente ; `Cache-Control: no-store` sur sa route : espace débiteur et `no-store` faits (lot O) ; e-mails et SMS reçus : lot I
+  - [x] code d'accès retiré de tout message entrant avant stockage, affichage, IA ou journal ; jamais dans une file d'attente ; `Cache-Control: no-store` sur sa route : espace débiteur et `no-store` (lot O), e-mails et SMS reçus et accès limité (lot I, question 270) ; reste : message rattaché à la main plus tard, non repassé
   - [x] plafonds de contact appliqués par débiteur à tous les envois (fiche, groupé, SMS, e-mails, courriers), contacts réels compris : fait (lots Q, R et T, `CONTACT_CAP`)
   - [x] accès débiteur : limite réelle par adresse IP, alerte au gestionnaire lors d'un blocage : fait (lot O, `DEBTOR_ACCESS_BLOCKED`)
   - [x] invitation d'un collaborateur envoyée après la création de sa boîte : fait (lot R)
@@ -236,7 +236,7 @@ Les 161 routes simulées se répartissent ainsi :
 | Logos : `media.legarec.fr/marque/` et `e-mails/v1/`, déposés par le cabinet ; le kit cite 8 logos officiels, l'écran Kit média en liste 4 | N |
 | Valeurs entre crochets, toutes lues dans Paramètres : SIREN, TVA, IBAN, BIC, titulaire, banque, ordre et adresse des chèques, adresse du cabinet, capital et RCS, forme juridique, directeur de la publication, hébergeur, taux des pénalités, numéro SMS, adresse du créancier (sa fiche), fournisseur IA, transferts. Tant qu'un crochet subsiste dans un rendu : envoi refusé (`FIRM_INCOMPLETE`) | L, N |
 | E-mails : `readEmailConfig` lit les Paramètres et non plus l'environnement : fait (`emailConfigOf`) | L |
-| Code d'accès retiré de tout message entrant ; copie masquée des courriers pour le créancier et les lecteurs sans droit d'agir : **sans cela, un créancier verrait le code qui ouvre les dossiers de tous les créanciers du débiteur** | N, O, R |
+| Code d'accès retiré de tout message entrant ; copie masquée des courriers pour le créancier et les lecteurs sans droit d'agir : **sans cela, un créancier verrait le code qui ouvre les dossiers de tous les créanciers du débiteur** : fait (espace débiteur et copie du créancier, lots N et O ; e-mails, SMS et accès limité, lot I) | N, O, R |
 | Plafonds sur tous les envois (fiche, groupé, SMS, e-mails, courriers, appels) et fenêtre de dérogation motivée : fait (lots Q, R, T) | Q |
 | Blocage d'un accès : notification au gestionnaire, historique : fait | O |
 | Invitation d'un collaborateur : le texte annonce l'attente de sa boîte (K) ; l'envoi part avec la création de la boîte : fait | R |

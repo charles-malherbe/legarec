@@ -4,6 +4,7 @@ import { Database } from '../../platform/database/database';
 import { ApiError } from '../../platform/errors/api-error';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { AuthKeys } from '../auth/keys';
+import { withoutCodes } from './code-out';
 
 const FIELDS = {
   holder: 'firm.cabinet.holder',
@@ -75,6 +76,6 @@ export class LimitedSpace {
   async message(body: { name: string; email: string; reference: string; text: string; attachments: unknown[] }): Promise<void> {
     await this.limits.take({ name: 'debtor-limited-message', max: 10, seconds: 3600 });
     if (body.attachments.length) throw new ApiError(422, 'INVALID', { fields: ['attachments'] });
-    await this.database.tx.$executeRaw`SELECT app.limited_message(${body.name}, ${body.email}, ${body.reference}, ${body.text})`;
+    await this.database.tx.$executeRaw`SELECT app.limited_message(${body.name}, ${body.email}, ${body.reference}, ${withoutCodes(body.text, [])})`;
   }
 }

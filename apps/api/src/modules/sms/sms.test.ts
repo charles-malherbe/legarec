@@ -74,6 +74,15 @@ describe('the SMS received', () => {
     expect((await call('developer', 'GET', '')).status).toBe(403);
   });
 
+  it('never keep the access code of the debtor who wrote', async () => {
+    const shown = await test.call('GET', `/staff/cases/${test.s.cases.ofB}/access-code`, { as: 'officerB' });
+    const { code } = shown.body as { code: string };
+    expect(code).toMatch(/^[A-Z]{4}$/u);
+    worker.smsApi.arrive('+33699000202', `Je n'arrive pas a entrer ${code.toLowerCase()} sur le site`);
+    expect(await read()).toBe(1);
+    const [stored] = await rows<{ text: string }>("SELECT text FROM exchanges WHERE channel = 'SMS' AND direction = 'IN' ORDER BY occurred_at DESC LIMIT 1");
+    expect(stored!.text).toBe("Je n'arrive pas a entrer •••• sur le site");
+  });
   it('are read by whoever acts on the case', async () => {
     const id = (await threadOf(PHONE_A))!;
     expect((await call('officerB', 'POST', `/${id}/read`)).status).toBe(404);
