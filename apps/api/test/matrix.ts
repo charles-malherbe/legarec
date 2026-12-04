@@ -1191,6 +1191,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Bonjour' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // Held by nobody, without a first letter: the manager is told so; the Director does not act on it.
+  'POST /staff/cases/:id/payment-links': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/payment-links`,
+    body: () => ({ channel: 'SMS', recipient: '06 12 48 77 03' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // Held by nobody, and its creditor has no contact in the test set: the manager is told so; the Director does not act on it.
   'POST /staff/cases/:id/creditor-requests': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,

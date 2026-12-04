@@ -13351,6 +13351,28 @@
         }
       }
     },
+    "/staff/cases/{id}/payment-links": {
+      "post": {
+        "operationId": "PaymentLinksController_send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/calls": {
       "get": {
         "operationId": "CallsController_queue",

@@ -378,3 +378,15 @@ it('asks the creditor from the case file, after a confirmation with its summary'
   expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
   expect((await call('cl', '/cases/demo/creditor-requests', { ...body, to: 'autre@exemple.fr' })).status).toBe(409);
 });
+it('sends a payment link from the case file by e-mail or SMS, after a confirmation with its summary', async () => {
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' }));
+  await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByText('SMS')).toBeVisible();
+  expect(dialog.getByText(/sans le code de paiement/)).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Envoyer le lien' }));
+  expect(await screen.findByText('Lien de paiement envoyé.')).toBeVisible();
+  expect((await call('ad', '/cases/demo/payment-links', { channel: 'EMAIL', recipient: 'compta@batiplus.example' })).status).toBe(403);
+});

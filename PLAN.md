@@ -359,9 +359,10 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Couche fournisseur 3CX : simulée par défaut, Call Control (jeton, état des postes, raccrocher) en production seulement, clés du coffre
 - [ ] Recette du cabinet en production, puis `calls` dans `VITE_FEATURES` (`docs/deploiement.md`)
 - [ ] Enregistrements et transcriptions (question 245), code de résultat envoyé à 3CX (question 244), présence des collègues (question 243), synchronisation avec l'annuaire 3CX
-- [ ] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (avec les lots Q et R)
+- [x] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (04/12/2026). Restent : « Envoyer le récapitulatif » par e-mail et « Demander l’avis du créancier » de la fiche d’appel (`NOT_AVAILABLE`), lien personnel `debtor_links` qui préremplit l’identifiant (aucune fonction ne l’émet encore), textes des questions 261 et 265 à valider par le cabinet
   - [x] Récapitulatif des appels sur la fiche (`lot/t-fiche`) : chaque appel dans « Échanges avec le débiteur », titre « Appel sortant · 4 min 32 », « Appel entrant », « Appel sans réponse » ou « Appel manqué », texte du résultat qualifié (montant, date et moyen d’une promesse, durée d’un échéancier, interlocuteur) et de la suite (rappel prévu dans l’agenda) ; notes de la fiche jamais reprises
   - [x] Demande au créancier depuis la fiche (`lot/t-fiche-creancier`, question 261) : e-mail de la boîte OVH du collaborateur au contact principal du créancier, après confirmation, noté dans l’historique ; la case « Demander l’avis du créancier » de la fiche d’appel reste « Pas encore disponible »
+  - [x] Lien de paiement depuis la fiche et pendant l’appel (`lot/t-fiche-lien`, question 265) : e-mail de la boîte OVH du collaborateur ou SMS par OVH, après confirmation, avec les règles d’envoi (litige, premier courrier, plages, plafond, STOP)
 
 ## Lot W — IA (état au 26/11/2026)
 - [x] Couche fournisseur, garde-fous, budget, journal ; synthèse du dossier (régénérer, signaler)
