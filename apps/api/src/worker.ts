@@ -27,6 +27,8 @@ import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { mailboxJobs } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
+import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
+import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -68,7 +70,18 @@ const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url)
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
 const letterTracking: LetterTracking = { vault, mysendingbox, real: config.MYSENDINGBOX_ENV === 'production', logger };
+// SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with OVH_ENV=production.
+const mail = {
+  vault,
+  real: config.OVH_ENV === 'production',
+  simulated: new SimulatedMailServer(),
+  server: new OvhMailServer(),
+  renderer: new EmailRenderer(templates),
+  settings: emailSettings,
+};
 const handlers: JobHandlers = {
+  // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
+  'staff-email': staffEmailJobs(mail),
   documents: documentJobs(storage, scanner),
   pdf: { ...receiptJobs(storage, pdf, pdfTemplates), ...planJobs(storage, pdf, pdfTemplates), ...templatePreviewJobs(pdf, pdfTemplates) },
   // The e-mails of the accounts leave by Resend with the key and the domain of the reminders (question 217); without the
@@ -189,6 +202,10 @@ async function main() {
       // A webhook may be lost: the letters on their way are asked again.
       'letters-tracking': async () => void (await sweepLetters((work) => database.run({ kind: 'worker', job: 'letters-tracking' }, work), letterTracking)),
     },
+    // What arrived in the mailboxes, every few minutes.
+    imap: {
+      'imap-read': async () => void (await readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), { ...mail, logger })),
+    },
     ai: {
       'case-events': async () =>
         void (await sweepCaseEvents(
@@ -214,6 +231,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'letters-tracking', pattern: '20 */6 * * *', attempts: 1 }).catch(() =>
         logger.warn('tracking of the letters not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'imap', name: 'imap-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the mailboxes not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('case events of the assistant not scheduled'),

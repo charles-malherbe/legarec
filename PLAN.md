@@ -214,7 +214,8 @@ Les 161 routes simulées se répartissent ainsi :
 ## Lot R — Messagerie (état au 04/12/2026)
 - [x] Boîtes OVH (`mailboxes`, 9 routes, `lot/r-messagerie`) : tables `mailboxes`, `mailbox_redirections`, `mailbox_auto_replies` écrites par des fonctions qui revérifient qui agit ; mot de passe tiré par l'API, montré une fois, chiffré sous `MAILBOX_SECRETS_KEY` ; recouvrement@ protégée ; aucune suppression ; appels signés à OVH limités à `/email/domain/legarec.fr/*`, faits par le worker, simulés sauf `OVH_ENV=production` ; invitation d'un collaborateur quand sa boîte existe ; matrice d'accès, parité simulations et API
 - [ ] Place occupée lue chez OVH, boîtes déjà créées (question 239), renouvellement de `MAILBOX_SECRETS_KEY`
-- [ ] E-mails des collaborateurs (`emails`, 8 routes) : IMAP et SMTP OVH, copie dans « Éléments envoyés », quota par boîte
+- [x] E-mails des collaborateurs (`emails`, 8 routes, `lot/r-emails`) : tables `conversations`, `exchanges`, `email_drafts`, `message_templates` ; relève IMAP toutes les 5 minutes (file `imap`), rattachement au dossier par l’adresse du contact ; envoi par le SMTP OVH de la boîte de l’auteur (file `staff-email`), copie dans « Éléments envoyés », quota de 180 par heure et par boîte, jamais Resend ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API
+- [ ] E-mails : relevé de compte joint (question 240), plafonds de contact et messages de l’espace débiteur dans E-mails (question 241), transfert, suggestions de l’IA (lot W)
 - [ ] SMS OVH (`sms`, 4 routes)
 
 ## Points à reprendre du front
