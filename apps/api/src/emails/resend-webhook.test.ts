@@ -190,7 +190,7 @@ describe('what is read of an event', () => {
       const read = readResendEvent(
         Buffer.from(JSON.stringify({ type: 'email.delivered', created_at, data: { email_id: email, tags: { sending_id: sending } } })),
       );
-      expect(read, JSON.stringify(created_at)).toEqual({ kind: 'DELIVERED', occurredAt: null, providerRef: email, sendingId: sending });
+      expect(read, JSON.stringify(created_at)).toEqual({ kind: 'DELIVERED', occurredAt: null, providerRef: email, sendingId: sending, environment: null });
     }
   });
 });
