@@ -6,7 +6,7 @@ import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
 import { nationalOf } from './ovh-sms';
-import { accessCodeText, isStop, readSms } from './sms.jobs';
+import { accessCodeText, directorAlertText, isStop, readSms, sendDirectorAlerts } from './sms.jobs';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -244,5 +244,50 @@ describe('the cap of contacts', () => {
       [id, test.s.cases.ofA, test.s.creditorA, phone],
     );
     expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Merci.' })).status).toBe(204);
+  });
+});
+
+describe('the alerts of the Director', () => {
+  const alerts = () =>
+    sendDirectorAlerts(worker.asWorker, {
+      vault: new Vault(test.config),
+      real: false,
+      simulated: worker.smsApi,
+      client: () => Promise.reject(new Error('never')),
+      logger: createLogger('silent'),
+    });
+  const support = (actor: string) =>
+    rows("INSERT INTO notifications (user_id, kind, action, actor_id, target_id) VALUES ($1, 'SUPPORT_ACTION', 'ACCOUNT_UNLOCKED', $2, $3)", [
+      test.s.director,
+      actor,
+      test.s.officerA,
+    ]);
+
+  it('are one SMS that names nobody', () => {
+    expect(directorAlertText(['SUPPORT_ACTION'])).toBe(
+      "Legarec, alerte de sécurité : un compte de l'équipe a été dépanné. Détails dans les notifications de votre espace.",
+    );
+    const both = directorAlertText(['SUPPORT_ACTION', 'SUPPORT_ACTION', 'DEBTOR_ACCESS_ALERT']);
+    expect(both).toContain("2 dépannages de comptes de l'équipe ; plus de 200 échecs");
+    expect(measureSms(both).unicode).toBe(false);
+  });
+
+  it('wait for a mobile, then leave once for all of them, never for what the Director did', async () => {
+    await rows('UPDATE users SET alert_phone = NULL WHERE id = $1', [test.s.director]);
+    await support(test.s.developer);
+    expect(await alerts()).toBe(0);
+    await rows("UPDATE users SET alert_phone = '0699000707' WHERE id = $1", [test.s.director]);
+    await support(test.s.manager);
+    await support(test.s.director);
+    await rows("INSERT INTO notifications (user_id, kind, actor_id, target_id) VALUES ($1, 'DEBTOR_ACCESS_ALERT', $1, $1)", [test.s.director]);
+    const before = worker.smsApi.sent.length;
+    expect(await alerts()).toBe(3);
+    expect(worker.smsApi.sent).toHaveLength(before + 1);
+    expect(worker.smsApi.sent.at(-1)).toMatchObject({
+      to: '+33699000707',
+      text: directorAlertText(['SUPPORT_ACTION', 'SUPPORT_ACTION', 'DEBTOR_ACCESS_ALERT']),
+    });
+    expect(await alerts()).toBe(0);
+    expect(worker.smsApi.sent).toHaveLength(before + 1);
   });
 });
