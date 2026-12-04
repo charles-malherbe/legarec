@@ -2,31 +2,40 @@ import { supportTicket, ticketSent } from '@legarec/contracts';
 import { openExternal } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Champ, Icone, Statut, useConfirm } from '@legarec/ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
-import { ARTICLES, CATEGORIES, categoryLabel } from './articles';
+import { ARTICLES, CATEGORIES, articleText, categoryLabel, readingTime } from './articles';
 import css from './Help.module.css';
 
+// The same keys as the Topbar (Shell.tsx): « ? » lists them all.
 const KEYS = [
-  ['Rechercher', 'Ctrl K'],
-  ['Créer (débiteur, courrier…)', 'C'],
-  ['Aller au tableau de bord', 'G puis T'],
-  ['Aller à l’agenda des relances', 'G puis R'],
-  ['Appeler le débiteur affiché', 'A'],
-  ['Ouvrir l’aide', '?'],
+  ['Rechercher', '/ ou Ctrl K'],
+  ['Action principale de la page', 'N'],
+  ['Aller au tableau de bord', 'G puis D'],
+  ['Aller aux relances', 'G puis R'],
+  ['Aller aux débiteurs', 'G puis B'],
+  ['Liste des raccourcis', '?'],
 ];
 const SERVICES = ['Application', 'E-mails automatiques (Resend)', 'Messagerie (OVH)', 'Envoi des SMS', 'Téléphonie 3CX'];
 const SUBJECTS = ['Question sur une fonctionnalité', 'Signaler un problème', 'Accès et compte', 'Facturation'];
 
 export function HelpPage() {
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
+  // The theme is in the address (`/aide?theme=payments`): an article links back to its theme.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('theme') ?? '';
+  const category = CATEGORIES.some((item) => item.id === asked) ? asked : '';
+  const setCategory = (id: string) => setParams(id ? { theme: id } : {}, { replace: true });
   const searching = query.trim() !== '';
-  const list = ARTICLES.filter((item) => (!category || item.category === category) && matches(query, item.title, categoryLabel(item.category)));
-  const shown = searching || category ? list : list.filter((item) => item.popular);
+  const list = ARTICLES.filter(
+    (item) => (!category || item.category === category) && matches(query, item.title, categoryLabel(item.category), articleText(item)),
+  );
+  // A title that matches comes first.
+  const ranked = searching ? [...list].sort((a, b) => Number(matches(query, b.title)) - Number(matches(query, a.title))) : list;
+  const shown = searching || category ? ranked : list.filter((item) => item.popular);
   return (
     <>
       <section aria-labelledby="aide-titre" className={css.hero}>
@@ -45,7 +54,7 @@ export function HelpPage() {
         </div>
         <div className={css.frequent}>
           <span>Recherches fréquentes :</span>
-          {['Échéancier', 'Mise en demeure', 'Double authentification', 'Import CSV'].map((label) => (
+          {['Échéancier', 'Mise en demeure', 'Double authentification', 'Importer des factures'].map((label) => (
             <button
               key={label}
               type="button"
@@ -83,7 +92,7 @@ export function HelpPage() {
                     <strong>{item.label}</strong>
                     <span>{item.text}</span>
                   </span>
-                  <span className={layout.hint}>{ARTICLES.filter((article) => article.category === item.id).length} articles</span>
+                  <span className={layout.hint}>{count(item.id)}</span>
                 </button>
               ))}
             </div>
@@ -105,8 +114,9 @@ export function HelpPage() {
                     <Icone icon="file" size={18} />
                     <span className={`${layout.text} ${layout.grow}`}>
                       <span className={layout.strong}>{item.title}</span>
+                      <span className={layout.muted}>{item.summary}</span>
                       <span className={layout.hint}>
-                        {categoryLabel(item.category)} · {item.time} de lecture
+                        {categoryLabel(item.category)} · {readingTime(item)} de lecture
                       </span>
                     </span>
                     {item.role && <Badge label={`Rôle ${item.role}`} tone="marine" />}
@@ -116,6 +126,27 @@ export function HelpPage() {
               ))}
             </ul>
           </Carte>
+          <section aria-labelledby="sommaire-titre" className={css.block}>
+            <h2 id="sommaire-titre">Tous les articles, par thème</h2>
+            <Carte>
+              <div className={layout.stack}>
+                {CATEGORIES.map((item) => (
+                  <div key={item.id} className={layout.tightStack}>
+                    <h3 className={css.themeTitle}>{item.label}</h3>
+                    <ul className={`${css.plain} ${css.themes}`}>
+                      {ARTICLES.filter((article) => article.category === item.id).map((article) => (
+                        <li key={article.slug}>
+                          <Link className={layout.link} to={`/aide/${article.slug}`}>
+                            {article.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </Carte>
+          </section>
           <section aria-labelledby="ext-titre" className={css.block}>
             <h2 id="ext-titre">Aider vos créanciers et vos débiteurs</h2>
             <div className={css.portals}>
@@ -174,6 +205,11 @@ export function HelpPage() {
       </div>
     </>
   );
+}
+
+function count(category: string) {
+  const total = ARTICLES.filter((article) => article.category === category).length;
+  return `${total} article${total > 1 ? 's' : ''}`;
 }
 
 function PortalCard({ title, text, label, url }: { title: string; text: string; label: string; url: string }) {
