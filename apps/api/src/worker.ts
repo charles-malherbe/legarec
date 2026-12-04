@@ -96,6 +96,7 @@ const sms: SmsParts = {
   real: config.OVH_ENV === 'production',
   simulated: new SimulatedSmsApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
+  portal: config.DEBTOR_PORTAL_URL,
 };
 const handlers: JobHandlers = {
   // The answers of the collaborators by SMS: one try, never twice.

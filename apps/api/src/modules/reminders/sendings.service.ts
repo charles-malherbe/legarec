@@ -172,8 +172,8 @@ export class SendingsService {
 
   /**
    * The notice of a new message, once a colleague has answered in the space of the debtor (question 241): the validated
-   * e-mail « Nouveau message » to the main address of the case, nothing of the answer. Exempted from the cap of contacts
-   * and from the suspensions (an answer to the debtor); it asks for the SIREN, so never an individual, and the debtor can
+   * e-mail « Nouveau message » to the main address of the case, nothing of the answer; an SMS for an individual, whom the
+   * e-mail would ask for a SIREN. Exempted from the cap of contacts and from the suspensions (an answer to the debtor); the debtor can
    * sign in only once the first letter has left. One for the answers of a day. It never stops the answer: the reason it
    * does not leave is returned, null when it is queued; the hours are kept by the worker.
    */
@@ -181,8 +181,20 @@ export class SendingsService {
     const { tx } = this.database;
     const found = await tx.case.findFirst({ where: { id: caseId }, select: CASE });
     if (!found || found.closedOn || found.anonymizedAt) return 'CASE_CLOSED';
-    if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return 'INDIVIDUAL';
     if (!found.firstLetterReference || !found.firstLetterOn) return 'NO_FIRST_LETTER';
+    // An individual signs in with the reference of the case: told by SMS, on a confirmed mobile (question 256). The worker
+    // reads the number, keeps the hours and sends; one for the answers of a day of Paris.
+    if (found.debtor.kind === 'INDIVIDUAL') {
+      const queued = await this.outbox.add({
+        queue: 'sms',
+        name: 'portal-notice-sms',
+        payload: { case: found.id },
+        // The day of Paris as a number the key takes: kept two years, a key never comes back before it is purged.
+        dedupeKey: `portal-notice-sms:${found.id}:${(Date.parse(`${dayOf(this.clock.now())}T00:00:00Z`) / 86_400_000) % 1000}`,
+      });
+      return queued ? null : 'NOTICE_SENT_TODAY';
+    }
+    if (!found.debtor.siren) return 'INDIVIDUAL';
     const contact = found.contacts[0];
     if (!contact) return 'NO_EMAIL';
     const rules = await this.rules();
