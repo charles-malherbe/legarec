@@ -284,7 +284,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Question 169, réponse du 26/11/2026 : l'historique d'un dossier anonymisé est gardé sans noms (`app.forget_case`, migration `20261127050000_anonymized_history`)
 - [x] Purge à 10 ans (fin de l'année de la pièce) des pièces comptables : lots de reversements, factures et avoirs, paiements et imputations, quittances et leurs PDF, documents comptables d'un dossier anonymisé ; registre RGPD à partir de la clôture (question 175)
 - [x] `litigation_files` dans `app.forget_case()` (migration `20261127010000_litigation_retention`)
-- [ ] Écran de l'effacement à la demande (pas d'état dans la maquette)
+- [x] Écran de l'effacement à la demande (pas d'état dans la maquette) : bouton « Effacer » du registre (Paramètres › RGPD), récapitulatif et `Confirm` ; placement et libellés à valider (question 248)
 
 ## Lot S — Facturation et reversements (état au 26/11/2026)
 - [x] API des reversements : calcul unique en SQL, validation avec valeurs attendues, créancier retenu avec motif, factures de commission, « marquer comme versés »
@@ -293,7 +293,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Question 172 : un brouillon d'avoir est à son auteur seul (politique `definer_own` de `credit_note_drafts`), qui seul le lit, le modifie, le supprime ou émet l'avoir
 - [x] Écran Facturation sur l'API (`GET` et `POST /staff/billing`) : factures de commission réelles, statuts déduits, prochain numéro, chiffres calculés ; création depuis un modèle refusée (409 `NOT_AVAILABLE`), devis et contrats vides (questions 195 et 196)
 - [ ] Factures saisies à la main, devis, contrats (questions 195 et 196, à trancher)
-- [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 248)
+- [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 249)
 - [ ] envoi de l'avoir au créancier (V3, lot R), « Préparer l'avoir » depuis Reversements (reprises), détail des encaissements par créancier, relevés PDF et envois, reprises (questions 156 à 159)
 
 ## Lot Q — Envois (état au 27/11/2026)

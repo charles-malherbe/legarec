@@ -1,9 +1,22 @@
-import { canAccessBilling, formatDate, GDPR_LABELS, gdprExport, gdprRegistry, type GdprRequest } from '@legarec/contracts';
+import { canAccessBilling, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
+import type { z } from 'zod';
+import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
+
+type Blocker = z.infer<typeof gdprErasure>['blockers'][number];
+/** Why an erasure must wait (article 17.3 of the RGPD), as the API says it. */
+export const ERASURE_BLOCKERS: Record<Blocker, string> = {
+  OPEN_CASE: 'un dossier du débiteur est encore ouvert',
+  PAYMENT_PENDING: 'un paiement du débiteur n’est pas encore encaissé',
+  NOT_REMITTED: 'un paiement n’a pas encore été reversé au créancier',
+  REQUEST_CLOSED: 'la demande est déjà close',
+};
+const ERASED = 'Nom, adresses, téléphones, e-mails, messages, pièces, relances prévues et historique des échanges';
+const KEPT = 'Quittances, factures, paiements, reversements et échéanciers signés, avec leur seule trace dans l’historique, sans nom';
 
 /** Register of the people's requests; one month to answer. Named debtors: Director or administrative delegate only. */
 export function GdprRegistryCard() {
@@ -42,6 +55,47 @@ export function GdprRegistryCard() {
         saveFile(new Blob([JSON.stringify(file.content, null, 2)], { type: 'application/json' }), file.fileName);
       },
     });
+  /** The erasure asked by a debtor: what it anonymizes and what stays is shown before anything is done. */
+  const erase = async (item: GdprRequest) => {
+    let preview: z.infer<typeof gdprErasure>;
+    try {
+      preview = await api(gdprErasure, `/gdpr/requests/${item.id}/erasure`);
+    } catch {
+      toast({ tone: 'danger', message: 'Le récapitulatif de l’effacement n’a pas pu être chargé. Réessayez.' });
+      return;
+    }
+    if (preview.blockers.length > 0) {
+      toast({
+        tone: 'danger',
+        message: `Effacement impossible pour l’instant : ${preview.blockers.map((blocker) => ERASURE_BLOCKERS[blocker]).join(' ; ')}.`,
+      });
+      return;
+    }
+    const cases = `${preview.cases} dossier${preview.cases > 1 ? 's' : ''}`;
+    confirm({
+      tone: 'danger',
+      title: 'Effacer les données de ce débiteur ?',
+      body: 'L’effacement est définitif : ses dossiers sont anonymisés et la demande est marquée comme traitée. L’action est inscrite au journal d’audit.',
+      details: [
+        { k: 'Débiteur', v: item.debtor },
+        { k: 'Dossiers anonymisés', v: cases },
+        { k: 'Effacé', v: ERASED },
+        { k: 'Conservé 10 ans (obligation légale)', v: KEPT },
+        ...(preview.warning ? [{ k: 'Attention', v: preview.warning }] : []),
+      ],
+      check: { label: 'J’ai vérifié que la demande vient bien de ce débiteur', required: true },
+      confirmLabel: 'Effacer les données',
+      onConfirm: async () => {
+        try {
+          await change(`/gdpr/requests/${item.id}/erasure`, { body: { expectedCases: preview.cases, expectedDigest: preview.digest } });
+          toast({ message: `Données effacées : ${cases} anonymisé${preview.cases > 1 ? 's' : ''}, demande traitée.` });
+        } catch (failure) {
+          if (!(failure instanceof ApiError) || failure.status !== 409) throw failure;
+          toast({ tone: 'danger', message: 'La situation du débiteur a changé : rien n’a été effacé. Rouvrez l’effacement pour voir le nouveau récapitulatif.' });
+        }
+      },
+    });
+  };
   const open = data?.items.filter((item) => item.status === 'OPEN').length ?? 0;
   return (
     <Carte title="Registre des demandes" description={data ? `${open} demandes en cours · un mois pour répondre` : ''} padding="none">
@@ -90,6 +144,9 @@ export function GdprRegistryCard() {
                 row.status === 'OPEN' ? (
                   <span className={layout.inline}>
                     <Bouton variant="secondary" size="xs" label="Exporter" ariaLabel={`Exporter les données : ${row.debtor}`} onPress={() => download(row)} />
+                    {row.kind === 'ERASURE' && (
+                      <Bouton variant="danger-outline" size="xs" label="Effacer" ariaLabel={`Effacer les données : ${row.debtor}`} onPress={() => void erase(row)} />
+                    )}
                     <Bouton variant="secondary" size="xs" label="Traitée" ariaLabel={`Traitée : ${row.debtor}`} onPress={() => answer(row, 'ANSWERED')} />
                     <Bouton variant="ghost" size="xs" label="Refuser" ariaLabel={`Refuser : ${row.debtor}`} onPress={() => answer(row, 'REFUSED')} />
                   </span>
