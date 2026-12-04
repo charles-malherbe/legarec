@@ -1,8 +1,17 @@
-import { administersOffice, isHideableTemplate, TEMPLATE_MAX_BYTES, type Delegation, type TemplateCheck, type TemplateDetail, type templatesData } from '@legarec/contracts';
+import {
+  administersOffice,
+  isHideableTemplate,
+  TEMPLATE_MAX_BYTES,
+  type Delegation,
+  type TemplateCheck,
+  type TemplateDetail,
+  type templatesData,
+} from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import {
   blockOf,
   customTemplate,
+  previewable,
   renderPreview,
   slug,
   sourceOf,
@@ -125,7 +134,7 @@ export class TemplatesService {
 
   /** A template of billing hidden or shown again (03/12/2026): the Director or the manager, PostgreSQL checks it again. */
   async hide(id: string, hide: boolean): Promise<void> {
-    if (!isHideableTemplate(id)) throw (TEMPLATE_CATALOGUE.some((entry) => entry.id === id) ? new ApiError(409, 'CONFLICT') : notFound());
+    if (!isHideableTemplate(id)) throw TEMPLATE_CATALOGUE.some((entry) => entry.id === id) ? new ApiError(409, 'CONFLICT') : notFound();
     await this.database.tx.$executeRaw`SELECT app.hide_template(${id}, ${hide})`;
   }
 
@@ -263,5 +272,32 @@ export class TemplatesService {
       if (service?.ready !== true) throw conflict('SERVICE_NOT_READY');
     }
     await this.outbox.add({ queue: 'email', name: 'template-test', payload: served.task });
+  }
+
+  /**
+   * « Télécharger l’aperçu (PDF) »: the worker writes the PDF of the version in service with an example of the preview.
+   * Whoever reads templates; their former previews are removed, so that one at most is kept for each colleague.
+   */
+  async preview(id: string, sample: string): Promise<{ id: string }> {
+    const { tx } = this.database;
+    const served = await servedTemplate(tx, id);
+    if (!served) throw notFound();
+    if (!previewable(served.item)) throw conflict('NOT_AVAILABLE');
+    const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
+    if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
+    const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
+    await tx.templatePreview.deleteMany({ where: { requestedBy: me!.id } });
+    const made = await tx.templatePreview.create({ data: { requestedBy: me!.id, templateCode: served.item.id, sample: index }, select: { id: true } });
+    await this.outbox.add({ queue: 'pdf', name: 'template-preview', payload: { preview: made.id } });
+    return made;
+  }
+
+  /** The PDF once written: 409 while the worker writes it, or with the reason it was not (a value between brackets). */
+  async previewFile(id: string): Promise<Buffer> {
+    const row = await this.database.tx.templatePreview.findUnique({ where: { id }, select: { status: true, failure: true, pdf: true } });
+    if (!row) throw notFound();
+    if (row.status === 'PENDING') throw conflict('NOT_READY');
+    if (row.status === 'FAILED' || !row.pdf) throw conflict(row.failure ?? 'NOT_AVAILABLE');
+    return Buffer.from(row.pdf);
   }
 }

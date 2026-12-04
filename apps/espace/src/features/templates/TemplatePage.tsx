@@ -1,9 +1,9 @@
-import { L111_8, templateDetail, templatesData, type TemplateDetail } from '@legarec/contracts';
-import { saveFile } from '@legarec/platform';
+import { L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
+import { download as downloadFile, saveFile } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Case, Champ, EtatListe, Icone, Interrupteur, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { ApiError } from '../../app/api';
+import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
@@ -172,6 +172,38 @@ function Template({ item }: { item: TemplateDetail }) {
         toast({ message: approved ? 'Nouvelle version publiée.' : 'Version refusée.' });
       },
     });
+  const [previewing, setPreviewing] = useState(false);
+  /** Written by the worker from the example chosen: asked, then read once ready (a few seconds at most). */
+  const previewPdf = async () => {
+    setPreviewing(true);
+    const told = (message: string) => toast({ message, tone: 'danger' });
+    try {
+      const { id } = await api(templatePreviewAsked, `${path}/preview`, { method: 'POST', body: { sample: sampleId } });
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        try {
+          const { blob, name } = await downloadFile(`/templates/previews/${id}/file`);
+          saveFile(blob, name);
+          return;
+        } catch (error) {
+          const code = error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
+          if (code !== 'NOT_READY') throw error;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+      told('L’aperçu n’est pas prêt. Réessayez dans un instant.');
+    } catch (error) {
+      const code = error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
+      told(
+        code === 'FIRM_INCOMPLETE'
+          ? 'Des valeurs du cabinet ou du modèle sont encore entre crochets : complétez-les avant l’aperçu.'
+          : code === 'NOT_AVAILABLE'
+            ? 'L’aperçu PDF n’est pas encore disponible pour ce modèle.'
+            : 'L’aperçu n’a pas pu être préparé. Réessayez dans un instant.',
+      );
+    } finally {
+      setPreviewing(false);
+    }
+  };
   const test = () =>
     confirm({
       title: 'Envoyer un test ?',
@@ -407,7 +439,7 @@ function Template({ item }: { item: TemplateDetail }) {
             )}
           </div>
           <div className={layout.inline}>
-            <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" soon />
+            <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" loading={previewing} onPress={() => void previewPdf()} />
             {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && (
               <Bouton variant="secondary" size="sm" label="M’envoyer un test" onPress={test} soon={soon('template-tests')} />
             )}
