@@ -302,6 +302,9 @@ describe('rights of the roles inside', () => {
       'task_marks INSERT (key, user_id)',
       'task_marks SELECT (done_at, key, user_id)',
       // Its own PDF previews of a template, asked as pending, removed when asking again.
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs INSERT (document_id, requested_by)',
+      'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
       'template_previews DELETE (*)',
       'template_previews INSERT (requested_by, sample, template_code)',
       'template_previews SELECT (created_at, failure, id, pdf, requested_by, sample, status, template_code)',
@@ -382,6 +385,8 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (author_id, case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_data, request_kind, side, text)',
       // The templates in force, for the letters.
       // Writes the PDF preview of a template, or why there is none.
+      'billing_pdfs SELECT (document_id, id, requested_by, status)',
+      'billing_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
       'template_versions SELECT (id, number, source, state, template_code)',
@@ -491,7 +496,8 @@ describe('rights of the roles inside', () => {
       'notification_preferences DELETE (*)',
       'notification_preferences SELECT (user_id)',
       'notifications DELETE (*)',
-      'notifications SELECT (case_id, created_at, kind, read_at, sending_id, user_id)',
+      'notifications SELECT (action, actor_id, case_id, created_at, id, kind, read_at, sending_id, sms_at, user_id)',
+      'notifications UPDATE (sms_at)',
       'number_sequences INSERT (*)',
       'number_sequences SELECT (*)',
       'number_sequences UPDATE (*)',
@@ -514,7 +520,7 @@ describe('rights of the roles inside', () => {
       'user_sessions UPDATE (last_seen_at, revoked_at)',
       'users DELETE (*)',
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
-      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users UPDATE (alert_phone, anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       // Written, never read.
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
       'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
@@ -529,7 +535,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -638,6 +644,8 @@ describe('rights of the roles inside', () => {
     ],
     // What a case and its debtor hold, and the pieces of accounting ten years old: erased by the forget_* functions only.
     legarec_forgetter: [
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs SELECT (document_id)',
       'ai_suggestions DELETE (*)',
       'ai_suggestions SELECT (case_id)',
       'billing_documents DELETE (*)',
@@ -865,7 +873,7 @@ describe('rights on the functions', () => {
     ),
     ['creditor_payouts', ['partner']],
     ['partner_file', ['partner']],
-    ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
+    ...['billing_overview', 'billing_print', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
@@ -894,6 +902,9 @@ describe('rights on the functions', () => {
     ['ovh_sms_keys', ['worker']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // The alerts of the Director by SMS: their mobile, their own; taken by the worker alone.
+    ...['my_alert_phone', 'save_alert_phone'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['take_director_alerts', ['worker']],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
     ['hook_secret', ['hook']],
@@ -936,7 +947,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms ovh_sms_keys access_code_sms',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms ovh_sms_keys access_code_sms my_alert_phone save_alert_phone take_director_alerts forget_alert_phone',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
@@ -947,7 +958,7 @@ describe('rights on the functions', () => {
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
       'note_ai_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
-      'billing_overview credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
+      'billing_overview billing_print credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',

@@ -40,3 +40,10 @@
     box-shadow: 0 0 0 6px var(--success-ring-0);
   }
 }
+/* A long label wraps on a narrow page rather than leave the screen (« Mode malvoyant », 320 px). */
+@media (max-width: 639px) {
+  .root {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

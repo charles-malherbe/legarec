@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = {
   PROOF_GIVEN: 'Identité confirmée avant une action sensible',
   PROOF_REFUSED: 'Confirmation d’identité refusée',
   NAME_CHANGED: 'Nom modifié dans Mon compte',
+  ALERT_PHONE_CHANGED: 'Mobile des alertes SMS modifié dans Mon compte',
   PASSWORD_CHANGED: 'Mot de passe modifié',
   PASSWORD_REFUSED: 'Mot de passe actuel refusé dans Mon compte',
   SECOND_FACTOR_ENABLED: 'Double authentification activée',
@@ -127,6 +128,7 @@ export const AUDIT_ACTIONS = {
   REMITTANCE_RETAINED: 'Créancier retenu du lot de reversements',
   REMITTANCES_PAID: 'Reversements marqués comme versés',
   CREDIT_NOTE_ISSUED: 'Avoir émis',
+  BILLING_PDF_DOWNLOADED: 'PDF d’une facture ou d’un avoir téléchargé',
   CREDIT_NOTE_DRAFT_SAVED: 'Brouillon d’avoir enregistré',
   CREDIT_NOTE_DRAFT_DELETED: 'Brouillon d’avoir supprimé',
   // Registry of the RGPD

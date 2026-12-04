@@ -39,3 +39,13 @@
 .root[data-look='solid'] .dot {
   background: var(--on-primary);
 }
+/* A long label wraps on a narrow page rather than leave the screen (« Mode malvoyant », 320 px). */
+@media (max-width: 639px) {
+  .root {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .root > span {
+    min-width: 0;
+  }
+}

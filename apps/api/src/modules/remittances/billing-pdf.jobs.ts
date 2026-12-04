@@ -1,0 +1,144 @@
+import { formatCents, formatSiren } from '@legarec/contracts';
+import Handlebars from 'handlebars';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Transaction } from '../../platform/database/database';
+import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
+import type { JobDefinition } from '../../platform/queue/jobs';
+import { SettingValues } from '../settings/values';
+
+interface Party {
+  name: string;
+  legalName: string;
+  address: string | null;
+  postalCode: string | null;
+  city: string | null;
+  siren: string | null;
+  vatNumber: string | null;
+}
+/** What `app.billing_print` reads: amounts in cents, days as `2026-12-05`. */
+export interface BillingPrint {
+  id: string;
+  kind: 'INVOICE' | 'CREDIT_NOTE';
+  number: string;
+  issuedOn: string;
+  net: number;
+  vat: number;
+  gross: number;
+  reason: string | null;
+  followUp: 'NEXT_REMITTANCE' | 'TRANSFER' | 'DEDUCTED' | null;
+  snapshot: { firm?: Record<string, string>; client?: Party } | null;
+  client: Party;
+  corrected: { number: string; issuedOn: string } | null;
+  settledOn: string | null;
+  coversUntil: string | null;
+  lines: { label: string; net: number; vat: number; gross: number }[];
+}
+
+/** What the firm prints on its invoices, from Paramètres › Cabinet: nothing in the code. */
+const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalForm', 'lateRate'] as const;
+type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+
+/** The PDF of an invoice or a credit note, read by whoever may read the billing. */
+export const readBillingPrint = async (tx: Transaction, id: string): Promise<BillingPrint> => {
+  const [row] = await tx.$queryRaw<{ data: BillingPrint }[]>`SELECT app.billing_print(${id}::uuid) AS data`;
+  return row!.data;
+};
+
+const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
+const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+/** The rate the lines were taxed at, as they add up: never a rate typed here. */
+const vatLabel = (net: number, vat: number) => (net > 0 ? `TVA ${(Math.round((vat * 1000) / net) / 10).toLocaleString('fr-FR')} %` : 'TVA');
+const FOLLOW_UPS = {
+  NEXT_REMITTANCE: () => 'Montant ajouté à votre prochain reversement.',
+  TRANSFER: () => 'Montant remboursé par virement.',
+  DEDUCTED: (invoice: string) => `Montant déduit de la facture ${invoice}.`,
+} as const;
+
+/** The data of the template `billing.hbs`: a credit note prints the firm and the client as they were at its issuance. */
+export function billingView(print: BillingPrint, current: Firm) {
+  const credit = print.kind === 'CREDIT_NOTE';
+  const kept = credit ? (print.snapshot?.firm ?? {}) : {};
+  const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm;
+  const client = (credit ? print.snapshot?.client : undefined) ?? print.client;
+  const notes: string[] = [];
+  if (credit) {
+    if (print.reason) notes.push(`Motif : ${print.reason}`);
+    if (print.followUp) notes.push(FOLLOW_UPS[print.followUp](print.corrected?.number ?? ''));
+  } else if (print.settledOn) notes.push(`Facture réglée le ${day(print.settledOn)} par déduction du reversement.`);
+  const identity = `${firm.name}, ${firm.legalForm}. ${firm.rcs}`;
+  return {
+    firm: { ...firm, siren: formatSiren(firm.siren) },
+    document: { title: credit ? 'Avoir' : 'Facture', number: print.number, issuedOn: day(print.issuedOn) },
+    corrected: print.corrected ? { number: print.corrected.number, issuedOn: day(print.corrected.issuedOn) } : null,
+    client: {
+      legalName: client.legalName || client.name,
+      address: [client.address, [client.postalCode, client.city].filter(Boolean).join(' ')].filter((line): line is string => Boolean(line)),
+      siren: client.siren ? formatSiren(client.siren) : '',
+      vatNumber: client.vatNumber ?? '',
+    },
+    subject: !credit && print.coversUntil ? `Commission sur les sommes encaissées pour votre compte jusqu’au ${day(print.coversUntil)}.` : '',
+    lines: print.lines.map((line) => ({ label: line.label, net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
+    totals: {
+      net: money(print.net),
+      vat: money(print.vat),
+      vatLabel: vatLabel(print.net, print.vat),
+      gross: money(print.gross),
+      label: credit ? 'Total de l’avoir TTC' : 'Total TTC',
+    },
+    notes,
+    // The mentions of the screen « Facturation » (maquette), with the values of the firm.
+    legal: credit
+      ? [identity]
+      : [
+          `Paiement à 30 jours, ou par déduction du reversement. Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
+          identity,
+        ],
+  };
+}
+
+/**
+ * « PDF » of an invoice or a credit note (screen Facturation): written by the worker as the preview of a template is, for
+ * whoever asked and may still read the billing. A value of the firm still between brackets: no PDF (`FIRM_INCOMPLETE`).
+ */
+export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
+  const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
+  return {
+    'billing-pdf': {
+      from: ['STAFF'],
+      // Writes nothing outside: written again, the same PDF.
+      repeatable: true,
+      run: async ({ payload, asAuthor, authorize }) => {
+        const id = String(payload.request);
+        // Asked by its author, who still reads it (their own rows only): then the worker writes it.
+        const asApplication = await authorize(async (tx) => (await tx.billingPdf.count({ where: { id } })) === 1);
+        const facts = await asAuthor(async (tx) => {
+          const row = await tx.billingPdf.findUnique({ where: { id }, select: { documentId: true, status: true } });
+          if (!row || row.status !== 'PENDING') return null;
+          const settings = await SettingValues.read(tx);
+          const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
+          return { print: await readBillingPrint(tx, row.documentId), firm };
+        });
+        if (!facts) return;
+        const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
+          asApplication((tx) =>
+            tx.billingPdf.updateMany({
+              where: { id, status: 'PENDING' },
+              data: { ...change, pdf: change.status === 'READY' ? new Uint8Array(change.pdf) : null },
+            }),
+          );
+        // A field left empty prints nothing in its place: as a value between brackets, no PDF.
+        if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) {
+          await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
+          return;
+        }
+        try {
+          await done({ status: 'READY', pdf: await pdf.render(template(billingView(facts.print, facts.firm))) });
+        } catch (error) {
+          if (!(error instanceof FirmIncomplete)) throw error;
+          await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
+        }
+      },
+    },
+  };
+};

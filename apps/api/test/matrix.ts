@@ -828,6 +828,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
     expect: only({ director: 409, manager: 409 }),
   },
+  // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
+  'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },
+  'GET /staff/billing/pdfs/:id/file': { path: () => `/staff/billing/pdfs/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },
   // Reports: whoever reads cases, each on the cases they read. No scheduled report exists yet: none is found, by those who steer.
   'GET /staff/reports': { expect: withCases(200) },
   'GET /staff/reports/export': { path: () => '/staff/reports/export?creditor=all&period=year', expect: withCases(200) },
