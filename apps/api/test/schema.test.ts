@@ -302,6 +302,9 @@ describe('rights of the roles inside', () => {
       'task_marks INSERT (key, user_id)',
       'task_marks SELECT (done_at, key, user_id)',
       // Its own PDF previews of a template, asked as pending, removed when asking again.
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs INSERT (document_id, requested_by)',
+      'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
       'template_previews DELETE (*)',
       'template_previews INSERT (requested_by, sample, template_code)',
       'template_previews SELECT (created_at, failure, id, pdf, requested_by, sample, status, template_code)',
@@ -382,6 +385,8 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (author_id, case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_data, request_kind, side, text)',
       // The templates in force, for the letters.
       // Writes the PDF preview of a template, or why there is none.
+      'billing_pdfs SELECT (document_id, id, requested_by, status)',
+      'billing_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
       'template_versions SELECT (id, number, source, state, template_code)',
@@ -639,6 +644,8 @@ describe('rights of the roles inside', () => {
     ],
     // What a case and its debtor hold, and the pieces of accounting ten years old: erased by the forget_* functions only.
     legarec_forgetter: [
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs SELECT (document_id)',
       'ai_suggestions DELETE (*)',
       'ai_suggestions SELECT (case_id)',
       'billing_documents DELETE (*)',
@@ -866,7 +873,7 @@ describe('rights on the functions', () => {
     ),
     ['creditor_payouts', ['partner']],
     ['partner_file', ['partner']],
-    ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
+    ...['billing_overview', 'billing_print', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
@@ -954,7 +961,7 @@ describe('rights on the functions', () => {
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
       'note_ai_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
-      'billing_overview credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
+      'billing_overview billing_print credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',

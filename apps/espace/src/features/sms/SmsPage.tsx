@@ -188,7 +188,7 @@ export function SmsPage() {
                         <span className={layout.hint}>{item.time}</span>
                       </span>
                       <span className={css.creditor}>{item.creditor}</span>
-                      <span className={`${layout.muted} ${layout.ellipsis}`}>
+                      <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
                         {last?.direction === 'OUT' && 'Vous : '}
                         {last?.text}
                       </span>

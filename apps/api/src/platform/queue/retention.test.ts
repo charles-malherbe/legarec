@@ -782,6 +782,8 @@ describe('pieces of accounting, ten years after the end of their year', () => {
     // An invoice that no remittance holds: kept while its credit note is young, then gone with it.
     const lone = await invoice(old);
     const lateNote = await creditNote(lone, young);
+    // Its PDF, asked by a colleague, goes with it.
+    await rows("INSERT INTO billing_pdfs (requested_by, document_id, status, failure) VALUES ($1, $2, 'FAILED', 'FIRM_INCOMPLETE')", [s.director, lone]);
     expect(await purge(jobs, logger, storage)).toMatchObject({ invoices: 0 });
     expect(await exists('billing_documents', lone)).toBe(true);
     await backdate(lateNote);
@@ -793,6 +795,7 @@ describe('pieces of accounting, ten years after the end of their year', () => {
     await creditNote(waiting, old, null);
     expect(await purge(jobs, logger, storage)).toMatchObject({ invoices: 1 });
     expect(await exists('billing_documents', lone)).toBe(false);
+    expect(await exists('billing_pdfs', lone, 'document_id')).toBe(false);
     expect(await exists('billing_documents', lateNote)).toBe(false);
     expect(await exists('billing_documents', waiting)).toBe(true);
     expect(await exists('credit_note_drafts', drafted, 'invoice_id')).toBe(true);

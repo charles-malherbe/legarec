@@ -247,7 +247,7 @@ export function EmailsPage() {
                           <span className={layout.hint}>{item.time}</span>
                         </span>
                         <span className={layout.ellipsis}>{item.subject}</span>
-                        <span className={`${layout.muted} ${layout.ellipsis}`}>{item.body.replace(/\s+/g, ' ')}</span>
+                        <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>{item.body.replace(/\s+/g, ' ')}</span>
                         <span className={layout.inline}>
                           <Badge
                             label={EMAIL_CATEGORIES[item.category].tag}
