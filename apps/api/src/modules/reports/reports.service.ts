@@ -24,6 +24,8 @@ interface Read {
   outcomes: { settled: number; partial: number; lost: number };
   team: { id: string; name: string; cases: number; entrusted: number; recovered: number }[];
 }
+/** Invoiced before VAT, credit notes taken off: null for whoever does not read the billing (question 201). */
+type Fees = { net: number; invoices: number; creditNotes: number } | null;
 
 const MONTHS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 const SCOPES = { DIRECTOR: 'GLOBAL', COLLECTION_MANAGER: 'TEAM', CLAIMS_OFFICER: 'PERSONAL' } as const;
@@ -38,7 +40,9 @@ const kpi = (label: string, value: string, delta: string, tone: Kpi['tone'] = 'n
 /**
  * The screen « Rapports ». PostgreSQL decides which cases each one reads (policies of `cases`, `case_invoices` and
  * `payments`): every figure is an aggregate of those rows, nothing here filters by role, and a creditor the person reads no
- * case of answers as one that has none. What the base does not hold is not shown: calls and promises come with the
+ * case of answers as one that has none. « Honoraires » (month and quarter, as the
+ * mock-up) come from the invoices of the firm, for the Director and the holder of the administrative delegation only
+ * (`app.report_fees`). What the base does not hold is not shown: calls and promises come with the
  * telephony (lot T), scheduled reports with the sendings (lots Q and R).
  */
 @Injectable()
@@ -105,6 +109,21 @@ export class ReportsService {
     // The role as PostgreSQL knows it: the one that decided what was read.
     const scope = data.role && data.role !== 'DEVELOPER' ? SCOPES[data.role] : null;
     if (!scope) throw forbidden();
+    const quarterStart = `${year}-${two(Math.floor((month - 1) / 3) * 3 + 1)}-01`;
+    const [fees] = (await this.database.tx.$queryRaw<{ month: Fees; quarter: Fees }[]>`
+      SELECT app.report_fees(${only}::uuid, ${`${today.slice(0, 7)}-01`}::date, ${today}::date) AS month,
+        app.report_fees(${only}::uuid, ${quarterStart}::date, ${today}::date) AS quarter`) as [{ month: Fees; quarter: Fees }];
+    // As « Facturation »: the issued invoices, and the credit notes that took part of them back.
+    const feesKpi = (row: Fees): Kpi[] =>
+      row
+        ? [
+            kpi(
+              'Honoraires',
+              formatCents(row.net, { decimals: 'never' }),
+              [plural(row.invoices, 'facture', 'factures'), ...(row.creditNotes ? [plural(row.creditNotes, 'avoir', 'avoirs')] : [])].join(', '),
+            ),
+          ]
+        : [];
 
     const between = (rows: Daily[], start: string, end: string) =>
       rows
@@ -161,11 +180,12 @@ export class ReportsService {
           ['8–14', `${prefix}-08`, `${prefix}-14`],
           ['15–21', `${prefix}-15`, `${prefix}-21`],
           [`22–${lastDay(year, month)}`, `${prefix}-22`, `${prefix}-${two(lastDay(year, month))}`],
-        ]),
+        ], feesKpi(fees.month)),
         quarter: report(
           `${quarter === 0 ? '1er' : `${quarter + 1}e`} trimestre ${year}`,
           `${year}-${two(quarterMonths[0]!)}-01`,
           quarterMonths.map((index) => monthBar(index, long(index))),
+          feesKpi(fees.quarter),
         ),
         year: report(
           `Année ${year}`,
