@@ -66,6 +66,16 @@
   --c-fg: var(--on-success);
   --c-bd: var(--success-strong);
 }
+/* Enhanced contrast: the full buttons take the dark solid colours, white text above 7:1. */
+:global(:root[data-contrast='enhanced']) .root[data-variant='danger'] {
+  --c-bg: var(--solid-danger);
+  --c-bd: var(--solid-danger);
+}
+:global(:root[data-contrast='enhanced']) .root[data-variant='success'] {
+  --c-bg: var(--solid-success);
+  --c-fg: var(--on-primary);
+  --c-bd: var(--solid-success);
+}
 .root[data-variant='dark'] {
   --c-bg: var(--surface-dark-2);
   --c-fg: var(--on-dark);
@@ -175,5 +185,11 @@
     min-height: var(--target);
     padding-top: var(--sp-1h);
     padding-bottom: var(--sp-1h);
+  }
+  /* A link (« Tous les paramètres techniques ») wraps as well, rather than leave the screen. */
+  .root[data-variant='link'] {
+    max-width: 100%;
+    white-space: normal;
+    text-align: start;
   }
 }
