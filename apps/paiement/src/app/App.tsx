@@ -3,7 +3,7 @@ import { ConfirmProvider, EtatListe, PageLegale, ToastProvider } from '@legarec/
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { AccessPage } from '../features/AccessPage';
 import { HomePage } from '../features/HomePage';
 import { LimitedPage } from '../features/LimitedPage';
@@ -17,6 +17,7 @@ import { Space } from './Space';
 
 function RequireSession() {
   const { data, isPending, isError, refetch } = useSession();
+  const { pathname } = useLocation();
   if (isPending) return null;
   if (isError)
     return (
@@ -24,7 +25,9 @@ function RequireSession() {
         <EtatListe kind="error" onAction={() => void refetch()} />
       </Frame>
     );
-  return data ? <Outlet /> : <Navigate to="/" replace />;
+  // The page asked for (the link of an e-mail to the plan, question 210) is opened once the debtor has signed in. A path
+  // of the space only, which names nobody: never a query nor a fragment.
+  return data ? <Outlet /> : <Navigate to="/" replace state={{ next: pathname }} />;
 }
 
 export function App() {
