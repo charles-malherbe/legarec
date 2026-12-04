@@ -282,6 +282,7 @@ it('asks the API again for an exit it did not receive before showing anyone', as
   );
   try {
     await userEvent.click(screen.getByRole('button', { name: 'Quitter' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Quitter votre espace ?' })).getByRole('button', { name: 'Quitter' }));
     expect(await screen.findByRole('button', { name: 'Accéder à mon dossier' })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/Durand/u);
     // Opened again in this browser, the cookie still open: the session is closed before anyone is shown.
