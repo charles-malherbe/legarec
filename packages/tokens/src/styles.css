@@ -144,7 +144,21 @@ figcaption {
   box-shadow: 0 0 0 6px var(--marine);
 }
 /* A title longer than the page (« Confidentialité » at 200 %, 320 px) breaks rather than overflow. */
-:where(h1, h2, h3) {
+/* (Not :where(): the reset of Mantine sets overflow-wrap: break-word, which does not let the title shrink.) */
+:root :is(h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+/* The tooltip of a chart, laid out even when hidden, stays within its chart (else the card hides its figures). */
+.recharts-tooltip-wrapper {
+  max-width: 100%;
+}
+.recharts-tooltip-wrapper[style*='visibility: hidden'] {
+  display: none;
+}
+.recharts-tooltip-wrapper > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-wrap: anywhere;
 }
 /* The label of a button that only has an icon, shown beside it (« Aide », « Notifications »…). */

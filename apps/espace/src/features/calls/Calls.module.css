@@ -182,8 +182,9 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-1h);
+  overflow-wrap: anywhere;
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-3);
