@@ -1,7 +1,8 @@
-import { outgoingMessage, ROLE_LABELS, type EmailDraft, type EmailThread, type MessageTemplate, type SmsThread } from '@legarec/contracts';
+import { canAccessBilling, outgoingMessage, ROLE_LABELS, type EmailDraft, type EmailThread, type MessageTemplate, type SmsThread } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { actsOn, caseOfEmail, contactsOf, readable } from './cases';
+import { BILLING_CONTACTS, isBillingDocument } from './creditNotes';
 import type { Session } from '@legarec/contracts';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -521,8 +522,15 @@ export const messageHandlers = [
     guarded<Info>(staffWithCases, async ({ request }, session) => {
       const parsed = outgoingMessage.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const { caseId, to, statement, capOverride } = parsed.data;
+      const { caseId, to, statement, capOverride, documentId } = parsed.data;
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
+      // An invoice or a credit note: outside any case, by those who read the billing, to a contact of its creditor (V3).
+      if (documentId) {
+        if (caseId || statement) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+        if (!canAccessBilling(session)) return forbidden();
+        if (!isBillingDocument(documentId)) return notFound();
+        if (!BILLING_CONTACTS.some((item) => item.email === to.toLowerCase())) return HttpResponse.json({ code: 'NOT_A_CONTACT' }, { status: 422 });
+      }
       if (caseId && !actsOn(session, caseId)) return forbidden();
       // From a case, only to the contacts recorded on it: neither the message nor the statement may reach a third party.
       if (caseId && !contactsOf(caseId).includes(to.toLowerCase())) return HttpResponse.json({ code: 'NOT_A_CONTACT' }, { status: 422 });

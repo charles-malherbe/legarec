@@ -91,6 +91,8 @@ model Exchange {
   capOverrideReason String?        @map("cap_override_reason")
   /// « Joindre le relevé de compte » (question 240): the statement of its case, written as it leaves.
   withStatement     Boolean        @default(dbgenerated("false")) @map("with_statement")
+  /// An invoice or a credit note of the firm joined in PDF, sent to a contact of its creditor (lot S, V3).
+  billingDocumentId String?        @map("billing_document_id") @db.Uuid
   occurredAt     DateTime          @default(dbgenerated("now()")) @map("occurred_at") @db.Timestamptz(3)
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: NoAction, onUpdate: NoAction)

@@ -388,6 +388,16 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: `POST /billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /billing/${UNKNOWN}/pdf`, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `GET /billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // « Envoyer » an invoice or a credit note (V3): its recipients for those who read the billing, never another address.
+  { as: 'director', request: `GET /billing/${UNKNOWN}/recipients`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `GET /billing/${UNKNOWN}/recipients`, status: 403, answer: code('FORBIDDEN') },
+  {
+    as: 'officer',
+    request: 'POST /emails/messages',
+    body: { to: 'compta@exemple.test', subject: 'Avoir', paragraphs: ['Bonjour.'], caseId: null, statement: false, documentId: UNKNOWN },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
   {
     as: 'director',
     request: 'POST /remittances/statements',

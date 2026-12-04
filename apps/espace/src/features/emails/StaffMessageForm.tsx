@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
+import type { DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 
 const draftSaved = z.object({ id: z.string() });
@@ -23,6 +24,8 @@ export interface StaffMessageFormProps {
   draft?: EmailDraft;
   /** Address known beforehand, outside any debtor's case (a creditor's contact). */
   initialTo?: string;
+  /** An invoice or a credit note joined in PDF: to a contact of its creditor only (V3). */
+  attachment?: DocumentToSend;
   onClose: () => void;
 }
 
@@ -30,12 +33,12 @@ export interface StaffMessageFormProps {
  * Text with its marks only (bold, italic, lists: `messageText.ts`), never HTML: the API reads it into blocks that the
  * template escapes, then sends it from the employee's OVH mailbox.
  */
-export function StaffMessageForm({ sender, recipient, templates = [], draft, initialTo = '', onClose }: StaffMessageFormProps) {
+export function StaffMessageForm({ sender, recipient, templates = [], draft, initialTo = '', attachment, onClose }: StaffMessageFormProps) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [to, setTo] = useState(draft?.to ?? recipient?.email ?? initialTo);
-  const [subject, setSubject] = useState(draft?.subject ?? '');
+  const [to, setTo] = useState(draft?.to ?? recipient?.email ?? attachment?.contacts[0]?.email ?? initialTo);
+  const [subject, setSubject] = useState(draft?.subject ?? (attachment ? `${attachment.kind === 'CREDIT_NOTE' ? 'Avoir' : 'Facture'} ${attachment.number}` : ''));
   const [text, setText] = useState(draft?.text ?? '');
   const [template, setTemplate] = useState('');
   const [statement, setStatement] = useState(false);
@@ -56,13 +59,22 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     { k: 'Objet', v: subject },
     ...(recipient ? [{ k: 'Dossier', v: `${recipient.name} · ${recipient.reference}` }] : []),
     ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
+    ...(attachment ? [{ k: 'Pièce jointe', v: attachment.fileName }] : []),
   ];
   const post = async (capOverride?: string) => {
     setFailure(null);
     setCapped(false);
     try {
       await change('/emails/messages', {
-        body: { to, subject, paragraphs, caseId: recipient?.caseId ?? draft?.caseId ?? null, statement, ...(capOverride ? { capOverride } : {}) },
+        body: {
+          to,
+          subject,
+          paragraphs,
+          caseId: recipient?.caseId ?? draft?.caseId ?? null,
+          statement,
+          ...(attachment ? { documentId: attachment.id } : {}),
+          ...(capOverride ? { capOverride } : {}),
+        },
       });
     } catch (error) {
       if (isContactCap(error)) {
@@ -90,7 +102,9 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const send = () =>
     confirm({
       title: 'Envoyer ce message ?',
-      body: 'Il part de votre boîte OVH, avec votre signature. Une copie est placée dans vos éléments envoyés et dans l’historique du dossier.',
+      body: attachment
+        ? 'Il part de votre boîte OVH, avec votre signature et le PDF joint. Une copie est placée dans vos éléments envoyés.'
+        : 'Il part de votre boîte OVH, avec votre signature. Une copie est placée dans vos éléments envoyés et dans l’historique du dossier.',
       confirmLabel: 'Envoyer',
       details: details(),
       onConfirm: () => post(),
@@ -125,18 +139,31 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     <Carte title="Nouveau message" description={`Envoyé depuis ${sender.address}, votre adresse`} actionLabel="Fermer" onAction={onClose}>
       <div className={layout.stack}>
         <div className={layout.form}>
-          <Champ
-            label="Destinataire"
-            type="email"
-            required
-            autoFocus
-            readOnly={!!recipient}
-            help={recipient ? 'Adresse du contact du dossier. Choisissez un autre contact depuis la fiche débiteur.' : undefined}
-            fieldId="message-to"
-            value={to}
-            placeholder="nom@entreprise.fr"
-            onChange={setTo}
-          />
+          {attachment ? (
+            <Champ
+              label="Destinataire"
+              type="select"
+              required
+              fieldId="message-to"
+              value={to}
+              help={`Contacts du créancier. Pièce jointe : ${attachment.fileName}.`}
+              options={attachment.contacts.map((item) => ({ value: item.email, label: `${item.name} <${item.email}>` }))}
+              onChange={setTo}
+            />
+          ) : (
+            <Champ
+              label="Destinataire"
+              type="email"
+              required
+              autoFocus
+              readOnly={!!recipient}
+              help={recipient ? 'Adresse du contact du dossier. Choisissez un autre contact depuis la fiche débiteur.' : undefined}
+              fieldId="message-to"
+              value={to}
+              placeholder="nom@entreprise.fr"
+              onChange={setTo}
+            />
+          )}
           {templates.length > 0 && (
             <Champ
               label="Modèle"
@@ -192,7 +219,10 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
         <div className={layout.end}>
           {recipient && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
           <Bouton variant="secondary" label="Annuler" onPress={onClose} />
-          <Bouton variant="secondary" label="Enregistrer le brouillon" disabled={!text.trim() && !subject.trim()} onPress={() => void saveDraft()} />
+          {/* A draft keeps no attachment: the invoice or the credit note is sent at once, or again from Facturation. */}
+          {!attachment && (
+            <Bouton variant="secondary" label="Enregistrer le brouillon" disabled={!text.trim() && !subject.trim()} onPress={() => void saveDraft()} />
+          )}
           <Bouton label="Envoyer" icon="send" disabled={!valid} onPress={send} />
         </div>
       </div>
