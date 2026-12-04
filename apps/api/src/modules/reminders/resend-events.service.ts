@@ -1,7 +1,8 @@
 import { secretValueIssue } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { PROVIDER, readResendEvent, signedByResend } from '../../emails/resend-webhook';
+import { environmentOf, PROVIDER, readResendEvent, signedByResend } from '../../emails/resend-webhook';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { Clock } from '../../platform/clock';
 import { Database } from '../../platform/database/database';
 import { unauthorized } from '../../platform/errors/api-error';
@@ -34,6 +35,7 @@ export class ResendEventsService {
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(LOGGER) private readonly logger: AppLogger,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   async receive(body: Uint8Array): Promise<void> {
@@ -50,8 +52,12 @@ export class ResendEventsService {
       throw unauthorized();
     }
     const event = readResendEvent(body);
+    // A message of another environment (a copy of this database, with the key of this team?) names lines that are not ours.
+    // One sent before the tag existed names none: it is taken as before.
+    const foreign = event.environment !== null && event.environment !== environmentOf(this.config.STAFF_PORTAL_URL);
+    if (foreign) this.logger.warn({ kind: 'resend' }, 'resend event of another environment');
     // What names no message of ours is kept for the count only: nothing to do with it.
-    const wanted = event.kind !== 'OTHER' && (event.sendingId !== null || event.providerRef !== null);
+    const wanted = !foreign && event.kind !== 'OTHER' && (event.sendingId !== null || event.providerRef !== null);
     // Neither its date nor the message it names: an open or a click is not followed, not even kept (question 225).
     const kept = wanted ? event : { occurredAt: null, providerRef: null, sendingId: null };
     // Delivered twice, or sent again by Resend: written once, handled once.

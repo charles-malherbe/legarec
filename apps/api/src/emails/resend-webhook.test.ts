@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { readResendEvent, signedByResend, TOLERANCE_SECONDS, type Delivery } from './resend-webhook';
+import { environmentOf, readResendEvent, signedByResend, TOLERANCE_SECONDS, type Delivery } from './resend-webhook';
 
 // Drawn here: no secret of anyone is ever written in a test.
 const secret = `whsec_${randomBytes(24).toString('base64')}`;
@@ -124,7 +124,7 @@ describe('what is read of an event', () => {
 
   it('is its kind, its date, its message and its line: neither an address nor a subject', () => {
     const read = event('email.delivered');
-    expect(read).toEqual({ kind: 'DELIVERED', occurredAt: new Date('2026-11-22T23:41:12.126Z'), providerRef: email, sendingId: sending });
+    expect(read).toEqual({ kind: 'DELIVERED', occurredAt: new Date('2026-11-22T23:41:12.126Z'), providerRef: email, sendingId: sending, environment: null });
     expect(JSON.stringify(read)).not.toMatch(/exemple|Relance|Cabinet/u);
   });
 
@@ -165,6 +165,15 @@ describe('what is read of an event', () => {
     expect(event('email.sent', { email_id: 'compta@exemple.test' }).providerRef).toBeNull();
   });
 
+  it('reads where the message left from, and takes a tag that cannot be ours for another environment', () => {
+    expect(event('email.sent', { tags: { sending_id: sending, environment: 'espace_legarec_fr' } }).environment).toBe('espace_legarec_fr');
+    expect(event('email.sent', { tags: [{ name: 'environment', value: 'localhost_5173' }] }).environment).toBe('localhost_5173');
+    for (const value of ['', 'espace.legarec.fr', 12, null, 'x'.repeat(257)])
+      expect(event('email.sent', { tags: { sending_id: sending, environment: value } }).environment, JSON.stringify(value)).toBe('?');
+    expect(environmentOf('https://espace.legarec.fr')).toBe('espace_legarec_fr');
+    expect(environmentOf('http://localhost:5173')).toBe('localhost_5173');
+  });
+
   it('takes what cannot be read for an event of no interest', () => {
     for (const text of ['', 'null', '[]', '{', '"email.sent"', '{"type":"email.sent","data":7,"created_at":"hier"}', '{"type":["email.sent"]}']) {
       const read = readResendEvent(Buffer.from(text));
@@ -181,7 +190,7 @@ describe('what is read of an event', () => {
       const read = readResendEvent(
         Buffer.from(JSON.stringify({ type: 'email.delivered', created_at, data: { email_id: email, tags: { sending_id: sending } } })),
       );
-      expect(read, JSON.stringify(created_at)).toEqual({ kind: 'DELIVERED', occurredAt: null, providerRef: email, sendingId: sending });
+      expect(read, JSON.stringify(created_at)).toEqual({ kind: 'DELIVERED', occurredAt: null, providerRef: email, sendingId: sending, environment: null });
     }
   });
 });

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { HttpClient } from '../../emails/resend';
+import { environmentOf } from '../../emails/resend-webhook';
 import { Ledgers } from '../payments/ledger';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
@@ -816,7 +817,11 @@ describe('the reminder leaves by the provider', () => {
     const sent = JSON.parse(request!.body) as { to: string[]; subject: string; reply_to: string; tags: unknown };
     expect(sent).toMatchObject({ to: [made.email], reply_to: 'recouvrement@legarec.fr', subject: 'DERNIER AVIS avant procédure : facture F-2026-0712' });
     // The line is named to Resend, which gives the name back with each event of the message: an identifier, nothing else.
-    expect(sent.tags).toEqual([{ name: 'sending_id', value: id }]);
+    expect(sent.tags).toEqual([
+      { name: 'sending_id', value: id },
+      // Where it left from: a copy of this database, served elsewhere, does not take its events (`localhost_5173` here).
+      { name: 'environment', value: environmentOf(test.config.STAFF_PORTAL_URL) },
+    ]);
     // Delivered again, the task sends nothing more.
     await rows("UPDATE outbox SET done_at = NULL, published_at = NULL, started_at = NULL, claimed_at = NULL WHERE payload ->> 'sending' = $1", [id]);
     await worker.run();
