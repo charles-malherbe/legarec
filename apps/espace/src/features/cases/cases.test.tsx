@@ -361,3 +361,20 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
   expect((await call('dev', '/emails/messages', body)).status).toBe(403);
 });
+it('asks the creditor from the case file, after a confirmation with its summary', async () => {
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
+  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire Besson · c.besson@materiauxdelta.example');
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+  expect(screen.getByText('Écrivez votre demande.')).toBeVisible();
+  await userEvent.type(screen.getByLabelText(/^Message/), 'Pouvez-vous nous transmettre le bon de livraison ?');
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByText('Claire Besson <c.besson@materiauxdelta.example>')).toBeVisible();
+  expect(dialog.getByText('Pièce manquante')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
+  expect(await screen.findByText('Demande envoyée au créancier.')).toBeVisible();
+  const body = { topic: 'OTHER', text: 'Bonjour', to: 'c.besson@materiauxdelta.example' };
+  expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
+  expect((await call('cl', '/cases/demo/creditor-requests', { ...body, to: 'autre@exemple.fr' })).status).toBe(409);
+});
