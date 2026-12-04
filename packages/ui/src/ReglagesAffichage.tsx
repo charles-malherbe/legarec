@@ -85,7 +85,16 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
       <Choix label="Messages" value={display.messages} options={MESSAGES} onChange={(messages) => set({ messages })} />
       <Choix label="Animations" value={display.motion} options={MOTIONS} onChange={(motion) => set({ motion })} />
       <Choix label="Thème" value={theme} options={THEMES} onChange={(next) => onChange({ theme: next, display })} />
-      <button type="button" className={css.reset} disabled={isStandard(display)} onClick={() => onChange({ theme, display: STANDARD_DISPLAY })}>
+      <button
+        type="button"
+        className={css.reset}
+        disabled={isStandard(display)}
+        onClick={(event) => {
+          // Disabled once done: the focus goes back to « Mode malvoyant » rather than out of the settings.
+          event.currentTarget.closest(`.${css.root}`)?.querySelector<HTMLElement>('[role="switch"]')?.focus();
+          onChange({ theme, display: STANDARD_DISPLAY });
+        }}
+      >
         Réinitialiser
       </button>
     </div>

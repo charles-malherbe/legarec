@@ -33,8 +33,19 @@ export function PanneauAffichage({ value, onChange, buttonClassName, align = 'en
     const outside = (event: MouseEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
+    // Échap closes it wherever the focus is: « Réinitialiser », once done, is disabled and lets the focus go.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+      button.current?.focus();
+    };
     document.addEventListener('mousedown', outside);
-    return () => document.removeEventListener('mousedown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('keydown', escape);
+    };
   }, [open]);
   return (
     <span ref={root} className={css.anchor}>
@@ -56,20 +67,7 @@ export function PanneauAffichage({ value, onChange, buttonClassName, align = 'en
         <span data-icon-label>Affichage</span>
       </button>
       {open && (
-        <div
-          ref={panel}
-          id={id}
-          role="dialog"
-          aria-label="Affichage"
-          className={css.panel}
-          data-align={align}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            close();
-          }}
-        >
+        <div ref={panel} id={id} role="dialog" aria-label="Affichage" className={css.panel} data-align={align}>
           <div className={css.head}>
             <h2 className={css.title}>Affichage</h2>
             <button type="button" className={css.close} onClick={() => close()}>
