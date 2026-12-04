@@ -232,6 +232,25 @@ describe('the messages of a collaborator', () => {
     expect((await inbox()).drafts).toEqual([]);
   });
 
+  it('count in the cap of e-mails of the debtor, with the reminders; an answer of less than 7 days always goes', async () => {
+    // Two a week by default, all creditors together: beyond, the message is refused and nothing of it is kept.
+    let answer = await message('officerA', { caseId: test.s.cases.ofA, subject: 'Plafond 1' });
+    for (let sent = 2; answer.status === 204 && sent <= 5; sent += 1)
+      answer = await message('officerA', { caseId: test.s.cases.ofA, subject: `Plafond ${sent}` });
+    expect(answer).toMatchObject({ status: 409, body: { code: 'CONTACT_CAP' } });
+    const kept = await rows<{ subject: string }>("SELECT subject FROM exchanges WHERE subject LIKE 'Plafond %' ORDER BY occurred_at");
+    expect(kept.length).toBeLessThan(5);
+    // A reason is for the manager or the Director.
+    expect((await message('officerA', { caseId: test.s.cases.ofA, subject: 'Plafond motivé', capOverride: 'Le débiteur a demandé ce message.' })).status).toBe(
+      403,
+    );
+    // The debtor writes: the answer goes, beyond the cap.
+    arrive('alba@legarec.fr', DEBTOR, { subject: 'Question sur la facture' });
+    await read();
+    const thread = (await inbox()).threads.find((item) => item.subject === 'Question sur la facture')!;
+    expect((await reply('officerA', thread.id)).status).toBe(204);
+  });
+
   it('go with their case when it is anonymized', async () => {
     const [{ count: before }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM conversations WHERE case_id = $1', [test.s.cases.ofA])) as [
       { count: number },

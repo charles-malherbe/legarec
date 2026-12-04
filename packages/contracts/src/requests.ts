@@ -5,7 +5,7 @@ import { callQualification } from './calls';
 import { addedInvoices, caseCheck, caseNote, debtorCorrection, gdprRequestKind, newCase, newPayment, paymentStatus, renewedCode } from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
-import { coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage } from './communication';
+import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage } from './communication';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { depositAcceptance, depositRefusal } from './deposits';
 import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate, REMINDER_BATCH_MAX, sendingSettlementBody } from './documents';
@@ -127,13 +127,7 @@ export const caseReminderBody = z.object({
    * Justified override of the contact cap (question 214), by the Collection manager or the Director on their cases: the
    * reason, 10 to 500 characters. Used only when the cap is reached; kept on the sending, never in the audit log.
    */
-  capOverride: z
-    .string()
-    .trim()
-    .min(10)
-    .max(500)
-    .regex(/^[^\p{Cc}]*$/u)
-    .optional(),
+  capOverride: capOverride.optional(),
 });
 export const gdprRequestBody = z.object({ caseId: id, kind: gdprRequestKind, origin: line(200) });
 export const gdprAnswerBody = z.object({ status: z.enum(['OPEN', 'ANSWERED', 'REFUSED']), reason });
@@ -196,8 +190,8 @@ export const emailDraftBody = z.object({
 });
 export const archiveBody = z.object({ archived: z.boolean() });
 export const emailCategoryBody = z.object({ category: emailCategory });
-export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false) });
-export const smsBody = z.object({ text: line(1600) });
+export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false), capOverride: capOverride.optional() });
+export const smsBody = z.object({ text: line(1600), capOverride: capOverride.optional() });
 export const linkBody = z.object({ caseId: id });
 
 export const billingBody = z.object({

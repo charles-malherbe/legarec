@@ -330,7 +330,7 @@ describe('rights of the roles inside', () => {
       'email_drafts INSERT (case_id, creditor_id, id, subject, text, to_address)',
       'email_drafts SELECT (author_id, case_id, creditor_id, id, subject, text, to_address, updated_at)',
       'email_drafts UPDATE (case_id, creditor_id, subject, text, to_address, updated_at)',
-      'exchanges SELECT (attachment_name, author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, error_code, id, mailbox_id, occurred_at, on_behalf_of_id, state, subject, text)',
+      'exchanges SELECT (attachment_name, author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, creditor_id, direction, error_code, id, mailbox_id, occurred_at, on_behalf_of_id, state, subject, text)',
       'message_templates SELECT (id, name, position, subject, text, use)',
       // Who answered STOP (lot R, SMS).
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
@@ -631,8 +631,8 @@ describe('rights of the roles inside', () => {
       'conversations SELECT (case_id, counterpart, creditor_id, id, kind, mailbox_id, subject)',
       'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
       'exchanges INSERT (author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, in_reply_to, mailbox_id, on_behalf_of_id, state, subject, text)',
-      'exchanges SELECT (conversation_id, direction, id, mailbox_id, message_id, occurred_at, state)',
-      'exchanges UPDATE (case_id, creditor_id)',
+      'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, direction, id, mailbox_id, message_id, occurred_at, state)',
+      'exchanges UPDATE (cap_override_reason, case_id, creditor_id)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
     ],
@@ -894,6 +894,9 @@ describe('rights on the functions', () => {
     ['ovh_sms_keys', ['worker']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
+    ['debtor_contacts', []],
+    ['check_message_cap', ['staff']],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
     ['hook_secret', ['hook']],
@@ -936,7 +939,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms ovh_sms_keys access_code_sms',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms ovh_sms_keys access_code_sms debtor_contacts check_message_cap',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',

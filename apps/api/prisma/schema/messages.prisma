@@ -87,6 +87,8 @@ model Exchange {
   imapUid        BigInt?           @map("imap_uid")
   attachmentName String?           @map("attachment_name")
   errorCode      String?           @map("error_code")
+  /// The reason a manager or the Director gave to go beyond the cap of contacts (question 214).
+  capOverrideReason String?        @map("cap_override_reason")
   occurredAt     DateTime          @default(dbgenerated("now()")) @map("occurred_at") @db.Timestamptz(3)
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
