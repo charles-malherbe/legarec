@@ -549,6 +549,8 @@ export const messageHandlers = [
   http.put(
     '/api/emails/:id/archive',
     onMail(async (item, { request }) => {
+      // As the API: a thread of the space of the debtor is not a conversation, it is neither archived nor sorted.
+      if (item.source === 'DEBTOR_PORTAL') return notFound();
       item.archived = ((await request.json()) as { archived: boolean }).archived;
       return done();
     }, true),
@@ -556,6 +558,7 @@ export const messageHandlers = [
   http.put(
     '/api/emails/:id/category',
     onMail(async (item, { request }) => {
+      if (item.source === 'DEBTOR_PORTAL') return notFound();
       item.category = ((await request.json()) as { category: EmailThread['category'] }).category;
       item.recategorized = true;
       return done();
@@ -564,8 +567,11 @@ export const messageHandlers = [
   http.post(
     '/api/emails/:id/replies',
     onMail(async (item, { request }, session) => {
-      const { text, capOverride } = (await request.json()) as { text: string; capOverride?: string };
+      const { text, capOverride, statement } = (await request.json()) as { text: string; capOverride?: string; statement?: boolean };
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
+      // In the space of the debtor: no e-mail, so neither a statement joined nor a cap of contacts.
+      if (item.source === 'DEBTOR_PORTAL' && statement) return HttpResponse.json({ code: 'STATEMENT_UNAVAILABLE' }, { status: 422 });
+      if (item.source === 'DEBTOR_PORTAL' && (capOverride || text.length > 5000)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const failed = mailState.failNext && item.source === 'EMAIL';
       mailState.failNext = false;
       item.replies = [
