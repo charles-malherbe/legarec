@@ -100,6 +100,8 @@ enum NotificationKind {
   SENDING_FAILED
   FILES_SWEEP
   ANTIVIRUS_DOWN
+  RESEND_HOOK_REFUSED
+  RESEND_HOOK_BUSY
 
   @@map("notification_kind")
 }

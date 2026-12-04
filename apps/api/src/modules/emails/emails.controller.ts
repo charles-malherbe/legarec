@@ -12,6 +12,7 @@ import { ago, daysAgo, timeOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Outbox } from '../../platform/queue/outbox';
+import { PortalMessages } from '../debtor-access/portal-messages';
 import { MessageCaps } from '../reminders/message-caps';
 import type { StaffActor } from '../account/account.service';
 import { SettingValues } from '../settings/values';
@@ -73,6 +74,7 @@ interface CaseRow {
 }
 interface ThreadRow {
   id: string;
+  last_message_at: Date;
   case_id: string | null;
   counterpart: string;
   counterpart_name: string;
@@ -83,6 +85,25 @@ interface ThreadRow {
   archived: boolean;
   can_act: boolean;
 }
+/** The messages of a case in the space of the debtor, one thread (question 241): its identifier is the case's. */
+interface PortalRow {
+  case_id: string;
+  last_at: Date;
+  unread: boolean;
+  can_act: boolean;
+}
+/** What a guided request of the debtor is, in the categories of the e-mails. */
+const PORTAL_CATEGORIES: Record<string, EmailThread['category']> = { PLAN: 'PAYMENT_PLAN', DISPUTE: 'DISPUTE', ALREADY_PAID: 'PAYMENT', CALLBACK: 'OTHER' };
+const PORTAL_SUBJECTS: Record<string, string> = {
+  PLAN: 'Demande d’échéancier',
+  DISPUTE: 'Contestation',
+  ALREADY_PAID: 'Paiement déjà effectué',
+  CALLBACK: 'Demande de rappel',
+};
+/** The proofs of payment a debtor joins to a message. */
+const PAYMENT_PROOFS = new Set(['TRANSFER_PROOF', 'CHEQUE_COPY']);
+/** The longest answer the space of the debtor takes (`portalMessageBody`). */
+const PORTAL_TEXT = 5000;
 
 /**
  * Messages of the team (lot R): what reached the mailboxes of legarec.fr, read by the worker (IMAP), and what a collaborator
@@ -98,6 +119,7 @@ export class EmailsController {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(MessageCaps) private readonly caps: MessageCaps,
+    @Inject(PortalMessages) private readonly portal: PortalMessages,
   ) {}
 
   @Get()
@@ -114,7 +136,7 @@ export class EmailsController {
     const firm = emailConfigOf(await SettingValues.read(tx), this.config);
     // Shown once the other side has written: a new message waits for its answer.
     const threads = await tx.$queryRaw<ThreadRow[]>`
-      SELECT v.id, v.case_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
+      SELECT v.id, v.last_message_at, v.case_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
         CASE WHEN v.case_id IS NULL THEN app.handles_mailbox(v.mailbox_id) ELSE coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = v.case_id), false) END AS can_act
       FROM conversations v
       WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')
@@ -127,7 +149,17 @@ export class EmailsController {
           select: { id: true, conversationId: true, direction: true, state: true, subject: true, text: true, attachmentName: true, occurredAt: true },
         })
       : [];
-    const cases = await this.cases([...new Set(threads.flatMap((thread) => (thread.case_id ? [thread.case_id] : [])))]);
+    // The messages of the space of the debtor, by case, with the e-mails (question 241).
+    const portalRows = await tx.$queryRaw<PortalRow[]>`
+      SELECT m.case_id, max(m.created_at) AS last_at, bool_or(m.side = 'DEBTOR' AND m.read_by_staff_at IS NULL) AS unread,
+        app.can_act_on_case(c.officer_id) AS can_act
+      FROM portal_messages m JOIN cases c ON c.id = m.case_id
+      WHERE c.closed_on IS NULL
+      GROUP BY m.case_id, c.officer_id HAVING bool_or(m.side = 'DEBTOR')
+      ORDER BY last_at DESC, m.case_id LIMIT ${SHOWN}`;
+    const cases = await this.cases([
+      ...new Set([...threads.flatMap((thread) => (thread.case_id ? [thread.case_id] : [])), ...portalRows.map((row) => row.case_id)]),
+    ]);
     const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
       SELECT count(*)::int AS total,
         count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
@@ -137,6 +169,13 @@ export class EmailsController {
           WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '30 days') AS delay
       FROM conversations v
       WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')`;
+    const [portalCounts] = await tx.$queryRaw<{ total: number; unread: number; todo: number }[]>`
+      SELECT count(*)::int AS total, count(*) FILTER (WHERE p.unread)::int AS unread, count(*) FILTER (WHERE p.last_side = 'DEBTOR')::int AS todo
+      FROM (SELECT bool_or(m.side = 'DEBTOR' AND m.read_by_staff_at IS NULL) AS unread, (array_agg(m.side ORDER BY m.created_at DESC, m.id DESC))[1]::text AS last_side
+        FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL
+        GROUP BY m.case_id HAVING bool_or(m.side = 'DEBTOR')) p`;
+    const portal = await this.portalThreads(portalRows, cases, now);
+    const unread = (counts?.unread ?? 0) + (portalCounts?.unread ?? 0);
     const drafts = await tx.emailDraft.findMany({
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       take: DRAFTS,
@@ -167,45 +206,54 @@ export class EmailsController {
         hourlyQuota: HOURLY_QUOTA,
       },
       syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : 0,
-      threads: threads.map((thread) => {
-        const own = exchanges.filter((item) => item.conversationId === thread.id);
-        const received = own.filter((item) => item.direction === 'IN');
-        const last = received[received.length - 1]!;
-        const found = thread.case_id ? cases.get(thread.case_id) : undefined;
-        return {
-          id: thread.id,
-          source: 'EMAIL' as const,
-          verified: true,
-          category: thread.category,
-          recategorized: thread.recategorized,
-          unread: thread.unread,
-          from: thread.counterpart_name || thread.counterpart,
-          email: thread.counterpart,
-          caseId: thread.case_id ?? '',
-          debtor: found?.debtor ?? '',
-          creditor: found?.creditor ?? '',
-          creditorId: found?.creditor_id ?? '',
-          reference: found?.reference ?? '',
-          due: found ? Number(found.due) : 0,
-          time: listTime(last.occurredAt, now),
-          date: fullDate.format(last.occurredAt),
-          subject: last.subject || thread.subject,
-          body: last.text,
-          attachment: last.attachmentName,
-          archived: thread.archived,
-          canAct: thread.can_act,
-          replies: own
-            .filter((item) => item.direction === 'OUT' && item.occurredAt >= received[0]!.occurredAt)
-            .map((item) => ({
-              id: item.id,
-              text: item.text,
-              status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
-              when: ago(item.occurredAt, now),
-            })),
-          ai: null,
-        };
-      }),
-      total: counts?.total ?? 0,
+      threads: [
+        ...threads.map((thread) => {
+          const own = exchanges.filter((item) => item.conversationId === thread.id);
+          const received = own.filter((item) => item.direction === 'IN');
+          const last = received[received.length - 1]!;
+          const found = thread.case_id ? cases.get(thread.case_id) : undefined;
+          return {
+            at: thread.last_message_at,
+            thread: {
+              id: thread.id,
+              source: 'EMAIL' as const,
+              verified: true,
+              category: thread.category,
+              recategorized: thread.recategorized,
+              unread: thread.unread,
+              from: thread.counterpart_name || thread.counterpart,
+              email: thread.counterpart,
+              caseId: thread.case_id ?? '',
+              debtor: found?.debtor ?? '',
+              creditor: found?.creditor ?? '',
+              creditorId: found?.creditor_id ?? '',
+              reference: found?.reference ?? '',
+              due: found ? Number(found.due) : 0,
+              time: listTime(last.occurredAt, now),
+              date: fullDate.format(last.occurredAt),
+              subject: last.subject || thread.subject,
+              body: last.text,
+              attachment: last.attachmentName,
+              archived: thread.archived,
+              canAct: thread.can_act,
+              replies: own
+                .filter((item) => item.direction === 'OUT' && item.occurredAt >= received[0]!.occurredAt)
+                .map((item) => ({
+                  id: item.id,
+                  text: item.text,
+                  status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
+                  when: ago(item.occurredAt, now),
+                })),
+              ai: null,
+            },
+          };
+        }),
+        ...portal,
+      ]
+        .sort((a, b) => b.at.getTime() - a.at.getTime())
+        .slice(0, SHOWN)
+        .map((item) => item.thread),
+      total: (counts?.total ?? 0) + (portalCounts?.total ?? 0),
       drafts: drafts.map((draft) => {
         const found = draft.caseId ? draftCases.get(draft.caseId) : undefined;
         return {
@@ -235,8 +283,8 @@ export class EmailsController {
           },
         ];
       }),
-      folders: { inbox: counts?.unread ?? 0, drafts: drafts.length, automatic: sendings.length },
-      stats: { unread: counts?.unread ?? 0, todo: counts?.todo ?? 0, delay: delayOf(counts?.delay ?? null), automatic: sendings.length },
+      folders: { inbox: unread, drafts: drafts.length, automatic: sendings.length },
+      stats: { unread, todo: (counts?.todo ?? 0) + (portalCounts?.todo ?? 0), delay: delayOf(counts?.delay ?? null), automatic: sendings.length },
     };
   }
 
@@ -294,7 +342,10 @@ export class EmailsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async read(@Param('id') id: string) {
-    await this.change(id, { unread: false });
+    const portal = await this.portalThread(id);
+    if (!portal) return this.change(id, { unread: false });
+    if (!portal.canAct) throw forbidden();
+    await this.portal.read(id);
   }
 
   @Put(':id/archive')
@@ -316,6 +367,8 @@ export class EmailsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async reply(@Param('id') id: string, @Body({ schema: bodies['POST /emails/:id/replies'] }) body: In<'POST /emails/:id/replies'>) {
+    const portal = await this.portalThread(id);
+    if (portal) return this.answerInPortal(id, portal.canAct, body);
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
     if (body.statement && !thread.caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
@@ -323,6 +376,20 @@ export class EmailsController {
     const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
     await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride, body.statement);
     await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
+  }
+
+  /**
+   * An answer in the space of the debtor, as from their case: no e-mail, so no mailbox, quota nor cap of contacts (an answer
+   * to the debtor, read there), and no statement joined.
+   */
+  private async answerInPortal(caseId: string, canAct: boolean, body: In<'POST /emails/:id/replies'>) {
+    if (!canAct) throw forbidden();
+    if (body.statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
+    this.caps.mayOverride(body.capOverride);
+    if (body.capOverride) throw invalid({ capOverride: 'Une réponse dans l’espace débiteur ne compte pas dans le plafond de contacts.' });
+    if (body.text.length > PORTAL_TEXT) throw invalid({ text: `${PORTAL_TEXT} caractères au plus.` });
+    await this.portal.answer(caseId, body.text);
+    await this.portal.read(caseId);
   }
 
   /** Queued with the transaction, sent by the worker from the author's own mailbox: never twice. */
@@ -373,6 +440,78 @@ export class EmailsController {
       if (found?.case_id)
         await tx.$executeRaw`SELECT app.add_case_event(${found.case_id}::uuid, 'EMAIL_SENT', 'E-mail envoyé', ${`Objet : ${subject}`.slice(0, 300)}, 'info'::event_tone, false)`;
     }
+  }
+
+  /**
+   * The threads of the space of the debtor: the last message of the debtor, the answers of the team written since their
+   * first one. A message sent without the access code is not here: it has no case.
+   */
+  private async portalThreads(rows: PortalRow[], cases: Map<string, CaseRow>, now: Date): Promise<{ at: Date; thread: EmailThread }[]> {
+    if (!rows.length) return [];
+    const messages = await this.database.tx.portalMessage.findMany({
+      where: { caseId: { in: rows.map((row) => row.case_id) } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        caseId: true,
+        side: true,
+        text: true,
+        requestKind: true,
+        requestData: true,
+        createdAt: true,
+        attachments: { select: { document: { select: { originalName: true } } } },
+      },
+    });
+    return rows.flatMap((row) => {
+      const found = cases.get(row.case_id);
+      const own = messages.filter((message) => message.caseId === row.case_id);
+      const received = own.filter((message) => message.side === 'DEBTOR');
+      const last = received[received.length - 1];
+      if (!found || !last) return [];
+      const proof = (last.requestData as { attachmentKind?: string } | null)?.attachmentKind;
+      const category = last.requestKind ? (PORTAL_CATEGORIES[last.requestKind] ?? 'OTHER') : proof && PAYMENT_PROOFS.has(proof) ? 'PAYMENT' : 'OTHER';
+      return [
+        {
+          at: row.last_at,
+          thread: {
+            id: row.case_id,
+            source: 'DEBTOR_PORTAL' as const,
+            // Written once signed in with the access code.
+            verified: true,
+            category,
+            recategorized: false,
+            unread: row.unread,
+            from: found.debtor,
+            email: '',
+            caseId: row.case_id,
+            debtor: found.debtor,
+            creditor: found.creditor,
+            creditorId: found.creditor_id,
+            reference: found.reference,
+            due: Number(found.due),
+            time: listTime(last.createdAt, now),
+            date: fullDate.format(last.createdAt),
+            subject: last.requestKind ? (PORTAL_SUBJECTS[last.requestKind] ?? 'Message de l’espace débiteur') : 'Message de l’espace débiteur',
+            body: last.text,
+            attachment: last.attachments[0]?.document.originalName ?? null,
+            archived: false,
+            canAct: row.can_act,
+            replies: own
+              .filter((message) => message.side === 'STAFF' && message.createdAt >= received[0]!.createdAt)
+              .map((message) => ({ id: message.id, text: message.text, status: 'SENT' as const, when: ago(message.createdAt, now) })),
+            ai: null,
+          },
+        },
+      ];
+    });
+  }
+
+  /** The thread of the space of the debtor of an open case, as whoever asks reads it: null when there is none. */
+  private async portalThread(id: string): Promise<{ canAct: boolean } | null> {
+    const [row] = await this.database.tx.$queryRaw<{ can_act: boolean }[]>`
+      SELECT app.can_act_on_case(c.officer_id) AS can_act FROM cases c
+      WHERE c.id = ${id}::uuid AND c.closed_on IS NULL AND EXISTS (SELECT 1 FROM portal_messages m WHERE m.case_id = c.id AND m.side = 'DEBTOR')`;
+    return row ? { canAct: row.can_act } : null;
   }
 
   /** A conversation read by whoever asks: 404 otherwise. */

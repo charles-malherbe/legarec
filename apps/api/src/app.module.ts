@@ -16,6 +16,7 @@ import { Database } from './platform/database/database';
 import { invalid } from './platform/errors/api-error';
 import { ApiErrorFilter } from './platform/errors/api-error.filter';
 import { TransactionInterceptor } from './platform/http/transaction.interceptor';
+import { HookAlerts } from './platform/limits/hook-alerts';
 import { RateLimits } from './platform/limits/rate-limits';
 import { LOGGER, type AppLogger } from './platform/logging/logger';
 import { Outbox } from './platform/queue/outbox';
@@ -63,6 +64,7 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
           inject: [CONFIG, Database, Vault, LOGGER],
         },
         RateLimits,
+        HookAlerts,
         ...providers,
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: AccessGuard },

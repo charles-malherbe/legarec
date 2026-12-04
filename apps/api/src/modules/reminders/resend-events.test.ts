@@ -160,7 +160,10 @@ const signature = (key: string, id: string, timestamp: string, body: string) =>
     .digest('base64')}`;
 const stamp = (ago = 0) => String(Math.floor(Date.now() / 1000) - ago);
 /** Posted as Resend does; `change` spoils the delivery after it was signed. */
-const post = (body: string, change: { id?: string; headers?: Record<string, string | undefined>; sent?: string; key?: string; ago?: number } = {}) => {
+const post = (
+  body: string,
+  change: { id?: string; headers?: Record<string, string | undefined>; sent?: string; key?: string; ago?: number; to?: TestApp } = {},
+) => {
   const id = change.id ?? `msg_${randomBytes(12).toString('hex')}`;
   const timestamp = stamp(change.ago);
   const headers: Record<string, string | undefined> = {
@@ -170,7 +173,7 @@ const post = (body: string, change: { id?: string; headers?: Record<string, stri
     'svix-signature': signature(change.key ?? secret, id, timestamp, body),
     ...change.headers,
   };
-  return test.call('POST', '/hooks/resend', {
+  return (change.to ?? test).call('POST', '/hooks/resend', {
     file: Buffer.from(change.sent ?? body),
     headers: Object.fromEntries(Object.entries(headers).filter(([, value]) => value !== undefined)) as Record<string, string>,
   });
@@ -460,6 +463,55 @@ describe('an event of Resend', () => {
     const messages = lines.map((text) => (JSON.parse(text) as { msg: string }).msg);
     expect(messages.slice(0, 2)).toEqual(['webhook secret malformed', 'webhook refused']);
     expect(await stored()).toEqual([]);
+  });
+});
+
+describe('repeated refusals of the hook', () => {
+  /** An application of its own, with its own keys for the limits: what the other tests count is not counted here. */
+  let watched: TestApp;
+  beforeAll(async () => {
+    watched = await startApp([], { next: test, env: { VAULT_MASTER_KEY: test.config.VAULT_MASTER_KEY } });
+  });
+  afterAll(async () => {
+    await watched.stop().catch(() => undefined);
+  });
+  const told = async (kind: string) =>
+    (await rows<{ user_id: string }>('SELECT user_id FROM notifications WHERE kind::text = $1 ORDER BY 1', [kind])).map((row) => row.user_id);
+  const clear = () => rows("DELETE FROM notifications WHERE kind::text IN ('RESEND_HOOK_REFUSED', 'RESEND_HOOK_BUSY')");
+
+  it('tell the Developer once a day, beyond ten refused signatures in an hour, without the secret', async () => {
+    await clear();
+    const wrong = `whsec_${randomBytes(24).toString('base64')}`;
+    const body = bodyOf({ type: 'email.delivered', sending: randomUUID() });
+    for (let index = 0; index < 10; index += 1) expect((await post(body, { key: wrong, to: watched })).status).toBe(401);
+    expect(await told('RESEND_HOOK_REFUSED')).toEqual([]);
+    // The eleventh: answered as any other, then told.
+    expect(await post(body, { key: wrong, to: watched })).toMatchObject({ status: 401, body: { code: 'UNAUTHORIZED' } });
+    expect(await told('RESEND_HOOK_REFUSED')).toEqual([test.s.developer]);
+    for (let index = 0; index < 5; index += 1) expect((await post(body, { key: wrong, to: watched })).status).toBe(401);
+    expect(await told('RESEND_HOOK_REFUSED')).toEqual([test.s.developer]);
+    const shown = (await test.call('GET', '/staff/notifications', { as: 'developer' })).body as { text: string }[];
+    expect(shown.some((item) => /plus de 10 événements refusés en une heure/u.test(item.text))).toBe(true);
+    expect(JSON.stringify(await rows("SELECT * FROM notifications WHERE kind::text = 'RESEND_HOOK_REFUSED'"))).not.toContain(wrong.slice(6));
+    // Well signed, it is still taken: nothing was suspended.
+    expect((await post(bodyOf({ type: 'email.delivered', sending: randomUUID() }), { to: watched })).status).toBe(204);
+    // Only the hook may tell, and only these.
+    expect(await worker.asWorker((tx) => tx.$queryRaw`SELECT app.hook_alert('RESEND_HOOK_REFUSED')`).catch(databaseCode)).toBe('42501');
+  });
+
+  it('tell the Developer when the limit by network is reached again and again', async () => {
+    await clear();
+    const take = vi.spyOn(watched.app.get(RateLimits), 'take').mockRejectedValue(new ApiError(429, 'TOO_MANY'));
+    try {
+      const body = bodyOf({ type: 'email.delivered', sending: randomUUID() });
+      for (let index = 0; index < 10; index += 1) expect((await post(body, { to: watched })).status).toBe(429);
+      expect(await told('RESEND_HOOK_BUSY')).toEqual([]);
+      expect(await post(body, { to: watched })).toMatchObject({ status: 429, body: { code: 'TOO_MANY' } });
+      expect(await told('RESEND_HOOK_BUSY')).toEqual([test.s.developer]);
+    } finally {
+      take.mockRestore();
+    }
+    expect(await told('RESEND_HOOK_REFUSED')).toEqual([]);
   });
 });
 

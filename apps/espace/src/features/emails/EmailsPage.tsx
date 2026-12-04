@@ -436,7 +436,10 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
       <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)', borderBottom: '1px solid var(--border)' }}>
         <span className={layout.inline}>
           <Bouton variant="secondary" size="sm" label="Transférer" soon />
-          {canAct && <Bouton variant="secondary" size="sm" label={mail.archived ? 'Désarchiver' : 'Archiver'} onPress={() => void archive(!mail.archived)} />}
+          {/* The space of the debtor keeps its messages with the case: nothing to archive there. */}
+          {canAct && !portal && (
+            <Bouton variant="secondary" size="sm" label={mail.archived ? 'Désarchiver' : 'Archiver'} onPress={() => void archive(!mail.archived)} />
+          )}
         </span>
         <Bouton
           variant="secondary"
@@ -620,7 +623,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
               />
             )}
             <div className={layout.between}>
-              <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />
+              {portal ? <span /> : <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
               <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || (!portal && quotaLeft <= 0)} onPress={() => send(reply)} />
             </div>
           </div>
