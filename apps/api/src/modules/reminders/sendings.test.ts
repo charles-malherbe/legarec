@@ -956,11 +956,45 @@ describe('the reminder leaves by the provider', () => {
       (tx) => tx.$queryRaw<{ count: number }[]>`SELECT app.sent_contacts(${made.id}::uuid, 'EMAIL', '2000-01-01'::date, '2100-01-01'::date) AS count`,
     );
     expect(counted).toEqual([{ count: 1 }]);
-    // Never to an individual (the notice asks for the SIREN), nor before the first letter: the answer itself goes.
-    for (const other of [await eligible(test.s.officerA, { kind: 'INDIVIDUAL' }), await eligible(test.s.officerA, { firstLetter: false })]) {
-      expect((await answer(other)).status).toBe(204);
-      expect(await notices(other.id)).toEqual([]);
-    }
+    // Never by e-mail to an individual (the notice asks for the SIREN), nor before the first letter: the answer itself goes.
+    const without = await eligible(test.s.officerA, { firstLetter: false });
+    expect((await answer(without)).status).toBe(204);
+    expect(await notices(without.id)).toEqual([]);
+    // An individual is told by SMS (question 256), on the mobile a colleague confirmed: the reference and the address of the
+    // space, nothing of the answer; one for the answers of a day; nothing without a mobile, or after a STOP.
+    const mobile = async (made: Made, phone: string) => {
+      const [found] = await rows<{ creditor_id: string }>('SELECT creditor_id FROM cases WHERE id = $1', [made.id]);
+      await rows(
+        "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $3, 'CREDITOR', 'VERIFIED', true)",
+        [made.id, found!.creditor_id, phone],
+      );
+    };
+    const person = await eligible(test.s.officerA, { kind: 'INDIVIDUAL' });
+    await mobile(person, '0699000777');
+    const before = worker.smsApi.sent.length;
+    expect((await answer(person)).status).toBe(204);
+    expect((await answer(person, 'Une précision.')).status).toBe(204);
+    expect(await notices(person.id)).toEqual([]);
+    await worker.run();
+    const [reference] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [person.id]);
+    expect(worker.smsApi.sent.slice(before)).toEqual([
+      {
+        to: '+33699000777',
+        text: `Legarec : nouveau message dans votre espace, dossier ${reference!.reference}. Lisez-le sur ${new URL(test.config.DEBTOR_PORTAL_URL).host} avec la référence du dossier et votre code d'accès.`,
+        id: expect.any(String),
+      },
+    ]);
+    expect(await events(person.id, 'REMINDER_SENT')).toEqual([
+      expect.objectContaining({ title: 'Avis de nouveau message envoyé', detail: 'SMS · avis de nouveau message' }),
+    ]);
+    const stopped = await eligible(test.s.officerA, { kind: 'INDIVIDUAL' });
+    await mobile(stopped, '0699000778');
+    await rows("INSERT INTO phone_opt_outs (phone, stopped_at) VALUES ('0699000778', now())");
+    const silent = await eligible(test.s.officerA, { kind: 'INDIVIDUAL' });
+    const after = worker.smsApi.sent.length;
+    for (const other of [stopped, silent]) expect((await answer(other)).status).toBe(204);
+    await worker.run();
+    expect(worker.smsApi.sent).toHaveLength(after);
   });
 
   it('never writes, outside production, to an address that is neither a test one nor listed by the firm', async () => {
