@@ -189,6 +189,10 @@ describe('rights of the roles that face the outside', () => {
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, id, lines, status, total_cents, uploaded_by, valid)',
       'claim_imports SELECT (by_staff, claims, confirmed_at, created_at, created_count, creditor_id, errors, expires_at, id, lines, status, total_cents, uploaded_by, valid)',
       'claim_imports UPDATE (claims, confirmed_at, created_count, errors, status)',
+      // Its statement in PDF, read once.
+      'statement_pdfs DELETE (*)',
+      'statement_pdfs INSERT (creditor_id, period_from, period_to, requested_by)',
+      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, requested_by, status)',
     ],
     legarec_debtor: [
       'cases SELECT (closed_on, creditor_id, debtor_id, formal_notice_on, id, mandate_id, opened_on, reference, status)',
@@ -534,7 +538,7 @@ describe('rights of the roles inside', () => {
       'case_contact_events SELECT (contact_id, occurred_at)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
-      'cases SELECT (anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
+      'cases SELECT (anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',

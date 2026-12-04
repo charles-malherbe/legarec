@@ -67,14 +67,16 @@ BEGIN
             'openedOn', c.opened_on, 'confided', (SELECT coalesce(sum(i.principal_cents), 0) FROM public.case_invoices i WHERE i.case_id = c.id),
             'recovered', (SELECT coalesce(sum(p.amount_cents), 0) FROM public.payments p WHERE p.case_id = c.id AND p.status <> 'BOUNCED'))
           ORDER BY c.opened_on, c.reference)
-        FROM (SELECT * FROM public.cases x WHERE x.creditor_id = creditor AND x.opened_on <= to_day AND (x.closed_on IS NULL OR x.closed_on >= from_day)
+        FROM (SELECT x.id, x.debtor_id, x.reference, x.external_reference, x.deposited_name, x.anonymized_at, x.status, x.opened_on
+          FROM public.cases x WHERE x.creditor_id = creditor AND x.opened_on <= to_day AND (x.closed_on IS NULL OR x.closed_on >= from_day)
           ORDER BY x.opened_on, x.reference LIMIT 2000) c JOIN public.debtors d ON d.id = c.debtor_id), '[]'),
       'payments', coalesce((
         SELECT jsonb_agg(jsonb_build_object('on', p.received_on, 'reference', c.reference, 'externalReference', c.external_reference,
             'debtor', CASE WHEN c.anonymized_at IS NOT NULL THEN NULL ELSE coalesce(c.deposited_name, d.name) END, 'method', p.method,
             'amount', p.amount_cents, 'bounced', p.status = 'BOUNCED')
           ORDER BY p.received_on, c.reference)
-        FROM (SELECT * FROM public.payments y WHERE y.creditor_id = creditor AND y.received_on BETWEEN from_day AND to_day
+        FROM (SELECT y.case_id, y.received_on, y.method, y.amount_cents, y.status
+          FROM public.payments y WHERE y.creditor_id = creditor AND y.received_on BETWEEN from_day AND to_day
           ORDER BY y.received_on LIMIT 5000) p JOIN public.cases c ON c.id = p.case_id JOIN public.debtors d ON d.id = c.debtor_id), '[]'),
       'remittances', coalesce((
         SELECT jsonb_agg(jsonb_build_object('on', r.on_day, 'count', r.payments, 'collected', r.collected_cents, 'fee', r.fee_gross_cents, 'net', r.to_pay_cents)

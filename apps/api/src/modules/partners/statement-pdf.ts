@@ -118,15 +118,15 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
       run: async ({ payload, asAuthor, authorize }) => {
         const id = String(payload.request);
         const asApplication = await authorize(async (tx) => (await tx.statementPdf.count({ where: { id } })) === 1);
-        const facts = await asAuthor(async (tx) => {
+        const print = await asAuthor(async (tx) => {
           const row = await tx.statementPdf.findUnique({ where: { id }, select: { creditorId: true, periodFrom: true, periodTo: true, status: true } });
           if (!row || row.status !== 'PENDING') return null;
-          const settings = await SettingValues.read(tx);
-          const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
-          const print = await readStatementPrint(tx, row.creditorId, row.periodFrom.toISOString().slice(0, 10), row.periodTo.toISOString().slice(0, 10));
-          return { print, firm };
+          return readStatementPrint(tx, row.creditorId, row.periodFrom.toISOString().slice(0, 10), row.periodTo.toISOString().slice(0, 10));
         });
-        if (!facts) return;
+        if (!print) return;
+        // A creditor reads no setting: the firm, as on every letter, is read by the application once the statement is allowed.
+        const settings = await asApplication((tx) => SettingValues.read(tx));
+        const facts = { print, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>
             tx.statementPdf.updateMany({
