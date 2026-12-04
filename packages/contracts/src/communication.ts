@@ -269,4 +269,13 @@ export const outgoingMessage = z.object({
   caseId: z.string().min(1).max(ID_MAX).nullable(),
   statement: z.boolean().default(false),
   capOverride: capOverride.optional(),
+  /** An invoice or a credit note of the firm, joined in PDF: outside any case, to a contact of its creditor (lot S, V3). */
+  documentId: z.string().min(1).max(ID_MAX).nullable().default(null),
 });
+/** Whom an invoice or a credit note may be sent to: the contacts of its creditor, the main one first. */
+export const billingRecipients = z.object({
+  number: z.string(),
+  fileName: z.string(),
+  contacts: z.array(z.object({ name: z.string(), email: z.string(), main: z.boolean() })),
+});
+export type BillingRecipients = z.infer<typeof billingRecipients>;

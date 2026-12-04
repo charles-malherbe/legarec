@@ -131,6 +131,64 @@ describe('« PDF » of an invoice or a credit note', () => {
   });
 });
 
+describe('« Envoyer » an invoice or a credit note to its creditor (V3)', () => {
+  const send = (as: string, body: Record<string, unknown>) =>
+    test.call('POST', '/staff/emails/messages', {
+      as,
+      body: { subject: 'Votre avoir', paragraphs: ['Bonjour,', 'Veuillez trouver notre avoir.'], caseId: null, statement: false, ...body },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+
+  it('goes from the mailbox of its author to a contact of the creditor alone, with its PDF under a neutral name', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { invoice, credit, creditor } = await documents();
+    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Service comptable', 'compta@imprimerie.example', true)", [creditor]);
+    // The Director has their mailbox at OVH, made from the screen.
+    await rows("UPDATE users SET email = 'direction@legarec.fr' WHERE id = $1", [test.s.director]);
+    const made = await test.call('POST', '/staff/mailboxes', {
+      as: 'director',
+      body: { local: 'direction', holderId: test.s.director, sizeMb: 5000 },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+    expect(made.status, JSON.stringify(made.body)).toBe(200);
+    await worker.run();
+    await worker.run();
+    // Whom it may go to: the contacts of its creditor, for those who read the billing.
+    expect((await test.call('GET', `/staff/billing/${credit}/recipients`, { as: 'director' })).body).toMatchObject({
+      fileName: expect.stringMatching(/^avoir-AV-\d{4}-\d+\.pdf$/u),
+      contacts: [{ name: 'Service comptable', email: 'compta@imprimerie.example', main: true }],
+    });
+    expect((await test.call('GET', `/staff/billing/${credit}/recipients`, { as: 'officerA' })).status).toBe(403);
+    // Never to another address, nor from a case, nor by those who do not read the billing.
+    expect((await send('director', { to: 'tiers@exemple.test', documentId: credit })).body).toMatchObject({ code: 'NOT_A_CONTACT' });
+    expect((await send('director', { to: 'compta@imprimerie.example', documentId: credit, caseId: test.s.cases.ofA })).status).toBe(422);
+    expect((await send('director', { to: 'compta@imprimerie.example', documentId: randomUUID() })).status).toBe(404);
+    expect((await send('officerA', { to: 'compta@imprimerie.example', documentId: credit })).status).toBe(403);
+    expect((await send('director', { to: 'compta@imprimerie.example', documentId: credit })).status).toBe(204);
+    expect((await send('director', { to: 'compta@imprimerie.example', subject: 'Votre facture', documentId: invoice })).status).toBe(204);
+    await worker.run();
+    const sent = worker.mailServer.sent.slice(-2);
+    expect(sent.map((item) => [item.address, item.mail.to, item.mail.attachments?.map((file) => file.filename.replace(/\d/gu, '0'))])).toEqual([
+      ['direction@legarec.fr', 'compta@imprimerie.example', ['avoir-AV-0000-0000.pdf']],
+      ['direction@legarec.fr', 'compta@imprimerie.example', ['facture-FA-0000-0000.pdf']],
+    ]);
+    expect(sent[0]!.mail.attachments![0]!.content.subarray(0, 5).toString()).toBe('%PDF-');
+    // A value of the firm between brackets: it does not leave without its PDF.
+    await setFirm('lateRate', '[TAUX DES PÉNALITÉS]');
+    try {
+      const before = worker.mailServer.sent.length;
+      expect((await send('director', { to: 'compta@imprimerie.example', subject: 'Facture en attente', documentId: invoice })).status).toBe(204);
+      await worker.run();
+      expect(worker.mailServer.sent.length).toBe(before);
+      expect(await rows("SELECT state, error_code FROM exchanges WHERE subject = 'Facture en attente'")).toEqual([
+        { state: 'FAILED', error_code: 'FIRM_INCOMPLETE' },
+      ]);
+    } finally {
+      await setFirm('lateRate', FIRM.lateRate);
+    }
+  });
+});
+
 describe('the page of the PDF', () => {
   const print: BillingPrint = {
     id: 'x',
