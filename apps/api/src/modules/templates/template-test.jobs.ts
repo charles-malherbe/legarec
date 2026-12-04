@@ -40,14 +40,35 @@ async function templateOfTask(tx: Transaction, payload: Record<string, unknown>)
   return row?.code ?? null;
 }
 
-/** The values of the first example of the preview, as the template reads them (`{{debiteur.contact}}`). */
-function sampleData(): Record<string, Record<string, string>> {
+/** The values of an example of the preview (the first by default), as the template reads them (`{{debiteur.contact}}`). */
+function sampleData(index = 0): Record<string, Record<string, string>> {
   const data: Record<string, Record<string, string>> = {};
-  for (const [code, value] of Object.entries(TEMPLATE_SAMPLES[0]!.values)) {
+  for (const [code, value] of Object.entries(TEMPLATE_SAMPLES[index]?.values ?? {})) {
     const [group, field] = code.split('.') as [string, string | undefined];
     if (field) (data[group] ??= {})[field] = value;
   }
   return data;
+}
+
+/** An example of the preview with the values of the firm, as Paramètres gives them: what a test or a preview shows. */
+export function exampleData(index: number, firm: (field: string) => string) {
+  const sample = sampleData(index);
+  return {
+    ...sample,
+    cabinet: {
+      ...sample.cabinet,
+      nom: firm('name'),
+      adresse: firm('address'),
+      telephone: firm('phone'),
+      email: firm('email'),
+      siren: firm('siren'),
+      tva: firm('vat'),
+      titulaire: firm('holder'),
+      ordre_cheques: firm('chequePayee'),
+      adresse_cheques: firm('chequeAddress'),
+    },
+    paiement: { ...sample.paiement, iban: firm('iban') },
+  };
 }
 
 const oneLine = (value: string) => value.replace(/[\r\n]+/gu, ' ').trim();
@@ -71,7 +92,16 @@ export interface TemplateTestParts {
  * of the preview and those of the firm, to the address of whoever asked, by Resend with the key of the reminders. Nothing of
  * a real case. One try; a test that failed is asked again. Neither the address nor the message is logged or thrown.
  */
-export function templateTestJobs({ asWorker, vault, resend, templates, production, real, devRecipients, simulate }: TemplateTestParts): Record<string, JobDefinition> {
+export function templateTestJobs({
+  asWorker,
+  vault,
+  resend,
+  templates,
+  production,
+  real,
+  devRecipients,
+  simulate,
+}: TemplateTestParts): Record<string, JobDefinition> {
   const engine = Handlebars.create();
   for (const name of ['en_tete', 'mentions_recouvrement']) engine.registerPartial(name, readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8'));
   return {
@@ -93,24 +123,8 @@ export function templateTestJobs({ asWorker, vault, resend, templates, productio
         if (!served || served.item.kind !== 'EMAIL') throw new GiveUp('NOT_AVAILABLE');
         if (!me) throw new GiveUp('AUTHOR_GONE');
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const firm = (field: string) => settings.text('firm', 'cabinet', field);
+        const data = exampleData(0, (field: string) => settings.text('firm', 'cabinet', field));
         const sample = sampleData();
-        const data = {
-          ...sample,
-          cabinet: {
-            ...sample.cabinet,
-            nom: firm('name'),
-            adresse: firm('address'),
-            telephone: firm('phone'),
-            email: firm('email'),
-            siren: firm('siren'),
-            tva: firm('vat'),
-            titulaire: firm('holder'),
-            ordre_cheques: firm('chequePayee'),
-            adresse_cheques: firm('chequeAddress'),
-          },
-          paiement: { ...sample.paiement, iban: firm('iban') },
-        };
         let subject: string;
         let html: string;
         try {

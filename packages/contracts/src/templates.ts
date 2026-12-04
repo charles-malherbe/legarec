@@ -61,6 +61,8 @@ export type TemplateDetail = z.infer<typeof templateDetail>;
 export const CUSTOM_TEMPLATE_KINDS = ['LETTER', 'EMAIL', 'SMS'] as const;
 export const CUSTOM_TEMPLATE_CHANNELS: Record<(typeof CUSTOM_TEMPLATE_KINDS)[number], string> = { LETTER: 'Courrier', EMAIL: 'E-mail', SMS: 'SMS' };
 export const templateCreated = z.object({ id: z.string() });
+/** A PDF preview asked: written by the worker, then read at `GET /templates/previews/:id/file`. */
+export const templatePreviewAsked = z.object({ id: z.string() });
 
 /** 500 KB, as announced on the import screen. */
 export const TEMPLATE_MAX_BYTES = 500_000;
