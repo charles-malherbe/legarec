@@ -294,6 +294,59 @@ describe('the messages of a collaborator', () => {
     expect((await reply('officerA', thread.id)).status).toBe(204);
   });
 
+  it('show the messages of the space of the debtor, answered there, to whoever reads the case (question 241)', async () => {
+    const caseId = test.s.cases.ofB;
+    const write = (text: string, kind: string | null = null, minutes = 0) =>
+      rows(
+        `INSERT INTO portal_messages (case_id, creditor_id, side, text, request_kind, created_at) VALUES ($1, $2, 'DEBTOR', $3, $4::debtor_request_kind, now() - make_interval(mins => $5))`,
+        [caseId, test.s.creditorB, text, kind, minutes],
+      );
+    await write('Je vous envoie le justificatif.', null, 10);
+    await write('Nous demandons un échéancier en 6 mois.', 'PLAN');
+    const portal = (box: Awaited<ReturnType<typeof inbox>>) => box.threads.find((item) => item.source === 'DEBTOR_PORTAL' && item.id === caseId);
+    const seen = portal(await inbox('officerB'));
+    expect(seen).toMatchObject({
+      caseId,
+      verified: true,
+      category: 'PAYMENT_PLAN',
+      subject: 'Demande d’échéancier',
+      body: 'Nous demandons un échéancier en 6 mois.',
+      unread: true,
+      archived: false,
+      canAct: true,
+      email: '',
+      replies: [],
+    });
+    expect((await inbox('officerB')).stats.todo).toBeGreaterThanOrEqual(1);
+    // Read by the Director, never answered by them; not shown to a claims officer who does not act on the case.
+    expect(portal(await inbox('director'))).toMatchObject({ canAct: false });
+    expect(portal(await inbox('officerA'))).toBeUndefined();
+    expect((await reply('director', caseId, 'Réponse du Directeur.')).status).toBe(403);
+    expect((await call('director', 'POST', `/${caseId}/read`)).status).toBe(403);
+    expect((await reply('officerA', caseId)).status).toBe(404);
+    // Neither archived nor sorted: it is not a conversation of the mailboxes.
+    expect((await call('officerB', 'PUT', `/${caseId}/archive`, { archived: true })).status).toBe(404);
+    expect((await call('officerB', 'PUT', `/${caseId}/category`, { category: 'OTHER' })).status).toBe(404);
+    // Answered in the space of the debtor: no e-mail, no statement, no cap of contacts, the length of the space.
+    expect((await reply('officerB', caseId, 'Avec le relevé.', true)).status).toBe(422);
+    expect((await call('officerB', 'POST', `/${caseId}/replies`, { text: 'x'.repeat(5001), statement: false })).status).toBe(422);
+    expect(
+      (await call('manager', 'POST', `/${caseId}/replies`, { text: 'Avec un motif.', statement: false, capOverride: 'Motif sans objet ici.' })).status,
+    ).toBe(422);
+    const queued = (await rows("SELECT count(*)::int AS n FROM exchanges WHERE channel = 'EMAIL' AND direction = 'OUT'"))[0];
+    expect((await reply('officerB', caseId, 'Nous préparons la proposition.')).status).toBe(204);
+    expect((await rows("SELECT count(*)::int AS n FROM exchanges WHERE channel = 'EMAIL' AND direction = 'OUT'"))[0]).toEqual(queued);
+    expect(await rows("SELECT side::text, author_id FROM portal_messages WHERE text = 'Nous préparons la proposition.'")).toEqual([
+      { side: 'STAFF', author_id: test.s.officerB },
+    ]);
+    expect(portal(await inbox('officerB'))).toMatchObject({ unread: false, replies: [{ text: 'Nous préparons la proposition.', status: 'SENT' }] });
+    // A new message of the debtor: unread again, then read from the list.
+    await write('Merci, j’attends la proposition.');
+    expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace débiteur' });
+    expect((await call('officerB', 'POST', `/${caseId}/read`)).status).toBe(204);
+    expect(portal(await inbox('officerB'))).toMatchObject({ unread: false });
+  });
+
   it('go with their case when it is anonymized', async () => {
     const [{ count: before }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM conversations WHERE case_id = $1', [test.s.cases.ofA])) as [
       { count: number },

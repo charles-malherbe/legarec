@@ -145,6 +145,18 @@ export class NotificationsService {
               meta: 'Exploitation',
               ...HERE,
             };
+          case 'RESEND_HOOK_REFUSED':
+            return {
+              text: 'Webhooks Resend : plus de 10 événements refusés en une heure, signature invalide. Vérifiez que le secret RESEND_WEBHOOK_SECRET du coffre est celui du webhook chez Resend.',
+              meta: 'Exploitation',
+              ...HERE,
+            };
+          case 'RESEND_HOOK_BUSY':
+            return {
+              text: 'Webhooks Resend : plus de 10 envois refusés en une heure pour excès de débit (plus de 600 par minute depuis un même réseau). Resend les renvoie plus tard.',
+              meta: 'Exploitation',
+              ...HERE,
+            };
           case 'DEBTOR_ACCESS_ALERT':
             return {
               text: 'Accès débiteur : plus de 200 codes faux en une heure. Les adresses en cause sont suspendues 15 minutes.',
