@@ -1,5 +1,6 @@
 import { partnerSession, type PartnerSession } from '@legarec/contracts';
-import { api, ApiError, finishSignOut, onSessionChanged, onSessionLost, tellSessionChanged } from '@legarec/platform';
+import { api, ApiError, download, finishSignOut, onSessionChanged, onSessionLost, saveFile, tellSessionChanged } from '@legarec/platform';
+import { useToast } from '@legarec/ui';
 import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
 import { createContext, use, useEffect, useRef } from 'react';
 import { z } from 'zod';
@@ -9,6 +10,18 @@ const everythingElse = { predicate: ({ queryKey }: Query) => queryKey[0] !== SES
 
 export function useApi<T extends z.ZodType>(schema: T, path: string) {
   return useQuery({ queryKey: [path], queryFn: () => api(schema, path) });
+}
+/** A file given by the API, saved under the neutral name it gives; a failure is told, never thrown. */
+export function useDownload() {
+  const toast = useToast();
+  return async (path: string) => {
+    try {
+      const { blob, name } = await download(path);
+      saveFile(blob, name);
+    } catch {
+      toast({ message: 'Le téléchargement n’a pas abouti. Réessayez dans un instant.', tone: 'danger' });
+    }
+  };
 }
 /** Runs a change on the API, then refreshes what could show it. */
 export function useChange() {

@@ -13,7 +13,7 @@ import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-ty
 const SHOWN = 500;
 /** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
 export const SENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
-const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
+export const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
 export const sizeText = (bytes: number) =>
   bytes >= 1024 * 1024 * 1024
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
@@ -176,7 +176,9 @@ export class DocumentsService {
    */
   async send(id: string): Promise<void> {
     const { tx } = this.database;
-    const [row] = await tx.$queryRaw<{ case_id: string | null; kind: string; size_bytes: number; scan_status: string; contains_access_code: boolean; can_act: boolean }[]>`
+    const [row] = await tx.$queryRaw<
+      { case_id: string | null; kind: string; size_bytes: number; scan_status: string; contains_access_code: boolean; can_act: boolean }[]
+    >`
       SELECT d.case_id, d.kind::text, d.size_bytes, d.scan_status, d.contains_access_code,
         coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = d.case_id), false) AS can_act
       FROM documents d WHERE d.id = ${id}::uuid`;
