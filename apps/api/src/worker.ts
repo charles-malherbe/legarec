@@ -32,7 +32,7 @@ import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { SimulatedSmsApi } from './modules/sms/ovh-sms';
-import { readSms, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
+import { readSms, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -227,6 +227,9 @@ async function main() {
     // What arrived on the SMS account, every few minutes.
     sms: {
       'sms-read': async () => void (await readSms((work) => database.run({ kind: 'worker', job: 'sms-read' }, work), { ...sms, logger })),
+      // The alerts of the Director, by SMS besides the application (questions 113 and 114).
+      'director-alerts': async () =>
+        void (await sendDirectorAlerts((work) => database.run({ kind: 'worker', job: 'director-alerts' }, work), { ...sms, logger })),
     },
     ai: {
       'case-events': async () =>
@@ -262,6 +265,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'sms', name: 'sms-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the sms not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'sms', name: 'director-alerts', pattern: '* * * * *', attempts: 1 }).catch(() =>
+        logger.warn('alerts of the director not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('case events of the assistant not scheduled'),

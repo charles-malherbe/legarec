@@ -2932,6 +2932,10 @@
                     },
                     "quietHours": {
                       "type": "boolean"
+                    },
+                    "alertPhone": {
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -2943,7 +2947,8 @@
                     "sessions",
                     "notifications",
                     "dailySummary",
-                    "quietHours"
+                    "quietHours",
+                    "alertPhone"
                   ],
                   "additionalProperties": false
                 }

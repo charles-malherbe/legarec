@@ -26,11 +26,20 @@ export const accountData = z.object({
   notifications: z.array(notificationPreference),
   dailySummary: z.boolean(),
   quietHours: z.boolean(),
+  /** « Mobile (alertes SMS) », the Director's own (06 12 34 56 78); null for everyone else, and while none is typed. */
+  alertPhone: z.string().nullable(),
 });
 export type AccountData = z.infer<typeof accountData>;
 export const profileForm = z.object({
   firstName: z.string().trim().min(1, { error: 'Saisissez votre prénom.' }).max(NAME_MAX, atMost(NAME_MAX)),
   lastName: z.string().trim().min(1, { error: 'Saisissez votre nom.' }).max(NAME_MAX, atMost(NAME_MAX)),
+  /** The Director alone; empty to take it away. */
+  alertPhone: z
+    .string()
+    .max(20, atMost(20))
+    .transform((value) => value.replace(/[\s.]/gu, ''))
+    .refine((value) => value === '' || /^0[67][0-9]{8}$/u.test(value), { error: 'Saisissez un numéro de mobile, en 06 ou 07.' })
+    .optional(),
 });
 const day = z.union([z.literal(''), z.iso.date()]);
 export const absenceForm = z

@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = {
   PROOF_GIVEN: 'Identité confirmée avant une action sensible',
   PROOF_REFUSED: 'Confirmation d’identité refusée',
   NAME_CHANGED: 'Nom modifié dans Mon compte',
+  ALERT_PHONE_CHANGED: 'Mobile des alertes SMS modifié dans Mon compte',
   PASSWORD_CHANGED: 'Mot de passe modifié',
   PASSWORD_REFUSED: 'Mot de passe actuel refusé dans Mon compte',
   SECOND_FACTOR_ENABLED: 'Double authentification activée',
