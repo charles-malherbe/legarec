@@ -13,7 +13,7 @@ import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-ty
 const SHOWN = 500;
 /** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
 export const SENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
-const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
+export const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
 export const sizeText = (bytes: number) =>
   bytes >= 1024 * 1024 * 1024
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`

@@ -208,7 +208,8 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Imports CSV et Excel (rapport ligne par ligne, confirmation) (2 routes)
 - [x] Relecture sécurité : dépôt sans fuite de l'existence d'un SIREN, nom donné gardé sur le dossier et vérifié par l'équipe, nom d'un débiteur nommé par un créancier remplacé par celui de l'équipe, pièces rattachées sous verrou, politiques limitées au créancier, limite de 500 dépôts par jour. Reportés : doublons probables des particuliers, `note_contact` des coordonnées déposées, notification du Responsable, purge des pièces sans dossier (X), même règle de mandat en vigueur pour l'équipe
 - [x] Documents (`GET /partner/portal/documents`) : documents partagés par l'équipe sur les dossiers du créancier, sans téléchargement (questions 197 à 199)
-- [ ] Relevés (avec S), convention signée, téléchargement (questions 197 à 199) ; portail sans messagerie : onglet « Messages », sa page, ses 3 routes simulées et le badge retirés, aide du portail réécrite (question 162)
+- [x] Téléchargement des documents partagés (`GET /partner/portal/documents/:id/file`, `app.partner_file`) et relevé CSV d'une période (`GET /partner/portal/statement`), bouton « CSV » de Reversements, texte de « Relevés et rapports » (questions 197 et 199, `lot/p-releves`)
+- [ ] Relevé PDF d'un reversement, rapports mensuels, convention signée (question 198) ; portail sans messagerie : onglet « Messages », sa page, ses 3 routes simulées et le badge retirés, aide du portail réécrite (question 162)
 
 ## Points à reprendre du front
 

@@ -1,4 +1,4 @@
-import { creditorChoices, creditorCreated, creditorDetail, creditorFile, creditorListItem, REQUEST_BODIES, revealedIban } from '@legarec/contracts';
+import { creditorChoices, creditorCreated, creditorDetail, creditorFile, creditorListItem, creditorFigures, REQUEST_BODIES, revealedIban } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -21,6 +21,13 @@ export class CreditorsController {
   @ApiOkResponse({ standardSchema: z.array(creditorListItem) })
   list() {
     return this.creditors.list();
+  }
+
+  @Get('figures')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ApiOkResponse({ standardSchema: creditorFigures })
+  figures() {
+    return this.creditors.figures();
   }
 
   @Get('choices')

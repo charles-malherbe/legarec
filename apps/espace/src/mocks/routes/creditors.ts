@@ -6,6 +6,7 @@ import {
   type CreditorFile,
   type creditorChanges,
   type CreditorListItem,
+  type CreditorFigures,
   type mandateAmendment,
   type MandateVersion,
   type NewCreditor,
@@ -488,6 +489,23 @@ export const creditorHandlers = [
   http.get(
     '/api/creditors',
     guarded(staffWithCases, (_info, session) => HttpResponse.json(listed().filter((item) => canSeeCreditor(session, item.id)))),
+  ),
+  // The figures of the header, as the API computes them on what the person may read (04/12/2026).
+  http.get(
+    '/api/creditors/figures',
+    guarded(staffWithCases, (_info, session) => {
+      const seen = listed().filter((item) => canSeeCreditor(session, item.id));
+      const fees = seen.flatMap((item) => fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'CURRENT')?.amicableRateBp ?? []);
+      // The simulation keeps no principal entrusted: the rate of each card, weighted by its outstanding amount.
+      const outstanding = seen.reduce((total, item) => total + item.outstanding, 0);
+      const figures: CreditorFigures = {
+        year: Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric' }).format(new Date())),
+        activeMandates: fees.length,
+        recoveryRate: outstanding ? Math.round(seen.reduce((total, item) => total + item.rate * item.outstanding, 0) / outstanding) : null,
+        meanFeeBp: fees.length ? Math.round(fees.reduce((total, fee) => total + fee, 0) / fees.length) : null,
+      };
+      return HttpResponse.json(figures);
+    }),
   ),
   http.get(
     '/api/creditors/:id',

@@ -1,10 +1,19 @@
-import { formatCents, portalPayouts } from '@legarec/contracts';
+import { formatCents, portalPayouts, statementPeriod } from '@legarec/contracts';
 import { Bouton, EtatListe, Tableau } from '@legarec/ui';
 import css from '../app/Portal.module.css';
-import { useApi } from '../app/data';
+import { useApi, useDownload } from '../app/data';
 
 export function PayoutsPage() {
   const { data, error, refetch } = useApi(portalPayouts, '/portal/payouts');
+  const save = useDownload();
+  const statementOf = (id: string) => {
+    const items = data?.items ?? [];
+    const { from, to } = statementPeriod(
+      items,
+      items.findIndex((item) => item.id === id),
+    );
+    return `/portal/statement?from=${from}&to=${to}`;
+  };
   return (
     <>
       <div className={css.heading}>
@@ -68,7 +77,7 @@ export function PayoutsPage() {
                     render: (row) => (
                       <span className={css.inline}>
                         <Bouton variant="link" size="sm" label="PDF" ariaLabel={`PDF : relevé du ${row.date}`} soon />
-                        <Bouton variant="link" size="sm" label="CSV" ariaLabel={`CSV : relevé du ${row.date}`} soon />
+                        <Bouton variant="link" size="sm" label="CSV" ariaLabel={`CSV : relevé du ${row.date}`} onPress={() => void save(statementOf(row.id))} />
                       </span>
                     ),
                   },

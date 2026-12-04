@@ -797,6 +797,7 @@ describe('rights on the functions', () => {
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ['creditor_payouts', ['partner']],
+    ['partner_file', ['partner']],
     ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -862,6 +863,7 @@ describe('rights on the functions', () => {
       'referenced_files',
       'recent_cases note_recent_case',
       'debtor_accept_plan debtor_file queue_plan_pdf',
+      'partner_file',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
