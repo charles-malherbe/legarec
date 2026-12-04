@@ -42,7 +42,7 @@ beforeAll(async () => {
   test = await startApp([], { sessions: true });
   await givePassword(test, test.s.director);
   await rows(
-    'INSERT INTO delegations (kind, granted_by) SELECT k, $1 FROM unnest(enum_range(NULL::delegation_kind)) k WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = k AND withdrawn_at IS NULL)',
+    "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT k::delegation_kind, r::user_role, $1 FROM (VALUES ('TECHNICAL', 'DEVELOPER'), ('ADMINISTRATIVE', 'DEVELOPER'), ('ADMINISTRATIVE', 'COLLECTION_MANAGER')) AS d (k, r) WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = k::delegation_kind AND delegate_role = r::user_role AND withdrawn_at IS NULL)",
     [test.s.director],
   );
   director = await signedIn(test.s.director);
@@ -107,14 +107,14 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
     status: 204,
     changed: audited('MEMBER_ROLE_CHANGED'),
   },
-  'PUT /delegations/:kind': {
+  'PUT /delegations/:holder/:kind': {
     method: 'change',
     path: async () => {
       await rows(
-        "INSERT INTO delegations (kind, granted_by) SELECT 'ADMINISTRATIVE', $1 WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL)",
+        "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT 'ADMINISTRATIVE', 'COLLECTION_MANAGER', $1 WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'COLLECTION_MANAGER' AND withdrawn_at IS NULL)",
         [test.s.director],
       );
-      return '/delegations/administrative';
+      return '/delegations/manager/administrative';
     },
     body: { active: false },
     status: 204,

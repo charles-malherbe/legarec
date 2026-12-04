@@ -2,7 +2,7 @@ import {
   administersOffice,
   isHideableTemplate,
   TEMPLATE_MAX_BYTES,
-  type Delegation,
+  type Role,
   type TemplateCheck,
   type TemplateDetail,
   type templatesData,
@@ -49,9 +49,9 @@ const textOf = (source: string) =>
     .trim();
 
 /** The first 30 lines of a report, then how many more: a file badly made is told so, without filling the database. */
-/** Who may publish a template: the Director, and the delegates whose delegation is open. */
-const validatorOf = (open: readonly Delegation[]) => {
-  const delegates = [open.includes('ADMINISTRATIVE') && 'Responsable', open.includes('OFFICE') && 'Développeur'].filter(Boolean);
+/** Who may publish a template: the Director, and the delegate who holds the administrative delegation (04/12/2026). */
+const validatorOf = (holders: readonly Role[]) => {
+  const delegates = [holders.includes('COLLECTION_MANAGER') && 'Responsable', holders.includes('DEVELOPER') && 'Développeur'].filter(Boolean);
   return delegates.length ? `Directeur, ou ${delegates.join(' ou ')} par délégation` : 'Directeur';
 };
 const SHOWN_CHECKS = 30;
@@ -185,7 +185,7 @@ export class TemplatesService {
       canImport: actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER',
       // Read without acting for anyone: the delegations held say it, and the validation checks them again.
       canValidate: administersOffice({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }),
-      validator: validatorOf(actor.delegations),
+      validator: validatorOf(actor.delegations.includes('ADMINISTRATIVE') ? [actor.role] : []),
       samples: TEMPLATE_SAMPLES,
       versions: [
         ...rows

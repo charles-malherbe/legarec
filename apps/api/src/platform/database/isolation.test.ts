@@ -129,7 +129,7 @@ describe('assigning cases', () => {
   it('stops as soon as the delegation is withdrawn', async () => {
     await test.admin.query("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE'", [s.director]);
     await expect(assign(delegate(), [s.cases.unassigned], s.officerA)).rejects.toThrow(/delegation withdrawn/u);
-    await test.admin.query("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1)", [s.director]);
+    await test.admin.query("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [s.director]);
     expect(await assign(delegate(), [s.cases.unassigned], s.officerA)).toBe(1);
     expect(await assign(delegate(), [s.cases.unassigned], null)).toBe(1);
   });

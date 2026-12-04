@@ -832,7 +832,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/delegations/{kind}": {
+    "/staff/delegations/{holder}/{kind}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3608,7 +3608,7 @@ export interface operations {
                         email: string;
                         /** @enum {string} */
                         role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                        activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                        activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                         directorName: string;
                         twoFactorEnabled: boolean;
                         extension: string | null;
@@ -3669,7 +3669,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3744,7 +3744,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -3863,7 +3863,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -4127,7 +4127,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -4202,7 +4202,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -4321,7 +4321,7 @@ export interface operations {
                             email: string;
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
-                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE" | "OFFICE")[];
+                            activeDelegations: ("TECHNICAL" | "ADMINISTRATIVE")[];
                             directorName: string;
                             twoFactorEnabled: boolean;
                             extension: string | null;
@@ -5115,11 +5115,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        technical: boolean;
-                        administrative: boolean;
-                        office: boolean;
-                        developer: string;
-                        manager: string;
+                        developer: {
+                            name: string;
+                            technical: boolean;
+                            administrative: boolean;
+                        };
+                        manager: {
+                            name: string;
+                            administrative: boolean;
+                        };
                     };
                 };
             };

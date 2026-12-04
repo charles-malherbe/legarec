@@ -2,7 +2,7 @@ import { DELEGATION_LABELS, NOTIFICATION_KINDS, ROLE_LABELS, type AccountData, t
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
-import { currentSession, state } from '../state';
+import { ALL_DELEGATIONS, currentSession, state, type DelegationSlot } from '../state';
 
 type Info = { request: Request; params: Record<string, unknown> };
 const staff = (session: Session) => session.role !== 'CREDITOR';
@@ -30,11 +30,11 @@ const seed = (session: Session): AccountData => ({
 });
 /** The Director alone: through a delegation, nobody else sees or changes where the alerts go. */
 const director = (session: Session) => session.role === 'DIRECTOR';
-const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE', office: 'OFFICE' };
+const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE' };
 const accounts = new Map<string, AccountData>();
 export const resetAccounts = () => {
   accounts.clear();
-  state.delegations = ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'];
+  state.delegations = [...ALL_DELEGATIONS];
   state.names.clear();
 };
 const own = (session: Session) => {
@@ -161,15 +161,17 @@ export const accountHandlers = [
   ),
   // Only the Director gives or withdraws a delegation: a delegate can never take one.
   http.put(
-    '/api/delegations/:kind',
+    '/api/delegations/:holder/:kind',
     guarded<Info>(
       (session) => session.role === 'DIRECTOR',
       async ({ params, request }, session) => {
         const { active } = (await request.json()) as { active: boolean };
-        const kind = KINDS[String(params.kind)];
-        if (!kind) return notFound();
+        const slot = `${String(params.holder)}/${String(params.kind)}`;
+        const kind = Object.hasOwn(KINDS, String(params.kind)) ? KINDS[String(params.kind)] : undefined;
+        if (!kind || !(ALL_DELEGATIONS as readonly string[]).includes(slot)) return notFound();
+        const known = slot as DelegationSlot;
         audit(session, `Délégation ${DELEGATION_LABELS[kind]} ${active ? 'redonnée' : 'retirée'}`);
-        state.delegations = active ? [...new Set([...state.delegations, kind] as const)] : state.delegations.filter((item) => item !== kind);
+        state.delegations = active ? [...new Set([...state.delegations, known])] : state.delegations.filter((item) => item !== known);
         return done();
       },
     ),
@@ -180,11 +182,12 @@ export const accountHandlers = [
       (session) => session.role === 'DIRECTOR',
       () =>
         HttpResponse.json({
-          technical: state.delegations.includes('TECHNICAL'),
-          administrative: state.delegations.includes('ADMINISTRATIVE'),
-          office: state.delegations.includes('OFFICE'),
-          developer: 'Nora Petit',
-          manager: 'Camille Laurent',
+          developer: {
+            name: 'Nora Petit',
+            technical: state.delegations.includes('developer/technical'),
+            administrative: state.delegations.includes('developer/administrative'),
+          },
+          manager: { name: 'Camille Laurent', administrative: state.delegations.includes('manager/administrative') },
         }),
     ),
   ),

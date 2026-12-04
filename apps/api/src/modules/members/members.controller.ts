@@ -2,7 +2,7 @@ import { membersData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff, StaffOrDelegate } from '../../platform/access/access';
+import { Staff, StaffOrDelegate, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { RequiresProof } from '../../platform/access/proof';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
@@ -12,10 +12,10 @@ import { MembersService } from './members.service';
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const me = () => currentActor() as StaffActor;
-/** The Director, or on their behalf the manager, or the Developer with the delegation without any case. */
-const Administers = () => StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR');
+/** The Director, or on their behalf the holder of the administrative delegation, the manager or the Developer. */
+const Administers = () => StaffOrOfficeDelegate(['ADMINISTRATIVE'], 'DIRECTOR');
 /** The Director, the Developer for the team, or the manager. */
-const Supports = () => StaffOrDelegate(['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR');
+const Supports = () => StaffOrOfficeDelegate(['TECHNICAL', 'ADMINISTRATIVE'], 'DIRECTOR');
 
 @ApiTags('members')
 @Controller('staff/members')

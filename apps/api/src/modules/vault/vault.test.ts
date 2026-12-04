@@ -165,7 +165,7 @@ describe('the technical delegation', () => {
       for (const then of ['rotate', 'revoke'])
         expect((await call('developer', 'POST', `/${id}/${then}`, then === 'rotate' ? { value: 'x' } : undefined)).status).toBe(403);
     } finally {
-      await rows("INSERT INTO delegations (kind, granted_by) VALUES ('TECHNICAL', $1)", [test.s.director]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('TECHNICAL', 'DEVELOPER', $1)", [test.s.director]);
     }
   });
 });

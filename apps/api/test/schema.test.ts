@@ -233,7 +233,7 @@ describe('rights of the roles inside', () => {
       CASE_EVENTS,
       'cases UPDATE (closed_on, external_reference, status, version)',
       DEBTORS,
-      'delegations SELECT (granted_at, granted_by, id, kind, withdrawn_at, withdrawn_by)',
+      'delegations SELECT (delegate_role, granted_at, granted_by, id, kind, withdrawn_at, withdrawn_by)',
       ...IDEMPOTENCY,
       'mailbox_requests SELECT (created_at, decided_at, decided_by, id, local, requested_by, status, user_id)',
       // OVH mailboxes (lot R): read in Paramètres techniques, never the password; written by their functions.
@@ -358,7 +358,7 @@ describe('rights of the roles inside', () => {
       // The first letter opens the reminders and the portal of the debtor: only the worker that sent it records it.
       'cases UPDATE (closed_on, external_reference, first_letter_on, first_letter_reference, formal_notice_on, status, version)',
       DEBTORS,
-      'delegations SELECT (granted_at, granted_by, id, kind, withdrawn_at, withdrawn_by)',
+      'delegations SELECT (delegate_role, granted_at, granted_by, id, kind, withdrawn_at, withdrawn_by)',
       'outbox SELECT (acting_for, actor_id, actor_kind, claimed_at, created_at, done_at, failed_at, failure, id, name, payload, published_at, queue, run_at, started_at)',
       'outbox UPDATE (claimed_at, done_at, failed_at, failure, published_at, started_at)',
       // The mailboxes at OVH: what was asked, done there, and the password opened for SMTP and IMAP.
@@ -490,7 +490,7 @@ describe('rights of the roles inside', () => {
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
       'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, siren, status, vat_number)',
-      'delegations INSERT (granted_by, kind)',
+      'delegations INSERT (delegate_role, granted_by, kind)',
       'delegations SELECT (*)',
       'delegations UPDATE (withdrawn_at, withdrawn_by)',
       'lockouts DELETE (*)',
@@ -836,7 +836,7 @@ describe('rights on the functions', () => {
     // The accounts of the others: each function checks who is acting.
     ...[
       ...['invite_member', 'cancel_invitation', 'disable_member', 'enable_member', 'set_member_role', 'change_member', 'set_extension', 'support'],
-      ...['account_states', 'locked', 'set_delegation', 'open_ticket', 'acts_as_director'],
+      ...['account_states', 'locked', 'set_delegation', 'open_ticket', 'acts_as_director', 'administers_office'],
     ].map((name) => [name, ['staff']] as [string, string[]]),
     ...['save_secret', 'renew_secret', 'revoke_secret', 'keep_secret', 'save_setting', 'creditor_iban', 'open_debtor', 'note_contact'].map(
       (name) => [name, ['staff']] as [string, string[]],
@@ -966,9 +966,19 @@ describe('rights on the functions', () => {
     ['append_only', []],
     ['refuse_change', []],
     // Everyone but the pages without any account.
-    ...['log', 'enqueue', 'staff_role', 'has_delegation', 'partner_creditor', 'on_behalf_of', 'actor_kind', 'actor_label', 'actor_id', 'actor_key'].map(
-      (name) => [name, ['auth', 'debtor', 'hook', 'partner', 'retention', 'service', 'staff', 'worker']] as [string, string[]],
-    ),
+    ...[
+      'log',
+      'enqueue',
+      'staff_role',
+      'has_delegation',
+      'holds_delegation',
+      'partner_creditor',
+      'on_behalf_of',
+      'actor_kind',
+      'actor_label',
+      'actor_id',
+      'actor_key',
+    ].map((name) => [name, ['auth', 'debtor', 'hook', 'partner', 'retention', 'service', 'staff', 'worker']] as [string, string[]]),
   ] as [string, string[]][])('%s: %j', async (name, expected) => {
     expect(await callers(name)).toEqual(expected);
   });
@@ -976,9 +986,9 @@ describe('rights on the functions', () => {
   it('are all listed above, but those that read the context of the caller only', async () => {
     const listed = [
       'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer director_id secure secure_case_table append_only refuse_change',
-      'log enqueue staff_role has_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
+      'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
-      'invite_member cancel_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director',
+      'invite_member cancel_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys',

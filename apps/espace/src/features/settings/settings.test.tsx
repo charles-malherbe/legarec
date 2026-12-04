@@ -71,11 +71,11 @@ describe('settings', () => {
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(await screen.findByLabelText('Durée maximale sans validation')).toBeDisabled();
     expect((await call('hb', '/settings/firm/regles?version=0', { duration: '12 mois' }, 'PUT')).status).toBe(403);
-    // The Developer, with the delegation without any case (03/12/2026); refused once it is withdrawn.
+    // The Developer, with their administrative delegation (04/12/2026); refused once it is withdrawn.
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(204);
-    await call('ad', '/delegations/office', { active: false }, 'PUT');
+    await call('ad', '/delegations/developer/administrative', { active: false }, 'PUT');
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
-    await call('ad', '/delegations/office', { active: true }, 'PUT');
+    await call('ad', '/delegations/developer/administrative', { active: true }, 'PUT');
     expect((await call('ad', '/settings/firm/regles?version=0', { duration: '3 mois' }, 'PUT')).status).toBe(204);
   });
   it('refuses an option out of the list and never takes a text between brackets for bank details', async () => {
@@ -150,7 +150,11 @@ describe('settings', () => {
   it('reads each limit with its unit, smallest first', async () => {
     openAs('ad', '/parametres/relances');
     const calls = await screen.findByRole('combobox', { name: 'Appels' });
-    expect(within(calls).getAllByRole('option').map((option) => option.textContent)).toEqual(['1 par semaine', '2 par semaine', '3 par semaine']);
+    expect(
+      within(calls)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['1 par semaine', '2 par semaine', '3 par semaine']);
     expect(within(screen.getByRole('combobox', { name: 'Courriers' })).getAllByRole('option')[0]).toHaveTextContent('1 par mois');
     expect(calls).toHaveValue('2');
   });
@@ -387,7 +391,14 @@ describe('journal of the assistant', () => {
     expect(await screen.findAllByText('Saisissez un montant en euros, par exemple 40.')).not.toHaveLength(0);
   });
   it('says when it is empty, and offers to try again after an error', async () => {
-    const empty = { items: [], page: 1, pageSize: 25, total: 0, last30Days: { suggested: 0, accepted: 0, modified: 0, ignored: 0, reported: 0 }, monthSpentMicro: 0 };
+    const empty = {
+      items: [],
+      page: 1,
+      pageSize: 25,
+      total: 0,
+      last30Days: { suggested: 0, accepted: 0, modified: 0, ignored: 0, reported: 0 },
+      monthSpentMicro: 0,
+    };
     server.use(http.get('/api/ai/journal', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })));
     openAs('ad', '/parametres/ia');
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeVisible();
@@ -632,11 +643,11 @@ describe('account and help', () => {
   it('lets only the Director withdraw a delegation', async () => {
     openAs('ad', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
-    await userEvent.click(await screen.findByRole('switch', { name: 'Technique' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Technique (Développeur)' }));
     expect(await screen.findByText('Délégation retirée.')).toBeVisible();
     expect((await call('dev', '/settings/techniques/securite?version=0', {}, 'PUT')).status).toBe(403);
-    expect((await call('dev', '/delegations/technical', { active: true }, 'PUT')).status).toBe(403);
-    expect((await call('cl', '/delegations/administrative', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('cl', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(403);
   });
   it('signs out the other sessions after confirmation', async () => {
     openAs('cl', '/compte');

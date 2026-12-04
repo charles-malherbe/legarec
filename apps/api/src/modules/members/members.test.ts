@@ -58,7 +58,7 @@ beforeEach(async () => {
   await rows('DELETE FROM lockouts');
   // Ended by a test, or by a delegate.
   await rows(
-    "INSERT INTO delegations (kind, granted_by) SELECT 'TECHNICAL', $1 WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL)",
+    "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT 'TECHNICAL', 'DEVELOPER', $1 WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL)",
     [test.s.director],
   );
 });
@@ -82,7 +82,7 @@ describe('team', () => {
     expect(await list('manager')).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: false });
     expect(await list('managerAlone')).toMatchObject({ canInvite: false, canDisable: false, canSupport: false, canEditExtension: false, creditors: [] });
     const developer = await list('developer');
-    // With the delegation without any case: the team, never the creditors (03/12/2026).
+    // With their administrative delegation: the team, never the creditors (04/12/2026).
     expect(developer).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: true, creditors: [] });
     const ids = (data: typeof director) => data.members.map((member) => member.id);
     expect(ids(director)).toEqual(expect.arrayContaining([s.director, s.manager, s.developer, s.officerA, s.officerB, s.partnerA, s.partnerB]) as unknown);
@@ -518,13 +518,16 @@ describe('role', () => {
 });
 
 describe('changes', () => {
-  const nameOf = async (id: string) => (await rows<{ first_name: string; last_name: string; email: string }>('SELECT first_name, last_name, email FROM users WHERE id = $1', [id]))[0]!;
+  const nameOf = async (id: string) =>
+    (await rows<{ first_name: string; last_name: string; email: string }>('SELECT first_name, last_name, email FROM users WHERE id = $1', [id]))[0]!;
 
   it('corrects the names of a collaborator, notes it, and for the manager on behalf of the Director', async () => {
-    const id = (await rows<{ id: string }>(
-      "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('CLAIMS_OFFICER', 'ACTIVE', 'Iris', 'Test', $1) RETURNING id",
-      [address()],
-    ))[0]!.id;
+    const id = (
+      await rows<{ id: string }>(
+        "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('CLAIMS_OFFICER', 'ACTIVE', 'Iris', 'Test', $1) RETURNING id",
+        [address()],
+      )
+    )[0]!.id;
     const { email } = await nameOf(id);
     expect((await call('manager', 'PUT', `/${id}`, { firstName: ' Iris ', lastName: 'Durand', email })).status).toBe(204);
     expect(await nameOf(id)).toEqual({ first_name: 'Iris', last_name: 'Durand', email });
@@ -542,10 +545,12 @@ describe('changes', () => {
   });
 
   it('moves the address of a creditor account, refused when it is taken', async () => {
-    const id = (await rows<{ id: string }>(
-      "INSERT INTO users (role, status, first_name, last_name, email, creditor_id) VALUES ('CREDITOR', 'ACTIVE', 'Paul', 'Test', $1, $2) RETURNING id",
-      [address('exemple.test'), test.s.creditorA],
-    ))[0]!.id;
+    const id = (
+      await rows<{ id: string }>(
+        "INSERT INTO users (role, status, first_name, last_name, email, creditor_id) VALUES ('CREDITOR', 'ACTIVE', 'Paul', 'Test', $1, $2) RETURNING id",
+        [address('exemple.test'), test.s.creditorA],
+      )
+    )[0]!.id;
     const wanted = address('exemple.test');
     expect((await call('director', 'PUT', `/${id}`, { firstName: 'Paul', lastName: 'Test', email: wanted.toUpperCase() })).status).toBe(204);
     expect((await nameOf(id)).email).toBe(wanted);
@@ -558,8 +563,12 @@ describe('changes', () => {
   it('leaves the Director to the Director, and the others to those who administer', async () => {
     const director = await nameOf(test.s.director);
     expect((await call('manager', 'PUT', `/${test.s.director}`, { firstName: 'Autre', lastName: 'Nom', email: director.email })).status).toBe(403);
-    expect((await call('officerA', 'PUT', `/${test.s.manager}`, { firstName: 'Autre', lastName: 'Nom', email: (await nameOf(test.s.manager)).email })).status).toBe(403);
-    expect((await call('liar', 'PUT', `/${test.s.manager}`, { firstName: 'Autre', lastName: 'Nom', email: (await nameOf(test.s.manager)).email })).status).toBe(403);
+    expect(
+      (await call('officerA', 'PUT', `/${test.s.manager}`, { firstName: 'Autre', lastName: 'Nom', email: (await nameOf(test.s.manager)).email })).status,
+    ).toBe(403);
+    expect((await call('liar', 'PUT', `/${test.s.manager}`, { firstName: 'Autre', lastName: 'Nom', email: (await nameOf(test.s.manager)).email })).status).toBe(
+      403,
+    );
     expect((await call('director', 'PUT', `/${randomUUID()}`, { firstName: 'Autre', lastName: 'Nom', email: address() })).status).toBe(404);
     expect(await nameOf(test.s.director)).toEqual(director);
   });

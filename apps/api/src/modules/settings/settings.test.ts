@@ -32,7 +32,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await rows('DELETE FROM settings');
   await rows(
-    'INSERT INTO delegations (kind, granted_by) SELECT k, $1 FROM unnest(enum_range(NULL::delegation_kind)) k WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = k AND withdrawn_at IS NULL)',
+    "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT k::delegation_kind, r::user_role, $1 FROM (VALUES ('TECHNICAL', 'DEVELOPER'), ('ADMINISTRATIVE', 'DEVELOPER'), ('ADMINISTRATIVE', 'COLLECTION_MANAGER')) AS d (k, r) WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = k::delegation_kind AND delegate_role = r::user_role AND withdrawn_at IS NULL)",
     [test.s.director],
   );
 });
@@ -115,7 +115,7 @@ describe('who changes what', () => {
   it.each([
     ['manager', 'firm/relances', { calls: '1' }, 204],
     ['managerAlone', 'firm/relances', { calls: '1' }, 403],
-    // With the delegation without any case (03/12/2026); the identity stays the Director's.
+    // With the administrative delegation of the Developer (04/12/2026); the identity stays the Director's.
     ['developer', 'firm/relances', { calls: '1' }, 204],
     ['developer', 'firm/cabinet', { iban: IBAN }, 403],
     ['officerA', 'firm/relances', { calls: '1' }, 403],
@@ -139,7 +139,7 @@ describe('who changes what', () => {
     const manager = staff(test.s.manager, 'COLLECTION_MANAGER', 'ADMINISTRATIVE');
     for (const key of ['firm.cabinet.iban', 'firm.cabinet.chequePayee', 'technical.securite.x5', 'autre.x.y'])
       await expect(save(manager, key), key).rejects.toThrow();
-    // Acting for either of them, the Developer holds the delegation without any case: the firm, never its identity.
+    // Acting for either of them, the Developer holds their administrative delegation: the firm, never its identity.
     const developer = staff(test.s.developer, 'DEVELOPER', 'TECHNICAL');
     await expect(save(developer, 'firm.cabinet.iban')).rejects.toThrow();
     await save(developer, 'firm.cabinet.name');

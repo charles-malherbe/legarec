@@ -734,7 +734,10 @@ describe('delegation', () => {
     test.database.admin.query("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL", [
       test.s.director,
     ]);
-  const give = () => test.database.admin.query("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1)", [test.s.director]);
+  const give = () =>
+    test.database.admin.query("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [
+      test.s.director,
+    ]);
 
   it('withdrawn during the session: nothing more is noted on behalf of the Director', async () => {
     expect((await act('manager')).status).toBe(204);

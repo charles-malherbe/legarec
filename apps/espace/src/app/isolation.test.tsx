@@ -67,7 +67,7 @@ describe('delegations and audit', () => {
   it('lets the manager assign cases only under the delegation, with both names', async () => {
     expect((await call('cl', '/cases/assign', { ids: ['demo'], officerId: 'hb' })).status).toBe(204);
     expect(await text('cl', '/cases/demo')).toContain('"onBehalfOf":"Marie Dubreuil"');
-    await call('ad', '/delegations/administrative', { active: false }, 'PUT');
+    await call('ad', '/delegations/manager/administrative', { active: false }, 'PUT');
     expect((await call('cl', '/cases/assign', { ids: ['demo'], officerId: 'cl' })).status).toBe(403);
     expect((await call('hb', '/cases/assign', { ids: ['demo'], officerId: 'hb' })).status).toBe(403);
   });

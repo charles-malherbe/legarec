@@ -61,15 +61,21 @@ async function whileStatus<T>(userId: string, status: 'DISABLED' | 'INVITED', wo
     await test.admin.query("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [userId]);
   }
 }
+/** The technical delegation of the Developer, or the administrative one of the manager. */
 async function whileWithdrawn<T>(kind: 'TECHNICAL' | 'ADMINISTRATIVE', work: () => Promise<T>): Promise<T> {
-  await test.admin.query('UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $2 WHERE kind = $1::delegation_kind AND withdrawn_at IS NULL', [
-    kind,
-    s.director,
-  ]);
+  const role = kind === 'TECHNICAL' ? 'DEVELOPER' : 'COLLECTION_MANAGER';
+  await test.admin.query(
+    'UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $3 WHERE kind = $1::delegation_kind AND delegate_role = $2::user_role AND withdrawn_at IS NULL',
+    [kind, role, s.director],
+  );
   try {
     return await work();
   } finally {
-    await test.admin.query('INSERT INTO delegations (kind, granted_by) VALUES ($1::delegation_kind, $2)', [kind, s.director]);
+    await test.admin.query('INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ($1::delegation_kind, $2::user_role, $3)', [
+      kind,
+      role,
+      s.director,
+    ]);
   }
 }
 const marker = () => `PROBE_${randomBytes(6).toString('hex').toUpperCase()}`;
@@ -333,11 +339,15 @@ describe('audit log', () => {
     it('is kept for the person each delegation is made for', async () => {
       for (const actor of [
         acting(s.manager, 'COLLECTION_MANAGER', 'TECHNICAL'),
-        acting(s.developer, 'DEVELOPER', 'ADMINISTRATIVE'),
         acting(s.officerA, 'COLLECTION_MANAGER', 'ADMINISTRATIVE'),
         acting(s.partnerA, 'COLLECTION_MANAGER', 'ADMINISTRATIVE'),
       ])
         await expect(log(actor)).rejects.toThrow(/delegation withdrawn/u);
+      // The administrative delegation goes to the Developer too (04/12/2026): the one of the manager is not theirs.
+      expect(await log(acting(s.developer, 'DEVELOPER', 'ADMINISTRATIVE'))).toMatchObject({ on_behalf_of_id: s.director });
+      await whileWithdrawn('ADMINISTRATIVE', () =>
+        expect(log(acting(s.developer, 'DEVELOPER', 'ADMINISTRATIVE'))).resolves.toMatchObject({ on_behalf_of_id: s.director }),
+      );
     });
 
     it('stops when the account of the Director or of the delegate is disabled', async () => {
@@ -351,13 +361,13 @@ describe('audit log', () => {
       );
       const given = () =>
         rows(
-          'SELECT kind::text, granted_by, withdrawn_by FROM delegations WHERE withdrawn_at IS NULL OR withdrawn_by IS DISTINCT FROM granted_by ORDER BY kind',
+          'SELECT kind::text, delegate_role::text, granted_by, withdrawn_by FROM delegations WHERE withdrawn_at IS NULL OR withdrawn_by IS DISTINCT FROM granted_by ORDER BY kind, delegate_role',
         );
       const open = { withdrawn_by: null, granted_by: s.director };
       expect(await given()).toEqual([
-        { kind: 'ADMINISTRATIVE', ...open },
-        { kind: 'OFFICE', ...open },
-        { kind: 'TECHNICAL', ...open },
+        { kind: 'ADMINISTRATIVE', delegate_role: 'COLLECTION_MANAGER', ...open },
+        { kind: 'ADMINISTRATIVE', delegate_role: 'DEVELOPER', ...open },
+        { kind: 'TECHNICAL', delegate_role: 'DEVELOPER', ...open },
       ]);
       await test.admin.query("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [s.director]);
       await expect(log(manager())).rejects.toThrow(/delegation withdrawn/u);
@@ -366,18 +376,18 @@ describe('audit log', () => {
         await expect(log(manager())).rejects.toThrow(/delegation withdrawn/u);
         // Ended, and not given again by themselves: they were open from the first day of the application only.
         expect(await given()).toEqual([
-          { kind: 'ADMINISTRATIVE', ...open, withdrawn_by: next!.id },
-          { kind: 'OFFICE', ...open, withdrawn_by: next!.id },
-          { kind: 'TECHNICAL', ...open, withdrawn_by: next!.id },
+          { kind: 'ADMINISTRATIVE', delegate_role: 'COLLECTION_MANAGER', ...open, withdrawn_by: next!.id },
+          { kind: 'ADMINISTRATIVE', delegate_role: 'DEVELOPER', ...open, withdrawn_by: next!.id },
+          { kind: 'TECHNICAL', delegate_role: 'DEVELOPER', ...open, withdrawn_by: next!.id },
         ]);
       } finally {
         await test.admin.query("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [next!.id]);
         await test.admin.query("UPDATE users SET role = 'DIRECTOR' WHERE id = $1", [s.director]);
       }
       await expect(log(manager())).rejects.toThrow(/delegation withdrawn/u);
-      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('ADMINISTRATIVE', true)`);
-      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('TECHNICAL', true)`);
-      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('OFFICE', true)`);
+      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('ADMINISTRATIVE', 'COLLECTION_MANAGER', true)`);
+      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('TECHNICAL', 'DEVELOPER', true)`);
+      await as('director', (tx) => tx.$queryRaw`SELECT app.set_delegation('ADMINISTRATIVE', 'DEVELOPER', true)`);
       expect(await log(manager())).toMatchObject({ on_behalf_of_id: s.director });
     });
   });

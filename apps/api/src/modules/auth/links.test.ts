@@ -571,14 +571,11 @@ describe('invitation', () => {
       const { body } = await browser.login('dora.premiere@legarec.fr', NEXT);
       expect(loginResponse.parse(body)).toMatchObject({
         status: 'OK',
-        session: { role: 'DIRECTOR', directorName: 'Dora Test', activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'] },
+        session: { role: 'DIRECTOR', directorName: 'Dora Test', activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'] },
       });
       expect((await browser.get('/delegations')).body).toEqual({
-        technical: true,
-        administrative: true,
-        office: true,
-        developer: 'aucun titulaire',
-        manager: 'aucun titulaire',
+        developer: { name: 'aucun titulaire', technical: true, administrative: true },
+        manager: { name: 'aucun titulaire', administrative: true },
       });
       const { rows: noted } = await empty.admin.query('SELECT action, actor_kind::text FROM audit_log ORDER BY occurred_at, id');
       expect(noted).toEqual([

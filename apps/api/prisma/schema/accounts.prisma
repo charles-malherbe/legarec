@@ -19,7 +19,6 @@ enum UserStatus {
 enum DelegationKind {
   TECHNICAL
   ADMINISTRATIVE
-  OFFICE
 
   @@map("delegation_kind")
 }
@@ -371,10 +370,12 @@ model MailboxRequest {
   @@map("mailbox_requests")
 }
 
-/// One open delegation at most per kind (partial unique index in SQL).
+/// One open delegation at most per kind and per role it is given to (partial unique index in SQL): technical to the
+/// Developer, administrative to the Developer or the manager (04/12/2026).
 model Delegation {
   id            String         @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   kind          DelegationKind
+  delegateRole  UserRole       @map("delegate_role")
   grantedById   String         @map("granted_by") @db.Uuid
   grantedAt     DateTime       @default(now()) @map("granted_at") @db.Timestamptz(3)
   withdrawnById String?        @map("withdrawn_by") @db.Uuid
