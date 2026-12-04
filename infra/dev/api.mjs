@@ -16,7 +16,7 @@ const ENV_FILE = join(ROOT, '.env');
 
 await start();
 /** Test keys a `.env` may give: nothing else of it reaches a program. The services of this machine always win. */
-const TEST_KEYS = ['RESEND_API_KEY', 'RESEND_ACCOUNT_API_KEY', 'RESEND_WEBHOOK_SECRET', 'MYSENDINGBOX_TEST_API_KEY', 'DEV_RECIPIENTS'];
+const TEST_KEYS = ['RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET', 'MYSENDINGBOX_TEST_API_KEY', 'DEV_RECIPIENTS'];
 const own = existsSync(ENV_FILE) ? parseEnv(readFileSync(ENV_FILE, 'utf8')) : {};
 const services = values();
 const pick = (source, names) => Object.fromEntries(names.filter((name) => source[name] !== undefined).map((name) => [name, source[name]]));

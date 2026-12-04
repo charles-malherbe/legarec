@@ -25,7 +25,6 @@ enum TaskCode {
 /// Names of the keys of the services and of the internal keys: the only technical names the journal may hold.
 enum SecretName {
   RESEND_API_KEY
-  RESEND_ACCOUNT_API_KEY
   RESEND_WEBHOOK_SECRET
   MYSENDINGBOX_API_KEY
   MYSENDINGBOX_TEST_API_KEY
