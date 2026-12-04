@@ -13,8 +13,8 @@ import { randomUUID } from 'node:crypto';
 import { Database } from '../../platform/database/database';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
-import { sizeText } from '../documents/documents.service';
-import { checkFile } from '../documents/file-type';
+import { EXTENSIONS, sizeText } from '../documents/documents.service';
+import { checkFile, CONTENT_TYPES, type FileKind } from '../documents/file-type';
 import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
@@ -181,8 +181,16 @@ export class PortalService {
       }));
     return {
       kpis: [
-        { label: `Montant confié en ${year}`, value: formatCents(entrusted, { decimals: 'never' }), hint: `${plural(invoices, 'facture')} · ${plural(debtors, 'débiteur')}` },
-        { label: 'Montant recouvré', value: formatCents(recovered, { decimals: 'never' }), hint: `dont ${formatCents(lastMonth, { decimals: 'never' })} ce mois-ci` },
+        {
+          label: `Montant confié en ${year}`,
+          value: formatCents(entrusted, { decimals: 'never' }),
+          hint: `${plural(invoices, 'facture')} · ${plural(debtors, 'débiteur')}`,
+        },
+        {
+          label: 'Montant recouvré',
+          value: formatCents(recovered, { decimals: 'never' }),
+          hint: `dont ${formatCents(lastMonth, { decimals: 'never' })} ce mois-ci`,
+        },
         {
           label: 'Taux de recouvrement',
           value: entrusted ? `${Math.round((recoveredOfYear / entrusted) * 100)} %` : '—',
@@ -200,7 +208,8 @@ export class PortalService {
   /**
    * « Relevés et rapports »: the files that exist and that the team shared with this creditor, on its own cases (policy
    * `partner_read` of `documents`; a file it sent itself and that waits for its claim has no case and is not one of them).
-   * Statements, monthly reports and the signed mandate have no file yet (questions 197 and 198): none is made up.
+   * Monthly reports and the signed mandate have no file yet (question 198): none is made up. The statements are made on
+   * demand, from Reversements (question 197).
    */
   async documents(): Promise<z.infer<typeof portalDocuments>> {
     const rows = await this.database.tx.document.findMany({
@@ -217,11 +226,19 @@ export class PortalService {
           name: row.title,
           meta: [extension, sizeText(row.sizeBytes), row.case ? `dossier ${row.case.reference}` : null].filter(Boolean).join(' · '),
           extension,
-          // No route gives the file to a creditor yet (question 199): the button stays disabled.
-          available: false,
+          // Shared only once analysed clean and without any access code: `app.partner_file` checks it again (question 199).
+          available: true,
         };
       }),
     };
+  }
+
+  /** A file shared with this creditor, under a neutral name: PostgreSQL gives the key, never to the creditor itself. */
+  async file(id: string): Promise<{ bytes: Buffer; type: string; name: string }> {
+    const [found] = await this.database.tx.$queryRaw<{ storage_key: string; kind: FileKind }[]>`
+      SELECT storage_key, kind::text AS kind FROM app.partner_file(${id}::uuid)`;
+    if (!found) throw notFound();
+    return { bytes: await this.storage.read(found.storage_key), type: CONTENT_TYPES[found.kind], name: `document.${EXTENSIONS[found.kind]}` };
   }
 
   async decide(id: string, accepted: boolean, reason: string | undefined): Promise<void> {

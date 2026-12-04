@@ -45,6 +45,14 @@ export async function payouts(tx: Transaction): Promise<z.infer<typeof portalPay
       recovered: ofYear.reduce((sum, item) => sum + item.collected, 0),
       fees: ofYear.reduce((sum, item) => sum + item.fee, 0),
     },
-    items: data.items.map((item) => ({ id: item.id, date: shown(item.on), count: item.count, collected: item.collected, fee: item.fee, net: item.net })),
+    items: data.items.map((item) => ({
+      id: item.id,
+      date: shown(item.on),
+      on: item.on,
+      count: item.count,
+      collected: item.collected,
+      fee: item.fee,
+      net: item.net,
+    })),
   };
 }
