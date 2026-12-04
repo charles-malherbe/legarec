@@ -179,6 +179,7 @@ model StatementPdf {
   creditorId  String   @map("creditor_id") @db.Uuid
   periodFrom  DateTime @map("period_from") @db.Date
   periodTo    DateTime @map("period_to") @db.Date
+  remittanceId String? @map("remittance_id") @db.Uuid
   status      String   @default(dbgenerated("'PENDING'::text"))
   failure     String?
   pdf         Bytes?

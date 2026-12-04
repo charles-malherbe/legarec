@@ -67,13 +67,18 @@ export class RemittancesController {
     @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
-  /** « Relevé » of a creditor in PDF, for a period (Facturation › Reversements): written by the worker, as the portal's. */
+  /** « Relevé » of a creditor in PDF, for a period (Facturation › Reversements), or of its remittance in a batch: written by the worker, as the portal's. */
   @Post('statements')
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: statementPdfAsked })
-  async askStatement(@Body({ schema: bodies['POST /remittances/statements'] }) { creditorId, from, to }: In<'POST /remittances/statements'>) {
+  async askStatement(@Body({ schema: bodies['POST /remittances/statements'] }) { creditorId, from, to, batchId }: In<'POST /remittances/statements'>) {
     await this.limits.take(STATEMENT_PDFS, (currentActor() as StaffActor).userId);
-    return askStatementPdf(this.database.tx, this.outbox, creditorId, from, to);
+    const { tx } = this.database;
+    // A batch names the remittance of this creditor in it: « Relevé de reversement » (lot P).
+    const remittance = batchId
+      ? ((await tx.$queryRaw<{ id: string }[]>`SELECT app.batch_remittance(${batchId}::uuid, ${creditorId}::uuid) AS id`)[0]?.id ?? undefined)
+      : undefined;
+    return askStatementPdf(tx, this.outbox, creditorId, from, to, remittance);
   }
 
   /** The PDF once written, read once under the name of its period; 409 while the worker writes it. Each download audited. */
@@ -84,8 +89,8 @@ export class RemittancesController {
     // Who reads first: a delegation claimed and not held learns nothing, not even that a file exists.
     const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
     if (!allowed) throw forbidden();
-    const { bytes, name, creditorId } = await takeStatementPdf(tx, id);
-    await this.audit.log({ action: 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
+    const { bytes, name, creditorId, remittance } = await takeStatementPdf(tx, id);
+    await this.audit.log({ action: remittance ? 'REMITTANCE_STATEMENT_DOWNLOADED' : 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 

@@ -125,20 +125,20 @@ export const portalPayouts = z.object({
 });
 /** Longest period of a statement: a year, a leap day included. */
 export const STATEMENT_MAX_DAYS = 366;
+const withinAYear = ({ from, to }: { from: string; to: string }) => from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < STATEMENT_MAX_DAYS;
+const yearRule = { path: ['to'], error: 'La période va d’un jour à un an.' };
 /** A statement of the creditor: its cases, payments and remittances between two days, both included. */
-export const portalStatementQuery = z
-  .object({ from: z.iso.date(), to: z.iso.date() })
-  .refine(({ from, to }) => from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < STATEMENT_MAX_DAYS, {
-    path: ['to'],
-    error: 'La période va d’un jour à un an.',
-  });
-/** « Relevé » in PDF asked by the team for a creditor: the same period as the portal's. */
+export const portalStatementQuery = z.object({ from: z.iso.date(), to: z.iso.date() }).refine(withinAYear, yearRule);
+/**
+ * The PDF of the portal: a period, and, for « Relevé de reversement », the remittance whose lines it prints first (lot P).
+ */
+export const portalStatementPdfBody = z
+  .object({ from: z.iso.date(), to: z.iso.date(), remittanceId: z.string().min(1).max(64).optional() })
+  .refine(withinAYear, yearRule);
+/** « Relevé » in PDF asked by the team for a creditor: the same period as the portal's; with a batch, its remittance in it. */
 export const staffStatementBody = z
-  .object({ creditorId: z.string().min(1).max(64), from: z.iso.date(), to: z.iso.date() })
-  .refine(({ from, to }) => from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < STATEMENT_MAX_DAYS, {
-    path: ['to'],
-    error: 'La période va d’un jour à un an.',
-  });
+  .object({ creditorId: z.string().min(1).max(64), from: z.iso.date(), to: z.iso.date(), batchId: z.string().min(1).max(64).optional() })
+  .refine(withinAYear, yearRule);
 /** A PDF asked: written by the worker, then read once ready. */
 export const statementPdfAsked = z.object({ id: z.string() });
 /** The days of the statement of a remittance: from the day after the one before it (a month before for the first) to its own. */

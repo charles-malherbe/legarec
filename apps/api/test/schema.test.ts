@@ -191,8 +191,8 @@ describe('rights of the roles that face the outside', () => {
       'claim_imports UPDATE (claims, confirmed_at, created_count, errors, status)',
       // Its statement in PDF, read once.
       'statement_pdfs DELETE (*)',
-      'statement_pdfs INSERT (creditor_id, period_from, period_to, requested_by)',
-      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, requested_by, status)',
+      'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
+      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
     ],
     legarec_debtor: [
       'cases SELECT (closed_on, creditor_id, debtor_id, formal_notice_on, id, mandate_id, opened_on, reference, status)',
@@ -314,8 +314,8 @@ describe('rights of the roles inside', () => {
       'billing_pdfs INSERT (document_id, requested_by)',
       'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
       'statement_pdfs DELETE (*)',
-      'statement_pdfs INSERT (creditor_id, period_from, period_to, requested_by)',
-      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, requested_by, status)',
+      'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
+      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
       'template_previews DELETE (*)',
       'template_previews INSERT (requested_by, sample, template_code)',
       'template_previews SELECT (created_at, failure, id, pdf, requested_by, sample, status, template_code)',
@@ -398,7 +398,7 @@ describe('rights of the roles inside', () => {
       // Writes the PDF preview of a template, or why there is none.
       'billing_pdfs SELECT (document_id, id, requested_by, status)',
       'billing_pdfs UPDATE (failure, pdf, status)',
-      'statement_pdfs SELECT (creditor_id, id, period_from, period_to, requested_by, status)',
+      'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
