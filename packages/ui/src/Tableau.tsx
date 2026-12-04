@@ -130,6 +130,8 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       data-bordered={props.bordered !== false || undefined}
       data-dense={props.dense || undefined}
       data-tight={props.tight || undefined}
+      // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
+      data-cards={virtual ? undefined : ''}
       style={props.layout}
     >
       <Table unstyled className={css.table} aria-rowcount={virtual ? body.length + 1 : undefined}>
@@ -199,7 +201,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
                   </td>
                 )}
                 {columns.map((column) => (
-                  <td key={column.key} data-align={column.align}>
+                  <td key={column.key} data-align={column.align} data-label={column.label}>
                     {column.render ? column.render(row.original) : <Cell value={column.value?.(row.original) ?? '—'} type={column.type} />}
                   </td>
                 ))}

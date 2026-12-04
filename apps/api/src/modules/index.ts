@@ -2,7 +2,7 @@ import type { Provider, Type } from '@nestjs/common';
 import { AccountController } from './account/account.controller';
 import { AccountService } from './account/account.service';
 import { Accounts } from './auth/accounts';
-import { authController, PreferencesController, ProofController } from './auth/auth.controller';
+import { authController, PartnerPreferencesController, PreferencesController, ProofController } from './auth/auth.controller';
 import { AuthKeys } from './auth/keys';
 import { Links } from './auth/links';
 import { Proofs } from './auth/proofs';
@@ -77,6 +77,7 @@ export const controllers: Type[] = [
   authController('staff'),
   authController('partner'),
   PreferencesController,
+  PartnerPreferencesController,
   ProofController,
   AccountController,
   MembersController,

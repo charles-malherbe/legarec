@@ -1,4 +1,4 @@
-import { accountData, backupCodes, NOTIFICATION_KINDS, totpSetup } from '@legarec/contracts';
+import { accountData, backupCodes, LOW_VISION_PRESET, NOTIFICATION_KINDS, STANDARD_DISPLAY, totpSetup } from '@legarec/contracts';
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ORIGINS, startApp, type TestApp } from '../../../test/app';
@@ -103,15 +103,28 @@ describe('Mon compte', () => {
 
   it('keeps the display chosen', async () => {
     const browser = await signedIn((await newAccount(test)).email);
-    const chosen = { theme: 'dark', density: 'compact', lowVision: true, menuCollapsed: true, menuClosedGroups: ['rec', 'doc'] };
+    expect((await browser.session()).body).toMatchObject({ preferences: { display: STANDARD_DISPLAY, displayChosen: false } });
+    const display = { ...LOW_VISION_PRESET, textSize: 200 };
+    const chosen = { theme: 'dark', density: 'compact', display, menuCollapsed: true, menuClosedGroups: ['rec', 'doc'] };
     expect((await browser.change('/auth/preferences', chosen)).status).toBe(204);
-    expect((await browser.session()).body).toMatchObject({ preferences: chosen });
+    expect((await browser.session()).body).toMatchObject({ preferences: { ...chosen, displayChosen: true } });
     expect((await browser.change('/auth/preferences', { ...chosen, theme: 'pink' })).status).toBe(422);
+    expect((await browser.change('/auth/preferences', { ...chosen, display: { ...display, textSize: 300 } })).status).toBe(422);
+    expect((await browser.change('/auth/preferences', { ...chosen, display: { ...display, other: true } })).status).toBe(422);
     // Groups by their key only, never a text of the page.
     expect((await browser.change('/auth/preferences', { ...chosen, menuClosedGroups: ['Dossier Bâtiplus'] })).status).toBe(422);
-    // A page loaded before the menu was remembered keeps saving the display, without forgetting the menu.
-    expect((await browser.change('/auth/preferences', { theme: 'light', density: 'compact', lowVision: true })).status).toBe(204);
+    // A page loaded before the menu and the display were remembered keeps saving the theme, without forgetting them.
+    expect((await browser.change('/auth/preferences', { theme: 'light', density: 'compact' })).status).toBe(204);
     expect((await browser.session()).body).toMatchObject({ preferences: { ...chosen, theme: 'light' } });
+  });
+
+  it('completes a display kept before a setting existed with the standard one', async () => {
+    const account = await newAccount(test);
+    await rows(`UPDATE users SET display = '{"lowVision": true, "textSize": 150}' WHERE id = $1`, [account.id]);
+    const browser = await signedIn(account.email);
+    expect((await browser.session()).body).toMatchObject({
+      preferences: { display: { ...STANDARD_DISPLAY, lowVision: true, textSize: 150 }, displayChosen: true },
+    });
   });
 
   it('keeps an absence, with a substitute who handles cases', async () => {

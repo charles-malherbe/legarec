@@ -1,8 +1,9 @@
+import { earlyDisplay } from '@legarec/tokens/vite-display.ts';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), earlyDisplay()],
   // public/ only holds the simulated API worker: it never ships.
   build: { copyPublicDir: false },
   // Development: what the simulations let through (`VITE_API`) goes to the API of this machine, under the same origin.

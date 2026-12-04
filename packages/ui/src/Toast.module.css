@@ -6,6 +6,14 @@
   display: flex;
   justify-content: flex-end;
 }
+/* « Messages persistants »: at the top of the page, under its bar, where a magnifier looks first (DECISIONS.md, 04/12/2026). */
+:global(:root[data-messages='persistent']) .wrap:not([data-inline]) {
+  top: var(--sp-6);
+  bottom: auto;
+  right: var(--sp-4);
+  left: var(--sp-4);
+  justify-content: center;
+}
 .wrap[data-inline] {
   position: relative;
   right: 0;

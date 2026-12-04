@@ -27,6 +27,7 @@ import {
   Onglets,
   PageHeader,
   Reglage,
+  ReglagesAffichage,
   Tableau,
   useConfirm,
   useToast,
@@ -532,34 +533,33 @@ function Preferences() {
     toast({ message: 'Préférence enregistrée.', undo: () => void update(preferences) });
   };
   return (
-    <Carte title="Préférences d’affichage">
-      <div className={layout.stack}>
-        <div className={layout.form}>
-          <Champ label="Langue" value="Français" readOnly />
-          <Champ label="Fuseau horaire" value="Europe/Paris" readOnly />
+    <>
+      <Carte title="Préférences d’affichage">
+        <div className={layout.stack}>
+          <div className={layout.form}>
+            <Champ label="Langue" value="Français" readOnly />
+            <Champ label="Fuseau horaire" value="Europe/Paris" readOnly />
+          </div>
+          <Choice
+            label="Densité des tableaux"
+            value={preferences.density}
+            options={[
+              ['comfortable', 'Confortable'],
+              ['compact', 'Compacte'],
+            ]}
+            onChange={(density) => set({ density })}
+          />
         </div>
-        <Choice
-          label="Thème"
-          value={preferences.theme}
-          options={[
-            ['light', 'Clair'],
-            ['dark', 'Sombre'],
-            ['system', 'Automatique'],
-          ]}
-          onChange={(theme) => set({ theme })}
+      </Carte>
+      <Carte title="Affichage">
+        {/* The same settings as the panel of « Aa », in full page (DECISIONS.md, 28/11/2026). */}
+        <ReglagesAffichage
+          layout="page"
+          value={{ theme: preferences.theme, display: preferences.display }}
+          onChange={({ theme, display }) => set({ theme, display })}
         />
-        <Choice
-          label="Densité des tableaux"
-          value={preferences.density}
-          options={[
-            ['comfortable', 'Confortable'],
-            ['compact', 'Compacte'],
-          ]}
-          onChange={(density) => set({ density })}
-        />
-        <Case label="Mode malvoyant : textes agrandis et contrastes renforcés" checked={preferences.lowVision} onToggle={(lowVision) => set({ lowVision })} />
-      </div>
-    </Carte>
+      </Carte>
+    </>
   );
 }
 

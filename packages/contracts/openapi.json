@@ -112,7 +112,83 @@
                             "compact"
                           ]
                         },
-                        "lowVision": {
+                        "display": {
+                          "type": "object",
+                          "properties": {
+                            "lowVision": {
+                              "type": "boolean"
+                            },
+                            "textSize": {
+                              "type": "number",
+                              "enum": [
+                                100,
+                                125,
+                                150,
+                                175,
+                                200
+                              ]
+                            },
+                            "contrast": {
+                              "type": "string",
+                              "enum": [
+                                "standard",
+                                "enhanced",
+                                "high"
+                              ]
+                            },
+                            "spacing": {
+                              "type": "string",
+                              "enum": [
+                                "standard",
+                                "airy"
+                              ]
+                            },
+                            "font": {
+                              "type": "string",
+                              "enum": [
+                                "roboto",
+                                "legible"
+                              ]
+                            },
+                            "underlineLinks": {
+                              "type": "boolean"
+                            },
+                            "strongFocus": {
+                              "type": "boolean"
+                            },
+                            "iconLabels": {
+                              "type": "boolean"
+                            },
+                            "messages": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "persistent"
+                              ]
+                            },
+                            "motion": {
+                              "type": "string",
+                              "enum": [
+                                "device",
+                                "reduced"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "lowVision",
+                            "textSize",
+                            "contrast",
+                            "spacing",
+                            "font",
+                            "underlineLinks",
+                            "strongFocus",
+                            "iconLabels",
+                            "messages",
+                            "motion"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "displayChosen": {
                           "type": "boolean"
                         },
                         "menuCollapsed": {
@@ -130,7 +206,8 @@
                       "required": [
                         "theme",
                         "density",
-                        "lowVision",
+                        "display",
+                        "displayChosen",
                         "menuCollapsed",
                         "menuClosedGroups"
                       ],
@@ -250,7 +327,83 @@
                                     "compact"
                                   ]
                                 },
-                                "lowVision": {
+                                "display": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lowVision": {
+                                      "type": "boolean"
+                                    },
+                                    "textSize": {
+                                      "type": "number",
+                                      "enum": [
+                                        100,
+                                        125,
+                                        150,
+                                        175,
+                                        200
+                                      ]
+                                    },
+                                    "contrast": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "enhanced",
+                                        "high"
+                                      ]
+                                    },
+                                    "spacing": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "airy"
+                                      ]
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "roboto",
+                                        "legible"
+                                      ]
+                                    },
+                                    "underlineLinks": {
+                                      "type": "boolean"
+                                    },
+                                    "strongFocus": {
+                                      "type": "boolean"
+                                    },
+                                    "iconLabels": {
+                                      "type": "boolean"
+                                    },
+                                    "messages": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "persistent"
+                                      ]
+                                    },
+                                    "motion": {
+                                      "type": "string",
+                                      "enum": [
+                                        "device",
+                                        "reduced"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "lowVision",
+                                    "textSize",
+                                    "contrast",
+                                    "spacing",
+                                    "font",
+                                    "underlineLinks",
+                                    "strongFocus",
+                                    "iconLabels",
+                                    "messages",
+                                    "motion"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "displayChosen": {
                                   "type": "boolean"
                                 },
                                 "menuCollapsed": {
@@ -268,7 +421,8 @@
                               "required": [
                                 "theme",
                                 "density",
-                                "lowVision",
+                                "display",
+                                "displayChosen",
                                 "menuCollapsed",
                                 "menuClosedGroups"
                               ],
@@ -466,7 +620,83 @@
                                     "compact"
                                   ]
                                 },
-                                "lowVision": {
+                                "display": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lowVision": {
+                                      "type": "boolean"
+                                    },
+                                    "textSize": {
+                                      "type": "number",
+                                      "enum": [
+                                        100,
+                                        125,
+                                        150,
+                                        175,
+                                        200
+                                      ]
+                                    },
+                                    "contrast": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "enhanced",
+                                        "high"
+                                      ]
+                                    },
+                                    "spacing": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "airy"
+                                      ]
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "roboto",
+                                        "legible"
+                                      ]
+                                    },
+                                    "underlineLinks": {
+                                      "type": "boolean"
+                                    },
+                                    "strongFocus": {
+                                      "type": "boolean"
+                                    },
+                                    "iconLabels": {
+                                      "type": "boolean"
+                                    },
+                                    "messages": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "persistent"
+                                      ]
+                                    },
+                                    "motion": {
+                                      "type": "string",
+                                      "enum": [
+                                        "device",
+                                        "reduced"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "lowVision",
+                                    "textSize",
+                                    "contrast",
+                                    "spacing",
+                                    "font",
+                                    "underlineLinks",
+                                    "strongFocus",
+                                    "iconLabels",
+                                    "messages",
+                                    "motion"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "displayChosen": {
                                   "type": "boolean"
                                 },
                                 "menuCollapsed": {
@@ -484,7 +714,8 @@
                               "required": [
                                 "theme",
                                 "density",
-                                "lowVision",
+                                "display",
+                                "displayChosen",
                                 "menuCollapsed",
                                 "menuClosedGroups"
                               ],
@@ -752,7 +983,83 @@
                                 "compact"
                               ]
                             },
-                            "lowVision": {
+                            "display": {
+                              "type": "object",
+                              "properties": {
+                                "lowVision": {
+                                  "type": "boolean"
+                                },
+                                "textSize": {
+                                  "type": "number",
+                                  "enum": [
+                                    100,
+                                    125,
+                                    150,
+                                    175,
+                                    200
+                                  ]
+                                },
+                                "contrast": {
+                                  "type": "string",
+                                  "enum": [
+                                    "standard",
+                                    "enhanced",
+                                    "high"
+                                  ]
+                                },
+                                "spacing": {
+                                  "type": "string",
+                                  "enum": [
+                                    "standard",
+                                    "airy"
+                                  ]
+                                },
+                                "font": {
+                                  "type": "string",
+                                  "enum": [
+                                    "roboto",
+                                    "legible"
+                                  ]
+                                },
+                                "underlineLinks": {
+                                  "type": "boolean"
+                                },
+                                "strongFocus": {
+                                  "type": "boolean"
+                                },
+                                "iconLabels": {
+                                  "type": "boolean"
+                                },
+                                "messages": {
+                                  "type": "string",
+                                  "enum": [
+                                    "normal",
+                                    "persistent"
+                                  ]
+                                },
+                                "motion": {
+                                  "type": "string",
+                                  "enum": [
+                                    "device",
+                                    "reduced"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "lowVision",
+                                "textSize",
+                                "contrast",
+                                "spacing",
+                                "font",
+                                "underlineLinks",
+                                "strongFocus",
+                                "iconLabels",
+                                "messages",
+                                "motion"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "displayChosen": {
                               "type": "boolean"
                             },
                             "menuCollapsed": {
@@ -770,7 +1077,8 @@
                           "required": [
                             "theme",
                             "density",
-                            "lowVision",
+                            "display",
+                            "displayChosen",
                             "menuCollapsed",
                             "menuClosedGroups"
                           ],
@@ -1100,6 +1408,104 @@
                     },
                     "officer": {
                       "type": "string"
+                    },
+                    "preferences": {
+                      "type": "object",
+                      "properties": {
+                        "theme": {
+                          "type": "string",
+                          "enum": [
+                            "light",
+                            "dark",
+                            "system"
+                          ]
+                        },
+                        "display": {
+                          "type": "object",
+                          "properties": {
+                            "lowVision": {
+                              "type": "boolean"
+                            },
+                            "textSize": {
+                              "type": "number",
+                              "enum": [
+                                100,
+                                125,
+                                150,
+                                175,
+                                200
+                              ]
+                            },
+                            "contrast": {
+                              "type": "string",
+                              "enum": [
+                                "standard",
+                                "enhanced",
+                                "high"
+                              ]
+                            },
+                            "spacing": {
+                              "type": "string",
+                              "enum": [
+                                "standard",
+                                "airy"
+                              ]
+                            },
+                            "font": {
+                              "type": "string",
+                              "enum": [
+                                "roboto",
+                                "legible"
+                              ]
+                            },
+                            "underlineLinks": {
+                              "type": "boolean"
+                            },
+                            "strongFocus": {
+                              "type": "boolean"
+                            },
+                            "iconLabels": {
+                              "type": "boolean"
+                            },
+                            "messages": {
+                              "type": "string",
+                              "enum": [
+                                "normal",
+                                "persistent"
+                              ]
+                            },
+                            "motion": {
+                              "type": "string",
+                              "enum": [
+                                "device",
+                                "reduced"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "lowVision",
+                            "textSize",
+                            "contrast",
+                            "spacing",
+                            "font",
+                            "underlineLinks",
+                            "strongFocus",
+                            "iconLabels",
+                            "messages",
+                            "motion"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "displayChosen": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "theme",
+                        "display",
+                        "displayChosen"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -1108,7 +1514,8 @@
                     "lastName",
                     "email",
                     "creditor",
-                    "officer"
+                    "officer",
+                    "preferences"
                   ],
                   "additionalProperties": false
                 }
@@ -1211,7 +1618,83 @@
                                     "compact"
                                   ]
                                 },
-                                "lowVision": {
+                                "display": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lowVision": {
+                                      "type": "boolean"
+                                    },
+                                    "textSize": {
+                                      "type": "number",
+                                      "enum": [
+                                        100,
+                                        125,
+                                        150,
+                                        175,
+                                        200
+                                      ]
+                                    },
+                                    "contrast": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "enhanced",
+                                        "high"
+                                      ]
+                                    },
+                                    "spacing": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "airy"
+                                      ]
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "roboto",
+                                        "legible"
+                                      ]
+                                    },
+                                    "underlineLinks": {
+                                      "type": "boolean"
+                                    },
+                                    "strongFocus": {
+                                      "type": "boolean"
+                                    },
+                                    "iconLabels": {
+                                      "type": "boolean"
+                                    },
+                                    "messages": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "persistent"
+                                      ]
+                                    },
+                                    "motion": {
+                                      "type": "string",
+                                      "enum": [
+                                        "device",
+                                        "reduced"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "lowVision",
+                                    "textSize",
+                                    "contrast",
+                                    "spacing",
+                                    "font",
+                                    "underlineLinks",
+                                    "strongFocus",
+                                    "iconLabels",
+                                    "messages",
+                                    "motion"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "displayChosen": {
                                   "type": "boolean"
                                 },
                                 "menuCollapsed": {
@@ -1229,7 +1712,8 @@
                               "required": [
                                 "theme",
                                 "density",
-                                "lowVision",
+                                "display",
+                                "displayChosen",
                                 "menuCollapsed",
                                 "menuClosedGroups"
                               ],
@@ -1427,7 +1911,83 @@
                                     "compact"
                                   ]
                                 },
-                                "lowVision": {
+                                "display": {
+                                  "type": "object",
+                                  "properties": {
+                                    "lowVision": {
+                                      "type": "boolean"
+                                    },
+                                    "textSize": {
+                                      "type": "number",
+                                      "enum": [
+                                        100,
+                                        125,
+                                        150,
+                                        175,
+                                        200
+                                      ]
+                                    },
+                                    "contrast": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "enhanced",
+                                        "high"
+                                      ]
+                                    },
+                                    "spacing": {
+                                      "type": "string",
+                                      "enum": [
+                                        "standard",
+                                        "airy"
+                                      ]
+                                    },
+                                    "font": {
+                                      "type": "string",
+                                      "enum": [
+                                        "roboto",
+                                        "legible"
+                                      ]
+                                    },
+                                    "underlineLinks": {
+                                      "type": "boolean"
+                                    },
+                                    "strongFocus": {
+                                      "type": "boolean"
+                                    },
+                                    "iconLabels": {
+                                      "type": "boolean"
+                                    },
+                                    "messages": {
+                                      "type": "string",
+                                      "enum": [
+                                        "normal",
+                                        "persistent"
+                                      ]
+                                    },
+                                    "motion": {
+                                      "type": "string",
+                                      "enum": [
+                                        "device",
+                                        "reduced"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "lowVision",
+                                    "textSize",
+                                    "contrast",
+                                    "spacing",
+                                    "font",
+                                    "underlineLinks",
+                                    "strongFocus",
+                                    "iconLabels",
+                                    "messages",
+                                    "motion"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "displayChosen": {
                                   "type": "boolean"
                                 },
                                 "menuCollapsed": {
@@ -1445,7 +2005,8 @@
                               "required": [
                                 "theme",
                                 "density",
-                                "lowVision",
+                                "display",
+                                "displayChosen",
                                 "menuCollapsed",
                                 "menuClosedGroups"
                               ],
@@ -1713,7 +2274,83 @@
                                 "compact"
                               ]
                             },
-                            "lowVision": {
+                            "display": {
+                              "type": "object",
+                              "properties": {
+                                "lowVision": {
+                                  "type": "boolean"
+                                },
+                                "textSize": {
+                                  "type": "number",
+                                  "enum": [
+                                    100,
+                                    125,
+                                    150,
+                                    175,
+                                    200
+                                  ]
+                                },
+                                "contrast": {
+                                  "type": "string",
+                                  "enum": [
+                                    "standard",
+                                    "enhanced",
+                                    "high"
+                                  ]
+                                },
+                                "spacing": {
+                                  "type": "string",
+                                  "enum": [
+                                    "standard",
+                                    "airy"
+                                  ]
+                                },
+                                "font": {
+                                  "type": "string",
+                                  "enum": [
+                                    "roboto",
+                                    "legible"
+                                  ]
+                                },
+                                "underlineLinks": {
+                                  "type": "boolean"
+                                },
+                                "strongFocus": {
+                                  "type": "boolean"
+                                },
+                                "iconLabels": {
+                                  "type": "boolean"
+                                },
+                                "messages": {
+                                  "type": "string",
+                                  "enum": [
+                                    "normal",
+                                    "persistent"
+                                  ]
+                                },
+                                "motion": {
+                                  "type": "string",
+                                  "enum": [
+                                    "device",
+                                    "reduced"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "lowVision",
+                                "textSize",
+                                "contrast",
+                                "spacing",
+                                "font",
+                                "underlineLinks",
+                                "strongFocus",
+                                "iconLabels",
+                                "messages",
+                                "motion"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "displayChosen": {
                               "type": "boolean"
                             },
                             "menuCollapsed": {
@@ -1731,7 +2368,8 @@
                           "required": [
                             "theme",
                             "density",
-                            "lowVision",
+                            "display",
+                            "displayChosen",
                             "menuCollapsed",
                             "menuClosedGroups"
                           ],
@@ -2023,6 +2661,23 @@
         ],
         "x-access": {
           "portal": "staff"
+        }
+      }
+    },
+    "/partner/auth/preferences": {
+      "put": {
+        "operationId": "PartnerPreferencesController_save",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ],
+        "x-access": {
+          "portal": "partner"
         }
       }
     },
@@ -12275,6 +12930,28 @@
         }
       }
     },
+    "/staff/documents/{id}/send": {
+      "post": {
+        "operationId": "DocumentsController_send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/documents/{id}/file": {
       "get": {
         "operationId": "DocumentsController_file",
@@ -12855,6 +13532,27 @@
     "/staff/templates/{id}/submit": {
       "post": {
         "operationId": "TemplatesController_submit",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/templates/{id}/test": {
+      "post": {
+        "operationId": "TemplatesController_test",
         "parameters": [],
         "responses": {
           "204": {

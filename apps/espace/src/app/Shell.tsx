@@ -10,8 +10,7 @@ import {
   type Notification,
 } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
-import { applyDisplay } from '@legarec/tokens';
-import { useIdle, SessionExpiry, Sidebar, Topbar, type SidebarGroup, type Tone, type TopbarProps } from '@legarec/ui';
+import { AnnonceDePage, useAffichageProfil, useIdle, SessionExpiry, Sidebar, Topbar, type SidebarGroup, type Tone, type TopbarProps } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -203,7 +202,8 @@ export function Shell() {
     enabled: debounced.length > 0,
   });
 
-  useEffect(() => applyDisplay(user.preferences.theme, user.preferences.lowVision), [user.preferences]);
+  // The display of the profile, on every device; the one chosen on the sign-in page, while the profile has none yet.
+  useAffichageProfil(user.preferences, ({ display }) => void updatePreferences({ display }));
 
   const logout = useCallback(async () => {
     // Whatever the API answers, nothing must stay on screen nor in the cache.
@@ -383,10 +383,8 @@ export function Shell() {
             { label: 'Paramètres du cabinet', href: '/parametres', icon: 'settings' },
           ]}
           display={{
-            theme: user.preferences.theme,
-            onTheme: (theme) => void updatePreferences({ theme }),
-            lowVision: user.preferences.lowVision,
-            onLowVision: (lowVision) => void updatePreferences({ lowVision }),
+            value: { theme: user.preferences.theme, display: user.preferences.display },
+            onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
           }}
           delegation={
             acting && (hasDelegation(user, 'TECHNICAL') || hasDelegation(user, 'ADMINISTRATIVE') || hasDelegation(user, 'OFFICE'))
@@ -400,6 +398,7 @@ export function Shell() {
           onGoTo={goTo}
           onLogout={() => void logout()}
         />
+        <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
         <main id="contenu" className={css.page} tabIndex={-1}>
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
           {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? <Outlet /> : <AccessDenied />}
