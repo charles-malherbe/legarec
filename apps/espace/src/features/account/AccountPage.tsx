@@ -4,9 +4,11 @@ import {
   backupCodes,
   delegationsData,
   formatDate,
+  LOW_VISION_PRESET,
   passwordForm,
   profileForm,
   ROLE_LABELS,
+  STANDARD_DISPLAY,
   totpSetup,
   webauthnOptions,
   type AccountData,
@@ -557,7 +559,11 @@ function Preferences() {
           ]}
           onChange={(density) => set({ density })}
         />
-        <Case label="Mode malvoyant : textes agrandis et contrastes renforcés" checked={preferences.lowVision} onToggle={(lowVision) => set({ lowVision })} />
+        <Case
+          label="Mode malvoyant : textes agrandis et contrastes renforcés"
+          checked={preferences.display.lowVision}
+          onToggle={(lowVision) => set({ display: lowVision ? LOW_VISION_PRESET : STANDARD_DISPLAY })}
+        />
       </div>
     </Carte>
   );

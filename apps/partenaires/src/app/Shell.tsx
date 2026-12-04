@@ -1,20 +1,30 @@
 import { signOut } from '@legarec/platform';
-import { applyDisplay } from '@legarec/tokens';
-import { Avatar, Bouton, BoutonsAffichage, EntetePublique, PiedDePage, SessionExpiry, useIdle } from '@legarec/ui';
-import { useLocalStorage } from '@mantine/hooks';
+import {
+  AnnonceDePage,
+  Avatar,
+  basculerMalvoyant,
+  Bouton,
+  BoutonsAffichage,
+  EntetePublique,
+  PiedDePage,
+  SessionExpiry,
+  useAffichageProfil,
+  useIdle,
+} from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import css from './Portal.module.css';
-import { SESSION_KEY, usePartner } from './data';
+import { SESSION_KEY, usePartner, useSaveDisplay } from './data';
 
 export function Shell() {
   const user = usePartner();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const [dark, setDark] = useLocalStorage({ key: 'lg-login-dark', defaultValue: false });
-  const [lowVision, setLowVision] = useLocalStorage({ key: 'lg-login-a11y', defaultValue: false });
-  useEffect(() => applyDisplay(dark ? 'dark' : 'light', lowVision), [dark, lowVision]);
+  const saveDisplay = useSaveDisplay();
+  // The display of the profile, on every device (DECISIONS.md, 28/11/2026).
+  const shown = user.preferences;
+  useAffichageProfil(shown, (device) => void saveDisplay(device));
   const logout = useCallback(async () => {
     await signOut();
     client.clear();
@@ -56,7 +66,12 @@ export function Shell() {
         }}
       >
         <Bouton label="+ Déposer des créances" href="/depot" />
-        <BoutonsAffichage dark={dark} lowVision={lowVision} onDark={setDark} onLowVision={setLowVision} />
+        <BoutonsAffichage
+          dark={shown.theme === 'dark'}
+          lowVision={shown.display.lowVision}
+          onDark={(dark) => void saveDisplay({ display: shown.display, theme: dark ? 'dark' : 'light' })}
+          onLowVision={() => void saveDisplay({ theme: shown.theme, display: basculerMalvoyant(shown.display) })}
+        />
         <span className={css.creditor}>
           <Avatar title={`${user.firstName} ${user.lastName}`} tone="or" size={40} />
           <span className={css.lines}>
@@ -69,6 +84,7 @@ export function Shell() {
           </span>
         </span>
       </EntetePublique>
+      <AnnonceDePage section="Espace créancier" />
       <main id="contenu" className={css.main} tabIndex={-1}>
         <Outlet />
       </main>

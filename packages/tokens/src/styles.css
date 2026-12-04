@@ -7,6 +7,41 @@
   --font-text: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-brand: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
 }
+/* Sizes of the text and the controls in rem instead of the px of the mockup (DECISIONS.md, 28/11/2026): the size chosen
+   in the browser counts, 16 px giving the mockup. No text under 12 px: --fs-2xs, 11 px in the mockup, is 12 px. The
+   sizes of the documents (--fs-doc-*) stay those of the paper. */
+:root {
+  --fs-2xs: 0.75rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.625rem;
+  --fs-3xl: 2.125rem;
+  --control-xs: 1.75rem;
+  --control-sm: 2.25rem;
+  --control-md: 2.5rem;
+  --control-lg: 2.75rem;
+  --target: 2.75rem;
+}
+:root[data-a11y='malvoyant'] {
+  --fs-2xs: 0.8125rem;
+  --fs-xs: 0.875rem;
+  --fs-sm: 0.9375rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.1875rem;
+  --fs-lg: 1.3125rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 1.875rem;
+  --fs-3xl: 2.375rem;
+  --control-xs: 2.25rem;
+  --control-sm: 2.75rem;
+  --control-md: 3rem;
+  --control-lg: 3.25rem;
+  --target: 3rem;
+}
 body {
   margin: 0;
   background: var(--surface-2);
