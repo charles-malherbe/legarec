@@ -466,7 +466,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (dépliez un débiteur pour voir ses factures), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » prépare le rapport à lui envoyer.',
+            text: 'Elle réunit « Débiteurs et factures » (dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » prépare le rapport à lui envoyer.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
@@ -779,6 +779,10 @@ export const ARTICLES: Article[] = [
               'Envoyez. Dans la durée maximale (6 mois par défaut), le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur.',
               'Le débiteur reçoit le plan par e-mail avec un lien pour l’accepter dans son espace. Les relances automatiques sont suspendues tant qu’il est respecté.',
             ],
+          },
+          {
+            kind: 'note',
+            text: 'Dans la liste « Plans de paiement », cliquez sur un débiteur pour voir ses échéances. La liste prend toute la largeur ; le détail s’affiche à côté sur un grand écran, sinon dessous.',
           },
           {
             kind: 'note',

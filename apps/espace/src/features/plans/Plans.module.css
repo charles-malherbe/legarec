@@ -1,0 +1,12 @@
+/* « Plans de paiement » (05/12/2026): the table takes the whole width of the page unless there is room left for the detail
+   beside it (60rem, in rem so it follows the text size); otherwise the detail goes under it. */
+.plans {
+  flex: 999 1 60rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.count {
+  white-space: nowrap;
+}

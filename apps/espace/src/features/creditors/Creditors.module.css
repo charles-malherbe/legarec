@@ -44,7 +44,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 32px minmax(180px, 2fr) 1fr 1fr 1fr 1.2fr;
+  grid-template-columns: 32px minmax(180px, 2fr) minmax(5.5rem, 1fr) minmax(6rem, 1fr) minmax(5.5rem, 0.8fr) minmax(8.5rem, 1.2fr);
   gap: var(--sp-3);
   align-items: center;
   padding: var(--sp-3) var(--sp-5);
@@ -52,7 +52,7 @@
 }
 .row[data-head] {
   padding-left: calc(var(--sp-5) + 32px + var(--sp-3));
-  grid-template-columns: minmax(180px, 2fr) 1fr 1fr 1fr 1.2fr;
+  grid-template-columns: minmax(180px, 2fr) minmax(5.5rem, 1fr) minmax(6rem, 1fr) minmax(5.5rem, 0.8fr) minmax(8.5rem, 1.2fr);
   background: var(--surface-2);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -79,11 +79,64 @@
 .sub {
   padding: 0 var(--sp-5) var(--sp-4) calc(var(--sp-5) + 32px + var(--sp-3));
 }
+.amount,
+.late {
+  white-space: nowrap;
+}
+.status {
+  min-width: 0;
+}
+/* « Débiteurs et factures » (05/12/2026): a container query on its own box, in rem so it follows the text size.
+   Wide, one line per debtor; narrow (1024 px with the menu, 390 px, 150 % of text), one card per debtor and its invoices
+   as cards too (Tableau narrowCards), without anything scrolled away. */
 .scroll {
-  overflow-x: auto;
+  container: debtors / inline-size;
 }
 .inner {
-  min-width: 720px;
+  min-width: 0;
+}
+@container debtors (max-width: 46rem) {
+  .row[data-head] {
+    display: none;
+  }
+  .row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'toggle name amount'
+      'toggle count late'
+      'toggle status status';
+    row-gap: var(--sp-1);
+    align-items: start;
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .toggle {
+    grid-area: toggle;
+  }
+  .name {
+    grid-area: name;
+  }
+  .count {
+    grid-area: count;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+  .amount {
+    grid-area: amount;
+  }
+  .late {
+    grid-area: late;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+  .late::before {
+    content: attr(data-label) ' ';
+  }
+  .status {
+    grid-area: status;
+  }
+  .sub {
+    padding: 0 var(--sp-4) var(--sp-3);
+  }
 }
 
 .path {

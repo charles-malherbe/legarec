@@ -138,7 +138,7 @@ export function CreditorPage() {
                   </>
                 }
               >
-                <div className={css.scroll} tabIndex={0} role="region" aria-label="Débiteurs et factures">
+                <div className={css.scroll}>
                   <div className={css.inner}>
                     <div className={css.row} data-head>
                       <span>Débiteur</span>
@@ -161,18 +161,20 @@ export function CreditorPage() {
                             >
                               <Icone icon={expanded ? 'chevron-down' : 'chevron-right'} size={16} />
                             </button>
-                            <span className={layout.text}>
+                            <span className={`${layout.text} ${css.name}`}>
                               <Link to={`/debiteurs/${debtor.id}`} className={layout.strong}>
                                 {debtor.name}
                               </Link>
                               <span className={layout.hint}>{debtor.reference}</span>
                             </span>
-                            <span>
+                            <span className={css.count}>
                               {debtor.invoices.length} facture{debtor.invoices.length > 1 ? 's' : ''}
                             </span>
-                            <strong className={css.right}>{formatCents(debtor.amount)}</strong>
-                            <span className={css.right}>{debtor.daysLate} j</span>
-                            <span>
+                            <strong className={`${css.right} ${css.amount}`}>{formatCents(debtor.amount)}</strong>
+                            <span className={`${css.right} ${css.late}`} data-label="Retard max.">
+                              {debtor.daysLate} j
+                            </span>
+                            <span className={css.status}>
                               <Badge label={debtor.statusLabel} tone={STATUS_TONE[debtor.status]} />
                             </span>
                           </div>
@@ -182,6 +184,7 @@ export function CreditorPage() {
                                 caption={`Factures de ${debtor.name}`}
                                 hideCaption
                                 dense
+                                narrowCards="wide"
                                 rows={debtor.invoices}
                                 rowId={(row) => row.number}
                                 columns={[

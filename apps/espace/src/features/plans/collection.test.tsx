@@ -99,13 +99,11 @@ describe('litigation', () => {
   it('goes from the enforceable title to closing, without « Exécution forcée » (03/12/2026)', async () => {
     openAs('cl', '/contentieux');
     const tabs = await screen.findByRole('tablist', { name: 'Étape de la procédure' });
-    expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent?.replace(/\d+/gu, '').trim())).toEqual([
-      'Toutes',
-      'Mise en demeure',
-      'Injonction de payer',
-      'Titre exécutoire',
-      'Clos',
-    ]);
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent?.replace(/\d+/gu, '').trim()),
+    ).toEqual(['Toutes', 'Mise en demeure', 'Injonction de payer', 'Titre exécutoire', 'Clos']);
     expect(screen.queryByText(/Exécution forcée/u)).toBeNull();
   });
   it('asks for the agreement of the creditor before any step, with a box to tick', async () => {

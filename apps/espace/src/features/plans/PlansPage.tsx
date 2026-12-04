@@ -27,7 +27,8 @@ import {
   useToast,
   type Tone,
 } from '@legarec/ui';
-import { useState } from 'react';
+import css from './Plans.module.css';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -60,6 +61,13 @@ export function PlansPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [method, setMethod] = useState('all');
   const [selected, setSelected] = useState<string | null>(null);
+  const detail = useRef<HTMLElement>(null);
+  // Under the table when the page is narrow: the detail of the plan picked is brought into view.
+  const pick = (id: string) => {
+    setSelected(id);
+    const box = detail.current?.getBoundingClientRect();
+    if (box && box.top > window.innerHeight) detail.current?.scrollIntoView({ block: 'start' });
+  };
   const [params, setParams] = useSearchParams();
   const [simulate, setSimulate] = useState<string | null>(params.get('dossier'));
   const [page, setPage] = useState(1);
@@ -133,7 +141,9 @@ export function PlansPage() {
         title="Échéanciers"
         loading={isPending}
         statsLabel="Indicateurs des échéanciers"
-        description={s ? `${s.active} plans de paiement actifs · ${formatCents(s.remaining, { decimals: 'never' })} restant à percevoir · tous créanciers` : ' '}
+        description={
+          s ? `${s.active} plans de paiement actifs · ${formatCents(s.remaining, { decimals: 'never' })} restant à percevoir · tous créanciers` : ' '
+        }
         stats={[
           { label: 'À percevoir en décembre', value: s ? formatCents(s.nextMonth, { decimals: 'never' }) : '', sub: s ? `${s.nextMonthCount} échéances` : ' ' },
           { label: 'Échéances honorées', value: s ? `${s.honored} %` : '', sub: '▲ 3 pts sur 90 jours', tone: 'success' },
@@ -222,12 +232,13 @@ export function PlansPage() {
         </Carte>
       )}
       <div className={layout.columns}>
-        <div className={layout.wide}>
+        <div className={css.plans}>
           <Carte title="Plans de paiement" description={`${rows.length} affichés · cliquez sur une ligne pour le détail`} padding="none">
             <Tableau
               caption="Plans de paiement"
               hideCaption
               tight
+              narrowCards
               bordered={false}
               rows={paged.shown}
               rowId={(row) => row.id}
@@ -241,7 +252,7 @@ export function PlansPage() {
                     <button
                       type="button"
                       aria-pressed={row.id === current?.id}
-                      onClick={() => setSelected(row.id)}
+                      onClick={() => pick(row.id)}
                       style={{ border: 0, padding: 0, background: 'none', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
                       className={layout.text}
                     >
@@ -271,7 +282,7 @@ export function PlansPage() {
                         label={`Avancement de ${row.debtor}`}
                         layout={{ width: 72 }}
                       />
-                      <span className={layout.hint}>
+                      <span className={`${layout.hint} ${css.count}`}>
                         {paid(row)} / {row.installments.length}
                       </span>
                     </span>
@@ -302,7 +313,7 @@ export function PlansPage() {
             )}
           </Carte>
         </div>
-        <aside className={layout.aside} aria-label="Détail et simulation">
+        <aside ref={detail} className={layout.aside} aria-label="Détail et simulation">
           {current && (
             <Carte title={current.debtor} description={`${current.creditor} · ${formatCents(current.total)} en ${current.installments.length} mensualités`}>
               <div className={layout.stack}>
