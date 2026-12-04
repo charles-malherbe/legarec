@@ -125,7 +125,15 @@ export function startMailWorker(
   const smsApi = new SimulatedSmsApi();
   const handlers = {
     sms: smsJobs({ vault, real: false, simulated: smsApi, client: () => Promise.reject(new Error('a test never reaches a provider')) }),
-    'staff-email': staffEmailJobs({ vault, real: false, simulated: mailServer, server: mailServer, renderer: new EmailRenderer(TEMPLATES_DIR), settings }),
+    'staff-email': staffEmailJobs({
+      vault,
+      real: false,
+      simulated: mailServer,
+      server: mailServer,
+      renderer: new EmailRenderer(TEMPLATES_DIR),
+      settings,
+      statements: { pdf, templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)) },
+    }),
     email: {
       ...accountJobs({
         keys: new AuthKeys(test.config),
