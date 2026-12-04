@@ -1,15 +1,21 @@
 import { toTelHref } from '@legarec/platform';
-import { applyDisplay } from '@legarec/tokens';
-import { BoutonsAffichage, EntetePublique, Icone, PiedDePage, type EntetePubliqueProps } from '@legarec/ui';
-import { useLocalStorage } from '@mantine/hooks';
-import { useEffect, type ReactNode } from 'react';
+import {
+  AnnonceDePage,
+  basculerMalvoyant,
+  BoutonsAffichage,
+  EntetePublique,
+  Icone,
+  PiedDePage,
+  useAffichageAppareil,
+  type EntetePubliqueProps,
+} from '@legarec/ui';
+import type { ReactNode } from 'react';
 import css from './Debtor.module.css';
 
 /** `creditor` is only given once the access code has been verified. */
 export function Frame({ children, nav, tools, creditor }: { children: ReactNode; nav?: EntetePubliqueProps['nav']; tools?: ReactNode; creditor?: string }) {
-  const [dark, setDark] = useLocalStorage({ key: 'lg-login-dark', defaultValue: false });
-  const [lowVision, setLowVision] = useLocalStorage({ key: 'lg-login-a11y', defaultValue: false });
-  useEffect(() => applyDisplay(dark ? 'dark' : 'light', lowVision), [dark, lowVision]);
+  // No account: the display stays on the device.
+  const [shown, show] = useAffichageAppareil();
   return (
     <div data-brand className={css.root}>
       <a href="#contenu" className={css.skip}>
@@ -26,9 +32,15 @@ export function Frame({ children, nav, tools, creditor }: { children: ReactNode;
             01 87 88 02 98
           </a>
         </span>
-        <BoutonsAffichage dark={dark} lowVision={lowVision} onDark={setDark} onLowVision={setLowVision} />
+        <BoutonsAffichage
+          dark={shown.theme === 'dark'}
+          lowVision={shown.display.lowVision}
+          onDark={(dark) => show({ ...shown, theme: dark ? 'dark' : 'light' })}
+          onLowVision={() => show({ ...shown, display: basculerMalvoyant(shown.display) })}
+        />
         {tools}
       </EntetePublique>
+      <AnnonceDePage section="Espace débiteur" />
       <main id="contenu" className={css.main} tabIndex={-1}>
         {children}
       </main>

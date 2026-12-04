@@ -10,8 +10,9 @@ import { axeViolations } from '../../../../packages/ui/src/testing';
 import { handlers } from '../mocks/handlers';
 import { publicDataHandlers } from '../mocks/publicData';
 import { resetSteering } from '../mocks/routes/steering';
-import { setAccount, state } from '../mocks/state';
+import { currentSession, setAccount, state } from '../mocks/state';
 import { canOpen } from './access';
+import { LOW_VISION_PRESET } from '@legarec/contracts';
 import { passwordRules } from '@legarec/ui';
 import { App } from './App';
 
@@ -34,6 +35,9 @@ beforeEach(() => {
   state.priorities.clear();
   state.pending = null;
   state.wrongCodes = 0;
+  state.preferences.clear();
+  localStorage.clear();
+  delete document.documentElement.dataset.a11y;
 });
 const open = (path = '/') =>
   render(
@@ -480,6 +484,21 @@ describe('dashboard', () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Mode malvoyant' }));
     await waitFor(() => expect(document.documentElement.dataset.a11y).toBe('malvoyant'));
+    // The preset, text at 150 %, kept in the profile and on the device for the next load.
+    expect(document.documentElement.dataset.textSize).toBe('150');
+    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true });
+    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ display: LOW_VISION_PRESET });
+    await userEvent.click(screen.getByRole('button', { name: 'Mode malvoyant' }));
+    await waitFor(() => expect(document.documentElement.dataset.a11y).toBeUndefined());
+    expect(document.documentElement.dataset.textSize).toBe('100');
+  });
+  it('keeps in the profile the display chosen on the sign-in page, at the first session', async () => {
+    localStorage.setItem('lg-login-a11y', 'true');
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
+    expect(document.documentElement.dataset.a11y).toBe('malvoyant');
   });
   it('has one low-vision switch, beside the search, and none in the account menu', async () => {
     setAccount('cl');

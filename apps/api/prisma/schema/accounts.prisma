@@ -134,7 +134,8 @@ model User {
   twoFactorRequired Boolean     @default(dbgenerated("false")) @map("two_factor_required")
   theme             UserTheme   @default(dbgenerated("'light'::user_theme"))
   density           UserDensity @default(dbgenerated("'comfortable'::user_density"))
-  lowVision         Boolean     @default(dbgenerated("false")) @map("low_vision")
+  /// Display settings (packages/contracts/src/display.ts), read and written by app.my_display() and app.save_display() only.
+  display           Json        @default("{}")
   menuCollapsed     Boolean     @default(dbgenerated("false")) @map("menu_collapsed")
   menuClosedGroups  String[]    @default(dbgenerated("'{}'::text[]")) @map("menu_closed_groups")
   /// The last cases opened, read and written by app.recent_cases() and app.note_recent_case() only.

@@ -31,6 +31,8 @@ export * from './SuggestionIA';
 export * from './Sidebar';
 export * from './Topbar';
 export * from './idle';
+export * from './affichage';
+export * from './AnnonceDePage';
 export * from './BoutonsAffichage';
 export * from './PageConnexion';
 export * from './DoubleAuthentification';

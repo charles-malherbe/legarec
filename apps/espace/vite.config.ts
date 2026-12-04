@@ -1,3 +1,4 @@
+import { earlyDisplay } from '@legarec/tokens/vite-display.ts';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { FEATURES, unknownFeatures } from './src/app/features.ts';
@@ -5,6 +6,7 @@ import { FEATURES, unknownFeatures } from './src/app/features.ts';
 export default defineConfig({
   plugins: [
     react(),
+    earlyDisplay(),
     {
       // A part of the portal named wrongly in `VITE_FEATURES` would stay greyed without a word: the build stops instead.
       name: 'legarec-features',

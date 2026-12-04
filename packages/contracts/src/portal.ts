@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidSiret } from './debtorAccess';
+import { displaySettings, themeChoice } from './display';
 import { atMost, EMAIL_MAX } from './limits';
 import { AMOUNT_MAX, cents } from './money';
 
@@ -11,8 +12,12 @@ export const partnerSession = z.object({
   email: z.email(),
   creditor: z.object({ id: z.string(), name: z.string(), initials: z.string(), siren: z.string() }),
   officer: z.string(),
+  /** Kept in the profile, as in the espace (DECISIONS.md, 28/11/2026), instead of on each device. */
+  preferences: z.object({ theme: themeChoice, display: displaySettings, displayChosen: z.boolean() }),
 });
 export type PartnerSession = z.infer<typeof partnerSession>;
+/** What the creditors' portal saves of its display. */
+export const partnerPreferences = z.object({ theme: themeChoice, display: displaySettings });
 
 export const portalStatus = z.enum(['NEW', 'REMINDING', 'PLAN', 'LITIGATION', 'SETTLED', 'LOST']);
 export type PortalStatus = z.infer<typeof portalStatus>;
