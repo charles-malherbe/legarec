@@ -210,11 +210,8 @@ describe('without the API of these parts', () => {
     // A priority leading to a page to come is greyed the same way; one leading to a case file stays as it is.
     expect(await screen.findByRole('link', { name: 'Appeler : Appeler Bâtiplus SAS' })).toHaveAccessibleDescription(says('calls'));
     expect(screen.getByRole('link', { name: 'Vérifier : Contrôler la promesse de Nordis Logistique' })).not.toHaveAttribute('data-soon');
-    // An export to come: reached with the keyboard, it says so instead of acting.
-    const exporter = screen.getByRole('button', { name: 'Exporter' });
-    expect(exporter).toBeEnabled();
-    await userEvent.click(exporter);
-    expect(await toast('Bientôt disponible.')).toBeVisible();
+    // The export is on the API, in every build: no « Bientôt » on it (src/app/exportFile.test.tsx).
+    expect(screen.getByRole('button', { name: 'Exporter' })).not.toHaveAttribute('data-soon');
     dashboard.unmount();
     openAs('hb', '/relances');
     const call = await screen.findByRole('link', { name: 'Appeler Groupe Hélio' }, { timeout: 5000 });

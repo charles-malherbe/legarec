@@ -1,11 +1,13 @@
-import { formatCents, ROLE_LABELS, teamData, teamQuery } from '@legarec/contracts';
+import { exportFileName, formatCents, ROLE_LABELS, teamCsv, teamData, teamExportQuery, teamQuery } from '@legarec/contracts';
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { forbidden } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
+import { csvFile } from '../../platform/http/csv';
 
 type Data = z.infer<typeof teamData>;
 interface Read {
@@ -36,11 +38,27 @@ const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')
 @Controller('staff/team')
 @Staff('DIRECTOR', 'COLLECTION_MANAGER')
 export class TeamController {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Audit) private readonly audit: Audit,
+  ) {}
 
   @Get()
   @ApiOkResponse({ standardSchema: teamData })
-  async read(@Query({ schema: teamQuery }) { period }: z.infer<typeof teamQuery>): Promise<Data> {
+  read(@Query({ schema: teamQuery }) { period }: z.infer<typeof teamQuery>): Promise<Data> {
+    return this.activity(period);
+  }
+
+  /** The activity of the screen for the same period: a CSV, written in the audit log. */
+  @Get('export')
+  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
+  async export(@Query({ schema: teamExportQuery }) { period }: z.infer<typeof teamExportQuery>) {
+    const data = await this.activity(period);
+    await this.audit.log({ action: 'TEAM_EXPORTED', params: { count: data.agents.length } });
+    return csvFile(teamCsv(data), exportFileName('equipe', dayOf(new Date())));
+  }
+
+  private async activity(period: z.infer<typeof teamQuery>['period']): Promise<Data> {
     const today = dayOf(new Date());
     const since = new Date(Date.parse(`${today}T12:00:00Z`) - DAYS[period] * 86_400_000).toISOString().slice(0, 10);
     const [{ data }] = (await this.database.tx.$queryRaw<{ data: Read }[]>`

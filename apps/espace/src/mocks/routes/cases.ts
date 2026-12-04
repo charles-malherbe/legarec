@@ -1,4 +1,5 @@
 import {
+  casesCsv,
   allocatePayment,
   isValidSiret,
   sirenOfNumber,
@@ -21,7 +22,8 @@ import {
   type Session,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
-import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { audit } from '../audit';
+import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { creditorFacts } from './creditorFacts';
 import { addGdprRequest, contactCap } from './settings';
 import { mayHoldCases } from './steering';
@@ -618,25 +620,43 @@ const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; r
     },
   );
 
+/** The cases a search finds, as each role reads them: the list and its export. */
+const found = (session: Session, params: URLSearchParams, query: string) => {
+  const q = normalize(query.trim());
+  const visible = readable(session).filter((item) => params.get('creditor') === 'all' || item.creditorId === params.get('creditor'));
+  const status = params.get('status') as CaseFilter;
+  const age = AGE[params.get('age') ?? ''];
+  const list = visible.filter(
+    (item) =>
+      (status === 'all' || (status === 'unassigned' ? item.officerId === null : item.group === status)) &&
+      (params.get('officer') === 'all' || item.officerId === params.get('officer')) &&
+      (!age || (item.daysLate !== null && item.daysLate >= age[0] && item.daysLate <= age[1])) &&
+      (!q ||
+        normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(q) ||
+        (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
+  );
+  return { visible, list };
+};
+
 export const caseHandlers = [
+  http.post(
+    '/api/cases/export',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const { query } = (await request.json()) as { query: string };
+      const { list } = found(session, new URL(request.url).searchParams, query);
+      audit(session, `Export CSV des débiteurs : ${list.length} dossiers`);
+      return csvFile(casesCsv(list.map((item) => toItem(item, session))), 'debiteurs');
+    }),
+  ),
   http.post(
     '/api/cases/search',
     guarded<Info>(staffWithCases, async ({ request }, session) => {
       const params = new URL(request.url).searchParams;
       const { query } = (await request.json()) as { query: string };
       const q = normalize(query.trim());
-      const visible = readable(session).filter((item) => params.get('creditor') === 'all' || item.creditorId === params.get('creditor'));
       const status = params.get('status') as CaseFilter;
       const age = AGE[params.get('age') ?? ''];
-      const list = visible.filter(
-        (item) =>
-          (status === 'all' || (status === 'unassigned' ? item.officerId === null : item.group === status)) &&
-          (params.get('officer') === 'all' || item.officerId === params.get('officer')) &&
-          (!age || (item.daysLate !== null && item.daysLate >= age[0] && item.daysLate <= age[1])) &&
-          (!q ||
-            normalize(`${item.name} ${item.reference} ${item.identifier} ${item.creditor}`).includes(q) ||
-            (q.replace(/\s/g, '').length >= 3 && normalize(item.identifier).replace(/\s/g, '').includes(q.replace(/\s/g, '')))),
-      );
+      const { visible, list } = found(session, params, query);
       const whole = session.role !== 'CLAIMS_OFFICER' && params.get('creditor') === 'all';
       const count = (group: CaseFilter) =>
         group === 'all'

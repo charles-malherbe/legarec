@@ -1,5 +1,7 @@
 import {
   acceptsBody,
+  dashboardCsv,
+  dashboardExportQuery,
   hasDelegation,
   isFirmIdentity,
   loginRequest,
@@ -27,7 +29,8 @@ import { caseHandlers, readable } from './routes/cases';
 import { collectionHandlers } from './routes/collection';
 import { canSeeCreditor, creditorHandlers } from './routes/creditors';
 import { mayRead } from './visibility';
-import { done, forbidden, unauthorized } from './http';
+import { audit } from './audit';
+import { csvFile, done, forbidden, unauthorized } from './http';
 import { currentSession, setAccount, state } from './state';
 
 const MAX_FAILURES = 5;
@@ -84,6 +87,28 @@ const NOTIFICATIONS: ShellData['notifications'] = [
     href: '/echeanciers',
   },
 ];
+/** The dashboard as each role reads it: the list and its export. */
+function dashboardOf(session: Session): Dashboard {
+  const base = dashboardData as Dashboard;
+  const priorities = base.priorities.map((item) => ({ ...item, done: state.priorities.get(item.id) ?? item.done }));
+  if (session.role === 'CLAIMS_OFFICER')
+    return {
+      ...base,
+      scope: 'PERSONAL',
+      depositsWaiting: null,
+      outstanding: 31240000,
+      debtors: 62,
+      invoices: 418,
+      overdue30: 9870000,
+      priorities: priorities.filter((item) => mayRead(session, `${item.title} ${item.meta}`)),
+      topDebtors: base.topDebtors.filter((item) => mayRead(session, item.name)),
+      creditors: base.creditors.filter((item) => canSeeCreditor(session, item.id)),
+      team: [],
+      feed: base.feed.filter((item) => mayRead(session, item.text)),
+    };
+  return { ...base, scope: session.role === 'DIRECTOR' ? 'GLOBAL' : 'TEAM', depositsWaiting: depositsWaiting(), priorities };
+}
+
 const searchIndex = (session: NonNullable<ReturnType<typeof currentSession>>): SearchResult[] => [
   ...readable(session).map((item): SearchResult => ({
     id: `d:${item.id}`,
@@ -315,24 +340,15 @@ export const handlers: HttpHandler[] = [
     const session = currentSession();
     if (!session) return unauthorized();
     if (session.role === 'DEVELOPER') return forbidden();
-    const base = dashboardData as Dashboard;
-    const priorities = base.priorities.map((item) => ({ ...item, done: state.priorities.get(item.id) ?? item.done }));
-    if (session.role === 'CLAIMS_OFFICER')
-      return HttpResponse.json({
-        ...base,
-        scope: 'PERSONAL',
-        depositsWaiting: null,
-        outstanding: 31240000,
-        debtors: 62,
-        invoices: 418,
-        overdue30: 9870000,
-        priorities: priorities.filter((item) => mayRead(session, `${item.title} ${item.meta}`)),
-        topDebtors: base.topDebtors.filter((item) => mayRead(session, item.name)),
-        creditors: base.creditors.filter((item) => canSeeCreditor(session, item.id)),
-        team: [],
-        feed: base.feed.filter((item) => mayRead(session, item.text)),
-      });
-    return HttpResponse.json({ ...base, scope: session.role === 'DIRECTOR' ? 'GLOBAL' : 'TEAM', depositsWaiting: depositsWaiting(), priorities });
+    return HttpResponse.json(dashboardOf(session));
+  }),
+  http.get('/api/dashboard/export', ({ request }) => {
+    const session = currentSession();
+    if (!session) return unauthorized();
+    if (session.role === 'DEVELOPER') return forbidden();
+    const { period } = dashboardExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+    audit(session, 'Export CSV du tableau de bord');
+    return csvFile(dashboardCsv(dashboardOf(session), period), 'tableau-de-bord');
   }),
   http.put('/api/dashboard/priorities/:id', async ({ params, request }) => {
     if (!currentSession()) return unauthorized();

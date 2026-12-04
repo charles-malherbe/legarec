@@ -1,4 +1,4 @@
-import type { Session } from '@legarec/contracts';
+import { CSV_TYPE, exportFileName, type Session } from '@legarec/contracts';
 import { HttpResponse } from 'msw';
 import { currentSession } from './state';
 
@@ -6,6 +6,14 @@ export const unauthorized = () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { 
 export const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
 export const notFound = () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
 export const done = () => new HttpResponse(null, { status: 204 });
+/** An export, as the API gives it: a CSV under a neutral name (`packages/contracts`, `toCsv`). */
+export const csvFile = (text: string, list: Parameters<typeof exportFileName>[0]) =>
+  new HttpResponse(text, {
+    headers: {
+      'content-type': CSV_TYPE,
+      'content-disposition': `attachment; filename="${exportFileName(list, new Date().toISOString().slice(0, 10))}"`,
+    },
+  });
 
 /** Wraps a handler so that it only runs for a signed-in user allowed by `allow`. */
 export function guarded<Info extends { request: Request }>(
