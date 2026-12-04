@@ -93,6 +93,23 @@ export function ReportsPage() {
                     gridColor="var(--border)"
                   />
                 </div>
+                {/* The same figures as a table, which can be enlarged and read without the colours (DECISIONS.md, 04/12/2026). */}
+                <details className={layout.details}>
+                  <summary>Voir les données</summary>
+                  <Tableau
+                    caption="Créances confiées et montants recouvrés"
+                    hideCaption
+                    sticky={false}
+                    dense
+                    columns={[
+                      { key: 'label', label: 'Période', value: (row: (typeof bars)[number]) => row.label },
+                      { key: 'entrusted', label: 'Confié', align: 'right', value: (row) => formatCents(row.entrusted) },
+                      { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered) },
+                    ]}
+                    rows={current?.bars ?? []}
+                    rowId={(row) => row.label}
+                  />
+                </details>
               </Carte>
             </div>
             <aside className={layout.aside} aria-label="Issue des dossiers">
