@@ -62,7 +62,8 @@ export function CreditorsPage() {
           },
         ]}
         actions={[
-          { label: 'Importer des créances', disabled: true },
+          // The Director imports a file of invoices (30/11/2026); the creditor is chosen on the page.
+          ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des créances', href: '/debiteurs/import' }] : []),
           ...(canCreate ? [{ label: '+ Nouveau créancier', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
         ]}
       />
