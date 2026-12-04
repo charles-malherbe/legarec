@@ -1,4 +1,6 @@
 .root {
+  /* Positioned: the texts hidden for the screen (position: absolute) of the cells stay inside the scroll. */
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   border-radius: var(--r-lg);

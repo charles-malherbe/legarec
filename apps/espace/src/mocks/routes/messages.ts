@@ -375,6 +375,8 @@ const seedSms = (): SmsThread[] => [
 ];
 let mails = seedMails();
 let sms = seedSms();
+/** A reason to go beyond the cap of contacts is for the manager or the Director (question 214); the API counts the cap. */
+const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
 export const mailState = { failNext: false, sentThisHour: 12 };
 export const resetMessages = () => {
   drafts.clear();
@@ -387,11 +389,11 @@ const ids = (session: Session) => new Set([...readable(session).map((item) => it
 /** The Director reads every message but only answers on their own cases. */
 const mayAnswer = (session: Session, caseId: string | null) => ids(session).has(caseId ?? '') && (session.role !== 'DIRECTOR' || caseId === 'lagarde');
 
-const onMail = (resolve: (item: EmailThread, info: Info) => Response | Promise<Response>, answer = false) =>
+const onMail = (resolve: (item: EmailThread, info: Info, session: Session) => Response | Promise<Response>, answer = false) =>
   guarded<Info>(staffWithCases, (info, session) => {
     const item = mails.find((entry) => entry.id === info.params.id);
     if (!item) return notFound();
-    return (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId)) ? resolve(item, info) : forbidden();
+    return (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId)) ? resolve(item, info, session) : forbidden();
   });
 const onSms = (resolve: (item: SmsThread, info: Info, session: Session) => Response | Promise<Response>, answer = false) =>
   guarded<Info>(staffWithCases, (info, session) => {
@@ -519,7 +521,8 @@ export const messageHandlers = [
     guarded<Info>(staffWithCases, async ({ request }, session) => {
       const parsed = outgoingMessage.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const { caseId, to, statement } = parsed.data;
+      const { caseId, to, statement, capOverride } = parsed.data;
+      if (!mayGiveCapReason(session, capOverride)) return forbidden();
       if (caseId && !actsOn(session, caseId)) return forbidden();
       // From a case, only to the contacts recorded on it: neither the message nor the statement may reach a third party.
       if (caseId && !contactsOf(caseId).includes(to.toLowerCase())) return HttpResponse.json({ code: 'NOT_A_CONTACT' }, { status: 422 });
@@ -560,8 +563,9 @@ export const messageHandlers = [
   ),
   http.post(
     '/api/emails/:id/replies',
-    onMail(async (item, { request }) => {
-      const { text } = (await request.json()) as { text: string };
+    onMail(async (item, { request }, session) => {
+      const { text, capOverride } = (await request.json()) as { text: string; capOverride?: string };
+      if (!mayGiveCapReason(session, capOverride)) return forbidden();
       const failed = mailState.failNext && item.source === 'EMAIL';
       mailState.failNext = false;
       item.replies = [
@@ -593,7 +597,8 @@ export const messageHandlers = [
   http.post(
     '/api/sms/:id/messages',
     onSms(async (item, { request }, session) => {
-      const { text } = (await request.json()) as { text: string };
+      const { text, capOverride } = (await request.json()) as { text: string; capOverride?: string };
+      if (!mayGiveCapReason(session, capOverride)) return forbidden();
       item.messages = [...item.messages, out(`o${item.messages.length}`, text, `À l’instant · envoi en cours · ${session.firstName} ${session.lastName}`)];
       return done();
     }, true),

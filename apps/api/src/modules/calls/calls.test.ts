@@ -87,6 +87,56 @@ describe('the queue of the calls', () => {
     expect((await call('developer', 'GET', '/calls')).status).toBe(403);
   });
 
+  it('says beside an address what Resend said of its reminders, and the history of the coordinates in words', async () => {
+    const made = await caseOf(test.s.officerA, 'Bâtiplus Rebonds');
+    const email = async (label: string, value: string) =>
+      (
+        await rows<{ id: string }>(
+          "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) SELECT id, creditor_id, 'EMAIL', $2, $3, $3, 'CREDITOR', 'VERIFIED', false FROM cases WHERE id = $1 RETURNING id",
+          [made.id, label, value],
+        )
+      )[0]!.id;
+    /** A reminder sent to the address, and what Resend said of it. */
+    const sent = async (contact: string, facts: string) => {
+      const [{ id }] = (await rows<{ id: string }>(
+        `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
+         SELECT c.id, c.creditor_id, 'EMAIL', 'FRIENDLY', 1, $2, $3, '2026-11-12T07:00:00Z' FROM cases c WHERE c.id = $1 RETURNING id`,
+        [made.id, contact, test.s.officerA],
+      )) as [{ id: string }];
+      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [id]);
+      await rows(`UPDATE sendings SET status = 'SENT', sent_at = created_at + interval '1 second', confirmed_at = created_at + interval '1 second', ${facts} WHERE id = $1`, [id]);
+    };
+    const bounced = await email('Dirigeant', 'dirigeant@rebonds.test');
+    const delivered = await email('Comptabilité', 'compta@rebonds.test');
+    const complained = await email('Direction', 'direction@rebonds.test');
+    await sent(bounced, "undelivered_at = '2026-11-12T07:03:00Z', undelivered_reason = 'HARD_BOUNCE'");
+    await sent(delivered, "delivered_at = '2026-11-05T09:00:00Z'");
+    await sent(complained, "delivered_at = '2026-11-12T07:01:00Z', complained_at = '2026-11-13T08:00:00Z'");
+    // Marked as wrong by the application, as the worker does (question 224); the complaint by a colleague.
+    for (const [contact, by, label] of [
+      [bounced, null, 'Application'],
+      [complained, test.s.officerA, 'Agent A'],
+    ] as const) {
+      await rows("UPDATE case_contacts SET status = 'INVALID', is_primary = false, invalidated_at = '2026-11-14T08:00:00Z' WHERE id = $1", [contact]);
+      await rows(
+        "INSERT INTO case_contact_events (case_id, creditor_id, contact_id, actor_id, actor_label, what) SELECT case_id, creditor_id, id, $2, $3, 'INVALIDATED' FROM case_contacts WHERE id = $1",
+        [contact, by, label],
+      );
+    }
+    const target = (await queue('officerA')).targets.find((item) => item.caseId === made.id)!;
+    const noteOf = (id: string) => target.coordinates.find((item) => item.id === id)?.note;
+    expect(noteOf(bounced)).toBe('rebond Resend le 12/11');
+    expect(noteOf(delivered)).toBe('relance distribuée le 05/11');
+    // Marked by a colleague: nothing of Resend is said for it.
+    expect(noteOf(complained)).toMatch(/^ajouté le /u);
+    expect(target.coordinates.find((item) => item.kind === 'PHONE')?.note).toMatch(/^ajouté le /u);
+    expect(target.coordinateHistory.map((item) => item.text).sort()).toEqual(
+      ['Agent A · E-mail marqué invalide', 'Application · Adresse e-mail marquée invalide (Rebond Resend)'].sort(),
+    );
+    // Neither the address nor the number in the history.
+    expect(JSON.stringify(target.coordinateHistory)).not.toContain('@');
+  });
+
   it('leaves out a debtor whose cap of calls is reached this week, whatever the creditor; a missed call stays', async () => {
     const mine = await caseOf(test.s.officerA, 'Plafond Appels');
     const theirs = await caseOf(test.s.officerB, '', mine.debtor, test.s.creditorB);

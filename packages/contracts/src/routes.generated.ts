@@ -9049,6 +9049,7 @@ export interface operations {
                             who: string | null;
                             /** @enum {string} */
                             tone: "info" | "success" | "warning" | "danger" | "neutral";
+                            detail?: string;
                         }[];
                     };
                 };

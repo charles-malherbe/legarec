@@ -38,6 +38,51 @@ const SHEET_MS = 12 * 3_600_000;
 const RINGING_MS = 2 * 60_000;
 /** The queue shows at most this many cases. */
 const SHOWN = 200;
+/** What was done to a coordinate, after its kind (« Téléphone vérifié »). */
+const DONE: Record<string, string> = {
+  ADDED: 'ajouté',
+  REPLACED: 'remplacé',
+  VERIFIED: 'vérifié',
+  INVALIDATED: 'marqué invalide',
+  MADE_PRIMARY: 'devenu principal',
+  CHANGED: 'modifié',
+  RESTORED: 'rétabli',
+};
+/** What Resend said of the reminders sent to an address, as written on the line of each one. */
+interface Fact {
+  contactId: string | null;
+  deliveredAt: Date | null;
+  undeliveredAt: Date | null;
+  undeliveredReason: string | null;
+  complainedAt: Date | null;
+}
+/** Why the application marked an address as wrong, in the words of the history of the case (question 226). */
+const CONDEMNED: Record<string, string> = { HARD_BOUNCE: 'Rebond Resend', SUPPRESSED: 'Adresse écartée par Resend' };
+/** The fact that made the application mark the address as wrong: the last one at or before it was marked. */
+function condemnation(facts: readonly Fact[], invalidatedAt: Date | null): { reason: string; at: Date } | null {
+  if (!invalidatedAt) return null;
+  let found: { reason: string; at: Date } | null = null;
+  for (const fact of facts) {
+    const seen = [
+      fact.complainedAt ? { reason: 'Signalement comme indésirable', at: fact.complainedAt } : null,
+      fact.undeliveredAt && fact.undeliveredReason && CONDEMNED[fact.undeliveredReason] ? { reason: CONDEMNED[fact.undeliveredReason]!, at: fact.undeliveredAt } : null,
+    ];
+    for (const one of seen) if (one && one.at <= invalidatedAt && (!found || one.at > found.at)) found = one;
+  }
+  return found;
+}
+/** The last thing Resend said of a reminder to a valid address: delivered, undelivered or complained about. */
+function lastFact(facts: readonly Fact[]): string | null {
+  let found: { text: string; at: Date } | null = null;
+  for (const fact of facts)
+    for (const [at, text] of [
+      [fact.deliveredAt, 'relance distribuée'],
+      [fact.undeliveredAt, 'relance non distribuée'],
+      [fact.complainedAt, 'relance signalée comme indésirable'],
+    ] as const)
+      if (at && (!found || at > found.at)) found = { text, at };
+  return found ? `${found.text} le ${short(found.at)}` : null;
+}
 /** The sheet is taken back while its toast lasts, and a little more. */
 const UNDO_MS = 10 * 60_000;
 
@@ -235,7 +280,20 @@ export class CallsService {
       where: { caseId: { in: cases.map((row) => row.id) } },
       orderBy: { occurredAt: 'desc' },
       take: 500,
-      select: { caseId: true, actorLabel: true, what: true, occurredAt: true },
+      select: { caseId: true, contactId: true, actorId: true, actorLabel: true, what: true, occurredAt: true },
+    });
+    // What Resend said of the reminders sent to these addresses (lot Q): a simulated sending never hears from it.
+    const facts: Fact[] = await tx.sending.findMany({
+      where: {
+        caseId: { in: cases.map((row) => row.id) },
+        channel: 'EMAIL',
+        simulated: false,
+        contactId: { not: null },
+        OR: [{ deliveredAt: { not: null } }, { undeliveredAt: { not: null } }, { complainedAt: { not: null } }],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+      select: { contactId: true, deliveredAt: true, undeliveredAt: true, undeliveredReason: true, complainedAt: true },
     });
     const byId = new Map(cases.map((row) => [row.id, row]));
     return entries.flatMap((entry) => {
@@ -243,15 +301,37 @@ export class CallsService {
       if (!found) return [];
       const open = found.invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents);
       const oldest = open[0]?.dueOn ?? null;
-      const coordinates: Coordinate[] = found.contacts.map((contact) => ({
-        id: contact.id,
-        kind: contact.kind,
-        label: contact.label,
-        value: contact.kind === 'PHONE' ? formatPhone(contact.value) : contact.value,
-        status: contact.status,
-        primary: contact.isPrimary,
-        note: `ajouté le ${short(contact.createdAt)}`,
-      }));
+      const contactsById = new Map(found.contacts.map((contact) => [contact.id, contact]));
+      const events = history.filter((row) => row.caseId === found.id);
+      const factsOf = (contactId: string) => facts.filter((fact) => fact.contactId === contactId);
+      /** Marked as wrong by the application, after Resend (question 224), and not touched since. */
+      const condemned = (contactId: string) => {
+        const contact = contactsById.get(contactId);
+        const last = events.find((row) => row.contactId === contactId);
+        if (!contact || contact.status !== 'INVALID' || last?.what !== 'INVALIDATED' || last.actorId !== null) return null;
+        return condemnation(factsOf(contactId), contact.invalidatedAt);
+      };
+      const coordinates: Coordinate[] = found.contacts.map((contact) => {
+        const marked = contact.kind === 'EMAIL' ? condemned(contact.id) : null;
+        const heard = contact.kind === 'EMAIL' && contact.status !== 'INVALID' ? lastFact(factsOf(contact.id)) : null;
+        return {
+          id: contact.id,
+          kind: contact.kind,
+          label: contact.label,
+          value: contact.kind === 'PHONE' ? formatPhone(contact.value) : contact.value,
+          status: contact.status,
+          primary: contact.isPrimary,
+          // « rebond Resend le 12/11 » of the mockup; neither the address nor the message.
+          note: marked ? `${marked.reason.charAt(0).toLowerCase()}${marked.reason.slice(1)} le ${short(marked.at)}` : (heard ?? `ajouté le ${short(contact.createdAt)}`),
+        };
+      });
+      /** One line of the history of the coordinates, in words: neither the number nor the address. */
+      const said = (row: (typeof events)[number]) => {
+        const kind = contactsById.get(row.contactId)?.kind;
+        const marked = row.what === 'INVALIDATED' && row.actorId === null && kind === 'EMAIL' ? condemned(row.contactId) : null;
+        if (marked) return `Adresse e-mail marquée invalide (${marked.reason})`;
+        return `${kind === 'PHONE' ? 'Téléphone' : kind === 'EMAIL' ? 'E-mail' : 'Coordonnée'} ${DONE[row.what] ?? 'modifié'}`;
+      };
       return [
         {
           caseId: found.id,
@@ -269,10 +349,9 @@ export class CallsService {
           slot: entry.slot,
           priority: entry.priority,
           coordinates,
-          coordinateHistory: history
-            .filter((row) => row.caseId === found.id)
+          coordinateHistory: events
             .slice(0, 10)
-            .map((row) => ({ when: `${short(row.occurredAt)} ${timeOf(row.occurredAt)}`, text: `${row.actorLabel} · ${row.what}` })),
+            .map((row) => ({ when: `${short(row.occurredAt)} ${timeOf(row.occurredAt)}`, text: `${row.actorLabel} · ${said(row)}` })),
           invoices: open.map((invoice) => ({ number: invoice.number, due: dayOf(invoice.dueOn), amount: invoice.principalCents - invoice.principalPaidCents })),
           note: '',
           doneOutcome: null,

@@ -49,6 +49,7 @@ import { ResendEventsService } from './reminders/resend-events.service';
 import { RemindersService } from './reminders/reminders.service';
 import { ComposeController } from './reminders/compose.controller';
 import { ComposeService } from './reminders/compose.service';
+import { MessageCaps } from './reminders/message-caps';
 import { SendingsService } from './reminders/sendings.service';
 import { UncertainSendingsController } from './reminders/uncertain.controller';
 import { UncertainSendingsService } from './reminders/uncertain.service';
@@ -143,6 +144,7 @@ export const providers: Provider[] = [
   NotificationsService,
   RemindersService,
   SendingsService,
+  MessageCaps,
   ComposeService,
   UncertainSendingsService,
   ResendEventsService,

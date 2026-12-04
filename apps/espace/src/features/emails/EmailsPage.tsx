@@ -19,6 +19,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
+import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
@@ -245,8 +246,12 @@ export function EmailsPage() {
                           </strong>
                           <span className={layout.hint}>{item.time}</span>
                         </span>
-                        <span className={layout.ellipsis}>{item.subject}</span>
-                        <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>{item.body.replace(/\s+/g, ' ')}</span>
+                        <span className={layout.ellipsis} data-excerpt>
+                          {item.subject}
+                        </span>
+                        <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
+                          {item.body.replace(/\s+/g, ' ')}
+                        </span>
                         <span className={layout.inline}>
                           <Badge
                             label={EMAIL_CATEGORIES[item.category].tag}
@@ -373,6 +378,8 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
   const [drafted, setDrafted] = useState(false);
   const [template, setTemplate] = useState('');
   const [statement, setStatement] = useState(false);
+  /** The answer the cap of contacts stopped (question 241): a message received more than 7 days ago. Nothing has left. */
+  const [capped, setCapped] = useState<string | null>(null);
   const portal = mail.source === 'DEBTOR_PORTAL';
   const canAct = mail.canAct !== false;
   const quotaLeft = sender.hourlyQuota - sender.sentThisHour;
@@ -397,14 +404,23 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
         ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
       ],
       onConfirm: async () => {
-        await change(`/emails/${mail.id}/replies`, { body: { text, statement } });
-        setReply('');
-        setTemplate('');
-        setStatement(false);
-        setDrafted(false);
-        toast({ message: 'Réponse envoyée.' });
+        try {
+          await post(text);
+        } catch (error) {
+          if (!isContactCap(error)) throw error;
+          setCapped(text);
+        }
       },
     });
+  const post = async (text: string, capOverride?: string) => {
+    await change(`/emails/${mail.id}/replies`, { body: { text, statement, ...(capOverride ? { capOverride } : {}) } });
+    setCapped(null);
+    setReply('');
+    setTemplate('');
+    setStatement(false);
+    setDrafted(false);
+    toast({ message: capOverride ? 'Réponse envoyée, en dérogation au plafond de contacts.' : 'Réponse envoyée.' });
+  };
   const recategorize = async (category: string) => {
     const before = mail.category;
     await change(`/emails/${mail.id}/category`, { method: 'PUT', body: { category } });
@@ -574,6 +590,17 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
               <Champ label="Votre réponse" type="textarea" rows={6} value={reply} onChange={setReply} />
             ) : (
               <EditeurTexte label="Votre réponse" value={reply} onChange={setReply} />
+            )}
+            {capped !== null && (
+              <PlafondAtteint
+                what="Cet e-mail"
+                details={[
+                  { k: 'Destinataire', v: mail.email },
+                  { k: 'Dossier', v: `${mail.debtor} · ${mail.reference}` },
+                ]}
+                onOverride={(reason) => post(capped, reason)}
+                onDismiss={() => setCapped(null)}
+              />
             )}
             {drafted && (
               <span role="status" className={layout.muted}>

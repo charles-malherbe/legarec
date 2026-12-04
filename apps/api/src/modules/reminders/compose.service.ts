@@ -53,7 +53,7 @@ const QUOTES_FIRST_LETTER: ReadonlySet<string> = new Set(['FIRM', 'FORMAL_NOTICE
 /**
  * « Rédiger un courrier » (Documents). One case at a time: a registered or a plain letter by MySendingBox, with the rules of
  * the registered letter of the case card; the validated e-mail of the same level with the letter joined, with the rules of
- * an e-mail reminder; or the PDF alone, kept in the case. The link to sign, the payment plan, the clearance certificate and the grouped sending are not open yet: 409 `NOT_AVAILABLE`.
+ * an e-mail reminder; or the PDF alone, kept in the case. The proposal of a plan leaves by e-mail with the link of the debtor space; the clearance certificate is kept in the case only; any other channel is not open yet: 409 `NOT_AVAILABLE`.
  */
 @Injectable()
 export class ComposeService {
@@ -216,16 +216,32 @@ export class ComposeService {
   private async one(caseId: string, wanted: Compose['template'], channel: Compose['channel'], delay: number): Promise<void> {
     const body = { template: wanted, channel, delay };
     // The certificate of a settled case is no reminder: kept in the case only, for now (Télécharger seulement).
+    // The certificate of a settled case: kept in the case, posted as a plain letter, or joined to the validated e-mail
+    // « Votre dossier est soldé » (question 210). Never registered: it proves nothing that needs a receipt.
     if (body.template === 'CLEARANCE') {
-      if (body.channel !== 'DOWNLOAD') throw conflict('NOT_AVAILABLE');
-      return this.file(caseId, 'CLEARANCE', body.delay);
+      if (body.channel === 'DOWNLOAD') return this.file(caseId, 'CLEARANCE', body.delay);
+      if (body.channel !== 'LETTER' && body.channel !== 'EMAIL_PDF') throw conflict('NOT_AVAILABLE');
+      await this.settled(caseId);
+      return body.channel === 'LETTER' ? this.sendings.letter(caseId, 'CLEARANCE', 'LETTER', body.delay) : this.sendings.emailClearance(caseId);
     }
     const template = body.template as Written;
     if (body.channel === 'REGISTERED_LETTER' || body.channel === 'LETTER') return this.sendings.letter(caseId, template, body.channel, body.delay);
     // The e-mail carries the reminder of the same level: none says « proposition d'échéancier » (a text to validate).
     if (body.channel === 'EMAIL_PDF' && template !== 'PAYMENT_PLAN') return this.sendings.emailWithLetter(caseId, template, body.delay);
+    // The proposal of a plan leaves by e-mail as a notice of the debtor space, where it is accepted (question 210).
+    if (body.channel === 'EMAIL_SIGNATURE' && template === 'PAYMENT_PLAN') return this.sendings.proposePlan(caseId);
     if (body.channel !== 'DOWNLOAD') throw conflict('NOT_AVAILABLE');
     return this.file(caseId, template, body.delay);
+  }
+
+  /** Everything paid, principal, interest and indemnities, as the ledger reads them today; read (404) and acted on (403). */
+  private async settled(caseId: string): Promise<void> {
+    const { tx } = this.database;
+    if (!(await tx.case.count({ where: { id: caseId } }))) throw notFound();
+    if (!(await mayActOn(caseId)(tx))) throw forbidden();
+    const ledger = await this.ledgers.read(caseId, dayOf(this.clock.now()));
+    const owed = ledger && owedOf(ledger);
+    if (!ledger || !owed || ledger.invoices.length === 0 || owed.principal + owed.interest + owed.fees > 0) throw conflict('NOT_SETTLED');
   }
 
   /** « Télécharger seulement »: the PDF alone, written by the worker and kept in the case, sent to nobody. */
@@ -251,10 +267,7 @@ export class ComposeService {
     // A settled case is closed at once: only its certificate is still written for it.
     if (found.anonymizedAt || (found.closedOn && template !== 'CLEARANCE')) throw conflict('CASE_CLOSED');
     if (template === 'CLEARANCE') {
-      // Everything paid: principal, interest and indemnities, as the ledger reads them today.
-      const ledger = await this.ledgers.read(caseId, dayOf(this.clock.now()));
-      const owed = ledger && owedOf(ledger);
-      if (!ledger || !owed || ledger.invoices.length === 0 || owed.principal + owed.interest + owed.fees > 0) throw conflict('NOT_SETTLED');
+      await this.settled(caseId);
     } else {
       const suspended = suspensionOf(found.status, found._count.plans);
       if (suspended) throw conflict(suspended);

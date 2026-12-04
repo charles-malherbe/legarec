@@ -295,7 +295,7 @@ describe('rights of the roles inside', () => {
       'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, taken_by, tcx_code)',
       'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
-      'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, level, template)',
+      'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
       'sendings SELECT (cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       // Litigation: read with the cases; opened and followed on those one acts on, the dates and the author set by PostgreSQL.
       'litigation_files INSERT (case_id, consent, creditor_id, stage, version)',
@@ -340,7 +340,7 @@ describe('rights of the roles inside', () => {
       'email_drafts INSERT (case_id, creditor_id, id, subject, text, to_address)',
       'email_drafts SELECT (author_id, case_id, creditor_id, id, subject, text, to_address, updated_at)',
       'email_drafts UPDATE (case_id, creditor_id, subject, text, to_address, updated_at)',
-      'exchanges SELECT (attachment_name, author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, error_code, id, mailbox_id, occurred_at, on_behalf_of_id, state, subject, text)',
+      'exchanges SELECT (attachment_name, author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, creditor_id, direction, error_code, id, mailbox_id, occurred_at, on_behalf_of_id, state, subject, text)',
       'message_templates SELECT (id, name, position, subject, text, use)',
       // Who answered STOP (lot R, SMS).
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
@@ -646,8 +646,8 @@ describe('rights of the roles inside', () => {
       'conversations SELECT (case_id, counterpart, creditor_id, id, kind, mailbox_id, subject)',
       'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
       'exchanges INSERT (author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, in_reply_to, mailbox_id, on_behalf_of_id, state, subject, text)',
-      'exchanges SELECT (conversation_id, direction, id, mailbox_id, message_id, occurred_at, state)',
-      'exchanges UPDATE (case_id, creditor_id)',
+      'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, direction, id, mailbox_id, message_id, occurred_at, state)',
+      'exchanges UPDATE (cap_override_reason, case_id, creditor_id)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
     ],
@@ -883,6 +883,7 @@ describe('rights on the functions', () => {
     ['creditor_payouts', ['partner']],
     ['partner_file', ['partner']],
     ['creditor_statement', ['partner', 'staff']],
+    ['report_fees', ['staff']],
     ...['billing_overview', 'billing_print', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -912,6 +913,9 @@ describe('rights on the functions', () => {
     ['ovh_sms_keys', ['worker']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
+    ['debtor_contacts', []],
+    ['check_message_cap', ['staff']],
     // The alerts of the Director by SMS: their mobile, their own; taken by the worker alone.
     ...['my_alert_phone', 'save_alert_phone'].map((name) => [name, ['staff']] as [string, string[]]),
     ['take_director_alerts', ['worker']],
@@ -957,7 +961,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms ovh_sms_keys access_code_sms my_alert_phone save_alert_phone take_director_alerts forget_alert_phone',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms ovh_sms_keys access_code_sms debtor_contacts check_message_cap my_alert_phone save_alert_phone take_director_alerts forget_alert_phone',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
@@ -969,6 +973,8 @@ describe('rights on the functions', () => {
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
       'note_ai_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
       'billing_overview billing_print creditor_statement credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
+      // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
+      'report_fees',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',

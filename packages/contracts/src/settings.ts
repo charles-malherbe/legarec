@@ -97,11 +97,30 @@ export const secretItem = z.object({
 });
 export type SecretItem = z.infer<typeof secretItem>;
 export const secretsData = z.object({ items: z.array(secretItem) });
-export const newSecret = z.object({
-  name: serviceSecret,
-  value: secretValue,
-  rotation: z.enum(['90', '30', 'MANUAL']),
-});
+/** The signing secret of a webhook (Svix): `whsec_` then the key in base64, without a space nor a line break. */
+const WEBHOOK_SECRET = /^whsec_(?:[A-Za-z0-9+/]{4}){3,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/u;
+/** Values whose shape is known: a value pasted wrong is refused at once, instead of making the service fail silently. */
+const SECRET_FORMATS: Partial<Record<ServiceSecret, { pattern: RegExp; message: string }>> = {
+  RESEND_WEBHOOK_SECRET: {
+    pattern: WEBHOOK_SECRET,
+    message: 'Collez le secret de signature du webhook Resend en entier, sans espace : il commence par « whsec_ ».',
+  },
+};
+/** Why a value cannot be the secret it is given for, or null when nothing is known against it. */
+export function secretValueIssue(name: string, value: string): string | null {
+  const format = SECRET_FORMATS[name as ServiceSecret];
+  return format && !format.pattern.test(value) ? format.message : null;
+}
+export const newSecret = z
+  .object({
+    name: serviceSecret,
+    value: secretValue,
+    rotation: z.enum(['90', '30', 'MANUAL']),
+  })
+  .superRefine(({ name, value }, context) => {
+    const issue = secretValueIssue(name, value);
+    if (issue) context.addIssue({ code: 'custom', path: ['value'], message: issue });
+  });
 
 /** The new value, created at the service and pasted here (question 109); none for an internal key, which the API draws. */
 export const renewedSecret = z.object({ value: secretValue.optional() });

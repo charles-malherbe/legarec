@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { HttpClient } from '../../emails/resend';
+import { environmentOf } from '../../emails/resend-webhook';
 import { Ledgers } from '../payments/ledger';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
@@ -816,7 +817,11 @@ describe('the reminder leaves by the provider', () => {
     const sent = JSON.parse(request!.body) as { to: string[]; subject: string; reply_to: string; tags: unknown };
     expect(sent).toMatchObject({ to: [made.email], reply_to: 'recouvrement@legarec.fr', subject: 'DERNIER AVIS avant procédure : facture F-2026-0712' });
     // The line is named to Resend, which gives the name back with each event of the message: an identifier, nothing else.
-    expect(sent.tags).toEqual([{ name: 'sending_id', value: id }]);
+    expect(sent.tags).toEqual([
+      { name: 'sending_id', value: id },
+      // Where it left from: a copy of this database, served elsewhere, does not take its events (`localhost_5173` here).
+      { name: 'environment', value: environmentOf(test.config.STAFF_PORTAL_URL) },
+    ]);
     // Delivered again, the task sends nothing more.
     await rows("UPDATE outbox SET done_at = NULL, published_at = NULL, started_at = NULL, claimed_at = NULL WHERE payload ->> 'sending' = $1", [id]);
     await worker.run();
@@ -868,6 +873,55 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(await eligible(test.s.officerA))).body).toEqual({ code: 'NO_ADDRESS' });
     const without = await placed(await eligible(test.s.officerA, { firstLetter: false }));
     expect((await compose(without)).body).toEqual({ code: 'NO_FIRST_LETTER' });
+  });
+
+  it('proposes a plan by the notice of the debtor space (Rédiger un courrier, « E-mail avec lien de signature »)', async () => {
+    const compose = (made: Made, body: Record<string, unknown> = {}) =>
+      call('officerA', 'POST', '/documents/compose', {
+        template: 'PAYMENT_PLAN',
+        caseIds: [made.id],
+        filters: null,
+        expected: 1,
+        channel: 'EMAIL_SIGNATURE',
+        delay: 8,
+        months: 4,
+        options: { table: true, pay: true, indemnity: true },
+        ...body,
+      });
+    /** A plan that waits for its debtor, straight in the table, without the task that writes its PDF. */
+    const proposed = async (made: Made) => {
+      const [found] = await rows<{ creditor_id: string }>('SELECT creditor_id FROM cases WHERE id = $1', [made.id]);
+      const first = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+      const plan = randomUUID();
+      await test.database.admin.query(`BEGIN; SET LOCAL session_replication_role = replica;
+        INSERT INTO payment_plans (id, case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+          VALUES ('${plan}', '${made.id}', '${found!.creditor_id}', 300000, 3, 'TRANSFER', '${first}', 'WAITING_DEBTOR', 6, false, '${test.s.officerA}');
+        COMMIT;`);
+      return made;
+    };
+    const made = await eligible(test.s.officerA);
+    expect((await compose(made)).body).toEqual({ code: 'NO_PLAN_PROPOSED' });
+    await proposed(made);
+    // Another template has no link to sign.
+    expect((await compose(made, { template: 'FIRM' })).body).toEqual({ code: 'NOT_AVAILABLE' });
+    asked.splice(0);
+    expect((await compose(made)).status).toBe(200);
+    await worker.run();
+    expect(await sendings(made.id)).toEqual([{ status: 'SENT', simulated: false, provider_ref: 'ref-1', failure: null, level: null }]);
+    const [request] = asked.splice(0);
+    const sent = JSON.parse(request!.body) as { to: string[]; subject: string; html: string; reply_to?: string; attachments?: unknown };
+    // The validated notice « Nouveau message »: its button opens the debtor space; nothing of the plan, no code, no file.
+    expect(sent).toMatchObject({ to: [made.email], subject: expect.stringMatching(/^Nouveau message concernant votre dossier /u) });
+    expect(sent.reply_to).toBeUndefined();
+    expect(sent.attachments).toBeUndefined();
+    expect(sent.html).toContain('Proposition d’échéancier');
+    expect(sent.html).toContain(`href="${test.config.DEBTOR_PORTAL_URL.replace(/\/+$/u, '')}/espace/echeancier"`);
+    expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [made.id])).toEqual([
+      { detail: 'E-mail · proposition d’échéancier' },
+    ]);
+    // The rules of an e-mail reminder.
+    expect((await compose(await proposed(await eligible(test.s.officerA, { kind: 'INDIVIDUAL' })))).body).toEqual({ code: 'INDIVIDUAL' });
+    expect((await compose(await proposed(await eligible(test.s.officerA, { firstLetter: false })))).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
   it('never writes, outside production, to an address that is neither a test one nor listed by the firm', async () => {
