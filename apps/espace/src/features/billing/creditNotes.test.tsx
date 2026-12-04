@@ -60,7 +60,8 @@ describe('credit notes', () => {
     const row = await screen.findByRole('row', { name: /AV-2026-0002/u });
     expect(within(row).getByText('Au prochain reversement')).toBeVisible();
     expect(within(row).getByText('statut : Avoir partiel')).toBeVisible();
-    expect(within(row).queryByRole('button', { name: /Envoyer/u })).toBeNull();
+    // Sent to its creditor from one's own mailbox, its PDF joined (V3).
+    expect(within(row).getByRole('button', { name: 'Envoyer AV-2026-0002 au créancier' })).toBeEnabled();
     await userEvent.click(screen.getByRole('tab', { name: /Factures/u }));
     expect(within(await screen.findByRole('row', { name: /FA-2026-0116/u })).getByText('Avoir partiel')).toBeVisible();
   });
