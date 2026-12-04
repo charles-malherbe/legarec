@@ -10,7 +10,6 @@ import {
   newCreditor,
   phoneGroups,
   sirenGroups,
-  siretMatches,
   todayInParis,
   type CreditorFile,
 } from '@legarec/contracts';
@@ -32,17 +31,11 @@ const EMPTY_IDENTITY = {
   name: '',
   sector: '',
   vatNumber: '',
-  siret: '',
   address: '',
   postalCode: '',
   city: '',
   managerId: null as string | null,
   portalEnabled: true,
-};
-/** « 512 384 920 00027 »: the SIREN by 3, then the NIC. */
-const siretGroups = (value: string) => {
-  const digits = value.replace(/\D/gu, '');
-  return digits.length === 14 ? `${sirenGroups(digits.slice(0, 9))} ${digits.slice(9)}` : value.trim();
 };
 const EMPTY_CONTACT = { name: '', title: '', email: '', phone: '', isMain: false };
 const EMPTY_ACCOUNT = { holder: '', iban: '', bic: '' };
@@ -109,14 +102,6 @@ function IdentityFields({
         onChange={siren.onChange && ((next) => siren.onChange?.(next.replace(/[^\d\s]/gu, '')))}
         onBlur={() => siren.onChange?.(sirenGroups(siren.value))}
       />
-      {field('siret', 'SIRET du siège', {
-        optional: true,
-        inputMode: 'numeric',
-        maxLength: 17,
-        placeholder: '123 456 789 00012',
-        help: 'Affiché sous le nom dans la liste des créanciers',
-        onBlur: () => onChange({ ...value, siret: siretGroups(value.siret) }),
-      })}
       {siren.onChange && (
         <div className={css.wide}>
           <FicheSirene
@@ -127,7 +112,8 @@ function IdentityFields({
                 legalName: record.name,
                 name: value.name || record.name,
                 vatNumber: record.vatNumber,
-                siret: siretGroups(record.siret),
+                // The sector is the official title of its main activity (NAF), when the register gives one (05/12/2026).
+                sector: record.sector || value.sector,
                 address: record.line,
                 postalCode: record.postalCode,
                 city: record.city,
@@ -254,7 +240,6 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
     const terms = asMandate(mandate);
     const parsed = newCreditor.safeParse({ siren, identity, contacts, mandate: terms });
     const found: Errors = parsed.success ? {} : errorsOf(parsed.error.issues);
-    if (!found['identity.siret'] && !siretMatches(siren, identity.siret)) found['identity.siret'] = 'Le SIRET commence par le SIREN.';
     if (typed) {
       if (!account.holder.trim()) found['account.holder'] = 'Indiquez le titulaire.';
       if (!isValidIban(account.iban)) found['account.iban'] = 'Cet IBAN n’est pas valide.';
@@ -274,7 +259,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
       details: [
         {
           k: 'Créancier',
-          v: `${data.identity.name} · ${data.identity.siret ? `SIRET ${siretGroups(data.identity.siret)}` : `SIREN ${sirenGroups(data.siren)}`}`,
+          v: `${data.identity.name} · SIREN ${sirenGroups(data.siren)}`,
         },
         {
           k: 'Mandat',

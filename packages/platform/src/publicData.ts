@@ -85,6 +85,10 @@ export interface CompanyRecord {
   postalCode: string;
   city: string;
   vatNumber: string;
+  /** Main activity, code of the nomenclature NAF rév. 2 (« 35.11Z »); empty when the register has none. */
+  activity: string;
+  /** Its official title, the sector of the company (« Production d’électricité »); empty when unknown. */
+  sector: string;
 }
 const companyAnswer = z.object({
   results: z.array(
@@ -94,6 +98,7 @@ const companyAnswer = z.object({
       nom_complet: z.string(),
       nature_juridique: z.string().nullable().optional(),
       etat_administratif: z.string().nullable().optional(),
+      activite_principale: z.string().nullable().optional(),
       dirigeants: z
         .array(
           z.object({
@@ -169,6 +174,9 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
   const office = found.siege;
   const person = (found.dirigeants ?? []).find((item) => item.type_dirigeant === 'personne physique' && item.nom);
   const category = found.nature_juridique ?? '';
+  const activity = found.activite_principale ?? '';
+  // The 732 titles are only loaded when a company is looked up.
+  const sector = activity ? ((await import('./naf')).NAF_SUBCLASSES[activity] ?? '') : '';
   const street = [office.numero_voie, office.indice_repetition, office.type_voie && (STREET_TYPES[office.type_voie] ?? office.type_voie), office.libelle_voie]
     .filter(Boolean)
     .join(' ');
@@ -179,9 +187,7 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
     legalCategory: category,
     legalForm: LEGAL_FORMS[category] ?? '',
     hasCapital: !category.startsWith('1'),
-    manager: person
-      ? [softened([person.prenoms?.split(/\s+/u)[0], person.nom].filter(Boolean).join(' ')), person.qualite].filter(Boolean).join(', ')
-      : '',
+    manager: person ? [softened([person.prenoms?.split(/\s+/u)[0], person.nom].filter(Boolean).join(' ')), person.qualite].filter(Boolean).join(', ') : '',
     active: found.etat_administratif !== 'C',
     line: softened([street, office.complement_adresse].filter(Boolean).join(', ')).replace(
       /^(\d+) (Bis|Ter)\b/u,
@@ -190,6 +196,8 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
     postalCode: office.code_postal ?? '',
     city: office.libelle_commune ? softened(office.libelle_commune) : '',
     vatNumber: vatNumberOf(siren),
+    activity,
+    sector,
   };
 }
 

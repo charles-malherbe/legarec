@@ -1,4 +1,13 @@
-import { creditorChoices, creditorDetail, creditorFigures, creditorFile, creditorListItem, isValidSiren, type Delegation, type MandateForm } from '@legarec/contracts';
+import {
+  creditorChoices,
+  creditorDetail,
+  creditorFigures,
+  creditorFile,
+  creditorListItem,
+  isValidSiren,
+  type Delegation,
+  type MandateForm,
+} from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -27,7 +36,6 @@ const identity = {
   name: 'Boulangeries Rivaud',
   sector: '',
   vatNumber: '',
-  siret: '',
   address: '6 rue du Four',
   postalCode: '69100',
   city: 'Villeurbanne',
@@ -111,13 +119,10 @@ describe('a creditor', () => {
     expect(await rows('SELECT count(*) FROM creditors')).toEqual(before);
   });
 
-  it('keeps the SIRET of its head office, which starts with its SIREN (03/12/2026)', async () => {
-    const number = siren();
-    expect((await call('director', 'POST', '', body({ siren: number, identity: { ...identity, siret: '73282900100017' } }))).status).toBe(422);
-    const id = await create({ siren: number, identity: { ...identity, siret: `${number}00017` } });
-    expect((await file(id)).identity.siret).toBe(`${number}00017`);
-    const listed = (await call('director', 'GET', '')).body as { id: string; siret: string }[];
-    expect(listed.find((item) => item.id === id)?.siret).toBe(`${number.replace(/(\d{3})(?=\d)/gu, '$1 ')} 00017`);
+  it('keeps no SIRET any more, only its SIREN (05/12/2026)', async () => {
+    const id = await create({ siren: siren(), identity: { ...identity, siret: '73282900100017' } as typeof identity });
+    expect((await file(id)).identity).not.toHaveProperty('siret');
+    expect(await rows('SELECT siret FROM creditors WHERE id = $1', [id])).toEqual([{ siret: null }]);
   });
 
   it('is never managed by a Developer nor by a disabled account', async () => {

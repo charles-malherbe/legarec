@@ -7703,7 +7703,6 @@ export interface operations {
                         name: string;
                         sector: string;
                         siren: string;
-                        siret: string;
                         debtors: number;
                         invoices: number;
                         outstanding: number;
@@ -7813,7 +7812,6 @@ export interface operations {
                         name: string;
                         sector: string;
                         siren: string;
-                        siret: string;
                         debtors: number;
                         invoices: number;
                         outstanding: number;
@@ -7928,7 +7926,6 @@ export interface operations {
                             name: string;
                             sector: string;
                             vatNumber: string;
-                            siret: string;
                             address: string;
                             postalCode: string;
                             city: string;
