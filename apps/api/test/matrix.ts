@@ -802,6 +802,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ paidOn: '2026-01-02', expectedTotal: 0 }),
     expect: only({ director: 409, manager: 409 }),
   },
+  // The statement of a creditor in PDF: as the remittances; an unknown creditor or request is nothing.
+  'POST /staff/remittances/statements': {
+    body: () => ({ creditorId: randomUUID(), from: '2026-01-01', to: '2026-01-31' }),
+    expect: only({ director: 404, manager: 404 }),
+  },
+  'GET /staff/remittances/statements/:id/file': { path: () => `/staff/remittances/statements/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },
   // Credit notes: as all of the billing, the Director or the manager acting for them; an unknown invoice or draft is nothing.
   'GET /staff/credit-notes': { expect: only({ director: 200, manager: 200 }) },
   'POST /staff/credit-notes': {
@@ -1158,6 +1164,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/documents': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/documents/:id/file': { path: partnerDocument, expect: only({ partnerA: 200, partnerB: 404 }) },
   'GET /partner/portal/statement': { path: () => '/partner/portal/statement?from=2026-01-01&to=2026-12-31', expect: only({ partnerA: 200, partnerB: 200 }) },
+  'POST /partner/portal/statement/pdf': { body: () => ({ from: '2026-01-01', to: '2026-12-31' }), expect: only({ partnerA: 200, partnerB: 200 }) },
+  'GET /partner/portal/statement/pdfs/:id/file': { path: () => `/partner/portal/statement/pdfs/${randomUUID()}/file`, expect: only({ partnerA: 404, partnerB: 404 }) },
   'GET /partner/portal/cases': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/cases/:id': { path: (test) => `/partner/portal/cases/${test.s.cases.ofA}`, expect: only({ partnerA: 200, partnerB: 404 }) },
   'POST /partner/portal/plans/:id/decision': { path: creditorPlan, body: () => ({ accepted: true }), expect: only({ partnerA: 204, partnerB: 404 }) },

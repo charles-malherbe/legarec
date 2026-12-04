@@ -170,3 +170,21 @@ model BillingPdf {
   @@index([documentId], map: "billing_pdfs_document")
   @@map("billing_pdfs")
 }
+
+// « Relevé » of a creditor in PDF, asked by the creditor or the team and written by the worker; read once, then removed
+// (migration 20261205020000_statement_pdfs).
+model StatementPdf {
+  id          String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  requestedBy String   @map("requested_by") @db.Uuid
+  creditorId  String   @map("creditor_id") @db.Uuid
+  periodFrom  DateTime @map("period_from") @db.Date
+  periodTo    DateTime @map("period_to") @db.Date
+  status      String   @default(dbgenerated("'PENDING'::text"))
+  failure     String?
+  pdf         Bytes?
+  createdAt   DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([requestedBy], map: "statement_pdfs_requested_by")
+  @@index([creditorId], map: "statement_pdfs_creditor")
+  @@map("statement_pdfs")
+}

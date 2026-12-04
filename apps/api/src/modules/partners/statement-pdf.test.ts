@@ -1,0 +1,126 @@
+import { statementPdfAsked } from '@legarec/contracts';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startApp, type TestApp } from '../../../test/app';
+import { startMailWorker, type MailWorker } from '../../../test/worker';
+import { statementView, type StatementPrint } from './statement-pdf';
+
+let test: TestApp;
+let worker: MailWorker;
+const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
+const key = () => ({ 'idempotency-key': randomUUID() });
+const period = { from: '2026-01-01', to: '2026-12-31' };
+const askPartner = (as: string, body: unknown = period) => test.call('POST', '/partner/portal/statement/pdf', { as, body, headers: key() });
+const askStaff = (as: string, creditorId: string, body: object = period) =>
+  test.call('POST', '/staff/remittances/statements', { as, body: { creditorId, ...body }, headers: key() });
+const partnerFile = (as: string, id: string) => test.call('GET', `/partner/portal/statement/pdfs/${id}/file`, { as });
+const staffFile = (as: string, id: string) => test.call('GET', `/staff/remittances/statements/${id}/file`, { as });
+const idOf = (answer: { status: number; body: unknown }) => {
+  expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+  return statementPdfAsked.parse(answer.body).id;
+};
+const setFirm = (field: string, value: string) =>
+  rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+    `firm.cabinet.${field}`,
+    value,
+    test.s.director,
+  ]);
+const isPdf = (body: unknown) =>
+  Buffer.from(body as Uint8Array)
+    .subarray(0, 5)
+    .toString() === '%PDF-';
+
+beforeAll(async () => {
+  test = await startApp();
+  worker = startMailWorker(test);
+  await setFirm('address', '10 rue de la Paix, 75002 Paris');
+  await setFirm('siren', '732829007');
+});
+afterAll(async () => {
+  await worker.stop();
+  await test.stop();
+});
+
+describe('« Relevé » of a creditor in PDF', () => {
+  it('is asked by a creditor for itself alone, read once under the name of its period, its download audited', async () => {
+    const id = idOf(await askPartner('partnerA'));
+    expect(await rows('SELECT creditor_id FROM statement_pdfs WHERE id = $1', [id])).toEqual([{ creditor_id: test.s.creditorA }]);
+    expect(await partnerFile('partnerA', id)).toMatchObject({ status: 409, body: { code: 'NOT_READY' } });
+    // Another creditor knows nothing of it.
+    expect((await partnerFile('partnerB', id)).status).toBe(404);
+    await worker.run();
+    const answer = await partnerFile('partnerA', id);
+    expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
+    expect(answer.headers.get('content-disposition')).toBe('attachment; filename="releve-2026-01-01-au-2026-12-31.pdf"');
+    expect(isPdf(answer.body)).toBe(true);
+    // It names debtors: served once, then gone.
+    expect((await partnerFile('partnerA', id)).status).toBe(404);
+    expect(await rows("SELECT entity_id FROM audit_log WHERE action = 'STATEMENT_PDF_DOWNLOADED' AND actor_id = $1", [test.s.partnerA])).toEqual([
+      { entity_id: test.s.creditorA },
+    ]);
+  });
+
+  it('refuses a period of more than a year, or upside down', async () => {
+    expect((await askPartner('partnerA', { from: '2025-01-01', to: '2026-06-30' })).status).toBe(422);
+    expect((await askPartner('partnerA', { from: '2026-02-01', to: '2026-01-01' })).status).toBe(422);
+  });
+
+  it('is asked by those who read the billing for any creditor, never by the others', async () => {
+    for (const as of ['officerA', 'developer']) expect((await askStaff(as, test.s.creditorA)).status).toBe(403);
+    expect((await askStaff('director', randomUUID())).status).toBe(404);
+    const id = idOf(await askStaff('manager', test.s.creditorB));
+    expect((await staffFile('director', id)).status).toBe(404);
+    await worker.run();
+    const answer = await staffFile('manager', id);
+    expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
+    expect(isPdf(answer.body)).toBe(true);
+    expect(
+      await rows("SELECT entity_id, on_behalf_of_id FROM audit_log WHERE action = 'STATEMENT_PDF_DOWNLOADED' AND actor_id = $1", [test.s.manager]),
+    ).toEqual([{ entity_id: test.s.creditorB, on_behalf_of_id: test.s.director }]);
+  });
+
+  it('waits for the values of the firm: none between brackets', async () => {
+    await setFirm('siren', '[SIREN]');
+    try {
+      const id = idOf(await askPartner('partnerB'));
+      await worker.run();
+      expect(await partnerFile('partnerB', id)).toMatchObject({ status: 409, body: { code: 'FIRM_INCOMPLETE' } });
+    } finally {
+      await setFirm('siren', '732829007');
+    }
+  });
+});
+
+describe('the page of the statement', () => {
+  const print: StatementPrint = {
+    creditor: { name: 'Delta', legalName: 'Matériaux Delta SAS' },
+    from: '2026-11-01',
+    to: '2026-11-30',
+    cases: [
+      { reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', status: 'PLAN', openedOn: '2026-10-02', confided: 100_000, recovered: 40_000 },
+      { reference: 'LGR-2026-00002', externalReference: null, debtor: null, status: 'OVERDUE', openedOn: '2026-11-03', confided: 50_000, recovered: 0 },
+    ],
+    payments: [
+      { on: '2026-11-04', reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', method: 'CHEQUE', amount: 40_000, bounced: false },
+      { on: '2026-11-05', reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', method: 'TRANSFER', amount: 10_000, bounced: true },
+    ],
+    remittances: [{ on: '2026-11-15', count: 1, collected: 40_000, fee: 3_840, net: 36_160 }],
+  };
+
+  it('says the period, the totals, and never the name of an anonymized debtor', () => {
+    const view = statementView(print, { name: 'LEGAREC', address: 'Paris', phone: '01 87 88 02 98', siren: '732829007' }, '2026-12-05');
+    expect(view.period).toEqual({ from: '01/11/2026', to: '30/11/2026' });
+    expect(view.firm.siren).toBe('732 829 007');
+    expect(view.cases.map((item) => [item.debtor, item.status])).toEqual([
+      ['Boulangerie Rivaud', 'Échéancier'],
+      ['Débiteur anonymisé', 'En relance'],
+    ]);
+    expect(view.payments.map((item) => [item.method, item.state])).toEqual([
+      ['Chèque', 'Reçu'],
+      ['Virement', 'Impayé'],
+    ]);
+    // A cheque come back unpaid counts for nothing.
+    expect(view.totals.received.replace(/\s/gu, ' ')).toBe('400,00 €');
+    expect(view.totals.remitted.replace(/\s/gu, ' ')).toBe('361,60 €');
+  });
+});

@@ -128,6 +128,7 @@ export const AUDIT_ACTIONS = {
   REMITTANCES_PAID: 'Reversements marqués comme versés',
   CREDIT_NOTE_ISSUED: 'Avoir émis',
   BILLING_PDF_DOWNLOADED: 'PDF d’une facture ou d’un avoir téléchargé',
+  STATEMENT_PDF_DOWNLOADED: 'Relevé PDF d’un créancier téléchargé',
   CREDIT_NOTE_DRAFT_SAVED: 'Brouillon d’avoir enregistré',
   CREDIT_NOTE_DRAFT_DELETED: 'Brouillon d’avoir supprimé',
   // Registry of the RGPD

@@ -7,6 +7,7 @@ import {
   portalDocuments,
   portalPayouts,
   portalStatementQuery,
+  statementPdfAsked,
   REQUEST_BODIES,
   uploadedFile,
 } from '@legarec/contracts';
@@ -14,6 +15,10 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Streamable
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Partner } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
+import { currentActor } from '../../platform/http/context';
+import { RateLimits } from '../../platform/limits/rate-limits';
+import { Outbox } from '../../platform/queue/outbox';
 import { uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Database } from '../../platform/database/database';
@@ -21,6 +26,7 @@ import { ClaimImports } from './imports';
 import { payouts } from './payouts';
 import { PortalService } from './portal.service';
 import { statement } from './statement';
+import { askStatementPdf, STATEMENT_PDFS, takeStatementPdf } from './statement-pdf';
 
 const bodies = REQUEST_BODIES.partner;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -33,6 +39,9 @@ export class PortalController {
     @Inject(PortalService) private readonly portal: PortalService,
     @Inject(ClaimImports) private readonly imports: ClaimImports,
     @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(Audit) private readonly audit: Audit,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   @Get('dashboard')
@@ -74,6 +83,26 @@ export class PortalController {
   async statement(@Query({ schema: portalStatementQuery }) { from, to }: z.infer<typeof portalStatementQuery>) {
     const { bytes, name } = await statement(this.database.tx, from, to);
     return new StreamableFile(bytes, { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
+
+  /** The same statement in PDF: written by the worker for the creditor alone, then read once (lot S). */
+  @Post('statement/pdf')
+  @Partner()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: statementPdfAsked })
+  async askStatementPdf(@Body({ schema: bodies['POST /portal/statement/pdf'] }) { from, to }: In<'POST /portal/statement/pdf'>) {
+    const actor = currentActor() as { userId: string; creditorId: string };
+    await this.limits.take(STATEMENT_PDFS, actor.userId);
+    return askStatementPdf(this.database.tx, this.outbox, actor.creditorId, from, to);
+  }
+
+  @Get('statement/pdfs/:id/file')
+  @Partner()
+  @ApiOkResponse({ description: 'Le relevé de la période, en PDF.' })
+  async statementPdf(@Param('id') id: string) {
+    const { bytes, name, creditorId } = await takeStatementPdf(this.database.tx, id);
+    await this.audit.log({ action: 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 
   @Get('cases')
