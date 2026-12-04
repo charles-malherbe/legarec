@@ -45,12 +45,24 @@ export const CATEGORIES = [
   },
   { id: 'deposits', label: 'Dépôts de créances', text: 'Import de factures, dépôts des créanciers à valider', icon: 'upload', tone: 'info-bg|info-fg' },
   { id: 'reminders', label: 'Relances et scénarios', text: 'Agenda, relances automatiques, courriers et LRAR', icon: 'calendar', tone: 'info-bg|info-fg' },
-  { id: 'payments', label: 'Échéanciers et paiements', text: 'Plans de paiement, encaissement, rapprochement, quittances', icon: 'card', tone: 'success-bg|success-fg' },
+  {
+    id: 'payments',
+    label: 'Échéanciers et paiements',
+    text: 'Plans de paiement, encaissement, rapprochement, quittances',
+    icon: 'card',
+    tone: 'success-bg|success-fg',
+  },
   { id: 'billing', label: 'Facturation', text: 'Factures, avoirs, devis, contrats et lots de reversements', icon: 'invoice', tone: 'success-bg|success-fg' },
   { id: 'channels', label: 'Appels, e-mails et SMS', text: 'File d’appels 3CX, boîte de réception, conversations SMS', icon: 'sms', tone: 'teal-bg|teal-fg' },
   { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'scale', tone: 'danger-bg|danger-fg' },
   { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
-  { id: 'reports', label: 'Rapports et tableaux de bord', text: 'Tableau de bord par rôle, rapports, activité de l’équipe', icon: 'chart', tone: 'bleu-pale|marine-text' },
+  {
+    id: 'reports',
+    label: 'Rapports et tableaux de bord',
+    text: 'Tableau de bord par rôle, rapports, activité de l’équipe',
+    icon: 'chart',
+    tone: 'bleu-pale|marine-text',
+  },
   {
     id: 'security',
     label: 'Comptes, rôles et sécurité',
@@ -63,7 +75,7 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
-const UPDATED = '04/12/2026';
+const UPDATED = '05/12/2026';
 const SOON =
   'Tant que la téléphonie, les boîtes e-mail, le compte SMS ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
@@ -126,7 +138,7 @@ export const ARTICLES: Article[] = [
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
               'La cloche affiche les notifications ; « Aa » ouvre le panneau [Affichage](/aide/regler-l-affichage).',
-              'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet, ainsi qu’à la déconnexion.',
+              'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet. « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
         ],
@@ -154,7 +166,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Après 30 minutes d’inactivité, la session se ferme. Un avertissement apparaît avant : choisissez de rester connecté ou de vous déconnecter. Sans connexion internet, un bandeau le signale et propose de réessayer.',
+            text: 'Après 30 minutes d’inactivité, la session se ferme sans confirmation. Un avertissement apparaît avant : choisissez de rester connecté ou de vous déconnecter. Sans connexion internet, un bandeau le signale et propose de réessayer.',
           },
         ],
       },
@@ -286,9 +298,7 @@ export const ARTICLES: Article[] = [
       {
         id: 'densite',
         title: 'Densité des tableaux',
-        blocks: [
-          { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
-        ],
+        blocks: [{ kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' }],
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
@@ -390,7 +400,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section.',
+            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section.',
           },
         ],
       },
@@ -861,6 +871,57 @@ export const ARTICLES: Article[] = [
     related: ['proposer-un-echeancier', 'releve-de-reversement'],
     updated: UPDATED,
   },
+  {
+    slug: 'lien-de-paiement',
+    category: 'payments',
+    title: 'Envoyer un lien de paiement au débiteur',
+    summary: 'Envoyer l’adresse de l’espace de paiement par e-mail ou SMS, depuis la fiche du dossier.',
+    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
+    screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
+    sections: [
+      {
+        id: 'envoyer',
+        title: 'Étape par étape',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez le dossier et cliquez sur « Envoyer un lien de paiement ».',
+              'Choisissez le canal : E-mail ou SMS.',
+              'Choisissez le destinataire parmi les adresses du dossier, ou ses mobiles : un SMS ne part que vers un mobile.',
+              'Cliquez sur « Envoyer le lien » et confirmez le récapitulatif.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
+          },
+        ],
+      },
+      {
+        id: 'contenu',
+        title: 'Ce que reçoit le débiteur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'L’adresse de l’espace de paiement et la manière de s’identifier : son SIREN pour une entreprise, la référence du dossier pour un particulier, avec son code de paiement. Le message ne contient jamais le code, ni lien personnel, ni montant.',
+          },
+        ],
+      },
+      {
+        id: 'refus',
+        title: 'Quand le lien ne part pas',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Le panneau indique la raison, par exemple : dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
+          },
+        ],
+      },
+    ],
+    related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
+    updated: UPDATED,
+  },
   // Facturation
   {
     slug: 'factures-et-avoirs',
@@ -1040,7 +1101,29 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La mention STOP est ajoutée à chaque SMS. Un débiteur qui répond STOP ne reçoit plus de SMS ; « Lever le STOP » n’est possible que s’il a demandé à en recevoir de nouveau. Aucun envoi le dimanche ni un jour férié.',
+            text: 'La mention STOP est ajoutée à chaque SMS. Aucun envoi le dimanche ni un jour férié.',
+          },
+          {
+            kind: 'p',
+            text: 'Les SMS non distribués apparaissent en rouge dans la conversation : l’état de distribution est relu auprès d’OVH toutes les 5 minutes.',
+          },
+        ],
+      },
+      {
+        id: 'stop',
+        title: 'Désinscription STOP',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions s’affiche en tête de la page SMS.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'S’il demande à recevoir de nouveau des SMS, ouvrez sa conversation et cliquez sur « Lever le STOP ».',
+              'Cochez « Le débiteur a demandé à recevoir de nouveau des SMS » (obligatoire) et confirmez.',
+              'Les SMS peuvent de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt.',
+            ],
           },
           { kind: 'note', text: SOON },
         ],
@@ -1733,9 +1816,13 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
-              'Il saisit la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS, puis son code d’accès.',
+              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ».',
               'Sans code, « Recevoir mon code par SMS » l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
             ],
+          },
+          {
+            kind: 'p',
+            text: '« Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
           },
           {
             kind: 'note',
@@ -1792,15 +1879,15 @@ export const readingTime = (article: Article) => `${Math.max(1, Math.round(artic
 /** The links written in the texts, `[words](/route)`. */
 export function articleLinks(article: Article): string[] {
   return article.sections.flatMap((section) =>
-      section.blocks.flatMap((block) => {
-        const texts =
-          block.kind === 'p' || block.kind === 'note'
-            ? [block.text]
-            : block.kind === 'steps' || block.kind === 'list'
-              ? block.items
-              : block.kind === 'table'
-                ? block.rows.flat()
-                : block.items.flat();
+    section.blocks.flatMap((block) => {
+      const texts =
+        block.kind === 'p' || block.kind === 'note'
+          ? [block.text]
+          : block.kind === 'steps' || block.kind === 'list'
+            ? block.items
+            : block.kind === 'table'
+              ? block.rows.flat()
+              : block.items.flat();
       return texts.flatMap((text) => [...text.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)].map((match) => match[1] ?? ''));
     }),
   );

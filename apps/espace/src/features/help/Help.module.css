@@ -324,3 +324,10 @@
 .themes {
   column-gap: var(--sp-4);
 }
+/* A link inside a sentence: same size as the text, underlined so that it is not told by colour alone. */
+.inline {
+  color: var(--marine-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

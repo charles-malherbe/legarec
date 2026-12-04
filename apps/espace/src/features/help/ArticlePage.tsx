@@ -14,7 +14,7 @@ export function RichText({ text }: { text: string }) {
     const index = match.index;
     parts.push(text.slice(last, index));
     parts.push(
-      <Link key={index} className={layout.link} to={match[2] ?? '/aide'}>
+      <Link key={index} className={css.inline} to={match[2] ?? '/aide'}>
         {match[1]}
       </Link>,
     );
@@ -187,7 +187,7 @@ function BlockView({ block }: { block: Block }) {
               <span className={css.number} aria-hidden>
                 {index + 1}
               </span>
-              <span className={layout.text}>
+              <span>
                 <RichText text={item} />
               </span>
             </li>

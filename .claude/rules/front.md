@@ -24,5 +24,6 @@ paths:
 - Marque : logos et emblème du kit média (`packages/ui/src/marque`, composant `Embleme`), jamais retouchés ni recomposés avec une autre police ; couleur sur fond clair, négatif sur fond marine ou sombre ; l'or jamais pour du texte (filets, pastilles, icônes seulement).
 - Aucune carte, aucun prélèvement SEPA, aucun badge PCI-DSS : paiement par chèque et virement uniquement.
 - Textes : reprendre ceux de la maquette mot pour mot. Montants `48 200 €` (espace fine insécable), dates `05/12/2026`, SIRET groupé `512 384 920 00027`.
+- Aide : un changement d'écran, de libellé, de parcours ou de règle visible met à jour l'article du thème concerné dans `apps/espace/src/features/help/articles.ts`, dans la même PR (libellés exacts, chemins de menu, rôles autorisés ; date `updated`). Un écran nouveau reçoit son article. Les liens s'écrivent `[mots](/route)`.
 - Après un écran : `/comparer <Ecran>` et corriger jusqu'à un écart faible ; vérifier avec axe.
 - Suggestions IA : composant dédié (bordure et fond violets, icône étincelle, mention « Proposé par l’IA, à vérifier »), actions « Appliquer » / « Ignorer » / « Annuler », jamais d'application automatique.
