@@ -3264,6 +3264,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner/portal/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalController_reports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/partner/portal/documents/{id}/file": {
         parameters: {
             query?: never;
@@ -10055,6 +10071,38 @@ export interface operations {
                             name: string;
                             meta: string;
                             extension: string;
+                            available: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PortalController_reports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        day: number | null;
+                        items: {
+                            month: string;
+                            name: string;
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                            /** Format: date */
+                            availableOn: string;
                             available: boolean;
                         }[];
                     };
