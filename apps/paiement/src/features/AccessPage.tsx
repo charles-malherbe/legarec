@@ -8,7 +8,7 @@ import {
   type DebtorAccessError,
   type DebtorIdentifier,
 } from '@legarec/contracts';
-import { api, ApiError } from '@legarec/platform';
+import { api, ApiError, signedIn } from '@legarec/platform';
 import { Alerte, Bouton, Case, ChampCases, Icone, keptOf, useConfirm, type MotifCases } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -99,7 +99,11 @@ function AccessForm({
     setBusy(true);
     try {
       // The code only travels in the request body, never in a URL.
-      client.setQueryData(SESSION_KEY, await api(debtorSession, '/debtor/access', { method: 'POST', body: parsed.data }));
+      const session = await api(debtorSession, '/debtor/access', { method: 'POST', body: parsed.data });
+      // Whoever was there before: nothing of theirs stays, and the other tabs ask the API who is there now.
+      client.clear();
+      signedIn();
+      client.setQueryData(SESSION_KEY, session);
       await navigate(next);
     } catch (error) {
       report(error);
