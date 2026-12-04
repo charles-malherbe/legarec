@@ -9,6 +9,7 @@ import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
 import { checkFile } from '../documents/file-type';
+import { SendingsService } from '../reminders/sendings.service';
 import { Vault } from '../vault/vault';
 import { bindingOf } from './access-codes';
 
@@ -54,6 +55,7 @@ export class PortalMessages {
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Storage) private readonly storage: Storage,
     @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(SendingsService) private readonly sendings: SendingsService,
   ) {}
 
   /** The code of the debtor signed in, to take it out of what they write; null if no key opens it. */
@@ -141,9 +143,10 @@ export class PortalMessages {
     return { id };
   }
 
-  /** An answer of whoever acts on the case. */
+  /** An answer of whoever acts on the case, and the e-mail that tells the debtor a message waits (question 241). */
   async answer(caseId: string, text: string): Promise<void> {
     if (!(await this.database.tx.case.count({ where: { id: caseId } }))) throw notFound();
     await this.database.tx.$queryRaw`SELECT app.staff_message(${caseId}::uuid, ${text})`;
+    await this.sendings.noticeOfAnswer(caseId);
   }
 }

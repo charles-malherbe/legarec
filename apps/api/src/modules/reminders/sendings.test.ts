@@ -924,6 +924,45 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(await proposed(await eligible(test.s.officerA, { firstLetter: false })))).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
+  it('tells the debtor a message waits once a colleague has answered in their space, outside the cap (question 241)', async () => {
+    const answer = (made: Made, text = 'Nous avons bien reçu votre justificatif.') => call('officerA', 'POST', `/cases/${made.id}/portal-messages`, { text });
+    const notices = (caseId: string) =>
+      rows<{ status: string; level: number | null }>("SELECT status, level FROM sendings WHERE case_id = $1 AND template = 'PORTAL_NOTICE'", [caseId]);
+    const made = await eligible(test.s.officerA);
+    // A reminder has left this week: the notice goes all the same, and is not counted with it.
+    expect((await remind('officerA', made)).status).toBe(204);
+    await worker.run();
+    asked.splice(0);
+    expect((await answer(made)).status).toBe(204);
+    expect(await notices(made.id)).toEqual([{ status: 'QUEUED', level: null }]);
+    // One for the answers of a day; it holds back no reminder, and no reminder holds it back.
+    expect((await answer(made, 'Une précision.')).status).toBe(204);
+    expect(await notices(made.id)).toHaveLength(1);
+    await worker.run();
+    expect(await notices(made.id)).toEqual([{ status: 'SENT', level: null }]);
+    const [request] = asked.splice(0);
+    const sent = JSON.parse(request!.body) as { to: string[]; subject: string; html: string; reply_to?: string; attachments?: unknown };
+    // The validated notice « Nouveau message »: its button opens the messages; nothing of the answer, no code, no file.
+    expect(sent).toMatchObject({ to: [made.email], subject: expect.stringMatching(/^Nouveau message concernant votre dossier /u) });
+    expect(sent.reply_to).toBeUndefined();
+    expect(sent.attachments).toBeUndefined();
+    expect(sent.html).not.toContain('justificatif');
+    expect(sent.html).toContain(`href="${test.config.DEBTOR_PORTAL_URL.replace(/\/+$/u, '')}/espace/messages"`);
+    expect(await events(made.id, 'REMINDER_SENT')).toContainEqual(
+      expect.objectContaining({ title: 'Avis de nouveau message envoyé', detail: 'E-mail · avis de nouveau message' }),
+    );
+    const counted = await asStaff(
+      test.s.officerA,
+      (tx) => tx.$queryRaw<{ count: number }[]>`SELECT app.sent_contacts(${made.id}::uuid, 'EMAIL', '2000-01-01'::date, '2100-01-01'::date) AS count`,
+    );
+    expect(counted).toEqual([{ count: 1 }]);
+    // Never to an individual (the notice asks for the SIREN), nor before the first letter: the answer itself goes.
+    for (const other of [await eligible(test.s.officerA, { kind: 'INDIVIDUAL' }), await eligible(test.s.officerA, { firstLetter: false })]) {
+      expect((await answer(other)).status).toBe(204);
+      expect(await notices(other.id)).toEqual([]);
+    }
+  });
+
   it('never writes, outside production, to an address that is neither a test one nor listed by the firm', async () => {
     const real = await eligible(test.s.officerA, { email: 'compta@entreprise-reelle.example' });
     const listed = await eligible(test.s.officerA, { email: 'recette@legarec.test' });

@@ -29,6 +29,8 @@ import { capOf, capPeriod, suspensionOf } from './contact-rules';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
 type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN' | 'CLEARANCE';
+/** Between two notices of a new message for the same case: one e-mail for the answers of a day. */
+const NOTICE_GAP_MS = 24 * 3_600_000;
 /** What leaves by the post: the three reminders, the proposal of a plan of Rédiger un courrier, and a document of the case. */
 type LetterOf = Reminder['template'] | 'PAYMENT_PLAN' | 'CLEARANCE' | 'DOCUMENT';
 type Wanted = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/reminders']>['items'][number];
@@ -127,7 +129,13 @@ const failed = (line: Line) => line.status === 'FAILED' && !line.confirmedAt;
  * the same channel (an e-mail, or a letter).
  */
 const pending = (lines: readonly Line[], now: Date, channel: 'EMAIL' | 'LETTER' = 'EMAIL') =>
-  lines.some((line) => (channel === 'EMAIL' ? line.channel === 'EMAIL' : line.channel !== 'EMAIL') && (line.status === 'QUEUED' || stillUncertain(line, now)));
+  lines.some(
+    (line) =>
+      // A notice of a new message is no reminder: it neither waits for one nor holds one back.
+      line.template !== 'PORTAL_NOTICE' &&
+      (channel === 'EMAIL' ? line.channel === 'EMAIL' : line.channel !== 'EMAIL') &&
+      (line.status === 'QUEUED' || stillUncertain(line, now)),
+  );
 /** Templates of a letter that quote the first one: they never are the first (Paramètres › Modèles, « Relance ferme »). */
 const QUOTES_FIRST_LETTER: ReadonlySet<string> = new Set(['FIRM', 'FORMAL_NOTICE']);
 /**
@@ -161,6 +169,37 @@ export class SendingsService {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Ledgers) private readonly ledgers: Ledgers,
   ) {}
+
+  /**
+   * The notice of a new message, once a colleague has answered in the space of the debtor (question 241): the validated
+   * e-mail « Nouveau message » to the main address of the case, nothing of the answer. Exempted from the cap of contacts
+   * and from the suspensions (an answer to the debtor); it asks for the SIREN, so never an individual, and the debtor can
+   * sign in only once the first letter has left. One for the answers of a day. It never stops the answer: the reason it
+   * does not leave is returned, null when it is queued; the hours are kept by the worker.
+   */
+  async noticeOfAnswer(caseId: string): Promise<SendingRefusal | 'NOTICE_SENT_TODAY' | null> {
+    const { tx } = this.database;
+    const found = await tx.case.findFirst({ where: { id: caseId }, select: CASE });
+    if (!found || found.closedOn || found.anonymizedAt) return 'CASE_CLOSED';
+    if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return 'INDIVIDUAL';
+    if (!found.firstLetterReference || !found.firstLetterOn) return 'NO_FIRST_LETTER';
+    const contact = found.contacts[0];
+    if (!contact) return 'NO_EMAIL';
+    const rules = await this.rules();
+    if (rules.firmIncomplete) return 'FIRM_INCOMPLETE';
+    if (!rules.serviceReady) return 'SERVICE_NOT_READY';
+    // Under the lock of the case: two answers at the same moment queue one notice.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`portal-notice:${found.id}`}, 0))`;
+    const since = new Date(rules.now.getTime() - NOTICE_GAP_MS);
+    if (await tx.sending.count({ where: { caseId: found.id, template: 'PORTAL_NOTICE', status: { not: 'FAILED' }, createdAt: { gt: since } } }))
+      return 'NOTICE_SENT_TODAY';
+    const line = await tx.sending.create({
+      data: { caseId: found.id, creditorId: found.creditorId, channel: 'EMAIL', template: 'PORTAL_NOTICE', level: null, contactId: contact.id },
+      select: { id: true },
+    });
+    await this.outbox.add({ queue: 'reminders', name: 'case-reminder', payload: { sending: line.id, case: found.id }, dedupeKey: `sending:${line.id}` });
+    return null;
+  }
 
   /** A reminder by e-mail, to an address of the case. Refused with the reason (409) when a rule of the firm forbids it. */
   async remind(caseId: string, body: Reminder): Promise<void> {
