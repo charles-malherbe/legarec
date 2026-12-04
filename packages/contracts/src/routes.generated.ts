@@ -1808,6 +1808,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/sms/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/sms/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/sms/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/settings/{scope}": {
         parameters: {
             query?: never;
@@ -6764,6 +6828,114 @@ export interface operations {
         };
     };
     EmailsController_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SmsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        threads: {
+                            id: string;
+                            linked: boolean;
+                            stopped: boolean;
+                            caseId: string | null;
+                            name: string;
+                            contact: string;
+                            phone: string;
+                            creditor: string;
+                            creditorId: string | null;
+                            due: number | null;
+                            late: string;
+                            /** @enum {string|null} */
+                            status: "OVERDUE" | "PROMISE" | "REMINDER" | "SETTLED" | null;
+                            time: string;
+                            unread: number;
+                            canAct?: boolean;
+                            next: string;
+                            messages: {
+                                id: string;
+                                /** @enum {string} */
+                                direction: "IN" | "OUT";
+                                text: string;
+                                meta: string;
+                                automatic: string | null;
+                                failed: boolean;
+                            }[];
+                        }[];
+                        total: number;
+                        stopNotice: string;
+                        stats: {
+                            sent: number;
+                            delivered: number;
+                            answers: number;
+                            stops: number;
+                            stopRate: number;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    SmsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SmsController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SmsController_link: {
         parameters: {
             query?: never;
             header?: never;

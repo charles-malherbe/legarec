@@ -54,6 +54,8 @@ model Conversation {
   recategorized   Boolean           @default(dbgenerated("false"))
   unread          Boolean           @default(dbgenerated("true"))
   archivedAt      DateTime?         @map("archived_at") @db.Timestamptz(3)
+  /// SMS: when the conversation was last read (what came after is unread).
+  readAt          DateTime?         @map("read_at") @db.Timestamptz(3)
   lastMessageAt   DateTime          @default(dbgenerated("now()")) @map("last_message_at") @db.Timestamptz(3)
   createdAt       DateTime          @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
@@ -61,6 +63,7 @@ model Conversation {
 
   @@index([caseId, lastMessageAt(sort: Desc)], map: "conversations_case")
   @@index([mailboxId, lastMessageAt(sort: Desc)], map: "conversations_mailbox")
+  @@index([kind, counterpart, lastMessageAt(sort: Desc)], map: "conversations_counterpart")
   @@map("conversations")
 }
 
@@ -118,4 +121,14 @@ model MessageTemplate {
   position Int         @unique
 
   @@map("message_templates")
+}
+
+/// A number that answered STOP: no SMS leaves for it any more.
+model PhoneOptOut {
+  phone     String    @id
+  stoppedAt DateTime  @default(dbgenerated("now()")) @map("stopped_at") @db.Timestamptz(3)
+  liftedAt  DateTime? @map("lifted_at") @db.Timestamptz(3)
+  liftedBy  String?   @map("lifted_by") @db.Uuid
+
+  @@map("phone_opt_outs")
 }

@@ -69,6 +69,7 @@ import { SupportController } from './support/support.controller';
 import { SecretsController } from './vault/secrets.controller';
 import { MailboxesController } from './mailboxes/mailboxes.controller';
 import { EmailsController } from './emails/emails.controller';
+import { SmsController } from './sms/sms.controller';
 import { InternalKeys } from './vault/internal-keys';
 import { Vault } from './vault/vault';
 
@@ -103,6 +104,7 @@ export const controllers: Type[] = [
   SecretsController,
   MailboxesController,
   EmailsController,
+  SmsController,
   SettingsController,
   CreditorsController,
   CasesController,

@@ -28,6 +28,8 @@ import { mailboxJobs } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
+import { SimulatedSmsApi } from './modules/sms/ovh-sms';
+import { readSms, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -78,7 +80,16 @@ const mail = {
   renderer: new EmailRenderer(templates),
   settings: emailSettings,
 };
+// The SMS account of OVH (lot R): no test mode either, so only with OVH_ENV=production; simulated otherwise.
+const sms: SmsParts = {
+  vault,
+  real: config.OVH_ENV === 'production',
+  simulated: new SimulatedSmsApi(),
+  client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
+};
 const handlers: JobHandlers = {
+  // The answers of the collaborators by SMS: one try, never twice.
+  sms: smsJobs(sms),
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
   'staff-email': staffEmailJobs(mail),
   documents: documentJobs(storage, scanner),
@@ -205,6 +216,10 @@ async function main() {
     imap: {
       'imap-read': async () => void (await readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), { ...mail, logger })),
     },
+    // What arrived on the SMS account, every few minutes.
+    sms: {
+      'sms-read': async () => void (await readSms((work) => database.run({ kind: 'worker', job: 'sms-read' }, work), { ...sms, logger })),
+    },
     ai: {
       'case-events': async () =>
         void (await sweepCaseEvents(
@@ -233,6 +248,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'imap', name: 'imap-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the mailboxes not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'sms', name: 'sms-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the sms not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('case events of the assistant not scheduled'),

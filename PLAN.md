@@ -214,7 +214,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [ ] Place occupée lue chez OVH, boîtes déjà créées (question 239), renouvellement de `MAILBOX_SECRETS_KEY`
 - [x] E-mails des collaborateurs (`emails`, 8 routes, `lot/r-emails`) : tables `conversations`, `exchanges`, `email_drafts`, `message_templates` ; relève IMAP toutes les 5 minutes (file `imap`), rattachement au dossier par l’adresse du contact ; envoi par le SMTP OVH de la boîte de l’auteur (file `staff-email`), copie dans « Éléments envoyés », quota de 180 par heure et par boîte, jamais Resend ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API
 - [ ] E-mails : relevé de compte joint (question 240), plafonds de contact et messages de l’espace débiteur dans E-mails (question 241), transfert, suggestions de l’IA (lot W)
-- [ ] SMS OVH (`sms`, 4 routes)
+- [x] SMS OVH (`sms`, 4 routes, `lot/r-sms`) : canal `SMS` de `conversations` et `exchanges`, table `phone_opt_outs` (STOP) ; relève du compte SMS toutes les 5 minutes (file `sms`), rattachement au dossier par le téléphone du contact, sinon par le Responsable ; réponses par le worker (file `sms`, une seule fois) ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API. Restent : codes d’accès par SMS, alertes SMS du Directeur
 
 ## Points à reprendre du front
 
