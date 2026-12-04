@@ -28,9 +28,9 @@ import { SettingValues } from '../settings/values';
 import { capOf, capPeriod, suspensionOf } from './contact-rules';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
-type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN';
+type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN' | 'CLEARANCE';
 /** What leaves by the post: the three reminders, the proposal of a plan of Rédiger un courrier, and a document of the case. */
-type LetterOf = Reminder['template'] | 'PAYMENT_PLAN' | 'DOCUMENT';
+type LetterOf = Reminder['template'] | 'PAYMENT_PLAN' | 'CLEARANCE' | 'DOCUMENT';
 type Wanted = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/reminders']>['items'][number];
 /** The validated e-mail of the kit for each template of the form: reminder-1 to reminder-3 (question 212). */
 export const REMINDER_LEVELS = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 } as const;
@@ -222,8 +222,10 @@ export class SendingsService {
    */
   private async remindByLetter(found: Found, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay = 8, document?: string): Promise<void> {
     const { tx } = this.database;
-    if (found.closedOn || found.anonymizedAt) throw refused('CASE_CLOSED');
-    const suspended = suspensionOf(found.status, found._count.plans);
+    // A settled case is closed at once: its certificate still leaves for it, whatever stopped the reminders (question 210).
+    const clearance = template === 'CLEARANCE';
+    if (found.anonymizedAt || (found.closedOn && !clearance)) throw refused('CASE_CLOSED');
+    const suspended = clearance ? null : suspensionOf(found.status, found._count.plans);
     if (suspended) throw refused(suspended);
     if (QUOTES_FIRST_LETTER.has(template) && (!found.firstLetterReference || !found.firstLetterOn)) throw refused('NO_FIRST_LETTER');
     if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
@@ -317,6 +319,32 @@ export class SendingsService {
     if (!(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) throw refused('NO_PLAN_PROPOSED');
     const rules = await this.rules();
     const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template: 'PAYMENT_PLAN' }))).get(found.id);
+    if (refusal) throw refused(refusal);
+  }
+
+  /**
+   * The clearance certificate of a settled case by e-mail (Rédiger un courrier, « E-mail avec PDF joint », question 210):
+   * the validated e-mail « Votre dossier est soldé » to the main address of the case, the certificate joined as a PDF and
+   * kept in the case. A closed case, an individual, a dispute or no first letter do not stop it; the cap of e-mails, the
+   * hours and one sending at a time do. Whether the case is settled is asked by the caller.
+   */
+  async emailClearance(caseId: string): Promise<void> {
+    const { tx } = this.database;
+    const found = await tx.case.findFirst({ where: { id: caseId }, select: CASE });
+    if (!found) throw notFound();
+    if (!(await mayActOn(caseId)(tx))) throw forbidden();
+    if (found.anonymizedAt) throw refused('CASE_CLOSED');
+    // The certificate names the debtor at its address, as the letter does.
+    if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
+    const rules = await this.rules();
+    const refusal = (
+      await this.queue(
+        [found],
+        rules,
+        () => ({ contactId: found.contacts[0]!.id, template: 'CLEARANCE' }),
+        (item) => (item.contacts.length === 0 ? 'NO_EMAIL' : null),
+      )
+    ).get(found.id);
     if (refusal) throw refused(refusal);
   }
 
@@ -506,7 +534,7 @@ export class SendingsService {
         creditorId: found.creditorId,
         channel: 'EMAIL',
         template,
-        level: template === 'INSTALLMENT' || template === 'PAYMENT_PLAN' ? null : REMINDER_LEVELS[template],
+        level: template === 'INSTALLMENT' || template === 'PAYMENT_PLAN' || template === 'CLEARANCE' ? null : REMINDER_LEVELS[template],
         contactId,
         // Below the cap, nothing is overridden: no reason is kept.
         capOverrideReason: over && override !== undefined ? override : null,

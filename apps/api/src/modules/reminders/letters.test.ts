@@ -279,8 +279,8 @@ describe('Rédiger un courrier (question 210)', () => {
     // Closed at once by the payment, and still offered, settled, for its certificate.
     const offered = (await call('officerA', 'GET', '/documents/compose')).body as { recipients: { caseId: string; settled: boolean }[] };
     expect(offered.recipients.find((item) => item.caseId === found.id)).toMatchObject({ settled: true });
-    // Neither by post nor by e-mail for now: kept in the case.
-    expect((await compose('officerA', { caseIds: [found.id], channel: 'LETTER', template: 'CLEARANCE' })).body).toEqual({ code: 'NOT_AVAILABLE' });
+    // Never registered: it needs no receipt.
+    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER', template: 'CLEARANCE' })).body).toEqual({ code: 'NOT_AVAILABLE' });
     worker.letterPages.splice(0);
     const kept = await compose('officerA', { caseIds: [found.id], channel: 'DOWNLOAD', template: 'CLEARANCE' });
     expect(kept.status, JSON.stringify(kept.body)).toBe(200);
@@ -291,6 +291,30 @@ describe('Rédiger un courrier (question 210)', () => {
     ]);
     expect(worker.letterPages.at(-1)).toContain('a réglé l’intégralité des sommes dues');
     expect(worker.letterPages.at(-1)).toContain('F-2026-0712');
+    // By the post, as a plain letter, for the case closed by its payment (question 210).
+    const posted = await compose('officerA', { caseIds: [found.id], channel: 'LETTER', template: 'CLEARANCE' });
+    expect(posted.status, JSON.stringify(posted.body)).toBe(200);
+    await worker.run();
+    expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', template: 'CLEARANCE', status: 'SENT', document: true }]);
+    // By e-mail: the validated « Votre dossier est soldé », the certificate joined, to the main address of the case.
+    expect((await compose('officerA', { caseIds: [found.id], channel: 'EMAIL_PDF', template: 'CLEARANCE' })).body).toEqual({ code: 'NO_EMAIL' });
+    const [creditor] = await rows<{ creditor_id: string }>('SELECT creditor_id FROM cases WHERE id = $1', [found.id]);
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) VALUES ($1, $2, 'EMAIL', 'Comptabilité', 'compta-solde@resend.dev', 'compta-solde@resend.dev', 'CREDITOR', 'VERIFIED', true)",
+      [found.id, creditor!.creditor_id],
+    );
+    const before = worker.simulated.length;
+    const mailed = await compose('officerA', { caseIds: [found.id], channel: 'EMAIL_PDF', template: 'CLEARANCE' });
+    expect(mailed.status, JSON.stringify(mailed.body)).toBe(200);
+    await worker.run();
+    expect((await lines(found.id)).at(-1)).toMatchObject({ channel: 'EMAIL', template: 'CLEARANCE', status: 'SENT', document: true });
+    const message = worker.simulated.at(-1)!;
+    expect(worker.simulated.length).toBe(before + 1);
+    expect(message).toMatchObject({ to: 'compta-solde@resend.dev', subject: `Dossier LGR-2026-${reference} soldé` });
+    expect(message.replyTo).toBeUndefined();
+    expect(
+      await rows("SELECT title FROM documents WHERE case_id = $1 AND source = 'GENERATED' ORDER BY created_at", [found.id]),
+    ).toEqual([{ title: 'Attestation de solde' }, { title: 'Attestation de solde (courrier simple)' }, { title: 'Attestation de solde (e-mail)' }]);
   });
 
   it('sends a batch of the manager, counted again, and says which cases a rule left out', async () => {
