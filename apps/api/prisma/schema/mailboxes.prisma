@@ -30,6 +30,10 @@ model Mailbox {
   createdBy         String?     @map("created_by") @db.Uuid
   onBehalfOfId      String?     @map("on_behalf_of_id") @db.Uuid
   createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Where the reading by IMAP stopped (lot R, e-mails).
+  imapUidvalidity   BigInt?     @map("imap_uidvalidity")
+  imapLastUid       BigInt?     @map("imap_last_uid")
+  lastSyncedAt      DateTime?   @map("last_synced_at") @db.Timestamptz(3)
 
   redirections MailboxRedirection[]
   autoReply    MailboxAutoReply?

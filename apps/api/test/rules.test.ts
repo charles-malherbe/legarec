@@ -109,11 +109,14 @@ describe('what a route receives', () => {
   it('comes with a key on every change of the team, but those of one’s own account and those that commit nothing', () => {
     const free = routesOf(test.app).filter(({ id, commits }) => !commits && /^(?!GET)\w+ \/staff\/(?!account\/|auth\/)/u.test(id));
     expect(free.map(({ id }) => id).sort()).toEqual([
-      // Readings, whose question is in the body.
+      // Readings, whose question is in the body (cases, notifications, search); asked twice, the others leave what they left
+      // once (lot R: a draft removed, a conversation read).
+      'DELETE /staff/emails/drafts/:id',
       'POST /staff/cases/check',
       'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
+      'POST /staff/emails/:id/read',
       'POST /staff/notifications/read',
       'POST /staff/search',
       // A PDF for oneself alone, from an example: asked again, it replaces the former one, and nothing leaves the firm.
@@ -125,6 +128,8 @@ describe('what a route receives', () => {
       'PUT /staff/credit-notes/drafts/:id',
       'PUT /staff/dashboard/priorities/:id',
       'PUT /staff/delegations/:kind',
+      'PUT /staff/emails/:id/archive',
+      'PUT /staff/emails/:id/category',
       'PUT /staff/members/:id/extension',
       'PUT /staff/notifications',
       // Writes nothing: no scheduled report exists yet (question 203). Falls with the table of the scheduled reports: the

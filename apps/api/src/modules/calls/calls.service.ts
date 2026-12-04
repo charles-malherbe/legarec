@@ -172,7 +172,7 @@ export class CallsService {
     const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
     const instance = settings.text('technical', 'telephonie', 'instance');
     return {
-      // No campaign in the firm yet: the queue of the day (question 240).
+      // No campaign in the firm yet: the queue of the day (question 242).
       campaign: 'Appels du jour',
       line: settings.text('firm', 'cabinet', 'phone'),
       extension: me?.extension ?? null,
@@ -183,7 +183,7 @@ export class CallsService {
         lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
           ? { caseId: lastOpen.caseId, seconds: Math.max(0, Math.round((now.getTime() - lastOpen.startedAt.getTime()) / 1000)), announced: false, phone: '' }
           : null,
-      // Presence comes from 3CX: none is known here yet (question 241).
+      // Presence comes from 3CX: none is known here yet (question 243).
       colleagues: (
         await tx.user.findMany({
           where: { status: 'ACTIVE', extension: { not: null }, id: { not: actor.userId }, role: { not: 'CREDITOR' } },

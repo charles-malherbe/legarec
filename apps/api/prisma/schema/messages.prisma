@@ -1,0 +1,121 @@
+enum ConversationKind {
+  EMAIL
+  SMS
+
+  @@map("conversation_kind")
+}
+
+enum EmailCategory {
+  PAYMENT_PLAN
+  DISPUTE
+  PAYMENT
+  PROMISE
+  BOUNCE
+  OTHER
+
+  @@map("email_category")
+}
+
+enum ExchangeDirection {
+  IN
+  OUT
+
+  @@map("exchange_direction")
+}
+
+enum ExchangeState {
+  RECEIVED
+  QUEUED
+  SENT
+  FAILED
+
+  @@map("exchange_state")
+}
+
+enum TemplateUse {
+  NEW
+  REPLY
+  BOTH
+
+  @@map("template_use")
+}
+
+/// A conversation with the other side, by e-mail (lot R) or SMS: of a case when its address is a contact of the case.
+model Conversation {
+  id              String            @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  kind            ConversationKind
+  caseId          String?           @map("case_id") @db.Uuid
+  creditorId      String?           @map("creditor_id") @db.Uuid
+  mailboxId       String?           @map("mailbox_id") @db.Uuid
+  counterpart     String            @db.Citext
+  counterpartName String            @map("counterpart_name")
+  subject         String            @default(dbgenerated("''::text"))
+  category        EmailCategory     @default(dbgenerated("'OTHER'::email_category"))
+  recategorized   Boolean           @default(dbgenerated("false"))
+  unread          Boolean           @default(dbgenerated("true"))
+  archivedAt      DateTime?         @map("archived_at") @db.Timestamptz(3)
+  lastMessageAt   DateTime          @default(dbgenerated("now()")) @map("last_message_at") @db.Timestamptz(3)
+  createdAt       DateTime          @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  exchanges Exchange[]
+
+  @@index([caseId, lastMessageAt(sort: Desc)], map: "conversations_case")
+  @@index([mailboxId, lastMessageAt(sort: Desc)], map: "conversations_mailbox")
+  @@map("conversations")
+}
+
+/// One message of a conversation, received or sent. Written by app.queue_staff_email() and the worker only.
+model Exchange {
+  id             String            @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  conversationId String            @map("conversation_id") @db.Uuid
+  caseId         String?           @map("case_id") @db.Uuid
+  creditorId     String?           @map("creditor_id") @db.Uuid
+  channel        ConversationKind
+  direction      ExchangeDirection
+  state          ExchangeState
+  authorId       String?           @map("author_id") @db.Uuid
+  onBehalfOfId   String?           @map("on_behalf_of_id") @db.Uuid
+  mailboxId      String?           @map("mailbox_id") @db.Uuid
+  counterpart    String            @db.Citext
+  subject        String            @default(dbgenerated("''::text"))
+  text           String
+  messageId      String?           @map("message_id")
+  inReplyTo      String?           @map("in_reply_to")
+  imapUid        BigInt?           @map("imap_uid")
+  attachmentName String?           @map("attachment_name")
+  errorCode      String?           @map("error_code")
+  occurredAt     DateTime          @default(dbgenerated("now()")) @map("occurred_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([conversationId, occurredAt], map: "exchanges_conversation")
+  @@index([caseId, occurredAt(sort: Desc)], map: "exchanges_case")
+  @@map("exchanges")
+}
+
+/// Drafts belong to their author only.
+model EmailDraft {
+  id         String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  authorId   String   @default(dbgenerated("app.user_id()")) @map("author_id") @db.Uuid
+  toAddress  String   @default(dbgenerated("''::text")) @map("to_address")
+  subject    String   @default(dbgenerated("''::text"))
+  text       String   @default(dbgenerated("''::text"))
+  caseId     String?  @map("case_id") @db.Uuid
+  creditorId String?  @map("creditor_id") @db.Uuid
+  updatedAt  DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([authorId, updatedAt(sort: Desc)], map: "email_drafts_author")
+  @@map("email_drafts")
+}
+
+/// Texts of the firm offered when writing.
+model MessageTemplate {
+  id       String      @id
+  use      TemplateUse
+  name     String
+  subject  String
+  text     String
+  position Int         @unique
+
+  @@map("message_templates")
+}
