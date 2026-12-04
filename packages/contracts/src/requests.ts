@@ -2,7 +2,18 @@ import { z } from 'zod';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
 import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
 import { callQualification } from './calls';
-import { addedInvoices, caseCheck, caseNote, debtorCorrection, gdprRequestKind, newCase, newPayment, paymentStatus, renewedCode } from './cases';
+import {
+  addedInvoices,
+  caseCheck,
+  caseNote,
+  creditorRequestBody,
+  debtorCorrection,
+  gdprRequestKind,
+  newCase,
+  newPayment,
+  paymentStatus,
+  renewedCode,
+} from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage } from './communication';
@@ -290,6 +301,7 @@ export const REQUEST_BODIES = {
     'POST /litigation/:id/consent': litigationConsentBody,
     'POST /cases/assign': assignBody,
     'POST /cases/:id/portal-messages': portalMessageBody,
+    'POST /cases/:id/creditor-requests': creditorRequestBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
     'PUT /cases/:id/payments/:paymentId': paymentStatusBody,

@@ -807,7 +807,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ creditorId: randomUUID(), from: '2026-01-01', to: '2026-01-31' }),
     expect: only({ director: 404, manager: 404 }),
   },
-  'GET /staff/remittances/statements/:id/file': { path: () => `/staff/remittances/statements/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },
+  'GET /staff/remittances/statements/:id/file': {
+    path: () => `/staff/remittances/statements/${randomUUID()}/file`,
+    expect: only({ director: 404, manager: 404 }),
+  },
   // Credit notes: as all of the billing, the Director or the manager acting for them; an unknown invoice or draft is nothing.
   'GET /staff/credit-notes': { expect: only({ director: 200, manager: 200 }) },
   'POST /staff/credit-notes': {
@@ -935,7 +938,20 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/calls/:id/qualification': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
-    body: () => ({ outcome: 'NO_ANSWER', tcxCode: 'NON_REPONSE', interlocutor: 'standard', notes: '', promise: null, alreadyPaid: null, dispute: null, absent: null, months: null, recall: null, announced: true, sendRecap: false }),
+    body: () => ({
+      outcome: 'NO_ANSWER',
+      tcxCode: 'NON_REPONSE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: null,
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    }),
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
   'DELETE /staff/calls/:id/qualification': {
@@ -1169,6 +1185,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Bonjour' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // Held by nobody, and its creditor has no contact in the test set: the manager is told so; the Director does not act on it.
+  'POST /staff/cases/:id/creditor-requests': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,
+    body: () => ({ topic: 'OTHER', text: 'Bonjour', to: 'contact@creancier.example' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // Creditors: their own cases only; the cases of A are not those of B.
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/payouts': { expect: only({ partnerA: 200, partnerB: 200 }) },
@@ -1177,7 +1199,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/documents/:id/file': { path: partnerDocument, expect: only({ partnerA: 200, partnerB: 404 }) },
   'GET /partner/portal/statement': { path: () => '/partner/portal/statement?from=2026-01-01&to=2026-12-31', expect: only({ partnerA: 200, partnerB: 200 }) },
   'POST /partner/portal/statement/pdf': { body: () => ({ from: '2026-01-01', to: '2026-12-31' }), expect: only({ partnerA: 200, partnerB: 200 }) },
-  'GET /partner/portal/statement/pdfs/:id/file': { path: () => `/partner/portal/statement/pdfs/${randomUUID()}/file`, expect: only({ partnerA: 404, partnerB: 404 }) },
+  'GET /partner/portal/statement/pdfs/:id/file': {
+    path: () => `/partner/portal/statement/pdfs/${randomUUID()}/file`,
+    expect: only({ partnerA: 404, partnerB: 404 }),
+  },
   'GET /partner/portal/cases': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/cases/:id': { path: (test) => `/partner/portal/cases/${test.s.cases.ofA}`, expect: only({ partnerA: 200, partnerB: 404 }) },
   'POST /partner/portal/plans/:id/decision': { path: creditorPlan, body: () => ({ accepted: true }), expect: only({ partnerA: 204, partnerB: 404 }) },

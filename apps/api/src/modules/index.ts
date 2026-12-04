@@ -13,6 +13,7 @@ import { SessionViews } from './auth/views';
 import { CallsController } from './calls/calls.controller';
 import { CallsService } from './calls/calls.service';
 import { CasesController } from './cases/cases.controller';
+import { CreditorRequestsController } from './cases/creditor-requests';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
 import { CreditorsController } from './creditors/creditors.controller';
@@ -111,6 +112,7 @@ export const controllers: Type[] = [
   SettingsController,
   CreditorsController,
   CasesController,
+  CreditorRequestsController,
   CallsController,
   PaymentsController,
   PlansController,

@@ -331,6 +331,11 @@ creditorFacts.mandateOf = (id) => {
       }
     : null;
 };
+creditorFacts.contactOf = (id) => {
+  const contacts = fileOf(id)?.contacts ?? [];
+  const main = contacts.find((item) => item.isMain) ?? contacts[0];
+  return main ? { name: main.name, email: main.email } : null;
+};
 creditorFacts.nextOf = (id) => fileOf(id)?.mandates.find((item) => item.state === 'TO_COME')?.startsOn ?? null;
 const knownManager = (id: string | null) => id === null || id in OFFICERS;
 

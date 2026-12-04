@@ -1,4 +1,6 @@
 import {
+  CREDITOR_REQUEST_TOPICS,
+  creditorRequestBody,
   casesCsv,
   allocatePayment,
   isValidSiret,
@@ -367,6 +369,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   scenario: [],
   firstLetter: null,
   contactLimit: null,
+  creditorContact: creditorFacts.contactOf(item.creditorId),
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 /** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
@@ -581,6 +584,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     ],
     firstLetter: { reference: 'LR-2026-0142', date: '2026-09-15' },
     contactLimit: null,
+    creditorContact: creditorFacts.contactOf(item.creditorId),
   };
 }
 
@@ -990,6 +994,17 @@ export const caseHandlers = [
         acknowledgmentId: null,
         verified: true,
       });
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/creditor-requests',
+    acting(async (item, session, { request }) => {
+      const body = creditorRequestBody.parse(await request.json());
+      const contact = creditorFacts.contactOf(item.creditorId);
+      if (!contact) return HttpResponse.json({ code: 'NO_CREDITOR_CONTACT' }, { status: 409 });
+      if (contact.email.toLowerCase() !== body.to.toLowerCase()) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      log(item.id, session, 'Demande au créancier', CREDITOR_REQUEST_TOPICS[body.topic], 'info');
       return done();
     }),
   ),
