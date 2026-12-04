@@ -172,7 +172,7 @@ model BillingPdf {
 }
 
 // « Relevé » of a creditor in PDF, asked by the creditor or the team and written by the worker; read once, then removed
-// (migration 20261205100000_statement_pdfs).
+// (migration 20261205103000_statement_pdfs).
 model StatementPdf {
   id          String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   requestedBy String   @map("requested_by") @db.Uuid
