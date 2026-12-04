@@ -249,7 +249,7 @@ export class SendingsService {
     if (pending(lines, now, 'LETTER')) throw refused('REMINDER_PENDING');
     if ((row?.count ?? 0) >= capOf('LETTER', (field) => settings.text('firm', 'relances', field)).cap) throw refused('CONTACT_CAP');
     const line = await tx.sending.create({
-      data: { caseId: found.id, creditorId: found.creditorId, channel, template, level: null, contactId: null },
+      data: { caseId: found.id, creditorId: found.creditorId, channel, template, level: null, contactId: null, ...(document ? { documentId: document } : {}) },
       select: { id: true },
     });
     await this.outbox.add({

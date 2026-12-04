@@ -84,3 +84,11 @@ it('filters the documents by the active creditor of the menu alone (04/12/2026)'
   const list = await screen.findByRole('region', { name: 'Liste des documents' });
   expect(within(list).queryByRole('combobox', { name: /Créancier/u })).toBeNull();
 });
+it('says why « Envoyer » was refused, under the document (question 210)', async () => {
+  openAs('cl', '/documents');
+  await userEvent.click(await screen.findByRole('button', { name: /Mise en demeure – Charpentes Bellet/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+  await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
+  expect(await screen.findByText('Le document n’est pas parti : le document n’est rattaché à aucun dossier : classez-le d’abord.')).toBeVisible();
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+});

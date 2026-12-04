@@ -291,7 +291,7 @@ describe('rights of the roles inside', () => {
       'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, taken_by, tcx_code)',
       'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
-      'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, level, template)',
+      'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
       'sendings SELECT (cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       // Litigation: read with the cases; opened and followed on those one acts on, the dates and the author set by PostgreSQL.
       'litigation_files INSERT (case_id, consent, creditor_id, stage, version)',
