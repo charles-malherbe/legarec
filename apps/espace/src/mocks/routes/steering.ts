@@ -13,11 +13,17 @@ import {
   type Role,
   type Session,
   memberChanges,
+  reportsCsv,
+  reportsExportQuery,
+  teamCsv,
+  type reportsData,
+  type teamData,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
+import type { z } from 'zod';
 import { correctedStatus } from './creditNotes';
 import { audit } from '../audit';
-import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { addMailboxRequest, closeMailboxRequestOf } from '../mailboxRequests';
 import { state } from '../state';
 import { mayRead } from '../visibility';
@@ -454,6 +460,58 @@ const CLIENTS = [
   signer: signer ?? '',
 }));
 
+/** Rapports as each role reads it: the screen and its export. */
+const reportsOf = (session: Session): z.infer<typeof reportsData> => {
+  const personal = session.role === 'CLAIMS_OFFICER';
+  const team = [
+    { id: 'cl', name: 'Camille Laurent', cases: 96, calls: 412, promises: 58, recovered: 63290000, rate: 59 },
+    { id: 'hb', name: 'Hugo Benali', cases: 82, calls: 365, promises: 44, recovered: 49140000, rate: 52 },
+    { id: 'sm', name: 'Sarah Morel', cases: 70, calls: 298, promises: 41, recovered: 45370000, rate: 54 },
+  ];
+  const own = { ...PERIODS, year: { ...PERIODS.year, kpis: [k('Recouvré', '491 400 €', '▲ 9 % vs 2025'), k('Taux de recouvrement', '52 %', '▲ 1 pt')] } };
+  return {
+    scope: personal ? 'PERSONAL' : session.role === 'DIRECTOR' ? 'GLOBAL' : 'TEAM',
+    periods: personal ? own : PERIODS,
+    outcomes: [
+      { label: 'Recouvré intégralement', percent: 61, tone: 'success' },
+      { label: 'Recouvré partiellement', percent: 17, tone: 'teal' },
+      { label: 'Échéancier en cours', percent: 9, tone: 'warning' },
+      { label: 'Rendu au créancier', percent: 8, tone: 'neutral' },
+      { label: 'Irrécouvrable', percent: 5, tone: 'danger' },
+    ],
+    promisesKept: 78,
+    team: personal ? team.filter((item) => item.id === session.userId) : team,
+    scheduled: personal ? [] : scheduled,
+  };
+};
+
+/** Équipe for one period: the screen and its export. */
+const teamOf = (period: string): z.infer<typeof teamData> => {
+  const factor = { day: 1, week: 4.7, month: 19.7 }[period] ?? 1;
+  const scale = (value: number) => Math.round(value * factor);
+  return {
+    agents: AGENTS.map((item) => ({
+      ...item,
+      calls: scale(item.calls),
+      goal: scale(item.goal),
+      reached: scale(item.reached),
+      promises: scale(item.promises),
+      promisedAmount: scale(item.promisedAmount),
+      cashed: scale(item.cashed),
+    })),
+    calls: CALLS as z.infer<typeof teamData>['calls'],
+    callsTotal: 75,
+    telephony: true,
+    summary: { promisesKept: 78, averageDuration: '4 min 05' },
+    alerts: [
+      'Sarah Morel est en pause depuis 9 min (41 min cumulées aujourd’hui).',
+      'Camille Laurent : 18 appels sur 40, sous les 50 % de l’objectif à midi.',
+      'Thomas Giraud est en congé : ses 4 rappels du jour sont à réattribuer.',
+      '2 appels entrants manqués à rappeler (Cabinet Orsay, Garage Valmont).',
+    ],
+  };
+};
+
 export const steeringHandlers = [
   http.get(
     '/api/notifications',
@@ -475,28 +533,14 @@ export const steeringHandlers = [
   ),
   http.get(
     '/api/reports',
-    guarded(staffWithCases, (_info, session) => {
-      const personal = session.role === 'CLAIMS_OFFICER';
-      const team = [
-        { id: 'cl', name: 'Camille Laurent', cases: 96, calls: 412, promises: 58, recovered: 63290000, rate: 59 },
-        { id: 'hb', name: 'Hugo Benali', cases: 82, calls: 365, promises: 44, recovered: 49140000, rate: 52 },
-        { id: 'sm', name: 'Sarah Morel', cases: 70, calls: 298, promises: 41, recovered: 45370000, rate: 54 },
-      ];
-      const own = { ...PERIODS, year: { ...PERIODS.year, kpis: [k('Recouvré', '491 400 €', '▲ 9 % vs 2025'), k('Taux de recouvrement', '52 %', '▲ 1 pt')] } };
-      return HttpResponse.json({
-        scope: personal ? 'PERSONAL' : session.role === 'DIRECTOR' ? 'GLOBAL' : 'TEAM',
-        periods: personal ? own : PERIODS,
-        outcomes: [
-          { label: 'Recouvré intégralement', percent: 61, tone: 'success' },
-          { label: 'Recouvré partiellement', percent: 17, tone: 'teal' },
-          { label: 'Échéancier en cours', percent: 9, tone: 'warning' },
-          { label: 'Rendu au créancier', percent: 8, tone: 'neutral' },
-          { label: 'Irrécouvrable', percent: 5, tone: 'danger' },
-        ],
-        promisesKept: 78,
-        team: personal ? team.filter((item) => item.id === session.userId) : team,
-        scheduled: personal ? [] : scheduled,
-      });
+    guarded(staffWithCases, (_info, session) => HttpResponse.json(reportsOf(session))),
+  ),
+  http.get(
+    '/api/reports/export',
+    guarded<Info>(staffWithCases, ({ request }, session) => {
+      const { period } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+      audit(session, 'Export CSV des rapports');
+      return csvFile(reportsCsv(reportsOf(session), period), 'rapports');
     }),
   ),
   http.put(
@@ -510,30 +554,14 @@ export const steeringHandlers = [
   ),
   http.get(
     '/api/team',
-    guarded<Info>(steers, ({ request }) => {
-      const factor = { day: 1, week: 4.7, month: 19.7 }[new URL(request.url).searchParams.get('period') ?? 'day'] ?? 1;
-      const scale = (value: number) => Math.round(value * factor);
-      return HttpResponse.json({
-        agents: AGENTS.map((item) => ({
-          ...item,
-          calls: scale(item.calls),
-          goal: scale(item.goal),
-          reached: scale(item.reached),
-          promises: scale(item.promises),
-          promisedAmount: scale(item.promisedAmount),
-          cashed: scale(item.cashed),
-        })),
-        calls: CALLS,
-        callsTotal: 75,
-        telephony: true,
-        summary: { promisesKept: 78, averageDuration: '4 min 05' },
-        alerts: [
-          'Sarah Morel est en pause depuis 9 min (41 min cumulées aujourd’hui).',
-          'Camille Laurent : 18 appels sur 40, sous les 50 % de l’objectif à midi.',
-          'Thomas Giraud est en congé : ses 4 rappels du jour sont à réattribuer.',
-          '2 appels entrants manqués à rappeler (Cabinet Orsay, Garage Valmont).',
-        ],
-      });
+    guarded<Info>(steers, ({ request }) => HttpResponse.json(teamOf(new URL(request.url).searchParams.get('period') ?? 'day'))),
+  ),
+  http.get(
+    '/api/team/export',
+    guarded<Info>(steers, ({ request }, session) => {
+      const data = teamOf(new URL(request.url).searchParams.get('period') ?? 'day');
+      audit(session, `Export CSV de l’équipe : ${data.agents.length} collaborateurs`);
+      return csvFile(teamCsv(data), 'equipe');
     }),
   ),
   http.get(

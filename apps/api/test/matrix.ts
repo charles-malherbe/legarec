@@ -452,6 +452,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/support-tickets': { body: () => ({ subject: 'Question', message: 'Une question du banc de test.' }), expect: staffOf(200) },
   // The liar sees nothing of it.
   'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
+  'POST /staff/cases/export': { body: () => ({ query: '' }), expect: withCases(200) },
   'GET /staff/cases/choices': { expect: opens(200) },
   // The liar sees no creditor but those of their cases: the one that is asked has none.
   'POST /staff/cases/check': {
@@ -617,6 +618,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
   'GET /staff/dashboard': { expect: withCases(200) },
+  'GET /staff/dashboard/export': { path: () => '/staff/dashboard/export?creditor=all&period=month', expect: withCases(200) },
   'PUT /staff/dashboard/priorities/:id': {
     path: async (test) => `/staff/dashboard/priorities/call:${(await newCase(test)).id}`,
     body: () => ({ done: true }),
@@ -682,6 +684,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // Reports: whoever reads cases, each on the cases they read. No scheduled report exists yet: none is found, by those who steer.
   'GET /staff/reports': { expect: withCases(200) },
+  'GET /staff/reports/export': { path: () => '/staff/reports/export?creditor=all&period=year', expect: withCases(200) },
   'PUT /staff/reports/scheduled/:id': {
     path: () => '/staff/reports/scheduled/r1',
     body: () => ({ active: false }),
@@ -689,6 +692,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // The activity of the team: those who steer, as PostgreSQL knows them.
   'GET /staff/team': { expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }) },
+  'GET /staff/team/export': { path: () => '/staff/team/export?period=day', expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }) },
   // Agenda of the reminders: read with the cases; planned on a case one acts on (here held by nobody: the managers).
   'GET /staff/reminders': { expect: withCases(200) },
   // The manager and the Director; the liar is let in by the guard, then shown nothing.

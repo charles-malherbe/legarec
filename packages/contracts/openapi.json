@@ -6894,6 +6894,28 @@
         }
       }
     },
+    "/staff/dashboard/export": {
+      "get": {
+        "operationId": "DashboardController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "dashboard"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/dashboard/priorities/{id}": {
       "put": {
         "operationId": "DashboardController_mark",
@@ -7304,6 +7326,28 @@
         }
       }
     },
+    "/staff/reports/export": {
+      "get": {
+        "operationId": "ReportsController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/reports/scheduled/{id}": {
       "put": {
         "operationId": "ReportsController_toggle",
@@ -7573,6 +7617,27 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/team/export": {
+      "get": {
+        "operationId": "TeamController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
           }
         },
         "tags": [
@@ -9419,6 +9484,28 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/export": {
+      "post": {
+        "operationId": "CasesController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
           }
         },
         "tags": [

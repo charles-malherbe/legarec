@@ -275,6 +275,16 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(STAFF, () => ({ request: 'GET /notifications', status: 200, answer: z.array(notificationItem) })),
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /dashboard?creditor=all', status: 200, answer: dashboard })),
   { as: 'developer', request: 'GET /dashboard?creditor=all', status: 403, answer: code('FORBIDDEN') },
+  // Exports: a CSV for whoever reads the list, refused to whoever does not.
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /dashboard/export?creditor=all&period=month', status: 200 })),
+  { as: 'developer', request: 'GET /dashboard/export?creditor=all&period=month', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports/export?creditor=all&period=year', status: 200 })),
+  { as: 'developer', request: 'GET /reports/export?creditor=all&period=year', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager'], () => ({ request: 'GET /team/export?period=day', status: 200 })),
+  ...each(['developer', 'officer'], () => ({ request: 'GET /team/export?period=day', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'POST /cases/export?creditor=all&status=all&officer=all', body: { query: '' }, status: 200 })),
+  { as: 'developer', request: 'POST /cases/export?creditor=all&status=all&officer=all', body: { query: '' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'nobody', request: 'GET /team/export?period=day', status: 401, answer: code('UNAUTHORIZED') },
   // Reports: with the cases; switching a scheduled report is for those who steer, and an unknown one is not found.
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports?creditor=all', status: 200, answer: reportsData })),
   { as: 'developer', request: 'GET /reports?creditor=all', status: 403, answer: code('FORBIDDEN') },

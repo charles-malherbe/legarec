@@ -200,6 +200,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { primary: true },
     ],
     'POST /cases/search': [{ query: '' }, { query: 'batiplus' }],
+    'POST /cases/export': [{ query: '' }, { query: 'batiplus' }],
     'POST /cases/reminders': [
       {
         items: [
