@@ -11,13 +11,14 @@ import { MessagesPage } from '../features/MessagesPage';
 import { PayPage } from '../features/PayPage';
 import { PlanPage } from '../features/PlanPage';
 import { RequestsPage } from '../features/RequestsPage';
-import { useSession } from './data';
+import { debtorKey, useSession, useSessionEnd } from './data';
 import { Frame } from './Frame';
 import { Space } from './Space';
 
 function RequireSession() {
   const { data, isPending, isError, refetch } = useSession();
   const { pathname } = useLocation();
+  useSessionEnd();
   if (isPending) return null;
   if (isError)
     return (
@@ -27,7 +28,8 @@ function RequireSession() {
     );
   // The page asked for (the link of an e-mail to the plan, question 210) is opened once the debtor has signed in. A path
   // of the space only, which names nobody: never a query nor a fragment.
-  return data ? <Outlet /> : <Navigate to="/" replace state={{ next: pathname }} />;
+  // Another debtor in the same tab: nothing of the former one's screens is kept (cases chosen, forms typed).
+  return data ? <Outlet key={debtorKey(data)} /> : <Navigate to="/" replace state={{ next: pathname }} />;
 }
 
 export function App() {

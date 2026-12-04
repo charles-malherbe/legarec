@@ -129,7 +129,14 @@ export function startMailWorker(
   /** The SMS account of OVH, as the worker sees it outside OVH_ENV=production. */
   const smsApi = new SimulatedSmsApi();
   const handlers = {
-    sms: smsJobs({ vault, real: false, simulated: smsApi, client: () => Promise.reject(new Error('a test never reaches a provider')) }),
+    sms: smsJobs({
+      vault,
+      real: false,
+      simulated: smsApi,
+      client: () => Promise.reject(new Error('a test never reaches a provider')),
+      portal: test.config.DEBTOR_PORTAL_URL,
+      ...(now ? { now } : {}),
+    }),
     'staff-email': staffEmailJobs({
       vault,
       real: false,
