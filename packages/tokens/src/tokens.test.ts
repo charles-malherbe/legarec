@@ -36,3 +36,18 @@ it('loads the display kept on the device from a file of the page, as the CSP ref
   expect(read('./vite-display.ts')).toMatch(/src: `\/\$\{FILE\}`/u);
   expect(read('./display-early.js')).not.toMatch(/https?:|eval|innerHTML/u);
 });
+it('draws the high contrast without tint nor shadow, and the states in forced colours with the system colours', () => {
+  const styles = read('./styles.css');
+  const high = styles.match(/:root\[data-contrast='high'\] \{([^}]*)\}/u)?.[1] ?? '';
+  expect(high).toContain('--text-3: #000000;');
+  expect(high).toContain('--surface-2: #ffffff;');
+  expect(high).toContain('--shadow-md: none;');
+  expect(styles).toContain(":root[data-contrast='high'][data-theme='dark']");
+  const forced = styles.slice(styles.indexOf('@media (forced-colors: active)'));
+  for (const rule of ["[aria-current='page']", "[aria-pressed='true']", "[role='switch']", 'Highlight', 'CanvasText']) expect(forced).toContain(rule);
+});
+it('follows the device before anything is chosen: its dark mode and its demand for contrast', () => {
+  const early = read('./display-early.js');
+  expect(early).toContain('(prefers-color-scheme: dark)');
+  expect(early).toContain('(prefers-contrast: more)');
+});

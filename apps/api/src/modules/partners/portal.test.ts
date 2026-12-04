@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { xlsx, zip } from '../../../test/zip';
+import { storageFor } from '../../platform/storage/storage';
 
 let test: TestApp;
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
@@ -343,7 +344,7 @@ describe('an import of claims', () => {
       { officer_id: null, status: 'NEW' },
       { officer_id: null, status: 'NEW' },
     ]);
-    expect(await rows("SELECT number, claimed_cents FROM case_invoices WHERE case_id = $1 ORDER BY number", [opened[0]!.id])).toEqual([
+    expect(await rows('SELECT number, claimed_cents FROM case_invoices WHERE case_id = $1 ORDER BY number', [opened[0]!.id])).toEqual([
       { number: 'A-1', claimed_cents: 15000 },
       { number: 'A-2', claimed_cents: 5000 },
     ]);
@@ -425,7 +426,7 @@ describe('the documents of a creditor', () => {
     const [reference] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [test.s.cases.ofA]);
     const mine = await read('partnerA');
     expect(mine).toEqual([
-      { id: ofA, name: 'Mise en demeure du 02/11/2026', meta: `PDF · 210 Ko · dossier ${reference!.reference}`, extension: 'PDF', available: false },
+      { id: ofA, name: 'Mise en demeure du 02/11/2026', meta: `PDF · 210 Ko · dossier ${reference!.reference}`, extension: 'PDF', available: true },
     ]);
     for (const id of [kept, ofB, waiting, erased]) expect(mine.map((item) => item.id)).not.toContain(id);
     const theirs = await read('partnerB');
@@ -435,9 +436,67 @@ describe('the documents of a creditor', () => {
     expect(JSON.stringify([mine, theirs])).not.toMatch(/piece-|storage|sha256/u);
   });
 
+  it('are downloaded under a neutral name by their creditor alone, shared, clean and kept (question 199)', async () => {
+    const bytes = Buffer.from('%PDF-1.4\n%%EOF\n');
+    const stored = await storageFor(test.config).put(bytes);
+    const shared = { shared_with_creditor_at: new Date(), shared_by: test.s.manager, storage_key: stored.key, original_name: 'releve-dupont.pdf' };
+    const ofA = await file('Courrier partagé', shared);
+    const answer = await call('partnerA', 'GET', `/partner/portal/documents/${ofA}/file`);
+    expect(answer.status).toBe(200);
+    expect(Buffer.from(answer.body as Uint8Array)).toEqual(bytes);
+    expect(answer.headers.get('content-disposition')).toBe('attachment; filename="document.pdf"');
+    // Another creditor, a file not shared, one erased, one not there: all the same answer.
+    const kept = await file('Note interne');
+    const erased = await file('Effacé', { ...shared, storage_key: randomUUID(), purged_at: new Date() });
+    expect((await call('partnerB', 'GET', `/partner/portal/documents/${ofA}/file`)).status).toBe(404);
+    for (const id of [kept, erased, randomUUID()]) expect((await call('partnerA', 'GET', `/partner/portal/documents/${id}/file`)).status, id).toBe(404);
+    for (const as of ['director', 'manager', 'officerA', 'developer', 'debtorA'])
+      expect((await call(as, 'GET', `/partner/portal/documents/${ofA}/file`)).status, as).toBeGreaterThanOrEqual(401);
+  });
+
   it('are closed to the team and to who is not signed in', async () => {
     for (const as of ['director', 'manager', 'officerA', 'developer', 'debtorA'])
       expect((await call(as, 'GET', '/partner/portal/documents')).status, as).toBeGreaterThanOrEqual(401);
     expect((await test.call('GET', '/partner/portal/documents')).status).toBe(401);
+  });
+});
+
+describe('the statement of a creditor (question 197)', () => {
+  const text = (body: unknown) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(body as Uint8Array);
+
+  it('lists its cases, payments and remittances of the period, and nothing of another creditor', async () => {
+    const [a] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [test.s.cases.ofA]);
+    const [b] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [test.s.cases.ofB]);
+    const pay = (caseId: string, creditorId: string, cents: number, on: string) =>
+      rows(
+        `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, label, received_on, recorded_by)
+           VALUES ($1, $2, 'TRANSFER', $3, 'TO_RECONCILE', 'VIR', $4, $5) RETURNING id, case_id, creditor_id)
+         INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT p.case_id, p.creditor_id, p.id, 'OVERPAYMENT', $3 FROM p`,
+        [caseId, creditorId, cents, on, test.s.manager],
+      );
+    await pay(test.s.cases.ofA, test.s.creditorA, 123456, '2026-11-20');
+    await pay(test.s.cases.ofB, test.s.creditorB, 98700, '2026-11-21');
+    const answer = await call('partnerA', 'GET', '/partner/portal/statement?from=2026-11-16&to=2026-12-15');
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toMatch(/^text\/csv/u);
+    // Named after the period alone.
+    expect(answer.headers.get('content-disposition')).toBe('attachment; filename="releve-2026-11-16-au-2026-12-15.csv"');
+    const csv = text(answer.body);
+    expect(csv.startsWith('\uFEFFRelevé du 16/11/2026 au 15/12/2026')).toBe(true);
+    expect(csv).toContain(`20/11/2026;${a!.reference};`);
+    expect(csv).toContain(';Virement;1234,56;Reçu');
+    expect(csv).not.toContain(b!.reference);
+    expect(csv).not.toContain('987,00');
+    // Outside the period, the payment is not there.
+    expect(text((await call('partnerA', 'GET', '/partner/portal/statement?from=2026-12-01&to=2026-12-15')).body)).not.toContain('20/11/2026');
+    expect(text((await call('partnerB', 'GET', '/partner/portal/statement?from=2026-11-16&to=2026-12-15')).body)).not.toContain(a!.reference);
+  });
+
+  it('refuses a period backwards or longer than a year, and is closed to the team', async () => {
+    for (const query of ['from=2026-12-15&to=2026-11-16', 'from=2025-01-01&to=2026-12-31', 'from=2026-11-16', 'from=x&to=y'])
+      expect((await call('partnerA', 'GET', `/partner/portal/statement?${query}`)).status, query).toBeGreaterThanOrEqual(400);
+    expect((await call('partnerA', 'GET', '/partner/portal/statement?from=2026-01-01&to=2026-12-31')).status).toBe(200);
+    for (const as of ['director', 'manager', 'officerA', 'developer', 'debtorA'])
+      expect((await call(as, 'GET', '/partner/portal/statement?from=2026-11-16&to=2026-12-15')).status, as).toBeGreaterThanOrEqual(401);
   });
 });

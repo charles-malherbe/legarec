@@ -10,7 +10,8 @@ export interface BoutonsAffichageProps {
 
 /** « Aa » (the panel « Affichage ») and moon (dark mode) buttons of the public screens. */
 export function BoutonsAffichage({ value, onChange }: BoutonsAffichageProps) {
-  const dark = value.theme === 'dark';
+  // « Système » follows the device: the moon says what is shown.
+  const dark = value.theme === 'dark' || (value.theme === 'system' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   return (
     <span role="group" aria-label="Affichage" className={css.display}>
       <PanneauAffichage value={value} onChange={onChange} />
