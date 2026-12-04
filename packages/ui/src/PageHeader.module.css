@@ -27,6 +27,8 @@
 }
 .description {
   margin: 0;
+  /* A long word ({{debiteur.raison_sociale}}) breaks rather than widen the page. */
+  overflow-wrap: anywhere;
   font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--text-3);
