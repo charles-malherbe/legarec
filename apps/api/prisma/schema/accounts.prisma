@@ -401,7 +401,7 @@ enum ReportFrequency {
   @@map("report_frequency")
 }
 
-/// A scheduled report of « Rapports »: how often, to which members of the team (migration 20261205040000_scheduled_reports).
+/// A scheduled report of « Rapports »: how often, to which members of the team (migration 20261205100000_scheduled_reports).
 model ScheduledReport {
   id          String          @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   title       String
