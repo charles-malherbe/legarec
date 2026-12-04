@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
 import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import layout from '@legarec/ui/layout.module.css';
 
 const PERIODS = [
@@ -25,6 +26,7 @@ export function ReportsPage() {
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('year');
   const current = data?.periods[period];
+  const { exporting, exportFile } = useExport();
   const bars = current?.bars.filter((item) => item.entrusted > 0) ?? [];
   const thousands = (value: number) => `${Math.round(value / 100_000)} k€`;
   const toggle = async (id: string, active: boolean) => {
@@ -48,7 +50,7 @@ export function ReportsPage() {
           tone: item.tone === 'bad' ? 'danger' : 'default',
         }))}
         actions={[
-          { label: 'Exporter Excel', soon: true },
+          { label: 'Exporter Excel', loading: exporting, onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}`) },
           { label: 'Générer le PDF', primary: true, kbd: 'N', disabled: true },
         ]}
       />

@@ -6,6 +6,7 @@ import {
   caseList,
   caseOpened,
   caseSearchQuery,
+  exportFileName,
   reminderPreview,
   REQUEST_BODIES,
   sendingOutcome,
@@ -14,7 +15,9 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff, StaffOrDelegate } from '../../platform/access/access';
+import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
+import { csvFile } from '../../platform/http/csv';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { AccessCodes } from '../debtor-access/access-codes';
@@ -52,6 +55,18 @@ export class CasesController {
     @Query({ schema: caseSearchQuery }) filters: z.infer<typeof caseSearchQuery>,
   ) {
     return this.cases.search(query, filters);
+  }
+
+  /** The list as the screen filters it, whole: a CSV. The search stays in the body, never in the URL. */
+  @Post('export')
+  @WithCases()
+  @HttpCode(200)
+  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
+  async export(
+    @Body({ schema: bodies['POST /cases/export'] }) { query }: In<'POST /cases/export'>,
+    @Query({ schema: caseSearchQuery }) filters: z.infer<typeof caseSearchQuery>,
+  ) {
+    return csvFile(await this.cases.export(query, filters), exportFileName('debiteurs', dayOf(new Date())));
   }
 
   @Get('choices')
