@@ -399,4 +399,32 @@ describe('what the API answers before the telephony', () => {
     expect(screen.queryByText('Rapports programmés')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
+  it('gives the figures of the chart as a table, « Voir les données »', async () => {
+    const report = {
+      text: 'Année 2026 (au 26/11)',
+      kpis: [],
+      bars: [
+        { label: 'Oct.', entrusted: 4_820_000, recovered: 1_284_560 },
+        { label: 'Nov.', entrusted: 3_000_000, recovered: 900_000 },
+      ],
+    };
+    server.use(
+      http.get('/api/reports', () =>
+        HttpResponse.json({
+          scope: 'TEAM',
+          periods: { month: report, quarter: report, year: report },
+          outcomes: [],
+          promisesKept: null,
+          team: [],
+          scheduled: [],
+        }),
+      ),
+    );
+    const { container } = openAs('cl', '/rapports');
+    await userEvent.click(await screen.findByText('Voir les données'));
+    const row = within(screen.getByText('Oct.').closest('tr')!);
+    expect(row.getByText(/^48\s200\s€$/u)).toBeVisible();
+    expect(row.getByText(/^12\s845,60\s€$/u)).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
 });

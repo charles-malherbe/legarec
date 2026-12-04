@@ -21,6 +21,7 @@ const THEMES: [ThemeChoice, string][] = [
 const CONTRASTS: [DisplaySettings['contrast'], string][] = [
   ['standard', 'Standard'],
   ['enhanced', 'Renforcé'],
+  ['high', 'Élevé'],
 ];
 const SPACINGS: [DisplaySettings['spacing'], string][] = [
   ['standard', 'Standard'],

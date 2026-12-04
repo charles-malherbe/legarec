@@ -6,8 +6,9 @@
   var root = document.documentElement;
   var theme;
   var display = {};
+  var kept;
   try {
-    var kept = localStorage.getItem('lg-display');
+    kept = localStorage.getItem('lg-display');
     if (kept) {
       var parsed = JSON.parse(kept);
       theme = parsed.theme;
@@ -31,7 +32,12 @@
   } catch {
     return;
   }
-  var dark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  // Nothing chosen yet: what the device asks for, its dark mode and more contrast (DECISIONS.md, 04/12/2026).
+  var device = function (query) {
+    return !!(window.matchMedia && window.matchMedia(query).matches);
+  };
+  var dark = theme === 'dark' || ((theme === 'system' || !theme) && device('(prefers-color-scheme: dark)'));
+  if (!kept && !display.contrast && device('(prefers-contrast: more)')) display.contrast = 'enhanced';
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
   var names = {
     textSize: 'text-size',
