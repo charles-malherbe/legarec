@@ -102,6 +102,7 @@ enum NotificationKind {
   ANTIVIRUS_DOWN
   RESEND_HOOK_REFUSED
   RESEND_HOOK_BUSY
+  ACCOUNT_EMAIL_FAILED
 
   @@map("notification_kind")
 }
