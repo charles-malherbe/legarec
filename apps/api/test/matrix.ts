@@ -574,6 +574,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => `/staff/creditors/${test.s.creditorA}`,
     expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 404, liar: 200 }),
   },
+  'GET /staff/creditors/figures': { expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 200, liar: 200 }) },
   'GET /staff/creditors/choices': { expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 200 }) },
   'GET /staff/creditors/:id/file': { path: creditor('/file'), expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
   'POST /staff/creditors': {

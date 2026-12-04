@@ -25,6 +25,19 @@ export const creditorListItem = z.object({
 });
 export type CreditorListItem = z.infer<typeof creditorListItem>;
 
+/** The figures of the header of the list (04/12/2026), on the creditors and the cases the person may read. */
+export const creditorFigures = z.object({
+  /** The year of « Recouvré en … », in Paris. */
+  year: z.number().int(),
+  /** Creditors listed whose mandate is in force today. */
+  activeMandates: z.number().int(),
+  /** Of all that was entrusted, the percentage that came back since the start; null when nothing was entrusted. */
+  recoveryRate: z.number().int().nullable(),
+  /** Mean amicable commission of the mandates in force, in basis points (8 % is 800); null without any. */
+  meanFeeBp: z.number().int().nullable(),
+});
+export type CreditorFigures = z.infer<typeof creditorFigures>;
+
 export const invoiceState = z.enum(['UNPAID', 'PARTIAL', 'DISPUTED', 'REMINDED', 'PLAN']);
 export type InvoiceState = z.infer<typeof invoiceState>;
 const portfolioDebtor = z.object({
