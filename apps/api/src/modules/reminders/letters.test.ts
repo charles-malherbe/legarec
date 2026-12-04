@@ -1,4 +1,4 @@
-import { firmGroups } from '@legarec/contracts';
+import { firmGroups, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -718,6 +718,18 @@ describe('a document of a case posted as it is (« Envoyer » of Documents, ques
     expect(await firstLetter(one.id)).toEqual({ reference: null, on: null });
     expect(await rows('SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = $2', [one.id, 'REMINDER_SENT'])).toEqual([
       { title: 'Document envoyé', detail: 'Courrier · document' },
+    ]);
+  });
+  it('says in the history of the document why its letter failed afterwards', async () => {
+    const one = await made();
+    const document = await filed(one.id);
+    expect((await send(document)).status).toBe(204);
+    // The address went away between the request and the worker.
+    await rows('UPDATE cases SET debtor_address = NULL WHERE id = $1', [one.id]);
+    await worker.run();
+    const history = await call('officerA', 'GET', `/documents/${document}/history`);
+    expect((history.body as DocumentHistory).items.filter((item) => item.tone === 'danger')).toEqual([
+      expect.objectContaining({ title: 'Envoi par courrier échoué', detail: 'Motif : l’adresse postale du débiteur est incomplète.' }),
     ]);
   });
 });

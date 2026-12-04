@@ -1,6 +1,8 @@
 import {
   DOCUMENT_CATEGORIES,
+  DOCUMENT_SENDING_REFUSALS,
   documentCategory,
+  documentSendingRefusal,
   documentHistory,
   documentsData,
   formatDate,
@@ -63,6 +65,8 @@ export function DocumentsPage() {
   const mark = (file: File, state: EtatFichier) => setSent((before) => new Map(before).set(file, state));
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [selected, setSelected] = useState<string | null>(null);
+  // Why « Envoyer » was refused (question 210), for the document it was asked for: nothing has left.
+  const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const rows = (data?.items ?? []).filter(
@@ -161,7 +165,15 @@ export function DocumentsPage() {
         { k: 'Destinataire', v: item.debtor },
       ],
       onConfirm: async () => {
-        await change(`/documents/${item.id}/send`);
+        setRefusal(null);
+        try {
+          await change(`/documents/${item.id}/send`);
+        } catch (error) {
+          const reason = refusalOf(error);
+          if (!reason) throw error;
+          setRefusal({ id: item.id, text: reason });
+          return;
+        }
         toast({ message: 'Document envoyé.' });
       },
     });
@@ -341,6 +353,7 @@ export function DocumentsPage() {
                 <Bouton variant="secondary" label="Envoyer" onPress={() => send(current)} soon={soon('document-sending')} />
                 <HistoryButton key={current.id} id={current.id} />
               </div>
+              {refusal?.id === current.id && <Alerte tone="danger" compact text={`Le document n’est pas parti : ${refusal.text}.`} />}
             </div>
           </aside>
         ) : (
@@ -351,6 +364,13 @@ export function DocumentsPage() {
       </div>
     </>
   );
+}
+
+/** Why the API refused to post a document (409), in the words of the firm; null for any other failure. */
+function refusalOf(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const code = documentSendingRefusal.safeParse((error.body as { code?: unknown } | null)?.code);
+  return code.success ? DOCUMENT_SENDING_REFUSALS[code.data] : null;
 }
 
 /** « Historique » of a document: what the role may read of its life, shown under the actions when asked for. */
@@ -378,6 +398,7 @@ function HistoryButton({ id }: { id: string }) {
                   <span aria-hidden className={layout.dot} data-tone={item.tone === 'neutral' ? undefined : item.tone} />
                   <span className={layout.text}>
                     <strong className={layout.strong}>{item.title}</strong>
+                    {item.detail && <span>{item.detail}</span>}
                     <span className={layout.hint}>
                       {formatDateTime(item.at)}
                       {item.who ? ` · ${item.who}` : ''}

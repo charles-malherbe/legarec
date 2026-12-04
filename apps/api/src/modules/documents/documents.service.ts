@@ -1,4 +1,4 @@
-import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentHistory, type DocumentItem, type documentsData } from '@legarec/contracts';
+import { DOCUMENT_CATEGORIES, DOCUMENT_SENDING_REFUSALS, documentSendingRefusal, type DocumentCategory, type DocumentHistory, type DocumentItem, type documentsData } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
@@ -60,6 +60,16 @@ const SENT = {
   FAILED: { title: 'Envoi par courrier échoué', tone: 'danger' },
   UNCERTAIN: { title: 'Envoi par courrier à vérifier', tone: 'warning' },
 } as const;
+
+/**
+ * Why the letter of a document failed (question 210): a rule of the firm, in its words, when the worker gave one; any
+ * other code (the provider, the task) says only that the post did not take it.
+ */
+export const failureText = (failure: string | null): string => {
+  const known = documentSendingRefusal.safeParse(failure);
+  if (known.success) return `Motif : ${DOCUMENT_SENDING_REFUSALS[known.data]}.`;
+  return failure?.startsWith('PROVIDER_') ? 'Motif : MySendingBox n’a pas pris le courrier.' : 'Motif : le courrier n’a pas pu être préparé.';
+};
 
 @Injectable()
 export class DocumentsService {
@@ -227,7 +237,11 @@ export class DocumentsService {
         sharedWithCreditorAt: true,
         sharedBy: true,
         author: { select: { firstName: true, lastName: true } },
-        sendings: { orderBy: { createdAt: 'asc' }, take: 50, select: { channel: true, status: true, createdAt: true, sentAt: true, createdBy: true } },
+        sendings: {
+          orderBy: { createdAt: 'asc' },
+          take: 50,
+          select: { channel: true, status: true, failure: true, createdAt: true, sentAt: true, createdBy: true },
+        },
       },
     });
     if (!found) throw notFound();
@@ -259,7 +273,12 @@ export class DocumentsService {
     if (found.sharedWithCreditorAt)
       items.push({ at: found.sharedWithCreditorAt.toISOString(), title: 'Partagé au créancier', who: named(found.sharedBy), tone: 'info' });
     for (const sending of found.sendings)
-      items.push({ at: (sending.sentAt ?? sending.createdAt).toISOString(), ...SENT[sending.status], who: named(sending.createdBy) });
+      items.push({
+        at: (sending.sentAt ?? sending.createdAt).toISOString(),
+        ...SENT[sending.status],
+        who: named(sending.createdBy),
+        ...(sending.status === 'FAILED' ? { detail: failureText(sending.failure) } : {}),
+      });
     for (const entry of audit)
       items.push({ at: entry.occurredAt.toISOString(), title: 'Téléchargé hors de ses dossiers', who: entry.actorLabel, tone: 'neutral' });
     return { items: items.sort((a, b) => a.at.localeCompare(b.at)) };
