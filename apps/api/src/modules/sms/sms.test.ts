@@ -165,7 +165,11 @@ describe('the access code asked again', () => {
   /** A company with an announced case of officer A, its code drawn as a colleague shows it, and a mobile. */
   const debtor = async (mobile: string, status = 'VERIFIED') => {
     const value = siren();
-    const [made] = await rows<{ id: string }>('INSERT INTO debtors (kind, name, siren) VALUES ($1, $2, $3) RETURNING id', ['COMPANY', `Débiteur ${value}`, value]);
+    const [made] = await rows<{ id: string }>('INSERT INTO debtors (kind, name, siren) VALUES ($1, $2, $3) RETURNING id', [
+      'COMPANY',
+      `Débiteur ${value}`,
+      value,
+    ]);
     const [held] = await rows<{ id: string }>(
       "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, first_letter_reference, first_letter_on) VALUES ($1, $2, $3, $4, 'LR-2026-0001', '2026-11-02') RETURNING id",
       [`LGR-2026-${String(number).padStart(5, '0')}`, test.s.creditorA, made!.id, test.s.officerA],
@@ -204,6 +208,42 @@ describe('the access code asked again', () => {
     expect((await ask(value)).status).toBe(200);
     await worker.run();
     expect(worker.smsApi.sent).toHaveLength(before);
+  });
+});
+
+describe('the cap of contacts', () => {
+  it('stops a second SMS in the week, unless the manager gives a reason; an answer of less than 7 days always goes', async () => {
+    const phone = '0699000808';
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $3, 'VERIFIED', 'CALL')",
+      [test.s.cases.ofA, test.s.creditorA, phone],
+    );
+    const [thread] = await rows<{ id: string }>(
+      "INSERT INTO conversations (kind, case_id, creditor_id, counterpart, counterpart_name, last_message_at) VALUES ('SMS', $1, $2, $3, '', now() - interval '10 days') RETURNING id",
+      [test.s.cases.ofA, test.s.creditorA, phone],
+    );
+    const id = thread!.id;
+    await rows(
+      "INSERT INTO exchanges (conversation_id, case_id, creditor_id, channel, direction, state, counterpart, text, message_id, occurred_at) VALUES ($1, $2, $3, 'SMS', 'IN', 'RECEIVED', $4, 'Ancien message.', 'ovh-sms-in:cap-1', now() - interval '10 days')",
+      [id, test.s.cases.ofA, test.s.creditorA, phone],
+    );
+    // One a week by default, all creditors together: the replies of the other tests are answers, and do not count.
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Message de la semaine.' })).status).toBe(204);
+    const capped = await call('officerA', 'POST', `/${id}/messages`, { text: 'Message au-delà du plafond.' });
+    expect(capped).toMatchObject({ status: 409, body: { code: 'CONTACT_CAP' } });
+    expect(await rows("SELECT 1 FROM exchanges WHERE text = 'Message au-delà du plafond.'")).toEqual([]);
+    const reason = 'Le débiteur a demandé ce rappel par téléphone.';
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Message au-delà du plafond.', capOverride: reason })).status).toBe(403);
+    expect((await call('manager', 'POST', `/${id}/messages`, { text: 'Message au-delà du plafond.', capOverride: reason })).status).toBe(204);
+    expect(await rows("SELECT cap_override_reason FROM exchanges WHERE text = 'Message au-delà du plafond.'")).toEqual([{ cap_override_reason: reason }]);
+    expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'CAP_OVERRIDDEN'", [test.s.cases.ofA])).toHaveLength(1);
+    expect(await rows("SELECT params FROM audit_log WHERE action = 'CONTACT_CAP_OVERRIDDEN' AND entity_type = 'exchange'")).toEqual([{ params: {} }]);
+    // The debtor answers: the answer of the officer goes, beyond the cap.
+    await rows(
+      "INSERT INTO exchanges (conversation_id, case_id, creditor_id, channel, direction, state, counterpart, text, message_id) VALUES ($1, $2, $3, 'SMS', 'IN', 'RECEIVED', $4, 'Je rappelle demain.', 'ovh-sms-in:cap-2')",
+      [id, test.s.cases.ofA, test.s.creditorA, phone],
+    );
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Merci.' })).status).toBe(204);
   });
 });
 

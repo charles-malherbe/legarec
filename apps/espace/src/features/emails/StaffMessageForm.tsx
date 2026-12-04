@@ -3,6 +3,7 @@ import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast 
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { ApiError } from '../../app/api';
+import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 
@@ -39,6 +40,8 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const [template, setTemplate] = useState('');
   const [statement, setStatement] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  /** Stopped by the cap of contacts of the debtor (question 241): nothing has left. */
+  const [capped, setCapped] = useState(false);
   // The form opens below the button: bring the keyboard to it.
   useEffect(() => document.getElementById('message-to')?.focus(), []);
   const left = sender.hourlyQuota - sender.sentThisHour;
@@ -47,40 +50,50 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     .map((item) => item.trim())
     .filter(Boolean);
   const valid = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(to.trim()) && subject.trim() && paragraphs.length > 0 && left > 0;
+  const details = () => [
+    { k: 'De', v: `${sender.name} <${sender.address}>` },
+    { k: 'À', v: to },
+    { k: 'Objet', v: subject },
+    ...(recipient ? [{ k: 'Dossier', v: `${recipient.name} · ${recipient.reference}` }] : []),
+    ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
+  ];
+  const post = async (capOverride?: string) => {
+    setFailure(null);
+    setCapped(false);
+    try {
+      await change('/emails/messages', {
+        body: { to, subject, paragraphs, caseId: recipient?.caseId ?? draft?.caseId ?? null, statement, ...(capOverride ? { capOverride } : {}) },
+      });
+    } catch (error) {
+      if (isContactCap(error)) {
+        setCapped(true);
+        return;
+      }
+      setFailure(
+        error instanceof ApiError && error.status === 429
+          ? `Quota OVH atteint pour ${sender.address}. Réessayez dans l’heure.`
+          : 'La boîte OVH a refusé l’envoi. Rien n’est parti ; vous pouvez réessayer.',
+      );
+      throw error;
+    }
+    // The message has left: a failed clean-up must not suggest sending it again.
+    const cleaned = draft
+      ? await change(`/emails/drafts/${draft.id}`, { method: 'DELETE' }).then(
+          () => true,
+          () => false,
+        )
+      : true;
+    const sent = capOverride ? 'Message envoyé, en dérogation au plafond de contacts.' : 'Message envoyé.';
+    toast({ message: cleaned ? sent : `${sent} Le brouillon n’a pas pu être supprimé : supprimez-le, ne le renvoyez pas.` });
+    onClose();
+  };
   const send = () =>
     confirm({
       title: 'Envoyer ce message ?',
       body: 'Il part de votre boîte OVH, avec votre signature. Une copie est placée dans vos éléments envoyés et dans l’historique du dossier.',
       confirmLabel: 'Envoyer',
-      details: [
-        { k: 'De', v: `${sender.name} <${sender.address}>` },
-        { k: 'À', v: to },
-        { k: 'Objet', v: subject },
-        ...(recipient ? [{ k: 'Dossier', v: `${recipient.name} · ${recipient.reference}` }] : []),
-        ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
-      ],
-      onConfirm: async () => {
-        setFailure(null);
-        try {
-          await change('/emails/messages', { body: { to, subject, paragraphs, caseId: recipient?.caseId ?? draft?.caseId ?? null, statement } });
-        } catch (error) {
-          setFailure(
-            error instanceof ApiError && error.status === 429
-              ? `Quota OVH atteint pour ${sender.address}. Réessayez dans l’heure.`
-              : 'La boîte OVH a refusé l’envoi. Rien n’est parti ; vous pouvez réessayer.',
-          );
-          throw error;
-        }
-        // The message has left: a failed clean-up must not suggest sending it again.
-        const cleaned = draft
-          ? await change(`/emails/drafts/${draft.id}`, { method: 'DELETE' }).then(
-              () => true,
-              () => false,
-            )
-          : true;
-        toast({ message: cleaned ? 'Message envoyé.' : 'Message envoyé. Le brouillon n’a pas pu être supprimé : supprimez-le, ne le renvoyez pas.' });
-        onClose();
-      },
+      details: details(),
+      onConfirm: () => post(),
     });
   const pick = (id: string) => {
     const next = templates.find((item) => item.id === id);
@@ -174,6 +187,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
             }
           />
         )}
+        {capped && <PlafondAtteint what="Cet e-mail" details={details()} onOverride={(reason) => post(reason)} onDismiss={() => setCapped(false)} />}
         {failure && <Alerte tone="danger" title="Échec de l’envoi" text={failure} actionLabel="Nouvelle tentative" onAction={send} />}
         <div className={layout.end}>
           {recipient && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}

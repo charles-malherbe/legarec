@@ -1,3 +1,4 @@
+import { secretValueIssue } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PROVIDER, readResendEvent, signedByResend } from '../../emails/resend-webhook';
@@ -43,6 +44,8 @@ export class ResendEventsService {
     // secret. Without a secret the signature is still computed, under a key nobody holds, and refused all the same.
     const secret = await this.secret();
     if (!signedByResend(secret || this.nobody, delivery, body, this.clock.now()) || !secret) {
+      // A secret saved before its shape was checked at entry: said apart, since it makes everything be refused.
+      if (secret && secretValueIssue('RESEND_WEBHOOK_SECRET', secret)) this.logger.warn({ kind: 'resend' }, 'webhook secret malformed');
       this.logger.warn({ kind: 'resend' }, 'webhook refused');
       throw unauthorized();
     }
