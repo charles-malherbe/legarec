@@ -103,12 +103,12 @@
 - [ ] Téléchargements de PDF désactivés : ils dépendent de l'API (mission API, lots N, P, S et U)
 - [ ] Reporté à la mission API : dépôt des logos (`media.legarec.fr`), valeurs entre crochets (Paramètres, variables du serveur, fiches créanciers, numéro SMS) : lots L et N
 - [ ] Mission API, relevé par la relecture sécurité (repris dans « Points à reprendre du front », en fin de fichier) :
-  - SIREN, IBAN et BIC des e-mails lus dans les Paramètres saisis par le Directeur, pas dans l'environnement ; aucun envoi tant qu'une valeur est entre crochets
-  - code d'accès retiré de tout message entrant avant stockage, affichage, IA ou journal ; jamais dans une file d'attente ; `Cache-Control: no-store` sur sa route
-  - plafonds de contact appliqués par débiteur à tous les envois (fiche, groupé, SMS, e-mails, courriers), contacts réels compris
-  - accès débiteur : limite réelle par adresse IP, alerte au gestionnaire lors d'un blocage
-  - invitation d'un collaborateur envoyée après la création de sa boîte
-  - score de risque : exclure les entrepreneurs individuels, d'après la forme juridique
+  - [x] SIREN, IBAN et BIC des e-mails lus dans les Paramètres saisis par le Directeur, pas dans l'environnement ; aucun envoi tant qu'une valeur est entre crochets : fait (`emailConfigOf`, `FIRM_INCOMPLETE` sur les relances, messages, modèles et PDF ; vérifié le 04/12/2026)
+  - [ ] code d'accès retiré de tout message entrant avant stockage, affichage, IA ou journal ; jamais dans une file d'attente ; `Cache-Control: no-store` sur sa route : espace débiteur et `no-store` faits (lot O) ; e-mails et SMS reçus : lot I
+  - [x] plafonds de contact appliqués par débiteur à tous les envois (fiche, groupé, SMS, e-mails, courriers), contacts réels compris : fait (lots Q, R et T, `CONTACT_CAP`)
+  - [x] accès débiteur : limite réelle par adresse IP, alerte au gestionnaire lors d'un blocage : fait (lot O, `DEBTOR_ACCESS_BLOCKED`)
+  - [x] invitation d'un collaborateur envoyée après la création de sa boîte : fait (lot R)
+  - [x] score de risque : exclure les entrepreneurs individuels, d'après la forme juridique : aucun score n'est calculé (`risk: null` pour tous), rien ne s'affiche
 - Les numéros de la colonne « Points ouverts » renvoient à d'anciennes questions, toutes tranchées.
 
 # Plan de la mission API
@@ -222,7 +222,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [ ] E-mails : relevé de compte joint (question 240), ~~plafonds de contact et messages de l’espace débiteur dans E-mails~~ (faits, question 241), transfert, suggestions de l’IA (lot W)
 - [x] SMS OVH (`sms`, 4 routes, `lot/r-sms`) : canal `SMS` de `conversations` et `exchanges`, table `phone_opt_outs` (STOP) ; relève du compte SMS toutes les 5 minutes (file `sms`), rattachement au dossier par le téléphone du contact, sinon par le Responsable ; réponses par le worker (file `sms`, une seule fois) ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API. Restent : levée d’un STOP
 - [x] Plafonds de contact des messages de l’équipe (`lot/r-plafonds`, question 241) : SMS et e-mails des collaborateurs comptés dans le plafond de leur canal avec les relances, réponse de moins de 7 jours exemptée, refus 409 `CONTACT_CAP` annulant toute la requête, dérogation motivée du Responsable ou du Directeur sur ses dossiers (« Déroger au plafond » dans SMS et E-mails)
-- [x] Avis au débiteur après une réponse dans son espace (`lot/r-avis-reponse`, question 241) : e-mail validé « Nouveau message » (`PORTAL_NOTICE` dans `sendings`), un par dossier sur 24 heures, hors plafond de contacts, entreprises seulement (question 256)
+- [x] Avis au débiteur après une réponse dans son espace (`lot/r-avis-reponse`, question 241) : e-mail validé « Nouveau message » (`PORTAL_NOTICE` dans `sendings`), un par dossier sur 24 heures, hors plafond de contacts, entreprises par e-mail ; particuliers par SMS (`lot/r-avis-sms`, tâche `portal-notice-sms`, question 256, texte à valider : question 260)
 - [x] Messages de l’espace débiteur dans E-mails (`lot/r-espace-debiteur`, question 241) : un fil par dossier ouvert où le débiteur a écrit, dans `GET /staff/emails`, avec les e-mails ; lu et répondu par les routes des e-mails, la réponse va dans l’espace débiteur (ni e-mail, ni relevé, ni plafond) ; ni archivé ni reclassé
 - [x] Alertes SMS du Directeur (`lot/r-alertes-sms`, questions 113 et 114) : « Mobile (alertes SMS) » de Mon compte (Directeur seul, `alertPhone` de `/staff/account`), tâche planifiée `director-alerts` (file `sms`, chaque minute) : dépannages d’un compte par quelqu’un d’autre et alerte d’échecs en masse au portail de paiement, un SMS pour toutes, texte de la question 247
 - [x] Code d’accès par SMS (`lot/r-code-sms`) : tâche `access-code-sms` (file `sms`, une seule fois), code relu chiffré par le worker (`app.access_code_sms`), mobile vérifié le plus récent des dossiers annoncés et ouverts, jamais un numéro en STOP, texte de la question 246 ; aucun échange ni historique ne garde le code
@@ -234,27 +234,27 @@ Les 161 routes simulées se répartissent ainsi :
 | Téléchargements désactivés : RIB, échéancier, quittances, factures (paiement) ; relevés PDF et CSV, documents (partenaires) ; documents, aperçu de modèle, rapports (espace) : URL présignée de 5 minutes, nom de fichier neutre | N, P, S, U |
 | Logos : `media.legarec.fr/marque/` et `e-mails/v1/`, déposés par le cabinet ; le kit cite 8 logos officiels, l'écran Kit média en liste 4 | N |
 | Valeurs entre crochets, toutes lues dans Paramètres : SIREN, TVA, IBAN, BIC, titulaire, banque, ordre et adresse des chèques, adresse du cabinet, capital et RCS, forme juridique, directeur de la publication, hébergeur, taux des pénalités, numéro SMS, adresse du créancier (sa fiche), fournisseur IA, transferts. Tant qu'un crochet subsiste dans un rendu : envoi refusé (`FIRM_INCOMPLETE`) | L, N |
-| E-mails : `readEmailConfig` lit les Paramètres et non plus l'environnement | L |
+| E-mails : `readEmailConfig` lit les Paramètres et non plus l'environnement : fait (`emailConfigOf`) | L |
 | Code d'accès retiré de tout message entrant ; copie masquée des courriers pour le créancier et les lecteurs sans droit d'agir : **sans cela, un créancier verrait le code qui ouvre les dossiers de tous les créanciers du débiteur** | N, O, R |
-| Plafonds sur tous les envois (fiche, groupé, SMS, e-mails, courriers, appels) et fenêtre de dérogation motivée | Q |
-| Blocage d'un accès : notification au gestionnaire, historique | O |
-| Invitation d'un collaborateur : le texte annonce l'attente de sa boîte (K) ; l'envoi part avec la création de la boîte | R |
+| Plafonds sur tous les envois (fiche, groupé, SMS, e-mails, courriers, appels) et fenêtre de dérogation motivée : fait (lots Q, R, T) | Q |
+| Blocage d'un accès : notification au gestionnaire, historique : fait | O |
+| Invitation d'un collaborateur : le texte annonce l'attente de sa boîte (K) ; l'envoi part avec la création de la boîte : fait | R |
 | « Accepter cet échéancier » ; textes « signature électronique » (Échéanciers, Facturation, Rédiger, modèles, aide) | O, S |
 | Premier courrier : seul un courrier postal compte (fiche, Rédiger, aide, scénarios) | Q |
 | Forme juridique affichée et corrigeable ; score absent si inconnue, entrepreneur individuel ou particulier | L, U |
 | **Valeurs de démonstration figées dans 18 fichiers** : « novembre », « décembre », « 2026 », « ▲ 3 pts », « 8 % HT », 134 070 € d'honoraires, listes de gestionnaires et d'avocats, dates de décembre 2026 dans `letterSchedule` et le simulateur | L à U |
 | Fiche débiteur : la relance envoie un destinataire libre et des libellés ; devient un contact du dossier et des codes : fait pour l'e-mail (lot Q, question 211) | Q |
 | Appel entrant lu une seule fois : interrogation toutes les 5 secondes | T |
-| Échec d'envoi et quota par boîte : compteur dans Valkey, plus en mémoire | R |
+| Échec d'envoi et quota par boîte : compteur dans Valkey, plus en mémoire : fait, compté en base (`app.queue_staff_email`) | R |
 | Écran Secrets : liste de noms attendus, « Renouveler » qui demande la nouvelle valeur, « Révoquer » masqué pour les clés internes, `SESSION_SIGNING_KEY` retirée, « Environnement » réel (108 à 110) : fait (lot L) | L |
 | Appels : « Transcription en direct » devient une transcription proposée après l'appel (question 72) | W |
 | Tableau des permissions : « Valider un échéancier, une remise ou un abandon de créance », « Ses dossiers » pour le Directeur (question 86) ; « Validations » : accord du créancier après celui du Responsable : fait (lot F1) | M |
-| Portail paiement : mêmes règles que les deux autres au changement de personne (`key`, autres onglets, déconnexion non reçue) | O |
+| Portail paiement : mêmes règles que les deux autres au changement de personne (`key`, autres onglets, déconnexion non reçue) : fait (lot I), et « Quitter » revient bien à la page d'accès | O |
 | Caddy masque les jetons des liens de réinitialisation et d'invitation dans ses journaux (`docs/api.md`) : fait, aucun chemin n'est journalisé, vérifié à chaque changement par GitHub Actions (`infra/ci/smoke.sh`) | X1 |
 | Remplaçant : notifications neutres à envoyer avec celles des dossiers (texte de Mon compte déjà ajusté) | L |
 | Cloche de la barre du haut : notifications encore simulées (`/shell`), page Notifications déjà réelle : fait (lot L), la cloche lit les notifications par `/shell` | L |
 | Tableau de bord : `queryFn` absente de la requête `shell` (erreur dans la console) ; Paramètres : « Annuler » actif pendant l'enregistrement : faits (lot L) | L, U |
-| Données personnelles : durées modifiables et anonymisation désactivable à l'écran, alors qu'elles sont fixées ; page Confidentialité à compléter (durées, suivi des e-mails avant de l'activer) | Q, V |
+| Données personnelles : durées modifiables et anonymisation désactivable à l'écran, alors qu'elles sont fixées : fait (lot I, valeurs affichées et interrupteur verrouillé) ; page Confidentialité à compléter (durées, suivi des e-mails avant de l'activer) | Q, V |
 | Synchronisation d'un contact avec l'annuaire 3CX (`HANDOFF.md`) : annuaire commun à toute l'équipe, écart à signaler avant développement | T |
 
 ## Risques et limites
@@ -347,7 +347,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Rappel d'échéance d'un échéancier (`POST /staff/payment-plans/:id/reminder`, `lot/q-rappel-echeance`, question 221) : e-mail `installment-reminder` de la prochaine échéance d'un échéancier actif, à la demande du collaborateur, à l'adresse principale (particulier compris), plafond, plages et une relance à la fois par dossier appliqués, lien vers le portail sans code ; refusé si l'échéance n'est plus celle confirmée (`INSTALLMENT_CHANGED`) ou s'il n'y en a plus (`NO_NEXT_INSTALLMENT`) ; ne compte pas comme une étape des relances (niveau vide). Pas de SMS (lot R), pas d'envoi automatique ; « Envoyer un rappel » n'est plus grisé
 - [x] Dérogation motivée au plafond de contacts (question 214, `lot/q-derogation-plafond`) : relance par e-mail depuis la fiche, Responsable ou Directeur, motif obligatoire gardé sur l'envoi, historique et journal d'audit sans texte libre, rôle revérifié par la base
 - [x] E-mails de compte par Resend, avec la clé et le domaine des relances (question 217, `lot/q-emails-compte`) : invitations, liens de réinitialisation, nouvel appareil, double authentification activée, délégations et demandes de support ; clé `RESEND_API_KEY` lue par le worker pour chaque message, simulés sans clé hors production, en attente en production, `RESEND_ENV=production` pour écrire aux vraies adresses ; un seul essai (file `email`), lien tiré seulement une fois les contrôles passés
-- [x] E-mails de compte, suite (`lot/q-envois-compte`) : `RESEND_ACCOUNT_API_KEY` retirée des noms du coffre et des contrats (migration `20261205160000_drop_account_resend_key` : type `secret_name` reconstruit, une clé rangée sous ce nom supprimée) ; un e-mail de compte en échec (refus de Resend, issue inconnue, modèle illisible) est dit au Développeur par une notification « Exploitation » `ACCOUNT_EMAIL_FAILED`, une par jour au plus (migration `20261205161000_account_email_alert`, question 263) ; la tâche garde son code dans `outbox`
+- [x] E-mails de compte, suite (`lot/q-envois-compte`) : `RESEND_ACCOUNT_API_KEY` retirée des noms du coffre et des contrats (migration `20261205170000_drop_account_resend_key` : type `secret_name` reconstruit, une clé rangée sous ce nom supprimée) ; un e-mail de compte en échec (refus de Resend, issue inconnue, modèle illisible) est dit au Développeur par une notification « Exploitation » `ACCOUNT_EMAIL_FAILED`, une par jour au plus (migration `20261205171000_account_email_alert`, question 263) ; la tâche garde son code dans `outbox`
 
 ## Lot T — Téléphonie (état au 04/12/2026)
 - [x] Table `calls` (appels sortants et entrants, fiche de qualification, codes 3CX), droits par colonne, oubli d'un dossier (`app.forget_case`)
@@ -357,6 +357,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [ ] Recette du cabinet en production, puis `calls` dans `VITE_FEATURES` (`docs/deploiement.md`)
 - [ ] Enregistrements et transcriptions (question 245), code de résultat envoyé à 3CX (question 244), présence des collègues (question 243), synchronisation avec l'annuaire 3CX
 - [ ] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (avec les lots Q et R)
+  - [x] Récapitulatif des appels sur la fiche (`lot/t-fiche`) : chaque appel dans « Échanges avec le débiteur », titre « Appel sortant · 4 min 32 », « Appel entrant », « Appel sans réponse » ou « Appel manqué », texte du résultat qualifié (montant, date et moyen d’une promesse, durée d’un échéancier, interlocuteur) et de la suite (rappel prévu dans l’agenda) ; notes de la fiche jamais reprises
 
 ## Lot W — IA (état au 26/11/2026)
 - [x] Couche fournisseur, garde-fous, budget, journal ; synthèse du dossier (régénérer, signaler)
