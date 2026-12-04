@@ -56,11 +56,14 @@ const unfinished = {
   },
 };
 
+/** The route that closes the session of the portal: the debtor's has its own. */
+const LOGOUT = '/auth/logout';
+
 /** Closes the session. Whatever the API answers, the screen is emptied; unreachable, it is asked again before anything else. */
-export async function signOut(): Promise<void> {
+export async function signOut(logout = LOGOUT): Promise<void> {
   unfinished.set(true);
   try {
-    await api(z.undefined(), '/auth/logout', { method: 'POST' });
+    await api(z.undefined(), logout, { method: 'POST' });
     unfinished.set(false);
   } catch {
     // Asked again by the next call to finishSignOut().
@@ -69,10 +72,10 @@ export async function signOut(): Promise<void> {
 }
 
 /** To be called before asking who is there: false while a former session may still be open, which shows nobody. */
-export async function finishSignOut(): Promise<boolean> {
+export async function finishSignOut(logout = LOGOUT): Promise<boolean> {
   if (!unfinished.get()) return true;
   try {
-    await api(z.undefined(), '/auth/logout', { method: 'POST' });
+    await api(z.undefined(), logout, { method: 'POST' });
   } catch {
     return false;
   }

@@ -398,6 +398,17 @@ describe('journal of the assistant', () => {
 });
 
 describe('GDPR registry', () => {
+  it('shows the retention periods and the anonymization as fixed', async () => {
+    openAs('cl', '/parametres/rgpd');
+    expect((await screen.findAllByText('5 ans après clôture')).length).toBe(2);
+    expect(screen.queryByRole('textbox', { name: 'Dossiers soldés' })).toBeNull();
+    expect(screen.getByRole('switch', { name: /Anonymisation automatique/ })).toHaveAttribute('data-locked', 'true');
+    await call('cl', '/settings/firm/rgpd?version=0', { settled: '1 an', g2: false }, 'PUT');
+    const { blocks } = (await (await call('cl', '/settings/firm/rgpd')).json()) as { blocks: { fields: { id: string; value: string; checked: boolean }[] }[] };
+    const fields = blocks.flatMap((item) => item.fields);
+    expect(fields.find((field) => field.id === 'settled')?.value).toBe('5 ans après clôture');
+    expect(fields.find((field) => field.id === 'g2')?.checked).toBe(true);
+  });
   it('belongs to the Director and the administrative delegate', async () => {
     openAs('cl', '/parametres/rgpd');
     expect(await screen.findByText('Registre des demandes')).toBeVisible();
