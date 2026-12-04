@@ -292,6 +292,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /emails/:id/replies': [{ text: 'Bonjour Monsieur Ferrand,\n\nMerci pour votre message.', statement: false }],
     'POST /sms/:id/messages': [{ text: 'Legarec : votre règlement est attendu. 01 87 88 02 98. STOP au 36105' }],
     'POST /sms/:id/link': [{ caseId: 'demo' }],
+    'POST /sms/:id/stop-lift': [{ debtorAsked: true }],
     'POST /billing': [
       {
         type: 'INVOICE',

@@ -234,6 +234,8 @@ export const smsThread = z.object({
   time: z.string(),
   unread: z.number().int(),
   canAct: z.boolean().optional(),
+  /** The STOP of the number may be lifted by whoever asks: the manager, or the Director on a case of their own. */
+  canLift: z.boolean().optional(),
   next: z.string(),
   messages: z.array(
     z.object({ id: z.string(), direction: z.enum(['IN', 'OUT']), text: z.string(), meta: z.string(), automatic: z.string().nullable(), failed: z.boolean() }),

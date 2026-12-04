@@ -761,6 +761,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ caseId: smsTarget }),
     expect: withCases(404, { manager: 204, managerAlone: 204 }),
   },
+  // Lifting a STOP: the manager, or the Director on a case of their own; nobody else. The number of the test has no STOP:
+  // whoever may lift it is told it changed (409).
+  'POST /staff/sms/:id/stop-lift': {
+    path: smsConversation('/stop-lift'),
+    body: () => ({ debtorAsked: true }),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
   'GET /staff/dashboard': { expect: withCases(200) },

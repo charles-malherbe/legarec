@@ -9965,6 +9965,9 @@
                           "canAct": {
                             "type": "boolean"
                           },
+                          "canLift": {
+                            "type": "boolean"
+                          },
                           "next": {
                             "type": "string"
                           },
@@ -10146,6 +10149,28 @@
     "/staff/sms/{id}/link": {
       "post": {
         "operationId": "SmsController_link",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "sms"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/sms/{id}/stop-lift": {
+      "post": {
+        "operationId": "SmsController_liftStop",
         "parameters": [],
         "responses": {
           "204": {

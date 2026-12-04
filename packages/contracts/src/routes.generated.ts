@@ -2032,6 +2032,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sms/{id}/stop-lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsController_liftStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/settings/{scope}": {
         parameters: {
             query?: never;
@@ -7503,6 +7519,7 @@ export interface operations {
                             time: string;
                             unread: number;
                             canAct?: boolean;
+                            canLift?: boolean;
                             next: string;
                             messages: {
                                 id: string;
@@ -7563,6 +7580,23 @@ export interface operations {
         };
     };
     SmsController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SmsController_liftStop: {
         parameters: {
             query?: never;
             header?: never;

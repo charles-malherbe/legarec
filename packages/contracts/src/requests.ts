@@ -193,6 +193,8 @@ export const emailCategoryBody = z.object({ category: emailCategory });
 export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false), capOverride: capOverride.optional() });
 export const smsBody = z.object({ text: line(1600), capOverride: capOverride.optional() });
 export const linkBody = z.object({ caseId: id });
+/** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
+export const smsStopLiftBody = z.object({ debtorAsked: z.literal(true) });
 
 export const billingBody = z.object({
   type: billingType,
@@ -314,6 +316,7 @@ export const REQUEST_BODIES = {
     'POST /emails/:id/replies': emailReplyBody,
     'POST /sms/:id/messages': smsBody,
     'POST /sms/:id/link': linkBody,
+    'POST /sms/:id/stop-lift': smsStopLiftBody,
     'POST /billing': billingBody,
     'POST /remittances': remittanceValidation,
     'POST /remittances/:id/paid': remittancePaid,
