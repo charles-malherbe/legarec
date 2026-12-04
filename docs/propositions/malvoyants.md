@@ -193,6 +193,22 @@ Chacune réalise trois parcours :
 - trouver un dossier et lire son solde ;
 - payer (espace de paiement).
 
+### Mise en place (04/12/2026)
+
+- **Automatique** : `e2e/malvoyants.spec.ts`, lancé par `pnpm malvoyants` (les serveurs de développement des trois portails, comme `pnpm e2e`). Pour chaque écran de `scripts/ecrans.json` : les trois conditions, les deux largeurs et les quatre contrôles ci-dessus, plus les captures en couleurs forcées et avec `prefers-contrast` jointes au rapport. Les contrôles de chaque composant (réglages, panneau, fiches des tableaux, seuils en em, contraste élevé) sont dans `pnpm verifier`.
+- **À faire avant la mise en ligne** : un premier passage de `pnpm malvoyants`, puis la grille manuelle ci-dessous et les parcours avec des utilisateurs. Résultats à noter dans `DECISIONS.md`.
+
+| Contrôle | État au 04/12/2026 |
+|---|---|
+| Tests des composants et des écrans (`pnpm verifier`) | vert sur chaque lot |
+| `pnpm malvoyants` (axe AA et AAA, défilement, montants coupés, espacement WCAG) | écrit, pas encore lancé (aucun serveur d'aperçu sur la machine de développement) |
+| Captures en couleurs forcées et `prefers-contrast` | jointes par `pnpm malvoyants`, à relire |
+| NVDA et Firefox, VoiceOver et Safari, TalkBack | à faire |
+| Loupe Windows et Zoom de macOS à 200 et 400 % | à faire |
+| Thèmes « Crépuscule » et « Désert » de Windows | à faire |
+| Zoom du navigateur à 400 %, police du navigateur à 24 px | à faire |
+| Parcours avec deux ou trois personnes malvoyantes | à organiser |
+
 ## 6. Points validés
 
 Le 28/11/2026, le cabinet a retenu chaque recommandation (en gras).
