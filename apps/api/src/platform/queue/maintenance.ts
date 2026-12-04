@@ -155,11 +155,13 @@ export async function nightSweep(database: Database, logger: AppLogger, storage:
   if (found.orphans + found.parts > 0) await operationsAlert(database, logger, 'FILES_SWEEP');
 }
 
+/** What the server tells the Developer about (`app.operations_alert`). */
+export type OperationsProblem = 'FILES_SWEEP' | 'ANTIVIRUS_DOWN' | 'ACCOUNT_EMAIL_FAILED';
 /**
  * Tells the Developer in the application, once a day for each problem (`app.operations_alert`): the night or the clock
  * found something wrong on the server. Never throws: an alert that cannot be written is said in the journal.
  */
-export async function operationsAlert(database: Database, logger: AppLogger, problem: 'FILES_SWEEP' | 'ANTIVIRUS_DOWN'): Promise<void> {
+export async function operationsAlert(database: Database, logger: AppLogger, problem: OperationsProblem): Promise<void> {
   try {
     await database.run({ kind: 'retention' }, (tx) => tx.$queryRaw`SELECT app.operations_alert(${problem}) AS told`);
   } catch (error) {
