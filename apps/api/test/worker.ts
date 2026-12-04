@@ -5,6 +5,7 @@ import { inject } from 'vitest';
 import { emailConfigOf } from '../src/emails/config';
 import { EmailsService, type AutomaticMessage } from '../src/emails/emails.service';
 import { ResendClient, type HttpClient } from '../src/emails/resend';
+import { environmentOf } from '../src/emails/resend-webhook';
 import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
 import type { AiSetup } from '../src/ai/provider';
@@ -115,7 +116,11 @@ export function startMailWorker(
       return message;
     },
   };
-  const resend = new ResendClient(http ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
+  const resend = new ResendClient(
+    http ?? (() => Promise.reject(new Error('a test never reaches a provider'))),
+    undefined,
+    environmentOf(test.config.STAFF_PORTAL_URL),
+  );
   /** OVH as the worker sees it, outside OVH_ENV=production. */
   const mailboxes = new SimulatedMailApi();
   /** SMTP and IMAP of the mailboxes, as the worker sees them outside OVH_ENV=production. */

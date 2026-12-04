@@ -151,7 +151,8 @@ async function proposalFactsOf(tx: Transaction, caseId: string, contactId: strin
     refusal: undefined,
     to: contact.value,
     data: {
-      action_url: portal,
+      // The page of the plan, opened once the debtor has signed in: a path that names nobody.
+      action_url: `${portal.replace(/\/+$/u, '')}/espace/echeancier`,
       case: { reference: found.reference },
       creditor: { name: found.creditor.name },
       message: { subject: 'Proposition d’échéancier' },

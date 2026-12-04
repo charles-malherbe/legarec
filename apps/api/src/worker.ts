@@ -4,6 +4,7 @@ import { emailConfigOf } from './emails/config';
 import { EmailsService } from './emails/emails.service';
 import { EmailRenderer } from './emails/renderer';
 import { ResendClient } from './emails/resend';
+import { environmentOf } from './emails/resend-webhook';
 import { SimulatedTransport } from './emails/transport';
 import { accountMail } from './modules/auth/account-mail';
 import { accountJobs } from './modules/auth/auth.jobs';
@@ -60,7 +61,8 @@ const vault = new Vault(config);
 const simulated = new SimulatedTransport(logger, config.DEV_MAIL_DIR);
 const emails = new EmailsService(new EmailRenderer(templates), simulated, emailSettings);
 // Resend never redirects: a redirection would carry the key and the message elsewhere.
-const resend = new ResendClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
+// Each message names its line and where it left from: a copy of this database never takes the events of these messages.
+const resend = new ResendClient((url, init) => fetch(url, { ...init, redirect: 'error' }), undefined, environmentOf(config.STAFF_PORTAL_URL));
 const clamd = config.CLAMAV_URL ? new URL(config.CLAMAV_URL) : null;
 // Without an antivirus in production, received files wait unread; elsewhere, the simulated one.
 const scanner = clamd ? new ClamavScanner(clamd.hostname, Number(clamd.port)) : config.NODE_ENV === 'production' ? null : new SimulatedScanner();

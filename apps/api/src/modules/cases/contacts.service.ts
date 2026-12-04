@@ -60,8 +60,17 @@ export class ContactsService {
   async change(caseId: string, contactId: string, { status, primary }: Change): Promise<void> {
     const { tx } = this.database;
     await this.locked(caseId);
+    // Held before it is read, as the worker holds it to mark it as wrong after a bounce (`app.invalidate_unreachable_contact`):
+    // what is read below is what was committed, never a state that a bounce has just changed.
+    await tx.$queryRaw`SELECT 1 FROM case_contacts WHERE id = ${contactId}::uuid AND case_id = ${caseId}::uuid FOR NO KEY UPDATE`;
     const contact = await tx.caseContact.findFirst({ where: { id: contactId, caseId }, select: { id: true, kind: true, status: true, isPrimary: true } });
     if (!contact) throw notFound();
+    // Marked as wrong by the application after Resend (question 224), and not touched since.
+    const latest =
+      contact.status === 'INVALID'
+        ? await tx.caseContactEvent.findFirst({ where: { contactId }, orderBy: { occurredAt: 'desc' }, select: { what: true, actorId: true } })
+        : null;
+    const condemned = latest?.what === 'INVALIDATED' && latest.actorId === null;
     const next = status ?? contact.status;
     // One that is wrong is the main one of nothing; it never becomes it.
     const main = next !== 'INVALID' && (primary ?? contact.isPrimary);
@@ -73,8 +82,16 @@ export class ContactsService {
       data: { status: next, isPrimary: main, invalidatedAt: next === 'INVALID' ? new Date() : null, ...(next === 'INVALID' ? {} : { replacedById: null }) },
       select: { id: true },
     });
-    const what = status && status !== contact.status ? ({ VERIFIED: 'VERIFIED', INVALID: 'INVALIDATED' } as Record<string, string>)[status] : undefined;
+    // Wrong, and put right: taken back, whatever else is changed with it.
+    const restored = contact.status === 'INVALID' && next !== 'INVALID';
+    const what = restored
+      ? 'RESTORED'
+      : status && status !== contact.status
+        ? ({ VERIFIED: 'VERIFIED', INVALID: 'INVALIDATED' } as Record<string, string>)[status]
+        : undefined;
     await tx.$executeRaw`SELECT app.note_contact(${contactId}::uuid, ${what ?? (main && !contact.isPrimary ? 'MADE_PRIMARY' : 'CHANGED')})`;
+    // The history said « Adresse e-mail marquée invalide »: it says that it was put right. Neither the address nor a name.
+    if (restored && condemned) await this.cases.event(caseId, 'CONTACT_RESTORED', 'Adresse e-mail rétablie', '', 'info');
     await this.audit.log({ action: 'CONTACT_CHANGED', entity: { type: 'case', id: caseId } });
   }
 

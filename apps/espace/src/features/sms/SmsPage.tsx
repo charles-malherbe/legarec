@@ -2,6 +2,7 @@ import { formatCents, measureSms, smsData, type SmsThread } from '@legarec/contr
 import { Alerte, Avatar, Badge, Bouton, Case, Champ, EtatListe, PageHeader, Pagination, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
@@ -46,6 +47,8 @@ export function SmsPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [withLink, setWithLink] = useState(true);
+  /** The SMS the cap of contacts stopped (question 241), with what it said: nothing has left. */
+  const [capped, setCapped] = useState<{ id: string; text: string; details: { k: string; v: string }[] } | null>(null);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const threads = data?.threads ?? [];
@@ -74,6 +77,12 @@ export function SmsPage() {
     setDraft('');
     if (item.unread > 0 && item.canAct !== false) void change(`/sms/${item.id}/read`);
   };
+  const post = async (id: string, text: string, capOverride?: string) => {
+    await change(`/sms/${id}/messages`, { body: { text, ...(capOverride ? { capOverride } : {}) } });
+    setDraft('');
+    setCapped(null);
+    toast({ message: capOverride ? 'SMS envoyé, en dérogation au plafond de contacts.' : 'SMS envoyé.' });
+  };
   const send = (item: SmsThread) =>
     confirm({
       tone: item.stopped ? 'danger' : 'primary',
@@ -89,9 +98,20 @@ export function SmsPage() {
         { k: 'Facturation', v: `${size_.segments} SMS · ${size_.length} caractères` },
       ],
       onConfirm: async () => {
-        await change(`/sms/${item.id}/messages`, { body: { text: full } });
-        setDraft('');
-        toast({ message: 'SMS envoyé.' });
+        try {
+          await post(item.id, full);
+        } catch (error) {
+          if (!isContactCap(error)) throw error;
+          setCapped({
+            id: item.id,
+            text: full,
+            details: [
+              { k: 'Débiteur', v: item.name },
+              { k: 'Numéro', v: item.phone },
+              { k: 'Message', v: full },
+            ],
+          });
+        }
       },
     });
   // A read-only conversation offers no action at all.
@@ -244,6 +264,14 @@ export function SmsPage() {
                     onChange={setDraft}
                   />
                   <Case label="Ajouter le lien de l’espace débiteur" checked={withLink} onToggle={setWithLink} />
+                  {capped?.id === current.id && (
+                    <PlafondAtteint
+                      what="Ce SMS"
+                      details={capped.details}
+                      onOverride={(reason) => post(capped.id, capped.text, reason)}
+                      onDismiss={() => setCapped(null)}
+                    />
+                  )}
                   <div className={layout.between}>
                     <span className={layout.text} aria-live="polite">
                       <span className={size_.segments > 1 ? layout.danger : layout.hint}>

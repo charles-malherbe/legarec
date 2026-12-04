@@ -12,7 +12,7 @@ import { api, ApiError } from '@legarec/platform';
 import { Alerte, Bouton, Case, ChampCases, Icone, keptOf, useConfirm, type MotifCases } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { SESSION_KEY, useSession } from '../app/data';
 import { Frame } from '../app/Frame';
@@ -35,8 +35,16 @@ const CODE: MotifCases = [4];
 /** LGR-AAAA-NNNNN, one box per character: « LGR- » and « - » filled in advance, the year and the number typed. */
 const REFERENCE: MotifCases = ['LGR-', 4, '-', 5];
 
+/** Where to go once signed in: the page of the space that was asked for, or its home. */
+const PAGES = new Set(['/espace', '/espace/messages', '/espace/demandes', '/espace/payer', '/espace/echeancier']);
+const nextOf = (state: unknown) => {
+  const next = (state as { next?: unknown } | null)?.next;
+  return typeof next === 'string' && PAGES.has(next) ? next : '/espace';
+};
+
 export function AccessPage() {
   const { token } = useParams();
+  const next = nextOf(useLocation().state);
   const session = useSession();
   const link = useQuery({
     queryKey: ['link', token],
@@ -45,11 +53,19 @@ export function AccessPage() {
     retry: false,
   });
   if (session.isPending || (token && session.data === null && link.isPending)) return null;
-  if (session.data) return <Navigate to="/espace" replace />;
-  return <AccessForm initial={link.data?.identifier} unknownLink={link.isError} />;
+  if (session.data) return <Navigate to={next} replace />;
+  return <AccessForm initial={link.data?.identifier} unknownLink={link.isError} next={next} />;
 }
 
-function AccessForm({ initial, unknownLink }: { initial?: { kind: DebtorIdentifier['kind']; value: string }; unknownLink: boolean }) {
+function AccessForm({
+  initial,
+  unknownLink,
+  next,
+}: {
+  initial?: { kind: DebtorIdentifier['kind']; value: string };
+  unknownLink: boolean;
+  next: string;
+}) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const confirm = useConfirm();
@@ -84,7 +100,7 @@ function AccessForm({ initial, unknownLink }: { initial?: { kind: DebtorIdentifi
     try {
       // The code only travels in the request body, never in a URL.
       client.setQueryData(SESSION_KEY, await api(debtorSession, '/debtor/access', { method: 'POST', body: parsed.data }));
-      await navigate('/espace');
+      await navigate(next);
     } catch (error) {
       report(error);
     } finally {
