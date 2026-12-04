@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { displaySettings, themeChoice } from './display';
 
 export const role = z.enum(['DEVELOPER', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER', 'CREDITOR']);
 export type Role = z.infer<typeof role>;
@@ -31,9 +32,12 @@ export const DELEGATION_LABELS: Record<Delegation, string> = {
 };
 
 export const preferences = z.object({
-  theme: z.enum(['light', 'dark', 'system']),
+  theme: themeChoice,
   density: z.enum(['comfortable', 'compact']),
-  lowVision: z.boolean(),
+  /** Read and written by the person alone (display.ts). */
+  display: displaySettings,
+  /** False until some were saved, here or from the sign-in page: the first sign-in then keeps those of the device. */
+  displayChosen: z.boolean(),
   /** The menu of the espace reduced to its icons, and the groups closed in it, by their key (DECISIONS.md, 28/11/2026). */
   menuCollapsed: z.boolean(),
   menuClosedGroups: z.array(z.string().regex(/^[a-z]{1,16}$/u)).max(10),
