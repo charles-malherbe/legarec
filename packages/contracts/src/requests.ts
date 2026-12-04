@@ -232,6 +232,8 @@ export const templateCreateBody = z.object({
   kind: z.enum(['LETTER', 'EMAIL', 'SMS']),
 });
 export const templateImportBody = z.object({ source: z.string().max(1_000_000), fileName: z.string().max(200) });
+/** The example of the preview a PDF is written with (`TEMPLATE_SAMPLES`): never a real case. */
+export const templatePreviewBody = z.object({ sample: z.string().min(1).max(20) });
 export const templateRestoreBody = z.object({ version: z.number().int().positive().max(100_000).optional() });
 export const templateSubmitBody = z.object({ acknowledged: z.boolean() });
 export const templateReviewBody = z.object({ approved: z.boolean(), reason });
@@ -340,6 +342,7 @@ export const REQUEST_BODIES = {
     'POST /templates': templateCreateBody,
     'POST /templates/:id/import': templateImportBody,
     'POST /templates/:id/restore': templateRestoreBody,
+    'POST /templates/:id/preview': templatePreviewBody,
     'POST /templates/:id/submit': templateSubmitBody,
     'POST /templates/:id/review': templateReviewBody,
   },

@@ -1,8 +1,10 @@
 import {
   DOCUMENT_CATEGORIES,
   documentCategory,
+  documentHistory,
   documentsData,
   formatDate,
+  formatDateTime,
   importedDocument,
   type DocumentCategory,
   type DocumentItem,
@@ -337,7 +339,7 @@ export function DocumentsPage() {
                 <Bouton label="Télécharger" onPress={() => void fetchFile(current)} />
                 <Bouton variant="secondary" label="Partager au créancier" onPress={() => share(current)} />
                 <Bouton variant="secondary" label="Envoyer" onPress={() => send(current)} soon={soon('document-sending')} />
-                <Bouton variant="secondary" label="Historique (2)" soon />
+                <HistoryButton key={current.id} id={current.id} />
               </div>
             </div>
           </aside>
@@ -347,6 +349,46 @@ export function DocumentsPage() {
           </div>
         )}
       </div>
+    </>
+  );
+}
+
+/** « Historique » of a document: what the role may read of its life, shown under the actions when asked for. */
+function HistoryButton({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const { data, error, refetch } = useApi(documentHistory, `/documents/${id}/history`);
+  const list = `historique-${id}`;
+  return (
+    <>
+      <Bouton
+        variant="secondary"
+        label={data ? `Historique (${data.items.length})` : 'Historique'}
+        expanded={open}
+        controls={list}
+        onPress={() => setOpen((value) => !value)}
+      />
+      {open && (
+        <div id={list} className={layout.grow}>
+          {!data ? (
+            <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} compact />
+          ) : (
+            <ol className={layout.timeline} aria-label="Historique du document">
+              {data.items.map((item, index) => (
+                <li key={`${item.at}:${index}`}>
+                  <span aria-hidden className={layout.dot} data-tone={item.tone === 'neutral' ? undefined : item.tone} />
+                  <span className={layout.text}>
+                    <strong className={layout.strong}>{item.title}</strong>
+                    <span className={layout.hint}>
+                      {formatDateTime(item.at)}
+                      {item.who ? ` · ${item.who}` : ''}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
     </>
   );
 }

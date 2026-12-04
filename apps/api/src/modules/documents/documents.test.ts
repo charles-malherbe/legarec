@@ -1,4 +1,4 @@
-import { documentsData, importedDocument } from '@legarec/contracts';
+import { documentHistory, documentsData, importedDocument } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -245,5 +245,35 @@ describe('what a file may not hide', () => {
     expect((await test.call('GET', `/staff/documents/${id}/file`, { as: 'director' })).status).toBe(200);
     expect((await test.call('GET', `/staff/documents/${id}/file`, { as: 'officerA' })).status).toBe(200);
     expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'DOCUMENT_DOWNLOADED' AND entity_id = $1", [id])).toEqual([{ actor_id: test.s.director }]);
+  });
+});
+
+describe('the history of a document', () => {
+  const history = async (as: string, id: string) => {
+    const answer = await test.call('GET', `/staff/documents/${id}/history`, { as });
+    return answer.status === 200 ? documentHistory.parse(answer.body).items.map((item) => [item.title, item.who]) : answer.status;
+  };
+
+  it('tells its arrival, its analysis and its sharing, and the downloads of the audit to the Director alone', async () => {
+    await makeCase(test.s.officerA, 'CH-2026-6543');
+    const { id } = await imported('officerA', PDF('(CH-2026-6543) '));
+    const [me] = await rows<{ name: string }>("SELECT first_name || ' ' || last_name AS name FROM users WHERE id = $1", [test.s.officerA]);
+    expect(await history('officerA', id)).toEqual([['Document importé', me!.name]]);
+    await worker.run();
+    expect((await share('officerA', id)).status).toBe(204);
+    expect((await test.call('GET', `/staff/documents/${id}/file`, { as: 'director' })).status).toBe(200);
+    const told = [
+      ['Document importé', me!.name],
+      ['Analysé : aucune menace', null],
+      ['Partagé au créancier', me!.name],
+    ];
+    expect(await history('officerA', id)).toEqual(told);
+    expect(await history('manager', id)).toEqual(told);
+    // The audit is read by the Director alone (and the Developer, who reads no document).
+    expect(await history('director', id)).toEqual([...told, ['Téléchargé hors de ses dossiers', expect.any(String)]]);
+    // A document of a case one does not read is not there; the Developer reads none.
+    expect(await history('officerB', id)).toBe(404);
+    expect(await history('developer', id)).toBe(403);
+    expect(await history('officerA', randomUUID())).toBe(404);
   });
 });
