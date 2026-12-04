@@ -47,6 +47,7 @@ import {
   portalPayouts,
   templatesData,
   templateDetail,
+  templatePreviewAsked,
   plansData,
   planSimulation,
   interestRates,
@@ -296,6 +297,16 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(STAFF, () => ({ request: 'GET /notifications', status: 200, answer: z.array(notificationItem) })),
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /dashboard?creditor=all', status: 200, answer: dashboard })),
   { as: 'developer', request: 'GET /dashboard?creditor=all', status: 403, answer: code('FORBIDDEN') },
+  // Exports: a CSV for whoever reads the list, refused to whoever does not.
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /dashboard/export?creditor=all&period=month', status: 200 })),
+  { as: 'developer', request: 'GET /dashboard/export?creditor=all&period=month', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports/export?creditor=all&period=year', status: 200 })),
+  { as: 'developer', request: 'GET /reports/export?creditor=all&period=year', status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager'], () => ({ request: 'GET /team/export?period=day', status: 200 })),
+  ...each(['developer', 'officer'], () => ({ request: 'GET /team/export?period=day', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'manager', 'officer'], () => ({ request: 'POST /cases/export?creditor=all&status=all&officer=all', body: { query: '' }, status: 200 })),
+  { as: 'developer', request: 'POST /cases/export?creditor=all&status=all&officer=all', body: { query: '' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'nobody', request: 'GET /team/export?period=day', status: 401, answer: code('UNAUTHORIZED') },
   // Reports: with the cases; switching a scheduled report is for those who steer, and an unknown one is not found.
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports?creditor=all', status: 200, answer: reportsData })),
   { as: 'developer', request: 'GET /reports?creditor=all', status: 403, answer: code('FORBIDDEN') },
@@ -684,11 +695,17 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CONFLICT') },
   // « M’envoyer un test » (question 210): whoever imports templates, an e-mail only; texts wait for lot R.
   { as: 'officer', request: 'POST /templates/relance-email-1/test', status: 403, answer: code('FORBIDDEN') },
+  { as: 'officer', request: 'POST /templates/inconnu/preview', body: { sample: 'bp' }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: 'POST /templates/sms/preview', body: { sample: 'bp' }, status: 409, answer: code('NOT_AVAILABLE') },
+  { as: 'officer', request: 'POST /templates/amiable/preview', body: { sample: 'bp' }, status: 200, answer: templatePreviewAsked },
+  { as: 'officer', request: `GET /templates/previews/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/inconnu/test', status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NOT_AVAILABLE') },
   // « Envoyer » of a document (question 210): the documents of the two test sets differ; letters.test.ts holds the rest.
   { as: 'manager', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /documents/${UNKNOWN}/send`, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: `GET /documents/${UNKNOWN}/history`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'developer', request: `GET /documents/${UNKNOWN}/history`, status: 403, answer: code('FORBIDDEN') },
 ];
 
 /** Sign-in of the creditors. */

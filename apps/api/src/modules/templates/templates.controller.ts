@@ -1,5 +1,5 @@
-import { REQUEST_BODIES, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { REQUEST_BODIES, templateCreated, templateDetail, templatePreviewAsked, templatesData } from '@legarec/contracts';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { AnyStaff, Staff, StaffOrDelegate } from '../../platform/access/access';
@@ -15,6 +15,8 @@ type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const Edits = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
 /** Tests sent to oneself, per account. */
 const TESTS: RateLimit = { name: 'template-tests', max: 20, seconds: 3_600 };
+/** Chromium writes each one: a colleague asks a few, never hundreds. */
+const PREVIEWS: RateLimit = { name: 'template-previews', max: 60, seconds: 3_600 };
 
 @ApiTags('templates')
 @Controller('staff/templates')
@@ -29,6 +31,15 @@ export class TemplatesController {
   @ApiOkResponse({ standardSchema: templatesData })
   list() {
     return this.templates.list();
+  }
+
+  /** The PDF of a preview asked by oneself, under a neutral name; 409 while the worker writes it. */
+  @Get('previews/:id/file')
+  @AnyStaff()
+  @ApiOkResponse({ description: 'L’aperçu en PDF, sous un nom neutre.' })
+  async previewFile(@Param('id') id: string) {
+    const bytes = await this.templates.previewFile(id);
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: 'attachment; filename="apercu.pdf"', length: bytes.byteLength });
   }
 
   @Get(':id')
@@ -120,6 +131,16 @@ export class TemplatesController {
   @ApiNoContentResponse()
   submit(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/submit'] }) { acknowledged }: In<'POST /templates/:id/submit'>) {
     return this.templates.submit(id, acknowledged);
+  }
+
+  /** « Télécharger l’aperçu (PDF) »: written by the worker with an example of the preview, never a real case. */
+  @Post(':id/preview')
+  @AnyStaff()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: templatePreviewAsked })
+  async preview(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/preview'] }) { sample }: In<'POST /templates/:id/preview'>) {
+    await this.limits.take(PREVIEWS, (currentActor() as StaffActor).userId);
+    return this.templates.preview(id, sample);
   }
 
   /** « M’envoyer un test »: to one's own address, by whoever imports templates (question 210). */

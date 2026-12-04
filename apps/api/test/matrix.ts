@@ -475,6 +475,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/support-tickets': { body: () => ({ subject: 'Question', message: 'Une question du banc de test.' }), expect: staffOf(200) },
   // The liar sees nothing of it.
   'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
+  'POST /staff/cases/export': { body: () => ({ query: '' }), expect: withCases(200) },
   'GET /staff/cases/choices': { expect: opens(200) },
   // The liar sees no creditor but those of their cases: the one that is asked has none.
   'POST /staff/cases/check': {
@@ -641,6 +642,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
   'GET /staff/dashboard': { expect: withCases(200) },
+  'GET /staff/dashboard/export': { path: () => '/staff/dashboard/export?creditor=all&period=month', expect: withCases(200) },
   'PUT /staff/dashboard/priorities/:id': {
     path: async (test) => `/staff/dashboard/priorities/call:${(await newCase(test)).id}`,
     body: () => ({ done: true }),
@@ -706,6 +708,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // Reports: whoever reads cases, each on the cases they read. No scheduled report exists yet: none is found, by those who steer.
   'GET /staff/reports': { expect: withCases(200) },
+  'GET /staff/reports/export': { path: () => '/staff/reports/export?creditor=all&period=year', expect: withCases(200) },
   'PUT /staff/reports/scheduled/:id': {
     path: () => '/staff/reports/scheduled/r1',
     body: () => ({ active: false }),
@@ -713,6 +716,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // The activity of the team: those who steer, as PostgreSQL knows them.
   'GET /staff/team': { expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }) },
+  'GET /staff/team/export': { path: () => '/staff/team/export?period=day', expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }) },
   // Agenda of the reminders: read with the cases; planned on a case one acts on (here held by nobody: the managers).
   'GET /staff/reminders': { expect: withCases(200) },
   // The manager and the Director; the liar is let in by the guard, then shown nothing.
@@ -925,6 +929,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => documentPath(test, '/send'),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  'GET /staff/documents/:id/history': {
+    path: (test) => documentPath(test, '/history'),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 404, officerB: 404, liar: 404 }),
+  },
   'GET /staff/documents/:id/file': {
     path: (test) => documentPath(test, '/file'),
     expect: only({ director: 500, manager: 500, managerAlone: 500, officerA: 404, officerB: 404, liar: 404 }),
@@ -970,6 +978,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
   },
   // A test sent to oneself: by whoever imports templates; a text waits for lot R.
+  // A PDF preview: asked by whoever reads templates, read by whoever asked it alone.
+  'POST /staff/templates/:id/preview': { path: () => '/staff/templates/amiable/preview', body: () => ({ sample: 'bp' }), expect: staffOf(200) },
+  'GET /staff/templates/previews/:id/file': { path: () => `/staff/templates/previews/${randomUUID()}/file`, expect: staffOf(404) },
   'POST /staff/templates/:id/test': {
     path: () => '/staff/templates/sms/test',
     expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 403 }),

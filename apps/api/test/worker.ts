@@ -16,6 +16,7 @@ import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
 import { documentJobs } from '../src/modules/documents/documents.jobs';
 import { planJobs } from '../src/modules/payments/plans.jobs';
 import { receiptJobs } from '../src/modules/payments/receipts.jobs';
+import { templatePreviewJobs } from '../src/modules/templates/template-preview.jobs';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
 import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/letter-events.jobs';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
@@ -168,6 +169,7 @@ export function startMailWorker(
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
     ai: aiJobs(() => ai ?? null, vault),
   };

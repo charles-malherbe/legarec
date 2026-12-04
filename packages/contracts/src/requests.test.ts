@@ -204,6 +204,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { primary: true },
     ],
     'POST /cases/search': [{ query: '' }, { query: 'batiplus' }],
+    'POST /cases/export': [{ query: '' }, { query: 'batiplus' }],
     'POST /cases/reminders': [
       {
         items: [
@@ -332,6 +333,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /templates/:id/restore': [{}, { version: 3 }],
     'POST /templates/:id/submit': [{ acknowledged: true }],
     'POST /templates/:id/review': [{ approved: true, reason: '' }, { approved: true }, { approved: false, reason: 'Mention absente' }],
+    'POST /templates/:id/preview': [{ sample: 'bp' }],
   },
   partner: {
     'POST /auth/login': [{ email: 'c.besson@materiauxdelta.example', password: 'motdepasse12', portal: 'partenaires', remember: false }],

@@ -111,10 +111,13 @@ describe('what a route receives', () => {
     expect(free.map(({ id }) => id).sort()).toEqual([
       // Readings, whose question is in the body.
       'POST /staff/cases/check',
+      'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
       'POST /staff/notifications/read',
       'POST /staff/search',
+      // A PDF for oneself alone, from an example: asked again, it replaces the former one, and nothing leaves the firm.
+      'POST /staff/templates/:id/preview',
       // Asked twice, they leave what they left once.
       // The window of an incoming call on one's own extension, answered or declined.
       'PUT /staff/calls/incoming',
