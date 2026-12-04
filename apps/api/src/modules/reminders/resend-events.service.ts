@@ -5,8 +5,9 @@ import { environmentOf, PROVIDER, readResendEvent, signedByResend } from '../../
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Clock } from '../../platform/clock';
 import { Database } from '../../platform/database/database';
-import { unauthorized } from '../../platform/errors/api-error';
+import { ApiError, unauthorized } from '../../platform/errors/api-error';
 import { signedDelivery } from '../../platform/http/context';
+import { HookAlerts } from '../../platform/limits/hook-alerts';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { LOGGER, type AppLogger } from '../../platform/logging/logger';
 import { Outbox } from '../../platform/queue/outbox';
@@ -36,10 +37,17 @@ export class ResendEventsService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(LOGGER) private readonly logger: AppLogger,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(HookAlerts) private readonly alerts: HookAlerts,
   ) {}
 
   async receive(body: Uint8Array): Promise<void> {
-    await this.limits.take(EVENTS);
+    try {
+      await this.limits.take(EVENTS);
+    } catch (error) {
+      // Beyond the limit by network, again and again: the Developer is told (`HookAlerts`).
+      if (error instanceof ApiError && error.status === 429) await this.alerts.refused('RESEND_HOOK_BUSY');
+      throw error;
+    }
     const { tx } = this.database;
     const delivery = signedDelivery();
     // The same answer, after the same work, whatever is wrong: no secret, no header, an old date, another body, another
@@ -49,6 +57,8 @@ export class ResendEventsService {
       // A secret saved before its shape was checked at entry: said apart, since it makes everything be refused.
       if (secret && secretValueIssue('RESEND_WEBHOOK_SECRET', secret)) this.logger.warn({ kind: 'resend' }, 'webhook secret malformed');
       this.logger.warn({ kind: 'resend' }, 'webhook refused');
+      // A secret pasted wrong refuses every event: told to the Developer once refusals pile up.
+      await this.alerts.refused('RESEND_HOOK_REFUSED');
       throw unauthorized();
     }
     const event = readResendEvent(body);
