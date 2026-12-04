@@ -53,7 +53,6 @@ export type SettingsSection = z.infer<typeof settingsSection>;
 /** Keys of the services, by the name the API looks for: nothing else is stored (question 110). */
 export const SERVICE_SECRETS = {
   RESEND_API_KEY: 'Resend',
-  RESEND_ACCOUNT_API_KEY: 'Resend (e-mails de compte)',
   RESEND_WEBHOOK_SECRET: 'Resend (webhooks)',
   MYSENDINGBOX_API_KEY: 'MySendingBox (lettres recommandées)',
   MYSENDINGBOX_TEST_API_KEY: 'MySendingBox (test)',

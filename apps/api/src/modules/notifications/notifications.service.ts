@@ -145,6 +145,12 @@ export class NotificationsService {
               meta: 'Exploitation',
               ...HERE,
             };
+          case 'ACCOUNT_EMAIL_FAILED':
+            return {
+              text: 'E-mails de compte : au moins un e-mail (invitation, lien de réinitialisation, alerte de sécurité…) n’est pas parti par Resend. La personne doit le redemander ; la file des tâches garde le code de l’échec.',
+              meta: 'Exploitation',
+              ...HERE,
+            };
           case 'RESEND_HOOK_REFUSED':
             return {
               text: 'Webhooks Resend : plus de 10 événements refusés en une heure, signature invalide. Vérifiez que le secret RESEND_WEBHOOK_SECRET du coffre est celui du webhook chez Resend.',

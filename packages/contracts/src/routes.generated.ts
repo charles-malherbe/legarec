@@ -2032,6 +2032,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sms/{id}/stop-lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsController_liftStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/settings/{scope}": {
         parameters: {
             query?: never;
@@ -2474,6 +2490,22 @@ export interface paths {
         get?: never;
         put: operations["CasesController_changeContact"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/creditor-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditorRequestsController_ask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6961,7 +6993,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_ACCOUNT_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "OVH_SMS_APP_KEY" | "OVH_SMS_APP_SECRET" | "OVH_SMS_CONSUMER_KEY" | "OVH_SMS_SERVICE_NAME" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "AI_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "OVH_SMS_APP_KEY" | "OVH_SMS_APP_SECRET" | "OVH_SMS_CONSUMER_KEY" | "OVH_SMS_SERVICE_NAME" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "AI_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -7519,6 +7551,7 @@ export interface operations {
                             time: string;
                             unread: number;
                             canAct?: boolean;
+                            canLift?: boolean;
                             next: string;
                             messages: {
                                 id: string;
@@ -7579,6 +7612,23 @@ export interface operations {
         };
     };
     SmsController_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SmsController_liftStop: {
         parameters: {
             query?: never;
             header?: never;
@@ -8479,6 +8529,10 @@ export interface operations {
                             date: string;
                         } | null;
                         contactLimit: string | null;
+                        creditorContact: {
+                            name: string;
+                            email: string;
+                        } | null;
                     };
                 };
             };
@@ -8610,6 +8664,23 @@ export interface operations {
         };
     };
     CasesController_changeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorRequestsController_ask: {
         parameters: {
             query?: never;
             header?: never;

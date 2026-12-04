@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
+import { resetSettings } from '../../mocks/routes/settings';
 import { call, openAs, mockApi } from '../../testing';
 
 const server = mockApi();
@@ -115,6 +116,25 @@ describe('case list', () => {
     expect(await (await call('cl', '/cases/reminders/preview', { ids: ['demo'] })).json()).toEqual({
       items: [{ id: 'demo', template: null, reason: 'TOO_SOON' }],
     });
+  });
+  it('suspends the reminders of a case under a respected plan, and every one without a valid key of Resend, as the API', async () => {
+    const email = { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'contact@orsay.example', message: 'Bonjour' };
+    // Cabinet Orsay pays its plan on time (question 218).
+    expect(await (await call('cl', '/cases/reminders/preview', { ids: ['orsay'] })).json()).toEqual({
+      items: [{ id: 'orsay', template: null, reason: 'PLAN_RESPECTED' }],
+    });
+    expect(await (await call('cl', '/cases/orsay/reminders', email)).json()).toEqual({ code: 'PLAN_RESPECTED' });
+    // The key of Resend revoked by the Director: nothing is asked of the service.
+    expect((await call('ad', '/secrets/k-resend/revoke', {})).status).toBe(204);
+    try {
+      expect(await (await call('cl', '/cases/reminders/preview', { ids: ['demo'] })).json()).toEqual({
+        items: [{ id: 'demo', template: null, reason: 'SERVICE_NOT_READY' }],
+      });
+      const answer = await call('cl', '/cases/demo/reminders', { ...email, recipient: 'compta@batiplus.example' });
+      expect([answer.status, await answer.json()]).toEqual([409, { code: 'SERVICE_NOT_READY' }]);
+    } finally {
+      resetSettings();
+    }
   });
   it('covers no result and error states, without putting the search in the URL', async () => {
     const urls: string[] = [];
@@ -340,6 +360,23 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   const body = { to: 'x@exemple.fr', subject: 'a', paragraphs: ['b'], caseId: 'demo' };
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
   expect((await call('dev', '/emails/messages', body)).status).toBe(403);
+});
+it('asks the creditor from the case file, after a confirmation with its summary', async () => {
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
+  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire Besson · c.besson@materiauxdelta.example');
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+  expect(screen.getByText('Écrivez votre demande.')).toBeVisible();
+  await userEvent.type(screen.getByLabelText(/^Message/), 'Pouvez-vous nous transmettre le bon de livraison ?');
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByText('Claire Besson <c.besson@materiauxdelta.example>')).toBeVisible();
+  expect(dialog.getByText('Pièce manquante')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
+  expect(await screen.findByText('Demande envoyée au créancier.')).toBeVisible();
+  const body = { topic: 'OTHER', text: 'Bonjour', to: 'c.besson@materiauxdelta.example' };
+  expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
+  expect((await call('cl', '/cases/demo/creditor-requests', { ...body, to: 'autre@exemple.fr' })).status).toBe(409);
 });
 it('sends a payment link from the case file by e-mail or SMS, after a confirmation with its summary', async () => {
   openAs('cl', '/debiteurs/demo');

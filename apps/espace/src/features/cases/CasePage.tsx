@@ -14,6 +14,7 @@ import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
+import { CreditorRequest } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
@@ -66,7 +67,7 @@ function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'link' | null>(null);
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const initials = initialsOf(data.name);
@@ -322,8 +323,22 @@ function CaseView({ data }: { data: CaseDetail }) {
                   </div>
                 ))}
               </dl>
+              {data.canAct && (
+                <div>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    icon="mail"
+                    label="Demander au créancier"
+                    onPress={() => setPanel('creditor')}
+                    expanded={panel === 'creditor'}
+                    soon={soon('emails')}
+                  />
+                </div>
+              )}
             </div>
           </Carte>
+          {panel === 'creditor' && data.canAct && <CreditorRequest data={data} onClose={() => setPanel(null)} />}
           {data.otherClaims.map((claim) => (
             <section key={claim.creditor} className={layout.notice}>
               <h2>Ce débiteur doit aussi à un autre créancier</h2>

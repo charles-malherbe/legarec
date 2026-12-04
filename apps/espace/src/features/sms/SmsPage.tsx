@@ -114,6 +114,22 @@ export function SmsPage() {
         }
       },
     });
+  // The debtor asked again for SMS: the STOP is lifted, after a confirmation, by the manager (or the Director on their cases).
+  const liftStop = (item: SmsThread) =>
+    confirm({
+      title: `Lever le STOP de ${item.contact} ?`,
+      body: 'Les SMS, automatiques et de l’équipe, pourront de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt.',
+      confirmLabel: 'Lever le STOP',
+      details: [
+        { k: 'Débiteur', v: item.name },
+        { k: 'Numéro', v: item.phone },
+      ],
+      check: { label: 'Le débiteur a demandé à recevoir de nouveau des SMS', required: true },
+      onConfirm: async () => {
+        await change(`/sms/${item.id}/stop-lift`, { body: { debtorAsked: true } });
+        toast({ message: 'STOP levé : les SMS peuvent de nouveau partir vers ce numéro.' });
+      },
+    });
   // A read-only conversation offers no action at all.
   const canWrite = !!current?.linked && current.canAct !== false;
   const startNew = () => {
@@ -229,7 +245,14 @@ export function SmsPage() {
                 )}
               </div>
               {current.stopped && (
-                <Alerte tone="warning" compact text="Ce numéro a répondu STOP : les SMS automatiques sont arrêtés et le gestionnaire du dossier est prévenu." />
+                <div className={layout.text}>
+                  <Alerte tone="warning" compact text="Ce numéro a répondu STOP : les SMS automatiques sont arrêtés et le gestionnaire du dossier est prévenu." />
+                  {current.canLift && (
+                    <span className={layout.inline}>
+                      <Bouton variant="secondary" size="sm" label="Lever le STOP" onPress={() => liftStop(current)} />
+                    </span>
+                  )}
+                </div>
               )}
               <ol className={css.thread}>
                 {current.messages.map((message) => (

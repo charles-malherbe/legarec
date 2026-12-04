@@ -42,6 +42,7 @@ import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
 import { startWorkers } from '../src/platform/queue/jobs';
+import { operationsAlert } from '../src/platform/queue/maintenance';
 import { OutboxPublisher } from '../src/platform/queue/publisher';
 import { connectValkey } from '../src/platform/queue/valkey';
 import type { TestApp } from './app';
@@ -158,6 +159,7 @@ export function startMailWorker(
           production,
           real,
           devRecipients: DEV_RECIPIENTS,
+          failed: () => operationsAlert(database, logger, 'ACCOUNT_EMAIL_FAILED'),
           // The page itself is left out of what a failed test prints.
           simulate: (message) =>
             Promise.resolve(

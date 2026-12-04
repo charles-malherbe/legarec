@@ -7,6 +7,7 @@ import type { Transaction } from '../../platform/database/database';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
+import { codesOfSender, withoutCodes } from '../debtor-access/code-out';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { passwordBinding } from '../mailboxes/mailbox-password';
@@ -191,7 +192,7 @@ export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'rend
       if (!password) continue;
       const reading = await server.read({ address: box.address, password }, { uidValidity: box.imap_uidvalidity, lastUid: box.imap_last_uid });
       for (const mail of reading.messages) {
-        await asWorker((tx) => record(tx, box, mail));
+        await asWorker((tx) => record(tx, parts.vault, box, mail));
         await asWorker((tx) => tx.mailbox.updateMany({ where: { id: box.id }, data: { imapUidvalidity: reading.uidValidity, imapLastUid: BigInt(mail.uid) } }));
         read += 1;
       }
@@ -214,7 +215,7 @@ export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'rend
   return read;
 }
 
-async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
+async function record(tx: Transaction, vault: Vault, box: BoxToRead, mail: IncomingMail) {
   if (!mail.from || mail.from.length < 3) return;
   const messageId = mail.messageId ?? `<uid-${String(box.imap_uidvalidity ?? 0)}-${mail.uid}@${DOMAIN}>`;
   const known = await tx.exchange.findFirst({ where: { mailboxId: box.id, messageId }, select: { id: true } });
@@ -223,6 +224,9 @@ async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
     ? await tx.exchange.findFirst({ where: { messageId: mail.inReplyTo, direction: 'OUT' }, select: { conversationId: true, caseId: true, creditorId: true } })
     : null;
   let conversation = answered ? { id: answered.conversationId, caseId: answered.caseId, creditorId: answered.creditorId } : null;
+  // The access code of whoever may have written never reaches the tables, the screens nor the AI (security review).
+  const codesOf = (caseId: string | null) => codesOfSender(tx, vault, { caseId, kind: 'EMAIL', value: mail.from!.toLowerCase() });
+  let codes: string[] | null = null;
   if (!conversation) {
     const same = await tx.conversation.findFirst({
       where: { kind: 'EMAIL', mailboxId: box.id, counterpart: mail.from, archivedAt: null },
@@ -240,6 +244,7 @@ async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
           WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND k.value_normalized = ${mail.from.toLowerCase()} AND c.closed_on IS NULL AND c.anonymized_at IS NULL
           LIMIT 2`;
     const only = cases.length === 1 ? cases[0]! : null;
+    codes = await codesOf(only?.case_id ?? null);
     const made = await tx.conversation.create({
       data: {
         kind: 'EMAIL',
@@ -248,7 +253,7 @@ async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
         creditorId: only?.creditor_id ?? null,
         counterpart: mail.from,
         counterpartName: mail.fromName,
-        subject: mail.subject,
+        subject: withoutCodes(mail.subject, codes),
         category: BOUNCE.test(mail.from) ? 'BOUNCE' : 'OTHER',
         unread: true,
         lastMessageAt: mail.date,
@@ -257,6 +262,7 @@ async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
     });
     conversation = { id: made.id, caseId: only?.case_id ?? null, creditorId: only?.creditor_id ?? null };
   }
+  codes ??= await codesOf(conversation.caseId);
   await tx.exchange.create({
     data: {
       conversationId: conversation.id,
@@ -267,12 +273,12 @@ async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
       state: 'RECEIVED',
       mailboxId: box.id,
       counterpart: mail.from,
-      subject: mail.subject,
-      text: mail.text,
+      subject: withoutCodes(mail.subject, codes),
+      text: withoutCodes(mail.text, codes),
       messageId,
       inReplyTo: mail.inReplyTo,
       imapUid: BigInt(mail.uid),
-      attachmentName: mail.attachmentName,
+      attachmentName: mail.attachmentName === null ? null : withoutCodes(mail.attachmentName, codes),
       occurredAt: mail.date,
     },
     select: { id: true },

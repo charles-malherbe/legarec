@@ -234,6 +234,8 @@ export const smsThread = z.object({
   time: z.string(),
   unread: z.number().int(),
   canAct: z.boolean().optional(),
+  /** The STOP of the number may be lifted by whoever asks: the manager, or the Director on a case of their own. */
+  canLift: z.boolean().optional(),
   next: z.string(),
   messages: z.array(
     z.object({ id: z.string(), direction: z.enum(['IN', 'OUT']), text: z.string(), meta: z.string(), automatic: z.string().nullable(), failed: z.boolean() }),
@@ -294,7 +296,7 @@ export const paymentLinkBody = z.object({
 /** What the debtor types on the portal: the SIREN of a company, the reference of the case of an individual. */
 const identifierOf = (individual: boolean) => (individual ? 'la référence de votre dossier' : 'votre SIREN');
 /**
- * The texts of the link (question 263): the portal, how to sign in, nothing else. Never the access code, never a personal
+ * The texts of the link (question 265): the portal, how to sign in, nothing else. Never the access code, never a personal
  * link, never an amount (the portal shows what is owed, as it stands). The SMS keeps to the GSM alphabet, in one message.
  */
 export function paymentLinkTexts(facts: { reference: string; portalUrl: string; individual: boolean }): {
