@@ -331,6 +331,12 @@ describe('the journal of the assistant', () => {
     const text = JSON.stringify(answer.body);
     expect(text).not.toMatch(/synthèse|Bâtiplus|IA Delta|MASQUÉ|48 200/iu);
     expect(body.last30Days.reported).toBeGreaterThanOrEqual(1);
+    // What this month cost, every case included: the sum of the lines of the month.
+    const [month] = await rows<{ micro: string }>(
+      "SELECT coalesce(sum(cost_micro), 0)::text AS micro FROM ai_suggestions WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris'",
+    );
+    expect(body.monthSpentMicro).toBe(Number(month?.micro));
+    expect(body.monthSpentMicro).toBeGreaterThan(0);
   });
 
   it('gives no case to the Developer, who reads none', async () => {

@@ -3414,6 +3414,11 @@
                         "reported"
                       ],
                       "additionalProperties": false
+                    },
+                    "monthSpentMicro": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -3421,7 +3426,8 @@
                     "page",
                     "pageSize",
                     "total",
-                    "last30Days"
+                    "last30Days",
+                    "monthSpentMicro"
                   ],
                   "additionalProperties": false
                 }

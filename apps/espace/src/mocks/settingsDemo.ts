@@ -31,7 +31,6 @@ const FIELDS: Record<string, Partial<SettingField>> = {
   'emails.shared': { status: 'Synchronisée', statusTone: 'success' },
   'integrations.hooks': { value: '2 points de terminaison actifs' },
   'securite.tfa': { value: '7 comptes sur 8' },
-  'ia.budget': { description: 'Au-delà, les fonctions passent en pause jusqu’au mois suivant ; alerte à 80 %. 6,40 € consommés ce mois.' },
 };
 const ROWS: Record<string, SettingTable['rows']> = {
   extensions: [
