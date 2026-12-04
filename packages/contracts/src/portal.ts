@@ -121,8 +121,27 @@ export const portalPayouts = z.object({
   rateLabel: z.string(),
   next: z.object({ date: z.string(), net: cents, collected: cents, fee: cents }),
   year: z.object({ paid: cents, recovered: cents, fees: cents }),
-  items: z.array(z.object({ id: z.string(), date: z.string(), count: z.number().int(), collected: cents, fee: cents, net: cents })),
+  items: z.array(z.object({ id: z.string(), date: z.string(), on: z.iso.date(), count: z.number().int(), collected: cents, fee: cents, net: cents })),
 });
+/** Longest period of a statement: a year, a leap day included. */
+export const STATEMENT_MAX_DAYS = 366;
+/** A statement of the creditor: its cases, payments and remittances between two days, both included. */
+export const portalStatementQuery = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine(({ from, to }) => from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < STATEMENT_MAX_DAYS, {
+    path: ['to'],
+    error: 'La période va d’un jour à un an.',
+  });
+/** The days of the statement of a remittance: from the day after the one before it (a month before for the first) to its own. */
+export function statementPeriod(items: readonly { on: string }[], index: number): { from: string; to: string } {
+  const to = items[index]!.on;
+  const before = items[index + 1]?.on;
+  const day = (value: string, days: number) => new Date(Date.parse(`${value}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  if (before && before < to) return { from: day(before, 1), to };
+  const at = new Date(`${to}T12:00:00Z`);
+  at.setUTCMonth(at.getUTCMonth() - 1);
+  return { from: day(at.toISOString().slice(0, 10), 1), to };
+}
 export const portalDocuments = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string(), meta: z.string(), extension: z.string(), available: z.boolean() })),
 });

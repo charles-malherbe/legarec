@@ -1,5 +1,5 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalStatus } from '@legarec/contracts';
-import { acceptsBody, loginRequest, newClaim, partnerPreferences, STANDARD_DISPLAY } from '@legarec/contracts';
+import { acceptsBody, loginRequest, newClaim, partnerPreferences, portalStatementQuery, STANDARD_DISPLAY } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
@@ -335,10 +335,10 @@ export const handlers = [
         items:
           creditorId === 'md'
             ? [
-                { id: 'r1', date: '15 nov. 2026', count: 12, collected: 4176100, fee: 334100, net: 3842000 },
-                { id: 'r2', date: '15 oct. 2026', count: 15, collected: 4483700, fee: 358700, net: 4125000 },
-                { id: 'r3', date: '15 sept. 2026', count: 9, collected: 3088000, fee: 247000, net: 2841000 },
-                { id: 'r4', date: '15 août 2026', count: 11, collected: 3621000, fee: 289700, net: 3331300 },
+                { id: 'r1', date: '15 nov. 2026', on: '2026-11-15', count: 12, collected: 4176100, fee: 334100, net: 3842000 },
+                { id: 'r2', date: '15 oct. 2026', on: '2026-10-15', count: 15, collected: 4483700, fee: 358700, net: 4125000 },
+                { id: 'r3', date: '15 sept. 2026', on: '2026-09-15', count: 9, collected: 3088000, fee: 247000, net: 2841000 },
+                { id: 'r4', date: '15 août 2026', on: '2026-08-15', count: 11, collected: 3621000, fee: 289700, net: 3331300 },
               ]
             : [],
       }),
@@ -361,5 +361,30 @@ export const handlers = [
             : [],
       }),
     ),
+  ),
+  // A file shared with this creditor, under a neutral name; another creditor's, or one not there, is not found.
+  http.get(
+    '/api/portal/documents/:id/file',
+    owned((creditorId, { params }) => {
+      const index = /^o(\d)$/u.exec(String(params.id))?.[1];
+      if (creditorId !== 'md' || !index || Number(index) === 0 || Number(index) > 5) return notFound();
+      return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
+      });
+    }),
+  ),
+  // The statement of a period, named after the period alone.
+  http.get(
+    '/api/portal/statement',
+    owned((_creditorId, { request }) => {
+      const url = new URL(request.url);
+      const parsed = portalStatementQuery.safeParse({ from: url.searchParams.get('from'), to: url.searchParams.get('to') });
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { from, to } = parsed.data;
+      const text = `\uFEFFRelevé du ${from.split('-').reverse().join('/')} au ${to.split('-').reverse().join('/')}\r\n`;
+      return new HttpResponse(new Blob([text], { type: 'text/csv' }), {
+        headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="releve-${from}-au-${to}.csv"` },
+      });
+    }),
   ),
 ];
