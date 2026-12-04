@@ -53,7 +53,7 @@ export function useBillingPdf() {
 /** « Relevé » of a creditor for a period, in PDF, under the name of its period. */
 export function useStatementPdf() {
   const { prepare, pending } = usePreparedPdf();
-  const fetchStatement = (key: string, creditorId: string, period: { from: string; to: string }) =>
+  const fetchStatement = (key: string, creditorId: string, period: { from: string; to: string; batchId?: string }) =>
     prepare(key, statementPdfAsked, '/remittances/statements', { creditorId, ...period }, (id) => `/remittances/statements/${id}/file`);
   return { fetchStatement, pending };
 }

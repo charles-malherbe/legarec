@@ -1,5 +1,5 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalStatus } from '@legarec/contracts';
-import { acceptsBody, loginRequest, newClaim, partnerPreferences, portalStatementQuery, STANDARD_DISPLAY } from '@legarec/contracts';
+import { acceptsBody, loginRequest, newClaim, partnerPreferences, portalStatementPdfBody, portalStatementQuery, STANDARD_DISPLAY } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
@@ -137,7 +137,7 @@ let cases = seedCases();
 let plans = seedPlans();
 let imports: Owned<ImportReport>[] = [];
 /** The last statement in PDF asked, served once. */
-let statementAsked: { id: string; from: string; to: string } | null = null;
+let statementAsked: { id: string; from: string; to: string; remittanceId?: string } | null = null;
 let statementCount = 0;
 export const resetPortal = () => {
   cases = seedCases();
@@ -381,7 +381,7 @@ export const handlers = [
   http.post(
     '/api/portal/statement/pdf',
     owned(async (_creditorId, { request }) => {
-      const parsed = portalStatementQuery.safeParse(await request.json());
+      const parsed = portalStatementPdfBody.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       statementAsked = { id: `releve-${(statementCount += 1)}`, ...parsed.data };
       return HttpResponse.json({ id: statementAsked.id });
@@ -394,7 +394,10 @@ export const handlers = [
       if (!asked || asked.id !== params.id) return notFound();
       statementAsked = null;
       return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
-        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"` },
+        headers: { 'content-type': 'application/pdf', 'content-disposition': asked.remittanceId
+            ? `attachment; filename="releve-reversement-${asked.to}.pdf"`
+            : `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"`,
+        },
       });
     }),
   ),

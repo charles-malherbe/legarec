@@ -54,7 +54,7 @@ interface Batch {
 let draft = seed();
 let batches: Batch[] = [];
 /** The statement in PDF asked by each colleague, served once. */
-const statements = new Map<string, { id: string; from: string; to: string }>();
+const statements = new Map<string, { id: string; from: string; to: string; batchId?: string }>();
 let statementCount = 0;
 export const resetRemittances = () => {
   statements.clear();
@@ -69,9 +69,11 @@ export const remittanceHandlers = [
     guarded<Info>(canAccessBilling, async ({ request }, session) => {
       const parsed = staffStatementBody.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const known = [...draft, ...batches.flatMap((batch) => batch.rows)].some((item) => item.creditorId === parsed.data.creditorId);
-      if (!known) return notFound();
-      const made = { id: `releve-${(statementCount += 1)}`, from: parsed.data.from, to: parsed.data.to };
+      const { creditorId, batchId } = parsed.data;
+      // With a batch: the remittance of this creditor in it (« Relevé de reversement »).
+      const rows = batchId ? (batches.find((batch) => batch.id === batchId)?.rows ?? []) : [...draft, ...batches.flatMap((batch) => batch.rows)];
+      if (!rows.some((item) => item.creditorId === creditorId && (!batchId || item.state === 'READY' || item.state === 'PAID'))) return notFound();
+      const made = { id: `releve-${(statementCount += 1)}`, from: parsed.data.from, to: parsed.data.to, batchId };
       statements.set(session.userId, made);
       return HttpResponse.json({ id: made.id });
     }),
@@ -82,9 +84,10 @@ export const remittanceHandlers = [
       const asked = statements.get(session.userId);
       if (!asked || asked.id !== params.id) return notFound();
       statements.delete(session.userId);
-      audit(session, 'Relevé PDF d’un créancier téléchargé', 'ADMINISTRATIVE');
+      audit(session, asked.batchId ? 'Relevé de reversement téléchargé' : 'Relevé PDF d’un créancier téléchargé', 'ADMINISTRATIVE');
+      const name = asked.batchId ? `releve-reversement-${asked.to}.pdf` : `releve-${asked.from}-au-${asked.to}.pdf`;
       return new HttpResponse('%PDF-1.4\n%%EOF\n', {
-        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"` },
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}"` },
       });
     }),
   ),
