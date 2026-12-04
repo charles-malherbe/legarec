@@ -151,20 +151,34 @@ describe('the reports', () => {
 
   it('shows the fees invoiced, credit notes taken off, to the Director and the holder of the administrative delegation only', async () => {
     let number = 87_000;
-    const issue = async (kind: 'INVOICE' | 'CREDIT_NOTE', net: number, of = creditor) => {
+    const issue = async (kind: 'INVOICE' | 'CREDIT_NOTE', net: number, of = creditor, corrected: string | null = null, daysAgo = 0) => {
       const [made] = await rows<{ id: string }>(
-        `INSERT INTO billing_documents (kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, created_by)
-         VALUES ($1::billing_kind, $2, $3, (now() AT TIME ZONE 'Europe/Paris')::date, $4, $5, $6, $7) RETURNING id`,
-        [kind, `${kind === 'INVOICE' ? 'FA' : 'AV'}-2026-${(number += 1)}`, of, net, Math.round(net * 0.2), net + Math.round(net * 0.2), test.s.director],
+        `INSERT INTO billing_documents (kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, corrected_id, reason, scope, follow_up, created_by)
+         VALUES ($1::billing_kind, $2, $3, (now() AT TIME ZONE 'Europe/Paris')::date - $12::int, $4, $5, $6, $7, $8, $9::credit_note_scope, $10::credit_note_follow_up, $11)
+         RETURNING id`,
+        [
+          kind,
+          `${kind === 'INVOICE' ? 'FA' : 'AV'}-2026-${(number += 1)}`,
+          of,
+          net,
+          Math.round(net * 0.2),
+          net + Math.round(net * 0.2),
+          corrected,
+          corrected && 'Erreur de taux',
+          corrected && 'PARTIAL',
+          corrected && 'DEDUCTED',
+          test.s.director,
+          daysAgo,
+        ],
       );
       return made!.id;
     };
-    await issue('INVOICE', 120_000);
+    const first = await issue('INVOICE', 120_000);
     await issue('INVOICE', 30_000);
-    await issue('CREDIT_NOTE', 10_000);
+    await issue('CREDIT_NOTE', 10_000, creditor, first);
     await issue('INVOICE', 500_000, other);
     // Last year: in no period of this one.
-    await rows("UPDATE billing_documents SET issued_on = issued_on - 400 WHERE id = $1", [await issue('INVOICE', 70_000)]);
+    await issue('INVOICE', 70_000, creditor, null, 400);
 
     for (const as of ['director', 'manager'] as const) {
       const data = await read(as);
@@ -181,8 +195,10 @@ describe('the reports', () => {
     expect(new TextDecoder().decode(file.body as Uint8Array)).toContain(`Honoraires;${formatCents(140_000, { decimals: 'never' })};2 factures, 1 avoir`);
 
     // Neither an officer, nor the Developer, nor the liar; nor the manager once the delegation is withdrawn.
-    for (const as of ['officerA', 'officerB', 'liar'])
-      for (const period of ['month', 'quarter', 'year'] as const) expect(kpi(await read(as, 'all'), period, 'Honoraires'), as).toBeUndefined();
+    for (const as of ['officerA', 'officerB', 'liar']) {
+      const data = await read(as, 'all');
+      for (const period of ['month', 'quarter', 'year'] as const) expect(kpi(data, period, 'Honoraires'), as).toBeUndefined();
+    }
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL", [test.s.director]);
     try {
       expect(kpi(await read('manager'), 'month', 'Honoraires')).toBeUndefined();
