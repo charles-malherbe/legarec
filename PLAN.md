@@ -284,7 +284,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Question 169, réponse du 26/11/2026 : l'historique d'un dossier anonymisé est gardé sans noms (`app.forget_case`, migration `20261127050000_anonymized_history`)
 - [x] Purge à 10 ans (fin de l'année de la pièce) des pièces comptables : lots de reversements, factures et avoirs, paiements et imputations, quittances et leurs PDF, documents comptables d'un dossier anonymisé ; registre RGPD à partir de la clôture (question 175)
 - [x] `litigation_files` dans `app.forget_case()` (migration `20261127010000_litigation_retention`)
-- [ ] Écran de l'effacement à la demande (pas d'état dans la maquette)
+- [x] Écran de l'effacement à la demande (pas d'état dans la maquette) : bouton « Effacer » du registre (Paramètres › RGPD), récapitulatif et `Confirm` ; placement et libellés à valider (question 248)
 
 ## Lot S — Facturation et reversements (état au 26/11/2026)
 - [x] API des reversements : calcul unique en SQL, validation avec valeurs attendues, créancier retenu avec motif, factures de commission, « marquer comme versés »
