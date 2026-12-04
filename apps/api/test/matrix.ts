@@ -236,6 +236,16 @@ const debtorDocument = async (test: TestApp, category: 'PAYMENT_PLAN' | 'RECEIPT
   );
   return rows[0]!.id;
 };
+/** A PDF really written, shared with creditor A on its case (question 199). */
+const partnerDocument = async (test: TestApp) => {
+  const stored = await storageFor(test.config).put(Buffer.from(PDF()));
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `INSERT INTO documents (case_id, creditor_id, category, kind, title, original_name, storage_key, size_bytes, sha256, source, shared_with_creditor_at, scan_status, scanned_at)
+     SELECT c.id, c.creditor_id, 'EVIDENCE', 'PDF', 'Document', 'document.pdf', $2, $3, $4, 'GENERATED', now(), 'CLEAN', now() FROM cases c WHERE c.id = $1 RETURNING id`,
+    [test.s.cases.ofA, stored.key, stored.size, stored.sha256],
+  );
+  return `/partner/portal/documents/${rows[0]!.id}/file`;
+};
 const PLAN_FINGERPRINT = 'a'.repeat(64);
 /** A plan proposed to debtor A, its PDF written: the plans left open on the case before are cancelled. */
 const debtorPlan = async (test: TestApp, then: string) => {
@@ -324,7 +334,18 @@ const bankAccount = (then: string) => async (test: TestApp, id: string) => {
   return `/bank-accounts/${rows[0]!.id}/${then}`;
 };
 const creditorBody = () => ({
-  identity: { legalName: 'X', name: 'X', sector: '', vatNumber: '', siret: '', address: 'x', postalCode: '69000', city: 'Lyon', managerId: null, portalEnabled: true },
+  identity: {
+    legalName: 'X',
+    name: 'X',
+    sector: '',
+    vatNumber: '',
+    siret: '',
+    address: 'x',
+    postalCode: '69000',
+    city: 'Lyon',
+    managerId: null,
+    portalEnabled: true,
+  },
   contacts: [{ name: 'X', title: '', email: email(), phone: '', isMain: true }],
 });
 const MANDATE = {
@@ -975,6 +996,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/payouts': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/documents': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  'GET /partner/portal/documents/:id/file': { path: partnerDocument, expect: only({ partnerA: 200, partnerB: 404 }) },
+  'GET /partner/portal/statement': { path: () => '/partner/portal/statement?from=2026-01-01&to=2026-12-31', expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/cases': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/cases/:id': { path: (test) => `/partner/portal/cases/${test.s.cases.ofA}`, expect: only({ partnerA: 200, partnerB: 404 }) },
   'POST /partner/portal/plans/:id/decision': { path: creditorPlan, body: () => ({ accepted: true }), expect: only({ partnerA: 204, partnerB: 404 }) },

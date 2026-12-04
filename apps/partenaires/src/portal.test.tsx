@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
@@ -36,6 +36,28 @@ it('isolates each creditor in the API', async () => {
   expect((await call('pr', '/portal/plans/p1/decision', { accepted: true, reason: '' })).status).toBe(404);
   await call('cb', '/portal/imports', {});
   expect((await call('pr', '/portal/imports/i1/confirm', {})).status).toBe(404);
+});
+it('downloads a shared document and the statement of a remittance, under names without anyone in them', async () => {
+  const saved: string[] = [];
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  };
+  URL.createObjectURL = () => 'blob:demo';
+  URL.revokeObjectURL = () => undefined;
+  try {
+    const view = openAs('cb', '/releves');
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger : Convention de mandat signée' }));
+    expect(screen.getByRole('button', { name: 'Télécharger : Rapport mensuel – novembre 2026' })).toBeDisabled();
+    view.unmount();
+    openAs('cb', '/reversements');
+    // From the day after the remittance before it to its own day.
+    await userEvent.click(await screen.findByRole('button', { name: 'CSV : relevé du 15 nov. 2026' }));
+    await waitFor(() => expect(saved).toEqual(['document.pdf', 'releve-2026-10-16-au-2026-11-15.csv']));
+  } finally {
+    HTMLAnchorElement.prototype.click = click;
+  }
+  expect((await call('pr', '/portal/documents/o1/file')).status).toBe(404);
 });
 it('asks for the agreement on a long plan', async () => {
   openAs('cb');

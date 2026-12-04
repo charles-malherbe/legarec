@@ -768,7 +768,9 @@ describe('rights on the functions', () => {
     ['correct_debtor', ['staff']],
     ['is_claims_officer', ['staff']],
     ['director_id', ['staff']],
-    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
@@ -788,6 +790,7 @@ describe('rights on the functions', () => {
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ['creditor_payouts', ['partner']],
+    ['partner_file', ['partner']],
     ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -853,6 +856,7 @@ describe('rights on the functions', () => {
       'referenced_files',
       'recent_cases note_recent_case',
       'debtor_accept_plan debtor_file queue_plan_pdf',
+      'partner_file',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
