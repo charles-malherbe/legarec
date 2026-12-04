@@ -52,7 +52,6 @@ export function DocumentsPage() {
   const { data, isPending, error, refetch } = useApi(documentsData, '/documents');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<DocumentCategory | 'all'>('all');
-  const [creditor, setCreditor] = useState('all');
   const [files, setFiles] = useState<File[]>([]);
   const [importProblem, setImportProblem] = useState('');
   // Where each file stands once sent, by the file itself: the list may change meanwhile.
@@ -68,7 +67,6 @@ export function DocumentsPage() {
     (item) =>
       (category === 'all' || item.category === category) &&
       (scope.id === 'all' || item.creditorId === scope.id) &&
-      (creditor === 'all' || item.creditor === creditor) &&
       matches(query, item.name, item.debtor, item.creditor),
   );
   const current = rows.find((item) => item.id === selected) ?? rows[0];
@@ -222,17 +220,6 @@ export function DocumentsPage() {
               placeholder="Nom, débiteur, n° de facture…"
               query={query}
               onQuery={setQuery}
-              filters={[
-                {
-                  label: 'Créancier',
-                  value: creditor,
-                  options: [
-                    { value: 'all', label: 'Tous' },
-                    ...[...new Set((data?.items ?? []).map((item) => item.creditor))].map((value) => ({ value, label: value })),
-                  ],
-                  onChange: setCreditor,
-                },
-              ]}
               views={[
                 { label: 'Liste', selected: view === 'list', pick: () => setView('list') },
                 { label: 'Vignettes', selected: view === 'grid', pick: () => setView('grid') },
@@ -299,7 +286,7 @@ export function DocumentsPage() {
           )}
         </section>
         {current ? (
-          <aside aria-label="Aperçu du document" className={layout.card}>
+          <aside aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`}>
             <div className={css.preview}>
               <span className={layout.between}>
                 <strong>LEGAREC</strong>
@@ -309,7 +296,7 @@ export function DocumentsPage() {
               <strong>{current.title}</strong>
               <span>Pour le compte de {current.creditor}</span>
             </div>
-            <div className={layout.stack} style={{ padding: 'var(--sp-5)' }}>
+            <div className={`${layout.stack} ${css.details}`}>
               <div className={layout.text}>
                 <h2 className={css.h2}>{current.name}</h2>
                 <span className={layout.hint}>

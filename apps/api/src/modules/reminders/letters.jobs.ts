@@ -216,6 +216,62 @@ async function factsOf(
   };
 }
 
+/** The fields of the firm a letter quotes: one still between brackets makes it wait. */
+const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'iban', 'holder', 'chequePayee', 'chequeAddress'];
+
+/**
+ * « Envoyer » of Documents: the PDF of the case as it is, read again with the rights of the colleague who asked, with the
+ * rules of a plain letter as the case stands when it leaves. MySendingBox adds a page for the address.
+ */
+async function documentOf(
+  asAuthor: Run,
+  asApplication: Run,
+  storage: Pick<Storage, 'read'>,
+  caseId: string,
+  documentId: unknown,
+): Promise<{ refusal: string } | { refusal: undefined; bytes: Buffer; to: PostalAddress; from: PostalAddress }> {
+  if (typeof documentId !== 'string') throw new GiveUp('NO_IDENTIFIER');
+  const [found, document] = await asAuthor(
+    async (tx) =>
+      [
+        await tx.case.findFirst({
+          where: { id: caseId, anonymizedAt: null, closedOn: null },
+          select: {
+            status: true,
+            debtorAddress: true,
+            debtorPostalCode: true,
+            debtorCity: true,
+            debtor: { select: { name: true } },
+            _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+          },
+        }),
+        await tx.document.findFirst({
+          where: { id: documentId, caseId },
+          select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true },
+        }),
+      ] as const,
+  );
+  if (!found) return { refusal: 'CASE_CLOSED' };
+  const suspended = suspensionOf(found.status, found._count.plans);
+  if (suspended) return { refusal: suspended };
+  const street = streetLinesOf(found.debtorAddress);
+  if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };
+  if (!document) return { refusal: 'UNKNOWN_DOCUMENT' };
+  if (document.scanStatus !== 'CLEAN') return { refusal: 'NOT_SCANNED' };
+  if (document.containsAccessCode) return { refusal: 'CONTAINS_ACCESS_CODE' };
+  if (document.kind !== 'PDF') return { refusal: 'NOT_PDF' };
+  const settings = await asApplication((tx) => SettingValues.read(tx));
+  const firmText = (field: string) => settings.text('firm', 'cabinet', field);
+  const firmPostal = postalOf(firmText('address'));
+  if (!firmPostal || FIRM_FIELDS.some((field) => PLACEHOLDER.test(firmText(field)))) throw new TryLater('FIRM_INCOMPLETE');
+  return {
+    refusal: undefined,
+    bytes: await storage.read(document.storageKey),
+    to: { name: found.debtor.name, lines: street, postalCode: found.debtorPostalCode, city: found.debtorCity.trim() },
+    from: { name: firmText('name'), ...firmPostal },
+  };
+}
+
 /**
  * Posts the registered letters a request has written in `sendings` (question 210), in the queue of the reminders: one try.
  * The PDF is written and kept in the case before anything leaves, and the line is taken (« uncertain ») with it, once.
@@ -251,7 +307,7 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
     // A value of the firm still between brackets, or an address the post cannot read: it waits for the Director.
     if (
       !firmPostal ||
-      ['name', 'address', 'phone', 'siren', 'iban', 'holder', 'chequePayee', 'chequeAddress'].some((field) => PLACEHOLDER.test(firmText(field)))
+      FIRM_FIELDS.some((field) => PLACEHOLDER.test(firmText(field)))
     )
       throw new TryLater('FIRM_INCOMPLETE');
     const data = {
@@ -305,6 +361,52 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
     throw new GiveUp((await markFailed(asApplication, sending, caseId, failure, from)).code);
   };
 
+  /**
+   * The letter is kept in the case with the line it belongs to, which is taken at the same moment: a second run sends
+   * nothing (false).
+   */
+  const keep = async (
+    asApplication: Run,
+    sending: string,
+    caseId: string,
+    creditorId: string,
+    template: LetterTemplate,
+    registered: boolean,
+    today: string,
+    bytes: Buffer,
+  ): Promise<boolean> => {
+    const file = await storage.put(bytes);
+    const { title, category } = LETTERS[template];
+    try {
+      await asApplication(async (tx) => {
+        const document = await tx.document.create({
+          data: {
+            caseId,
+            creditorId,
+            category,
+            kind: 'PDF',
+            title: `${title} (${registered ? 'recommandé' : 'courrier simple'})`,
+            originalName: `courrier-${today}.pdf`,
+            storageKey: file.key,
+            sizeBytes: file.size,
+            sha256: file.sha256,
+            source: 'GENERATED',
+            scanStatus: 'CLEAN',
+            scannedAt: new Date(),
+          },
+          select: { id: true },
+        });
+        const { count } = await tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId: document.id } });
+        if (count !== 1) throw new GiveUp('ALREADY_TAKEN');
+      });
+      return true;
+    } catch (error) {
+      await storage.remove(file.key);
+      if (error instanceof GiveUp && error.code === 'ALREADY_TAKEN') return false;
+      throw error;
+    }
+  };
+
   const job: JobDefinition = {
     from: ['STAFF'],
     repeatable: false,
@@ -323,9 +425,11 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
       );
       if (!line) throw new GiveUp('UNKNOWN_SENDING');
       if (line.status !== 'QUEUED') return;
-      if ((line.channel !== 'REGISTERED_LETTER' && line.channel !== 'LETTER') || !(line.template in LETTERS))
+      // A document of the case leaves as a plain letter only (« Envoyer » of Documents).
+      const document = line.template === 'DOCUMENT';
+      if ((line.channel !== 'REGISTERED_LETTER' && line.channel !== 'LETTER') || (document ? line.channel !== 'LETTER' : !(line.template in LETTERS)))
         return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
-      const template = line.template as LetterTemplate;
+      const template = line.template as LetterTemplate | 'DOCUMENT';
       const settings = await asApplication((tx) => SettingValues.read(tx));
       const hours = contactHours((field) => settings.text('firm', 'relances', field));
       const moment = now();
@@ -333,15 +437,18 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
       if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
       const today = dayOf(moment);
       const registered = line.channel === 'REGISTERED_LETTER';
-      const prepared = await prepare(
-        asAuthor,
-        asApplication,
-        caseId,
-        template,
-        registered ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
-        today,
-        delayOf(payload.delay),
-      );
+      const prepared =
+        template === 'DOCUMENT'
+          ? await documentOf(asAuthor, asApplication, storage, caseId, payload.document)
+          : await prepare(
+              asAuthor,
+              asApplication,
+              caseId,
+              template,
+              registered ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
+              today,
+              delayOf(payload.delay),
+            );
       if (prepared.refusal !== undefined) return fail(asApplication, sending, caseId, prepared.refusal);
       const { bytes, to, from } = prepared;
       const name = real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY';
@@ -352,41 +459,19 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
       if (!key && production) throw new TryLater('NO_KEY');
       // Outside `MYSENDINGBOX_ENV=production`, only a key that posts nothing.
       if (key && !real && !key.startsWith('test_')) return fail(asApplication, sending, caseId, 'TEST_KEY_REQUIRED');
-      // The letter is kept in the case with the line it belongs to, which is taken at the same moment: a second run sends nothing.
-      const file = await storage.put(bytes);
-      const { title, category } = LETTERS[template];
-      try {
-        await asApplication(async (tx) => {
-          const document = await tx.document.create({
-            data: {
-              caseId,
-              creditorId: line.creditorId,
-              category,
-              kind: 'PDF',
-              title: `${title} (${registered ? 'recommandé' : 'courrier simple'})`,
-              originalName: `courrier-${today}.pdf`,
-              storageKey: file.key,
-              sizeBytes: file.size,
-              sha256: file.sha256,
-              source: 'GENERATED',
-              scanStatus: 'CLEAN',
-              scannedAt: new Date(),
-            },
-            select: { id: true },
-          });
-          const { count } = await tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId: document.id } });
-          if (count !== 1) throw new GiveUp('ALREADY_TAKEN');
-        });
-      } catch (error) {
-        await storage.remove(file.key);
-        if (error instanceof GiveUp && error.code === 'ALREADY_TAKEN') return;
-        throw error;
-      }
+      // The document is in the case already: the line names it as it is taken, once.
+      if (template === 'DOCUMENT') {
+        const documentId = id(payload.document);
+        const { count } = await asApplication((tx) =>
+          tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId } }),
+        );
+        if (count !== 1) return;
+      } else if (!(await keep(asApplication, sending, caseId, line.creditorId, template, registered, today, bytes))) return;
       const sent = async (change: { simulated?: boolean; providerRef?: string }, first: boolean) => {
         const { count } = await asApplication(async (tx) => {
           const changed = await tx.sending.updateMany({ where: { id: sending, status: 'UNCERTAIN' }, data: { status: 'SENT', sentAt: new Date(), ...change } });
           // The first letter of the case, once: under the lock of the case, so that two letters never both take a number.
-          if (changed.count && first && LETTERS[template].level > 0) {
+          if (changed.count && first && template !== 'DOCUMENT' && LETTERS[template].level > 0) {
             const [open] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM cases WHERE id = ${caseId}::uuid AND first_letter_on IS NULL FOR UPDATE`;
             if (open) {
               const [numbered] = await tx.$queryRaw<{ for_year: number; number: number }[]>`SELECT * FROM app.next_number('FIRST_LETTER')`;

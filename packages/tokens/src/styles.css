@@ -57,7 +57,12 @@ figcaption {
    04/12/2026): one attribute of <html> each, set by applyDisplay and display-early.js. They replace the single
    data-a11y="malvoyant" of the mockup, which is no longer set (its rules in tokens.css stay as the copy of the mockup). */
 
-/* Text size: every size is in rem, so the root carries it, added to the size chosen in the browser. */
+/* Text size: every size is in rem, so the root carries it, added to the size chosen in the browser. The page is also the
+   container of the width thresholds of the portals, written in em of this size (postcss-page-width.mjs): at 150 %, a
+   screen of 1440 px is laid out as one of 960 px. */
+:root {
+  container: page / inline-size;
+}
 :root[data-text-size='125'] {
   font-size: 125%;
 }

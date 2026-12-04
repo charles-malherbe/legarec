@@ -8,6 +8,7 @@ import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { sweepLetters } from './letter-events.jobs';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
+import { storageFor } from '../../platform/storage/storage';
 import { Vault } from '../vault/vault';
 
 let test: TestApp;
@@ -659,5 +660,64 @@ describe('the events of a letter', () => {
     expect(letterNamed(body({ event: { letter: '../accounts' } }))).toBeNull();
     expect(letterNamed(Buffer.from('not json'))).toBeNull();
     expect(letterNamed(new Uint8Array())).toBeNull();
+  });
+});
+
+describe('a document of a case posted as it is (« Envoyer » of Documents, question 210)', () => {
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\n%%EOF\n');
+  /** A document of the case, kept by the storage of the tests. */
+  const filed = async (caseId: string, options: { kind?: string; scan?: string; code?: boolean; bytes?: Buffer } = {}) => {
+    const { kind = 'PDF', scan = 'CLEAN', code = false, bytes = PDF } = options;
+    const file = await storageFor(test.config).put(bytes);
+    const [found] = await rows<{ id: string }>(
+      `INSERT INTO documents (case_id, creditor_id, category, kind, title, original_name, storage_key, size_bytes, sha256, source, scan_status, scanned_at, contains_access_code)
+       SELECT id, creditor_id, 'EVIDENCE', $2::document_kind, 'Pièce', 'piece.pdf', $3, $4, $5, 'UPLOAD', $6::scan_status, CASE WHEN $6 = 'PENDING' THEN NULL ELSE now() END, $7
+       FROM cases WHERE id = $1 RETURNING id`,
+      [caseId, kind, file.key, file.size, file.sha256, scan, code],
+    );
+    return found!.id;
+  };
+  const send = (documentId: string, as = 'officerA') => call(as, 'POST', `/documents/${documentId}/send`);
+
+  it('is refused with its reason: the document, then the case', async () => {
+    const one = await made();
+    expect((await send(await filed(one.id, { scan: 'PENDING' }))).body).toEqual({ code: 'NOT_SCANNED' });
+    expect((await send(await filed(one.id, { code: true }))).body).toEqual({ code: 'CONTAINS_ACCESS_CODE' });
+    expect((await send(await filed(one.id, { kind: 'PNG' }))).body).toEqual({ code: 'NOT_PDF' });
+    // Another officer does not act on the case; nobody sees a document that does not exist.
+    const mine = await filed(one.id);
+    expect((await send(mine, 'officerB')).status).toBe(404);
+    expect((await send(randomUUID())).status).toBe(404);
+    const without = await made({ address: null });
+    expect((await send(await filed(without.id))).body).toEqual({ code: 'NO_ADDRESS' });
+    await rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [one.id]);
+    expect((await send(mine)).body).toEqual({ code: 'CASE_DISPUTED' });
+    expect(await lines(one.id)).toEqual([]);
+  });
+
+  it('leaves as a plain letter with the bytes of the document, one at a time per case', async () => {
+    await storeKey('MYSENDINGBOX_TEST_API_KEY', 'test_0123456789');
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_document_1', mode: 'test' }) });
+    const one = await made();
+    const document = await filed(one.id);
+    expect((await send(document)).status).toBe(204);
+    // A letter of the case is still on its way.
+    expect((await send(document)).body).toEqual({ code: 'REMINDER_PENDING' });
+    const before = asked.length;
+    await worker.run();
+    expect(asked.length).toBe(before + 1);
+    const posted = asked.at(-1)!;
+    expect(posted.fields['postage_type']).toBe('prioritaire');
+    expect(Buffer.from(await posted.file!.arrayBuffer())).toEqual(PDF);
+    expect(await lines(one.id)).toEqual([
+      { channel: 'LETTER', template: 'DOCUMENT', status: 'SENT', simulated: true, provider_ref: 'ltr_document_1', failure: null, document: true },
+    ]);
+    const [named] = await rows<{ document_id: string }>('SELECT document_id FROM sendings WHERE case_id = $1', [one.id]);
+    expect(named!.document_id).toBe(document);
+    // Never a first letter, and said in the history of the case.
+    expect(await firstLetter(one.id)).toEqual({ reference: null, on: null });
+    expect(await rows('SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = $2', [one.id, 'REMINDER_SENT'])).toEqual([
+      { title: 'Document envoyé', detail: 'Courrier · document' },
+    ]);
   });
 });

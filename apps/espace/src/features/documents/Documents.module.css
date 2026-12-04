@@ -83,6 +83,20 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
+/* The preview: one column beside the list; under it (768 to 1599 px), the sheet beside its details. */
+.details {
+  padding: var(--sp-5);
+}
+@media (min-width: 768px) and (max-width: 1599px) {
+  .aside {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .aside .preview {
+    margin-right: 0;
+  }
+}
 .h2 {
   margin: 0;
   font-size: var(--fs-md);

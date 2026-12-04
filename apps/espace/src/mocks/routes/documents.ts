@@ -321,7 +321,20 @@ export const documentHandlers = [
       });
     }),
   ),
-  http.post('/api/documents/:id/send', onDocument),
+  // Posted to the debtor as a plain letter (question 210): a document of a case one acts on; one to file is refused.
+  http.post(
+    '/api/documents/:id/send',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      const item = ITEMS.find((entry) => entry.id === params.id);
+      if (!item) return notFound();
+      if (!item.caseId) return HttpResponse.json({ code: 'TO_FILE' }, { status: 409 });
+      const own = readable(session).find((entry) => entry.id === item.caseId);
+      if (!own) return notFound();
+      if (!actsOn(session, own.id)) return forbidden();
+      if (item.kind !== 'PDF') return HttpResponse.json({ code: 'NOT_PDF' }, { status: 409 });
+      return done();
+    }),
+  ),
   http.get(
     '/api/documents/compose',
     guarded<Info>(staffWithCases, ({ request }, session) => {
