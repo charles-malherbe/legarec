@@ -319,9 +319,13 @@ export class EmailsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async send(@Body({ schema: bodies['POST /emails/messages'] }) body: In<'POST /emails/messages'>) {
-    const { caseId, to, subject, paragraphs, statement, capOverride } = body;
+    const { caseId, to, subject, paragraphs, statement, capOverride, documentId } = body;
     this.caps.mayOverride(capOverride);
     if (statement && !caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
+    // An invoice or a credit note goes to its creditor, never from a case to a debtor.
+    if (documentId && (caseId || statement)) throw invalid({ documentId: 'Une facture ou un avoir part hors de tout dossier.' });
+    // Those who read the billing alone, for a document that exists: before anything is queued.
+    if (documentId) await this.billingCreditor(documentId);
     if (caseId) {
       await this.actingOn(caseId);
       // From a case, only to the contacts recorded on it: neither the message nor the statement may reach a third party.
@@ -331,7 +335,7 @@ export class EmailsController {
       });
       if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
     }
-    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride, statement);
+    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride, statement, documentId);
   }
 
   @Post(':id/read')
@@ -389,7 +393,16 @@ export class EmailsController {
   }
 
   /** Queued with the transaction, sent by the worker from the author's own mailbox: never twice. */
-  private async queue(caseId: string | null, to: string, subject: string, text: string, thread: string | null, capOverride?: string, statement = false) {
+  private async queue(
+    caseId: string | null,
+    to: string,
+    subject: string,
+    text: string,
+    thread: string | null,
+    capOverride?: string,
+    statement = false,
+    documentId: string | null = null,
+  ) {
     const { tx } = this.database;
     let row: { exchange: string | null; refusal: string | null } | undefined;
     try {
@@ -409,6 +422,18 @@ export class EmailsController {
     await this.caps.check(row.exchange, 'EMAIL', capOverride);
     // The statement of its case, written by the worker as it leaves (question 240).
     if (statement) await tx.$executeRaw`SELECT app.attach_statement(${row.exchange}::uuid)`;
+    // The PDF of an invoice or a credit note, to a contact of its creditor only (lot S, V3).
+    if (documentId) {
+      try {
+        await tx.$executeRaw`SELECT app.attach_billing_document(${row.exchange}::uuid, ${documentId}::uuid)`;
+      } catch (error) {
+        const code = databaseCode(error);
+        if (code === '42501') throw forbidden();
+        if (code === 'LG404' || code === '22P02') throw notFound();
+        if (code === '22023') throw new ApiError(422, 'NOT_A_CONTACT');
+        throw error;
+      }
+    }
     await this.outbox.add({ queue: 'staff-email', name: 'staff-email', payload: { exchangeId: row.exchange } });
     if (caseId ?? thread) {
       const [found] = await tx.$queryRaw<{ case_id: string | null }[]>`SELECT case_id FROM exchanges WHERE id = ${row.exchange}::uuid`;
@@ -505,6 +530,19 @@ export class EmailsController {
     if (!thread.canAct) throw forbidden();
     const { count } = await this.database.tx.conversation.updateMany({ where: { id }, data });
     if (!count) throw forbidden();
+  }
+
+  /** The creditor of an invoice or a credit note, for those who read the billing: 403 for the others, 404 when unknown. */
+  private async billingCreditor(documentId: string): Promise<string> {
+    try {
+      const [row] = await this.database.tx.$queryRaw<{ creditor: string }[]>`SELECT app.billing_creditor(${documentId}::uuid) AS creditor`;
+      return row!.creditor;
+    } catch (error) {
+      const code = databaseCode(error);
+      if (code === '42501') throw forbidden();
+      if (code === 'LG404' || code === '22P02') throw notFound();
+      throw error;
+    }
   }
 
   /** A case read and acted on by whoever asks. */

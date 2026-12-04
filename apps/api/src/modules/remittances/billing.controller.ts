@@ -1,4 +1,4 @@
-import { billingData, billingPdfAsked, formatCents, formatSiren, REQUEST_BODIES } from '@legarec/contracts';
+import { billingData, billingPdfAsked, billingRecipients, formatCents, type BillingRecipients, formatSiren, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -12,7 +12,7 @@ import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
 import { SettingValues } from '../settings/values';
-import { readBillingPrint } from './billing-pdf.jobs';
+import { billingFileName, readBillingPrint } from './billing-pdf.jobs';
 
 /** Chromium writes each one: a few dozen an hour, never hundreds. */
 const PDFS: RateLimit = { name: 'billing-pdfs', max: 60, seconds: 3_600 };
@@ -172,6 +172,25 @@ export class BillingController {
     return made;
   }
 
+  /** « Envoyer » an invoice or a credit note (V3): the contacts of its creditor, the main one first, and the name of its file. */
+  @Get(':id/recipients')
+  @ApiOkResponse({ standardSchema: billingRecipients })
+  async recipients(@Param('id') id: string): Promise<BillingRecipients> {
+    const { tx } = this.database;
+    const print = await readBillingPrint(tx, id);
+    const [{ creditor }] = (await tx.$queryRaw<{ creditor: string }[]>`SELECT app.billing_creditor(${id}::uuid) AS creditor`) as [{ creditor: string }];
+    const contacts = await tx.creditorContact.findMany({
+      where: { creditorId: creditor },
+      select: { name: true, email: true, isMain: true },
+      orderBy: [{ isMain: 'desc' }, { name: 'asc' }],
+    });
+    return {
+      number: print.number,
+      fileName: billingFileName(print),
+      contacts: contacts.map((item) => ({ name: item.name, email: item.email, main: item.isMain })),
+    };
+  }
+
   /** The PDF once written, under a name without anyone's name; 409 while the worker writes it. Each download is audited. */
   @Get('pdfs/:id/file')
   @ApiOkResponse({ description: 'La facture ou l’avoir en PDF.' })
@@ -188,7 +207,7 @@ export class BillingController {
     const print = await readBillingPrint(tx, row.documentId);
     await this.audit.log({ action: 'BILLING_PDF_DOWNLOADED', entity: { type: 'billing_document', id: print.id } });
     const bytes = Buffer.from(row.pdf);
-    const name = `${print.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'}-${print.number}.pdf`;
+    const name = billingFileName(print);
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 }

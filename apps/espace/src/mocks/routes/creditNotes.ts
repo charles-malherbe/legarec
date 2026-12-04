@@ -132,8 +132,22 @@ const PDF_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalFor
 const pdfRequests = new Map<string, { id: string; number: string }>();
 let pdfCount = 0;
 
+/** The contacts of the creditor of every document here: those an invoice or a credit note may be sent to (V3). */
+export const BILLING_CONTACTS = [{ name: 'Service comptable', email: 'compta@client.example', main: true }];
+/** A document of the firm as this simulation names it: its number. */
+export const isBillingDocument = (id: string) => /^(FA|AV)-\d{4}-\d{4}$/u.test(id);
+
 /** Credit notes (docs/propositions, « Avoir »): the same rules as `app.issue_credit_note`. */
 export const creditNoteHandlers = [
+  // « Envoyer » (V3): whom the document may go to, for those who read the billing.
+  http.get(
+    '/api/billing/:id/recipients',
+    guarded<Info>(canAccessBilling, ({ params }) => {
+      const number = String(params.id);
+      if (!isBillingDocument(number)) return notFound();
+      return HttpResponse.json({ number, fileName: `${number.startsWith('AV-') ? 'avoir' : 'facture'}-${number}.pdf`, contacts: BILLING_CONTACTS });
+    }),
+  ),
   // Asked, then written at once here; the API has the worker write it.
   http.post(
     '/api/billing/:id/pdf',

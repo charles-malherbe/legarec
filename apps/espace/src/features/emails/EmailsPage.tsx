@@ -27,6 +27,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import css from './Emails.module.css';
+import type { DocumentToSend } from '../billing/billingPdf';
 import { StaffMessageForm } from './StaffMessageForm';
 
 const TONE: Record<EmailThread['category'], Tone> = {
@@ -63,15 +64,17 @@ export function EmailsPage() {
   const [folder, setFolder] = useState<(typeof FOLDERS)[number][0]>('inbox');
   const [label, setLabel] = useState('all');
   const [selected, setSelected] = useState<string | null>(null);
-  const location = useLocation() as { pathname: string; state: { to?: string } | null };
+  const location = useLocation() as { pathname: string; state: { to?: string; document?: DocumentToSend } | null };
   const navigate = useNavigate();
   const from = location.state;
-  const [compose, setCompose] = useState(!!from?.to);
+  const [compose, setCompose] = useState(!!from?.to || !!from?.document);
   const [initialTo, setInitialTo] = useState(from?.to ?? '');
+  /** An invoice or a credit note to send to its creditor, from Facturation (V3). */
+  const [toSend, setToSend] = useState<DocumentToSend | undefined>(from?.document);
   // The address only serves once: it must not survive in the browser history.
   useEffect(() => {
-    if (from?.to) void navigate(location.pathname, { replace: true, state: null });
-  }, [from?.to, location.pathname, navigate]);
+    if (from?.to || from?.document) void navigate(location.pathname, { replace: true, state: null });
+  }, [from?.to, from?.document, location.pathname, navigate]);
   const [draft, setDraft] = useState<EmailDraft | undefined>();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
@@ -166,6 +169,7 @@ export function EmailsPage() {
           templates={data.templates.filter((item) => item.use !== 'REPLY')}
           draft={draft}
           initialTo={initialTo}
+          attachment={toSend}
           recipient={
             draft?.caseId && draft.recipient
               ? { email: draft.to, name: draft.recipient.name, reference: draft.recipient.reference, caseId: draft.caseId, isDebtor: true }
@@ -175,6 +179,7 @@ export function EmailsPage() {
             setCompose(false);
             setDraft(undefined);
             setInitialTo('');
+            setToSend(undefined);
           }}
         />
       )}

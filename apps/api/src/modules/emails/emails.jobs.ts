@@ -11,6 +11,7 @@ import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { passwordBinding } from '../mailboxes/mailbox-password';
 import { FirmIncomplete } from '../../platform/pdf/pdf';
+import { billingPdfWriter } from '../remittances/billing-pdf.jobs';
 import { caseStatements, STATEMENT_FILE, type StatementParts } from './case-statement';
 import { MailRefused, type IncomingMail, type MailAccount, type OutgoingMail, type MailServer } from './mail-server';
 
@@ -22,7 +23,7 @@ export interface EmailParts {
   server: MailServer;
   renderer: EmailRenderer;
   settings: () => Promise<EmailConfig>;
-  /** The account statement a message may carry (question 240); without it, such a message does not leave. */
+  /** The PDF a message may carry: the account statement of its case (question 240), an invoice or a credit note (V3). */
   statements?: StatementParts;
 }
 
@@ -48,6 +49,7 @@ async function passwordOf(tx: Transaction, vault: Vault, mailboxId: string, ciph
 export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition> {
   const server = parts.real ? parts.server : parts.simulated;
   const statementOf = parts.statements ? caseStatements(parts.statements) : null;
+  const billingOf = parts.statements ? billingPdfWriter(parts.statements.pdf, parts.statements.templates) : null;
   return {
     'staff-email': {
       from: ['STAFF'],
@@ -72,6 +74,7 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
               inReplyTo: true,
               caseId: true,
               withStatement: true,
+              billingDocumentId: true,
             },
           });
           if (!exchange?.mailboxId || !exchange.authorId) return null;
@@ -129,6 +132,15 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
             throw new GiveUp(statement);
           }
           mail.attachments = [{ filename: STATEMENT_FILE, content: statement, contentType: 'application/pdf' }];
+        }
+        if (exchange.billingDocumentId) {
+          // With the rights of its author, read again: a delegation withdrawn since keeps it from leaving.
+          const written = billingOf ? await billingOf(asAuthor, exchange.billingDocumentId).catch(() => 'NOT_AVAILABLE' as const) : 'NOT_AVAILABLE';
+          if (typeof written === 'string') {
+            await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId, state: 'QUEUED' }, data: { state: 'FAILED', errorCode: written } }));
+            throw new GiveUp(written);
+          }
+          mail.attachments = [...(mail.attachments ?? []), { filename: written.name, content: written.bytes, contentType: 'application/pdf' }];
         }
         const account: MailAccount = { address: box.address, password };
         try {

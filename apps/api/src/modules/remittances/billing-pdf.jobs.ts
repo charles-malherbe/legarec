@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
-import type { JobDefinition } from '../../platform/queue/jobs';
+import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
 
 interface Party {
@@ -94,6 +94,31 @@ export function billingView(print: BillingPrint, current: Firm) {
           `Paiement à 30 jours, ou par déduction du reversement. Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
           identity,
         ],
+  };
+}
+
+/** The name of its file: its number only, never anyone's name. */
+export const billingFileName = (print: Pick<BillingPrint, 'kind' | 'number'>) => `${print.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'}-${print.number}.pdf`;
+
+/**
+ * The PDF of an invoice or a credit note joined to a message (lot S, V3): read with the rights of the author of the
+ * message, written as it leaves; a value of the firm empty or between brackets: `FIRM_INCOMPLETE`, and it does not leave.
+ */
+export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: string) {
+  const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
+  return async (asAuthor: Run, id: string): Promise<{ bytes: Buffer; name: string } | 'FIRM_INCOMPLETE'> => {
+    const facts = await asAuthor(async (tx) => {
+      const settings = await SettingValues.read(tx);
+      const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
+      return { print: await readBillingPrint(tx, id), firm };
+    });
+    if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) return 'FIRM_INCOMPLETE';
+    try {
+      return { bytes: await pdf.render(template(billingView(facts.print, facts.firm))), name: billingFileName(facts.print) };
+    } catch (error) {
+      if (error instanceof FirmIncomplete) return 'FIRM_INCOMPLETE';
+      throw error;
+    }
   };
 }
 
