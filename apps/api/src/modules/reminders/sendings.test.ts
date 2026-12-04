@@ -15,7 +15,7 @@ import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { Outbox } from '../../platform/queue/outbox';
 import { Vault } from '../vault/vault';
 import { sendingDeadline } from './contact-rules';
-import { sweepSendings } from './sendings.jobs';
+import { settleUnanswered, sweepSendings } from './sendings.jobs';
 import { SendingsService } from './sendings.service';
 import { contactHours } from '@legarec/contracts';
 
@@ -1076,6 +1076,39 @@ describe('what has changed between the request and the departure', () => {
     await changed((made) => rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [made.id]), 'CASE_DISPUTED');
     expect(asked).toEqual([]);
     expect(worker.simulated).toEqual([]);
+  });
+
+  it('notes as sent, on the day it was asked, an e-mail that stayed uncertain 14 days with no answer: once, forward only', async () => {
+    const old = await eligible(test.s.officerA);
+    const recent = await eligible(test.s.officerA);
+    const letter = await eligible(test.s.officerA);
+    const line = async (made: Made, channel: string, days: number) => {
+      const [made_] = await rows<{ id: string; created_at: Date }>(
+        `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
+         SELECT c.id, c.creditor_id, $2::sending_channel, 'FRIENDLY', 1, CASE WHEN $2 = 'EMAIL' THEN (SELECT id FROM case_contacts WHERE case_id = c.id) END, $3,
+           now() - make_interval(days => $4::int) FROM cases c WHERE c.id = $1 RETURNING id, created_at`,
+        [made.id, channel, test.s.officerA, days],
+      );
+      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [made_!.id]);
+      return made_!;
+    };
+    const asked = await line(old, 'EMAIL', 15);
+    await line(recent, 'EMAIL', 13);
+    await line(letter, 'REGISTERED_LETTER', 30);
+    expect(await settleUnanswered(worker.asWorker)).toBeGreaterThanOrEqual(1);
+    expect(await rows('SELECT status, sent_at, failure FROM sendings WHERE case_id = $1', [old.id])).toEqual([
+      { status: 'SENT', sent_at: asked.created_at, failure: null },
+    ]);
+    expect(await events(old.id, 'REMINDER_SENT')).toEqual([
+      { title: 'Relance notée partie', detail: 'E-mail · niveau 1 · sans réponse de Resend en 14 jours', actor_label: 'Application' },
+    ]);
+    // Too recent, or a letter (only MySendingBox makes a first letter): a person, or the provider, still decides.
+    expect(await sendings(recent.id)).toMatchObject([{ status: 'UNCERTAIN' }]);
+    expect(await sendings(letter.id)).toMatchObject([{ status: 'UNCERTAIN' }]);
+    // Once: the sweep finds nothing more, and the line never goes back.
+    await sweepSendings(worker.asWorker, workerNow);
+    expect((await events(old.id, 'REMINDER_SENT')).length).toBe(1);
+    await expect(rows("UPDATE sendings SET status = 'UNCERTAIN', sent_at = NULL WHERE case_id = $1", [old.id])).rejects.toThrow(/never goes back/u);
   });
 
   it('fails, under the rights of the worker, when the colleague may no longer act on the case', async () => {
