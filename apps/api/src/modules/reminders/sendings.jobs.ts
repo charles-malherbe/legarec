@@ -188,6 +188,38 @@ async function proposalFactsOf(tx: Transaction, caseId: string, contactId: strin
 }
 
 /**
+ * What the notice of a new message says (question 241), read with the rights of the colleague who answered: the validated
+ * e-mail « Nouveau message », whose button opens the messages of the debtor space. Nothing of the answer, no access code, no
+ * personal link. A company only: the notice asks for its SIREN.
+ */
+async function noticeFactsOf(tx: Transaction, caseId: string, contactId: string, portal: string) {
+  const found = await tx.case.findFirst({
+    where: { id: caseId, closedOn: null, anonymizedAt: null },
+    select: {
+      reference: true,
+      firstLetterOn: true,
+      creditor: { select: { name: true } },
+      debtor: { select: { siren: true, kind: true } },
+      contacts: { where: { id: contactId, kind: 'EMAIL', status: { not: 'INVALID' } }, select: { value: true } },
+    },
+  });
+  const contact = found?.contacts[0];
+  if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
+  if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
+  if (!found.firstLetterOn) return { refusal: 'NO_FIRST_LETTER' } as const;
+  return {
+    refusal: undefined,
+    to: contact.value,
+    data: {
+      // The messages, opened once the debtor has signed in: a path that names nobody.
+      action_url: `${portal.replace(/\/+$/u, '')}/espace/messages`,
+      case: { reference: found.reference },
+      creditor: { name: found.creditor.name },
+    },
+  };
+}
+
+/**
  * What the reminder of an installment says (question 221), read with the rights of the colleague who asked: the next
  * installment of the running plan, as it stands when it leaves. No access code, no personal link: the portal.
  */
@@ -270,11 +302,17 @@ export const detailOf = (line: { channel: string; template: string; level: numbe
         ? 'E-mail · proposition d’échéancier'
         : line.template === 'CLEARANCE'
           ? 'E-mail · attestation de solde'
-          : 'E-mail · rappel d’échéance'
+          : line.template === 'PORTAL_NOTICE'
+            ? 'E-mail · avis de nouveau message'
+            : 'E-mail · rappel d’échéance'
       : `E-mail · niveau ${line.level}`
     : `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} · ${LETTER_NAMES[line.template] ?? 'courrier'}`;
 /** The title of the history when a line has left: a reminder, unless it is a document or a certificate. */
-const SENT_TITLES: Record<string, string> = { DOCUMENT: 'Document envoyé', CLEARANCE: 'Attestation de solde envoyée' };
+const SENT_TITLES: Record<string, string> = {
+  DOCUMENT: 'Document envoyé',
+  CLEARANCE: 'Attestation de solde envoyée',
+  PORTAL_NOTICE: 'Avis de nouveau message envoyé',
+};
 export const sentNote = (caseId: string, line: { channel: string; template: string; level: number | null }) => (tx: Transaction) =>
   tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'REMINDER_SENT', ${SENT_TITLES[line.template] ?? 'Relance envoyée'}, ${detailOf(line)}, 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
 /** How long a sent line may stay without its event before the sweep writes it: far more than the two writes of a task take. */
@@ -400,11 +438,13 @@ export function sendingJobs({
         const proposal = line.template === 'PAYMENT_PLAN';
         // The clearance certificate, joined to the validated e-mail of a settled case.
         const clearance = line.template === 'CLEARANCE';
+        // The notice of a new message, after an answer of the team in the space of the debtor (question 241).
+        const notice = line.template === 'PORTAL_NOTICE';
         if (
           line.channel !== 'EMAIL' ||
           !line.contactId ||
-          (!installment && !proposal && !clearance && !line.level) ||
-          (proposal && !portal) ||
+          (!installment && !proposal && !clearance && !notice && !line.level) ||
+          ((proposal || notice) && !portal) ||
           (clearance && !letters)
         )
           return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
@@ -423,9 +463,11 @@ export function sendingJobs({
             ? clearanceFactsOf(tx, caseId, contactId)
             : proposal
               ? proposalFactsOf(tx, caseId, contactId, portal!)
-            : level === null
-              ? installmentFactsOf(database, tx, caseId, contactId)
-              : factsOf(database, vault, tx, caseId, contactId, level),
+              : notice
+                ? noticeFactsOf(tx, caseId, contactId, portal!)
+                : level === null
+                  ? installmentFactsOf(database, tx, caseId, contactId)
+                  : factsOf(database, vault, tx, caseId, contactId, level),
         );
         if (facts.refusal !== undefined) return fail(asApplication, sending, caseId, facts.refusal);
         // A value of the firm still between brackets: it waits until the Director has typed it. Asked of the settings,
@@ -436,7 +478,7 @@ export function sendingJobs({
           message = await emails.compose(
             clearance
               ? 'case-closed'
-              : proposal
+              : proposal || notice
                 ? 'debtor-new-message'
                 : level === null
                   ? 'installment-reminder'
@@ -507,7 +549,15 @@ export function sendingJobs({
         }
         if (!key) {
           await simulate(message);
-          await sent(asApplication, asAuthor, sending, caseId, level, { simulated: true }, proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : undefined);
+          await sent(
+            asApplication,
+            asAuthor,
+            sending,
+            caseId,
+            level,
+            { simulated: true },
+            proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : notice ? 'PORTAL_NOTICE' : undefined,
+          );
           return;
         }
         let ref: string;
@@ -518,7 +568,15 @@ export function sendingJobs({
           // Nothing clear came back: the line stays uncertain, and so does its task.
           throw new GiveUp('UNCERTAIN');
         }
-        await sent(asApplication, asAuthor, sending, caseId, level, { providerRef: ref }, proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : undefined);
+        await sent(
+          asApplication,
+          asAuthor,
+          sending,
+          caseId,
+          level,
+          { providerRef: ref },
+          proposal ? 'PAYMENT_PLAN' : clearance ? 'CLEARANCE' : notice ? 'PORTAL_NOTICE' : undefined,
+        );
       },
     },
   };

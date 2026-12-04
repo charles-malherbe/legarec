@@ -48,6 +48,7 @@ const AUTOMATIC_LABELS: Record<string, string> = {
   FORMAL_NOTICE: 'mise en demeure',
   INSTALLMENT: 'Rappel avant échéance',
   PAYMENT_PLAN: 'Proposition d’échéancier',
+  PORTAL_NOTICE: 'Avis de nouveau message',
 };
 const automaticSubject = (template: string, level: number | null) => {
   const label = AUTOMATIC_LABELS[template] ?? 'relance';
