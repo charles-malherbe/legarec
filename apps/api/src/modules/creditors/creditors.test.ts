@@ -1,4 +1,4 @@
-import { creditorChoices, creditorDetail, creditorFile, creditorListItem, isValidSiren, type Delegation, type MandateForm } from '@legarec/contracts';
+import { creditorChoices, creditorDetail, creditorFigures, creditorFile, creditorListItem, isValidSiren, type Delegation, type MandateForm } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -206,6 +206,31 @@ describe('who sees what', () => {
     expect(titles).toContain('promesse de paiement notée · Alba Test');
     expect(titles.join()).not.toContain('hors périmètre');
     expect(detail.contact.email).not.toBe('contact@legarec.fr');
+  });
+
+  it('computes the figures of the header on what the person reads, and invents none (04/12/2026)', async () => {
+    const figures = async (as: string) => creditorFigures.parse((await call(as, 'GET', '/figures')).body);
+    const year = Number(dayOf(new Date()).slice(0, 4));
+    // Without any mandate nor any amount entrusted that they may read: nothing to show.
+    expect(await figures('officerB')).toEqual({ year, activeMandates: 0, recoveryRate: null, meanFeeBp: null });
+    const [made] = await rows<{ id: string }>(
+      `INSERT INTO mandates (creditor_id, starts_on, amicable_rate_bp, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, discount_max_bp, litigation_needs_consent, interest_mode, fixed_indemnity, reporting_day, scenario)
+       VALUES ($1, '2026-01-01', 1050, 1200, 0, 6, 500, true, 'ECB_PLUS_TEN', true, 5, 'BUSINESS') RETURNING id`,
+      [test.s.creditorA],
+    );
+    try {
+      // The officer: the creditor of their cases, its mandate, and what came back of their own cases (300 of 1 000).
+      expect(await figures('officerA')).toEqual({ year, activeMandates: 1, recoveryRate: 30, meanFeeBp: 1050 });
+      // The Director: every active creditor and every case (400 of 1 500), the mean of the mandates in force.
+      const [expected] = await rows<{ count: number; mean: number }>(
+        `SELECT count(*)::int AS count, round(avg(m.amicable_rate_bp))::int AS mean FROM mandates m JOIN creditors c ON c.id = m.creditor_id
+         WHERE c.status = 'ACTIVE' AND m.starts_on <= current_date AND (m.ends_on IS NULL OR m.ends_on >= current_date)`,
+      );
+      expect(await figures('director')).toEqual({ year, activeMandates: expected!.count, recoveryRate: 27, meanFeeBp: expected!.mean });
+    } finally {
+      await rows('DELETE FROM mandates WHERE id = $1', [made!.id]);
+    }
+    expect((await call('developer', 'GET', '/figures')).status).toBe(403);
   });
 
   it('the Developer reads none', async () => {

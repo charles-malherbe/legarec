@@ -10007,6 +10007,66 @@
         }
       }
     },
+    "/staff/creditors/figures": {
+      "get": {
+        "operationId": "CreditorsController_figures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "year": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "activeMandates": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "recoveryRate": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "meanFeeBp": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "year",
+                    "activeMandates",
+                    "recoveryRate",
+                    "meanFeeBp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "creditors"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/creditors/choices": {
       "get": {
         "operationId": "CreditorsController_choices",
@@ -15240,6 +15300,11 @@
                           "date": {
                             "type": "string"
                           },
+                          "on": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
                           "count": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -15264,6 +15329,7 @@
                         "required": [
                           "id",
                           "date",
+                          "on",
                           "count",
                           "collected",
                           "fee",
@@ -15344,6 +15410,40 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/documents/{id}/file": {
+      "get": {
+        "operationId": "PortalController_file",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Le fichier, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/statement": {
+      "get": {
+        "operationId": "PortalController_statement",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Le relevé de la période, en CSV."
           }
         },
         "tags": [
