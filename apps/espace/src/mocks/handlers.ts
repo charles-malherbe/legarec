@@ -219,7 +219,12 @@ export const handlers: HttpHandler[] = [
     const session = currentSession();
     if (!session) return unauthorized();
     // As the API: what the page leaves out (the menu, for a page loaded before) stays as it was.
-    state.preferences.set(session.userId, { ...session.preferences, ...((await request.json()) as Partial<Session['preferences']>) });
+    const chosen = (await request.json()) as Partial<Session['preferences']>;
+    state.preferences.set(session.userId, {
+      ...session.preferences,
+      ...chosen,
+      displayChosen: session.preferences.displayChosen || chosen.display !== undefined,
+    });
     return done();
   }),
   http.post('/api/auth/login', async ({ request }) => {

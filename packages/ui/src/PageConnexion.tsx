@@ -1,7 +1,7 @@
-import { applyDisplay } from '@legarec/tokens';
-import { useLocalStorage } from '@mantine/hooks';
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useAffichageAppareil } from './affichage';
+import { AnnonceDePage } from './AnnonceDePage';
 import { BoutonsAffichage } from './BoutonsAffichage';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
@@ -46,10 +46,8 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
 /** `help`: false on the help page itself. */
 export function PageConnexion({ children, help = true }: { children: ReactNode; help?: boolean }) {
   const portal = PORTAILS[useContext(PortailContext)];
-  // Display choices are remembered on the device before login (no session yet).
-  const [dark, setDark] = useLocalStorage({ key: 'lg-login-dark', defaultValue: false });
-  const [lowVision, setLowVision] = useLocalStorage({ key: 'lg-login-a11y', defaultValue: false });
-  useEffect(() => applyDisplay(dark ? 'dark' : 'light', lowVision), [dark, lowVision]);
+  // Display choices are remembered on the device before login (no session yet), then kept in the profile.
+  const [shown, show] = useAffichageAppareil();
   return (
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
@@ -82,9 +80,10 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
           <span>Conforme RGPD</span>
         </div>
       </section>
+      <AnnonceDePage section={portal.kicker} />
       <main className={css.side}>
         <div className={css.tools}>
-          <BoutonsAffichage dark={dark} lowVision={lowVision} onDark={setDark} onLowVision={setLowVision} />
+          <BoutonsAffichage value={shown} onChange={show} />
           {help && (
             <>
               <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>

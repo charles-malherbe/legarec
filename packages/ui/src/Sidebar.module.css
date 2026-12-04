@@ -57,8 +57,9 @@
 .nav[data-collapsed] {
   width: 68px;
 }
-:global(:root[data-a11y='malvoyant']) .nav:not([data-collapsed]) {
-  width: 312px;
+/* From 150 % of text, the menu widens with it (DECISIONS.md, 04/12/2026). */
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .nav:not([data-collapsed]) {
+  width: 19.5rem;
 }
 .head {
   display: flex;

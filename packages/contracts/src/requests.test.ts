@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { LOW_VISION_PRESET, STANDARD_DISPLAY } from './display';
 import { acceptsBody, REQUEST_BODIES, requestBody } from './requests';
 import { TEMPLATE_MAX_BYTES } from './templates';
 
@@ -108,7 +109,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { method: 'BACKUP_CODE', code: '4821-7730' },
       { method: 'WEBAUTHN', response: { id: 'x' } },
     ],
-    'PUT /auth/preferences': [{ theme: 'light', density: 'comfortable', lowVision: true }],
+    'PUT /auth/preferences': [
+      { theme: 'light', density: 'comfortable', display: LOW_VISION_PRESET },
+      { theme: 'dark', density: 'compact' },
+    ],
     'POST /notifications/read': [{ ids: ['n1', 'n2'] }, { ids: [] }],
     'PUT /notifications': [{ ids: ['n1', 'n2', 'n3', 'n4'], unread: false }],
     'POST /search': [{ query: 'batiplus' }, { query: '' }],
@@ -333,6 +337,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
   partner: {
     'POST /auth/login': [{ email: 'c.besson@materiauxdelta.example', password: 'motdepasse12', portal: 'partenaires', remember: false }],
     ...auth,
+    'PUT /auth/preferences': [
+      { theme: 'dark', display: STANDARD_DISPLAY },
+      { theme: 'system', display: { ...LOW_VISION_PRESET, textSize: 200 } },
+    ],
     'POST /portal/plans/:id/decision': [
       { accepted: true, reason: '' },
       { accepted: false, reason: 'Délai trop long' },

@@ -116,12 +116,7 @@ describe('a creditor', () => {
     await type('Titulaire', 'X');
     await type('IBAN(?! confirmé)', 'GB00');
     await press('Créer le créancier');
-    for (const message of [
-      'Ce SIREN n’est pas valide (9 chiffres).',
-      'Indiquez la raison sociale.',
-      'Entre 0 et 100 %.',
-      'Cet IBAN n’est pas valide.',
-    ])
+    for (const message of ['Ce SIREN n’est pas valide (9 chiffres).', 'Indiquez la raison sociale.', 'Entre 0 et 100 %.', 'Cet IBAN n’est pas valide.'])
       expect(screen.getAllByText(message)[0]).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
@@ -199,7 +194,9 @@ describe('a creditor', () => {
     await type('Ville', 'Villeurbanne');
     await press('Enregistrer');
     expect(await screen.findByText('Fiche de Matériaux Delta enregistrée.')).toBeVisible();
-    await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Annuler' }));
+    // The toast, not the announcement of the page (AnnonceDePage), which is a status too.
+    const toast = screen.getAllByRole('status').find((node) => node.hasAttribute('data-tone'))!;
+    await userEvent.click(within(toast).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.getByLabelText(/^Ville/)).toHaveValue('Lyon'));
   });
 

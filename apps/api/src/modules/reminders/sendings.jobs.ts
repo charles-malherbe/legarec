@@ -189,6 +189,8 @@ const LETTER_NAMES: Record<string, string> = {
   FIRM: 'relance ferme',
   FORMAL_NOTICE: 'mise en demeure',
   PAYMENT_PLAN: 'proposition d’échéancier',
+  // « Envoyer » of Documents: the document posted as it is.
+  DOCUMENT: 'document',
 };
 /** What the history says of a line: its channel, then its level; level null by e-mail, the reminder of an installment (question 221). */
 export const detailOf = (line: { channel: string; template: string; level: number | null }) =>
@@ -198,7 +200,7 @@ export const detailOf = (line: { channel: string; template: string; level: numbe
       : `E-mail · niveau ${line.level}`
     : `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} · ${LETTER_NAMES[line.template] ?? 'courrier'}`;
 export const sentNote = (caseId: string, line: { channel: string; template: string; level: number | null }) => (tx: Transaction) =>
-  tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'REMINDER_SENT', 'Relance envoyée', ${detailOf(line)}, 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
+  tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'REMINDER_SENT', ${line.template === 'DOCUMENT' ? 'Document envoyé' : 'Relance envoyée'}, ${detailOf(line)}, 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
 /** How long a sent line may stay without its event before the sweep writes it: far more than the two writes of a task take. */
 const UNSAID_MS = 2 * 60_000;
 

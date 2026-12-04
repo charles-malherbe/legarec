@@ -1,5 +1,5 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalStatus } from '@legarec/contracts';
-import { acceptsBody, loginRequest, newClaim } from '@legarec/contracts';
+import { acceptsBody, loginRequest, newClaim, partnerPreferences, STANDARD_DISPLAY } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
@@ -13,6 +13,7 @@ const ACCOUNTS: PartnerSession[] = [
     email: 'c.besson@materiauxdelta.example',
     creditor: { id: 'md', name: 'Matériaux Delta', initials: 'MD', siren: '401 228 975' },
     officer: 'Thomas Giraud',
+    preferences: { theme: 'light', display: STANDARD_DISPLAY, displayChosen: false },
   },
   {
     userId: 'pr',
@@ -21,6 +22,7 @@ const ACCOUNTS: PartnerSession[] = [
     email: 'p.roche@energiesrhone.example',
     creditor: { id: 'er', name: 'Énergies Rhône', initials: 'ER', siren: '626 018 154' },
     officer: 'Camille Laurent',
+    preferences: { theme: 'light', display: STANDARD_DISPLAY, displayChosen: false },
   },
 ];
 const STORAGE = 'msw-demo-partner';
@@ -171,6 +173,12 @@ export const handlers = [
   http.get('/api/auth/session', () => {
     const user = current();
     return user ? HttpResponse.json(user) : unauthorized();
+  }),
+  http.put('/api/auth/preferences', async ({ request }) => {
+    const user = current();
+    if (!user) return unauthorized();
+    user.preferences = { ...partnerPreferences.parse(await request.json()), displayChosen: true };
+    return done();
   }),
   http.post('/api/auth/login', async ({ request }) => {
     const body = loginRequest.parse(await request.json());

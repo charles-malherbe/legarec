@@ -61,7 +61,10 @@ function ConfirmBody({
   useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
   const textId = useId();
   const titleId = useId();
-  const blocked = (!!reasonLabel && reason.trim().length < reasonMinLength) || (!!typeToConfirm && typed.trim() !== typeToConfirm.expected) || (!!check?.required && !checked);
+  const blocked =
+    (!!reasonLabel && reason.trim().length < reasonMinLength) ||
+    (!!typeToConfirm && typed.trim() !== typeToConfirm.expected) ||
+    (!!check?.required && !checked);
 
   const confirm = async () => {
     if (blocked || pending) return;

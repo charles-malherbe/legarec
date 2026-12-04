@@ -1,7 +1,7 @@
-import { formatSiren, type PartnerSession, type Session } from '@legarec/contracts';
+import { displayOf, formatSiren, type DisplaySettings, type PartnerSession, type Session, type ThemeChoice } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Actor } from '../../platform/database/actor';
-import { Database } from '../../platform/database/database';
+import { Database, type Transaction } from '../../platform/database/database';
 import { unauthorized } from '../../platform/errors/api-error';
 
 type Staff = Extract<Actor, { kind: 'staff' }>;
@@ -13,6 +13,18 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .map((word) => word[0]!.toUpperCase())
     .join('');
+
+/**
+ * One's own display settings, through app.my_display(): they may tell that someone sees badly, so no role reads the
+ * column (DECISIONS.md, 28/11/2026). `displayChosen`: kept in the profile once, so that the first sign-in on a device
+ * keeps what was chosen on its sign-in page instead.
+ */
+async function displayIn(tx: Transaction): Promise<{ theme: ThemeChoice; display: DisplaySettings; displayChosen: boolean }> {
+  const [mine] = await tx.$queryRaw<{ display: unknown; theme: ThemeChoice }[]>`SELECT display, theme FROM app.my_display()`;
+  if (!mine) throw unauthorized();
+  const kept = typeof mine.display === 'object' && mine.display !== null ? Object.keys(mine.display).length > 0 : false;
+  return { theme: mine.theme, display: displayOf(mine.display), displayChosen: kept };
+}
 
 /** What each portal knows of the person in front of it, read with their own rights. */
 @Injectable()
@@ -29,9 +41,7 @@ export class SessionViews {
           email: true,
           role: true,
           extension: true,
-          theme: true,
           density: true,
-          lowVision: true,
           menuCollapsed: true,
           menuClosedGroups: true,
         },
@@ -44,14 +54,15 @@ export class SessionViews {
         select: { kind: true },
         orderBy: { kind: 'asc' },
       });
-      const { theme, density, lowVision, menuCollapsed, menuClosedGroups, ...person } = me;
+      const { density, menuCollapsed, menuClosedGroups, ...person } = me;
+      const { theme, display, displayChosen } = await displayIn(tx);
       return {
         userId: actor.userId,
         ...person,
         activeDelegations: open.map((delegation) => delegation.kind),
         directorName: director ? `${director.firstName} ${director.lastName}` : '',
         twoFactorEnabled: actor.session?.secondFactor ?? false,
-        preferences: { theme, density, lowVision, menuCollapsed, menuClosedGroups },
+        preferences: { theme, density, display, displayChosen, menuCollapsed, menuClosedGroups },
       };
     });
   }
@@ -67,6 +78,7 @@ export class SessionViews {
         ...me,
         creditor: { id: creditor.id, name: creditor.name, initials: initialsOf(creditor.name), siren: formatSiren(creditor.siren ?? '') },
         officer: officer?.name ?? '',
+        preferences: await displayIn(tx),
       };
     });
   }

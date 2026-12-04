@@ -213,6 +213,25 @@ export class PreferencesController {
   @ApiNoContentResponse()
   async save(@Body({ schema: preferencesBody }) body: z.infer<typeof preferencesBody>) {
     const { userId: id } = currentActor() as Extract<Actor, { kind: 'staff' }>;
-    await this.database.tx.user.update({ where: { id }, data: body, select: { id: true } });
+    const { display, ...rest } = body;
+    await this.database.tx.user.update({ where: { id }, data: rest, select: { id: true } });
+    // The display settings through their function only: nobody else reads them (DECISIONS.md, 28/11/2026).
+    if (display) await this.database.tx.$executeRaw`SELECT app.save_display(${JSON.stringify(display)}::jsonb, ${rest.theme}::user_theme)`;
+  }
+}
+
+const partnerPreferencesBody = REQUEST_BODIES.partner['PUT /auth/preferences'];
+/** The theme and the display settings of the creditors' portal, kept in the profile instead of the device. */
+@ApiTags('auth')
+@Controller('partner/auth/preferences')
+export class PartnerPreferencesController {
+  constructor(@Inject(Database) private readonly database: Database) {}
+
+  @Put()
+  @Partner()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async save(@Body({ schema: partnerPreferencesBody }) body: z.infer<typeof partnerPreferencesBody>) {
+    await this.database.tx.$executeRaw`SELECT app.save_display(${JSON.stringify(body.display)}::jsonb, ${body.theme}::user_theme)`;
   }
 }

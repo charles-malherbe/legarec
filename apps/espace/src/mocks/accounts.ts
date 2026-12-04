@@ -1,10 +1,17 @@
-import type { Session } from '@legarec/contracts';
+import { STANDARD_DISPLAY, type Session } from '@legarec/contracts';
 
 const base = {
   directorName: 'Marie Dubreuil',
   activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'] as Session['activeDelegations'],
   twoFactorEnabled: false,
-  preferences: { theme: 'light', density: 'comfortable', lowVision: false, menuCollapsed: false, menuClosedGroups: [] } as Session['preferences'],
+  preferences: {
+    theme: 'light',
+    density: 'comfortable',
+    display: STANDARD_DISPLAY,
+    displayChosen: false,
+    menuCollapsed: false,
+    menuClosedGroups: [],
+  } as Session['preferences'],
 };
 
 /** Fictitious demonstration accounts; only used by MSW. */

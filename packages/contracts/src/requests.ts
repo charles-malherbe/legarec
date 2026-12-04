@@ -12,7 +12,7 @@ import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate,
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
 import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
-import { importOpening, newClaim } from './portal';
+import { importOpening, newClaim, partnerPreferences } from './portal';
 import { preferences } from './roles';
 import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
 import { billingType, memberChanges, newMember, staffRole } from './steering';
@@ -250,8 +250,8 @@ export const REQUEST_BODIES = {
     'POST /auth/invitation/:token/totp': oneTimeCodeBody,
     'POST /auth/setup/totp/verify': oneTimeCodeBody,
     'POST /auth/proof': proofBody,
-    // The menu may be left out: a page loaded before it was remembered keeps saving the display.
-    'PUT /auth/preferences': preferences.partial({ menuCollapsed: true, menuClosedGroups: true }),
+    // The menu and the display may be left out: a page loaded before they were remembered keeps saving the rest.
+    'PUT /auth/preferences': preferences.omit({ displayChosen: true }).partial({ display: true, menuCollapsed: true, menuClosedGroups: true }),
     'POST /notifications/read': readBody,
     'PUT /notifications': notificationsBody,
     'POST /search': searchBody,
@@ -351,6 +351,7 @@ export const REQUEST_BODIES = {
     'POST /auth/invitation/:token/password': passwordBody,
     'POST /auth/invitation/:token/totp': oneTimeCodeBody,
     'POST /auth/setup/totp/verify': oneTimeCodeBody,
+    'PUT /auth/preferences': partnerPreferences,
     'POST /portal/plans/:id/decision': partnerDecisionBody,
     'POST /portal/claims': claimBody,
     'POST /portal/attachments': fileBody,
