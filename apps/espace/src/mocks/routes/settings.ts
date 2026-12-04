@@ -6,6 +6,7 @@ import {
   hasDelegation,
   isFirmIdentity,
   INTERNAL_SECRETS,
+  secretValueIssue,
   SERVICE_SECRETS,
   type ServiceSecret,
   type AiJournalEntry,
@@ -320,7 +321,8 @@ export const settingsHandlers = [
     '/api/secrets',
     guarded<Info>(edits, async ({ request }, session) => {
       // The value is never kept nor sent back.
-      const { name } = (await request.json()) as { name: ServiceSecret };
+      const { name, value } = (await request.json()) as { name: ServiceSecret; value: string };
+      if (secretValueIssue(name, value)) return HttpResponse.json({ code: 'INVALID', fields: ['value'] }, { status: 422 });
       if (secrets.some((entry) => entry.name === name && entry.status !== 'REVOKED')) return HttpResponse.json({ code: 'SECRET_EXISTS' }, { status: 409 });
       audit(session, `Secret ajouté : ${name}`, 'TECHNICAL');
       secrets = [
@@ -346,8 +348,11 @@ export const settingsHandlers = [
       if (params.action === 'keep' && session.role !== 'DIRECTOR') return forbidden();
       // Internal keys are drawn here: renewed without a value, never revoked.
       if (!item || (item.internal && params.action !== 'rotate')) return notFound();
-      if (params.action === 'rotate' && Boolean(((await request.json()) as { value?: string }).value) === item.internal)
-        return HttpResponse.json({ code: 'INVALID', fields: ['value'] }, { status: 422 });
+      if (params.action === 'rotate') {
+        const { value } = (await request.json()) as { value?: string };
+        if (Boolean(value) === item.internal || (value && secretValueIssue(item.name, value)))
+          return HttpResponse.json({ code: 'INVALID', fields: ['value'] }, { status: 422 });
+      }
       const director = session.role === 'DIRECTOR';
       // Revoking in production needs the Director: the Developer only asks for it.
       const next = {
