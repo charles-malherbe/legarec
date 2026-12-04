@@ -100,7 +100,7 @@
 - [x] Réponses juridiques appliquées
 - [ ] Écart visuel de 3 % au plus : **atteint seulement par Erreur**. Les autres écrans restent au-dessus
 - [x] GitHub Actions : `verifier` réussi sur les PR 16 à 18 (constaté le 25/11/2026)
-- [ ] Téléchargements de PDF désactivés : ils dépendent de l'API (mission API, lots N, P, S et U)
+- [ ] Téléchargements de PDF désactivés : ils dépendent de l'API (mission API, lots N, P, S et U). Vérifié le 04/12/2026 (lot I) : tous ceux qu'une route sert sont actifs ; restent grisés, sans route : facture du créancier pour le débiteur (question 271), PDF de Rapports (question 272), RIB en PDF (question 273), « Rapport créancier » de la fiche créancier (question 274)
 - [ ] Reporté à la mission API : dépôt des logos (`media.legarec.fr`), valeurs entre crochets (Paramètres, variables du serveur, fiches créanciers, numéro SMS) : lots L et N
 - [ ] Mission API, relevé par la relecture sécurité (repris dans « Points à reprendre du front », en fin de fichier) :
   - SIREN, IBAN et BIC des e-mails lus dans les Paramètres saisis par le Directeur, pas dans l'environnement ; aucun envoi tant qu'une valeur est entre crochets
@@ -231,7 +231,7 @@ Les 161 routes simulées se répartissent ainsi :
 
 | Point | Lot |
 |---|---|
-| Téléchargements désactivés : RIB, échéancier, quittances, factures (paiement) ; relevés PDF et CSV, documents (partenaires) ; documents, aperçu de modèle, rapports (espace) : URL présignée de 5 minutes, nom de fichier neutre | N, P, S, U |
+| Téléchargements désactivés : RIB, échéancier, quittances, factures (paiement) ; relevés PDF et CSV, documents (partenaires) ; documents, aperçu de modèle, rapports (espace) : URL présignée de 5 minutes, nom de fichier neutre : faits, sauf factures et RIB du portail paiement (questions 271 et 273), PDF de Rapports et « Rapport créancier » (questions 272 et 274), sans route | N, P, S, U |
 | Logos : `media.legarec.fr/marque/` et `e-mails/v1/`, déposés par le cabinet ; le kit cite 8 logos officiels, l'écran Kit média en liste 4 | N |
 | Valeurs entre crochets, toutes lues dans Paramètres : SIREN, TVA, IBAN, BIC, titulaire, banque, ordre et adresse des chèques, adresse du cabinet, capital et RCS, forme juridique, directeur de la publication, hébergeur, taux des pénalités, numéro SMS, adresse du créancier (sa fiche), fournisseur IA, transferts. Tant qu'un crochet subsiste dans un rendu : envoi refusé (`FIRM_INCOMPLETE`) | L, N |
 | E-mails : `readEmailConfig` lit les Paramètres et non plus l'environnement | L |
