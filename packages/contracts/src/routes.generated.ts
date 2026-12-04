@@ -2496,6 +2496,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/creditor-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditorRequestsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls": {
         parameters: {
             query?: never;
@@ -8497,6 +8513,10 @@ export interface operations {
                             date: string;
                         } | null;
                         contactLimit: string | null;
+                        creditorContact: {
+                            name: string;
+                            email: string;
+                        } | null;
                     };
                 };
             };
@@ -8628,6 +8648,23 @@ export interface operations {
         };
     };
     CasesController_changeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorRequestsController_ask: {
         parameters: {
             query?: never;
             header?: never;
