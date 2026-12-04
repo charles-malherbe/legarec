@@ -10,7 +10,18 @@ import {
   type Notification,
 } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
-import { AnnonceDePage, useAffichageProfil, useIdle, SessionExpiry, Sidebar, Topbar, type SidebarGroup, type Tone, type TopbarProps } from '@legarec/ui';
+import {
+  AnnonceDePage,
+  useAffichageProfil,
+  useIdle,
+  SessionExpiry,
+  Sidebar,
+  Topbar,
+  type SidebarGroup,
+  type Tone,
+  type TopbarProps,
+  useConfirm,
+} from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -205,6 +216,7 @@ export function Shell() {
   // The display of the profile, on every device; the one chosen on the sign-in page, while the profile has none yet.
   useAffichageProfil(user.preferences, ({ display }) => void updatePreferences({ display }));
 
+  const confirm = useConfirm();
   const logout = useCallback(async () => {
     // Whatever the API answers, nothing must stay on screen nor in the cache.
     await signOut();
@@ -212,6 +224,17 @@ export function Shell() {
     client.setQueryData(SESSION_KEY, null);
     await navigate('/connexion');
   }, [client, navigate]);
+  // A click on « Se déconnecter » asks first (05/12/2026); the end of a session for inactivity does not.
+  const askLogout = useCallback(
+    () =>
+      confirm({
+        title: 'Se déconnecter ?',
+        body: 'Vous quitterez votre session sur cet appareil. Ce qui n’est pas enregistré sera perdu.',
+        confirmLabel: 'Se déconnecter',
+        onConfirm: logout,
+      }),
+    [confirm, logout],
+  );
   const idle = useIdle(
     useCallback(() => void logout(), [logout]),
     // A closed session comes back as nobody: the sign-in page opens.
@@ -396,7 +419,7 @@ export function Shell() {
           helpHref="/aide"
           keyGroups={keyGroups()}
           onGoTo={goTo}
-          onLogout={() => void logout()}
+          onLogout={askLogout}
         />
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
         <main id="contenu" className={css.page} tabIndex={-1}>
