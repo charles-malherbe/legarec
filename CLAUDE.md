@@ -61,6 +61,7 @@ Règles détaillées chargées automatiquement selon les fichiers touchés : `.c
 - **Une branche et une pull request par lot** (`lot/<lettre>`), un commit par écran ; PR empilées tant que le lot précédent n'est pas fusionné.
 - Écran : `/ecran <Nom>`. Composant : `/composant <Nom>`. Comparaison visuelle : `/comparer <Nom>`. Avant une PR : `/verifier`.
 - Données simulées (MSW) tirées de `maquette/donnees-demo/<Ecran>.json` (données métier uniquement) tant que l'API n'existe pas.
+- **Aide à jour** : toute PR qui change un écran, un libellé, un parcours ou une règle visible met à jour, dans la même PR, l'article d'aide du thème concerné (`apps/espace/src/features/help/articles.ts`, date `updated` comprise). `help.test.ts` vérifie que chaque thème a un article et que chaque lien mène à une route existante.
 - Les contrôles automatiques (`.claude/settings.json`) formatent chaque fichier modifié et bloquent la fin d'une tâche si `pnpm verifier` échoue.
 
 ## Commandes du projet (à créer dès l'initialisation)

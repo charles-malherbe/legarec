@@ -1,10 +1,41 @@
+/**
+ * The help centre: themes and articles, written from the screens as they are (DECISIONS.md, 04/12/2026).
+ * Any pull request that changes a screen, a label, a path or a visible rule updates the article of its theme in the
+ * same pull request (CLAUDE.md, Méthode). `help.test.ts` checks that every theme has an article and that every link
+ * opens a route of the espace.
+ *
+ * Inside a text, `[words](/route)` is a link: to a screen of the espace, or to another article (`/aide/<slug>`).
+ */
+export type Block =
+  | { kind: 'p'; text: string }
+  | { kind: 'steps'; items: string[] }
+  | { kind: 'list'; items: string[] }
+  | { kind: 'note'; text: string }
+  | { kind: 'table'; head: [string, string]; rows: [string, string][] }
+  | { kind: 'faq'; items: [string, string][] };
+export type Section = { id: string; title: string; blocks: Block[] };
+export type Article = {
+  slug: string;
+  category: CategoryId;
+  title: string;
+  summary: string;
+  /** Who it is for, said under the title. */
+  audience: string;
+  /** Badge on the list: the role an action is reserved to. */
+  role?: string;
+  popular?: boolean;
+  /** The screens it describes, as buttons « Ouvrir … ». */
+  screens: { label: string; href: string }[];
+  sections: Section[];
+  related: string[];
+  /** Day of the last check against the screens, dd/mm/yyyy. */
+  updated: string;
+};
+
 export const CATEGORIES = [
   { id: 'start', label: 'Prise en main', text: 'Premiers pas, navigation, recherche et raccourcis', icon: 'layers', tone: 'bleu-pale|marine-text' },
+  { id: 'display', label: 'Affichage et mode malvoyant', text: 'Taille du texte, contraste, thème, repères', icon: 'eye', tone: 'surface-3|text-2' },
   { id: 'cases', label: 'Dossiers et débiteurs', text: 'Créer, affecter et suivre un dossier', icon: 'user', tone: 'surface-3|text-2' },
-  { id: 'reminders', label: 'Relances et scénarios', text: 'Agenda, relances automatiques, modèles', icon: 'calendar', tone: 'info-bg|info-fg' },
-  { id: 'channels', label: 'Appels, e-mails et SMS', text: 'Dialer, boîte de réception, conversations SMS', icon: 'sms', tone: 'teal-bg|teal-fg' },
-  { id: 'payments', label: 'Échéanciers et paiements', text: 'Plans de paiement, espace débiteur, quittances', icon: 'card', tone: 'success-bg|success-fg' },
-  { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, délais', icon: 'scale', tone: 'danger-bg|danger-fg' },
   {
     id: 'creditors',
     label: 'Créanciers et reversements',
@@ -12,40 +43,1856 @@ export const CATEGORIES = [
     icon: 'building',
     tone: 'warning-bg|warning-fg',
   },
+  { id: 'deposits', label: 'Dépôts de créances', text: 'Import de factures, dépôts des créanciers à valider', icon: 'upload', tone: 'info-bg|info-fg' },
+  { id: 'reminders', label: 'Relances et scénarios', text: 'Agenda, relances automatiques, courriers et LRAR', icon: 'calendar', tone: 'info-bg|info-fg' },
+  {
+    id: 'payments',
+    label: 'Échéanciers et paiements',
+    text: 'Plans de paiement, encaissement, rapprochement, quittances',
+    icon: 'card',
+    tone: 'success-bg|success-fg',
+  },
+  { id: 'billing', label: 'Facturation', text: 'Factures, avoirs, devis, contrats et lots de reversements', icon: 'invoice', tone: 'success-bg|success-fg' },
+  { id: 'channels', label: 'Appels, e-mails et SMS', text: 'File d’appels 3CX, boîte de réception, conversations SMS', icon: 'sms', tone: 'teal-bg|teal-fg' },
+  { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'scale', tone: 'danger-bg|danger-fg' },
+  { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
+  {
+    id: 'reports',
+    label: 'Rapports et tableaux de bord',
+    text: 'Tableau de bord par rôle, rapports, activité de l’équipe',
+    icon: 'chart',
+    tone: 'bleu-pale|marine-text',
+  },
   {
     id: 'security',
     label: 'Comptes, rôles et sécurité',
-    text: 'Connexion, 2FA, permissions, données personnelles',
+    text: 'Connexion, 2FA, permissions, délégations, données personnelles',
     icon: 'shield',
     tone: 'violet-bg|violet-fg',
   },
+  { id: 'settings', label: 'Paramètres', text: 'Cabinet, relances, techniques, RGPD, assistant IA', icon: 'settings', tone: 'surface-3|text-2' },
+  { id: 'portals', label: 'Espaces créancier et débiteur', text: 'partenaires.legarec.fr et paiement.legarec.fr', icon: 'external', tone: 'teal-bg|teal-fg' },
 ] as const;
-const a = (slug: string, category: (typeof CATEGORIES)[number]['id'], title: string, time: string, role = '', popular = false) => ({
-  slug,
-  category,
-  title,
-  time,
-  role,
-  popular,
-});
-export const ARTICLES = [
-  a('decouvrir-legarec', 'start', 'Découvrir Legarec en 10 minutes', '6 min', '', true),
-  a('recherche-et-raccourcis', 'start', 'Utiliser la recherche et les raccourcis clavier', '2 min'),
-  a('creer-un-dossier', 'cases', 'Créer un dossier et l’affecter à un gestionnaire', '4 min', 'Responsable'),
-  a('statuts-dossier', 'cases', 'Comprendre les statuts d’un dossier', '3 min', '', true),
-  a('parametrer-un-scenario', 'reminders', 'Paramétrer un scénario de relance', '5 min', 'Responsable'),
-  a('agenda-des-relances', 'reminders', 'Organiser sa journée avec l’agenda des relances', '3 min'),
-  a('qualifier-un-appel', 'channels', 'Passer et qualifier un appel', '4 min', '', true),
-  a('sms-de-relance', 'channels', 'Envoyer un SMS de relance avec lien de paiement', '3 min'),
-  a('proposer-un-echeancier', 'payments', 'Proposer et faire valider un échéancier', '5 min', '', true),
-  a('lien-de-paiement', 'payments', 'Envoyer un lien de paiement au débiteur', '2 min'),
-  a('remise-ou-abandon', 'payments', 'Valider une remise ou un abandon de créance', '3 min', 'Responsable'),
-  a('passer-en-contentieux', 'litigation', 'Passer un dossier en contentieux', '6 min', 'Responsable', true),
-  a('injonction-de-payer', 'litigation', 'Suivre les délais d’une injonction de payer', '4 min'),
-  a('importer-des-creances', 'creditors', 'Importer des créances en lot (CSV ou Excel)', '4 min', '', true),
-  a('releve-de-reversement', 'creditors', 'Comprendre un relevé de reversement', '3 min'),
-  a('double-authentification', 'security', 'Activer la double authentification', '2 min', '', true),
-  a('roles-et-permissions', 'security', 'Rôles et permissions : qui peut faire quoi ?', '4 min', '', true),
-  a('demande-rgpd', 'security', 'Répondre à une demande RGPD d’un débiteur', '5 min', 'Directeur'),
+export type CategoryId = (typeof CATEGORIES)[number]['id'];
+
+const UPDATED = '05/12/2026';
+const SOON =
+  'Tant que la téléphonie, les boîtes e-mail, le compte SMS ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
+
+export const ARTICLES: Article[] = [
+  // Prise en main
+  {
+    slug: 'decouvrir-legarec',
+    category: 'start',
+    title: 'Découvrir Legarec en 10 minutes',
+    summary: 'Ce que contient l’espace des collaborateurs, comment le menu est organisé et par où commencer selon votre rôle.',
+    audience: 'Tous les collaborateurs',
+    popular: true,
+    screens: [{ label: 'Tableau de bord', href: '/' }],
+    sections: [
+      {
+        id: 'portails',
+        title: 'Trois espaces',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'espace.legarec.fr : l’espace des collaborateurs du cabinet, décrit dans ce centre d’aide.',
+              'partenaires.legarec.fr : l’espace des créanciers, qui ne voient que leurs propres dossiers.',
+              'paiement.legarec.fr : l’espace des débiteurs, ouvert avec une référence de dossier et un code d’accès. Le débiteur n’a pas de compte.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'menu',
+        title: 'Le menu',
+        blocks: [
+          { kind: 'p', text: 'Le menu de gauche regroupe les pages en cinq rubriques, dans cet ordre :' },
+          {
+            kind: 'table',
+            head: ['Rubrique', 'Pages'],
+            rows: [
+              ['Pilotage', 'Tableau de bord, Rapports, Équipe, Facturation'],
+              ['Portefeuille', 'Créanciers, Débiteurs'],
+              ['Recouvrement', 'Relances, Échéanciers, Contentieux'],
+              ['Communication', 'Appels, E-mails, SMS'],
+              ['Documents', 'Tous les documents, Rédiger un courrier'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Paramètres se trouve en bas du menu. Le menu peut être réduit à ses icônes et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
+          },
+          { kind: 'note', text: SOON },
+        ],
+      },
+      {
+        id: 'barre',
+        title: 'La barre du haut',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
+              'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
+              '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
+              'La cloche affiche les notifications ; « Aa » ouvre le panneau [Affichage](/aide/regler-l-affichage).',
+              'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet. « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'role',
+        title: 'Par où commencer selon votre rôle',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Rôle', 'Point de départ'],
+            rows: [
+              ['Gestionnaire de créances', 'Tableau de bord (priorités du jour), puis Relances et Appels'],
+              ['Responsable du recouvrement', 'Débiteurs (dossiers à attribuer), Échéanciers (demandes à valider)'],
+              ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
+              ['Développeur', 'Paramètres techniques et support des comptes ; aucun dossier'],
+            ],
+          },
+          { kind: 'p', text: 'Le détail des droits est dans [Rôles et permissions : qui peut faire quoi ?](/aide/roles-et-permissions).' },
+        ],
+      },
+      {
+        id: 'session',
+        title: 'Session et inactivité',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Après 30 minutes d’inactivité, la session se ferme sans confirmation. Un avertissement apparaît avant : choisissez de rester connecté ou de vous déconnecter. Sans connexion internet, un bandeau le signale et propose de réessayer.',
+          },
+        ],
+      },
+    ],
+    related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'recherche-et-raccourcis',
+    category: 'start',
+    title: 'Utiliser la recherche et les raccourcis clavier',
+    summary: 'Trouver un dossier en quelques touches et naviguer sans la souris.',
+    audience: 'Tous les collaborateurs',
+    screens: [],
+    sections: [
+      {
+        id: 'recherche',
+        title: 'La recherche',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
+              'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages. Choisissez avec les flèches et Entrée.',
+            ],
+          },
+          { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
+        ],
+      },
+      {
+        id: 'raccourcis',
+        title: 'Raccourcis clavier',
+        blocks: [
+          { kind: 'p', text: 'Appuyez sur « ? » pour afficher la liste complète. Les raccourcis sont inactifs pendant la saisie dans un champ.' },
+          {
+            kind: 'table',
+            head: ['Action', 'Touches'],
+            rows: [
+              ['Rechercher', '/ ou Ctrl K'],
+              ['Notifications', 'Maj N'],
+              ['Afficher la liste des raccourcis', '?'],
+              ['Fermer un menu ou une fenêtre', 'Échap'],
+              ['Tableau de bord', 'G puis D'],
+              ['Débiteurs', 'G puis B'],
+              ['Échéanciers', 'G puis E'],
+              ['Relances', 'G puis R'],
+              ['Appels', 'G puis A'],
+              ['E-mails', 'G puis M'],
+              ['SMS', 'G puis S'],
+              ['Contentieux', 'G puis J'],
+              ['Équipe', 'G puis T'],
+              ['Paramètres', 'G puis P'],
+              ['Action principale de la page', 'N'],
+              ['Rechercher dans la liste', 'F'],
+              ['Choisir l’onglet 1 à 9', '1 … 9'],
+              ['Valider une fenêtre de confirmation', 'Entrée'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Quand la téléphonie est reliée, la page Appels a ses propres touches : D pour décrocher, X pour refuser, M pour couper le micro, H pour raccrocher, 1 à 8 pour choisir un résultat, Ctrl Entrée pour enregistrer la qualification.',
+          },
+        ],
+      },
+    ],
+    related: ['decouvrir-legarec', 'qualifier-un-appel'],
+    updated: UPDATED,
+  },
+  // Affichage
+  {
+    slug: 'regler-l-affichage',
+    category: 'display',
+    title: 'Régler l’affichage et activer le mode malvoyant',
+    summary: 'Agrandir le texte, renforcer le contraste ou passer en thème sombre, en un clic ou réglage par réglage.',
+    audience: 'Tous les utilisateurs, collaborateurs, créanciers et débiteurs',
+    popular: true,
+    screens: [{ label: 'Mon compte › Préférences', href: '/compte?onglet=preferences' }],
+    sections: [
+      {
+        id: 'ouvrir',
+        title: 'Ouvrir le panneau Affichage',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Cliquez sur le bouton « Aa » en haut de l’écran. Il est présent à toutes les largeurs, dans l’espace, sur les pages de connexion et dans les espaces créancier et débiteur.',
+              'Le panneau « Affichage » s’ouvre, avec « Mode malvoyant » en tête.',
+              'Chaque changement s’applique tout de suite. Fermez le panneau avec Échap.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Les mêmes réglages sont repris en pleine page dans [Mon compte › Préférences](/compte?onglet=preferences). Ils sont gardés dans votre profil et vous suivent sur chaque appareil.',
+          },
+        ],
+      },
+      {
+        id: 'malvoyant',
+        title: 'Le mode malvoyant',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
+          },
+          { kind: 'p', text: 'Dès 150 %, les tableaux s’affichent en fiches pour rester lisibles sans défilement horizontal.' },
+        ],
+      },
+      {
+        id: 'reglages',
+        title: 'Chaque réglage',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Taille du texte.',
+              'Contraste.',
+              'Espacement.',
+              'Police.',
+              'Repères : Liens soulignés, Focus renforcé, Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
+              'Messages : combien de temps les messages de confirmation restent à l’écran.',
+              'Animations.',
+              'Thème : clair, sombre ou celui de l’appareil.',
+            ],
+          },
+          { kind: 'p', text: '« Réinitialiser » revient à l’affichage standard.' },
+        ],
+      },
+      {
+        id: 'densite',
+        title: 'Densité des tableaux',
+        blocks: [{ kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' }],
+      },
+    ],
+    related: ['decouvrir-legarec', 'espace-debiteur'],
+    updated: UPDATED,
+  },
+  // Dossiers
+  {
+    slug: 'creer-un-dossier',
+    category: 'cases',
+    title: 'Créer un dossier et l’affecter à un gestionnaire',
+    summary: 'Ouvrir un dossier pour un débiteur, ses coordonnées et ses factures impayées, puis le confier à un gestionnaire.',
+    audience: 'Directeur et Responsable du recouvrement',
+    role: 'Responsable',
+    screens: [
+      { label: 'Nouveau débiteur', href: '/debiteurs/nouveau' },
+      { label: 'Débiteurs', href: '/debiteurs' },
+    ],
+    sections: [
+      {
+        id: 'creer',
+        title: 'Créer le dossier',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « + Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
+              '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
+              '2. Débiteur : entreprise ou particulier. Pour une entreprise, la recherche par SIREN pré-remplit la fiche.',
+              '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
+              '4. Factures impayées : une ligne par facture. Le PDF de la facture se joint ensuite depuis le dossier.',
+              '5. Suivi : choisissez le gestionnaire (Moi-même, un gestionnaire, ou « À attribuer ») et le scénario de relance.',
+              'Vérifiez le récapitulatif et enregistrez.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Si le débiteur doit aussi à un autre créancier, un avertissement l’indique avant l’enregistrement.',
+          },
+        ],
+      },
+      {
+        id: 'attribuer',
+        title: 'Attribuer des dossiers',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Débiteurs](/debiteurs), cochez un ou plusieurs dossiers.',
+              'Dans « Actions groupées », choisissez « Attribuer à… » puis le gestionnaire, ou « Moi-même ».',
+              'Cliquez sur « Attribuer ».',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Le Responsable du recouvrement voit aussi l’onglet « Sans gestionnaire » quand des dossiers attendent une attribution. Les factures importées en lot arrivent sans gestionnaire.',
+          },
+        ],
+      },
+    ],
+    related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'statuts-dossier',
+    category: 'cases',
+    title: 'Comprendre les statuts d’un dossier',
+    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche et ce qu’un Directeur voit en lecture seule.',
+    audience: 'Tous les collaborateurs qui ont des dossiers',
+    popular: true,
+    screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
+    sections: [
+      {
+        id: 'liste',
+        title: 'La liste Débiteurs',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Litige, Réglés. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
+          },
+          {
+            kind: 'p',
+            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée.',
+          },
+        ],
+      },
+      {
+        id: 'fiche',
+        title: 'La fiche d’un dossier',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
+              'Factures : les factures impayées, avec échéance, retard et montant TTC.',
+              'Historique : toutes les actions, avec leur auteur.',
+              'Échanges : e-mails, SMS et appels.',
+              'Documents : courriers, pièces et quittances du dossier.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section.',
+          },
+        ],
+      },
+      {
+        id: 'lecture',
+        title: 'Lecture seule',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Le Directeur lit tous les dossiers mais n’agit que sur les siens. Sur un dossier d’un autre collaborateur, la fiche affiche « Lecture seule » et aucun bouton d’action.',
+          },
+        ],
+      },
+    ],
+    related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
+    updated: UPDATED,
+  },
+  // Créanciers
+  {
+    slug: 'creer-un-creancier',
+    category: 'creditors',
+    title: 'Créer un créancier et son mandat',
+    summary: 'Fiche, interlocuteurs, mandat, compte de reversement et accès à l’espace créancier.',
+    audience: 'Directeur et Responsable du recouvrement',
+    role: 'Responsable',
+    screens: [
+      { label: 'Créanciers', href: '/creanciers' },
+      { label: 'Nouveau créancier', href: '/creanciers/nouveau' },
+    ],
+    sections: [
+      {
+        id: 'creer',
+        title: 'Créer la fiche',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Créanciers](/creanciers) et cliquez sur « + Nouveau créancier ».',
+              '1. Identité : commencez par le SIREN, le répertoire Sirene remplit le reste (raison sociale, adresse, et le secteur, tiré de l’activité principale). Le créancier n’a pas de SIRET : la liste et la fiche affichent son SIREN.',
+              '2. Interlocuteurs : le principal reçoit les relevés, les factures et les demandes d’accord.',
+              '3. Mandat : conditions appliquées aux dossiers confiés (commission, durée maximale d’échéancier, accord pour la mise en demeure…).',
+              '4. Compte de reversement : IBAN, BIC et titulaire. Réservé au Directeur et, par délégation, au Responsable ; l’IBAN est chiffré.',
+              '5. Espace créancier : accès à partenaires.legarec.fr. Les comptes s’invitent ensuite depuis Équipe.',
+              'Cliquez sur « Créer le créancier ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'avenant',
+        title: 'Modifier un mandat : l’avenant',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier », puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ».',
+          },
+          { kind: 'note', text: 'Sans mandat actif, aucun dossier ne peut être ouvert pour ce créancier.' },
+        ],
+      },
+      {
+        id: 'fiche',
+        title: 'La fiche du créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Elle réunit « Débiteurs et factures » (dépliez un débiteur pour voir ses factures), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » prépare le rapport à lui envoyer.',
+          },
+          { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
+        ],
+      },
+    ],
+    related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'releve-de-reversement',
+    category: 'creditors',
+    title: 'Comprendre un relevé de reversement',
+    summary: 'Comment les sommes encaissées deviennent un virement au créancier, avec sa commission et son relevé.',
+    audience: 'Directeur, Responsable par délégation ; à expliquer aux créanciers',
+    screens: [{ label: 'Reversements', href: '/facturation/reversements' }],
+    sections: [
+      {
+        id: 'calcul',
+        title: 'Ce que contient un relevé',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Colonne', 'Signification'],
+            rows: [
+              ['Encaissé', 'Paiements définitifs : chèques encaissés et virements rapprochés depuis le dernier lot'],
+              ['Commission', 'Calculée par l’application selon le mandat du créancier, non modifiable à la main'],
+              ['Net reversé', 'Encaissé moins la commission : le montant viré au créancier'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'La fréquence, la commission par défaut et le seuil minimum se règlent dans [Paramètres › Reversements](/parametres/reversements). En dessous du seuil, le montant est reporté au reversement suivant.',
+          },
+        ],
+      },
+      {
+        id: 'envoi',
+        title: 'Envoi au créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Une fois le lot validé et les virements marqués versés, le relevé (PDF et CSV) et la facture de commission partent au créancier. Il les retrouve aussi dans son espace, rubriques Reversements et Relevés et rapports.',
+          },
+        ],
+      },
+    ],
+    related: ['valider-les-reversements', 'espace-creancier'],
+    updated: UPDATED,
+  },
+  // Dépôts
+  {
+    slug: 'importer-des-creances',
+    category: 'deposits',
+    title: 'Importer des créances en lot (CSV ou Excel)',
+    summary: 'Ouvrir d’un coup un dossier par débiteur à partir d’un fichier de factures.',
+    audience: 'Directeur',
+    role: 'Directeur',
+    popular: true,
+    screens: [{ label: 'Importer des factures', href: '/debiteurs/import' }],
+    sections: [
+      {
+        id: 'etapes',
+        title: 'Étape par étape',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Débiteurs](/debiteurs), cliquez sur « Importer des factures ».',
+              '1. Créancier : choisissez le créancier. Un fichier par créancier.',
+              '2. Fichier des factures : « Télécharger le modèle » si besoin, puis déposez votre fichier CSV ou Excel.',
+              'Corrigez les lignes signalées dans « Lignes à corriger » : elles ne sont pas importées tant qu’elles sont en erreur.',
+              'Confirmez l’import.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Chaque débiteur devient un dossier, sans gestionnaire : le Responsable les attribue ensuite (voir [Créer un dossier et l’affecter à un gestionnaire](/aide/creer-un-dossier)).',
+          },
+        ],
+      },
+    ],
+    related: ['valider-un-depot', 'creer-un-dossier'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'valider-un-depot',
+    category: 'deposits',
+    title: 'Valider les créances déposées par un créancier',
+    summary: 'Les créances déposées dans l’espace créancier attendent dans « Dépôts à valider » avant de devenir des dossiers.',
+    audience: 'Directeur et Responsable du recouvrement',
+    role: 'Responsable',
+    screens: [{ label: 'Dépôts à valider', href: '/debiteurs?onglet=depots' }],
+    sections: [
+      {
+        id: 'ouvrir',
+        title: 'Ouvrir ou refuser un dépôt',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Débiteurs](/debiteurs?onglet=depots), ouvrez l’onglet « Dépôts à valider ». Il n’apparaît que lorsqu’un dépôt attend.',
+              'Vérifiez la créance : débiteur, factures et « Contacts (non vérifiés) ».',
+              '« Ouvrir le dossier » : le dossier s’ouvre sans gestionnaire, sous le mandat en vigueur du créancier.',
+              'Ou « Refuser », avec un motif d’au moins 5 caractères.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Un refus n’ouvre aucun dossier. Le motif est gardé 30 jours avec le dépôt. Le créancier n’en est pas informé automatiquement : prévenez-le vous-même.',
+          },
+          {
+            kind: 'p',
+            text: 'Si un dossier de ce créancier est déjà ouvert pour ce débiteur, refusez le dépôt ou complétez le dossier existant.',
+          },
+        ],
+      },
+    ],
+    related: ['importer-des-creances', 'espace-creancier'],
+    updated: UPDATED,
+  },
+  // Relances
+  {
+    slug: 'parametrer-un-scenario',
+    category: 'reminders',
+    title: 'Paramétrer un scénario de relance',
+    summary: 'Les étapes automatiques après l’échéance, les suspensions et les plafonds de contacts.',
+    audience: 'Directeur et Responsable par délégation',
+    role: 'Responsable',
+    screens: [
+      { label: 'Scénarios de relance', href: '/parametres/scenarios' },
+      { label: 'Paramètres › Relances', href: '/parametres/relances' },
+    ],
+    sections: [
+      {
+        id: 'etapes',
+        title: 'Les étapes',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), choisissez le scénario (Professionnels (B2B), standard, ou Particuliers (B2C)). Chaque étape s’active séparément et se déclenche après l’échéance de chaque facture :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'J−3 · E-mail · Rappel avant échéance.',
+              'J+7 · E-mail · Relance n°1, rappel amiable, avec relevé de compte et lien de paiement.',
+              'J+21 · SMS · Relance SMS avec lien de paiement court.',
+              'J+30 · E-mail · Relance n°2, relance ferme, avec mention des pénalités de retard.',
+              'J+45 · Appel · Appel du gestionnaire, ajouté à la file d’appels.',
+              'J+60 · LRAR · Mise en demeure, seulement si le créancier l’autorise.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Suspensions : le scénario peut s’arrêter quand une promesse ou un litige est enregistré, et ne rien envoyer le week-end et les jours fériés.',
+          },
+        ],
+      },
+      {
+        id: 'plafonds',
+        title: 'Plafonds et plages horaires',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Paramètres › Relances](/parametres/relances) : nombre maximal d’appels, d’e-mails et de SMS par débiteur et par semaine, de courriers par mois, et plages horaires jour par jour. Jamais le dimanche ni un jour férié. Au-delà d’un plafond, l’agenda prévient et l’envoi automatique attend.',
+          },
+        ],
+      },
+    ],
+    related: ['agenda-des-relances', 'envoyer-une-relance'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'agenda-des-relances',
+    category: 'reminders',
+    title: 'Organiser sa journée avec l’agenda des relances',
+    summary: 'Relances automatiques, appels, courriers, échéances et délais judiciaires dans un seul calendrier.',
+    audience: 'Gestionnaires et Responsable',
+    screens: [{ label: 'Relances', href: '/relances' }],
+    sections: [
+      {
+        id: 'vue',
+        title: 'L’agenda',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Le calendrier montre la semaine ; « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
+              'Filtrez par types de relance et, pour le Responsable, par gestionnaire.',
+              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
+              '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« + Planifier une relance » ajoute une relance manuelle. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+          },
+        ],
+      },
+    ],
+    related: ['parametrer-un-scenario', 'qualifier-un-appel'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'envoyer-une-relance',
+    category: 'reminders',
+    title: 'Envoyer une relance, un courrier ou une LRAR',
+    summary: 'Relancer un débiteur depuis sa fiche par e-mail, SMS ou courrier recommandé.',
+    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
+    screens: [
+      { label: 'Débiteurs', href: '/debiteurs' },
+      { label: 'Rédiger un courrier', href: '/documents/rediger' },
+    ],
+    sections: [
+      {
+        id: 'fiche',
+        title: 'Depuis la fiche du dossier',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS.',
+              'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
+              'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
+              'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Un e-mail et un courrier recommandé partent avec le texte validé de leur modèle. Une lettre recommandée ne peut plus être annulée une fois envoyée.',
+          },
+          {
+            kind: 'p',
+            text: 'Toute relance après le premier courrier rappelle sa référence et sa date. Sans premier courrier, seul le Rappel amiable est possible.',
+          },
+        ],
+      },
+      {
+        id: 'plafond',
+        title: 'Plafond de contacts atteint',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Si l’envoi dépasse un plafond de [Paramètres › Relances](/parametres/relances), il est refusé et le formulaire l’explique. Le Responsable et le Directeur peuvent « Envoyer en dérogation », avec un motif d’au moins 10 caractères conservé avec l’envoi.',
+          },
+        ],
+      },
+      {
+        id: 'courrier',
+        title: 'Rédiger un courrier',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Rédiger un courrier](/documents/rediger) (menu Documents, ou « Créer › Courrier »).',
+              'Choisissez le modèle et le mode d’envoi : un débiteur, ou envoi groupé (filtré par créancier et ancienneté).',
+              'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
+              'Options selon le modèle : moyens de paiement, indemnité forfaitaire de 40 € par facture (professionnels seulement), délai de paiement accordé.',
+              '« Générer le PDF » pour télécharger sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Le coût d’une lettre recommandée reste à la charge du créancier. L’attestation de solde ne s’envoie qu’à un dossier soldé, jamais en groupe.',
+          },
+          { kind: 'note', text: SOON },
+        ],
+      },
+    ],
+    related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
+    updated: UPDATED,
+  },
+  // Paiements
+  {
+    slug: 'proposer-un-echeancier',
+    category: 'payments',
+    title: 'Proposer et faire valider un échéancier',
+    summary:
+      'Quand un débiteur ne peut pas régler en une fois, un échéancier étale le paiement sur plusieurs mois. Voici comment le proposer, qui le valide et comment le suivre.',
+    audience: 'Gestionnaires et Responsables',
+    popular: true,
+    screens: [{ label: 'Échéanciers', href: '/echeanciers' }],
+    sections: [
+      {
+        id: 'roles',
+        title: 'Qui peut faire quoi',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Action', 'Rôles'],
+            rows: [
+              ['Proposer un échéancier', 'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers'],
+              ['Valider un échéancier au-delà de la durée maximale', 'Responsable du recouvrement (le Directeur sur ses dossiers), puis le créancier'],
+              ['Demander un échéancier', 'Le débiteur, depuis son espace de paiement'],
+            ],
+          },
+        ],
+      },
+      {
+        id: 'etapes',
+        title: 'Proposer un échéancier, étape par étape',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez la fiche du débiteur depuis [Débiteurs](/debiteurs) ou la recherche, puis cliquez sur « Proposer un échéancier ».',
+              'La page [Échéanciers](/echeanciers) s’ouvre sur « Simuler un échéancier ». Choisissez le nombre de mensualités (de 2 à 24) : la mensualité et la date de la dernière échéance se calculent.',
+              'Choisissez le mode de paiement : virement ou chèque.',
+              'Envoyez. Dans la durée maximale (6 mois par défaut), le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur.',
+              'Le débiteur reçoit le plan par e-mail avec un lien pour l’accepter dans son espace. Les relances automatiques sont suspendues tant qu’il est respecté.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'La durée maximale sans validation se règle dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois.',
+          },
+        ],
+      },
+      {
+        id: 'debiteur',
+        title: 'Quand c’est le débiteur qui demande',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Depuis son espace de paiement, le débiteur peut demander un paiement en 2, 3 ou 6 mois. Sa demande apparaît dans [Échéanciers](/echeanciers), carte « Demandes à valider », et les relances sont suspendues jusqu’à la décision.',
+          },
+          {
+            kind: 'p',
+            text: '« Valider » envoie le plan au débiteur pour signature. « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
+          },
+        ],
+      },
+      {
+        id: 'suivi',
+        title: 'Suivre les échéances',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['État', 'Signification'],
+            rows: [
+              ['À jour', 'Les échéances sont payées à leur date'],
+              ['En défaut', 'Dès une échéance impayée'],
+              ['Accord créancier', 'Le plan attend l’accord du créancier'],
+              ['Accord débiteur', 'Le plan est proposé, pas encore accepté par le débiteur'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » permet de le reprendre.',
+          },
+        ],
+      },
+    ],
+    related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'enregistrer-un-paiement',
+    category: 'payments',
+    title: 'Enregistrer un paiement et le rapprocher',
+    summary: 'Chèque ou virement : de la réception à la quittance.',
+    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
+    screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
+    sections: [
+      {
+        id: 'saisir',
+        title: 'Saisir le paiement',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans la fiche du dossier, cliquez sur « Enregistrer un paiement ».',
+              'Choisissez le moyen de paiement : Chèque (numéro, banque, date de réception) ou Virement (date, libellé reçu).',
+              'Indiquez le montant : l’imputation prévue sur les factures s’affiche.',
+              'Cliquez sur « Enregistrer le paiement » et confirmez.',
+            ],
+          },
+          { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
+        ],
+      },
+      {
+        id: 'suite',
+        title: 'Encaissement, rapprochement, impayé',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Action', 'Effet'],
+            rows: [
+              ['Encaissé (chèque)', 'Le paiement devient définitif et la quittance est générée'],
+              ['Rapprocher (virement)', 'Le virement est rapproché du dossier : la quittance est générée immédiatement'],
+              ['Impayé (chèque)', 'Avec un motif de rejet : le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Les statuts possibles : Reçu, Remis en banque, Encaissé, À rapprocher, Rapproché, Impayé. Seuls les paiements définitifs entrent dans les [reversements](/aide/releve-de-reversement).',
+          },
+        ],
+      },
+    ],
+    related: ['proposer-un-echeancier', 'releve-de-reversement'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'lien-de-paiement',
+    category: 'payments',
+    title: 'Envoyer un lien de paiement au débiteur',
+    summary: 'Envoyer l’adresse de l’espace de paiement par e-mail ou SMS, depuis la fiche du dossier.',
+    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
+    screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
+    sections: [
+      {
+        id: 'envoyer',
+        title: 'Étape par étape',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez le dossier et cliquez sur « Envoyer un lien de paiement ».',
+              'Choisissez le canal : E-mail ou SMS.',
+              'Choisissez le destinataire parmi les adresses du dossier, ou ses mobiles : un SMS ne part que vers un mobile.',
+              'Cliquez sur « Envoyer le lien » et confirmez le récapitulatif.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
+          },
+        ],
+      },
+      {
+        id: 'contenu',
+        title: 'Ce que reçoit le débiteur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'L’adresse de l’espace de paiement et la manière de s’identifier : son SIREN pour une entreprise, la référence du dossier pour un particulier, avec son code de paiement. Le message ne contient jamais le code, ni lien personnel, ni montant.',
+          },
+        ],
+      },
+      {
+        id: 'refus',
+        title: 'Quand le lien ne part pas',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Le panneau indique la raison, par exemple : dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
+          },
+        ],
+      },
+    ],
+    related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
+    updated: UPDATED,
+  },
+  // Facturation
+  {
+    slug: 'factures-et-avoirs',
+    category: 'billing',
+    title: 'Créer une facture, un devis, un contrat ou un avoir',
+    summary: 'Les documents du cabinet envers ses créanciers et prospects, créés à partir de modèles.',
+    audience: 'Directeur, Responsable par délégation administrative',
+    role: 'Directeur',
+    screens: [{ label: 'Facturation', href: '/facturation' }],
+    sections: [
+      {
+        id: 'creer',
+        title: 'Créer depuis un modèle',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
+              'Choisissez le type, le modèle et le client : l’aperçu se met à jour au fur et à mesure.',
+              'Ajoutez des lignes avec « + Ajouter une ligne ».',
+              '« Enregistrer le brouillon », ou « Envoyer ».',
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Devis : envoyé par e-mail avec un lien de signature électronique, valable 30 jours.',
+              'Contrat : les deux signataires reçoivent un lien de signature ; il s’applique dès la seconde signature.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'avoir',
+        title: 'Corriger une facture émise',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». « Dupliquer » repart d’un document existant ; « PDF » le télécharge.',
+          },
+        ],
+      },
+    ],
+    related: ['valider-les-reversements'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'valider-les-reversements',
+    category: 'billing',
+    title: 'Valider un lot de reversements',
+    summary: 'Contrôler, valider puis marquer versés les reversements aux créanciers.',
+    audience: 'Directeur, Responsable par délégation administrative',
+    role: 'Directeur',
+    screens: [{ label: 'Reversements', href: '/facturation/reversements' }],
+    sections: [
+      {
+        id: 'etapes',
+        title: 'Déroulement d’un lot',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Facturation › Reversements](/facturation/reversements). Le lot regroupe les chèques encaissés et virements rapprochés depuis le dernier lot.',
+              'Contrôlez chaque ligne. « Retenir » reporte un créancier au lot suivant, avec un motif noté au journal d’audit.',
+              '« Valider le lot » : une facture de commission est émise pour chaque créancier versé.',
+              'Saisissez les virements à la banque, puis « Marquer comme versés ». Les relevés et les factures partent alors aux créanciers.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Un créancier sans compte de reversement confirmé par téléphone, ou un dossier sans mandat, ne peut pas être versé : ses encaissements attendent le lot suivant.',
+          },
+        ],
+      },
+    ],
+    related: ['releve-de-reversement', 'factures-et-avoirs'],
+    updated: UPDATED,
+  },
+  // Canaux
+  {
+    slug: 'qualifier-un-appel',
+    category: 'channels',
+    title: 'Passer et qualifier un appel',
+    summary: 'La file d’appels, la fiche du débiteur pendant l’appel et la qualification envoyée à 3CX.',
+    audience: 'Gestionnaires et Responsable',
+    popular: true,
+    screens: [{ label: 'Appels', href: '/appels' }],
+    sections: [
+      {
+        id: 'file',
+        title: 'La session d’appels',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
+              'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
+              'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Depuis une fiche, « Appeler » compose le contact principal via 3CX. Si 3CX est injoignable, la page passe en mode manuel ; « Ouvrir 3CX » mène au standard.',
+          },
+          { kind: 'note', text: SOON },
+        ],
+      },
+    ],
+    related: ['recherche-et-raccourcis', 'agenda-des-relances'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'repondre-aux-e-mails',
+    category: 'channels',
+    title: 'Traiter les e-mails des débiteurs',
+    summary: 'La boîte partagée, les réponses depuis votre adresse et les relances automatiques.',
+    audience: 'Gestionnaires et Responsable',
+    screens: [{ label: 'E-mails', href: '/e-mails' }],
+    sections: [
+      {
+        id: 'boite',
+        title: 'Comment les e-mails circulent',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Les e-mails des débiteurs et créanciers arrivent dans la boîte partagée recouvrement@legarec.fr, en réception seule.',
+              'Vous répondez depuis votre adresse professionnelle (OVH).',
+              'Les relances automatiques, liens de paiement, quittances et codes partent de ne-pas-repondre@mail.legarec.fr (Resend). Elles sont listées dans « Relances automatiques ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'repondre',
+        title: 'Répondre',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
+              'Écrivez « Votre réponse », avec un modèle si besoin, et cochez « Joindre le relevé de compte » au besoin.',
+              'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message ; « Transférer » le fait suivre.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Si l’assistant IA est activé, une « Analyse IA » propose une catégorie, le dossier rattaché et un brouillon. Rien ne part sans votre clic.',
+          },
+          { kind: 'note', text: SOON },
+        ],
+      },
+    ],
+    related: ['sms-de-relance', 'assistant-ia'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'sms-de-relance',
+    category: 'channels',
+    title: 'Envoyer un SMS de relance avec lien de paiement',
+    summary: 'Conversations SMS avec les débiteurs, envoi groupé et désinscription STOP.',
+    audience: 'Gestionnaires et Responsable',
+    screens: [{ label: 'SMS', href: '/sms' }],
+    sections: [
+      {
+        id: 'envoyer',
+        title: 'Envoyer un SMS',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [SMS](/sms), choisissez une conversation ou « + Nouveau SMS ».',
+              'Rédigez « Votre SMS », ou partez d’un des modèles de SMS. « Ajouter le lien de l’espace débiteur » insère le lien de paiement.',
+              '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'La mention STOP est ajoutée à chaque SMS. Aucun envoi le dimanche ni un jour férié.',
+          },
+          {
+            kind: 'p',
+            text: 'Les SMS non distribués apparaissent en rouge dans la conversation : l’état de distribution est relu auprès d’OVH toutes les 5 minutes.',
+          },
+        ],
+      },
+      {
+        id: 'stop',
+        title: 'Désinscription STOP',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions s’affiche en tête de la page SMS.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'S’il demande à recevoir de nouveau des SMS, ouvrez sa conversation et cliquez sur « Lever le STOP ».',
+              'Cochez « Le débiteur a demandé à recevoir de nouveau des SMS » (obligatoire) et confirmez.',
+              'Les SMS peuvent de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt.',
+            ],
+          },
+          { kind: 'note', text: SOON },
+        ],
+      },
+    ],
+    related: ['repondre-aux-e-mails', 'parametrer-un-scenario'],
+    updated: UPDATED,
+  },
+  // Contentieux
+  {
+    slug: 'passer-en-contentieux',
+    category: 'litigation',
+    title: 'Passer un dossier en contentieux',
+    summary: 'Transférer un dossier, recueillir l’accord écrit du créancier et suivre les étapes de la procédure.',
+    audience: 'Responsable du recouvrement et Directeur',
+    role: 'Responsable',
+    popular: true,
+    screens: [{ label: 'Contentieux', href: '/contentieux' }],
+    sections: [
+      {
+        id: 'transferer',
+        title: 'Transférer un dossier',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Débiteurs](/debiteurs), cochez le dossier et choisissez « Passer en contentieux » dans les actions groupées ; ou, dans [Contentieux](/contentieux), « + Transférer un dossier ».',
+              'Si le mandat l’exige, le dossier attend l’accord écrit du créancier (« En attente d’accord créancier »).',
+              'À réception, « Noter l’accord du créancier ». Le nombre d’accords attendus s’affiche à côté de Contentieux dans le menu.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'etapes',
+        title: 'Les étapes',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Étape', 'Repère'],
+            rows: [
+              ['Mise en demeure', 'Accord créancier, LRAR'],
+              ['Injonction de payer', 'ou procédure simplifiée'],
+              ['Titre exécutoire', 'Signification, délai d’opposition'],
+              ['Clos', 'Recouvré ou irrécouvrable'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Sélectionnez un dossier pour afficher son suivi : juridiction, intervenant, étape. « Clore la procédure » solde le dossier s’il ne reste rien à payer, sinon il passe irrécouvrable. Si un paiement attend d’être encaissé ou rapproché, la procédure se clôt ensuite.',
+          },
+        ],
+      },
+    ],
+    related: ['injonction-de-payer', 'envoyer-une-relance'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'injonction-de-payer',
+    category: 'litigation',
+    title: 'Suivre les délais d’une injonction de payer',
+    summary: 'Les délais judiciaires dans le suivi de la procédure et dans l’agenda.',
+    audience: 'Responsable du recouvrement et Directeur',
+    screens: [
+      { label: 'Contentieux', href: '/contentieux' },
+      { label: 'Relances', href: '/relances' },
+    ],
+    sections: [
+      {
+        id: 'suivre',
+        title: 'Suivre la procédure',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Contentieux](/contentieux), la vue Liste ou Tableau classe les procédures par étape. Pour un dossier, enregistrez la juridiction et l’intervenant, puis faites avancer l’étape « Injonction de payer » puis « Titre exécutoire ».',
+          },
+          {
+            kind: 'p',
+            text: 'Les délais judiciaires apparaissent dans l’[agenda des relances](/relances), à côté des relances et des échéances.',
+          },
+          { kind: 'p', text: 'Le délai minimum avant mise en demeure se règle dans [Paramètres › Règles et validations](/parametres/regles).' },
+        ],
+      },
+    ],
+    related: ['passer-en-contentieux'],
+    updated: UPDATED,
+  },
+  // Documents
+  {
+    slug: 'classer-les-documents',
+    category: 'documents',
+    title: 'Retrouver, classer et partager un document',
+    summary: 'Tous les documents du cabinet : courriers, pièces, quittances, fichiers importés.',
+    audience: 'Collaborateurs qui ont des dossiers',
+    screens: [{ label: 'Tous les documents', href: '/documents' }],
+    sections: [
+      {
+        id: 'liste',
+        title: 'La page Documents',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Filtrez par catégorie et par statut ; affichez en Liste ou en Vignettes.',
+              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ».',
+              '« Importer des fichiers » : déposez vos fichiers. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
+              '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
+            ],
+          },
+        ],
+      },
+    ],
+    related: ['envoyer-une-relance', 'modeles-de-documents'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'modeles-de-documents',
+    category: 'documents',
+    title: 'Modifier un modèle de document',
+    summary: 'Courriers, e-mails, SMS, factures et contrats : modifier, faire valider, publier.',
+    audience: 'Tous pour proposer ; Directeur (ou délégation administrative) pour valider',
+    screens: [
+      { label: 'Modèles de documents', href: '/parametres/modeles' },
+      { label: 'Champs de fusion', href: '/parametres/champs-de-fusion' },
+    ],
+    sections: [
+      {
+        id: 'modifier',
+        title: 'Modifier un modèle',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
+              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis « Importer un fichier corrigé ».',
+              'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
+              '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
+              'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai à votre adresse.',
+          },
+        ],
+      },
+      {
+        id: 'champs',
+        title: 'Champs de fusion et mentions imposées',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). L’écran du modèle rappelle aussi ses mentions imposées.',
+          },
+        ],
+      },
+    ],
+    related: ['envoyer-une-relance', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  // Rapports
+  {
+    slug: 'tableau-de-bord-et-rapports',
+    category: 'reports',
+    title: 'Lire le tableau de bord et préparer un rapport',
+    summary: 'Ce que chaque rôle voit en arrivant, et les rapports à exporter ou programmer.',
+    audience: 'Gestionnaires, Responsable, Directeur',
+    screens: [
+      { label: 'Tableau de bord', href: '/' },
+      { label: 'Rapports', href: '/rapports' },
+    ],
+    sections: [
+      {
+        id: 'tableau',
+        title: 'Le tableau de bord',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
+              'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
+              'Directeur : chiffres globaux (encours, recouvré, taux, délai moyen), par période et par créancier.',
+              'Développeur : administration technique et support des collaborateurs, sans dossier.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Le choix d’un créancier dans le menu de gauche restreint le tableau de bord à ce créancier. Les objectifs facultatifs de [Paramètres › Règles et validations](/parametres/regles) ajoutent un ratio ; vides, aucun ratio n’est affiché.',
+          },
+        ],
+      },
+      {
+        id: 'rapports',
+        title: 'Les rapports',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier.',
+              'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ».',
+              '« Exporter Excel » ou « Générer le PDF ».',
+              'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'equipe',
+        title: 'L’activité de l’équipe',
+        blocks: [
+          {
+            kind: 'p',
+            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés (Aujourd’hui, 7 jours, 30 jours), les points d’attention et les objectifs. Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes.',
+          },
+        ],
+      },
+    ],
+    related: ['decouvrir-legarec', 'gerer-les-comptes'],
+    updated: UPDATED,
+  },
+  // Comptes, rôles et sécurité
+  {
+    slug: 'double-authentification',
+    category: 'security',
+    title: 'Activer la double authentification',
+    summary: 'Protéger votre compte avec une application d’authentification ou une clé de sécurité.',
+    audience: 'Tous ; obligatoire pour le Développeur',
+    popular: true,
+    screens: [{ label: 'Sécurité et connexion', href: '/compte?onglet=securite' }],
+    sections: [
+      {
+        id: 'activer',
+        title: 'Avec une application',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) (menu de votre compte, en haut à droite).',
+              'Dans « Double authentification », cliquez sur « Utiliser une application ».',
+              'Scannez le code QR avec votre application d’authentification, ou saisissez la clé affichée.',
+              'Entrez le code à 6 chiffres et cliquez sur « Activer ».',
+              'Conservez les codes de secours affichés, puis « J’ai conservé mes codes ». Ils vous permettent de vous connecter si vous perdez votre téléphone.',
+            ],
+          },
+          { kind: 'p', text: 'Ou « Utiliser une clé de sécurité » pour une clé physique ou la biométrie de votre appareil.' },
+        ],
+      },
+      {
+        id: 'regles',
+        title: 'Les règles',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Obligatoire pour le Développeur : ce compte ne peut pas se connecter sans elle, et ne peut pas la désactiver.',
+              'Proposée aux autres rôles, qui peuvent la désactiver.',
+              'Après 5 tentatives échouées, le compte est bloqué 15 minutes et vous êtes alerté.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'compte',
+        title: 'Mot de passe et sessions',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans le même onglet : « Mettre à jour le mot de passe » (12 caractères minimum), et « Sessions actives » pour déconnecter un appareil ou « Déconnecter les autres sessions » si un appareil a été perdu, volé ou partagé. Mot de passe oublié : le lien de réinitialisation est valable 1 heure.',
+          },
+        ],
+      },
+    ],
+    related: ['mon-compte', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'mon-compte',
+    category: 'security',
+    title: 'Mon compte : profil, notifications et absence',
+    summary: 'Les quatre onglets de Mon compte, et le remplacement pendant une absence.',
+    audience: 'Tous les collaborateurs',
+    screens: [{ label: 'Mon compte', href: '/compte' }],
+    sections: [
+      {
+        id: 'onglets',
+        title: 'Les onglets',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Profil : nom, fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
+              'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
+              'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
+              'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'absence',
+        title: 'Absence et remplacement',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans Profil, carte « Absence et remplacement », choisissez le remplaçant et les dates (Du, Au).',
+              'Cochez « Envoyer une réponse automatique aux débiteurs » si besoin.',
+              '« Enregistrer l’absence ».',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer.',
+          },
+        ],
+      },
+    ],
+    related: ['double-authentification', 'regler-l-affichage'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'roles-et-permissions',
+    category: 'security',
+    title: 'Rôles et permissions : qui peut faire quoi ?',
+    summary: 'Les cinq rôles, les dossiers visibles par chacun et les délégations du Directeur.',
+    audience: 'Tous les collaborateurs',
+    popular: true,
+    screens: [{ label: 'Rôles et permissions', href: '/parametres/roles' }],
+    sections: [
+      {
+        id: 'roles',
+        title: 'Les rôles',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Rôle', 'Dossiers'],
+            rows: [
+              ['Directeur (unique)', 'Lit tous les dossiers, agit sur les siens ; chiffres globaux'],
+              ['Responsable du recouvrement (unique)', 'Ses dossiers, ceux des gestionnaires et les dossiers sans gestionnaire'],
+              ['Gestionnaire de créances', 'Ses dossiers'],
+              ['Développeur (unique)', 'Aucun dossier ; paramètres techniques par délégation, support des comptes'],
+              ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Le tableau complet des actions est dans [Paramètres › Rôles et permissions](/parametres/roles). Le débiteur n’a pas de compte. L’accès est vérifié par le serveur : une page non autorisée affiche un refus.',
+          },
+        ],
+      },
+      {
+        id: 'delegations',
+        title: 'Les délégations du Directeur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Le Directeur les gère dans [Mon compte › Profil](/compte?onglet=profil), carte « Délégations ». Il garde tous ses droits ; le retrait prend effet immédiatement, avec « Annuler » pendant quelques secondes.',
+          },
+          {
+            kind: 'p',
+            text: 'Il existe deux types de délégation, Technique et Administrative. La carte en montre trois lignes, chacune avec le rôle qui la reçoit :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
+              'Administrative (Développeur) : comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.',
+              'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Pendant une action déléguée, un bandeau « Pour le compte du Directeur » s’affiche, et l’historique garde les deux noms.',
+          },
+        ],
+      },
+    ],
+    related: ['gerer-les-comptes', 'decouvrir-legarec'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'gerer-les-comptes',
+    category: 'security',
+    title: 'Inviter, modifier ou désactiver un compte',
+    summary: 'Comptes des collaborateurs, accès des créanciers et postes 3CX.',
+    audience: 'Directeur ; Responsable et Développeur par délégation',
+    role: 'Directeur',
+    screens: [
+      { label: 'Équipe', href: '/equipe' },
+      { label: 'Comptes utilisateurs', href: '/parametres/users' },
+    ],
+    sections: [
+      {
+        id: 'inviter',
+        title: 'Créer un compte',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Équipe](/equipe) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
+              'Cliquez sur « + Créer un compte ».',
+              'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
+              '« Envoyer l’invitation » et confirmez.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'La personne reçoit un lien valable 72 heures pour choisir son mot de passe. Pour un collaborateur, l’invitation part dès que sa boîte e-mail est créée par le Développeur.',
+          },
+        ],
+      },
+      {
+        id: 'gerer',
+        title: 'Gérer un compte',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Gérer » : changer le rôle ou le poste 3CX.',
+              '« Désactiver » : le compte est désactivé, jamais supprimé ; ses dossiers sont remis au Responsable et l’historique est conservé.',
+              'Une invitation en attente peut être annulée : le lien envoyé ne fonctionnera plus.',
+            ],
+          },
+        ],
+      },
+    ],
+    related: ['roles-et-permissions', 'double-authentification'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'demande-rgpd',
+    category: 'security',
+    title: 'Répondre à une demande RGPD d’un débiteur',
+    summary: 'Enregistrer une demande d’accès, de rectification, d’opposition ou d’effacement, puis y répondre.',
+    audience: 'Directeur',
+    role: 'Directeur',
+    screens: [{ label: 'Données personnelles', href: '/parametres/rgpd' }],
+    sections: [
+      {
+        id: 'enregistrer',
+        title: 'Enregistrer la demande',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez le dossier du débiteur. Dans la carte « Données personnelles », cliquez sur « Enregistrer une demande RGPD ».',
+              'Indiquez le type de demande et comment elle a été reçue.',
+              '« Enregistrer la demande » : elle est inscrite au registre, avec un délai de réponse d’un mois.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'traiter',
+        title: 'Traiter la demande',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Le registre est dans [Paramètres › Données personnelles](/parametres/rgpd). Avant tout, cochez « J’ai vérifié que la demande vient bien de ce débiteur ».',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Exporter : le fichier contient des données personnelles ; l’export est inscrit au journal d’audit.',
+              'Effacer : définitif. Les dossiers sont anonymisés, la demande est marquée traitée. Les pièces comptables restent conservées 10 ans (obligation légale).',
+              'Refuser : le refus doit être motivé auprès du débiteur.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Durées de conservation : dossiers soldés ou irrécouvrables, 5 ans après clôture ; factures et pièces comptables, 10 ans ; enregistrements d’appels, 6 mois ; journal d’audit, 1 an. L’anonymisation est automatique à leur expiration.',
+          },
+        ],
+      },
+    ],
+    related: ['parametres-du-cabinet', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  // Paramètres
+  {
+    slug: 'parametres-du-cabinet',
+    category: 'settings',
+    title: 'Les Paramètres du cabinet',
+    summary: 'Ce que contient chaque section, et qui peut la modifier.',
+    audience: 'Directeur ; Responsable par délégation administrative',
+    role: 'Directeur',
+    screens: [{ label: 'Paramètres', href: '/parametres' }],
+    sections: [
+      {
+        id: 'sections',
+        title: 'Les sections',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Section', 'Contenu'],
+            rows: [
+              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité'],
+              ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
+              ['Rôles et permissions', 'Qui peut faire quoi'],
+              ['Kit média', 'Logos et couleurs à télécharger ou à partager'],
+              ['Scénarios de relance', 'Étapes automatiques après l’échéance'],
+              ['Règles et validations', 'Frais, intérêts de retard, validations, objectifs'],
+              ['Relances', 'Plafonds de contacts et plages horaires'],
+              ['Modèles de documents', 'Courriers, SMS, factures, contrats'],
+              ['SMS', 'Expéditeur, mention STOP, crédits'],
+              ['Reversements', 'Fréquence, commission par défaut, seuil minimum'],
+              ['Assistant IA', 'Fonctions, garde-fous, budget, journal'],
+              ['Données personnelles', 'Durées de conservation, droits des personnes'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Rechercher un paramètre » trouve un réglage par son nom. Un rôle sans droit de modification voit la section en lecture seule.',
+          },
+          {
+            kind: 'note',
+            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées.',
+          },
+        ],
+      },
+      {
+        id: 'regles',
+        title: 'Règles et validations',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Indemnité forfaitaire de 40 € par facture et intérêts de retard : appliqués aux créances entre professionnels, jamais à un particulier.',
+              'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
+              'Durée maximale sans validation (3, 6 ou 12 mois) et délai minimum avant mise en demeure.',
+            ],
+          },
+        ],
+      },
+    ],
+    related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'parametres-techniques',
+    category: 'settings',
+    title: 'Les Paramètres techniques',
+    summary: 'Téléphonie, e-mails, boîtes OVH, intégrations, sécurité et secrets.',
+    audience: 'Développeur (par délégation technique) et Directeur',
+    role: 'Développeur',
+    screens: [{ label: 'Paramètres techniques', href: '/parametres/techniques' }],
+    sections: [
+      {
+        id: 'acces',
+        title: 'Accès',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ».',
+          },
+        ],
+      },
+      {
+        id: 'sections',
+        title: 'Les sections',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Section', 'Contenu'],
+            rows: [
+              ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
+              ['E-mails', 'Resend pour les e-mails automatiques, OVH MX Plan pour la messagerie, répartition des envois'],
+              ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
+              ['Intégrations et API', 'Outils connectés, domaines et sous-domaines'],
+              ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
+              ['Secrets et clés', 'Clés d’API, rotation et révocation'],
+              ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur.',
+          },
+        ],
+      },
+    ],
+    related: ['parametres-du-cabinet', 'roles-et-permissions'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'assistant-ia',
+    category: 'settings',
+    title: 'L’assistant IA : fonctions et garde-fous',
+    summary: 'Ce que l’IA propose, ce qu’elle ne fait jamais, et comment la régler.',
+    audience: 'Directeur ; tous les collaborateurs pour les suggestions',
+    screens: [{ label: 'Assistant IA', href: '/parametres/ia' }],
+    sections: [
+      {
+        id: 'fonctions',
+        title: 'Les fonctions',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Désactivé en production jusqu’au contrat de sous-traitance et à l’hébergement dans l’UE. Chaque fonction s’active séparément dans [Paramètres › Assistant IA](/parametres/ia) :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé.',
+              'Tri et analyse des e-mails.',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi.',
+              'Synthèse des dossiers en tête de la fiche débiteur.',
+              'Lecture des factures importées, et recherche en langage courant.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'garde-fous',
+        title: 'Les garde-fous',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ».',
+              'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
+              'Pas de décision automatique sur les débiteurs.',
+              'IBAN, données bancaires et pièces d’identité sont masqués avant envoi à l’IA.',
+              'Les mentions légales viennent toujours des modèles validés.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 %. Le « Journal de l’IA » garde chaque suggestion avec la décision prise.',
+          },
+        ],
+      },
+    ],
+    related: ['parametres-du-cabinet', 'repondre-aux-e-mails'],
+    updated: UPDATED,
+  },
+  // Espaces externes
+  {
+    slug: 'espace-creancier',
+    category: 'portals',
+    title: 'Guide de l’espace créancier',
+    summary: 'Ce que vos créanciers voient sur partenaires.legarec.fr, pour les accompagner.',
+    audience: 'Collaborateurs ; à transmettre aux créanciers',
+    screens: [],
+    sections: [
+      {
+        id: 'acces',
+        title: 'Accès',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Le créancier reçoit une invitation (voir [Inviter, modifier ou désactiver un compte](/aide/gerer-les-comptes)) et se connecte sur partenaires.legarec.fr. Il ne voit que ses propres dossiers.',
+          },
+        ],
+      },
+      {
+        id: 'rubriques',
+        title: 'Les rubriques',
+        blocks: [
+          {
+            kind: 'table',
+            head: ['Rubrique', 'Usage'],
+            rows: [
+              ['Tableau de bord', 'Indicateurs, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)'],
+              ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
+              ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
+              ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV'],
+              ['Relevés et rapports', 'Documents et rapports à télécharger'],
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Les créances déposées arrivent dans l’espace des collaborateurs, onglet [Dépôts à valider](/aide/valider-un-depot).',
+          },
+        ],
+      },
+    ],
+    related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
+    updated: UPDATED,
+  },
+  {
+    slug: 'espace-debiteur',
+    category: 'portals',
+    title: 'Questions fréquentes des débiteurs',
+    summary: 'Accès par code, paiement, échéancier, contestation : les réponses à donner au téléphone.',
+    audience: 'Collaborateurs en contact avec les débiteurs',
+    screens: [],
+    sections: [
+      {
+        id: 'acces',
+        title: 'Accéder au dossier',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
+              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ».',
+              'Sans code, « Recevoir mon code par SMS » l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
+          },
+          {
+            kind: 'note',
+            text: 'Après 10 échecs, l’accès est bloqué : le gestionnaire est prévenu et un collaborateur doit donner un nouveau code. Le débiteur peut cocher « Mémoriser cet appareil pendant 30 jours ».',
+          },
+        ],
+      },
+      {
+        id: 'rubriques',
+        title: 'Ce qu’il peut faire',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Accueil : montant dû et part déjà réglée.',
+              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Ni carte, ni prélèvement.',
+              'Mon échéancier : lire et accepter le plan, télécharger le PDF et les quittances.',
+              'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
+              'Messages : écrire au cabinet et joindre une pièce.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Une demande d’échéancier ou une contestation suspend les relances pendant l’examen. Un paiement signalé est vérifié avant la mise à jour du dossier ; la quittance est remise quand il est définitif.',
+          },
+        ],
+      },
+    ],
+    related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
+    updated: UPDATED,
+  },
 ];
+
 export const categoryLabel = (id: string) => CATEGORIES.find((item) => item.id === id)?.label ?? '';
+
+/** Every text of an article, for the search and the reading time. */
+export function articleText(article: Article): string {
+  const parts = [article.title, article.summary];
+  for (const section of article.sections) {
+    parts.push(section.title);
+    for (const block of section.blocks) {
+      if (block.kind === 'p' || block.kind === 'note') parts.push(block.text);
+      else if (block.kind === 'steps' || block.kind === 'list') parts.push(...block.items);
+      else if (block.kind === 'table') parts.push(...block.head, ...block.rows.flat());
+      else parts.push(...block.items.flat());
+    }
+  }
+  return parts.join(' ').replace(/\[([^\]]+)\]\([^)]+\)/gu, '$1');
+}
+
+/** About 180 words a minute, never less than one. */
+export const readingTime = (article: Article) => `${Math.max(1, Math.round(articleText(article).split(/\s+/u).length / 180))} min`;
+
+/** The links written in the texts, `[words](/route)`. */
+export function articleLinks(article: Article): string[] {
+  return article.sections.flatMap((section) =>
+    section.blocks.flatMap((block) => {
+      const texts =
+        block.kind === 'p' || block.kind === 'note'
+          ? [block.text]
+          : block.kind === 'steps' || block.kind === 'list'
+            ? block.items
+            : block.kind === 'table'
+              ? block.rows.flat()
+              : block.items.flat();
+      return texts.flatMap((text) => [...text.matchAll(/\[[^\]]+\]\(([^)]+)\)/gu)].map((match) => match[1] ?? ''));
+    }),
+  );
+}
