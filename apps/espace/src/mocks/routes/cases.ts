@@ -27,7 +27,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { creditorFacts } from './creditorFacts';
-import { addGdprRequest, contactCap } from './settings';
+import { addGdprRequest, contactCap, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
 
@@ -270,13 +270,30 @@ const lettered = new Map<string, number>();
 /** The highest level of e-mail reminder that has left a case here, and when. */
 const reminded = new Map<string, { level: number; at: number }>();
 /**
- * As the API, for what a simulation knows of a case: closed, in dispute or litigation, an individual, no formal notice in a
- * batch and a week between two levels (question 220). The caps, the hours and the first letter are not simulated.
+ * Whether a case has a plan running on time, as the simulated plans say (Échéanciers): set by the plans themselves, which
+ * read the cases (no import the other way).
+ */
+let planRespected: (caseId: string) => boolean = () => false;
+export const readPlansWith = (read: (caseId: string) => boolean) => {
+  planRespected = read;
+};
+/**
+ * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a dispute or a litigation, then a
+ * plan that is respected.
+ */
+const suspensionOf = (item: Stored): SendingRefusal | null =>
+  item.status === 'DISPUTE' || item.status === 'LITIGATION' ? 'CASE_DISPUTED' : planRespected(item.id) ? 'PLAN_RESPECTED' : null;
+/**
+ * As the API, for what a simulation knows of a case: closed, in dispute or litigation, under a respected plan, an
+ * individual, the key of Resend missing from the vault, no formal notice in a batch and a week between two levels
+ * (question 220). The caps, the hours and the first letter are not simulated.
  */
 const nextInBatch = (item: Stored): BatchTemplate | SendingRefusal => {
   if (item.status === 'SETTLED' || item.status === 'LOST') return 'CASE_CLOSED';
-  if (item.status === 'DISPUTE' || item.status === 'LITIGATION') return 'CASE_DISPUTED';
+  const suspended = suspensionOf(item);
+  if (suspended) return suspended;
   if (item.identifier === 'Particulier') return 'INDIVIDUAL';
+  if (!serviceReady('RESEND_API_KEY')) return 'SERVICE_NOT_READY';
   const last = reminded.get(item.id);
   if (item.status === 'FORMAL_NOTICE' || (last && last.level >= 2)) return 'NO_NEXT_REMINDER';
   if (last && Date.now() - last.at < REMINDER_GAP_DAYS * 86_400_000) return 'TOO_SOON';
@@ -920,8 +937,11 @@ export const caseHandlers = [
       const refuse = (code: string) => HttpResponse.json({ code }, { status: 409 });
       // As the API: texts come with lot R.
       if (channel !== 'EMAIL' && channel !== 'REGISTERED_LETTER') return refuse('NOT_AVAILABLE');
-      // Nothing leaves during a dispute or a litigation (question 218).
-      if (item.status === 'DISPUTE' || item.status === 'LITIGATION') return refuse('CASE_DISPUTED');
+      // Nothing leaves during a dispute, a litigation or a respected plan (question 218).
+      const suspended = suspensionOf(item);
+      if (suspended) return refuse(suspended);
+      // As the API: without a valid key of the service in the vault, nothing is asked of it.
+      if (!serviceReady(channel === 'EMAIL' ? 'RESEND_API_KEY' : 'MYSENDINGBOX_API_KEY')) return refuse('SERVICE_NOT_READY');
       if (channel === 'REGISTERED_LETTER') {
         // As the API (question 210): to the postal address of the case, the validated text of its template, no override.
         const detail = detailOf(item, session);

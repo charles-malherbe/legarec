@@ -103,6 +103,9 @@ const PORTAL_SUBJECTS: Record<string, string> = {
 };
 /** The proofs of payment a debtor joins to a message. */
 const PAYMENT_PROOFS = new Set(['TRANSFER_PROOF', 'CHEQUE_COPY']);
+/** The subject of an answer to a message written without the access code: nothing of a case. */
+const UNVERIFIED_ANSWER = 'Votre message à Legarec';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** The longest answer the space of the debtor takes (`portalMessageBody`). */
 const PORTAL_TEXT = 5000;
 
@@ -176,7 +179,11 @@ export class EmailsController {
         FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL
         GROUP BY m.case_id HAVING bool_or(m.side = 'DEBTOR')) p`;
     const portal = await this.portalThreads(portalRows, cases, now);
-    const unread = (counts?.unread ?? 0) + (portalCounts?.unread ?? 0);
+    // Written in the space without the access code: no case, read by the manager alone (PostgreSQL decides).
+    const unverified = await this.unverifiedThreads(now);
+    const unverifiedUnread = unverified.filter((item) => item.thread.unread).length;
+    const unverifiedTodo = unverified.filter((item) => item.thread.replies.length === 0).length;
+    const unread = (counts?.unread ?? 0) + (portalCounts?.unread ?? 0) + unverifiedUnread;
     const drafts = await tx.emailDraft.findMany({
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       take: DRAFTS,
@@ -250,11 +257,12 @@ export class EmailsController {
           };
         }),
         ...portal,
+        ...unverified,
       ]
         .sort((a, b) => b.at.getTime() - a.at.getTime())
         .slice(0, SHOWN)
         .map((item) => item.thread),
-      total: (counts?.total ?? 0) + (portalCounts?.total ?? 0),
+      total: (counts?.total ?? 0) + (portalCounts?.total ?? 0) + unverified.length,
       drafts: drafts.map((draft) => {
         const found = draft.caseId ? draftCases.get(draft.caseId) : undefined;
         return {
@@ -285,7 +293,12 @@ export class EmailsController {
         ];
       }),
       folders: { inbox: unread, drafts: drafts.length, automatic: sendings.length },
-      stats: { unread, todo: (counts?.todo ?? 0) + (portalCounts?.todo ?? 0), delay: delayOf(counts?.delay ?? null), automatic: sendings.length },
+      stats: {
+        unread,
+        todo: (counts?.todo ?? 0) + (portalCounts?.todo ?? 0) + unverifiedTodo,
+        delay: delayOf(counts?.delay ?? null),
+        automatic: sendings.length,
+      },
     };
   }
 
@@ -344,9 +357,15 @@ export class EmailsController {
   @ApiNoContentResponse()
   async read(@Param('id') id: string) {
     const portal = await this.portalThread(id);
-    if (!portal) return this.change(id, { unread: false });
-    if (!portal.canAct) throw forbidden();
-    await this.portal.read(id);
+    if (portal) {
+      if (!portal.canAct) throw forbidden();
+      return this.portal.read(id);
+    }
+    if (await this.unverifiedThread(id)) {
+      await this.database.tx.limitedMessage.updateMany({ where: { id, readAt: null }, data: { readAt: new Date() } });
+      return;
+    }
+    await this.change(id, { unread: false });
   }
 
   @Put(':id/archive')
@@ -370,6 +389,8 @@ export class EmailsController {
   async reply(@Param('id') id: string, @Body({ schema: bodies['POST /emails/:id/replies'] }) body: In<'POST /emails/:id/replies'>) {
     const portal = await this.portalThread(id);
     if (portal) return this.answerInPortal(id, portal.canAct, body);
+    const unverified = await this.unverifiedThread(id);
+    if (unverified) return this.answerUnverified(id, unverified.email, body);
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
     if (body.statement && !thread.caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
@@ -377,6 +398,81 @@ export class EmailsController {
     const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
     await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride, body.statement);
     await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
+  }
+
+  /**
+   * An answer to a message written without the access code: an e-mail from the mailbox of the manager to the address the
+   * sender gave, in a new conversation, never in the space nor on a case they named. Nothing says who they are: no
+   * statement, and the rules of a message outside a case (an address a case knows goes with that case, and its cap).
+   */
+  private async answerUnverified(id: string, email: string | null, body: In<'POST /emails/:id/replies'>) {
+    if (!email) throw new ApiError(422, 'NO_ADDRESS');
+    if (body.statement) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
+    this.caps.mayOverride(body.capOverride);
+    await this.queue(null, email, UNVERIFIED_ANSWER, body.text, null, body.capOverride, false);
+    await this.database.tx.limitedMessage.updateMany({ where: { id, readAt: null }, data: { readAt: new Date() } });
+  }
+
+  /** A message written without the access code, as whoever asks reads it (the manager alone): null otherwise. */
+  private async unverifiedThread(id: string): Promise<{ email: string | null } | null> {
+    if (!UUID.test(id)) return null;
+    const found = await this.database.tx.limitedMessage.findUnique({ where: { id }, select: { senderEmail: true } });
+    return found ? { email: found.senderEmail } : null;
+  }
+
+  /**
+   * The messages written without the access code, for whoever reads them: the name and the address the sender gave, the
+   * reference they named (never checked nor linked to a case), the answers sent since to that address.
+   */
+  private async unverifiedThreads(now: Date): Promise<{ at: Date; thread: EmailThread }[]> {
+    const { tx } = this.database;
+    const rows = await tx.limitedMessage.findMany({
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: SHOWN,
+      select: { id: true, senderName: true, senderEmail: true, claimedReference: true, text: true, readAt: true, createdAt: true },
+    });
+    const addresses = [...new Set(rows.flatMap((row) => (row.senderEmail ? [row.senderEmail.toLowerCase()] : [])))];
+    const answers = addresses.length
+      ? await tx.$queryRaw<{ id: string; counterpart: string; text: string; state: string; occurred_at: Date }[]>`
+          SELECT e.id, lower(e.counterpart::text) AS counterpart, e.text, e.state::text, e.occurred_at FROM exchanges e
+          WHERE e.channel = 'EMAIL' AND e.direction = 'OUT' AND lower(e.counterpart::text) = ANY(${addresses}::text[]) AND e.subject = ${UNVERIFIED_ANSWER}
+          ORDER BY e.occurred_at, e.id`
+      : [];
+    return rows.map((row) => ({
+      at: row.createdAt,
+      thread: {
+        id: row.id,
+        source: 'DEBTOR_PORTAL' as const,
+        verified: false,
+        category: 'OTHER' as const,
+        recategorized: false,
+        unread: row.readAt === null,
+        from: row.senderName,
+        email: row.senderEmail ?? '',
+        caseId: '',
+        debtor: row.senderName,
+        creditor: '',
+        creditorId: '',
+        reference: row.claimedReference ?? '',
+        due: 0,
+        time: listTime(row.createdAt, now),
+        date: fullDate.format(row.createdAt),
+        subject: 'Message sans code d’accès',
+        body: row.text,
+        attachment: null,
+        archived: false,
+        canAct: true,
+        replies: answers
+          .filter((item) => row.senderEmail && item.counterpart === row.senderEmail.toLowerCase() && item.occurred_at >= row.createdAt)
+          .map((item) => ({
+            id: item.id,
+            text: item.text,
+            status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
+            when: ago(item.occurred_at, now),
+          })),
+        ai: null,
+      },
+    }));
   }
 
   /**

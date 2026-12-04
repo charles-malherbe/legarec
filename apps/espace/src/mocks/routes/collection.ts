@@ -17,8 +17,8 @@ import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
-import { actsOn, OFFICERS, readable } from './cases';
-import { contactCap, relancesText } from './settings';
+import { actsOn, OFFICERS, readable, readPlansWith } from './cases';
+import { contactCap, relancesText, serviceReady } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
 /** Same access rules as cases, applied to anything owned by an officer. */
@@ -208,6 +208,8 @@ const plans: (Omit<PaymentPlan, 'canAct'> & { officerId: string })[] = [
     officerId: 'sm',
   },
 ];
+// A plan running on time suspends the reminders of its case, as the API (question 218); one in default does not.
+readPlansWith((caseId) => plans.some((plan) => plan.caseId === caseId && plan.state === 'ON_TRACK'));
 const seedRequests = () => [
   {
     id: 'q1',
@@ -642,6 +644,7 @@ export const collectionHandlers = [
       const body = (await request.json()) as { number?: number; amount?: number };
       const due = plan.installments.find((item) => item.state === 'UPCOMING');
       if (!due) return conflict('NO_NEXT_INSTALLMENT');
+      if (!serviceReady('RESEND_API_KEY')) return conflict('SERVICE_NOT_READY');
       return due.number === body.number && due.amount === body.amount ? done() : conflict('INSTALLMENT_CHANGED');
     }),
   ),
