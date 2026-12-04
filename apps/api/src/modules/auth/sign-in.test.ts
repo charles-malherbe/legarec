@@ -1,4 +1,4 @@
-import { loginResponse, partnerSession, session as staffSession } from '@legarec/contracts';
+import { loginResponse, partnerSession, LOW_VISION_PRESET, session as staffSession, STANDARD_DISPLAY } from '@legarec/contracts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CHEAP, startApp, type TestApp } from '../../../test/app';
 import { Browser, emailOf, givePassword, IPHONE, newAccount, newAddress, PASSWORD } from '../../../test/browser';
@@ -43,7 +43,7 @@ describe('password', () => {
         activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'],
         directorName: 'Dora Test',
         twoFactorEnabled: false,
-        preferences: { theme: 'light', density: 'comfortable', lowVision: false, menuCollapsed: false, menuClosedGroups: [] },
+        preferences: { theme: 'light', density: 'comfortable', display: STANDARD_DISPLAY, displayChosen: false, menuCollapsed: false, menuClosedGroups: [] },
       },
     });
     const session = await browser.session();
@@ -80,7 +80,20 @@ describe('password', () => {
       email: email.partnerA,
       creditor: { id: test.s.creditorA, name: 'Créancier ALPHA-MARK', initials: 'CA', siren: expect.stringMatching(/^900\s000\s001$/u) as string },
       officer: 'Remi Test',
+      preferences: { theme: 'light', display: STANDARD_DISPLAY, displayChosen: false },
     });
+  });
+
+  it('keeps the display of the portal of the creditors in the profile, not on the device', async () => {
+    const browser = partner();
+    await browser.login(email.partnerA);
+    const chosen = { theme: 'dark', display: LOW_VISION_PRESET };
+    expect((await browser.call('PUT', '/auth/preferences', chosen)).status).toBe(204);
+    expect((await browser.session()).body).toMatchObject({ preferences: { ...chosen, displayChosen: true } });
+    expect((await browser.call('PUT', '/auth/preferences', { ...chosen, display: { ...LOW_VISION_PRESET, contrast: 'pink' } })).status).toBe(422);
+    // Their own only: the other user of a creditor keeps theirs.
+    expect(await rows('SELECT display FROM users WHERE id = $1', [test.s.partnerB])).toEqual([{ display: {} }]);
+    expect((await browser.call('PUT', '/auth/preferences', { theme: 'light', display: STANDARD_DISPLAY })).status).toBe(204);
   });
 
   it('gives cookies that only this host receives, over HTTPS, out of reach of any script', async () => {
@@ -431,7 +444,7 @@ describe('session', () => {
       ['PUT', '/auth/preferences'],
       ['DELETE', '/account/sessions'],
     ] as const)
-      expect(await staff().call(method, path, method === 'PUT' ? { theme: 'dark', density: 'compact', lowVision: true } : undefined)).toMatchObject({
+      expect(await staff().call(method, path, method === 'PUT' ? { theme: 'dark', density: 'compact' } : undefined)).toMatchObject({
         status: 401,
         body: { code: 'UNAUTHORIZED' },
       });

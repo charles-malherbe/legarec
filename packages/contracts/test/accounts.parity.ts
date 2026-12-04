@@ -172,8 +172,8 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'nobody', request: 'GET /auth/reset/{reset}', status: 200, answer: linkInfo },
   { as: 'nobody', request: 'GET /auth/invitation/{invitation}', status: 200, answer: linkInfo },
   { as: 'nobody', request: 'POST /auth/logout', status: 204 },
-  { as: 'officer', request: 'PUT /auth/preferences', body: { theme: 'dark', density: 'compact', lowVision: false }, status: 204 },
-  { as: 'officer', request: 'PUT /auth/preferences', body: { theme: 'pink', density: 'compact', lowVision: false }, status: 422, answer: refused('INVALID') },
+  { as: 'officer', request: 'PUT /auth/preferences', body: { theme: 'dark', density: 'compact' }, status: 204 },
+  { as: 'officer', request: 'PUT /auth/preferences', body: { theme: 'pink', density: 'compact' }, status: 422, answer: refused('INVALID') },
 
   ...each(STAFF, () => ({ request: 'GET /account', status: 200, answer: accountData })),
   { as: 'officer', request: 'PUT /account/profile', body: person, status: 204 },

@@ -67,6 +67,17 @@ export function useSessionEnd() {
   }, [client, data]);
 }
 
+/** The theme and the display, kept in the profile: shown at once, then saved. */
+export function useSaveDisplay() {
+  const client = useQueryClient();
+  return async (chosen: Pick<PartnerSession['preferences'], 'theme' | 'display'>) => {
+    const current = client.getQueryData<PartnerSession | null>(SESSION_KEY);
+    if (!current) return;
+    client.setQueryData(SESSION_KEY, { ...current, preferences: { ...chosen, displayChosen: true } });
+    await api(z.undefined(), '/auth/preferences', { method: 'PUT', body: chosen });
+  };
+}
+
 /** Whoever the screen was opened for, until it is closed: never the gap between two sessions. */
 export const CurrentPartner = createContext<PartnerSession | null>(null);
 export function usePartner(): PartnerSession {

@@ -416,6 +416,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partner/auth/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PartnerPreferencesController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/auth/proof": {
         parameters: {
             query?: never;
@@ -2929,7 +2945,25 @@ export interface operations {
                             theme: "light" | "dark" | "system";
                             /** @enum {string} */
                             density: "comfortable" | "compact";
-                            lowVision: boolean;
+                            display: {
+                                lowVision: boolean;
+                                /** @enum {number} */
+                                textSize: 100 | 125 | 150 | 175 | 200;
+                                /** @enum {string} */
+                                contrast: "standard" | "enhanced" | "high";
+                                /** @enum {string} */
+                                spacing: "standard" | "airy";
+                                /** @enum {string} */
+                                font: "roboto" | "legible";
+                                underlineLinks: boolean;
+                                strongFocus: boolean;
+                                iconLabels: boolean;
+                                /** @enum {string} */
+                                messages: "normal" | "persistent";
+                                /** @enum {string} */
+                                motion: "device" | "reduced";
+                            };
+                            displayChosen: boolean;
                             menuCollapsed: boolean;
                             menuClosedGroups: string[];
                         };
@@ -2972,7 +3006,25 @@ export interface operations {
                                 theme: "light" | "dark" | "system";
                                 /** @enum {string} */
                                 density: "comfortable" | "compact";
-                                lowVision: boolean;
+                                display: {
+                                    lowVision: boolean;
+                                    /** @enum {number} */
+                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    /** @enum {string} */
+                                    contrast: "standard" | "enhanced" | "high";
+                                    /** @enum {string} */
+                                    spacing: "standard" | "airy";
+                                    /** @enum {string} */
+                                    font: "roboto" | "legible";
+                                    underlineLinks: boolean;
+                                    strongFocus: boolean;
+                                    iconLabels: boolean;
+                                    /** @enum {string} */
+                                    messages: "normal" | "persistent";
+                                    /** @enum {string} */
+                                    motion: "device" | "reduced";
+                                };
+                                displayChosen: boolean;
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
@@ -3029,7 +3081,25 @@ export interface operations {
                                 theme: "light" | "dark" | "system";
                                 /** @enum {string} */
                                 density: "comfortable" | "compact";
-                                lowVision: boolean;
+                                display: {
+                                    lowVision: boolean;
+                                    /** @enum {number} */
+                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    /** @enum {string} */
+                                    contrast: "standard" | "enhanced" | "high";
+                                    /** @enum {string} */
+                                    spacing: "standard" | "airy";
+                                    /** @enum {string} */
+                                    font: "roboto" | "legible";
+                                    underlineLinks: boolean;
+                                    strongFocus: boolean;
+                                    iconLabels: boolean;
+                                    /** @enum {string} */
+                                    messages: "normal" | "persistent";
+                                    /** @enum {string} */
+                                    motion: "device" | "reduced";
+                                };
+                                displayChosen: boolean;
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
@@ -3130,7 +3200,25 @@ export interface operations {
                                 theme: "light" | "dark" | "system";
                                 /** @enum {string} */
                                 density: "comfortable" | "compact";
-                                lowVision: boolean;
+                                display: {
+                                    lowVision: boolean;
+                                    /** @enum {number} */
+                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    /** @enum {string} */
+                                    contrast: "standard" | "enhanced" | "high";
+                                    /** @enum {string} */
+                                    spacing: "standard" | "airy";
+                                    /** @enum {string} */
+                                    font: "roboto" | "legible";
+                                    underlineLinks: boolean;
+                                    strongFocus: boolean;
+                                    iconLabels: boolean;
+                                    /** @enum {string} */
+                                    messages: "normal" | "persistent";
+                                    /** @enum {string} */
+                                    motion: "device" | "reduced";
+                                };
+                                displayChosen: boolean;
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
@@ -3314,6 +3402,29 @@ export interface operations {
                             siren: string;
                         };
                         officer: string;
+                        preferences: {
+                            /** @enum {string} */
+                            theme: "light" | "dark" | "system";
+                            display: {
+                                lowVision: boolean;
+                                /** @enum {number} */
+                                textSize: 100 | 125 | 150 | 175 | 200;
+                                /** @enum {string} */
+                                contrast: "standard" | "enhanced" | "high";
+                                /** @enum {string} */
+                                spacing: "standard" | "airy";
+                                /** @enum {string} */
+                                font: "roboto" | "legible";
+                                underlineLinks: boolean;
+                                strongFocus: boolean;
+                                iconLabels: boolean;
+                                /** @enum {string} */
+                                messages: "normal" | "persistent";
+                                /** @enum {string} */
+                                motion: "device" | "reduced";
+                            };
+                            displayChosen: boolean;
+                        };
                     };
                 };
             };
@@ -3353,7 +3464,25 @@ export interface operations {
                                 theme: "light" | "dark" | "system";
                                 /** @enum {string} */
                                 density: "comfortable" | "compact";
-                                lowVision: boolean;
+                                display: {
+                                    lowVision: boolean;
+                                    /** @enum {number} */
+                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    /** @enum {string} */
+                                    contrast: "standard" | "enhanced" | "high";
+                                    /** @enum {string} */
+                                    spacing: "standard" | "airy";
+                                    /** @enum {string} */
+                                    font: "roboto" | "legible";
+                                    underlineLinks: boolean;
+                                    strongFocus: boolean;
+                                    iconLabels: boolean;
+                                    /** @enum {string} */
+                                    messages: "normal" | "persistent";
+                                    /** @enum {string} */
+                                    motion: "device" | "reduced";
+                                };
+                                displayChosen: boolean;
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
@@ -3410,7 +3539,25 @@ export interface operations {
                                 theme: "light" | "dark" | "system";
                                 /** @enum {string} */
                                 density: "comfortable" | "compact";
-                                lowVision: boolean;
+                                display: {
+                                    lowVision: boolean;
+                                    /** @enum {number} */
+                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    /** @enum {string} */
+                                    contrast: "standard" | "enhanced" | "high";
+                                    /** @enum {string} */
+                                    spacing: "standard" | "airy";
+                                    /** @enum {string} */
+                                    font: "roboto" | "legible";
+                                    underlineLinks: boolean;
+                                    strongFocus: boolean;
+                                    iconLabels: boolean;
+                                    /** @enum {string} */
+                                    messages: "normal" | "persistent";
+                                    /** @enum {string} */
+                                    motion: "device" | "reduced";
+                                };
+                                displayChosen: boolean;
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
@@ -3511,7 +3658,25 @@ export interface operations {
                                 theme: "light" | "dark" | "system";
                                 /** @enum {string} */
                                 density: "comfortable" | "compact";
-                                lowVision: boolean;
+                                display: {
+                                    lowVision: boolean;
+                                    /** @enum {number} */
+                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    /** @enum {string} */
+                                    contrast: "standard" | "enhanced" | "high";
+                                    /** @enum {string} */
+                                    spacing: "standard" | "airy";
+                                    /** @enum {string} */
+                                    font: "roboto" | "legible";
+                                    underlineLinks: boolean;
+                                    strongFocus: boolean;
+                                    iconLabels: boolean;
+                                    /** @enum {string} */
+                                    messages: "normal" | "persistent";
+                                    /** @enum {string} */
+                                    motion: "device" | "reduced";
+                                };
+                                displayChosen: boolean;
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
@@ -3669,6 +3834,23 @@ export interface operations {
         };
     };
     PreferencesController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PartnerPreferencesController_save: {
         parameters: {
             query?: never;
             header?: never;

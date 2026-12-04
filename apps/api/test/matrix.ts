@@ -1,3 +1,4 @@
+import { STANDARD_DISPLAY } from '@legarec/contracts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AuthKeys } from '../src/modules/auth/keys';
 import { storageFor } from '../src/platform/storage/storage';
@@ -418,7 +419,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   ...signIn('partner'),
   'GET /staff/auth/session': { expect: staffOf(200) },
   'GET /partner/auth/session': { expect: only({ partnerA: 200, partnerB: 200 }) },
-  'PUT /staff/auth/preferences': { body: () => ({ theme: 'dark', density: 'compact', lowVision: false }), expect: staffOf(204) },
+  'PUT /staff/auth/preferences': { body: () => ({ theme: 'dark', density: 'compact' }), expect: staffOf(204) },
+  'PUT /partner/auth/preferences': { body: () => ({ theme: 'light', display: STANDARD_DISPLAY }), expect: only({ partnerA: 204, partnerB: 204 }) },
 
   'GET /staff/account': { expect: staffOf(200) },
   'PUT /staff/account/profile': { body: () => ({ firstName: 'Nora', lastName: 'Test' }), expect: staffOf(204) },

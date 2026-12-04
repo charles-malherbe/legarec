@@ -1,0 +1,62 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+.aa {
+  font-weight: 700;
+}
+.panel {
+  position: absolute;
+  top: calc(100% + var(--sp-1h));
+  z-index: 250;
+  box-sizing: border-box;
+  width: min(23rem, calc(100vw - 2 * var(--sp-3)));
+  max-height: min(80vh, 46rem);
+  overflow: auto;
+  padding: var(--sp-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  text-align: start;
+}
+.panel[data-align='end'] {
+  right: 0;
+}
+.panel[data-align='start'] {
+  left: 0;
+}
+/* At large sizes, the panel stays on screen whatever the place of « Aa ». */
+@media (max-width: 40rem) {
+  .panel {
+    position: fixed;
+    top: var(--sp-3);
+    right: var(--sp-3);
+    left: var(--sp-3);
+    width: auto;
+  }
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.close {
+  min-height: var(--control-xs);
+  padding: 0 var(--sp-2h);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
