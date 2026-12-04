@@ -150,3 +150,29 @@ describe('persistent messages', () => {
     expect(screen.queryByText('Préférence enregistrée.')).toBeNull();
   });
 });
+
+describe('device settings', () => {
+  const ask = (wanted: string[]) =>
+    vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation(
+        (query: string) => ({ matches: wanted.includes(query), media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+      );
+  afterEach(() => vi.restoreAllMocks());
+  it('follows the dark mode and the contrast of the device while nothing is chosen, then the choice of the person', async () => {
+    ask(['(prefers-color-scheme: dark)', '(prefers-contrast: more)']);
+    renderUi(<Public />);
+    expect(root().theme).toBe('dark');
+    expect(root().contrast).toBe('enhanced');
+    expect(screen.getByRole('button', { name: 'Mode sombre' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Contraste' })).getByRole('radio', { name: 'Standard' }));
+    expect(root().contrast).toBe('standard');
+  });
+  it('offers the high contrast', async () => {
+    renderUi(<Public />);
+    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
+    await userEvent.click(within(screen.getByRole('group', { name: 'Contraste' })).getByRole('radio', { name: 'Élevé' }));
+    expect(root().contrast).toBe('high');
+  });
+});

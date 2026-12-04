@@ -7,11 +7,23 @@ export interface Affichage {
   display: DisplaySettings;
 }
 
+/** The device asks for more contrast (« contraste élevé » of the system). */
+const deviceWantsContrast = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-contrast: more)').matches;
+
+/**
+ * What the device asks for while the person has chosen nothing (DECISIONS.md, 04/12/2026): its dark mode, and the
+ * enhanced contrast when it asks for more contrast.
+ */
+export function affichageParDefaut(display: DisplaySettings = STANDARD_DISPLAY): DisplaySettings {
+  return deviceWantsContrast() && display.contrast === 'standard' ? { ...display, contrast: 'enhanced' } : display;
+}
+
 /** The display kept on the device; the former « Aa » of the sign-in pages becomes the preset of « Mode malvoyant ». */
 export function affichageDeLAppareil(): Affichage {
   const kept = deviceDisplay();
   const former = kept.display && Object.keys(kept.display).length === 1 && kept.display.lowVision === true;
-  return { theme: kept.theme ?? 'light', display: former ? LOW_VISION_PRESET : displayOf(kept.display) };
+  if (!kept.theme && !kept.display) return { theme: 'system', display: affichageParDefaut() };
+  return { theme: kept.theme ?? 'system', display: former ? LOW_VISION_PRESET : displayOf(kept.display) };
 }
 const standard = (display: DisplaySettings) =>
   (Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[]).every((key) => display[key] === STANDARD_DISPLAY[key]);
@@ -35,7 +47,9 @@ export function useAffichageProfil(profile: Affichage & { displayChosen: boolean
     kept.current = true;
     const device = affichageDeLAppareil();
     // Once, at the first session on this device: later changes come from the page itself.
-    if (!standard(device.display)) keep(device);
+    // Only a display the person chose on this device: not what the device asks for by itself.
+    if (deviceDisplay().display && !standard(device.display)) keep(device);
   }, [displayChosen, keep]);
-  useEffect(() => applyDisplay(theme, display), [theme, display]);
+  // Nothing chosen yet: what the device asks for, until the person chooses.
+  useEffect(() => applyDisplay(theme, displayChosen ? display : affichageParDefaut(display)), [theme, display, displayChosen]);
 }
