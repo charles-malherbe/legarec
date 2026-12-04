@@ -190,7 +190,7 @@ function PlanArticle({ title, time }: { title: string; time: string }) {
       </article>
       <aside className={layout.aside}>
         <Carte title="Sur cette page">
-          <nav aria-label="Sur cette page" className={layout.tightStack}>
+          <nav aria-label="Sur cette page" className={`${layout.tightStack} ${css.toc}`}>
             {TOC.map(([id, label]) => (
               <a key={id} className={layout.link} href={`#${id}`}>
                 {label}
@@ -199,7 +199,7 @@ function PlanArticle({ title, time }: { title: string; time: string }) {
           </nav>
         </Carte>
         <Carte title="Articles liés">
-          <div className={layout.tightStack}>
+          <div className={`${layout.tightStack} ${css.toc}`}>
             {['lien-de-paiement', 'remise-ou-abandon', 'roles-et-permissions'].map((slug) => (
               <Link key={slug} className={layout.link} to={`/aide/${slug}`}>
                 {ARTICLES.find((item) => item.slug === slug)?.title}
