@@ -59,7 +59,11 @@
   font-weight: 600;
   box-shadow: inset 0 0 0 1px var(--marine);
 }
+/* As big as the text: at 150 % and more, the browser's own size left a tiny circle next to large words. */
 .option input {
+  flex: none;
+  width: 1em;
+  height: 1em;
   margin: 0;
   accent-color: var(--marine);
 }
