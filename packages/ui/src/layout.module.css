@@ -455,3 +455,19 @@
   display: block;
   color: var(--text-2);
 }
+
+/* « Voir les données » under a chart: the figures as a table. */
+.details {
+  margin-top: var(--sp-3);
+}
+.details > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--marine-text);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  padding: var(--sp-1) 0;
+}
+.details[open] > summary {
+  margin-bottom: var(--sp-2);
+}
