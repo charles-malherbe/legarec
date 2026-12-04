@@ -281,6 +281,7 @@ model Case {
   portalMessages PortalMessage[]
   plannedReminders PlannedReminder[]
   sendings         Sending[]
+  sealedLetters    SealedLetter[]
   calls            Call[]
   litigation LitigationFile[]
 

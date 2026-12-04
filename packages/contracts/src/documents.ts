@@ -30,6 +30,8 @@ export const documentItem = z.object({
   tone: z.enum(['info', 'success', 'neutral', 'marine', 'warning']),
   tracking: z.string(),
   author: z.string(),
+  /** The original that left with the access code is kept encrypted (question 118): said to the Director alone. */
+  sealedOriginal: z.boolean().optional(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
 export const documentsData = z.object({

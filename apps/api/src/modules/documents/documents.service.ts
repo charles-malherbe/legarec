@@ -15,7 +15,9 @@ import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/a
 import { dayOf } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
+import { InternalKeys } from '../vault/internal-keys';
 import { SendingsService } from '../reminders/sendings.service';
+import { sealedBinding } from './sealed';
 import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-type';
 
 const SHOWN = 500;
@@ -87,6 +89,7 @@ export class DocumentsService {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(SendingsService) private readonly sendings: SendingsService,
+    @Inject(InternalKeys) private readonly keys: InternalKeys,
   ) {}
 
   async list(): Promise<z.infer<typeof documentsData>> {
@@ -112,6 +115,10 @@ export class DocumentsService {
       },
     });
     const [totals] = await tx.$queryRaw<{ count: bigint; size: bigint | null }[]>`SELECT count(*) AS count, sum(size_bytes) AS size FROM documents`;
+    // The originals that carried the code (question 118): the Director alone sees that there is one.
+    const sealed = new Set(
+      (await tx.sealedLetter.findMany({ where: { documentId: { in: rows.map((row) => row.id) } }, select: { documentId: true } })).map((row) => row.documentId),
+    );
     const counts = await tx.document.groupBy({ by: ['category'], _count: { _all: true } });
     return {
       items: rows.map((row) => ({
@@ -129,6 +136,7 @@ export class DocumentsService {
         ...stateOf(row),
         tracking: '—',
         author: row.author ? `${row.author.firstName} ${row.author.lastName}` : 'Automatique',
+        ...(sealed.has(row.id) ? { sealedOriginal: true } : {}),
       })),
       total: Number(totals?.count ?? 0),
       size: sizeText(Number(totals?.size ?? 0)),
@@ -258,10 +266,10 @@ export class DocumentsService {
     });
     if (!found) throw notFound();
     const audit = await tx.auditEntry.findMany({
-      where: { entityType: 'document', entityId: id, action: 'DOCUMENT_DOWNLOADED' },
+      where: { entityType: 'document', entityId: id, action: { in: ['DOCUMENT_DOWNLOADED', 'SEALED_LETTER_READ'] } },
       orderBy: { occurredAt: 'asc' },
       take: 50,
-      select: { occurredAt: true, actorLabel: true },
+      select: { occurredAt: true, actorLabel: true, action: true },
     });
     const ids = [found.sharedBy, ...found.sendings.map((sending) => sending.createdBy)].filter((value): value is string => Boolean(value));
     const people = new Map(
@@ -292,7 +300,12 @@ export class DocumentsService {
         ...(sending.status === 'FAILED' ? { detail: failureText(sending.failure) } : {}),
       });
     for (const entry of audit)
-      items.push({ at: entry.occurredAt.toISOString(), title: 'Téléchargé hors de ses dossiers', who: entry.actorLabel, tone: 'neutral' });
+      items.push({
+        at: entry.occurredAt.toISOString(),
+        title: entry.action === 'SEALED_LETTER_READ' ? 'Original avec code d’accès consulté' : 'Téléchargé hors de ses dossiers',
+        who: entry.actorLabel,
+        tone: 'neutral',
+      });
     return { items: items.sort((a, b) => a.at.localeCompare(b.at)) };
   }
 
@@ -307,5 +320,18 @@ export class DocumentsService {
       SELECT coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = ${found.caseId}::uuid), false) AS acts`;
     if (!acting?.acts) await this.audit.log({ action: 'DOCUMENT_DOWNLOADED', entity: { type: 'document', id } });
     return { bytes: await this.storage.read(found.storageKey), type: CONTENT_TYPES[found.kind], name: `document.${EXTENSIONS[found.kind]}` };
+  }
+
+  /**
+   * The original of a letter that carried the access code (question 118), for the Director alone: opened with the key of
+   * the codes, and each reading noted in the audit. Under a neutral name, as every file.
+   */
+  async original(id: string): Promise<{ bytes: Buffer; type: string; name: string }> {
+    const { tx } = this.database;
+    const [row] = await tx.$queryRaw<{ id: string; pdf_cipher: Uint8Array }[]>`SELECT id, pdf_cipher FROM app.sealed_letter(${id}::uuid)`;
+    if (!row) throw notFound();
+    const bytes = (await this.keys.ring('ACCESS_CODE_KEY')).decrypt(row.pdf_cipher, sealedBinding(row.id));
+    await this.audit.log({ action: 'SEALED_LETTER_READ', entity: { type: 'document', id } });
+    return { bytes, type: CONTENT_TYPES.PDF, name: 'original.pdf' };
   }
 }

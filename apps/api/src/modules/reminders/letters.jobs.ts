@@ -1,12 +1,15 @@
 import { contactHours, formatCents, reminderAmount } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import Handlebars from 'handlebars';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ProviderRefused } from '../../emails/resend';
+import { sameEstablishment, type CompanyRegister } from '../../letters/companies';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { Audit } from '../../platform/audit/audit';
+import { Keyring } from '../../platform/crypto/keyring';
 import { databaseCode } from '../../platform/database/codes';
 import type { Database, Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
@@ -14,8 +17,11 @@ import { FirmIncomplete, PLACEHOLDER, type PdfRenderer } from '../../platform/pd
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
+import { bindingOf } from '../debtor-access/access-codes';
+import { sealedBinding } from '../documents/sealed';
 import { Ledgers, owedOf } from '../payments/ledger';
 import { SettingValues } from '../settings/values';
+import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { sendingDeadline, suspensionOf } from './contact-rules';
 import { markFailed, sentNote } from './sendings.jobs';
@@ -39,6 +45,11 @@ interface Parts {
   real: boolean;
   /** Where the address of the debtor's portal is read: never a personal link (question 112). */
   portal: string;
+  /**
+   * The register of companies (question 112): a letter carries the access code only to an establishment it knows at that
+   * address. Without it (the tests, by default), never.
+   */
+  companies?: CompanyRegister;
   now?: () => Date;
 }
 
@@ -87,8 +98,17 @@ export type Prepared =
       /** How the document of the case is named and filed. */
       title: string;
       category: (typeof LETTERS)[LetterTemplate]['category'];
+      /** The letter that leaves, with the access code (question 118); `bytes` is then the copy without it, kept in the case. */
+      original?: Buffer;
     };
-type Facts = { refusal: string } | { refusal: undefined; to: PostalAddress; data: Record<string, unknown>; source: string; subject: string };
+type Facts =
+  | { refusal: string }
+  | { refusal: undefined; to: PostalAddress; siret: string; data: Record<string, unknown>; source: string; subject: string };
+/** What a letter tells the debtor to open their space with: their SIREN and the access code. */
+export type Access = { siren: string; code: string };
+/** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
+export type AccessFor = (to: PostalAddress, siret: string) => Promise<Access | null>;
+
 
 /** What the letter says, read with the rights of the colleague who asked: as the case stands when it leaves. */
 async function factsOf(
@@ -165,6 +185,7 @@ async function factsOf(
   return {
     refusal: undefined,
     to: { name: found.debtor.name, lines: street, postalCode: found.debtorPostalCode, city: found.debtorCity.trim() },
+    siret: found.debtorSiret ?? '',
     source: published?.source ?? sourceOf(item),
     subject: (item.subject ?? item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'),
     data: {
@@ -288,6 +309,7 @@ export type LetterPreparer = (
   mode: string,
   today: string,
   delay: number,
+  accessFor?: AccessFor,
 ) => Promise<Prepared>;
 
 export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal'>): LetterPreparer {
@@ -298,7 +320,16 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
    * The PDF of a letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
    * the colleague who asked. A value of the firm still between brackets makes it wait; what the template refuses is a code.
    */
-  return async (asAuthor: Run, asApplication: Run, caseId: string, template: LetterTemplate, mode: string, today: string, delay: number): Promise<Prepared> => {
+  return async (
+    asAuthor: Run,
+    asApplication: Run,
+    caseId: string,
+    template: LetterTemplate,
+    mode: string,
+    today: string,
+    delay: number,
+    accessFor?: AccessFor,
+  ): Promise<Prepared> => {
     const settings = await asApplication((tx) => SettingValues.read(tx));
     const facts = await asAuthor((tx) => factsOf(database, tx, caseId, template, today, portal, delay));
     if (facts.refusal !== undefined) return { refusal: facts.refusal };
@@ -321,14 +352,17 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
       },
       paiement: { ...(facts.data.paiement as object), iban: firmText('iban') },
     };
+    // Asked after the case was read, outside its transaction: the register is a service of the State.
+    const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
     let html: string;
+    let original: string | undefined;
     try {
       const subject = engine.compile(facts.subject, { strict: true, noEscape: true })(data);
-      const letter = engine.compile(facts.source, { strict: true })({
-        ...data,
-        lettre: { objet: subject, mode, adresse: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`] },
-      });
-      html = layout({ content: bodyOf(letter), lettre: { objet: subject } });
+      const body = engine.compile(facts.source, { strict: true });
+      const lettre = { objet: subject, mode, adresse: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`] };
+      // The copy never carries the code; the original, when it may, the same letter with it.
+      html = layout({ content: bodyOf(body({ ...data, lettre })), lettre: { objet: subject } });
+      if (access) original = layout({ content: bodyOf(body({ ...data, lettre, acces: access })), lettre: { objet: subject } });
     } catch {
       // What the template refuses may quote the debtor: only a code stays.
       return { refusal: 'UNREADABLE_MESSAGE' };
@@ -338,6 +372,7 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
       return {
         refusal: undefined,
         bytes: await pdf.render(html),
+        ...(original ? { original: await pdf.render(original) } : {}),
         to: facts.to,
         from: { name: firmText('name'), ...firmPostal },
         firm: firmText,
@@ -351,8 +386,46 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
   };
 }
 
-export function letterJobs({ database, vault, storage, pdf, templates, mysendingbox, asWorker, production, real, portal, now = () => new Date() }: Parts) {
+/** The access code of the debtor of a case, read with the rights of the colleague who asked; null if none opens. */
+async function accessCodeOf(tx: Transaction, vault: Vault, caseId: string): Promise<string | null> {
+  const [row] = await tx.$queryRaw<{ debtor_id: string; code_cipher: Uint8Array }[]>`SELECT debtor_id, code_cipher FROM app.access_code(${caseId}::uuid)`;
+  if (!row) return null;
+  const [current, ...previous] = await keysIn(tx, vault, 'ACCESS_CODE_KEY');
+  try {
+    return new Keyring(current!, previous).decrypt(row.code_cipher, bindingOf(row.debtor_id)).toString();
+  } catch {
+    return null;
+  }
+}
+
+export function letterJobs({
+  database,
+  vault,
+  storage,
+  pdf,
+  templates,
+  mysendingbox,
+  asWorker,
+  production,
+  real,
+  portal,
+  companies,
+  now = () => new Date(),
+}: Parts) {
   const prepare = letterPreparer({ database, pdf, templates, portal });
+  /**
+   * Question 112: the code goes to a company only, at the address of one of its establishments the register knows and
+   * says open. Whatever else (no SIRET, no answer, another address), the letter leaves without it.
+   */
+  const accessFor =
+    (asAuthor: Run, caseId: string): AccessFor =>
+    async (to, siret) => {
+      if (!companies || !/^\d{14}$/u.test(siret)) return null;
+      const establishment = await companies(siret);
+      if (!establishment || !sameEstablishment(to, establishment)) return null;
+      const code = await asAuthor((tx) => accessCodeOf(tx, vault, caseId));
+      return code ? { siren: siret.slice(0, 9), code } : null;
+    };
   const fail = async (asApplication: Run, sending: string, caseId: string, failure: string, from: 'QUEUED' | 'UNCERTAIN' = 'QUEUED'): Promise<never> => {
     throw new GiveUp((await markFailed(asApplication, sending, caseId, failure, from)).code);
   };
@@ -370,6 +443,7 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
     registered: boolean,
     today: string,
     bytes: Buffer,
+    original?: Buffer,
   ): Promise<boolean> => {
     const file = await storage.put(bytes);
     const { title, category } = LETTERS[template];
@@ -394,6 +468,14 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
         });
         const { count } = await tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId: document.id } });
         if (count !== 1) throw new GiveUp('ALREADY_TAKEN');
+        // The original that carries the code, with the copy it belongs to: encrypted, opened by the Director alone (question 118).
+        if (original) {
+          const sealed = randomUUID();
+          const [current, ...previous] = await keysIn(tx, vault, 'ACCESS_CODE_KEY');
+          const cipher = new Keyring(current!, previous).encrypt(original, sealedBinding(sealed));
+          await tx.$executeRaw`INSERT INTO sealed_letters (id, case_id, creditor_id, document_id, pdf_cipher)
+            VALUES (${sealed}::uuid, ${caseId}::uuid, ${creditorId}::uuid, ${document.id}::uuid, ${cipher})`;
+        }
       });
       return true;
     } catch (error) {
@@ -428,6 +510,8 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
       const template = line.template as LetterTemplate | 'DOCUMENT';
       const settings = await asApplication((tx) => SettingValues.read(tx));
       const hours = contactHours((field) => settings.text('firm', 'relances', field));
+      // Both are required for a real letter (05/12/2026): the server, and « Production » chosen by the Director.
+      const live = real && settings.text('firm', 'cabinet', 'letters') === 'Production';
       const moment = now();
       // One that has waited too long never leaves (a key, a value of the firm).
       if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
@@ -444,11 +528,12 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
               registered ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
               today,
               delayOf(payload.delay),
+              // A letter that posts nothing never carries the code: it would only sit in the test account.
+              live ? accessFor(asAuthor, caseId) : undefined,
             );
       if (prepared.refusal !== undefined) return fail(asApplication, sending, caseId, prepared.refusal);
       const { bytes, to, from } = prepared;
-      // Both are required for a real letter (05/12/2026): the server, and « Production » chosen by the Director.
-      const live = real && settings.text('firm', 'cabinet', 'letters') === 'Production';
+      const original: Buffer | undefined = 'original' in prepared ? (prepared.original as Buffer | undefined) : undefined;
       const name = live ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY';
       const [stored] = await asApplication(
         (tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key(${name})`,
@@ -464,7 +549,7 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
           tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId } }),
         );
         if (count !== 1) return;
-      } else if (!(await keep(asApplication, sending, caseId, line.creditorId, template, registered, today, bytes))) return;
+      } else if (!(await keep(asApplication, sending, caseId, line.creditorId, template, registered, today, bytes, original))) return;
       const sent = async (change: { simulated?: boolean; providerRef?: string }, first: boolean) => {
         const { count } = await asApplication(async (tx) => {
           const changed = await tx.sending.updateMany({ where: { id: sending, status: 'UNCERTAIN' }, data: { status: 'SENT', sentAt: new Date(), ...change } });
@@ -497,7 +582,7 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
       if (!key) return sent({ simulated: true }, false);
       let answer: { ref: string; test: boolean };
       try {
-        answer = await mysendingbox.send(key, { pdf: bytes, to, from, postage: registered ? 'lrar' : 'prioritaire', sending }, `sending/${sending}`);
+        answer = await mysendingbox.send(key, { pdf: original ?? bytes, to, from, postage: registered ? 'lrar' : 'prioritaire', sending }, `sending/${sending}`);
       } catch (error) {
         if (error instanceof ProviderRefused) return fail(asApplication, sending, caseId, error.code, 'UNCERTAIN');
         // Nothing clear came back: the line stays uncertain, and so does its task.
