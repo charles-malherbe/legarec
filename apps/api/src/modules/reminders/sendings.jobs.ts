@@ -43,6 +43,11 @@ interface Parts {
    * case and joined to the validated e-mail. Without it, such a line fails `NOT_AVAILABLE`.
    */
   letters?: { prepare: LetterPreparer; storage: Storage };
+  /**
+   * The debtor space, where the proposal of a plan is read and accepted (« E-mail avec lien de signature »). Without it,
+   * such a line fails `NOT_AVAILABLE`.
+   */
+  portal?: string;
 }
 /** The letter each level of e-mail carries when one is joined. */
 const LETTER_OF_LEVEL: Record<number, LetterTemplate> = { 1: 'FRIENDLY', 2: 'FIRM', 3: 'FORMAL_NOTICE' };
@@ -114,6 +119,42 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
         principal: money(invoice.principal),
         total: money(invoice.principalLeft),
       })),
+    },
+  };
+}
+
+/**
+ * What the proposal of a plan says by e-mail (question 210), read with the rights of the colleague who asked: the validated
+ * notice « Nouveau message », whose button opens the debtor space, where the plan that waits for its debtor is read and
+ * accepted. Nothing of the plan, no access code, no personal link. A company only: the notice asks for its SIREN.
+ */
+async function proposalFactsOf(tx: Transaction, caseId: string, contactId: string, portal: string) {
+  const found = await tx.case.findFirst({
+    where: { id: caseId, closedOn: null, anonymizedAt: null },
+    select: {
+      reference: true,
+      status: true,
+      _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+      creditor: { select: { name: true } },
+      debtor: { select: { siren: true, kind: true } },
+      contacts: { where: { id: contactId, kind: 'EMAIL', status: { not: 'INVALID' } }, select: { value: true } },
+      plans: { where: { status: 'WAITING_DEBTOR' }, select: { id: true }, take: 1 },
+    },
+  });
+  const contact = found?.contacts[0];
+  if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
+  if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
+  const suspended = suspensionOf(found.status, found._count.plans);
+  if (suspended) return { refusal: suspended } as const;
+  if (found.plans.length === 0) return { refusal: 'NO_PLAN_PROPOSED' } as const;
+  return {
+    refusal: undefined,
+    to: contact.value,
+    data: {
+      action_url: portal,
+      case: { reference: found.reference },
+      creditor: { name: found.creditor.name },
+      message: { subject: 'Proposition d’échéancier' },
     },
   };
 }
@@ -196,7 +237,9 @@ const LETTER_NAMES: Record<string, string> = {
 export const detailOf = (line: { channel: string; template: string; level: number | null }) =>
   line.channel === 'EMAIL'
     ? line.level === null
-      ? 'E-mail · rappel d’échéance'
+      ? line.template === 'PAYMENT_PLAN'
+        ? 'E-mail · proposition d’échéancier'
+        : 'E-mail · rappel d’échéance'
       : `E-mail · niveau ${line.level}`
     : `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} · ${LETTER_NAMES[line.template] ?? 'courrier'}`;
 export const sentNote = (caseId: string, line: { channel: string; template: string; level: number | null }) => (tx: Transaction) =>
@@ -266,6 +309,7 @@ export function sendingJobs({
   simulate,
   now = () => new Date(),
   letters,
+  portal,
 }: Parts): Record<string, JobDefinition> {
   /** What the provider said, then the history: « Relance envoyée » once it has left, not before (question 219). */
   const sent = async (
@@ -320,7 +364,9 @@ export function sendingJobs({
         // Already taken by another delivery: whatever happened to it, nothing more leaves from here.
         if (line.status !== 'QUEUED') return;
         const installment = line.template === 'INSTALLMENT';
-        if (line.channel !== 'EMAIL' || !line.contactId || (!installment && !line.level)) return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
+        const proposal = line.template === 'PAYMENT_PLAN';
+        if (line.channel !== 'EMAIL' || !line.contactId || (!installment && !proposal && !line.level) || (proposal && !portal))
+          return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
         const { contactId } = line;
         const level = installment ? null : line.level!;
         // A delay in the task: the letter of the level goes with the e-mail (Rédiger un courrier).
@@ -332,7 +378,11 @@ export function sendingJobs({
         // One that has waited too long never leaves (a key, a value of the firm, the hours).
         if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
         const facts = await asAuthor<Facts>((tx) =>
-          level === null ? installmentFactsOf(database, tx, caseId, contactId) : factsOf(database, vault, tx, caseId, contactId, level),
+          proposal
+            ? proposalFactsOf(tx, caseId, contactId, portal!)
+            : level === null
+              ? installmentFactsOf(database, tx, caseId, contactId)
+              : factsOf(database, vault, tx, caseId, contactId, level),
         );
         if (facts.refusal !== undefined) return fail(asApplication, sending, caseId, facts.refusal);
         // A value of the firm still between brackets: it waits until the Director has typed it. Asked of the settings,
@@ -340,7 +390,11 @@ export function sendingJobs({
         if (await emails.firmIncomplete()) throw new TryLater('FIRM_INCOMPLETE');
         let message: AutomaticMessage;
         try {
-          message = await emails.compose(level === null ? 'installment-reminder' : (`reminder-${level}` as AutomaticEmail), facts.to, facts.data);
+          message = await emails.compose(
+            proposal ? 'debtor-new-message' : level === null ? 'installment-reminder' : (`reminder-${level}` as AutomaticEmail),
+            facts.to,
+            facts.data,
+          );
         } catch {
           // What the template refuses may quote the debtor: only a code stays.
           return fail(asApplication, sending, caseId, 'UNREADABLE_MESSAGE');
@@ -404,7 +458,7 @@ export function sendingJobs({
         }
         if (!key) {
           await simulate(message);
-          await sent(asApplication, asAuthor, sending, caseId, level, { simulated: true });
+          await sent(asApplication, asAuthor, sending, caseId, level, { simulated: true }, proposal ? 'PAYMENT_PLAN' : undefined);
           return;
         }
         let ref: string;
@@ -415,7 +469,7 @@ export function sendingJobs({
           // Nothing clear came back: the line stays uncertain, and so does its task.
           throw new GiveUp('UNCERTAIN');
         }
-        await sent(asApplication, asAuthor, sending, caseId, level, { providerRef: ref });
+        await sent(asApplication, asAuthor, sending, caseId, level, { providerRef: ref }, proposal ? 'PAYMENT_PLAN' : undefined);
       },
     },
   };

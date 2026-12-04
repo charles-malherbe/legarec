@@ -53,7 +53,7 @@ const QUOTES_FIRST_LETTER: ReadonlySet<string> = new Set(['FIRM', 'FORMAL_NOTICE
 /**
  * « Rédiger un courrier » (Documents). One case at a time: a registered or a plain letter by MySendingBox, with the rules of
  * the registered letter of the case card; the validated e-mail of the same level with the letter joined, with the rules of
- * an e-mail reminder; or the PDF alone, kept in the case. The link to sign, the payment plan, the clearance certificate and the grouped sending are not open yet: 409 `NOT_AVAILABLE`.
+ * an e-mail reminder; or the PDF alone, kept in the case. The proposal of a plan leaves by e-mail with the link of the debtor space; the clearance certificate is kept in the case only; any other channel is not open yet: 409 `NOT_AVAILABLE`.
  */
 @Injectable()
 export class ComposeService {
@@ -224,6 +224,8 @@ export class ComposeService {
     if (body.channel === 'REGISTERED_LETTER' || body.channel === 'LETTER') return this.sendings.letter(caseId, template, body.channel, body.delay);
     // The e-mail carries the reminder of the same level: none says « proposition d'échéancier » (a text to validate).
     if (body.channel === 'EMAIL_PDF' && template !== 'PAYMENT_PLAN') return this.sendings.emailWithLetter(caseId, template, body.delay);
+    // The proposal of a plan leaves by e-mail as a notice of the debtor space, where it is accepted (question 210).
+    if (body.channel === 'EMAIL_SIGNATURE' && template === 'PAYMENT_PLAN') return this.sendings.proposePlan(caseId);
     if (body.channel !== 'DOWNLOAD') throw conflict('NOT_AVAILABLE');
     return this.file(caseId, template, body.delay);
   }

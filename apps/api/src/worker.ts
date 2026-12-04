@@ -143,6 +143,8 @@ const handlers: JobHandlers = {
       simulate: (message) => simulated.send(message),
       // « E-mail avec PDF joint »: the letter of the level, as the post would carry it.
       letters: { prepare: letterPreparer({ database, pdf, templates: pdfTemplates, portal: config.DEBTOR_PORTAL_URL }), storage },
+      // « E-mail avec lien de signature »: the debtor space, where the proposal of a plan is accepted.
+      portal: config.DEBTOR_PORTAL_URL,
     }),
     // The registered letters by MySendingBox (question 210): the `live_` key only with MYSENDINGBOX_ENV=production.
     ...letterJobs({
