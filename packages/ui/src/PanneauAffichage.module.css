@@ -5,14 +5,16 @@
 .aa {
   font-weight: 700;
 }
+/* Drawn at the level of the page (portal), above the bars of the shell (600) and its drawer (500); its place is
+   computed from « Aa » (PanneauAffichage.tsx) so that it stays whole in the window. */
 .panel {
-  position: absolute;
-  top: calc(100% + var(--sp-1h));
-  z-index: 250;
+  position: fixed;
+  z-index: 650;
   box-sizing: border-box;
   width: min(23rem, calc(100vw - 2 * var(--sp-3)));
   max-height: min(80vh, 46rem);
   overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--sp-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
@@ -21,20 +23,14 @@
   box-shadow: var(--shadow-lg);
   text-align: start;
 }
-.panel[data-align='end'] {
-  right: 0;
-}
-.panel[data-align='start'] {
-  left: 0;
-}
-/* At large sizes, the panel stays on screen whatever the place of « Aa ». */
+/* On a phone, the whole width and nearly the whole height of the window, whatever the place of « Aa ». */
 @media (max-width: 639px) {
   .panel {
-    position: fixed;
     top: var(--sp-3);
     right: var(--sp-3);
     left: var(--sp-3);
     width: auto;
+    max-height: calc(100dvh - 2 * var(--sp-3));
   }
 }
 .head {

@@ -118,6 +118,37 @@ describe('PanneauAffichage', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(root().textSize).toBe('175');
   });
+  it('is drawn above the bars of the page, and Tab goes on in the order of the page', async () => {
+    const { container } = renderUi(<Public />);
+    const aa = screen.getByRole('button', { name: 'Affichage' });
+    await userEvent.click(aa);
+    const panel = screen.getByRole('dialog', { name: 'Affichage' });
+    // At the level of the page: no bar holding « Aa » can cover it any more.
+    expect(container.contains(panel)).toBe(false);
+    expect(panel.parentElement).toBe(document.body);
+    expect(await axeViolations(document.body)).toEqual([]);
+    // Maj+Tab from « Mode malvoyant » goes to « Fermer », the first of the panel; once more, back to « Aa », panel closed.
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(aa).toHaveFocus();
+    // Tab after the last setting: on to what follows « Aa » (the moon), panel closed.
+    await userEvent.click(aa);
+    screen.getByRole('button', { name: 'Réinitialiser' }).removeAttribute('disabled');
+    screen.getByRole('button', { name: 'Réinitialiser' }).focus();
+    await userEvent.tab();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mode sombre' })).toHaveFocus();
+  });
+  it('closes when one clicks outside it, not when one clicks inside', async () => {
+    renderUi(<Public />);
+    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
+    await userEvent.click(screen.getByRole('radio', { name: '125 %' }));
+    expect(screen.getByRole('dialog', { name: 'Affichage' })).toBeVisible();
+    await userEvent.click(screen.getByRole('heading', { name: 'Connexion' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
   it('keeps the moon for the dark mode', async () => {
     renderUi(<Public />);
     await userEvent.click(screen.getByRole('button', { name: 'Mode sombre' }));
