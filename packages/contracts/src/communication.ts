@@ -279,3 +279,37 @@ export const billingRecipients = z.object({
   contacts: z.array(z.object({ name: z.string(), email: z.string(), main: z.boolean() })),
 });
 export type BillingRecipients = z.infer<typeof billingRecipients>;
+
+// ---------------------------------------------------------------- Payment link (lot T)
+
+/** « Envoyer un lien de paiement » from the case or during a call: by e-mail or by SMS, to a contact of the case. */
+export const paymentLinkChannel = z.enum(['EMAIL', 'SMS']);
+export type PaymentLinkChannel = z.infer<typeof paymentLinkChannel>;
+/** `recipient`: the address or the number shown in the confirmation, as recorded on the case. */
+export const paymentLinkBody = z.object({
+  channel: paymentLinkChannel,
+  recipient: z.string().trim().min(1).max(EMAIL_MAX, atMost(EMAIL_MAX)),
+  capOverride: capOverride.optional(),
+});
+/** What the debtor types on the portal: the SIREN of a company, the reference of the case of an individual. */
+const identifierOf = (individual: boolean) => (individual ? 'la référence de votre dossier' : 'votre SIREN');
+/**
+ * The texts of the link (question 261): the portal, how to sign in, nothing else. Never the access code, never a personal
+ * link, never an amount (the portal shows what is owed, as it stands). The SMS keeps to the GSM alphabet, in one message.
+ */
+export function paymentLinkTexts(facts: { reference: string; portalUrl: string; individual: boolean }): {
+  sms: string;
+  subject: string;
+  paragraphs: string[];
+} {
+  const label = facts.portalUrl.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
+  return {
+    sms: `Legarec : pour régler votre dossier ${facts.reference}, rendez-vous sur ${label} avec ${identifierOf(facts.individual)} et votre code de paiement.`,
+    subject: `Dossier ${facts.reference} : votre lien de paiement`,
+    paragraphs: [
+      'Madame, Monsieur,',
+      `Pour régler votre dossier n° ${facts.reference}, rendez-vous sur ${facts.portalUrl} et identifiez-vous avec ${identifierOf(facts.individual)} et votre code de paiement. Vous y trouverez le montant dû, nos coordonnées bancaires pour un virement et l’adresse d’envoi d’un chèque.`,
+      'Votre code de paiement figure sur notre premier courrier ; il vous est aussi communiqué sur simple demande, par téléphone ou en répondant à ce message.',
+    ],
+  };
+}

@@ -223,6 +223,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /litigation/:id/consent': [{ version: 1 }],
     'POST /cases/assign': [{ ids: ['helio'], officerId: 'hb' }],
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
+    'POST /cases/:id/payment-links': [{ channel: 'SMS', recipient: '0612487703' }],
     'POST /cases/:id/payments': [
       { method: 'TRANSFER', amount: 10_000, receivedOn: '2026-11-24', label: 'Virement', reconciled: true },
       { method: 'CHEQUE', amount: 150_050, chequeNumber: '1234567', bank: 'Banque test', receivedOn: '2026-11-25', depositedOn: null },
