@@ -97,7 +97,9 @@ export function MembersCard() {
   const firms = new Set(partners.map((item) => item.creditor).filter(Boolean)).size;
   const exposed = data.members.filter((item) => active(item) && !item.twoFactor);
   const mandatory = exposed.filter((item) => item.twoFactorRequired).length;
-  const protectedShare = data.members.filter(active).length ? Math.round((100 * (data.members.filter(active).length - exposed.length)) / data.members.filter(active).length) : 100;
+  const protectedShare = data.members.filter(active).length
+    ? Math.round((100 * (data.members.filter(active).length - exposed.length)) / data.members.filter(active).length)
+    : 100;
   const pending = data.members.filter(KINDS[2][2]).length;
   const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
   // Each figure says what it counts and opens the list behind it (03/12/2026).
@@ -146,13 +148,7 @@ export function MembersCard() {
         <div className={css.figures}>
           {figures.map(({ opens, ...figure }) =>
             opens ? (
-              <button
-                key={figure.label}
-                type="button"
-                className={css.figure}
-                aria-pressed={kind === opens}
-                onClick={() => show(opens)}
-              >
+              <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
                 <Indicateur variant="cell" {...figure} />
               </button>
             ) : (
@@ -370,7 +366,7 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
           label="Rôle"
           type="select"
           value={role}
-          // No creditor account without access to the creditors: the Developer, with the delegation without any case.
+          // No creditor account without access to the creditors: the Developer, with their administrative delegation.
           options={[...STAFF, ...(creditors.length > 0 ? (['CREDITOR'] as const) : [])].map((value) => ({ value, label: ROLE_LABELS[value] }))}
           onChange={(value) => setRole(roleSchema.parse(value))}
         />

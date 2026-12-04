@@ -55,7 +55,9 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     source: sourceOf(item),
     canImport: imports(session),
     canValidate: administersTeam(session),
-    validator: session.activeDelegations.includes('ADMINISTRATIVE') ? 'Directeur, ou Responsable par délégation' : 'Directeur',
+    validator: session.activeDelegations.includes('ADMINISTRATIVE')
+      ? `Directeur, ou ${session.role === 'DEVELOPER' ? 'Développeur' : 'Responsable'} par délégation`
+      : 'Directeur',
     samples: SAMPLES,
     versions: [
       { number: version, what: 'Version en service', who: `${item.author} · ${item.date} · validée par Marie Dubreuil`, state: 'PUBLISHED' },

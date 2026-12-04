@@ -1,5 +1,20 @@
-import type { Session } from '@legarec/contracts';
+import type { Delegation, Role, Session } from '@legarec/contracts';
 import { ACCOUNTS } from './accounts';
+
+/** A delegation and the person it is given to, as the API names them in `PUT /delegations/:holder/:kind`. */
+export type DelegationSlot = 'developer/technical' | 'developer/administrative' | 'manager/administrative';
+export const ALL_DELEGATIONS: readonly DelegationSlot[] = ['developer/technical', 'developer/administrative', 'manager/administrative'];
+const SLOTS: Record<DelegationSlot, { role: Role; kind: Delegation }> = {
+  'developer/technical': { role: 'DEVELOPER', kind: 'TECHNICAL' },
+  'developer/administrative': { role: 'DEVELOPER', kind: 'ADMINISTRATIVE' },
+  'manager/administrative': { role: 'COLLECTION_MANAGER', kind: 'ADMINISTRATIVE' },
+};
+/** As the API: a delegate is told those given to their role; the others, which kinds are open. */
+export const delegationsOf = (role: Role, open: readonly DelegationSlot[]): Delegation[] => {
+  const delegate = role === 'DEVELOPER' || role === 'COLLECTION_MANAGER';
+  const kinds = open.filter((slot) => !delegate || SLOTS[slot].role === role).map((slot) => SLOTS[slot].kind);
+  return (['TECHNICAL', 'ADMINISTRATIVE'] as const).filter((kind) => kinds.includes(kind));
+};
 
 const STORAGE = 'msw-demo-account';
 const read = () => {
@@ -24,7 +39,8 @@ export const state = {
   readNotifications: new Set<string>(),
   priorities: new Map<string, boolean>(),
   preferences: new Map<string, Session['preferences']>(),
-  delegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'] as Session['activeDelegations'],
+  /** The delegations open, by the person they are given to (04/12/2026). */
+  delegations: [...ALL_DELEGATIONS] as DelegationSlot[],
   names: new Map<string, { firstName: string; lastName: string }>(),
   /** The last cases opened by each account, the latest first (as `users.recent_case_ids`). */
   recentCases: new Map<string, string[]>(),
@@ -53,7 +69,7 @@ export function currentSession(): Session | null {
     ? {
         ...account,
         ...state.names.get(account.userId),
-        activeDelegations: state.delegations,
+        activeDelegations: delegationsOf(account.role, state.delegations),
         preferences: state.preferences.get(account.userId) ?? account.preferences,
       }
     : null;

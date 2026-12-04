@@ -16,20 +16,18 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const UNIQUE_ROLES: readonly Role[] = ['DEVELOPER', 'DIRECTOR', 'COLLECTION_MANAGER'];
 
 /**
- * OFFICE: the administrative delegation without any case (03/12/2026), held by the Developer: the team, the settings of the
- * firm, the validation of the templates, the interest rates. Never a case, a creditor or money.
+ * The two delegations of the Director (04/12/2026): technical, to the Developer; administrative, to the Developer and to
+ * the manager. The administrative delegation of the Developer stops at what reads no case (`administersOffice`): the
+ * team, the settings of the firm, the validation of the templates, the interest rates; never a case, a creditor, the
+ * billing or the GDPR (« Développeur : aucun dossier »).
  */
-export const delegation = z.enum(['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE']);
+export const delegation = z.enum(['TECHNICAL', 'ADMINISTRATIVE']);
 export type Delegation = z.infer<typeof delegation>;
 
-/** The only role that may receive each delegation of the Director. */
-export const DELEGATE_ROLE: Record<Delegation, Role> = { TECHNICAL: 'DEVELOPER', ADMINISTRATIVE: 'COLLECTION_MANAGER', OFFICE: 'DEVELOPER' };
+/** The roles that may receive each delegation of the Director. */
+export const DELEGATE_ROLES: Record<Delegation, readonly Role[]> = { TECHNICAL: ['DEVELOPER'], ADMINISTRATIVE: ['DEVELOPER', 'COLLECTION_MANAGER'] };
 /** How each delegation is named on the screens and in the e-mails. */
-export const DELEGATION_LABELS: Record<Delegation, string> = {
-  TECHNICAL: 'technique',
-  ADMINISTRATIVE: 'administrative',
-  OFFICE: 'administrative, sans dossiers',
-};
+export const DELEGATION_LABELS: Record<Delegation, string> = { TECHNICAL: 'technique', ADMINISTRATIVE: 'administrative' };
 
 export const preferences = z.object({
   theme: themeChoice,
@@ -58,8 +56,14 @@ export type Session = z.infer<typeof session>;
 
 type Actor = Pick<Session, 'role' | 'activeDelegations' | 'userId'>;
 
+/** Holds this delegation, whatever it opens to their role. */
+export function holdsDelegation(actor: Actor, kind: Delegation): boolean {
+  return DELEGATE_ROLES[kind].includes(actor.role) && actor.activeDelegations.includes(kind);
+}
+
+/** Holds this delegation whole: the administrative one is the manager's only, that of the Developer reads no case. */
 export function hasDelegation(actor: Actor, kind: Delegation): boolean {
-  return DELEGATE_ROLE[kind] === actor.role && actor.activeDelegations.includes(kind);
+  return holdsDelegation(actor, kind) && (kind === 'TECHNICAL' || actor.role === 'COLLECTION_MANAGER');
 }
 
 /** Case access rules. The API enforces them; the UI only mirrors them to hide actions. */
@@ -85,9 +89,9 @@ export function canAccessTechnicalSettings(actor: Pick<Session, 'role'>): boolea
   return actor.role === 'DEVELOPER' || actor.role === 'DIRECTOR';
 }
 
-/** The Director, or a delegate for what reads no case: the team, the firm, the templates, the interest rates. */
+/** The Director, or the holder of the administrative delegation, for what reads no case: the team, the firm, the templates, the interest rates. */
 export function administersOffice(actor: Actor): boolean {
-  return actor.role === 'DIRECTOR' || hasDelegation(actor, 'ADMINISTRATIVE') || hasDelegation(actor, 'OFFICE');
+  return actor.role === 'DIRECTOR' || holdsDelegation(actor, 'ADMINISTRATIVE');
 }
 
 export function canAccessBilling(actor: Actor): boolean {

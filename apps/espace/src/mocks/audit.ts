@@ -1,4 +1,4 @@
-import { hasDelegation, type Delegation, type Session } from '@legarec/contracts';
+import { holdsDelegation, type Delegation, type Session } from '@legarec/contracts';
 
 export type AuditEntry = { date: string; who: string; onBehalfOf: string; what: string };
 let entries: AuditEntry[] = [];
@@ -12,7 +12,7 @@ export const audit = (session: Session, what: string, delegation?: Delegation) =
     {
       date: new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' }).format(new Date()),
       who: `${session.firstName} ${session.lastName}`,
-      onBehalfOf: delegation && hasDelegation(session, delegation) ? session.directorName : '',
+      onBehalfOf: delegation && holdsDelegation(session, delegation) ? session.directorName : '',
       what,
     },
     ...entries,

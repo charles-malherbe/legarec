@@ -2,7 +2,7 @@ import { STANDARD_DISPLAY, type Session } from '@legarec/contracts';
 
 const base = {
   directorName: 'Marie Dubreuil',
-  activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE', 'OFFICE'] as Session['activeDelegations'],
+  activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'] as Session['activeDelegations'],
   twoFactorEnabled: false,
   preferences: {
     theme: 'light',

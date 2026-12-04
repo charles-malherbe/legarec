@@ -47,7 +47,7 @@ export class MembersService {
     const { tx } = this.database;
     const who = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
     const administers = administersOffice(who);
-    // The accounts of the creditors belong to a creditor: not with the delegation without any case.
+    // The accounts of the creditors belong to a creditor: not with the administrative delegation of the Developer.
     const forCreditors = actor.role === 'DIRECTOR' || hasDelegation(who, 'ADMINISTRATIVE');
     const users = await tx.user.findMany({
       where: { anonymizedAt: null },

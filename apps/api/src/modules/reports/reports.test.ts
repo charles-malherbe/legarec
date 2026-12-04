@@ -183,7 +183,12 @@ describe('the reports', () => {
     for (const as of ['director', 'manager'] as const) {
       const data = await read(as);
       for (const period of ['month', 'quarter'] as const)
-        expect(kpi(data, period, 'Honoraires'), as).toEqual({ label: 'Honoraires', value: formatCents(140_000, { decimals: 'never' }), delta: '2 factures, 1 avoir', tone: 'neutral' });
+        expect(kpi(data, period, 'Honoraires'), as).toEqual({
+          label: 'Honoraires',
+          value: formatCents(140_000, { decimals: 'never' }),
+          delta: '2 factures, 1 avoir',
+          tone: 'neutral',
+        });
       // As the mock-up: the year shows « Irrécouvrable » in its place.
       expect(kpi(data, 'year', 'Honoraires')).toBeUndefined();
       // Of all the creditors: the invoice of the other one counts too.
@@ -203,7 +208,7 @@ describe('the reports', () => {
     try {
       expect(kpi(await read('manager'), 'month', 'Honoraires')).toBeUndefined();
     } finally {
-      await rows("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1)", [test.s.director]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [test.s.director]);
     }
   });
 

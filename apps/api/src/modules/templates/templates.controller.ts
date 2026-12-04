@@ -2,7 +2,7 @@ import { REQUEST_BODIES, templateCreated, templateDetail, templatePreviewAsked, 
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { AnyStaff, Staff, StaffOrDelegate } from '../../platform/access/access';
+import { AnyStaff, Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
@@ -156,7 +156,7 @@ export class TemplatesController {
 
   /** The Director, or on their behalf the manager or the Developer. */
   @Post(':id/review')
-  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
+  @StaffOrOfficeDelegate(['ADMINISTRATIVE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

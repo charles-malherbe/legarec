@@ -132,7 +132,7 @@ describe('what a route receives', () => {
       'PUT /staff/cases/:id/coordinates/:coordinateId',
       'PUT /staff/credit-notes/drafts/:id',
       'PUT /staff/dashboard/priorities/:id',
-      'PUT /staff/delegations/:kind',
+      'PUT /staff/delegations/:holder/:kind',
       'PUT /staff/emails/:id/archive',
       'PUT /staff/emails/:id/category',
       'PUT /staff/members/:id/extension',

@@ -1483,11 +1483,15 @@ export const ARTICLES: Article[] = [
             text: 'Le Directeur les gère dans [Mon compte › Profil](/compte?onglet=profil), carte « Délégations ». Il garde tous ses droits ; le retrait prend effet immédiatement, avec « Annuler » pendant quelques secondes.',
           },
           {
+            kind: 'p',
+            text: 'Il existe deux types de délégation, Technique et Administrative. La carte en montre trois lignes, chacune avec le rôle qui la reçoit :',
+          },
+          {
             kind: 'list',
             items: [
-              'Technique, au Développeur : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
-              'Administrative, au Responsable du recouvrement : facturation, reversements, modèles, invitations, paramètres du cabinet.',
-              'Administrative, sans dossiers, au Développeur : comptes de l’équipe, paramètres du cabinet hors identité et coordonnées bancaires, validation des modèles, taux d’intérêt.',
+              'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
+              'Administrative (Développeur) : comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.',
+              'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet.',
             ],
           },
           {

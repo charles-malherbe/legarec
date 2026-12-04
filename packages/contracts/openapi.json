@@ -79,8 +79,7 @@
                         "type": "string",
                         "enum": [
                           "TECHNICAL",
-                          "ADMINISTRATIVE",
-                          "OFFICE"
+                          "ADMINISTRATIVE"
                         ]
                       }
                     },
@@ -294,8 +293,7 @@
                                 "type": "string",
                                 "enum": [
                                   "TECHNICAL",
-                                  "ADMINISTRATIVE",
-                                  "OFFICE"
+                                  "ADMINISTRATIVE"
                                 ]
                               }
                             },
@@ -587,8 +585,7 @@
                                 "type": "string",
                                 "enum": [
                                   "TECHNICAL",
-                                  "ADMINISTRATIVE",
-                                  "OFFICE"
+                                  "ADMINISTRATIVE"
                                 ]
                               }
                             },
@@ -950,8 +947,7 @@
                             "type": "string",
                             "enum": [
                               "TECHNICAL",
-                              "ADMINISTRATIVE",
-                              "OFFICE"
+                              "ADMINISTRATIVE"
                             ]
                           }
                         },
@@ -1585,8 +1581,7 @@
                                 "type": "string",
                                 "enum": [
                                   "TECHNICAL",
-                                  "ADMINISTRATIVE",
-                                  "OFFICE"
+                                  "ADMINISTRATIVE"
                                 ]
                               }
                             },
@@ -1878,8 +1873,7 @@
                                 "type": "string",
                                 "enum": [
                                   "TECHNICAL",
-                                  "ADMINISTRATIVE",
-                                  "OFFICE"
+                                  "ADMINISTRATIVE"
                                 ]
                               }
                             },
@@ -2241,8 +2235,7 @@
                             "type": "string",
                             "enum": [
                               "TECHNICAL",
-                              "ADMINISTRATIVE",
-                              "OFFICE"
+                              "ADMINISTRATIVE"
                             ]
                           }
                         },
@@ -3419,9 +3412,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3443,9 +3436,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       },
       "put": {
@@ -3465,9 +3458,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3489,9 +3482,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3513,9 +3506,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3537,9 +3530,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3583,9 +3576,9 @@
           ],
           "delegations": [
             "TECHNICAL",
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3608,9 +3601,9 @@
           ],
           "delegations": [
             "TECHNICAL",
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3633,9 +3626,9 @@
           ],
           "delegations": [
             "TECHNICAL",
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3658,9 +3651,9 @@
           ],
           "delegations": [
             "TECHNICAL",
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -3676,26 +3669,44 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "technical": {
-                      "type": "boolean"
-                    },
-                    "administrative": {
-                      "type": "boolean"
-                    },
-                    "office": {
-                      "type": "boolean"
-                    },
                     "developer": {
-                      "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "technical": {
+                          "type": "boolean"
+                        },
+                        "administrative": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "technical",
+                        "administrative"
+                      ],
+                      "additionalProperties": false
                     },
                     "manager": {
-                      "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "administrative": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "administrative"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
-                    "technical",
-                    "administrative",
-                    "office",
                     "developer",
                     "manager"
                   ],
@@ -3716,7 +3727,7 @@
         }
       }
     },
-    "/staff/delegations/{kind}": {
+    "/staff/delegations/{holder}/{kind}": {
       "put": {
         "operationId": "DelegationsController_set",
         "parameters": [],
@@ -10522,9 +10533,9 @@
           ],
           "delegations": [
             "ADMINISTRATIVE",
-            "TECHNICAL",
-            "OFFICE"
-          ]
+            "TECHNICAL"
+          ],
+          "office": true
         }
       }
     },
@@ -14558,9 +14569,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -14582,9 +14593,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -15602,9 +15613,9 @@
             "DIRECTOR"
           ],
           "delegations": [
-            "ADMINISTRATIVE",
-            "OFFICE"
-          ]
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },

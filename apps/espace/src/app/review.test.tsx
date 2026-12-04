@@ -52,11 +52,11 @@ describe('accounts', () => {
     expect(await status('cl', '/members/ad/require-2fa', {})).toBe(403);
     expect(await status('dev', '/members/ad/require-2fa', {})).toBe(403);
     expect(await status('dev', '/members/hb/reset-link', {})).toBe(204);
-    await call('ad', '/delegations/technical', { active: false }, 'PUT');
+    await call('ad', '/delegations/developer/technical', { active: false }, 'PUT');
     expect(await status('dev', '/members/hb/extension', { extension: '101' }, 'PUT')).toBe(403);
-    // Still held with the delegation without any case, until the Director withdraws it too.
+    // Still held with their administrative delegation, until the Director withdraws it too.
     expect(await status('dev', '/members/hb/reset-link', {})).toBe(204);
-    await call('ad', '/delegations/office', { active: false }, 'PUT');
+    await call('ad', '/delegations/developer/administrative', { active: false }, 'PUT');
     expect(await status('dev', '/members/hb/reset-link', {})).toBe(403);
   });
   it('assigns cases to active accounts that may hold them', async () => {

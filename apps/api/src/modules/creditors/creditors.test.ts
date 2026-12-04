@@ -701,7 +701,7 @@ describe('PostgreSQL itself', () => {
     try {
       expect(await answer('manager', seen)).toBe(0);
     } finally {
-      await rows("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1)", [director]);
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [director]);
     }
   });
 

@@ -14,7 +14,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Put, Query } from '@nes
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import { AnyStaff, StaffOrDelegate } from '../../platform/access/access';
+import { AnyStaff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { requireProof } from '../../platform/access/proof';
 import { auditSentence } from '../../platform/audit/actions';
 import { Audit } from '../../platform/audit/audit';
@@ -99,7 +99,7 @@ export class SettingsController {
   }
 
   @Put(':scope/:id')
-  @StaffOrDelegate(['ADMINISTRATIVE', 'TECHNICAL', 'OFFICE'], 'DIRECTOR')
+  @StaffOrOfficeDelegate(['ADMINISTRATIVE', 'TECHNICAL'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

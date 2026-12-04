@@ -43,7 +43,7 @@ const staffOf = (status: number, some: Some = {}): Record<Caller, number> => ({
 const only = (some: Some): Record<Caller, number> => ({ ...elsewhere, ...some });
 const administers = only({ director: 204, manager: 204 });
 const supports = only({ director: 204, manager: 204, developer: 204 });
-/** The team: also the Developer, with the delegation without any case (OFFICE). */
+/** The team: also the Developer, with their administrative delegation (04/12/2026). */
 const team = supports;
 
 const token = randomBytes(32).toString('base64url');
@@ -530,7 +530,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // No account of the test set has a password nor a second factor: refused, and counted.
   'POST /staff/auth/proof': { body: () => ({ method: 'TOTP', code: '123456' }), expect: staffOf(422) },
   'GET /staff/delegations': { expect: only({ director: 200, liar: 200 }) },
-  'PUT /staff/delegations/:kind': { path: () => '/staff/delegations/technical', body: () => ({ active: true }), expect: only({ director: 204 }) },
+  'PUT /staff/delegations/:holder/:kind': {
+    path: () => '/staff/delegations/developer/technical',
+    body: () => ({ active: true }),
+    expect: only({ director: 204 }),
+  },
   'POST /staff/support-tickets': { body: () => ({ subject: 'Question', message: 'Une question du banc de test.' }), expect: staffOf(200) },
   // The liar sees nothing of it.
   'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
@@ -684,7 +688,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     },
     // Each caller changes something.
     body: () => ({ calls: String(1 + (settingTurn++ % 2) * 2) }),
-    // The Developer too, with the delegation without any case.
+    // The Developer too, with their administrative delegation.
     expect: only({ director: 204, manager: 204, developer: 204 }),
   },
   'GET /staff/secrets': { expect: only({ director: 200, developer: 200, liar: 200 }) },

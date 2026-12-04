@@ -43,7 +43,7 @@ beforeEach(async () => {
   await rows('DELETE FROM notifications');
   await rows("UPDATE users SET first_name = 'Devon', last_name = 'Test' WHERE id = $1", [test.s.developer]);
   await rows(
-    "INSERT INTO delegations (kind, granted_by) SELECT 'TECHNICAL', $1 WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL)",
+    "INSERT INTO delegations (kind, delegate_role, granted_by) SELECT 'TECHNICAL', 'DEVELOPER', $1 WHERE NOT EXISTS (SELECT 1 FROM delegations WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL)",
     [test.s.director],
   );
 });
@@ -122,7 +122,7 @@ describe('what else is done to an account', () => {
 
   it('gives a delegation once, however many clicks', async () => {
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL");
-    const answers = await Promise.all([1, 2, 3, 4].map(() => call('director', 'PUT', '/staff/delegations/technical', { active: true })));
+    const answers = await Promise.all([1, 2, 3, 4].map(() => call('director', 'PUT', '/staff/delegations/developer/technical', { active: true })));
     expect(answers.map((answer) => answer.status)).toEqual([204, 204, 204, 204]);
     expect(await delegation()).toHaveLength(1);
   });
@@ -227,8 +227,8 @@ describe('the technical delegation', () => {
       expect(await delegation()).toEqual([]);
       expect(await read()).toEqual([ENDED]);
       // Withdrawn by the delegate, and given again by the Director alone.
-      expect((await call('manager', 'PUT', '/staff/delegations/technical', { active: true })).status).toBe(403);
-      expect((await call('director', 'PUT', '/staff/delegations/technical', { active: true })).status).toBe(204);
+      expect((await call('manager', 'PUT', '/staff/delegations/developer/technical', { active: true })).status).toBe(403);
+      expect((await call('director', 'PUT', '/staff/delegations/developer/technical', { active: true })).status).toBe(204);
       expect(await delegation()).toHaveLength(1);
     });
   });

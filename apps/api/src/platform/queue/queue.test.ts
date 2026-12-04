@@ -473,10 +473,13 @@ describe('a task that must not run twice', () => {
     expect([tries, (await state()).done]).toEqual([2, true]);
   });
 
-  it.each(['email', 'letter', 'sms', 'staff-email', 'reminders'] satisfies QueueName[])('is every task of the queue %s, whatever its definition says', (name) => {
-    const handlers = { [name]: { send: { from: EVERYONE, repeatable: true, run: () => Promise.resolve() } } };
-    expect(() => startWorkers({ database: jobs, logger, connection: valkey, handlers, prefix })).toThrow(`Never repeatable in the queue ${name}: send`);
-  });
+  it.each(['email', 'letter', 'sms', 'staff-email', 'reminders'] satisfies QueueName[])(
+    'is every task of the queue %s, whatever its definition says',
+    (name) => {
+      const handlers = { [name]: { send: { from: EVERYONE, repeatable: true, run: () => Promise.resolve() } } };
+      expect(() => startWorkers({ database: jobs, logger, connection: valkey, handlers, prefix })).toThrow(`Never repeatable in the queue ${name}: send`);
+    },
+  );
 
   it('does not share its name with a schedule, that would run in its place', () => {
     const handlers = { maintenance: { purge: { from: EVERYONE, repeatable: true, run: () => Promise.resolve() } } };
@@ -647,7 +650,7 @@ describe('rights of a task', () => {
     try {
       await refused(seen, 'AUTHOR_GONE');
     } finally {
-      await test.admin.query("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1)", [s.director]);
+      await test.admin.query("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'COLLECTION_MANAGER', $1)", [s.director]);
     }
   });
 

@@ -53,7 +53,11 @@ export const totpSetup = z.object({ uri: z.string(), key: z.string() });
 export type TotpSetup = z.infer<typeof totpSetup>;
 /** Opaque WebAuthn creation options, passed as is to the browser. */
 export const webauthnOptions = z.looseObject({ challenge: z.string() });
-export const delegationsData = z.object({ technical: z.boolean(), administrative: z.boolean(), office: z.boolean(), developer: z.string(), manager: z.string() });
+/** The delegations of the Director, by the person who may hold them (04/12/2026): the name, or « aucun titulaire ». */
+export const delegationsData = z.object({
+  developer: z.object({ name: z.string(), technical: z.boolean(), administrative: z.boolean() }),
+  manager: z.object({ name: z.string(), administrative: z.boolean() }),
+});
 export const supportTicket = z.object({
   subject: z.string().max(200, atMost(200)),
   message: z.string().trim().min(10, { error: 'Décrivez votre question en quelques mots.' }).max(5000, atMost(5000)),

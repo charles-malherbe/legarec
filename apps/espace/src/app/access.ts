@@ -1,4 +1,4 @@
-import { canAccessBilling, canAccessTechnicalSettings, hasDelegation, type Session } from '@legarec/contracts';
+import { canAccessBilling, canAccessTechnicalSettings, hasDelegation, holdsDelegation, type Session } from '@legarec/contracts';
 
 /** Mirrors the API rules to show the refusal screen; the API is the real control. */
 export function canOpen(path: string, user: Session): boolean {
@@ -18,8 +18,8 @@ export function delegationFor(path: string, user: Session): string | null {
   if (path.startsWith('/parametres/techniques')) return hasDelegation(user, 'TECHNICAL') ? 'technique' : null;
   const administrative = ['/facturation', '/parametres', '/equipe'];
   if (administrative.some((route) => path.startsWith(route)) && hasDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
-  // The Developer's: without any case (03/12/2026).
+  // The Developer's administrative delegation reads no case (04/12/2026).
   const office = ['/parametres', '/equipe'];
-  if (office.some((route) => path.startsWith(route)) && hasDelegation(user, 'OFFICE')) return 'administrative';
+  if (office.some((route) => path.startsWith(route)) && holdsDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
   return null;
 }

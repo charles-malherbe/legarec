@@ -1,4 +1,4 @@
-import type { Delegation, Role } from '@legarec/contracts';
+import { hasDelegation, holdsDelegation, type Delegation, type Role } from '@legarec/contracts';
 import { SetMetadata } from '@nestjs/common';
 import type { Actor } from '../database/actor';
 import type { Portal } from '../http/origin';
@@ -8,7 +8,7 @@ export { PREFIX, type Portal } from '../http/origin';
 export type StaffRole = Exclude<Role, 'CREDITOR'>;
 
 export type AccessRule =
-  | { portal: 'staff'; anonymous?: boolean; roles?: readonly StaffRole[]; delegations?: readonly Delegation[] }
+  | { portal: 'staff'; anonymous?: boolean; roles?: readonly StaffRole[]; delegations?: readonly Delegation[]; office?: boolean }
   | { portal: 'partner' | 'debtor'; anonymous?: boolean }
   | { portal: 'public' | 'hook' | 'health' }
   | { portal: 'service'; scope: string };
@@ -21,6 +21,11 @@ export const Staff = (...roles: StaffRole[]) => rule({ portal: 'staff', roles })
 /** Allowed to these roles, and to the holder of one of these delegations of the Director, who then acts on their behalf. */
 export const StaffOrDelegate = (delegation: Delegation | readonly Delegation[], ...roles: StaffRole[]) =>
   rule({ portal: 'staff', roles, delegations: typeof delegation === 'string' ? [delegation] : delegation });
+/**
+ * The same, for what reads no case (the team, the settings of the firm, the templates, the interest rates): the
+ * administrative delegation is then also that of the Developer (04/12/2026).
+ */
+export const StaffOrOfficeDelegate = (delegations: readonly Delegation[], ...roles: StaffRole[]) => rule({ portal: 'staff', roles, delegations, office: true });
 /** Any signed-in collaborator. */
 export const AnyStaff = () => rule({ portal: 'staff' });
 export const Partner = () => rule({ portal: 'partner' });
@@ -54,6 +59,7 @@ export function allow(access: AccessRule, actor: Actor | null): Actor | null | f
   if (access.portal === 'service') return actor.kind === 'service' && actor.scopes.includes(access.scope) ? actor : false;
   if (access.portal !== 'staff' || actor.kind !== 'staff') return actor;
   if (!access.roles || access.roles.includes(actor.role)) return actor;
-  const held = access.delegations?.find((kind) => actor.delegations.includes(kind));
+  const holder = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
+  const held = access.delegations?.find((kind) => (access.office ? holdsDelegation(holder, kind) : hasDelegation(holder, kind)));
   return held ? { ...actor, actingFor: held } : false;
 }
