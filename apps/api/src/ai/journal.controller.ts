@@ -48,6 +48,7 @@ export class AiJournalController {
     const { tx } = this.database;
     const lines = await tx.$queryRaw<Line[]>`SELECT * FROM app.ai_journal(${size}::integer, ${(page - 1) * size}::integer)`;
     const [totals] = await tx.$queryRaw<Totals[]>`SELECT * FROM app.ai_journal_totals()`;
+    const [month] = await tx.$queryRaw<{ micro: bigint }[]>`SELECT app.ai_month_spent() AS micro`;
     return {
       items: lines.map((line) => ({
         id: line.id,
@@ -73,6 +74,7 @@ export class AiJournalController {
         ignored: Number(totals?.ignored ?? 0n),
         reported: Number(totals?.reported ?? 0n),
       },
+      monthSpentMicro: Number(month?.micro ?? 0n),
     };
   }
 }

@@ -76,7 +76,7 @@ export function AiJournalCard({ title, description }: { title: string; descripti
             rows={data.items}
             rowId={(row) => row.id}
             columns={[
-              { key: 'date', label: 'Date', width: '120px', value: (row) => formatDateTime(row.at) },
+              { key: 'date', label: 'Date', width: '150px', value: (row) => formatDateTime(row.at) },
               { key: 'fn', label: 'Fonction', value: (row) => AI_FEATURE_LABELS[row.feature] },
               { key: 'dossier', label: 'Dossier', width: '140px', value: (row) => row.caseReference ?? '—' },
               { key: 'user', label: 'Collaborateur', value: (row) => row.colleague ?? '—' },
@@ -93,7 +93,7 @@ export function AiJournalCard({ title, description }: { title: string; descripti
               {
                 key: 'sent',
                 label: 'Entrée envoyée',
-                width: '280px',
+                width: '320px',
                 value: (row) => ({ text: row.input, sub: `${row.model ?? 'Aucun modèle'} · ${row.promptVersion}` }),
               },
               { key: 'cost', label: 'Coût', align: 'right', value: (row) => formatMicroEuros(row.costMicro) },

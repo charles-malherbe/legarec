@@ -25,14 +25,12 @@ const FIELDS: Record<string, Partial<SettingField>> = {
   'cabinet.prosecutor': { description: 'Justificatif déposé le 14/01/2024', status: 'À jour', statusTone: 'success' },
   'sms.provider': { status: 'Connecté', statusTone: 'success' },
   'sms.credits': { value: '18 420 SMS' },
-  'telephonie.instance': { status: 'Connecté', statusTone: 'success' },
   'telephonie.sync': { value: 'il y a 20 s' },
   'emails.state': { value: 'Connecté', status: 'Actif', statusTone: 'success' },
   'emails.domain': { status: 'Vérifié', statusTone: 'success' },
   'emails.shared': { status: 'Synchronisée', statusTone: 'success' },
   'integrations.hooks': { value: '2 points de terminaison actifs' },
   'securite.tfa': { value: '7 comptes sur 8' },
-  'ia.budget': { description: 'Au-delà, les fonctions passent en pause jusqu’au mois suivant ; alerte à 80 %. 6,40 € consommés ce mois.' },
 };
 const ROWS: Record<string, SettingTable['rows']> = {
   extensions: [

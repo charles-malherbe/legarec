@@ -18,6 +18,8 @@ export interface ReglageProps extends LayoutProps {
   badge?: string;
   badgeTone?: Tone;
   suffix?: string;
+  /** `text`: an example of the value expected, shown while the field is empty. */
+  placeholder?: string;
   mono?: boolean;
   /** A short value (« 2 », « 6 mois »): a narrow field instead of a wide one. */
   narrow?: boolean;
@@ -67,6 +69,7 @@ export function Reglage(props: ReglageProps) {
             value={props.value ?? ''}
             options={props.options}
             suffix={props.suffix}
+            placeholder={props.placeholder}
             mono={props.mono}
             hideLabel
             label={label}

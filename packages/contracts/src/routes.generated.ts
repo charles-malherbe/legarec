@@ -4353,6 +4353,7 @@ export interface operations {
                             ignored: number;
                             reported: number;
                         };
+                        monthSpentMicro: number;
                     };
                 };
             };

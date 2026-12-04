@@ -373,8 +373,21 @@ describe('journal of the assistant', () => {
     expect(screen.queryByRole('table', { name: 'Journal de l’IA' })).toBeNull();
     for (const who of ['hb', 'cl']) expect((await call(who, '/ai/journal')).status).toBe(403);
   });
+  it('takes the budget as an amount in euros, with what the month has cost beside it', async () => {
+    openAs('ad', '/parametres/ia');
+    expect(await screen.findByText('6,40 € consommés ce mois sur 40 € (16 %).')).toBeVisible();
+    const budget = screen.getByRole('textbox', { name: 'Budget mensuel' });
+    expect(budget).toHaveValue('40');
+    await userEvent.clear(budget);
+    await userEvent.type(budget, '7');
+    expect(await screen.findByText('6,40 € consommés ce mois sur 7 € (91 %) : seuil d’alerte atteint.')).toBeVisible();
+    await userEvent.clear(budget);
+    await userEvent.type(budget, '5,');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findAllByText('Saisissez un montant en euros, par exemple 40.')).not.toHaveLength(0);
+  });
   it('says when it is empty, and offers to try again after an error', async () => {
-    const empty = { items: [], page: 1, pageSize: 25, total: 0, last30Days: { suggested: 0, accepted: 0, modified: 0, ignored: 0, reported: 0 } };
+    const empty = { items: [], page: 1, pageSize: 25, total: 0, last30Days: { suggested: 0, accepted: 0, modified: 0, ignored: 0, reported: 0 }, monthSpentMicro: 0 };
     server.use(http.get('/api/ai/journal', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })));
     openAs('ad', '/parametres/ia');
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeVisible();

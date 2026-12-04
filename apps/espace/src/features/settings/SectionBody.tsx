@@ -7,6 +7,7 @@ import { toCsv } from '../../shared/csv';
 import layout from '@legarec/ui/layout.module.css';
 import { MembersCard } from '../team/MembersCard';
 import { TemplatesCard } from '../templates/TemplatesCard';
+import { AiBudgetCard } from './AiBudgetCard';
 import { AiJournalCard } from './AiJournalCard';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
@@ -18,6 +19,9 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
 import css from './Settings.module.css';
+
+/** An example of the value expected, for the text settings that are empty until the firm types them. */
+const PLACEHOLDERS: Record<string, string> = { instance: 'https://votre-cabinet.3cx.fr' };
 
 export function SectionBody({ scope, id, label }: { scope: string; id: string; label: string }) {
   const path = `/settings/${scope}/${id}`;
@@ -133,6 +137,17 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
               onChange={set}
             />
           );
+        if (scope === 'firm' && id === 'ia' && item.id === 'budget')
+          return (
+            <AiBudgetCard
+              key={item.id}
+              block={item}
+              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
+              problems={problems}
+              disabled={!data.canEdit}
+              onChange={set}
+            />
+          );
         if (item.id === 'send-hours' && data.blocks.some((other) => other.id === 'call-hours')) return null;
         return (
           <Fragment key={item.id}>
@@ -149,6 +164,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
                   options={id === 'relances' && item.id === 'limits' ? limitOptions(field) : field.options}
                   narrow={field.kind === 'select' && (item.id === 'limits' || field.options.every((option) => option.length <= 10))}
                   locked={field.locked}
+                  placeholder={PLACEHOLDERS[field.id]}
                   disabled={!data.canEdit || (field.locked && field.kind === 'text')}
                   status={field.status ?? undefined}
                   statusTone={field.statusTone}

@@ -1,5 +1,7 @@
 import { FIRM_IDENTITY_FIELDS, firmIdentity, openingParts } from './firm';
 import type { SettingField, SettingsSection, SettingTable } from './settings';
+import { TCX_CODES } from './calls';
+import { CALL_OUTCOMES } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
@@ -365,6 +367,8 @@ export const technicalGroups = (): SettingGroup[] => [
               '01 87 88 02 98 (numéro principal 3CX)',
               'Ligne directe du gestionnaire (poste 3CX)',
             ]),
+            // Set day by day in Paramètres › Relances (question 160): said here, where the description names them.
+            value('call-hours', 'Plages d’appel', 'Aucun appel les dimanches et jours fériés', 'Celles des appels (Paramètres › Relances)'),
             sw('t1', 'Enregistrer les appels', 'Message d’information diffusé au début de chaque appel'),
             sw('t2', 'Composition automatique', 'Le numéro suivant de la file est appelé à la fin de la qualification'),
             sw('t4', 'Fiche débiteur à l’appel entrant', '3CX reconnaît le numéro et ouvre le dossier du débiteur'),
@@ -377,8 +381,8 @@ export const technicalGroups = (): SettingGroup[] => [
             'codes',
             'Codes de qualification envoyés à 3CX',
             'Chaque fiche enregistrée dans Appels renvoie son code à 3CX, qui l’ajoute au rapport d’appels.',
-            ['Code'],
-            ['PROMESSE', 'ECHEANCIER', 'RAPPEL', 'LITIGE', 'DEJA_PAYE', 'ABSENT', 'NON_REPONSE', 'FAUX_NUMERO'].map((code) => [code]),
+            ['Qualification dans Appels', 'Code envoyé à 3CX'],
+            CALL_OUTCOMES.map((outcome) => [outcome.label, TCX_CODES[outcome.code]]),
           ),
         ],
         ['Le secret de l’API est rangé dans Paramètres techniques › Secrets et clés.'],
@@ -545,6 +549,15 @@ export const PBX_URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](
 /** The hours of Paramètres › Relances, day by day: empty is no contact that day (question 160). */
 const HOURS_FIELDS = CONTACT_DAYS.flatMap(([key]) => [`call-${key}`, `send-${key}`]);
 
+/**
+ * The monthly budget of the assistant (Paramètres › Assistant IA), « 40 € » or « 12,50 € », in millionths of a euro; null when
+ * it is not an amount. The same reading for the screen, the simulations and the API.
+ */
+export function aiBudgetMicro(text: string): number | null {
+  const found = /^(\d{1,5})(?:[,.](\d{1,2}))?$/u.exec(text.replace(/[\s\u00a0\u202f€]/gu, ''));
+  return found ? Number(found[1]) * 1_000_000 + Number((found[2] ?? '').padEnd(2, '0')) * 10_000 : null;
+}
+
 /** What cannot be recorded, by field, with the sentence shown beside it. The same rules for the screen, the simulations and the API. */
 export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'>, changes: Record<string, string | boolean>): Record<string, string> {
   const problems: Record<string, string> = {};
@@ -561,6 +574,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
     } else if (section.id === 'relances' && HOURS_FIELDS.includes(id)) {
       const problem = hoursProblem(next);
       if (problem) problems[id] = problem;
+    } else if (section.id === 'ia' && id === 'budget') {
+      if (aiBudgetMicro(next) === null) problems[id] = 'Saisissez un montant en euros, par exemple 40.';
     } else if (section.id === 'telephonie' && id === 'instance') {
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
