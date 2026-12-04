@@ -1,0 +1,381 @@
+import { mailboxData, REQUEST_BODIES, ROLE_LABELS, type EmailThread, type Role } from '@legarec/contracts';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
+import { emailConfigOf } from '../../emails/config';
+import { Staff } from '../../platform/access/access';
+import { CONFIG, type Config } from '../../platform/config/config';
+import { databaseCode } from '../../platform/database/codes';
+import { Database } from '../../platform/database/database';
+import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { ago, daysAgo, timeOf } from '../../platform/format';
+import { currentActor } from '../../platform/http/context';
+import { Commits } from '../../platform/http/transaction.interceptor';
+import { Outbox } from '../../platform/queue/outbox';
+import type { StaffActor } from '../account/account.service';
+import { SettingValues } from '../settings/values';
+
+const bodies = REQUEST_BODIES.staff;
+type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
+const me = () => currentActor() as StaffActor;
+/** Conversations shown at once, the most recent first. */
+const SHOWN = 200;
+const DRAFTS = 50;
+const AUTOMATIC = 50;
+/** Hourly quota of an MX Plan mailbox, kept under the 200 of OVH (`app.queue_staff_email`). */
+export const HOURLY_QUOTA = 180;
+const ZONE = 'Europe/Paris';
+const fullDate = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: ZONE,
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const shortDay = new Intl.DateTimeFormat('fr-FR', { timeZone: ZONE, day: 'numeric', month: 'short' });
+/** « 09:42 », « Hier », « 19 nov. »: as the list of the mock-up. */
+const listTime = (date: Date, now: Date) => {
+  const day = daysAgo(date, now);
+  return day === 'TODAY' ? timeOf(date) : day === 'YESTERDAY' ? 'Hier' : shortDay.format(date);
+};
+/** What the automatic e-mails were, by the template of their sending. */
+const AUTOMATIC_LABELS: Record<string, string> = {
+  FRIENDLY: 'rappel amiable',
+  FIRM: 'relance ferme',
+  FORMAL_NOTICE: 'mise en demeure',
+  INSTALLMENT: 'Rappel avant échéance',
+  PAYMENT_PLAN: 'Proposition d’échéancier',
+};
+const automaticSubject = (template: string, level: number | null) => {
+  const label = AUTOMATIC_LABELS[template] ?? 'relance';
+  return level ? `Relance n°${level} — ${label}` : label.charAt(0).toUpperCase() + label.slice(1);
+};
+/** « 3 h 20 », « 45 min »: the time a received message waits for its first answer. */
+const delayOf = (minutes: number | null) => {
+  if (minutes === null) return '—';
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${rounded} min`;
+  const rest = rounded % 60;
+  return rest ? `${Math.floor(rounded / 60)} h ${String(rest).padStart(2, '0')}` : `${Math.floor(rounded / 60)} h`;
+};
+
+interface CaseRow {
+  id: string;
+  reference: string;
+  debtor: string;
+  creditor: string;
+  creditor_id: string;
+  can_act: boolean;
+  due: bigint;
+}
+interface ThreadRow {
+  id: string;
+  case_id: string | null;
+  counterpart: string;
+  counterpart_name: string;
+  subject: string;
+  category: EmailThread['category'];
+  recategorized: boolean;
+  unread: boolean;
+  archived: boolean;
+  can_act: boolean;
+}
+
+/**
+ * Messages of the team (lot R): what reached the mailboxes of legarec.fr, read by the worker (IMAP), and what a collaborator
+ * writes, queued here and sent by the worker from their own OVH mailbox (SMTP), never through Resend. PostgreSQL decides who
+ * reads and acts on each conversation: through its case, or, without one, the holder of the mailbox.
+ */
+@ApiTags('emails')
+@Controller('staff/emails')
+@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+export class EmailsController {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
+
+  @Get()
+  @ApiOkResponse({ standardSchema: mailboxData })
+  async inbox(): Promise<z.infer<typeof mailboxData>> {
+    const { tx } = this.database;
+    const actor = me();
+    const now = new Date();
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: { firstName: true, lastName: true, email: true, role: true, extension: true },
+    });
+    const [box] = await tx.$queryRaw<{ address: string; sent_this_hour: number; synced_at: Date | null }[]>`SELECT * FROM app.my_mailbox()`;
+    const firm = emailConfigOf(await SettingValues.read(tx), this.config);
+    // Shown once the other side has written: a new message waits for its answer.
+    const threads = await tx.$queryRaw<ThreadRow[]>`
+      SELECT v.id, v.case_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
+        CASE WHEN v.case_id IS NULL THEN app.handles_mailbox(v.mailbox_id) ELSE coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = v.case_id), false) END AS can_act
+      FROM conversations v
+      WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')
+      ORDER BY v.last_message_at DESC, v.id LIMIT ${SHOWN}`;
+    const ids = threads.map((thread) => thread.id);
+    const exchanges = ids.length
+      ? await tx.exchange.findMany({
+          where: { conversationId: { in: ids } },
+          orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+          select: { id: true, conversationId: true, direction: true, state: true, subject: true, text: true, attachmentName: true, occurredAt: true },
+        })
+      : [];
+    const cases = await this.cases([...new Set(threads.flatMap((thread) => (thread.case_id ? [thread.case_id] : [])))]);
+    const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
+      SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
+        count(*) FILTER (WHERE v.archived_at IS NULL AND (SELECT e.direction FROM exchanges e WHERE e.conversation_id = v.id ORDER BY e.occurred_at DESC, e.id DESC LIMIT 1) = 'IN')::int AS todo,
+        (SELECT avg(extract(epoch FROM (o.occurred_at - i.occurred_at)) / 60)::float FROM exchanges i
+          JOIN LATERAL (SELECT min(x.occurred_at) AS occurred_at FROM exchanges x WHERE x.conversation_id = i.conversation_id AND x.direction = 'OUT' AND x.occurred_at > i.occurred_at) o ON o.occurred_at IS NOT NULL
+          WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '30 days') AS delay
+      FROM conversations v
+      WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')`;
+    const drafts = await tx.emailDraft.findMany({
+      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      take: DRAFTS,
+      select: { id: true, toAddress: true, subject: true, text: true, caseId: true, updatedAt: true },
+    });
+    const draftCases = await this.cases([...new Set(drafts.flatMap((draft) => (draft.caseId ? [draft.caseId] : [])))]);
+    const sendings = await tx.sending.findMany({
+      where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 30 * 86_400_000) } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: AUTOMATIC,
+      select: { id: true, caseId: true, template: true, level: true, status: true, createdAt: true, sentAt: true, undeliveredAt: true },
+    });
+    const sendingCases = await this.cases([...new Set(sendings.map((sending) => sending.caseId))]);
+    const templates = await tx.messageTemplate.findMany({
+      orderBy: { position: 'asc' },
+      select: { id: true, use: true, name: true, subject: true, text: true },
+    });
+    return {
+      sender: {
+        name: `${user.firstName} ${user.lastName.toLocaleUpperCase('fr-FR')}`,
+        address: box?.address ?? user.email,
+        roleLabel: ROLE_LABELS[user.role as Role],
+        phone: firm.phone,
+        extension: user.extension,
+        firmAddress: firm.firm_address,
+        website: firm.website_label,
+        sentThisHour: box?.sent_this_hour ?? 0,
+        hourlyQuota: HOURLY_QUOTA,
+      },
+      syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : 0,
+      threads: threads.map((thread) => {
+        const own = exchanges.filter((item) => item.conversationId === thread.id);
+        const received = own.filter((item) => item.direction === 'IN');
+        const last = received[received.length - 1]!;
+        const found = thread.case_id ? cases.get(thread.case_id) : undefined;
+        return {
+          id: thread.id,
+          source: 'EMAIL' as const,
+          verified: true,
+          category: thread.category,
+          recategorized: thread.recategorized,
+          unread: thread.unread,
+          from: thread.counterpart_name || thread.counterpart,
+          email: thread.counterpart,
+          caseId: thread.case_id ?? '',
+          debtor: found?.debtor ?? '',
+          creditor: found?.creditor ?? '',
+          creditorId: found?.creditor_id ?? '',
+          reference: found?.reference ?? '',
+          due: found ? Number(found.due) : 0,
+          time: listTime(last.occurredAt, now),
+          date: fullDate.format(last.occurredAt),
+          subject: last.subject || thread.subject,
+          body: last.text,
+          attachment: last.attachmentName,
+          archived: thread.archived,
+          canAct: thread.can_act,
+          replies: own
+            .filter((item) => item.direction === 'OUT' && item.occurredAt >= received[0]!.occurredAt)
+            .map((item) => ({
+              id: item.id,
+              text: item.text,
+              status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
+              when: ago(item.occurredAt, now),
+            })),
+          ai: null,
+        };
+      }),
+      total: counts?.total ?? 0,
+      drafts: drafts.map((draft) => {
+        const found = draft.caseId ? draftCases.get(draft.caseId) : undefined;
+        return {
+          id: draft.id,
+          to: draft.toAddress,
+          subject: draft.subject,
+          text: draft.text,
+          caseId: draft.caseId,
+          recipient: found?.can_act ? { name: found.debtor, reference: found.reference } : null,
+          updated: ago(draft.updatedAt, now),
+        };
+      }),
+      templates,
+      automatic: sendings.flatMap((sending) => {
+        const found = sendingCases.get(sending.caseId);
+        if (!found) return [];
+        return [
+          {
+            id: sending.id,
+            caseId: sending.caseId,
+            debtor: found.debtor,
+            creditorId: found.creditor_id,
+            creditor: found.creditor,
+            subject: automaticSubject(sending.template, sending.level),
+            when: ago(sending.sentAt ?? sending.createdAt, now),
+            status: sending.status === 'FAILED' || sending.undeliveredAt ? ('FAILED' as const) : ('DELIVERED' as const),
+          },
+        ];
+      }),
+      folders: { inbox: counts?.unread ?? 0, drafts: drafts.length, automatic: sendings.length },
+      stats: { unread: counts?.unread ?? 0, todo: counts?.todo ?? 0, delay: delayOf(counts?.delay ?? null), automatic: sendings.length },
+    };
+  }
+
+  @Post('drafts')
+  @ApiOkResponse({ standardSchema: z.object({ id: z.string() }) })
+  @HttpCode(200)
+  async saveDraft(@Body({ schema: bodies['POST /emails/drafts'] }) body: In<'POST /emails/drafts'>): Promise<{ id: string }> {
+    const { tx } = this.database;
+    const caseId = body.caseId || null;
+    const creditorId = caseId ? (await this.actingOn(caseId)).creditorId : null;
+    const data = { toAddress: body.to, subject: body.subject, text: body.text, caseId, creditorId };
+    // Only the author's own drafts are seen: another identifier makes a new one.
+    if (body.id) {
+      const { count } = await tx.emailDraft.updateMany({ where: { id: body.id }, data: { ...data, updatedAt: new Date() } });
+      if (count) return { id: body.id };
+    }
+    const made = await tx.emailDraft.create({ data, select: { id: true } });
+    return made;
+  }
+
+  @Delete('drafts/:id')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async removeDraft(@Param('id') id: string) {
+    await this.database.tx.emailDraft.deleteMany({ where: { id } });
+  }
+
+  @Post('messages')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async send(@Body({ schema: bodies['POST /emails/messages'] }) body: In<'POST /emails/messages'>) {
+    const { caseId, to, subject, paragraphs, statement } = body;
+    if (statement && !caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
+    if (caseId) {
+      await this.actingOn(caseId);
+      // From a case, only to the contacts recorded on it: neither the message nor the statement may reach a third party.
+      const contact = await this.database.tx.caseContact.findFirst({
+        where: { caseId, kind: 'EMAIL', invalidatedAt: null, valueNormalized: to.trim().toLowerCase() },
+        select: { id: true },
+      });
+      if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
+    }
+    if (statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
+    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null);
+  }
+
+  @Post(':id/read')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async read(@Param('id') id: string) {
+    await this.change(id, { unread: false });
+  }
+
+  @Put(':id/archive')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async archive(@Param('id') id: string, @Body({ schema: bodies['PUT /emails/:id/archive'] }) body: In<'PUT /emails/:id/archive'>) {
+    await this.change(id, { archivedAt: body.archived ? new Date() : null });
+  }
+
+  @Put(':id/category')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async category(@Param('id') id: string, @Body({ schema: bodies['PUT /emails/:id/category'] }) body: In<'PUT /emails/:id/category'>) {
+    await this.change(id, { category: body.category, recategorized: true });
+  }
+
+  @Post(':id/replies')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async reply(@Param('id') id: string, @Body({ schema: bodies['POST /emails/:id/replies'] }) body: In<'POST /emails/:id/replies'>) {
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    if (body.statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
+    const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
+    await this.queue(thread.caseId, '', subject, body.text, id);
+    await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
+  }
+
+  /** Queued with the transaction, sent by the worker from the author's own mailbox: never twice. */
+  private async queue(caseId: string | null, to: string, subject: string, text: string, thread: string | null) {
+    const { tx } = this.database;
+    let row: { exchange: string | null; refusal: string | null } | undefined;
+    try {
+      [row] = await tx.$queryRaw<{ exchange: string | null; refusal: string | null }[]>`
+        SELECT * FROM app.queue_staff_email(${caseId}::uuid, ${to}::citext, ${subject}, ${text}, ${thread}::uuid)`;
+    } catch (error) {
+      const code = databaseCode(error);
+      if (code === '42501') throw forbidden();
+      if (code === 'LG404') throw notFound();
+      if (code === '22023') throw new ApiError(422, 'NOT_A_CONTACT');
+      throw error;
+    }
+    if (row?.refusal === 'QUOTA') throw new ApiError(429, 'QUOTA');
+    // Without a mailbox ready at OVH, nothing can leave: never through Resend.
+    if (!row?.exchange) throw conflict('NO_MAILBOX');
+    await this.outbox.add({ queue: 'staff-email', name: 'staff-email', payload: { exchangeId: row.exchange } });
+    if (caseId ?? thread) {
+      const [found] = await tx.$queryRaw<{ case_id: string | null }[]>`SELECT case_id FROM exchanges WHERE id = ${row.exchange}::uuid`;
+      if (found?.case_id)
+        await tx.$executeRaw`SELECT app.add_case_event(${found.case_id}::uuid, 'EMAIL_SENT', 'E-mail envoyé', ${`Objet : ${subject}`.slice(0, 300)}, 'info'::event_tone, false)`;
+    }
+  }
+
+  /** A conversation read by whoever asks: 404 otherwise. */
+  private async thread(id: string) {
+    const [row] = await this.database.tx.$queryRaw<{ case_id: string | null; subject: string; can_act: boolean }[]>`
+      SELECT v.case_id, v.subject,
+        CASE WHEN v.case_id IS NULL THEN app.handles_mailbox(v.mailbox_id) ELSE coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = v.case_id), false) END AS can_act
+      FROM conversations v WHERE v.id = ${id}::uuid AND v.kind = 'EMAIL'`;
+    if (!row) throw notFound();
+    return { caseId: row.case_id, subject: row.subject, canAct: row.can_act };
+  }
+
+  /** Read and acted on by whoever asks: 404 when not read, 403 when only read (the Director, on the cases of others). */
+  private async change(id: string, data: { unread?: boolean; archivedAt?: Date | null; category?: EmailThread['category']; recategorized?: boolean }) {
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    const { count } = await this.database.tx.conversation.updateMany({ where: { id }, data });
+    if (!count) throw forbidden();
+  }
+
+  /** A case read and acted on by whoever asks. */
+  private async actingOn(caseId: string) {
+    const [row] = await this.database.tx.$queryRaw<{ creditor_id: string; can_act: boolean }[]>`
+      SELECT creditor_id, app.can_act_on_case(officer_id) AS can_act FROM cases WHERE id = ${caseId}::uuid`;
+    if (!row) throw notFound();
+    if (!row.can_act) throw forbidden();
+    return { creditorId: row.creditor_id };
+  }
+
+  /** The cases named, as whoever asks reads them. */
+  private async cases(ids: string[]): Promise<Map<string, CaseRow>> {
+    if (!ids.length) return new Map();
+    const rows = await this.database.tx.$queryRaw<CaseRow[]>`
+      SELECT c.id, c.reference, d.name AS debtor, k.name AS creditor, c.creditor_id, app.can_act_on_case(c.officer_id) AS can_act,
+        coalesce((SELECT sum(i.principal_cents - i.principal_paid_cents) FROM case_invoices i WHERE i.case_id = c.id), 0)::bigint AS due
+      FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
+      WHERE c.id = ANY(${ids}::uuid[])`;
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+}

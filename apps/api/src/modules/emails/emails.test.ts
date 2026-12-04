@@ -1,0 +1,243 @@
+import { mailboxData } from '@legarec/contracts';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startApp, type TestApp } from '../../../test/app';
+import { startMailWorker, type MailWorker } from '../../../test/worker';
+import { createLogger } from '../../platform/logging/logger';
+import { Vault } from '../vault/vault';
+import { readMailboxes } from './emails.jobs';
+
+let test: TestApp;
+let worker: MailWorker;
+const DEBTOR = 'compta@debiteur-un.example';
+const OTHER_DEBTOR = 'compta@debiteur-b.example';
+const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
+const call = (as: string, method: string, path: string, body?: unknown) =>
+  test.call(method, `/staff/emails${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
+const inbox = async (as = 'officerA') => mailboxData.parse((await call(as, 'GET', '')).body);
+const read = () =>
+  readMailboxes(worker.asWorker, {
+    vault: new Vault(test.config),
+    real: false,
+    simulated: worker.mailServer,
+    server: worker.mailServer,
+    logger: createLogger('silent'),
+  });
+let number = 0;
+const arrive = (to: string, from: string, more: Record<string, unknown> = {}) => {
+  number += 1;
+  return worker.mailServer.deliver(to, {
+    messageId: `<m${number}-${randomUUID()}@debiteur.example>`,
+    inReplyTo: null,
+    from,
+    fromName: 'Julien Ferrand',
+    subject: `Votre relance ${number}`,
+    text: 'Bonjour,\n\nJe règle la facture cette semaine.',
+    date: new Date(),
+    attachmentName: null,
+    ...more,
+  });
+};
+const threadFrom = async (from: string, as = 'officerA') => (await inbox(as)).threads.find((item) => item.email === from)!;
+const reply = (as: string, id: string, text = 'Merci, nous notons votre paiement.', statement = false) =>
+  call(as, 'POST', `/${id}/replies`, { text, statement });
+const message = (as: string, body: Record<string, unknown>) =>
+  call(as, 'POST', '/messages', {
+    to: DEBTOR,
+    subject: 'Votre dossier',
+    paragraphs: ['Bonjour,', 'Merci de nous rappeler.'],
+    caseId: null,
+    statement: false,
+    ...body,
+  });
+
+beforeAll(async () => {
+  test = await startApp();
+  worker = startMailWorker(test);
+  // The claims officer A has their mailbox at OVH, made from the screen (its password drawn and kept encrypted).
+  await rows("UPDATE users SET email = 'alba@legarec.fr' WHERE id = $1", [test.s.officerA]);
+  const made = await test.call('POST', '/staff/mailboxes', {
+    as: 'director',
+    body: { local: 'alba', holderId: test.s.officerA, sizeMb: 5000 },
+    headers: { 'idempotency-key': randomUUID() },
+  });
+  expect(made.status).toBe(200);
+  await worker.run();
+  await worker.run();
+  const contact = (caseId: string, creditorId: string, value: string) =>
+    rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source) VALUES ($1, $2, 'EMAIL', 'Comptabilité', $3, $3, 'VERIFIED', 'IMPORT')",
+      [caseId, creditorId, value],
+    );
+  await contact(test.s.cases.ofA, test.s.creditorA, DEBTOR);
+  await contact(test.s.cases.ofB, test.s.creditorB, OTHER_DEBTOR);
+});
+afterAll(async () => {
+  await worker.stop();
+  await test.stop();
+});
+
+describe('the messages of a collaborator', () => {
+  it('start with their own mailbox, the quota of the hour and the templates of the firm', async () => {
+    const data = await inbox();
+    expect(data.sender).toMatchObject({
+      name: 'Alba TEST',
+      address: 'alba@legarec.fr',
+      roleLabel: 'Gestionnaire de créances',
+      sentThisHour: 0,
+      hourlyQuota: 180,
+    });
+    expect(data.templates.map((item) => item.id)).toEqual(['amiable', 'promesse', 'echeancier', 'paiement', 'contestation', 'ferme']);
+    expect(data.threads).toEqual([]);
+  });
+
+  it('are refused to the Developer and to the creditors', async () => {
+    for (const as of ['developer', 'partnerA', 'debtorA']) expect([401, 403]).toContain((await call(as, 'GET', '')).status);
+  });
+
+  it('show what arrived, once, in the case whose contact wrote, to whoever reads the case', async () => {
+    const mail = arrive('alba@legarec.fr', DEBTOR, { attachmentName: 'justificatif.pdf' });
+    expect(await read()).toBe(1);
+    expect(await read()).toBe(0);
+    const thread = await threadFrom(DEBTOR);
+    expect(thread).toMatchObject({
+      caseId: test.s.cases.ofA,
+      reference: 'LGR-2026-00001',
+      debtor: 'Débiteur UN',
+      unread: true,
+      canAct: true,
+      subject: mail.subject,
+      body: mail.text,
+      attachment: 'justificatif.pdf',
+      category: 'OTHER',
+      replies: [],
+    });
+    // The Director reads it, without acting on a case that is not theirs; the other claims officer does not see it.
+    expect((await threadFrom(DEBTOR, 'director')).canAct).toBe(false);
+    expect((await inbox('officerB')).threads).toEqual([]);
+    expect((await call('officerB', 'POST', `/${thread.id}/read`)).status).toBe(404);
+    expect((await call('director', 'POST', `/${thread.id}/read`)).status).toBe(403);
+    expect((await call('officerA', 'POST', `/${thread.id}/read`)).status).toBe(204);
+    expect((await threadFrom(DEBTOR)).unread).toBe(false);
+  });
+
+  it('are answered from the mailbox of the author, in the thread, copied in its sent items, never through Resend', async () => {
+    const thread = await threadFrom(DEBTOR);
+    const [received] = await rows<{ message_id: string }>("SELECT message_id FROM exchanges WHERE conversation_id = $1 AND direction = 'IN'", [thread.id]);
+    expect((await reply('officerA', thread.id)).status).toBe(204);
+    await worker.run();
+    const sent = worker.mailServer.sent.at(-1)!;
+    expect(sent.address).toBe('alba@legarec.fr');
+    expect(sent.mail).toMatchObject({ to: DEBTOR, subject: `Re: ${thread.subject}`, inReplyTo: received!.message_id });
+    expect(sent.mail.from).toContain('<alba@legarec.fr>');
+    expect(sent.mail.html).toContain('LGR-2026-00001');
+    expect(worker.mailServer.copies.at(-1)!.mail.messageId).toBe(sent.mail.messageId);
+    expect(worker.simulated).toEqual([]);
+    const after = await threadFrom(DEBTOR);
+    expect(after.replies).toEqual([expect.objectContaining({ text: 'Merci, nous notons votre paiement.', status: 'SENT' })]);
+    expect((await inbox()).sender.sentThisHour).toBe(1);
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind = 'EMAIL_SENT'", [test.s.cases.ofA])).toEqual([{ title: 'E-mail envoyé' }]);
+    // The answer of the debtor comes back in the same conversation.
+    arrive('alba@legarec.fr', 'autre-adresse@debiteur-un.example', { inReplyTo: sent.mail.messageId });
+    await read();
+    const [{ count }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM exchanges WHERE conversation_id = $1', [thread.id])) as [
+      { count: number },
+    ];
+    expect(count).toBe(3);
+  });
+
+  it('say when the mailbox refused it, and send nothing else instead', async () => {
+    const thread = await threadFrom(DEBTOR);
+    worker.mailServer.refuseNext = true;
+    const before = worker.mailServer.sent.length;
+    expect((await reply('officerA', thread.id, 'Second message.')).status).toBe(204);
+    await worker.run();
+    expect(worker.mailServer.sent.length).toBe(before);
+    expect((await threadFrom(DEBTOR)).replies.at(-1)).toMatchObject({ text: 'Second message.', status: 'FAILED' });
+    expect(await rows("SELECT error_code FROM exchanges WHERE text = 'Second message.'")).toEqual([{ error_code: 'SMTP_REFUSED' }]);
+    expect(worker.simulated).toEqual([]);
+  });
+
+  it('are refused without a mailbox ready at OVH, and beyond the quota of the hour', async () => {
+    const thread = await threadFrom(DEBTOR);
+    // The manager acts on the cases of the claims officers, but has no mailbox.
+    expect((await reply('manager', thread.id)).body).toMatchObject({ code: 'NO_MAILBOX' });
+    expect((await reply('director', thread.id)).status).toBe(403);
+    expect((await reply('officerA', thread.id, 'x', true)).body).toMatchObject({ code: 'STATEMENT_UNAVAILABLE' });
+    const [{ id }] = (await rows<{ id: string }>("SELECT id FROM mailboxes WHERE address = 'alba@legarec.fr'")) as [{ id: string }];
+    await rows(
+      `INSERT INTO exchanges (conversation_id, channel, direction, state, author_id, mailbox_id, counterpart, text)
+       SELECT $1, 'EMAIL', 'OUT', 'SENT', $2, $3, 'x@exemple.test', 'x' FROM generate_series(1, 180)`,
+      [thread.id, test.s.officerA, id],
+    );
+    const refused = await reply('officerA', thread.id);
+    expect(refused.status).toBe(429);
+    expect(refused.body).toMatchObject({ code: 'QUOTA' });
+    await rows("DELETE FROM exchanges WHERE counterpart = 'x@exemple.test'");
+  });
+
+  it('are written from a case to its contacts only, and outside a case to an address no case of another one knows', async () => {
+    expect((await message('officerA', { caseId: test.s.cases.ofA, to: 'tiers@exemple.test' })).body).toMatchObject({ code: 'NOT_A_CONTACT' });
+    expect((await message('officerB', { caseId: test.s.cases.ofA })).status).toBe(404);
+    expect((await message('director', { caseId: test.s.cases.ofA })).status).toBe(403);
+    expect((await message('officerA', { statement: true })).status).toBe(422);
+    expect((await message('officerA', { caseId: test.s.cases.ofA })).status).toBe(204);
+    // The address of the debtor of a case of B: refused to A, even outside a case.
+    expect((await message('officerA', { to: OTHER_DEBTOR })).status).toBe(403);
+    expect((await message('officerA', { to: 'prospect@exemple.test' })).status).toBe(204);
+    await worker.run();
+    expect(worker.mailServer.sent.slice(-2).map((item) => item.mail.to)).toEqual([DEBTOR, 'prospect@exemple.test']);
+    const cases = await rows<{ case_id: string | null }>("SELECT case_id FROM conversations WHERE counterpart = 'prospect@exemple.test'");
+    expect(cases).toEqual([{ case_id: null }]);
+  });
+
+  it('are archived and put in another category by whoever acts on the case', async () => {
+    const thread = await threadFrom(DEBTOR);
+    expect((await call('officerA', 'PUT', `/${thread.id}/archive`, { archived: true })).status).toBe(204);
+    expect((await call('officerA', 'PUT', `/${thread.id}/category`, { category: 'PAYMENT' })).status).toBe(204);
+    expect(await threadFrom(DEBTOR)).toMatchObject({ archived: true, category: 'PAYMENT', recategorized: true });
+    expect((await call('director', 'PUT', `/${thread.id}/archive`, { archived: false })).status).toBe(403);
+    expect((await call('officerA', 'PUT', `/${thread.id}/archive`, { archived: false })).status).toBe(204);
+  });
+
+  it('keep without a case what arrived in recouvrement@ from an unknown address, for the manager only', async () => {
+    const vault = new Vault(test.config);
+    const id = randomUUID();
+    await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, 'COLLECTION_MAILBOX_PASSWORD', vault.seal(id, 'secret')]);
+    arrive('recouvrement@legarec.fr', 'inconnu@exemple.test');
+    await read();
+    const thread = await threadFrom('inconnu@exemple.test', 'manager');
+    expect(thread).toMatchObject({ caseId: '', canAct: true });
+    for (const as of ['officerA', 'director']) expect((await inbox(as)).threads.some((item) => item.email === 'inconnu@exemple.test')).toBe(false);
+    expect((await call('officerA', 'POST', `/${thread.id}/read`)).status).toBe(404);
+  });
+
+  it('keep the drafts of their author only', async () => {
+    const saved = await call('officerA', 'POST', '/drafts', { to: DEBTOR, subject: 'Brouillon', text: 'À finir', caseId: test.s.cases.ofA });
+    expect(saved.status).toBe(200);
+    const { id } = saved.body as { id: string };
+    expect((await inbox()).drafts).toEqual([
+      expect.objectContaining({ id, subject: 'Brouillon', recipient: { name: 'Débiteur UN', reference: 'LGR-2026-00001' } }),
+    ]);
+    expect((await call('officerA', 'POST', '/drafts', { id, to: DEBTOR, subject: 'Brouillon 2', text: 'À finir', caseId: null })).body).toEqual({ id });
+    expect((await inbox()).drafts).toEqual([expect.objectContaining({ id, subject: 'Brouillon 2', caseId: null, recipient: null })]);
+    expect((await inbox('manager')).drafts).toEqual([]);
+    // Another's identifier makes a new draft; removing it touches nothing of A.
+    expect((await call('manager', 'POST', '/drafts', { id, to: '', subject: 'M', text: '', caseId: null })).body).not.toEqual({ id });
+    expect((await call('manager', 'DELETE', `/drafts/${id}`)).status).toBe(204);
+    expect((await inbox()).drafts).toHaveLength(1);
+    expect((await call('officerB', 'POST', '/drafts', { to: '', subject: '', text: '', caseId: test.s.cases.ofA })).status).toBe(404);
+    expect((await call('director', 'POST', '/drafts', { to: '', subject: '', text: '', caseId: test.s.cases.ofA })).status).toBe(403);
+    expect((await call('officerA', 'DELETE', `/drafts/${id}`)).status).toBe(204);
+    expect((await inbox()).drafts).toEqual([]);
+  });
+
+  it('go with their case when it is anonymized', async () => {
+    const [{ count: before }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM conversations WHERE case_id = $1', [test.s.cases.ofA])) as [
+      { count: number },
+    ];
+    expect(before).toBeGreaterThan(0);
+    await rows('UPDATE cases SET anonymized_at = now() WHERE id = $1', [test.s.cases.ofA]);
+    expect(await rows('SELECT 1 FROM conversations WHERE case_id = $1 UNION ALL SELECT 1 FROM exchanges WHERE case_id = $1', [test.s.cases.ofA])).toEqual([]);
+  });
+});

@@ -1680,6 +1680,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailsController_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_saveDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/drafts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["EmailsController_removeDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EmailsController_archive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EmailsController_category"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/settings/{scope}": {
         parameters: {
             query?: never;
@@ -6364,6 +6492,246 @@ export interface operations {
         };
     };
     MailboxesController_removeReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        drafts: {
+                            id: string;
+                            to: string;
+                            subject: string;
+                            text: string;
+                            caseId: string | null;
+                            recipient?: {
+                                name: string;
+                                reference: string;
+                            } | null;
+                            updated: string;
+                        }[];
+                        automatic: {
+                            id: string;
+                            caseId: string;
+                            debtor: string;
+                            creditorId: string;
+                            creditor: string;
+                            subject: string;
+                            when: string;
+                            /** @enum {string} */
+                            status: "DELIVERED" | "OPENED" | "FAILED";
+                        }[];
+                        templates: {
+                            id: string;
+                            /** @enum {string} */
+                            use: "NEW" | "REPLY" | "BOTH";
+                            name: string;
+                            subject: string;
+                            text: string;
+                        }[];
+                        sender: {
+                            name: string;
+                            /** Format: email */
+                            address: string;
+                            roleLabel: string;
+                            phone: string;
+                            extension: string | null;
+                            firmAddress: string;
+                            website: string;
+                            sentThisHour: number;
+                            hourlyQuota: number;
+                        };
+                        syncedMinutesAgo: number;
+                        threads: {
+                            id: string;
+                            /** @enum {string} */
+                            source: "EMAIL" | "DEBTOR_PORTAL";
+                            verified: boolean;
+                            /** @enum {string} */
+                            category: "PAYMENT_PLAN" | "DISPUTE" | "PAYMENT" | "PROMISE" | "BOUNCE" | "OTHER";
+                            recategorized: boolean;
+                            unread: boolean;
+                            from: string;
+                            email: string;
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            creditorId: string;
+                            reference: string;
+                            due: number;
+                            time: string;
+                            date: string;
+                            subject: string;
+                            body: string;
+                            attachment: string | null;
+                            archived: boolean;
+                            canAct?: boolean;
+                            replies: {
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                status: "SENT" | "FAILED";
+                                when: string;
+                            }[];
+                            ai: {
+                                summary: string;
+                                facts: {
+                                    k: string;
+                                    v: string;
+                                }[];
+                                actions: string[];
+                                draft: string | null;
+                            } | null;
+                        }[];
+                        total: number;
+                        folders: {
+                            inbox: number;
+                            drafts: number;
+                            automatic: number;
+                        };
+                        stats: {
+                            unread: number;
+                            todo: number;
+                            delay: string;
+                            automatic: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_saveDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_removeDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_reply: {
         parameters: {
             query?: never;
             header?: never;

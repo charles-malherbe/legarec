@@ -1,0 +1,239 @@
+import { randomUUID } from 'node:crypto';
+import type { EmailConfig } from '@legarec/contracts';
+import type { EmailRenderer } from '../../emails/renderer';
+import { StaffMessagesService, type MailboxTransport } from '../../emails/staff-messages.service';
+import { Keyring } from '../../platform/crypto/keyring';
+import type { Transaction } from '../../platform/database/database';
+import type { AppLogger } from '../../platform/logging/logger';
+import { GiveUp, TryLater } from '../../platform/queue/errors';
+import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
+import { keysIn } from '../vault/internal-keys';
+import type { Vault } from '../vault/vault';
+import { passwordBinding } from '../mailboxes/mailbox-password';
+import { MailRefused, type IncomingMail, type MailAccount, type MailServer } from './mail-server';
+
+export interface EmailParts {
+  vault: Vault;
+  /** `OVH_ENV=production`, said in so many words: the real mailboxes. Simulated otherwise, whatever the vault holds. */
+  real: boolean;
+  simulated: MailServer;
+  server: MailServer;
+  renderer: EmailRenderer;
+  settings: () => Promise<EmailConfig>;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const DOMAIN = 'legarec.fr';
+/** Rendered only: the worker sends what it renders itself. */
+const NOWHERE: MailboxTransport = {
+  send: () => Promise.reject(new Error('not here')),
+  appendToSent: () => Promise.reject(new Error('not here')),
+};
+/** An address that only bounces: never a debtor nor a case. */
+const BOUNCE = /^(mailer-daemon|postmaster)@/iu;
+
+async function passwordOf(tx: Transaction, vault: Vault, mailboxId: string, cipher: Uint8Array): Promise<string> {
+  const [current, ...previous] = await keysIn(tx, vault, 'MAILBOX_SECRETS_KEY');
+  return new Keyring(current!, previous).decrypt(cipher, passwordBinding(mailboxId)).toString();
+}
+
+/**
+ * A message of a collaborator, from their own OVH mailbox (SMTP), then copied into its sent items (IMAP). Never through
+ * Resend, not even when OVH refuses it. One try: it reaches a person.
+ */
+export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition> {
+  const server = parts.real ? parts.server : parts.simulated;
+  return {
+    'staff-email': {
+      from: ['STAFF'],
+      repeatable: false,
+      run: async ({ payload, asAuthor, authorize }) => {
+        const exchangeId = typeof payload.exchangeId === 'string' && UUID.test(payload.exchangeId) ? payload.exchangeId : null;
+        if (!exchangeId) throw new GiveUp('NO_IDENTIFIER');
+        // What the author reads of it now: a case they no longer act on keeps it from leaving.
+        const seen = await asAuthor((tx) => tx.exchange.findUnique({ where: { id: exchangeId }, select: { caseId: true } }));
+        if (!seen) throw new GiveUp('NOT_FOUND');
+        const asApplication = await authorize(seen.caseId ? mayActOn(seen.caseId) : async () => true);
+        const found = await asApplication(async (tx) => {
+          const exchange = await tx.exchange.findUnique({
+            where: { id: exchangeId },
+            select: { state: true, authorId: true, mailboxId: true, counterpart: true, subject: true, text: true, inReplyTo: true, caseId: true },
+          });
+          if (!exchange?.mailboxId || !exchange.authorId) return null;
+          const box = await tx.mailbox.findUnique({ where: { id: exchange.mailboxId }, select: { address: true, passwordCipher: true, protected: true } });
+          const author = await tx.user.findUnique({
+            where: { id: exchange.authorId },
+            select: { firstName: true, lastName: true, role: true, extension: true },
+          });
+          const [found] = exchange.caseId
+            ? await tx.$queryRaw<{ reference: string; creditor: string }[]>`
+                SELECT c.reference, k.name AS creditor FROM cases c JOIN creditors k ON k.id = c.creditor_id WHERE c.id = ${exchange.caseId}::uuid`
+            : [];
+          if (!box?.passwordCipher || box.protected || !author) return null;
+          const password = await passwordOf(tx, parts.vault, exchange.mailboxId, box.passwordCipher);
+          return { exchange, box, author, password, found };
+        });
+        if (found?.exchange.state !== 'QUEUED') {
+          if (found === null)
+            await asApplication((tx) =>
+              tx.exchange.updateMany({ where: { id: exchangeId, state: 'QUEUED' }, data: { state: 'FAILED', errorCode: 'NO_MAILBOX' } }),
+            );
+          return;
+        }
+        const { exchange, box, author, password } = found;
+        const service = new StaffMessagesService(parts.renderer, await parts.settings(), NOWHERE);
+        const built = service.build(
+          {
+            firstName: author.firstName,
+            lastName: author.lastName,
+            role: author.role === 'CREDITOR' ? null : author.role,
+            email: box.address,
+            extension: author.extension,
+          },
+          {
+            to: exchange.counterpart,
+            subject: exchange.subject,
+            text: exchange.text,
+            recipientIsDebtor: exchange.caseId !== null,
+            caseReference: found.found?.reference,
+            creditorName: found.found?.creditor,
+          },
+        );
+        const mail = { ...built, messageId: `<${randomUUID()}@${DOMAIN}>`, inReplyTo: exchange.inReplyTo };
+        const account: MailAccount = { address: box.address, password };
+        try {
+          await server.send(account, mail);
+        } catch (error) {
+          const code = error instanceof MailRefused ? error.code : 'SMTP_REFUSED';
+          await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'FAILED', errorCode: code } }));
+          throw new GiveUp(code);
+        }
+        await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'SENT', messageId: mail.messageId } }));
+        // It has left: a copy that fails must not make it look unsent.
+        await server.appendToSent(account, mail).catch(() => undefined);
+      },
+    },
+  };
+}
+
+interface BoxToRead {
+  id: string;
+  address: string;
+  protected: boolean;
+  password_cipher: Uint8Array | null;
+  imap_uidvalidity: bigint | null;
+  imap_last_uid: bigint | null;
+}
+
+/**
+ * Every few minutes, what arrived in each mailbox ready at OVH (recouvrement@ with the password typed in Secrets): written
+ * once each (by its Message-ID), in the conversation it answers, or that of its address; of the case whose contact it is,
+ * when exactly one open case knows that address.
+ */
+export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'renderer' | 'settings'> & { logger: AppLogger }): Promise<number> {
+  const server = parts.real ? parts.server : parts.simulated;
+  const boxes = await asWorker(
+    (tx) =>
+      tx.$queryRaw<BoxToRead[]>`
+      SELECT id, address::text, protected, password_cipher, imap_uidvalidity, imap_last_uid FROM mailboxes
+      WHERE ovh_state = 'DONE' AND (password_cipher IS NOT NULL OR protected) ORDER BY address`,
+  );
+  let read = 0;
+  for (const box of boxes) {
+    try {
+      const password = await asWorker(async (tx) => {
+        if (box.password_cipher) return passwordOf(tx, parts.vault, box.id, box.password_cipher);
+        const [secret] = await tx.$queryRaw<{ id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.collection_mailbox_password()`;
+        return secret ? parts.vault.open(secret.id, secret.value_cipher) : null;
+      });
+      if (!password) continue;
+      const reading = await server.read({ address: box.address, password }, { uidValidity: box.imap_uidvalidity, lastUid: box.imap_last_uid });
+      for (const mail of reading.messages) {
+        await asWorker((tx) => record(tx, box, mail));
+        await asWorker((tx) => tx.mailbox.updateMany({ where: { id: box.id }, data: { imapUidvalidity: reading.uidValidity, imapLastUid: BigInt(mail.uid) } }));
+        read += 1;
+      }
+      await asWorker((tx) =>
+        tx.mailbox.updateMany({
+          where: { id: box.id },
+          // Numbered again by the server: read from the last days again, each message still written once.
+          data: {
+            imapUidvalidity: reading.uidValidity,
+            lastSyncedAt: new Date(),
+            ...(box.imap_uidvalidity !== reading.uidValidity && !reading.messages.length ? { imapLastUid: null } : {}),
+          },
+        }),
+      );
+    } catch (error) {
+      // One mailbox that does not answer never holds the others back; neither its address nor what the server said.
+      parts.logger.warn({ errorType: error instanceof MailRefused ? error.code : error instanceof TryLater ? 'TRY_LATER' : 'IMAP_FAILED' }, 'mailbox not read');
+    }
+  }
+  return read;
+}
+
+async function record(tx: Transaction, box: BoxToRead, mail: IncomingMail) {
+  if (!mail.from || mail.from.length < 3) return;
+  const messageId = mail.messageId ?? `<uid-${String(box.imap_uidvalidity ?? 0)}-${mail.uid}@${DOMAIN}>`;
+  const known = await tx.exchange.findFirst({ where: { mailboxId: box.id, messageId }, select: { id: true } });
+  if (known) return;
+  const answered = mail.inReplyTo
+    ? await tx.exchange.findFirst({ where: { messageId: mail.inReplyTo, direction: 'OUT' }, select: { conversationId: true, caseId: true, creditorId: true } })
+    : null;
+  let conversation = answered ? { id: answered.conversationId, caseId: answered.caseId, creditorId: answered.creditorId } : null;
+  if (!conversation) {
+    const same = await tx.conversation.findFirst({
+      where: { kind: 'EMAIL', mailboxId: box.id, counterpart: mail.from, archivedAt: null },
+      orderBy: { lastMessageAt: 'desc' },
+      select: { id: true, caseId: true, creditorId: true },
+    });
+    conversation = same;
+  }
+  if (!conversation) {
+    // The case whose contact this address is, when only one open case knows it; otherwise, the holder decides.
+    const cases = BOUNCE.test(mail.from)
+      ? []
+      : await tx.$queryRaw<{ case_id: string; creditor_id: string }[]>`
+          SELECT DISTINCT k.case_id, k.creditor_id FROM case_contacts k JOIN cases c ON c.id = k.case_id
+          WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND k.value_normalized = ${mail.from.toLowerCase()} AND c.closed_on IS NULL AND c.anonymized_at IS NULL
+          LIMIT 2`;
+    const only = cases.length === 1 ? cases[0]! : null;
+    const made = await tx.conversation.create({
+      data: {
+        kind: 'EMAIL',
+        mailboxId: box.id,
+        caseId: only?.case_id ?? null,
+        creditorId: only?.creditor_id ?? null,
+        counterpart: mail.from,
+        counterpartName: mail.fromName,
+        subject: mail.subject,
+        category: BOUNCE.test(mail.from) ? 'BOUNCE' : 'OTHER',
+        unread: true,
+        lastMessageAt: mail.date,
+      },
+      select: { id: true },
+    });
+    conversation = { id: made.id, caseId: only?.case_id ?? null, creditorId: only?.creditor_id ?? null };
+  }
+  await tx.exchange.create({
+    data: {
+      conversationId: conversation.id,
+      caseId: conversation.caseId,
+      creditorId: conversation.creditorId,
+      channel: 'EMAIL',
+      direction: 'IN',
+      state: 'RECEIVED',
+      mailboxId: box.id,
+      counterpart: mail.from,
+      subject: mail.subject,
+      text: mail.text,
+      messageId,
+      inReplyTo: mail.inReplyTo,
+      imapUid: BigInt(mail.uid),
+      attachmentName: mail.attachmentName,
+      occurredAt: mail.date,
+    },
+    select: { id: true },
+  });
+  await tx.conversation.updateMany({ where: { id: conversation.id }, data: { unread: true, archivedAt: null, lastMessageAt: mail.date } });
+}

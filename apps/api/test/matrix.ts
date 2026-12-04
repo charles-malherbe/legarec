@@ -326,6 +326,19 @@ const redirection = async (test: TestApp, mailboxId: string) =>
       [mailboxId],
     )
   ).rows[0]!.id;
+/** A message received from the contact of a case held by nobody, in recouvrement@. */
+const conversation = (then: string) => async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `WITH box AS (SELECT id FROM mailboxes WHERE protected),
+     made AS (INSERT INTO conversations (kind, case_id, creditor_id, mailbox_id, counterpart, counterpart_name, subject)
+       SELECT 'EMAIL', $1, $2, box.id, 'compta@debiteur.example', 'Compta', 'Votre relance' FROM box RETURNING id, mailbox_id)
+     INSERT INTO exchanges (conversation_id, case_id, creditor_id, channel, direction, state, mailbox_id, counterpart, text)
+     SELECT made.id, $1, $2, 'EMAIL', 'IN', 'RECEIVED', made.mailbox_id, 'compta@debiteur.example', 'Bonjour' FROM made RETURNING conversation_id AS id`,
+    [made.id, made.creditorId],
+  );
+  return `/staff/emails/${rows[0]!.id}${then}`;
+};
 const mailboxRequest = async (test: TestApp) => {
   const local = `n${randomBytes(6).toString('hex')}`;
   const { rows } = await test.database.admin.query<{ id: string }>(
@@ -679,6 +692,31 @@ export const MATRIX: Record<string, MatrixEntry> = {
       return path;
     },
     expect: hidden,
+  },
+  // Messages of the team (lot R): whoever reads cases; the Developer reads none. Nobody here has a mailbox at OVH: nothing
+  // can leave (409). A conversation of a case held by nobody: the officers do not see it, the Director does not act on it.
+  'GET /staff/emails': { expect: withCases(200) },
+  'POST /staff/emails/drafts': { body: () => ({ to: '', subject: 'Brouillon', text: '', caseId: null }), expect: withCases(200) },
+  'DELETE /staff/emails/drafts/:id': { path: () => `/staff/emails/drafts/${randomUUID()}`, expect: withCases(204) },
+  'POST /staff/emails/messages': {
+    body: () => ({ to: 'prospect@exemple.test', subject: 'Bonjour', paragraphs: ['Bonjour.'], caseId: null, statement: false }),
+    expect: withCases(409),
+  },
+  'POST /staff/emails/:id/read': { path: conversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
+  'PUT /staff/emails/:id/archive': {
+    path: conversation('/archive'),
+    body: () => ({ archived: true }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  'PUT /staff/emails/:id/category': {
+    path: conversation('/category'),
+    body: () => ({ category: 'PAYMENT' }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  'POST /staff/emails/:id/replies': {
+    path: conversation('/replies'),
+    body: () => ({ text: 'Merci.', statement: false }),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.

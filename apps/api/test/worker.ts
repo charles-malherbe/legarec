@@ -28,6 +28,8 @@ import { SettingValues } from '../src/modules/settings/values';
 import { Vault } from '../src/modules/vault/vault';
 import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi, type JsonClient } from '../src/modules/mailboxes/ovh';
+import { staffEmailJobs } from '../src/modules/emails/emails.jobs';
+import { SimulatedMailServer } from '../src/modules/emails/mail-server';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
 import { startWorkers } from '../src/platform/queue/jobs';
@@ -105,7 +107,10 @@ export function startMailWorker(
   const resend = new ResendClient(http ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   /** OVH as the worker sees it, outside OVH_ENV=production. */
   const mailboxes = new SimulatedMailApi();
+  /** SMTP and IMAP of the mailboxes, as the worker sees them outside OVH_ENV=production. */
+  const mailServer = new SimulatedMailServer();
   const handlers = {
+    'staff-email': staffEmailJobs({ vault, real: false, simulated: mailServer, server: mailServer, renderer: new EmailRenderer(TEMPLATES_DIR), settings }),
     email: accountJobs({
       keys: new AuthKeys(test.config),
       portals: test.config,
@@ -185,6 +190,8 @@ export function startMailWorker(
     letterPages,
     /** What the simulated OVH has of the mailboxes. */
     mailboxes,
+    /** What left by SMTP and arrives by IMAP. */
+    mailServer,
     /** For what the clock runs on the letters (`sweepLetters`). */
     letterTracking,
     /** With the rights of the worker, for what the clock runs (`sweepSendings`) and what a test asks as the worker. */
