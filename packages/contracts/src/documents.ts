@@ -70,6 +70,11 @@ export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
 export const REMINDER_GAP_DAYS = 7;
 /** An e-mail whose fate is unknown holds its case that long; after that it counts as one that has left (question 220). */
 export const UNCERTAIN_BLOCK_HOURS = 48;
+/**
+ * An e-mail still uncertain that long after it was asked, with no event of Resend and nobody having decided, is noted as
+ * sent on the day it was asked: the cautious reading the cap and the levels already make of it.
+ */
+export const UNCERTAIN_SETTLE_DAYS = 14;
 /** Cases in one grouped reminder: a page of the list at most. */
 export const REMINDER_BATCH_MAX = 100;
 /** Why nothing left for a case; the same codes when the API refuses a single sending (409). */
