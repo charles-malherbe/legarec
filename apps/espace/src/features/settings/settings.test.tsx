@@ -734,7 +734,8 @@ describe('account and help', () => {
   it('finds an article', async () => {
     openAs('cl', '/aide');
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher dans l’aide' }), 'double authentification');
-    expect(screen.getByRole('link', { name: /Activer la double authentification/ })).toBeVisible();
+    // The result shows the summary of the article; the summary by theme below lists the title alone.
+    expect(screen.getByRole('link', { name: /Activer la double authentification.*Protéger votre compte/ })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/SEPA|carte bancaire/i);
   });
 });
