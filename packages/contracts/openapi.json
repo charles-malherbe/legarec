@@ -2787,6 +2787,28 @@
             "OFFICE"
           ]
         }
+      },
+      "put": {
+        "operationId": "MembersController_change",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE",
+            "OFFICE"
+          ]
+        }
       }
     },
     "/staff/members/{id}/disable": {

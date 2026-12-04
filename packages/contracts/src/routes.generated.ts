@@ -664,7 +664,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["MembersController_change"];
         post?: never;
         delete: operations["MembersController_cancelInvitation"];
         options?: never;
@@ -3963,6 +3963,23 @@ export interface operations {
         };
     };
     MembersController_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembersController_change: {
         parameters: {
             query?: never;
             header?: never;

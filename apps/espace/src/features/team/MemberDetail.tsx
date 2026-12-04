@@ -1,4 +1,4 @@
-import { ROLE_LABELS, role as roleSchema, type Member, type Role } from '@legarec/contracts';
+import { memberChanges, ROLE_LABELS, role as roleSchema, type Member, type Role } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useRef, useState } from 'react';
@@ -65,6 +65,48 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
         }
       },
     });
+  const [identity, setIdentity] = useState({ firstName: item.firstName, lastName: item.lastName, email: item.email });
+  const [identityError, setIdentityError] = useState<{ field: 'firstName' | 'lastName' | 'email'; text: string } | null>(null);
+  // The Director's account: the Director alone; those of the creditors: never the Developer.
+  const editable =
+    canManage && item.status !== 'DISABLED' && (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') && (item.role !== 'CREDITOR' || user.role !== 'DEVELOPER');
+  // A staff address is its OVH mailbox: it does not change here.
+  const addressEditable = item.role === 'CREDITOR';
+  const identityChanged =
+    identity.firstName.trim() !== item.firstName || identity.lastName.trim() !== item.lastName || identity.email.trim().toLowerCase() !== item.email.toLowerCase();
+  const saveIdentity = () => {
+    const parsed = memberChanges.safeParse(identity);
+    if (!parsed.success) {
+      const field = parsed.error.issues[0]?.path[0];
+      setIdentityError(
+        field === 'email'
+          ? { field, text: 'Saisissez une adresse e-mail valide.' }
+          : { field: field === 'lastName' ? 'lastName' : 'firstName', text: 'Ce champ est obligatoire.' },
+      );
+      return;
+    }
+    setIdentityError(null);
+    const next = parsed.data;
+    confirm({
+      title: `Modifier le compte de ${name} ?`,
+      body: addressEditable ? 'La nouvelle adresse sert dès la prochaine connexion.' : 'Le nom change partout où il apparaît.',
+      details: [
+        { k: 'Compte', v: name },
+        { k: 'Nouveau nom', v: `${next.firstName} ${next.lastName}` },
+        { k: 'Adresse', v: next.email },
+      ],
+      confirmLabel: 'Enregistrer',
+      onConfirm: async () => {
+        try {
+          await change(`/members/${item.id}`, { method: 'PUT', body: next });
+          toast({ message: 'Compte modifié.' });
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 409) throw error;
+          setIdentityError({ field: 'email', text: 'Cette adresse est déjà utilisée par un compte.' });
+        }
+      },
+    });
+  };
   const supported = canSupport && item.status === 'ACTIVE' && item.id !== user.userId && !(item.role === 'DIRECTOR' && user.role === 'COLLECTION_MANAGER');
   // That of the Developer: the Director alone. The others: the Developer; those of the creditors, who have none: the manager.
   const resets = user.role === 'DIRECTOR' || (user.role === 'DEVELOPER' ? item.role !== 'DEVELOPER' : item.role === 'CREDITOR');
@@ -82,6 +124,37 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
             {item.locked && <Badge label="Bloqué" tone="danger" />}
           </div>
           <p className={layout.muted}>{MISSIONS[item.role]}</p>
+          {editable && (
+            <div className={layout.form}>
+              <Champ
+                label="Prénom"
+                value={identity.firstName}
+                autocomplete="off"
+                maxLength={80}
+                error={identityError?.field === 'firstName' ? identityError.text : undefined}
+                onChange={(firstName) => setIdentity((current) => ({ ...current, firstName }))}
+              />
+              <Champ
+                label="Nom"
+                value={identity.lastName}
+                autocomplete="off"
+                maxLength={80}
+                error={identityError?.field === 'lastName' ? identityError.text : undefined}
+                onChange={(lastName) => setIdentity((current) => ({ ...current, lastName }))}
+              />
+              <Champ
+                label="Adresse e-mail"
+                type="email"
+                value={identity.email}
+                autocomplete="off"
+                disabled={!addressEditable}
+                help={addressEditable ? 'Adresse de connexion au portail partenaires.' : 'Adresse de sa boîte OVH : elle ne se change pas ici.'}
+                error={identityError?.field === 'email' ? identityError.text : undefined}
+                onChange={(email) => setIdentity((current) => ({ ...current, email }))}
+              />
+              <Bouton variant="secondary" label="Enregistrer" disabled={!identityChanged} onPress={saveIdentity} />
+            </div>
+          )}
           {editableRole && (
             <div className={layout.form}>
               <Champ

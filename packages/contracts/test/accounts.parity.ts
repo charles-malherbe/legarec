@@ -224,6 +224,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   // The Developer sees no case: an officer who holds some is left to the Director and the manager.
   { as: 'developer', request: 'POST /members/{officer}/disable', body: { reason: 'Départ', cases: 0 }, status: 409, answer: code('CHANGED') },
   { as: 'manager', request: 'POST /members/{officer}/enable', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'PUT /members/{officer}', body: { firstName: 'Hugo', lastName: 'Test', email: 'autre@legarec.fr' }, status: 422, answer: refused('INVALID') },
+  { as: 'developer', request: 'PUT /members/{creditor}', body: { firstName: 'Paul', lastName: 'Test', email: 'p@exemple.test' }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: 'PUT /members/{manager}', body: { firstName: 'Paul', lastName: 'Test', email: 'p@exemple.test' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'PUT /members/{manager}/role', body: { role: 'DIRECTOR' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'PUT /members/{creditor}/role', body: { role: 'CLAIMS_OFFICER' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'DEVELOPER' }, status: 409, answer: refused('ROLE_TAKEN') },

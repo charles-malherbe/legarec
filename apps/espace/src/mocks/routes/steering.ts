@@ -12,6 +12,7 @@ import {
   type NotificationItem,
   type Role,
   type Session,
+  memberChanges,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { correctedStatus } from './creditNotes';
@@ -598,6 +599,26 @@ export const steeringHandlers = [
       audit(session, `Compte désactivé (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
       item.status = 'DISABLED';
       item.cases = 0;
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/members/:id',
+    guarded<Info>(administersTeam, async ({ params, request }, session) => {
+      const item = members.find((entry) => entry.id === params.id);
+      // The accounts of the creditors do not exist for the Developer.
+      if (!item || (session.role === 'DEVELOPER' && item.role === 'CREDITOR')) return notFound();
+      const parsed = memberChanges.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { firstName, lastName, email } = parsed.data;
+      if (item.role === 'DIRECTOR' && session.role !== 'DIRECTOR') return forbidden();
+      const moved = email !== item.email.toLowerCase();
+      // A staff address is its mailbox: not changed here (03/12/2026).
+      if (moved && item.role !== 'CREDITOR') return HttpResponse.json({ code: 'INVALID', fields: ['email'] }, { status: 422 });
+      if (!moved && firstName === item.firstName && lastName === item.lastName) return done();
+      if (moved && members.some((entry) => entry.email.toLowerCase() === email)) return HttpResponse.json({ code: 'EMAIL_TAKEN' }, { status: 409 });
+      audit(session, `Compte modifié (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
+      Object.assign(item, { firstName, lastName, email: moved ? email : item.email });
       return done();
     }),
   ),

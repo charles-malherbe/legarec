@@ -402,6 +402,20 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'DELETE /staff/members/:id': { path: member('INVITED'), expect: team },
   'POST /staff/members/:id/disable': { path: member('ACTIVE', '/disable'), body: () => ({ reason: 'Départ', cases: 0 }), expect: team },
   'POST /staff/members/:id/enable': { path: member('DISABLED', '/enable'), expect: team },
+  // A creditor's account: its address may change, never by the Developer.
+  'PUT /staff/members/:id': {
+    path: async (test) => {
+      const { rows } = await test.database.admin.query<{ id: string }>(
+        `INSERT INTO users (role, status, first_name, last_name, email, creditor_id)
+         VALUES ('CREDITOR', 'ACTIVE', 'Nora', 'Test', $1, (SELECT id FROM creditors ORDER BY name LIMIT 1)) RETURNING id`,
+        [email()],
+      );
+      return `/staff/members/${rows[0]!.id}`;
+    },
+    body: () => ({ firstName: 'Nora', lastName: 'Martin', email: email() }),
+    // The Developer does not even read it.
+    expect: only({ director: 204, manager: 204, developer: 404 }),
+  },
   // The role is taken: what the test of the members proves otherwise.
   'PUT /staff/members/:id/role': {
     path: member('ACTIVE', '/role'),

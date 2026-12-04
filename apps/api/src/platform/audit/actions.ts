@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = {
   INVITATION_CANCELLED: 'Invitation annulée ({role})',
   MEMBER_DISABLED: 'Compte désactivé ({role})',
   MEMBER_ENABLED: 'Compte réactivé ({role})',
+  MEMBER_CHANGED: 'Compte modifié ({role})',
   MEMBER_ROLE_CHANGED: 'Rôle modifié : {from} → {to}',
   MEMBER_EXTENSION_CHANGED: 'Poste 3CX modifié',
   RESET_LINK_SENT: 'Lien de réinitialisation envoyé',

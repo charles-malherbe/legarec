@@ -15,7 +15,7 @@ import { AMOUNT_MAX, enteredAmount } from './money';
 import { importOpening, newClaim } from './portal';
 import { preferences } from './roles';
 import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
-import { billingType, newMember, staffRole } from './steering';
+import { billingType, memberChanges, newMember, staffRole } from './steering';
 import { cents } from './money';
 
 /** Body of every request of the portals: the only definition, read by the API, the forms and the simulations. */
@@ -325,6 +325,7 @@ export const REQUEST_BODIES = {
     'PUT /credit-notes/drafts/:id': creditNoteDraftBody,
     'PUT /reports/scheduled/:id': activeBody,
     'POST /members': newMember,
+    'PUT /members/:id': memberChanges,
     'PUT /members/:id/role': memberRoleBody,
     'POST /members/:id/disable': disableMemberBody,
     'PUT /members/:id/extension': extensionBody,
