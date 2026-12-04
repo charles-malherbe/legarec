@@ -1,4 +1,4 @@
-import { newSecret, renewedSecret, secretsData, SERVICE_SECRETS, type SecretItem, type ServiceSecret } from '@legarec/contracts';
+import { newSecret, renewedSecret, secretsData, secretValueIssue, SERVICE_SECRETS, type SecretItem, type ServiceSecret } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -58,6 +58,8 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
     const { item, value } = renewing;
     const parsed = renewedSecret.required().safeParse({ value });
     if (!parsed.success) return setErrors({ renewed: parsed.error.issues[0]?.message ?? '' });
+    const issue = secretValueIssue(item.name, parsed.data.value);
+    if (issue) return setErrors({ renewed: issue });
     setErrors({});
     confirm({
       title: `Renouveler ${item.name} ?`,

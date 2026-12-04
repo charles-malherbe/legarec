@@ -1,4 +1,4 @@
-import { INTERNAL_SECRETS, REQUEST_BODIES, secretsData, SERVICE_SECRETS, type InternalSecret, type SecretItem } from '@legarec/contracts';
+import { INTERNAL_SECRETS, REQUEST_BODIES, secretsData, secretValueIssue, SERVICE_SECRETS, type InternalSecret, type SecretItem } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
@@ -88,6 +88,8 @@ export class SecretsController {
     const { name, kind } = await this.find(id);
     // A key of a service is created there and pasted here; an internal one is drawn here, and never typed.
     if ((kind === 'SERVICE') !== Boolean(value)) throw invalid({ fields: ['value'] });
+    // A value whose shape is known is checked as at its first entry: pasted wrong, it would make the service fail silently.
+    if (value && secretValueIssue(name, value)) throw invalid({ fields: ['value'] });
     if (value) await this.database.tx.$executeRaw`SELECT app.renew_secret(${id}::uuid, ${this.vault.seal(id, value)})`;
     else {
       await this.keys.renew(name as InternalSecret);

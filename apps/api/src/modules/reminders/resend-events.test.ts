@@ -422,6 +422,25 @@ describe('an event of Resend', () => {
     await worker.run();
     expect(await stored()).toEqual([{ status: 'IGNORED', kind: 'DELIVERED' }]);
   });
+
+  it('refused because the secret of the vault was pasted wrong, says so in the log, without the secret', async () => {
+    const [kept] = await rows<{ id: string; value_cipher: Buffer }>(
+      "SELECT id, value_cipher FROM vault_secrets WHERE name = 'RESEND_WEBHOOK_SECRET' AND status = 'VALID'",
+    );
+    // Saved before its shape was checked at entry: a line break copied with it.
+    await rows('UPDATE vault_secrets SET value_cipher = $2 WHERE id = $1', [kept!.id, new Vault(test.config).seal(kept!.id, `${secret}\n`)]);
+    const from = test.logs.length;
+    try {
+      expect((await post(bodyOf({ type: 'email.delivered', sending: randomUUID() }))).status).toBe(401);
+    } finally {
+      await rows('UPDATE vault_secrets SET value_cipher = $2 WHERE id = $1', [kept!.id, kept!.value_cipher]);
+    }
+    const lines = test.logs.slice(from);
+    expect(lines.join('')).not.toContain(secret.slice('whsec_'.length));
+    const messages = lines.map((text) => (JSON.parse(text) as { msg: string }).msg);
+    expect(messages.slice(0, 2)).toEqual(['webhook secret malformed', 'webhook refused']);
+    expect(await stored()).toEqual([]);
+  });
 });
 
 describe('a line whose fate was unknown', () => {

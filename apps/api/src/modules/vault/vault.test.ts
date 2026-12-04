@@ -64,6 +64,22 @@ describe('a secret', () => {
     expect(test.logs.join('')).not.toContain(VALUE);
   });
 
+  it('is refused when a webhook secret is pasted wrong, at entry as at renewal', async () => {
+    // Drawn here, signs nothing: the shape of a Svix secret only.
+    const key = randomBytes(24).toString('base64');
+    for (const value of [key, `whsec_${key.slice(0, -1)}`, `whsec_${key} `, `whsec_${key}\n`, `whsec_${key.replace(/[+/]/gu, '-')}x`, 'whsec_']) {
+      const answer = await save('developer', 'RESEND_WEBHOOK_SECRET', value);
+      expect(answer).toMatchObject({ status: 422, body: { code: 'INVALID' } });
+      expect(JSON.stringify(answer.body)).not.toContain(key);
+    }
+    expect(await list()).toEqual([]);
+    expect((await save('developer', 'RESEND_WEBHOOK_SECRET', `whsec_${key}`)).status).toBe(204);
+    const id = (await list())[0]!.id;
+    expect((await call('developer', 'POST', `/${id}/rotate`, { value: `whsec ${key}` })).status).toBe(422);
+    expect((await call('developer', 'POST', `/${id}/rotate`, { value: `whsec_${randomBytes(24).toString('base64')}` })).status).toBe(204);
+    expect(test.logs.join('')).not.toContain(key);
+  });
+
   it('is saved once when two people send it at the same time', async () => {
     const answers = await Promise.all([save('director'), save('developer')]);
     expect(answers.map((answer) => answer.status).sort()).toEqual([204, 409]);
