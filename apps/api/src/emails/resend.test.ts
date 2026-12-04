@@ -75,6 +75,21 @@ describe('what Resend answers', () => {
     await new ResendClient(http).send('re_test_key', message, 'sending/1', '0193a4c7-8f1e-7c3a-9b2d-5e6f7a8b9c0d');
     expect((JSON.parse(bodies[0]!) as { tags: unknown }).tags).toEqual([{ name: 'sending_id', value: '0193a4c7-8f1e-7c3a-9b2d-5e6f7a8b9c0d' }]);
   });
+
+  it('names where it leaves from beside its line, and nothing for a message that names no line', async () => {
+    const bodies: string[] = [];
+    const http: HttpClient = (_url, init) => (bodies.push(init.body), Promise.resolve({ status: 200, json: () => Promise.resolve({ id: 'ref' }) }));
+    const client = new ResendClient(http, undefined, 'espace_legarec_fr');
+    await client.send('re_test_key', message, 'sending/1', '0193a4c7-8f1e-7c3a-9b2d-5e6f7a8b9c0d');
+    await client.send('re_test_key', message, 'account/1');
+    expect(bodies.map((body) => (JSON.parse(body) as { tags?: unknown }).tags)).toEqual([
+      [
+        { name: 'sending_id', value: '0193a4c7-8f1e-7c3a-9b2d-5e6f7a8b9c0d' },
+        { name: 'environment', value: 'espace_legarec_fr' },
+      ],
+      undefined,
+    ]);
+  });
 });
 
 describe('outside production', () => {
