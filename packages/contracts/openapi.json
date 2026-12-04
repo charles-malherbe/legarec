@@ -9965,6 +9965,9 @@
                           "canAct": {
                             "type": "boolean"
                           },
+                          "canLift": {
+                            "type": "boolean"
+                          },
                           "next": {
                             "type": "string"
                           },
@@ -10146,6 +10149,28 @@
     "/staff/sms/{id}/link": {
       "post": {
         "operationId": "SmsController_link",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "sms"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/sms/{id}/stop-lift": {
+      "post": {
+        "operationId": "SmsController_liftStop",
         "parameters": [],
         "responses": {
           "204": {
@@ -13024,6 +13049,23 @@
                     "contactLimit": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "creditorContact": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -13064,7 +13106,8 @@
                     "otherClaims",
                     "scenario",
                     "firstLetter",
-                    "contactLimit"
+                    "contactLimit",
+                    "creditorContact"
                   ],
                   "additionalProperties": false
                 }
@@ -13267,6 +13310,28 @@
     "/staff/cases/{id}/coordinates/{coordinateId}": {
       "put": {
         "operationId": "CasesController_changeContact",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/creditor-requests": {
+      "post": {
+        "operationId": "CreditorRequestsController_ask",
         "parameters": [],
         "responses": {
           "204": {

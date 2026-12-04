@@ -211,6 +211,19 @@ describe('SMS', () => {
       expect(screen.queryByText(/font passer le SMS/)).toBeNull();
     }
   });
+  it('lifts a STOP after the manager confirms that the debtor asked again; never the officer', async () => {
+    const { threads } = (await (await call('hb', '/sms')).json()) as { threads: { canLift?: boolean }[] };
+    expect(threads.some((item) => item.canLift)).toBe(false);
+    openAs('cl', '/sms');
+    await userEvent.click(await screen.findByRole('button', { name: /Nordis Logistique/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lever le STOP' }));
+    const dialog = await inDialog();
+    expect(dialog.getByRole('button', { name: 'Lever le STOP' })).toBeDisabled();
+    await userEvent.click(dialog.getByRole('checkbox', { name: 'Le débiteur a demandé à recevoir de nouveau des SMS' }));
+    await userEvent.click(dialog.getByRole('button', { name: 'Lever le STOP' }));
+    await waitFor(() => expect(screen.queryByText(/a répondu STOP/)).toBeNull());
+    expect(screen.getByText('Actif')).toBeVisible();
+  });
   it('keeps unlinked numbers for the Collection manager', async () => {
     const { threads } = (await (await call('hb', '/sms')).json()) as { threads: { linked: boolean }[] };
     expect(threads.every((item) => item.linked)).toBe(true);

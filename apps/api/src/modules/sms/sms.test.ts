@@ -5,8 +5,8 @@ import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
-import { nationalOf } from './ovh-sms';
-import { accessCodeText, directorAlertText, isStop, readSms, sendDirectorAlerts } from './sms.jobs';
+import { nationalOf, reportOf } from './ovh-sms';
+import { accessCodeText, directorAlertText, isStop, readSms, readSmsReports, sendDirectorAlerts } from './sms.jobs';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -20,6 +20,14 @@ const call = (as: string, method: string, path: string, body?: unknown) =>
 const list = async (as = 'officerA') => smsData.parse((await call(as, 'GET', '')).body);
 const read = () =>
   readSms(worker.asWorker, {
+    vault: new Vault(test.config),
+    real: false,
+    simulated: worker.smsApi,
+    client: () => Promise.reject(new Error('never')),
+    logger: createLogger('silent'),
+  });
+const reports = () =>
+  readSmsReports(worker.asWorker, {
     vault: new Vault(test.config),
     real: false,
     simulated: worker.smsApi,
@@ -113,6 +121,49 @@ describe('an answer by SMS', () => {
     expect(last.meta).toContain('envoyé');
   });
 
+  it('reads what OVH says of each SMS sent: delivered, not delivered, or still on its way', async () => {
+    const now = new Date('2026-12-04T10:00:00Z');
+    expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({ state: 'DELIVERED', at: new Date('2026-12-04T09:58:00Z') });
+    expect(reportOf({ deliveryReceipt: 0, ptt: 4 }, now)).toEqual({ state: 'DELIVERED', at: now });
+    expect(reportOf({ deliveryReceipt: 2, ptt: 24 }, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf({ deliveryReceipt: 16 }, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf({ deliveryReceipt: 0, ptt: 23 }, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf({ deliveryReceipt: 4, ptt: 1 }, now)).toEqual({ state: 'PENDING' });
+    expect(reportOf(null, now)).toEqual({ state: 'PENDING' });
+    // A date to come, or none that can be read: the moment of the reading.
+    expect(reportOf({ deliveryReceipt: 1, deliveredAt: '2027-01-01T00:00:00Z' }, now)).toEqual({ state: 'DELIVERED', at: now });
+
+    const id = (await threadOf(PHONE_A))!;
+    for (const text of ['Premier envoi suivi.', 'Deuxième envoi suivi.', 'Troisième envoi suivi.'])
+      expect((await call('officerA', 'POST', `/${id}/messages`, { text })).status).toBe(204);
+    await worker.run();
+    const [first, second, third] = worker.smsApi.sent.slice(-3);
+    worker.smsApi.reports.set(first!.id, { state: 'DELIVERED', at: new Date(Date.now() - 60_000) });
+    worker.smsApi.reports.set(second!.id, { state: 'FAILED' });
+    expect(third).toBeDefined();
+    expect(await reports()).toBe(2);
+    // Read once: nothing more is said of them.
+    expect(await reports()).toBe(0);
+    const states = await rows<{ text: string; state: string; error_code: string | null; delivered: boolean }>(
+      "SELECT text, state, error_code, delivered_at IS NOT NULL AS delivered FROM exchanges WHERE conversation_id = $1 AND text LIKE '%envoi suivi.' ORDER BY occurred_at, id",
+      [id],
+    );
+    expect(states).toEqual([
+      { text: 'Premier envoi suivi.', state: 'SENT', error_code: null, delivered: true },
+      { text: 'Deuxième envoi suivi.', state: 'FAILED', error_code: 'UNDELIVERED', delivered: false },
+      { text: 'Troisième envoi suivi.', state: 'SENT', error_code: null, delivered: false },
+    ]);
+    const shown = (await list('officerA')).threads.find((item) => item.id === id)!.messages;
+    const meta = (text: string) => shown.find((item) => item.text === text)!;
+    expect(meta('Premier envoi suivi.').meta).toContain('distribué');
+    expect(meta('Premier envoi suivi.').failed).toBe(false);
+    expect(meta('Deuxième envoi suivi.')).toMatchObject({ failed: true });
+    expect(meta('Deuxième envoi suivi.').meta).toContain('non distribué');
+    expect(meta('Troisième envoi suivi.').meta).toContain('envoyé');
+    // The rate counts the SMS whose fate is known.
+    expect((await list('manager')).stats?.delivered).toBeGreaterThan(0);
+  });
+
   it('refused by OVH says so on the message', async () => {
     const id = (await threadOf(PHONE_A))!;
     worker.smsApi.refuseNext = true;
@@ -135,6 +186,40 @@ describe('an answer by SMS', () => {
     expect(refused.body).toMatchObject({ code: 'STOPPED' });
     await worker.run();
     expect(worker.smsApi.sent).toHaveLength(before);
+  });
+
+  it('is lifted by the manager once the debtor asked again, never by the officer, and a new STOP stops it again', async () => {
+    const id = (await threadOf(STOPPING))!;
+    expect((await list('officerA')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: false });
+    expect((await list('manager')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: true });
+    // The colleague confirms that the debtor asked: nothing else is accepted.
+    expect((await call('manager', 'POST', `/${id}/stop-lift`, {})).status).toBe(422);
+    expect((await call('manager', 'POST', `/${id}/stop-lift`, { debtorAsked: false })).status).toBe(422);
+    // The officer, and the Director on a case not theirs, cannot; another officer does not see it.
+    expect((await call('officerA', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(403);
+    expect((await call('director', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(403);
+    expect((await call('officerB', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(404);
+    expect((await call('manager', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(204);
+    expect(await call('manager', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    const [lifted] = await rows<{ lifted_by: string; lifted: boolean }>(
+      'SELECT lifted_by, lifted_at IS NOT NULL AS lifted FROM phone_opt_outs WHERE phone = $1',
+      [STOPPING],
+    );
+    expect(lifted).toEqual({ lifted_by: test.s.manager, lifted: true });
+    expect(await rows("SELECT entity_type, params FROM audit_log WHERE action = 'SMS_STOP_LIFTED' AND entity_id = $1", [id])).toEqual([
+      { entity_type: 'conversation', params: {} },
+    ]);
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind = 'SMS_STOP_LIFTED'", [test.s.cases.ofA])).toEqual([
+      { title: 'STOP levé : SMS rétablis à la demande du débiteur' },
+    ]);
+    expect((await list('officerA')).threads.find((item) => item.id === id)).toMatchObject({ stopped: false, canLift: false, next: 'Selon le scénario' });
+    // The officer writes again: the SMS leaves.
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Bonjour, merci de votre retour.' })).status).toBe(204);
+    // A new STOP stops the number again, and clears the lifting.
+    worker.smsApi.arrive('+33699000404', 'Stop');
+    expect(await read()).toBe(1);
+    expect(await rows('SELECT lifted_by, lifted_at FROM phone_opt_outs WHERE phone = $1', [STOPPING])).toEqual([{ lifted_by: null, lifted_at: null }]);
+    expect((await list('manager')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: true });
   });
 });
 

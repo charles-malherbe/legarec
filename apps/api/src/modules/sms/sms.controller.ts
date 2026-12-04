@@ -37,6 +37,8 @@ const listTime = (date: Date, now: Date) => {
 const masked = (phone: string) =>
   /^0[1-9][0-9]{8}$/u.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 4)} •• •• ${phone.slice(8)}` : `${phone.slice(0, 4)} •• •• ${phone.slice(-2)}`;
 const STATES = { QUEUED: 'envoi en cours', SENT: 'envoyé', FAILED: 'non distribué', RECEIVED: '' } as const;
+/** As the mock-up says it, once OVH reported the delivery. */
+const DELIVERED = 'distribué';
 const statusOf = (status: string): SmsThread['status'] => {
   if (status === 'OVERDUE') return 'OVERDUE';
   if (status === 'PROMISE' || status === 'PLAN') return 'PROMISE';
@@ -52,6 +54,7 @@ interface ThreadRow {
   unread_count: number;
   stopped: boolean;
   can_act: boolean;
+  can_lift: boolean;
   debtor: string | null;
   contact: string | null;
   creditor: string | null;
@@ -86,6 +89,7 @@ export class SmsController {
         CASE WHEN v.unread THEN (SELECT count(*)::int FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN' AND e.occurred_at > coalesce(v.read_at, '-infinity')) ELSE 0 END AS unread_count,
         EXISTS (SELECT 1 FROM phone_opt_outs o WHERE o.phone = v.counterpart::text AND o.lifted_at IS NULL) AS stopped,
         CASE WHEN v.case_id IS NULL THEN app.staff_role() = 'COLLECTION_MANAGER' ELSE coalesce(app.can_act_on_case(c.officer_id), false) END AS can_act,
+        app.staff_role() IN ('COLLECTION_MANAGER', 'DIRECTOR') AS can_lift,
         d.name AS debtor, nullif(btrim(c.contact_name), '') AS contact, k.name AS creditor, c.creditor_id, c.status::text AS status,
         (SELECT sum(i.principal_cents - i.principal_paid_cents) FROM case_invoices i WHERE i.case_id = c.id)::bigint AS due,
         (SELECT max(current_date - i.due_on) FROM case_invoices i WHERE i.case_id = c.id AND i.principal_cents > i.principal_paid_cents) AS late
@@ -96,10 +100,10 @@ export class SmsController {
     const ids = threads.map((thread) => thread.id);
     const messages = ids.length
       ? await tx.$queryRaw<
-          { id: string; conversation_id: string; direction: 'IN' | 'OUT'; state: keyof typeof STATES; text: string; occurred_at: Date; author: string | null }[]
+          { id: string; conversation_id: string; direction: 'IN' | 'OUT'; state: keyof typeof STATES; text: string; occurred_at: Date; delivered_at: Date | null; author: string | null }[]
         >`
           SELECT * FROM (
-            SELECT e.id, e.conversation_id, e.direction, e.state, e.text, e.occurred_at, u.first_name || ' ' || u.last_name AS author,
+            SELECT e.id, e.conversation_id, e.direction, e.state, e.text, e.occurred_at, e.delivered_at, u.first_name || ' ' || u.last_name AS author,
               row_number() OVER (PARTITION BY e.conversation_id ORDER BY e.occurred_at DESC, e.id DESC) AS position
             FROM exchanges e LEFT JOIN users u ON u.id = e.author_id
             WHERE e.conversation_id = ANY(${ids}::uuid[])
@@ -111,8 +115,8 @@ export class SmsController {
         ? []
         : await tx.$queryRaw<{ sent: number; done: number; delivered: number; answers: number; stops: number }[]>`
             SELECT count(*) FILTER (WHERE direction = 'OUT')::int AS sent,
-              count(*) FILTER (WHERE direction = 'OUT' AND state <> 'QUEUED')::int AS done,
-              count(*) FILTER (WHERE direction = 'OUT' AND state = 'SENT')::int AS delivered,
+              count(*) FILTER (WHERE direction = 'OUT' AND (delivered_at IS NOT NULL OR state = 'FAILED'))::int AS done,
+              count(*) FILTER (WHERE direction = 'OUT' AND delivered_at IS NOT NULL)::int AS delivered,
               count(*) FILTER (WHERE direction = 'IN')::int AS answers,
               (SELECT count(*)::int FROM phone_opt_outs o WHERE o.lifted_at IS NULL AND o.stopped_at > now() - interval '30 days') AS stops
             FROM exchanges WHERE channel = 'SMS' AND occurred_at > now() - interval '30 days'`;
@@ -135,6 +139,7 @@ export class SmsController {
           time: listTime(thread.last_message_at, now),
           unread: thread.unread_count,
           canAct: thread.can_act,
+          canLift: thread.stopped && thread.can_act && thread.can_lift,
           next: thread.stopped ? 'Aucun : réponse STOP' : linked ? 'Selon le scénario' : '—',
           messages: messages
             .filter((item) => item.conversation_id === thread.id)
@@ -145,7 +150,7 @@ export class SmsController {
               meta:
                 item.direction === 'IN'
                   ? when(item.occurred_at, now)
-                  : [when(item.occurred_at, now), STATES[item.state], item.author].filter(Boolean).join(' · '),
+                  : [when(item.occurred_at, now), item.delivered_at ? DELIVERED : STATES[item.state], item.author].filter(Boolean).join(' · '),
               automatic: null,
               failed: item.state === 'FAILED',
             })),
@@ -222,6 +227,32 @@ export class SmsController {
     await this.database.tx.$executeRaw`
       SELECT app.add_case_event(c.id, 'SMS_LINKED', 'SMS rattaché au dossier', NULL, 'info'::event_tone, false)
       FROM cases c WHERE c.id = ${body.caseId}::uuid AND app.can_act_on_case(c.officer_id)`;
+  }
+
+  /**
+   * Lifting the STOP of a number, once the debtor asked again for SMS: the manager, or the Director on a case of their own
+   * (as the cap of contacts). Who and when stay on the STOP and in the audit; a new STOP received stops the number again.
+   */
+  @Post(':id/stop-lift')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async liftStop(@Param('id') id: string, @Body({ schema: bodies['POST /sms/:id/stop-lift'] }) _body: In<'POST /sms/:id/stop-lift'>) {
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    const { tx } = this.database;
+    let row: { lifted: boolean } | undefined;
+    try {
+      [row] = await tx.$queryRaw<{ lifted: boolean }[]>`SELECT app.lift_sms_stop(${id}::uuid) AS lifted`;
+    } catch (error) {
+      const code = databaseCode(error);
+      if (code === '42501') throw forbidden();
+      if (code === 'LG404') throw notFound();
+      throw error;
+    }
+    // No STOP in force any more: lifted meanwhile, or never given.
+    if (!row?.lifted) throw conflict('CHANGED');
+    if (thread.caseId) await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'SMS_STOP_LIFTED', 'STOP levé : SMS rétablis à la demande du débiteur', NULL, 'info'::event_tone, false)`;
   }
 
   /** A conversation read by whoever asks: 404 otherwise. */

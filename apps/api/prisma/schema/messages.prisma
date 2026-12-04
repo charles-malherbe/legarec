@@ -87,6 +87,7 @@ model Exchange {
   imapUid        BigInt?           @map("imap_uid")
   attachmentName String?           @map("attachment_name")
   errorCode      String?           @map("error_code")
+  deliveredAt    DateTime?         @map("delivered_at") @db.Timestamptz(3)
   /// The reason a manager or the Director gave to go beyond the cap of contacts (question 214).
   capOverrideReason String?        @map("cap_override_reason")
   /// « Joindre le relevé de compte » (question 240): the statement of its case, written as it leaves.

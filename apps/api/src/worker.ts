@@ -34,7 +34,7 @@ import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { SimulatedSmsApi } from './modules/sms/ovh-sms';
-import { readSms, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
+import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
@@ -252,7 +252,12 @@ async function main() {
     },
     // What arrived on the SMS account, every few minutes.
     sms: {
-      'sms-read': async () => void (await readSms((work) => database.run({ kind: 'worker', job: 'sms-read' }, work), { ...sms, logger })),
+      // And what became of the SMS sent (delivery reports of OVH).
+      'sms-read': async () => {
+        const asWorker: Parameters<typeof readSms>[0] = (work) => database.run({ kind: 'worker', job: 'sms-read' }, work);
+        await readSms(asWorker, { ...sms, logger });
+        await readSmsReports(asWorker, { ...sms, logger });
+      },
       // The alerts of the Director, by SMS besides the application (questions 113 and 114).
       'director-alerts': async () =>
         void (await sendDirectorAlerts((work) => database.run({ kind: 'worker', job: 'director-alerts' }, work), { ...sms, logger })),

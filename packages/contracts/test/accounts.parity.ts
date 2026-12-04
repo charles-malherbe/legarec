@@ -485,6 +485,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: `POST /sms/${UNKNOWN}/read`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /sms/${UNKNOWN}/messages`, body: { text: 'Merci.' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /sms/${UNKNOWN}/link`, body: { caseId: UNKNOWN }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'manager', request: `POST /sms/${UNKNOWN}/stop-lift`, body: { debtorAsked: true }, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /secrets/${UNKNOWN}/keep`, status: 403, answer: code('FORBIDDEN') },
 
   ...each(STAFF, () => ({ request: 'GET /settings/firm', status: 200, answer: settingsHub })),
