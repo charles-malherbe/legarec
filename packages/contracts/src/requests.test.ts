@@ -40,7 +40,6 @@ const IDENTITY = {
   name: 'X',
   sector: '',
   vatNumber: '',
-  siret: '',
   address: '6 rue du Four',
   postalCode: '69100',
   city: 'Villeurbanne',

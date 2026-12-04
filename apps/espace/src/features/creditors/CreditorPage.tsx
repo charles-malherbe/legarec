@@ -73,9 +73,7 @@ export function CreditorPage() {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <p className={`${layout.muted} ${layout.num}`}>
-              {[data.siren && `SIREN ${data.siren}`, data.siret && `SIRET ${data.siret}`].filter(Boolean).join(' · ')}
-            </p>
+            <p className={`${layout.muted} ${layout.num}`}>{data.siren && `SIREN ${data.siren}`}</p>
           </div>
           <div className={layout.inline}>
             {user.role === 'DIRECTOR' && (
@@ -118,7 +116,9 @@ export function CreditorPage() {
                 <EtatListe
                   kind="empty"
                   title="Aucun dossier en cours"
-                  text={canChange ? 'Ajoutez un débiteur pour confier un premier dossier à ce créancier.' : 'Aucun dossier de ce créancier ne vous est attribué.'}
+                  text={
+                    canChange ? 'Ajoutez un débiteur pour confier un premier dossier à ce créancier.' : 'Aucun dossier de ce créancier ne vous est attribué.'
+                  }
                 />
               </Carte>
             )}
@@ -222,28 +222,28 @@ export function CreditorPage() {
                     text="Les reversements validés dans Facturation › Reversements apparaîtront ici, avec leur relevé."
                   />
                 ) : (
-                <Tableau
-                  caption="Reversements"
-                  hideCaption
-                  bordered={false}
-                  rows={data.payouts}
-                  rowId={(row) => row.id}
-                  columns={[
-                    { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
-                    { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatCents(row.gross) },
-                    { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatCents(row.fee)}` },
-                    { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatCents(row.net), strong: true }) },
-                    {
-                      key: 'pdf',
-                      label: 'Relevé',
-                      render: (row) => (
-                        <Link to="/documents" className={layout.link} aria-label={`PDF du relevé du ${formatDate(row.date)}`}>
-                          PDF
-                        </Link>
-                      ),
-                    },
-                  ]}
-                />
+                  <Tableau
+                    caption="Reversements"
+                    hideCaption
+                    bordered={false}
+                    rows={data.payouts}
+                    rowId={(row) => row.id}
+                    columns={[
+                      { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
+                      { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatCents(row.gross) },
+                      { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatCents(row.fee)}` },
+                      { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatCents(row.net), strong: true }) },
+                      {
+                        key: 'pdf',
+                        label: 'Relevé',
+                        render: (row) => (
+                          <Link to="/documents" className={layout.link} aria-label={`PDF du relevé du ${formatDate(row.date)}`}>
+                            PDF
+                          </Link>
+                        ),
+                      },
+                    ]}
+                  />
                 )}
               </Carte>
             )}

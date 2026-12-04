@@ -439,7 +439,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Créanciers](/creanciers) et cliquez sur « + Nouveau créancier ».',
-              '1. Identité : raison sociale et SIREN, repris sur les courriers, les factures et dans l’espace créancier.',
+              '1. Identité : commencez par le SIREN, le répertoire Sirene remplit le reste (raison sociale, adresse, et le secteur, tiré de l’activité principale). Le créancier n’a pas de SIRET : la liste et la fiche affichent son SIREN.',
               '2. Interlocuteurs : le principal reçoit les relevés, les factures et les demandes d’accord.',
               '3. Mandat : conditions appliquées aux dossiers confiés (commission, durée maximale d’échéancier, accord pour la mise en demeure…).',
               '4. Compte de reversement : IBAN, BIC et titulaire. Réservé au Directeur et, par délégation, au Responsable ; l’IBAN est chiffré.',

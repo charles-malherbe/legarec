@@ -11,8 +11,6 @@ export const creditorListItem = z.object({
   name: z.string(),
   sector: z.string(),
   siren: z.string(),
-  /** SIRET of the head office, grouped; empty when not known (03/12/2026). */
-  siret: z.string(),
   debtors: z.number().int(),
   invoices: z.number().int(),
   outstanding: cents,
@@ -85,7 +83,8 @@ export const SCENARIO_LABELS: Record<z.infer<typeof scenarioCode>, string> = {
 export const creditorIdentity = z.object({
   legalName: line(150, 'Indiquez la raison sociale.'),
   name: line(150, 'Indiquez le nom affiché.'),
-  sector: optional(120),
+  /** Official title of the main activity (NAF rév. 2) taken from the Sirene register, or typed (05/12/2026). */
+  sector: optional(150),
   vatNumber: z
     .string()
     .trim()
@@ -93,12 +92,6 @@ export const creditorIdentity = z.object({
     .refine((value) => value === '' || /^FR[A-Z\d]{2}\d{9}$/u.test(value.replace(/\s/gu, '').toUpperCase()), {
       error: 'Ce n° de TVA n’est pas valide (FR, 2 caractères, 9 chiffres).',
     }),
-  /** SIRET of the head office (03/12/2026): 14 digits, the SIREN and the NIC; empty when not known. */
-  siret: z
-    .string()
-    .trim()
-    .max(NUMBER_MAX, atMost(NUMBER_MAX))
-    .refine((value) => value === '' || /^\d{14}$/u.test(value.replace(/\s/gu, '')), { error: 'Ce SIRET n’est pas valide (14 chiffres).' }),
   address: line(300, 'Indiquez l’adresse.'),
   postalCode: z.string().regex(/^\d{5}$/u, { error: 'Le code postal comporte 5 chiffres.' }),
   city: line(120, 'Indiquez la ville.'),
@@ -162,14 +155,12 @@ export const bankAccountForm = z.object({
     }),
 });
 
-/** The SIRET, when given, starts with the SIREN: checked by the API and the screen (03/12/2026). */
 export const newCreditor = z.object({
   siren: z.string().max(NUMBER_MAX, atMost(NUMBER_MAX)).refine(isValidSiren, { error: 'Ce SIREN n’est pas valide (9 chiffres).' }),
   identity: creditorIdentity,
   contacts: creditorContacts,
   mandate: mandateForm,
 });
-export const siretMatches = (siren: string, siret: string) => !siret.trim() || siret.replace(/\s/gu, '').startsWith(siren.replace(/\s/gu, ''));
 export type NewCreditor = z.infer<typeof newCreditor>;
 /** With the version that was read: refused when someone else has changed it since. */
 export const creditorChanges = z.object({ version: z.number().int().positive().max(1_000_000), identity: creditorIdentity, contacts: creditorContacts });
@@ -193,7 +184,6 @@ export const creditorFile = z.object({
     name: z.string(),
     sector: z.string(),
     vatNumber: z.string(),
-    siret: z.string(),
     address: z.string(),
     postalCode: z.string(),
     city: z.string(),

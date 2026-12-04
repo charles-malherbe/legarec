@@ -25,7 +25,7 @@ export function CreditorsPage() {
   const { data: figures, isPending: figuresPending } = useApi(creditorFigures, '/creditors/figures');
   const recoveredLabel = figures ? `Recouvré en ${figures.year}` : 'Recouvré cette année';
   const rows = data
-    .filter((item) => matches(query, item.name, item.sector, item.siren, item.siret))
+    .filter((item) => matches(query, item.name, item.sector, item.siren))
     .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
   const state = listState({
     pending: isPending,
@@ -123,9 +123,8 @@ export function CreditorsPage() {
                   <Link to={`/creanciers/${item.id}`} className={layout.strong}>
                     {item.name}
                   </Link>
-                  {/* Under the name, the SIREN in place of the sector, then the SIRET of the head office when known (03/12/2026). */}
+                  {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}
                   <span className={`${layout.muted} ${layout.num}`}>SIREN {item.siren}</span>
-                  {item.siret && <span className={`${layout.hint} ${layout.num}`}>SIRET {item.siret}</span>}
                 </span>
                 <Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />
               </div>

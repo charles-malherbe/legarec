@@ -1,6 +1,5 @@
 import {
   isValidSiren,
-  siretMatches,
   type bankAccountChange,
   type CreditorDetail,
   type CreditorFile,
@@ -27,7 +26,6 @@ export const CREDITORS: CreditorListItem[] = [
     initials: 'MD',
     name: 'Matériaux Delta',
     siren: '401 228 975',
-    siret: '401 228 975 00027',
     sector: 'Négoce de matériaux BTP',
     debtors: 64,
     invoices: 412,
@@ -44,7 +42,6 @@ export const CREDITORS: CreditorListItem[] = [
     initials: 'ER',
     name: 'Énergies Rhône',
     siren: '626 018 154',
-    siret: '626 018 154 00019',
     sector: 'Fourniture d’énergie',
     debtors: 71,
     invoices: 688,
@@ -61,7 +58,6 @@ export const CREDITORS: CreditorListItem[] = [
     initials: 'MT',
     name: 'Médiatel',
     siren: '183 016 617',
-    siret: '183 016 617 00034',
     sector: 'Télécommunications',
     debtors: 52,
     invoices: 534,
@@ -78,7 +74,6 @@ export const CREDITORS: CreditorListItem[] = [
     initials: 'TL',
     name: 'TransAlp Leasing',
     siren: '418 609 137',
-    siret: '418 609 137 00041',
     sector: 'Crédit-bail',
     debtors: 33,
     invoices: 146,
@@ -95,7 +90,6 @@ export const CREDITORS: CreditorListItem[] = [
     initials: 'CH',
     name: 'Crédit Horizon',
     siren: '199 603 085',
-    siret: '199 603 085 00012',
     sector: 'Crédit à la consommation',
     debtors: 28,
     invoices: 162,
@@ -250,7 +244,6 @@ const firstFile = (item: CreditorListItem): Stored => ({
     name: item.name,
     sector: item.sector,
     vatNumber: '',
-    siret: compact(item.siret),
     address: '12 rue des Artisans',
     postalCode: '69007',
     city: 'Lyon',
@@ -358,7 +351,6 @@ const formHandlers = [
       if (!isValidSiren(siren)) return invalidField('siren');
       if (listed().some((item) => compact(item.siren) === siren)) return HttpResponse.json({ code: 'SIREN_TAKEN' }, { status: 409 });
       if (!knownManager(body.identity.managerId)) return invalidField('identity.managerId');
-      if (!siretMatches(siren, body.identity.siret)) return invalidField('identity.siret');
       const id = `c${added.length + 1}`;
       const item: CreditorListItem = {
         id,
@@ -366,7 +358,6 @@ const formHandlers = [
         name: body.identity.name,
         sector: body.identity.sector,
         siren: siren.replace(/(\d{3})(?=\d)/gu, '$1 '),
-        siret: body.identity.siret ? `${siren.replace(/(\d{3})(?=\d)/gu, '$1 ')} ${compact(body.identity.siret).slice(9)}` : '',
         debtors: 0,
         invoices: 0,
         outstanding: 0,
@@ -414,7 +405,6 @@ const formHandlers = [
     onFile(manages, async (file, session, { request }) => {
       const body = (await request.json()) as z.infer<typeof creditorChanges>;
       if (!knownManager(body.identity.managerId)) return invalidField('identity.managerId');
-      if (!siretMatches(file.siren, body.identity.siret)) return invalidField('identity.siret');
       if (body.version !== file.version) return changed();
       files.set(file.id, {
         ...file,
