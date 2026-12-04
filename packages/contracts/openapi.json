@@ -10557,9 +10557,6 @@
                       "siren": {
                         "type": "string"
                       },
-                      "siret": {
-                        "type": "string"
-                      },
                       "debtors": {
                         "type": "integer",
                         "minimum": -9007199254740991,
@@ -10606,7 +10603,6 @@
                       "name",
                       "sector",
                       "siren",
-                      "siret",
                       "debtors",
                       "invoices",
                       "outstanding",
@@ -10833,9 +10829,6 @@
                       "type": "string"
                     },
                     "siren": {
-                      "type": "string"
-                    },
-                    "siret": {
                       "type": "string"
                     },
                     "debtors": {
@@ -11181,7 +11174,6 @@
                     "name",
                     "sector",
                     "siren",
-                    "siret",
                     "debtors",
                     "invoices",
                     "outstanding",
@@ -11277,9 +11269,6 @@
                         "vatNumber": {
                           "type": "string"
                         },
-                        "siret": {
-                          "type": "string"
-                        },
                         "address": {
                           "type": "string"
                         },
@@ -11302,7 +11291,6 @@
                         "name",
                         "sector",
                         "vatNumber",
-                        "siret",
                         "address",
                         "postalCode",
                         "city",

@@ -399,7 +399,6 @@ const creditorBody = () => ({
     name: 'X',
     sector: '',
     vatNumber: '',
-    siret: '',
     address: 'x',
     postalCode: '69000',
     city: 'Lyon',
