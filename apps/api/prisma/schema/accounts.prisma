@@ -123,6 +123,7 @@ model User {
   email             String      @unique @db.Citext
   creditorId        String?     @map("creditor_id") @db.Uuid
   extension         String?
+  alertPhone        String?     @map("alert_phone")
   lastSeenAt        DateTime?   @map("last_seen_at") @db.Timestamptz(3)
   disabledAt        DateTime?   @map("disabled_at") @db.Timestamptz(3)
   disabledById      String?     @map("disabled_by") @db.Uuid
@@ -322,6 +323,7 @@ model Notification {
   sendingId String?          @map("sending_id") @db.Uuid
   createdAt DateTime         @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   readAt    DateTime?        @map("read_at") @db.Timestamptz(3)
+  smsAt     DateTime?        @map("sms_at") @db.Timestamptz(3)
 
   user   User           @relation("recipient", fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   actor  User?          @relation("actor", fields: [actorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
