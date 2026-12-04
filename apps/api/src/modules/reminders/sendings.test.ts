@@ -951,11 +951,11 @@ describe('the reminder leaves by the provider', () => {
     expect(await events(made.id, 'REMINDER_SENT')).toContainEqual(
       expect.objectContaining({ title: 'Avis de nouveau message envoyé', detail: 'E-mail · avis de nouveau message' }),
     );
-    const [{ count }] = (await asStaff(
+    const counted = await asStaff(
       test.s.officerA,
       (tx) => tx.$queryRaw<{ count: number }[]>`SELECT app.sent_contacts(${made.id}::uuid, 'EMAIL', '2000-01-01'::date, '2100-01-01'::date) AS count`,
-    )) as { count: number }[];
-    expect(count).toBe(1);
+    );
+    expect(counted).toEqual([{ count: 1 }]);
     // Never to an individual (the notice asks for the SIREN), nor before the first letter: the answer itself goes.
     for (const other of [await eligible(test.s.officerA, { kind: 'INDIVIDUAL' }), await eligible(test.s.officerA, { firstLetter: false })]) {
       expect((await answer(other)).status).toBe(204);
