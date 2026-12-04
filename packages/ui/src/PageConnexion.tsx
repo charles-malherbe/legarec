@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { basculerMalvoyant, useAffichageAppareil } from './affichage';
+import { useAffichageAppareil } from './affichage';
 import { AnnonceDePage } from './AnnonceDePage';
 import { BoutonsAffichage } from './BoutonsAffichage';
 import { Icone } from './Icone';
@@ -83,12 +83,7 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
       <AnnonceDePage section={portal.kicker} />
       <main className={css.side}>
         <div className={css.tools}>
-          <BoutonsAffichage
-            dark={shown.theme === 'dark'}
-            lowVision={shown.display.lowVision}
-            onDark={(dark) => show({ ...shown, theme: dark ? 'dark' : 'light' })}
-            onLowVision={() => show({ ...shown, display: basculerMalvoyant(shown.display) })}
-          />
+          <BoutonsAffichage value={shown} onChange={show} />
           {help && (
             <>
               <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>

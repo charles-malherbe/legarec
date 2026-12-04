@@ -2,10 +2,12 @@ import { FocusTrap, Modal, Portal } from '@mantine/core';
 import { Command } from 'cmdk';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { Affichage } from './affichage';
 import { Avatar, type AvatarProps } from './Avatar';
 import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { PanneauAffichage } from './PanneauAffichage';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
 import css from './Topbar.module.css';
@@ -37,13 +39,8 @@ export interface TopbarProps {
   createItems: { label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
   accountLinks: { label: string; href: string; icon: IconName; hint?: string }[];
-  /** The low-vision mode has one switch, « Aa » beside the search, at every width (DECISIONS.md, 28/11/2026). */
-  display: {
-    theme: 'light' | 'dark' | 'system';
-    onTheme: (theme: 'light' | 'dark' | 'system') => void;
-    lowVision: boolean;
-    onLowVision: (next: boolean) => void;
-  };
+  /** « Aa » beside the search, at every width, opens the panel « Affichage » (DECISIONS.md, 28/11/2026). */
+  display: { value: Affichage; onChange: (next: Affichage) => void };
   /** Director's name while acting under delegation. */
   delegation?: { directorName: string; kinds: string };
   offline?: boolean;
@@ -183,18 +180,7 @@ export function Topbar(props: TopbarProps) {
             })}
           </ol>
         </nav>
-        <button
-          type="button"
-          className={css.iconButton}
-          aria-pressed={display.lowVision}
-          aria-label="Mode malvoyant"
-          title="Mode malvoyant : texte agrandi, contraste renforcé"
-          onClick={() => display.onLowVision(!display.lowVision)}
-        >
-          <span aria-hidden className={css.aa}>
-            Aa
-          </span>
-        </button>
+        <PanneauAffichage value={display.value} onChange={display.onChange} buttonClassName={css.iconButton} />
         <div role="search" className={css.searchBox}>
           <button
             type="button"
@@ -235,6 +221,7 @@ export function Topbar(props: TopbarProps) {
           <span aria-hidden className={css.divider} />
           <Link to={props.helpHref} className={`${css.iconButton} ${css.help}`} aria-label="Centre d'aide" title="Centre d'aide">
             <Icone icon="help" size={18} />
+            <span data-icon-label>Aide</span>
           </Link>
           <div className={css.anchor}>
             <button
@@ -245,6 +232,7 @@ export function Topbar(props: TopbarProps) {
               onClick={toggle('notif')}
             >
               <Icone icon="bell" size={18} />
+              <span data-icon-label>Notifications</span>
               {unread > 0 && (
                 <span aria-hidden className={css.unread}>
                   {unread}
@@ -367,7 +355,13 @@ export function Topbar(props: TopbarProps) {
                   <span className={css.panelTitle}>Affichage</span>
                   <div role="radiogroup" aria-label="Thème" className={css.themes}>
                     {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((theme) => (
-                      <button key={theme} type="button" role="radio" aria-checked={display.theme === theme} onClick={() => display.onTheme(theme)}>
+                      <button
+                        key={theme}
+                        type="button"
+                        role="radio"
+                        aria-checked={display.value.theme === theme}
+                        onClick={() => display.onChange({ ...display.value, theme })}
+                      >
                         {THEMES[theme]}
                       </button>
                     ))}

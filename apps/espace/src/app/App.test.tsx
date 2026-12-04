@@ -479,18 +479,30 @@ describe('dashboard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.getByText('1 / 6 faites')).toBeVisible());
   });
-  it('toggles the low-vision mode from the Topbar', async () => {
+  it('opens the panel « Affichage » from « Aa », applies each setting at once and gives the focus back', async () => {
     setAccount('cl');
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Mode malvoyant' }));
-    await waitFor(() => expect(document.documentElement.dataset.a11y).toBe('malvoyant'));
+    const aa = await screen.findByRole('button', { name: 'Affichage' });
+    await userEvent.click(aa);
+    const panel = screen.getByRole('dialog', { name: 'Affichage' });
+    // The switch « Mode malvoyant » first, with the focus.
+    expect(within(panel).getByRole('switch', { name: 'Mode malvoyant' })).toHaveFocus();
+    await userEvent.click(within(panel).getByRole('switch', { name: 'Mode malvoyant' }));
     // The preset, text at 150 %, kept in the profile and on the device for the next load.
-    expect(document.documentElement.dataset.textSize).toBe('150');
+    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('150'));
+    expect(document.documentElement.dataset.contrast).toBe('enhanced');
     expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true });
     expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ display: LOW_VISION_PRESET });
-    await userEvent.click(screen.getByRole('button', { name: 'Mode malvoyant' }));
-    await waitFor(() => expect(document.documentElement.dataset.a11y).toBeUndefined());
-    expect(document.documentElement.dataset.textSize).toBe('100');
+    // One setting adjusted: the preset says so.
+    await userEvent.click(within(panel).getByRole('radio', { name: '200 %' }));
+    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('200'));
+    expect(within(panel).getByText('Mode malvoyant · 1 réglage modifié')).toBeVisible();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Réinitialiser' }));
+    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('100'));
+    expect(document.documentElement.dataset.a11y).toBeUndefined();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Affichage' })).toBeNull();
+    expect(aa).toHaveFocus();
   });
   it('keeps in the profile the display chosen on the sign-in page, at the first session', async () => {
     localStorage.setItem('lg-login-a11y', 'true');
@@ -498,16 +510,24 @@ describe('dashboard', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
-    expect(document.documentElement.dataset.a11y).toBe('malvoyant');
+    expect(document.documentElement.dataset.textSize).toBe('150');
   });
-  it('has one low-vision switch, beside the search, and none in the account menu', async () => {
+  it('has one display button, beside the search, and no low-vision switch in the account menu', async () => {
     setAccount('cl');
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
     expect(screen.getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
-    expect(screen.getAllByRole('button', { name: /malvoyant/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Affichage' })).toHaveLength(1);
     expect(screen.queryByRole('switch', { name: /malvoyant/i })).toBeNull();
+  });
+  it('offers the same settings in Mon compte › Préférences', async () => {
+    setAccount('cl');
+    open('/compte?onglet=preferences');
+    const contrast = await screen.findByRole('group', { name: 'Contraste' });
+    await userEvent.click(within(contrast).getByRole('radio', { name: 'Renforcé' }));
+    await waitFor(() => expect(document.documentElement.dataset.contrast).toBe('enhanced'));
+    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: { contrast: 'enhanced', lowVision: false } });
   });
 });
 

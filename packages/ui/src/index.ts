@@ -34,6 +34,8 @@ export * from './idle';
 export * from './affichage';
 export * from './AnnonceDePage';
 export * from './BoutonsAffichage';
+export * from './PanneauAffichage';
+export * from './ReglagesAffichage';
 export * from './PageConnexion';
 export * from './DoubleAuthentification';
 export * from './FicheSirene';
