@@ -78,7 +78,9 @@ export function CreditorPage() {
             </p>
           </div>
           <div className={layout.inline}>
-            <Bouton variant="secondary" label="Importer des factures (CSV)" soon />
+            {user.role === 'DIRECTOR' && (
+              <Bouton variant="secondary" icon="upload" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />
+            )}
             <Bouton variant="secondary" label="Rapport créancier" soon />
             {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${data.id}/modifier`} />}
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
