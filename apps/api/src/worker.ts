@@ -15,6 +15,7 @@ import { callJobs, readRinging, type TelephonySetup } from './modules/calls/call
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
+import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
 import { templateTestJobs } from './modules/templates/template-test.jobs';
 import { planJobs } from './modules/payments/plans.jobs';
 import { receiptJobs } from './modules/payments/receipts.jobs';
@@ -97,7 +98,7 @@ const handlers: JobHandlers = {
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
   'staff-email': staffEmailJobs(mail),
   documents: documentJobs(storage, scanner),
-  pdf: { ...receiptJobs(storage, pdf, pdfTemplates), ...planJobs(storage, pdf, pdfTemplates), ...templatePreviewJobs(pdf, pdfTemplates) },
+  pdf: { ...receiptJobs(storage, pdf, pdfTemplates), ...planJobs(storage, pdf, pdfTemplates), ...templatePreviewJobs(pdf, pdfTemplates), ...billingPdfJobs(pdf, pdfTemplates) },
   // The e-mails of the accounts leave by Resend with the key and the domain of the reminders (question 217); without the
   // key outside production, they are simulated. One try: each reaches a person.
   email: {

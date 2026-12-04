@@ -81,6 +81,7 @@ const mine = (session: Session) => drafts.filter((item) => item.author === sessi
 export const resetCreditNotes = () => {
   items = seedItems();
   drafts = [];
+  pdfRequests.clear();
 };
 
 const linesLeft = (source: (typeof INVOICES)[number]) =>
@@ -125,8 +126,37 @@ const data = (session: Session): CreditNotesData => ({
 });
 const invalid = () => HttpResponse.json({ code: 'INVALID' }, { status: 422 });
 
+/** « PDF » of an invoice or a credit note: the values of the firm the worker prints, none left between brackets nor empty. */
+const PDF_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalForm', 'lateRate'];
+/** Requests of a PDF, by colleague: one at most each, as in the API. */
+const pdfRequests = new Map<string, { id: string; number: string }>();
+let pdfCount = 0;
+
 /** Credit notes (docs/propositions, « Avoir »): the same rules as `app.issue_credit_note`. */
 export const creditNoteHandlers = [
+  // Asked, then written at once here; the API has the worker write it.
+  http.post(
+    '/api/billing/:id/pdf',
+    guarded<Info>(canAccessBilling, ({ params }, session) => {
+      const number = String(params.id);
+      if (!/^(FA|AV)-\d{4}-\d{4}$/u.test(number)) return notFound();
+      const made = { id: `pdf-${(pdfCount += 1)}`, number };
+      pdfRequests.set(session.userId, made);
+      return HttpResponse.json({ id: made.id });
+    }),
+  ),
+  http.get(
+    '/api/billing/pdfs/:id/file',
+    guarded<Info>(canAccessBilling, ({ params }, session) => {
+      const asked = pdfRequests.get(session.userId);
+      if (!asked || asked.id !== params.id) return notFound();
+      if (PDF_FIELDS.some((field) => !firmText(field).trim() || PLACEHOLDER.test(firmText(field))))
+        return HttpResponse.json({ code: 'FIRM_INCOMPLETE' }, { status: 409 });
+      audit(session, 'PDF d’une facture ou d’un avoir téléchargé', 'ADMINISTRATIVE');
+      const name = `${asked.number.startsWith('AV-') ? 'avoir' : 'facture'}-${asked.number}.pdf`;
+      return new HttpResponse('%PDF-1.4\n%%EOF\n', { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}"` } });
+    }),
+  ),
   http.get(
     '/api/credit-notes',
     guarded(canAccessBilling, (_info, session) => HttpResponse.json(data(session))),
