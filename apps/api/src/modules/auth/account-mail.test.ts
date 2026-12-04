@@ -120,7 +120,9 @@ describe('e-mails of the accounts', () => {
     await settle(id);
   });
 
-  it('refused by the provider, fail with our code and are never tried again', async () => {
+  it('refused by the provider, fail with our code and are never tried again; the Developer is told, once a day', async () => {
+    const told = () => rows<{ user_id: string }>("SELECT user_id FROM notifications WHERE kind = 'ACCOUNT_EMAIL_FAILED'");
+    await rows("DELETE FROM notifications WHERE kind = 'ACCOUNT_EMAIL_FAILED'");
     await storeKey();
     const worker = await start({ production: true, real: true });
     for (const [status, code] of [
@@ -136,6 +138,8 @@ describe('e-mails of the accounts', () => {
     }
     // One call each: what may have left is never sent a second time.
     expect(asked).toHaveLength(3);
+    // Neither the person nor the address: « Exploitation », to each active Developer, one for the three.
+    expect(await told()).toEqual([{ user_id: test.s.developer }]);
   });
 
   it('leave neither the address, nor the link, nor the key in the logs', async () => {

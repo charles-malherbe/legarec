@@ -12,23 +12,16 @@ import { checkFile } from '../documents/file-type';
 import { SendingsService } from '../reminders/sendings.service';
 import { Vault } from '../vault/vault';
 import { bindingOf } from './access-codes';
+import { withoutCode } from './code-out';
+
+export { withoutCode };
 
 const when = (value: Date) =>
   new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
     .format(value)
     .replace(' ', ' à ');
 const day = (iso: string) => iso.split('-').reverse().join('/');
-const MASK = '••••';
 
-/**
- * The code of a debtor taken out of a text, however it was written: in any case, its letters apart or joined by spaces,
- * dots or dashes. A word that only contains it (« ABCDE ») stays.
- */
-export function withoutCode(text: string, code: string | null): string {
-  if (!code || !/^[A-Z]{4}$/u.test(code)) return text;
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${[...code].join('[\\s.\\-_·]*')}(?![\\p{L}\\p{N}])`, 'giu');
-  return text.replace(pattern, MASK);
-}
 
 /** The words of a guided request, as the team reads them. */
 function requestText(request: DebtorRequest): { text: string; facts: Record<string, string | number> } {

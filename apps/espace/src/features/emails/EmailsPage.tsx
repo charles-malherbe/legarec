@@ -264,7 +264,7 @@ export function EmailsPage() {
                             icon={item.ai ? 'sparkle' : undefined}
                             title={item.ai ? 'Catégorie proposée par l’IA' : undefined}
                           />
-                          <Badge label={item.creditor} />
+                          {item.creditor && <Badge label={item.creditor} />}
                           {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace débiteur" tone="teal" />}
                         </span>
                       </span>
@@ -386,6 +386,10 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
   /** The answer the cap of contacts stopped (question 241): a message received more than 7 days ago. Nothing has left. */
   const [capped, setCapped] = useState<string | null>(null);
   const portal = mail.source === 'DEBTOR_PORTAL';
+  /** Answered in the space of the debtor; a message written without the access code is answered by e-mail. */
+  const inSpace = portal && mail.verified;
+  /** Without the access code and without an address: nothing can be answered from here. */
+  const unreachable = portal && !mail.verified && !mail.email;
   const canAct = mail.canAct !== false;
   const quotaLeft = sender.hourlyQuota - sender.sentThisHour;
   const archive = async (archived: boolean) => {
@@ -397,15 +401,15 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
   };
   const send = (text: string) =>
     confirm({
-      title: portal ? 'Répondre dans l’espace débiteur ?' : `Envoyer cette réponse à ${mail.from} ?`,
-      body: portal
+      title: inSpace ? 'Répondre dans l’espace débiteur ?' : `Envoyer cette réponse à ${mail.from} ?`,
+      body: inSpace
         ? 'La réponse apparaît dans l’espace débiteur ; un e-mail l’avertit sans reprendre le contenu.'
         : 'Le message part de votre boîte OVH avec votre signature ; une copie est ajoutée à l’historique du dossier.',
       confirmLabel: 'Envoyer',
       details: [
-        { k: 'Destinataire', v: portal ? `${mail.debtor} (espace débiteur)` : mail.email },
-        ...(portal ? [] : [{ k: 'Expéditeur', v: `${sender.name} <${sender.address}>` }]),
-        { k: 'Dossier', v: `${mail.debtor} · ${mail.reference}` },
+        { k: 'Destinataire', v: inSpace ? `${mail.debtor} (espace débiteur)` : mail.email },
+        ...(inSpace ? [] : [{ k: 'Expéditeur', v: `${sender.name} <${sender.address}>` }]),
+        ...(mail.caseId ? [{ k: 'Dossier', v: `${mail.debtor} · ${mail.reference}` }] : []),
         ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
       ],
       onConfirm: async () => {
@@ -457,7 +461,10 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
             {mail.subject}
           </h2>
           <span>
-            <strong>{mail.from}</strong> <span className={layout.muted}>{portal ? 'via l’espace débiteur' : `<${mail.email}>`}</span>
+            <strong>{mail.from}</strong>{' '}
+            <span className={layout.muted}>
+              {portal ? (mail.email ? `<${mail.email}> · via l’espace débiteur` : 'via l’espace débiteur') : `<${mail.email}>`}
+            </span>
           </span>
           <span className={layout.hint}>
             {portal ? 'Espace débiteur' : 'À : recouvrement@legarec.fr'} · {mail.date}
@@ -466,22 +473,31 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
         {portal && !mail.verified && (
           <Alerte tone="warning" compact text="Message envoyé sans code d’accès : « non vérifié ». Confirmez l’identité avant de répondre sur le dossier." />
         )}
-        <div className={layout.notice} style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}>
-          <span className={layout.between}>
-            <span className={layout.text}>
-              <span className={layout.hint}>Dossier lié</span>
-              <Link to={`/debiteurs/${mail.caseId}`} className={layout.strong}>
-                {mail.debtor} · {mail.reference}
-              </Link>
-              <span className={layout.hint}>Créancier : {mail.creditor}</span>
+        {mail.caseId ? (
+          <div className={layout.notice} style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+            <span className={layout.between}>
+              <span className={layout.text}>
+                <span className={layout.hint}>Dossier lié</span>
+                <Link to={`/debiteurs/${mail.caseId}`} className={layout.strong}>
+                  {mail.debtor} · {mail.reference}
+                </Link>
+                <span className={layout.hint}>Créancier : {mail.creditor}</span>
+              </span>
+              <span className={layout.text}>
+                <span className={layout.hint}>Montant dû</span>
+                <strong className={layout.num}>{formatCents(mail.due)}</strong>
+              </span>
+              <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
             </span>
-            <span className={layout.text}>
-              <span className={layout.hint}>Montant dû</span>
-              <strong className={layout.num}>{formatCents(mail.due)}</strong>
+          </div>
+        ) : (
+          // No case: a reference the sender typed is shown as they typed it, never checked nor linked.
+          mail.reference && (
+            <span className={layout.hint}>
+              Référence indiquée par l’expéditeur : <strong>{mail.reference}</strong>
             </span>
-            <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
-          </span>
-        </div>
+          )
+        )}
         <div style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{mail.body}</div>
         {mail.attachment && (
           <span className={layout.inline}>
@@ -541,12 +557,13 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
           />
         ))}
         {!canAct && <Alerte tone="info" compact icon="lock" text="Lecture seule : ce dossier est suivi par un autre collaborateur." />}
-        {canAct && mail.category !== 'BOUNCE' && (
+        {unreachable && <Alerte tone="info" compact text="Aucune adresse e-mail laissée : rien ne peut être répondu d’ici." />}
+        {canAct && !unreachable && mail.category !== 'BOUNCE' && (
           <div className={layout.stack}>
             <div className={layout.between}>
               <span className={layout.muted}>
                 Répondre à {mail.from}
-                {!portal && (
+                {!inSpace && (
                   <>
                     {' '}
                     · de <strong>{sender.address}</strong>
@@ -593,7 +610,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
                   });
               }}
             />
-            {portal ? (
+            {inSpace ? (
               // The portal of payment shows a plain text: no marks there.
               <Champ label="Votre réponse" type="textarea" rows={6} value={reply} onChange={setReply} />
             ) : (
@@ -615,7 +632,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
                 Brouillon proposé par l’IA : relisez et complétez avant d’envoyer. Les mentions obligatoires sont ajoutées par le modèle.
               </span>
             )}
-            {!portal && quotaLeft <= 0 && (
+            {!inSpace && quotaLeft <= 0 && (
               <Alerte
                 tone="danger"
                 compact
@@ -623,8 +640,8 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
               />
             )}
             <div className={layout.between}>
-              {portal ? <span /> : <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
-              <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || (!portal && quotaLeft <= 0)} onPress={() => send(reply)} />
+              {inSpace ? <span /> : <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
+              <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || (!inSpace && quotaLeft <= 0)} onPress={() => send(reply)} />
             </div>
           </div>
         )}

@@ -1,12 +1,11 @@
 import { debtorCase, type DebtorCase } from '@legarec/contracts';
-import { api } from '@legarec/platform';
+import { signOut } from '@legarec/platform';
 import { Bouton, EtatListe, SessionExpiry, useIdle } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
-import { Outlet, useOutletContext } from 'react-router';
-import { z } from 'zod';
+import { Outlet, useNavigate, useOutletContext } from 'react-router';
 import css from './Debtor.module.css';
-import { SESSION_KEY, useApi, useDebtor } from './data';
+import { LOGOUT, SESSION_KEY, useApi, useDebtor } from './data';
 import { Frame } from './Frame';
 
 export const useCase = () => useOutletContext<DebtorCase>();
@@ -14,13 +13,17 @@ export const useCase = () => useOutletContext<DebtorCase>();
 export function Space() {
   const debtor = useDebtor();
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [caseId, setCaseId] = useState(debtor.cases[0]?.id ?? '');
   const { data, error, refetch } = useApi(debtorCase, `/debtor/cases/${caseId}`);
   const leave = useCallback(async () => {
-    await api(z.undefined(), '/debtor/logout', { method: 'POST' }).catch(() => undefined);
+    // Never fails: unreachable, the API is asked again before anyone is shown.
+    await signOut(LOGOUT);
     client.clear();
     client.setQueryData(SESSION_KEY, null);
-  }, [client]);
+    // Nothing is drawn again by itself once the cache is empty.
+    await navigate('/', { replace: true });
+  }, [client, navigate]);
   const idle = useIdle(useCallback(() => void leave(), [leave]));
   return (
     <Frame

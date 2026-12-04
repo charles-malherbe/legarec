@@ -1,4 +1,4 @@
-import { formatDate, uncertainSendings, type UncertainSendings as Items } from '@legarec/contracts';
+import { formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items } from '@legarec/contracts';
 import { Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -53,7 +53,7 @@ export function UncertainSendings() {
   return (
     <Carte
       title={`${data.items.length} envoi${data.items.length > 1 ? 's' : ''} incertain${data.items.length > 1 ? 's' : ''}`}
-      description="Remis à Resend ou à MySendingBox sans réponse claire, et sans nouvelle depuis 48 heures. Vérifiez chez le prestataire, puis notez ce qui s’est passé."
+      description={`Remis à Resend ou à MySendingBox sans réponse claire, et sans nouvelle depuis 48 heures. Vérifiez chez le prestataire, puis notez ce qui s’est passé. Sans décision, un e-mail est noté parti ${UNCERTAIN_SETTLE_DAYS} jours après la demande.`}
     >
       <ul className={layout.stack}>
         {data.items.map((item) => (

@@ -121,6 +121,28 @@ describe('the messages of a collaborator', () => {
     expect((await threadFrom(DEBTOR)).unread).toBe(false);
   });
 
+  it('never keep the access code of the debtor who wrote, nor anything that looks like one after « code »', async () => {
+    const shown = await test.call('GET', `/staff/cases/${test.s.cases.ofA}/access-code`, { as: 'officerA' });
+    const { code } = shown.body as { code: string };
+    expect(code).toMatch(/^[A-Z]{4}$/u);
+    const spaced = [...code.toLowerCase()].join(' ');
+    // Another address of the same debtor, former: its own thread.
+    const former = 'ancienne@debiteur-un.example';
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source, invalidated_at) VALUES ($1, $2, 'EMAIL', 'Ancienne', $3, $3, 'INVALID', 'IMPORT', now())",
+      [test.s.cases.ofA, test.s.creditorA, former],
+    );
+    arrive('alba@legarec.fr', former, { subject: `Code ${code}`, text: `Bonjour, voici mon code : ${spaced}.`, attachmentName: `${code}.pdf` });
+    arrive('alba@legarec.fr', 'inconnu-code@exemple.test', { subject: 'Accès', text: `Mon code d’accès est ${code}` });
+    expect(await read()).toBe(2);
+    const stored = await rows<{ subject: string; text: string; attachment_name: string | null }>(
+      "SELECT subject, text, attachment_name FROM exchanges WHERE direction = 'IN' AND counterpart IN ($1, 'inconnu-code@exemple.test')",
+      [former],
+    );
+    const conversations = await rows<{ subject: string }>('SELECT subject FROM conversations');
+    expect(JSON.stringify([stored, conversations]).toUpperCase()).not.toContain(code);
+    expect(stored.map((item) => item.text)).toEqual(expect.arrayContaining(['Bonjour, voici mon code : ••••.', 'Mon code d’accès est ••••']));
+  });
   it('are answered from the mailbox of the author, in the thread, copied in its sent items, never through Resend', async () => {
     const thread = await threadFrom(DEBTOR);
     const [received] = await rows<{ message_id: string }>("SELECT message_id FROM exchanges WHERE conversation_id = $1 AND direction = 'IN'", [thread.id]);
@@ -345,6 +367,63 @@ describe('the messages of a collaborator', () => {
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace débiteur' });
     expect((await call('officerB', 'POST', `/${caseId}/read`)).status).toBe(204);
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false });
+  });
+
+  it('show the messages written without the access code to the manager alone, answered by e-mail', async () => {
+    const write = (name: string, email: string | null, reference: string | null, text: string) =>
+      rows<{ id: string }>('INSERT INTO limited_messages (sender_name, sender_email, claimed_reference, text) VALUES ($1, $2, $3, $4) RETURNING id', [
+        name,
+        email,
+        reference,
+        text,
+      ]);
+    const [withAddress] = await write('Paul Martin', 'paul.martin@exemple-particulier.example', 'LGR-2026-00999', 'Je ne retrouve plus mon code.');
+    const [without] = await write('Anne Leroy', null, null, 'Rappelez-moi.');
+    const unverified = (box: Awaited<ReturnType<typeof inbox>>, id: string) => box.threads.find((item) => item.id === id);
+    // The claims officers and the Director never see them.
+    for (const as of ['officerA', 'director']) expect(unverified(await inbox(as), withAddress!.id)).toBeUndefined();
+    expect((await call('officerA', 'POST', `/${withAddress!.id}/read`)).status).toBe(404);
+    expect(unverified(await inbox('manager'), withAddress!.id)).toMatchObject({
+      source: 'DEBTOR_PORTAL',
+      verified: false,
+      caseId: '',
+      from: 'Paul Martin',
+      email: 'paul.martin@exemple-particulier.example',
+      // As the sender typed it: never checked, never linked.
+      reference: 'LGR-2026-00999',
+      subject: 'Message sans code d’accès',
+      body: 'Je ne retrouve plus mon code.',
+      unread: true,
+      canAct: true,
+      replies: [],
+    });
+    // Neither archived nor sorted, no statement, and nothing to answer without an address.
+    expect((await call('manager', 'PUT', `/${withAddress!.id}/archive`, { archived: true })).status).toBe(404);
+    expect((await call('manager', 'POST', `/${withAddress!.id}/replies`, { text: 'Avec le relevé.', statement: true })).status).toBe(422);
+    expect((await call('manager', 'POST', `/${without!.id}/replies`, { text: 'Bonjour.', statement: false })).status).toBe(422);
+    expect((await call('manager', 'POST', `/${without!.id}/read`)).status).toBe(204);
+    expect(unverified(await inbox('manager'), without!.id)).toMatchObject({ unread: false, email: '' });
+    // Answered by e-mail from the mailbox of the manager, to the address the sender gave.
+    await rows("UPDATE users SET email = 'resp@legarec.fr' WHERE id = $1", [test.s.manager]);
+    const made = await test.call('POST', '/staff/mailboxes', {
+      as: 'director',
+      body: { local: 'resp', holderId: test.s.manager, sizeMb: 5000 },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+    expect(made.status).toBe(200);
+    await worker.run();
+    await worker.run();
+    expect((await reply('manager', withAddress!.id, 'Nous vous rappelons demain.')).status).toBe(204);
+    await worker.run();
+    const sent = worker.mailServer.sent.at(-1)!;
+    expect(sent.address).toBe('resp@legarec.fr');
+    expect(sent.mail).toMatchObject({ to: 'paul.martin@exemple-particulier.example', subject: 'Votre message à Legarec' });
+    // Nothing of a case: the reference they typed is never put in the answer.
+    expect(sent.mail.html).not.toContain('LGR-2026-00999');
+    expect(unverified(await inbox('manager'), withAddress!.id)).toMatchObject({
+      unread: false,
+      replies: [{ text: 'Nous vous rappelons demain.', status: 'SENT' }],
+    });
   });
 
   it('go with their case when it is anonymized', async () => {

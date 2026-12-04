@@ -42,7 +42,7 @@ import { readWorkerConfig } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
 import { startWorkers, type JobHandlers, type ScheduledHandlers, type Workers } from './platform/queue/jobs';
-import { checkAntivirus, maintenance, scheduleMaintenance, scheduleRepeated } from './platform/queue/maintenance';
+import { checkAntivirus, maintenance, operationsAlert, scheduleMaintenance, scheduleRepeated } from './platform/queue/maintenance';
 import { OutboxPublisher } from './platform/queue/publisher';
 import { connectValkey, whenReady } from './platform/queue/valkey';
 
@@ -96,6 +96,7 @@ const sms: SmsParts = {
   real: config.OVH_ENV === 'production',
   simulated: new SimulatedSmsApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
+  portal: config.DEBTOR_PORTAL_URL,
 };
 const handlers: JobHandlers = {
   // The answers of the collaborators by SMS: one try, never twice.
@@ -119,6 +120,7 @@ const handlers: JobHandlers = {
         real: config.RESEND_ENV === 'production',
         devRecipients: config.DEV_RECIPIENTS ?? [],
         simulate: (message) => simulated.send(message),
+        failed: () => operationsAlert(database, logger, 'ACCOUNT_EMAIL_FAILED'),
       }),
     }),
     // Scheduled reports of « Rapports » (lot U), to members of the team only, each read with their own rights.

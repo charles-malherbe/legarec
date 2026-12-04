@@ -75,6 +75,12 @@ const seedSecrets = (): SecretItem[] =>
     status,
   }));
 let secrets = seedSecrets();
+/**
+ * As `app.service_ready` of the API: a key of a sending service is in the vault and valid (« Expire bientôt » still is).
+ * Revoked, or being revoked, or never typed: nothing leaves (`SERVICE_NOT_READY`).
+ */
+export const serviceReady = (name: 'RESEND_API_KEY' | 'MYSENDINGBOX_API_KEY') =>
+  secrets.some((entry) => entry.name === name && (entry.status === 'VALID' || entry.status === 'EXPIRING'));
 /** How many times a section was saved. */
 let versions: Record<string, number> = {};
 
