@@ -1,0 +1,256 @@
+import { callsData, incomingCall } from '@legarec/contracts';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startApp, type TestApp } from '../../../test/app';
+import { Database, type Transaction } from '../../platform/database/database';
+import { createLogger } from '../../platform/logging/logger';
+import { readRinging, telephonyOf } from './calls.jobs';
+import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
+
+let test: TestApp;
+let jobs: Database;
+/** With the rights of the worker, as the clock runs it. */
+const asWorker = <T>(work: (tx: Transaction) => Promise<T>): Promise<T> => jobs.run({ kind: 'worker', job: 'test' }, work);
+let reference = 70_000;
+const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
+const call = (as: string, method: string, path: string, body?: unknown) =>
+  test.call(method, `/staff${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const SHEET = {
+  outcome: 'NO_ANSWER',
+  tcxCode: 'NON_REPONSE',
+  interlocutor: 'standard',
+  notes: '',
+  promise: null,
+  alreadyPaid: null,
+  dispute: null,
+  absent: null,
+  months: null,
+  recall: null,
+  announced: true,
+  sendRecap: false,
+};
+/** A debtor, and a case of it held by `officer`, with a call planned in the agenda for today. */
+const caseOf = async (officer: string | null, debtorName: string, debtor?: string, creditor = test.s.creditorA) => {
+  const id = debtor ?? (await rows<{ id: string }>("INSERT INTO debtors (kind, name, siren) VALUES ('COMPANY', $1, NULL) RETURNING id", [debtorName]))[0]!.id;
+  const [made] = await rows<{ id: string; creditor_id: string }>(
+    'INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, contact_name) VALUES ($1, $2, $3, $4, $5) RETURNING id, creditor_id',
+    [`LGR-2026-${(reference += 1)}`, creditor, id, officer, 'Julien Ferrand'],
+  );
+  await rows(
+    "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, $3, '2026-01-01', '2026-02-01', 482000, 482000)",
+    [made!.id, made!.creditor_id, `F-${reference}`],
+  );
+  await rows(
+    "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) VALUES ($1, $2, 'PHONE', 'Standard', '04 72 18 45 90', $3, 'CREDITOR', 'VERIFIED', true)",
+    [made!.id, made!.creditor_id, `04${String(reference).padStart(8, '0')}`],
+  );
+  await rows("INSERT INTO planned_reminders (case_id, creditor_id, kind, due_on, title, created_by) VALUES ($1, $2, 'CALL', $3, 'Promesse non tenue', $4)", [
+    made!.id,
+    made!.creditor_id,
+    today(),
+    test.s.manager,
+  ]);
+  return { id: made!.id, debtor: id, phone: `04${String(reference).padStart(8, '0')}` };
+};
+const queue = async (as: string) => callsData.parse((await call(as, 'GET', '/calls')).body);
+
+beforeAll(async () => {
+  test = await startApp();
+  jobs = new Database(test.database.url('jobs'));
+});
+afterAll(async () => {
+  await jobs.close();
+  await test.stop();
+});
+
+describe('the queue of the calls', () => {
+  it('offers the calls planned up to today on the cases one acts on, with what the screen shows', async () => {
+    const mine = await caseOf(test.s.officerA, 'Bâtiplus Appels');
+    const theirs = await caseOf(test.s.officerB, 'Garage Appels');
+    const shown = await queue('officerA');
+    const target = shown.targets.find((item) => item.caseId === mine.id);
+    expect(target).toMatchObject({
+      kind: 'CALL',
+      debtor: 'Bâtiplus Appels',
+      contact: 'Julien Ferrand',
+      amount: 482000,
+      reason: 'Promesse non tenue',
+      ai: null,
+    });
+    expect(target?.coordinates).toEqual([expect.objectContaining({ kind: 'PHONE', value: '04 72 18 45 90', status: 'VERIFIED', primary: true })]);
+    expect(shown.targets.some((item) => item.caseId === theirs.id)).toBe(false);
+    // Outside production, 3CX is simulated: connected; the address of the instance is not typed yet.
+    expect(shown).toMatchObject({ tcx: 'CONNECTED', pbxUrl: null, line: '01 87 88 02 98', campaign: 'Appels du jour' });
+    // The Director calls on their own cases only; the Developer reads none.
+    expect((await queue('director')).targets.some((item) => item.caseId === mine.id)).toBe(false);
+    expect((await call('developer', 'GET', '/calls')).status).toBe(403);
+  });
+
+  it('leaves out a debtor whose cap of calls is reached this week, whatever the creditor; a missed call stays', async () => {
+    const mine = await caseOf(test.s.officerA, 'Plafond Appels');
+    const theirs = await caseOf(test.s.officerB, '', mine.debtor, test.s.creditorB);
+    // Two calls a week by default: both placed by a colleague, on another case of the same debtor.
+    for (let index = 0; index < 2; index += 1) expect((await call('officerB', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+    await rows("UPDATE calls SET started_at = started_at - interval '13 hours' WHERE case_id = $1", [theirs.id]);
+    expect((await call('officerB', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+    expect(await rows('SELECT count(*)::int AS count FROM calls WHERE case_id = $1', [theirs.id])).toEqual([{ count: 2 }]);
+    expect((await queue('officerA')).targets.some((item) => item.caseId === mine.id)).toBe(false);
+    // A call missed this week is answered by calling back: exempt.
+    await asWorker((tx) => tx.$queryRaw`SELECT app.record_incoming_call(${mine.phone}, '201', ${`missed-${reference}`})`);
+    const missed = (await queue('officerA')).targets.find((item) => item.caseId === mine.id);
+    expect(missed).toMatchObject({ kind: 'MISSED', priority: 'HIGH', slot: 'Maintenant' });
+  });
+});
+
+describe('a call and its sheet', () => {
+  it('is ended and qualified by whoever acts on the case; the Director only on theirs', async () => {
+    const mine = await caseOf(test.s.officerA, 'Fromagerie Appels');
+    expect((await call('officerB', 'POST', `/calls/${mine.id}/hangup`)).status).toBe(404);
+    expect((await call('director', 'POST', `/calls/${mine.id}/hangup`)).status).toBe(403);
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/hangup`)).status).toBe(204);
+    // 3CX is asked to drop what is under way on the extension.
+    expect(await rows("SELECT name FROM outbox WHERE name = 'tcx-drop' AND payload->>'case' = $1", [mine.id])).toEqual([{ name: 'tcx-drop' }]);
+    // A code that is not the one of its qualification, a promise without its outcome: refused.
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, { ...SHEET, tcxCode: 'PROMESSE' })).status).toBe(422);
+    expect(
+      (
+        await call('officerA', 'POST', `/calls/${mine.id}/qualification`, {
+          ...SHEET,
+          promise: { amount: 100, date: '2026-12-31', method: 'TRANSFER', invoices: ['F-1'] },
+        })
+      ).status,
+    ).toBe(422);
+    // What would leave for someone comes with its own lot: nothing is written.
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, { ...SHEET, sendRecap: true })).body).toEqual({ code: 'NOT_AVAILABLE' });
+    const promise = { amount: 1860000, date: '2026-12-31', method: 'TRANSFER', invoices: [`F-${reference}`] };
+    expect(
+      (
+        await call('officerA', 'POST', `/calls/${mine.id}/qualification`, {
+          ...SHEET,
+          outcome: 'PROMISE_TO_PAY',
+          tcxCode: 'PROMESSE',
+          notes: 'Virement vendredi',
+          promise,
+        })
+      ).status,
+    ).toBe(204);
+    // One call: the one ended, now qualified; the call planned for today is done; the history says it, without the notes.
+    expect(
+      await rows('SELECT outcome, tcx_code, notes, promise_cents::int AS cents, ended_at IS NOT NULL AS ended FROM calls WHERE case_id = $1', [mine.id]),
+    ).toEqual([{ outcome: 'PROMISE_TO_PAY', tcx_code: 'PROMESSE', notes: 'Virement vendredi', cents: 1860000, ended: true }]);
+    expect(await rows("SELECT done_at IS NOT NULL AS done FROM planned_reminders WHERE case_id = $1 AND kind = 'CALL'", [mine.id])).toEqual([{ done: true }]);
+    const [event] = await rows<{ title: string; detail: string }>("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'CALL_QUALIFIED'", [
+      mine.id,
+    ]);
+    expect({ ...event, detail: event?.detail.replace(/\s/gu, ' ') }).toEqual({ title: 'Appel', detail: 'Promesse de paiement · 18 600 € le 31/12' });
+    // Called today: still in the queue, with its outcome; counted in the session.
+    const shown = await queue('officerA');
+    expect(shown.targets.find((item) => item.caseId === mine.id)?.doneOutcome).toBe('PROMISE_TO_PAY');
+    expect(shown.stats.promises).toMatch(/^\d+ · /u);
+  });
+
+  it('plans a callback, and takes the sheet back with it', async () => {
+    const mine = await caseOf(test.s.officerA, 'Rappel Appels');
+    expect(
+      (await call('officerA', 'POST', `/calls/${mine.id}/qualification`, { ...SHEET, outcome: 'CALLBACK', tcxCode: 'RAPPEL', recall: 'tomorrow' })).status,
+    ).toBe(204);
+    const [planned] = await rows<{ id: string; due_on: string; due_time: string }>(
+      'SELECT r.id, r.due_on::text, r.due_time FROM planned_reminders r JOIN calls c ON c.recall_reminder_id = r.id WHERE c.case_id = $1',
+      [mine.id],
+    );
+    expect(planned?.due_time).toBe('10:00');
+    expect(planned!.due_on > today()).toBe(true);
+    expect((await call('officerA', 'DELETE', `/calls/${mine.id}/qualification`)).status).toBe(204);
+    expect(await rows('SELECT outcome, recall_reminder_id FROM calls WHERE case_id = $1', [mine.id])).toEqual([{ outcome: null, recall_reminder_id: null }]);
+    expect(await rows('SELECT id FROM planned_reminders WHERE id = $1', [planned!.id])).toEqual([]);
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind = 'CALL_UNQUALIFIED'", [mine.id])).toEqual([
+      { title: 'Fiche d’appel annulée' },
+    ]);
+    // Nothing more to take back: nothing happens.
+    expect((await call('officerA', 'DELETE', `/calls/${mine.id}/qualification`)).status).toBe(204);
+  });
+
+  it('is never written on the call of a colleague, nor removed, even straight in PostgreSQL', async () => {
+    const mine = await caseOf(test.s.officerA, 'Équipe Appels');
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/hangup`)).status).toBe(204);
+    const [line] = await rows<{ id: string }>('SELECT id FROM calls WHERE case_id = $1', [mine.id]);
+    // The manager acts on the case, not on the call of the officer.
+    const manager = { kind: 'staff' as const, userId: test.s.manager, role: 'COLLECTION_MANAGER' as const, delegations: [] };
+    expect(await test.pool.run(manager, (tx) => tx.call.updateMany({ where: { id: line!.id }, data: { notes: 'x' } }))).toEqual({ count: 0 });
+    await expect(test.pool.run(manager, (tx) => tx.call.deleteMany({ where: { id: line!.id } }))).rejects.toThrow();
+  });
+
+  it('has no suggestion of the assistant to decide yet', async () => {
+    const mine = await caseOf(test.s.officerA, 'IA Appels');
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/ai-decision`, { decision: 'ACCEPTED' })).status).toBe(404);
+  });
+});
+
+describe('an incoming call', () => {
+  it('opens the window of whoever holds the extension it rings on, once', async () => {
+    const mine = await caseOf(test.s.officerA, 'Entrant Appels');
+    await rows("UPDATE users SET extension = '211' WHERE id = $1", [test.s.officerA]);
+    expect(incomingCall.parse((await call('officerA', 'GET', '/calls/incoming')).body)).toEqual({ call: null });
+    const ringing: Telephony = {
+      simulated: false,
+      drop: async () => undefined,
+      ringing: async () => [
+        { id: `in-${reference}`, caller: mine.phone, extension: '211' },
+        // Unknown numbers open nothing.
+        { id: `unknown-${reference}`, caller: '0999999999', extension: '211' },
+      ],
+    };
+    const logger = createLogger('silent');
+    expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(1);
+    // Read again: the same call is not noted twice.
+    expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(0);
+    const shown = incomingCall.parse((await call('officerA', 'GET', '/calls/incoming')).body);
+    expect(shown.call).toMatchObject({ caseId: mine.id, company: 'Entrant Appels', name: 'Julien Ferrand' });
+    expect(incomingCall.parse((await call('officerB', 'GET', '/calls/incoming')).body)).toEqual({ call: null });
+    expect((await call('officerA', 'PUT', '/calls/incoming', { answered: true })).status).toBe(204);
+    expect(incomingCall.parse((await call('officerA', 'GET', '/calls/incoming')).body)).toEqual({ call: null });
+    expect(await rows('SELECT taken_by, answered_at IS NOT NULL AS answered FROM calls WHERE case_id = $1', [mine.id])).toEqual([
+      { taken_by: test.s.officerA, answered: true },
+    ]);
+    await rows('UPDATE users SET extension = NULL WHERE id = $1', [test.s.officerA]);
+  });
+});
+
+describe('the adapter of 3CX', () => {
+  it('is simulated outside production, whatever the vault holds', async () => {
+    expect(await telephonyOf(asWorker, { vault: undefined as never, production: false })).toBeInstanceOf(SimulatedTelephony);
+    // In production, nothing while its keys and the address of the instance are missing.
+    expect(await telephonyOf(asWorker, { vault: undefined as never, production: true })).toBeNull();
+    expect(await new SimulatedTelephony().ringing()).toEqual([]);
+  });
+
+  it('asks a token, reads the ringing calls and drops the call of an extension, never following a redirection', async () => {
+    const asked: { url: string; init: RequestInit }[] = [];
+    const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    const fake = async (url: string, init: RequestInit) => {
+      asked.push({ url, init });
+      if (url.endsWith('/connect/token')) return answer({ access_token: 'jeton', expires_in: 3600 });
+      if (url.endsWith('/callcontrol'))
+        return answer([
+          { dn: '201', participants: [{ id: 7, status: 'Ringing', party_caller_id: '+33 4 72 18 45 90', callid: 99 }] },
+          { dn: '202', participants: [{ id: 8, status: 'Connected', party_caller_id: '0612345678', callid: 100 }] },
+        ]);
+      return answer({});
+    };
+    const tcx = new CallControlTelephony('https://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' }, fake);
+    expect(await tcx.ringing()).toEqual([{ id: '99', caller: '0472184590', extension: '201' }]);
+    await tcx.drop('202');
+    expect(asked.map((item) => `${item.init.method ?? 'GET'} ${item.url}`)).toEqual([
+      'POST https://cabinet.3cx.fr/connect/token',
+      'GET https://cabinet.3cx.fr/callcontrol',
+      'GET https://cabinet.3cx.fr/callcontrol',
+      'POST https://cabinet.3cx.fr/callcontrol/202/participants/8/drop',
+    ]);
+    expect(asked.every((item) => item.init.redirect === 'error')).toBe(true);
+    // The status only, never the body.
+    const refusing = new CallControlTelephony('https://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' }, async () => answer({ secret: 'x' }, 401));
+    await expect(refusing.ringing()).rejects.toThrow(new TelephonyError('status 401'));
+    expect(() => new CallControlTelephony('http://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' })).toThrow(TelephonyError);
+  });
+});

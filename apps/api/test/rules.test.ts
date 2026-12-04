@@ -116,6 +116,8 @@ describe('what a route receives', () => {
       'POST /staff/notifications/read',
       'POST /staff/search',
       // Asked twice, they leave what they left once.
+      // The window of an incoming call on one's own extension, answered or declined.
+      'PUT /staff/calls/incoming',
       'PUT /staff/cases/:id/coordinates/:coordinateId',
       'PUT /staff/credit-notes/drafts/:id',
       'PUT /staff/dashboard/priorities/:id',

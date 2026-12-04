@@ -341,9 +341,9 @@ describe('with the API of these parts, or in development', () => {
   it('asks routes the API does not answer yet, which the simulations stand in for', async () => {
     simulated();
     const seen = requests();
-    openAs('cl', '/appels');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Appels' })).toBeVisible();
-    expect(unanswered(seen)).toContain('GET /staff/calls');
+    openAs('cl', '/e-mails');
+    expect(await screen.findByRole('heading', { level: 1, name: 'E-mails' })).toBeVisible();
+    expect(unanswered(seen)).toContain('GET /staff/emails');
   });
   it('offers the sending buttons and the links, without « Bientôt »', async () => {
     simulated();

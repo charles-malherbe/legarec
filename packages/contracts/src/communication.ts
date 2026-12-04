@@ -79,6 +79,13 @@ export const callsData = z.object({
   }),
 });
 
+/** The window of an incoming call from a known number, or nothing (polled every 5 seconds). */
+export const incomingCall = z.object({
+  call: z
+    .object({ caseId: z.string(), name: z.string(), company: z.string(), phone: z.string(), reference: z.string(), creditor: z.string(), last: z.string() })
+    .nullable(),
+});
+
 export const CALL_OUTCOMES: { code: CallOutcome; label: string }[] = [
   { code: 'PROMISE_TO_PAY', label: 'Promesse de paiement' },
   { code: 'PAYMENT_PLAN', label: 'Demande d’échéancier' },

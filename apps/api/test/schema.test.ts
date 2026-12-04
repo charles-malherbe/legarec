@@ -282,6 +282,10 @@ describe('rights of the roles inside', () => {
       'planned_reminders INSERT (case_id, creditor_id, due_on, due_time, kind, title, warning)',
       'planned_reminders SELECT (case_id, created_at, created_by, creditor_id, done_at, due_on, due_time, id, kind, title, warning)',
       'planned_reminders UPDATE (done_at, due_on, due_time)',
+      // The calls (lot T): read with the case, placed and qualified by whoever acts on it, their own only.
+      'calls INSERT (case_id, creditor_id, direction, ended_at, recording_announced)',
+      'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, taken_by, tcx_code)',
+      'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
       'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, level, template)',
       'sendings SELECT (cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
@@ -360,6 +364,8 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (case_id, cost_micro, created_at, creditor_id, decision, events, feature, id, outcome)',
       // The reminders it will send (lot Q).
       'planned_reminders SELECT (case_id, creditor_id, done_at, due_on, due_time, id, kind, title)',
+      // What 3CX is told of a call: never its sheet.
+      'calls SELECT (case_id, creditor_id, direction, ended_at, id, outcome, taken_by, tcx_call_id, tcx_code)',
       // What it sends, and what happened to it.
       'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (complained_at, confirmed_at, delivered_at, document_id, failure, provider_ref, sent_at, simulated, status, undelivered_at, undelivered_reason)',
@@ -476,7 +482,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, creditor_id, disabled_at, email, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, creditor_id, disabled_at, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -507,6 +513,10 @@ describe('rights of the roles inside', () => {
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',
+      // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call).
+      'calls INSERT (case_id, creditor_id, direction, extension, phone, taken_by, tcx_call_id)',
+      'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, seen_at, started_at, taken_by, tcx_call_id)',
+      'calls UPDATE (answered_at, seen_at, taken_by)',
       // Counted for the caps of a debtor, whatever the creditor (app.sent_contacts); who asked, to be told of a failure;
       // an uncertain e-mail decided by a person (app.settle_sending).
       'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
@@ -619,6 +629,8 @@ describe('rights of the roles inside', () => {
       'plan_approvals UPDATE (reason)',
       'planned_reminders DELETE (*)',
       'planned_reminders SELECT (case_id)',
+      'calls DELETE (*)',
+      'calls SELECT (case_id)',
       'sendings DELETE (*)',
       'sendings SELECT (case_id)',
       'portal_message_attachments DELETE (*)',
@@ -792,6 +804,8 @@ describe('rights on the functions', () => {
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
     ['service_ready', ['staff']],
+    ...['calls_over_cap', 'take_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['record_incoming_call', 'telephony_key'].map((name) => [name, ['worker']] as [string, string[]]),
     ['service_key', ['worker']],
     ['tell_sending_failed', ['worker']],
     ['hook_secret', ['hook']],
@@ -850,6 +864,7 @@ describe('rights on the functions', () => {
       'referenced_files',
       'recent_cases note_recent_case',
       'debtor_accept_plan debtor_file queue_plan_pdf',
+      'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

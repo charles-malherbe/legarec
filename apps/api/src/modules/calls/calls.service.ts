@@ -1,0 +1,490 @@
+import {
+  CALL_OUTCOMES,
+  contactHours,
+  formatPhone,
+  TCX_CODES,
+  type CallQualification,
+  type CallTarget,
+  type callsData,
+  type Coordinate,
+  type incomingCall,
+} from '@legarec/contracts';
+import { Inject, Injectable } from '@nestjs/common';
+import type { z } from 'zod';
+import { Clock } from '../../platform/clock';
+import { CONFIG, type Config } from '../../platform/config/config';
+import { Database } from '../../platform/database/database';
+import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { dayOf, startOfDay, timeOf } from '../../platform/format';
+import { Outbox } from '../../platform/queue/outbox';
+import type { StaffActor } from '../account/account.service';
+import { lateDays } from '../creditors/late';
+import { capOf, capPeriod } from '../reminders/contact-rules';
+import { SettingValues } from '../settings/values';
+
+const DAY_MS = 86_400_000;
+const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
+const short = (date: Date) => `${dayOf(date).slice(8, 10)}/${dayOf(date).slice(5, 7)}`;
+const euros = (cents: number) => `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+const LABELS = Object.fromEntries(CALL_OUTCOMES.map((item) => [item.code, item.label])) as Record<CallQualification['outcome'], string>;
+/** What a sheet answers when nobody was reached. */
+const UNREACHED: ReadonlySet<string> = new Set(['ABSENT', 'NO_ANSWER', 'WRONG_NUMBER']);
+/** A call missed is offered back for a week: calling back answers it, it never counts in the caps. */
+const MISSED_DAYS = 7;
+/** The calls of a sheet: those of the last twelve hours, on the same case. */
+const SHEET_MS = 12 * 3_600_000;
+/** The window of an incoming call. */
+const RINGING_MS = 2 * 60_000;
+/** The queue shows at most this many cases. */
+const SHOWN = 200;
+/** The sheet is taken back while its toast lasts, and a little more. */
+const UNDO_MS = 10 * 60_000;
+
+type Data = z.infer<typeof callsData>;
+type Incoming = z.infer<typeof incomingCall>;
+interface Entry {
+  caseId: string;
+  kind: CallTarget['kind'];
+  reason: string;
+  slot: string;
+  priority: CallTarget['priority'];
+  exempt: boolean;
+}
+
+/**
+ * The calls of the team. 3CX places them (`tel:` link of the screens) and receives them; the API keeps what was said and
+ * offers whom to call. PostgreSQL decides which cases each one reads and acts on: nothing here filters by role but the
+ * Director, who calls only on their own cases.
+ */
+@Injectable()
+export class CallsService {
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(Clock) private readonly clock: Clock,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
+
+  /**
+   * The queue of the day and the session of the caller: the calls planned in the agenda up to today, the calls missed
+   * this week not called back, and the cases called today. A debtor whose cap of calls is reached this week is left out,
+   * whatever the creditor; calling back a missed call answers it, and is exempt.
+   */
+  async queue(actor: StaffActor): Promise<Data> {
+    const { tx } = this.database;
+    const now = this.clock.now();
+    const today = dayOf(now);
+    const settings = await SettingValues.read(tx);
+    const relances = (field: string) => settings.text('firm', 'relances', field);
+    const mine = actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {};
+    const open = { closedOn: null, anonymizedAt: null, ...mine };
+    const [planned, missed, today_, me] = await Promise.all([
+      tx.plannedReminder.findMany({
+        where: { kind: 'CALL', doneAt: null, dueOn: { lte: asDate(today) }, case: open },
+        orderBy: [{ dueOn: 'asc' }, { dueTime: 'asc' }],
+        take: SHOWN,
+        select: { id: true, caseId: true, dueOn: true, dueTime: true, title: true },
+      }),
+      tx.call.findMany({
+        where: { direction: 'INBOUND', answeredAt: null, startedAt: { gte: new Date(now.getTime() - MISSED_DAYS * DAY_MS) }, case: open },
+        orderBy: { startedAt: 'asc' },
+        take: SHOWN,
+        select: { caseId: true, startedAt: true },
+      }),
+      tx.call.findMany({
+        where: { direction: 'OUTBOUND', takenBy: actor.userId, startedAt: { gte: startOfDay(today) } },
+        orderBy: { startedAt: 'asc' },
+        select: { caseId: true, startedAt: true, outcome: true, endedAt: true, promiseCents: true },
+      }),
+      tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } }),
+    ]);
+    const callbacks = new Set(
+      (
+        await tx.call.findMany({
+          where: { recallReminderId: { in: planned.map((row) => row.id) } },
+          select: { recallReminderId: true },
+        })
+      ).map((row) => row.recallReminderId),
+    );
+    // A missed call is answered by a call to the case placed after it.
+    const placed = await tx.call.findMany({
+      where: { direction: 'OUTBOUND', caseId: { in: missed.map((row) => row.caseId) } },
+      select: { caseId: true, startedAt: true },
+    });
+    const entries: Entry[] = [
+      ...missed
+        .filter((row) => !placed.some((call) => call.caseId === row.caseId && call.startedAt > row.startedAt))
+        .map((row) => ({
+          caseId: row.caseId,
+          kind: 'MISSED' as const,
+          reason: `Appel manqué le ${short(row.startedAt)} à ${timeOf(row.startedAt)} · rappeler`,
+          slot: 'Maintenant',
+          priority: 'HIGH' as const,
+          exempt: true,
+        })),
+      ...planned.map((row) => {
+        const late = dayOf(row.dueOn) < today;
+        return {
+          caseId: row.caseId,
+          kind: callbacks.has(row.id) ? ('CALLBACK' as const) : ('CALL' as const),
+          reason: row.title,
+          slot: late || !row.dueTime || row.dueTime <= timeOf(now) ? 'Maintenant' : row.dueTime,
+          priority: late ? ('HIGH' as const) : row.dueTime && row.dueTime > timeOf(now) ? ('NORMAL' as const) : ('MEDIUM' as const),
+          exempt: false,
+        };
+      }),
+      ...today_.map((row) => ({
+        caseId: row.caseId,
+        kind: 'CALL' as const,
+        reason: 'Appelé aujourd’hui',
+        slot: timeOf(row.startedAt),
+        priority: 'NORMAL' as const,
+        exempt: true,
+      })),
+    ];
+    // One entry per case, the first one; only the cases one acts on.
+    const seen = new Set<string>();
+    const unique = entries.filter((entry) => !seen.has(entry.caseId) && seen.add(entry.caseId));
+    const ids = unique.map((entry) => entry.caseId);
+    const acting = new Set(
+      ids.length === 0
+        ? []
+        : (await tx.$queryRaw<{ id: string }[]>`SELECT id FROM cases WHERE id = ANY (${ids}::uuid[]) AND app.can_act_on_case(officer_id)`).map((row) => row.id),
+    );
+    const [from, to] = capPeriod('CALL', today);
+    const { cap } = capOf('CALL', relances);
+    const capped = new Set(
+      ids.length === 0
+        ? []
+        : (await tx.$queryRaw<{ id: string }[]>`SELECT app.calls_over_cap(${ids}::uuid[], ${from}::date, ${to}::date, ${cap}::int) AS id`).map((row) => row.id),
+    );
+    const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
+    const targets = await this.targets(kept, today);
+    const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
+    const lastOpen = today_.findLast((row) => row.endedAt === null);
+    const qualified = today_.filter((row) => row.outcome !== null);
+    const reached = qualified.filter((row) => !UNREACHED.has(row.outcome!));
+    const promises = qualified.filter((row) => row.outcome === 'PROMISE_TO_PAY');
+    const promised = promises.reduce((sum, row) => sum + Number(row.promiseCents ?? 0), 0);
+    const durations = today_.filter((row) => row.endedAt).map((row) => row.endedAt!.getTime() - row.startedAt.getTime());
+    const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length / 1000) : 0;
+    const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
+    const instance = settings.text('technical', 'telephonie', 'instance');
+    return {
+      // No campaign in the firm yet: the queue of the day (question 239).
+      campaign: 'Appels du jour',
+      line: settings.text('firm', 'cabinet', 'phone'),
+      extension: me?.extension ?? null,
+      pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
+      tcx: await this.reachable(),
+      targets: targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
+      active:
+        lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
+          ? { caseId: lastOpen.caseId, seconds: Math.max(0, Math.round((now.getTime() - lastOpen.startedAt.getTime()) / 1000)), announced: false, phone: '' }
+          : null,
+      // Presence comes from 3CX: none is known here yet (question 240).
+      colleagues: (
+        await tx.user.findMany({
+          where: { status: 'ACTIVE', extension: { not: null }, id: { not: actor.userId }, role: { not: 'CREDITOR' } },
+          orderBy: { extension: 'asc' },
+          take: 50,
+          select: { extension: true, firstName: true, lastName: true },
+        })
+      ).map((person) => ({ extension: person.extension!, name: `${person.firstName} ${person.lastName}`, state: 'Statut inconnu', available: true })),
+      stats: {
+        calls: today_.length,
+        // Goals are those of Paramètres › Règles et validations; none for the calls yet (question 97).
+        target: 0,
+        reached: reached.length,
+        promises: promises.length ? `${promises.length} · ${euros(promised)}` : '0',
+        duration: average ? `${Math.floor(average / 60)} min ${String(average % 60).padStart(2, '0')}` : '—',
+        corrected,
+      },
+    };
+  }
+
+  /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
+  private async reachable(): Promise<Data['tcx']> {
+    if (this.config.NODE_ENV !== 'production') return 'CONNECTED';
+    const [row] = await this.database.tx.$queryRaw<{ ready: boolean }[]>`SELECT app.telephony_ready() AS ready`;
+    return row?.ready === true ? 'CONNECTED' : 'DOWN';
+  }
+
+  private async targets(entries: readonly Entry[], today: string): Promise<CallTarget[]> {
+    if (entries.length === 0) return [];
+    const { tx } = this.database;
+    const cases = await tx.case.findMany({
+      where: { id: { in: entries.map((entry) => entry.caseId) } },
+      select: {
+        id: true,
+        reference: true,
+        creditorId: true,
+        debtorSiret: true,
+        contactName: true,
+        contactTitle: true,
+        depositedName: true,
+        debtor: { select: { name: true, siren: true } },
+        creditor: { select: { name: true } },
+        invoices: { orderBy: [{ dueOn: 'asc' }, { number: 'asc' }], select: { number: true, dueOn: true, principalCents: true, principalPaidCents: true } },
+        contacts: { orderBy: [{ kind: 'desc' }, { isPrimary: 'desc' }, { createdAt: 'asc' }], take: 50 },
+        events: { orderBy: { occurredAt: 'desc' }, take: 4, select: { title: true, detail: true, occurredAt: true } },
+      },
+    });
+    const history = await tx.caseContactEvent.findMany({
+      where: { caseId: { in: cases.map((row) => row.id) } },
+      orderBy: { occurredAt: 'desc' },
+      take: 500,
+      select: { caseId: true, actorLabel: true, what: true, occurredAt: true },
+    });
+    const byId = new Map(cases.map((row) => [row.id, row]));
+    return entries.flatMap((entry) => {
+      const found = byId.get(entry.caseId);
+      if (!found) return [];
+      const open = found.invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents);
+      const oldest = open[0]?.dueOn ?? null;
+      const coordinates: Coordinate[] = found.contacts.map((contact) => ({
+        id: contact.id,
+        kind: contact.kind,
+        label: contact.label,
+        value: contact.kind === 'PHONE' ? formatPhone(contact.value) : contact.value,
+        status: contact.status,
+        primary: contact.isPrimary,
+        note: `ajouté le ${short(contact.createdAt)}`,
+      }));
+      return [
+        {
+          caseId: found.id,
+          kind: entry.kind,
+          debtor: found.depositedName ?? found.debtor.name,
+          siret: found.debtorSiret ?? found.debtor.siren ?? '',
+          creditor: found.creditor.name,
+          creditorId: found.creditorId,
+          contact: found.contactName ?? 'Aucun interlocuteur',
+          role: found.contactTitle ?? '',
+          amount: open.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0),
+          daysLate: lateDays(oldest, today) ?? 0,
+          reference: found.reference,
+          reason: entry.reason,
+          slot: entry.slot,
+          priority: entry.priority,
+          coordinates,
+          coordinateHistory: history
+            .filter((row) => row.caseId === found.id)
+            .slice(0, 10)
+            .map((row) => ({ when: `${short(row.occurredAt)} ${timeOf(row.occurredAt)}`, text: `${row.actorLabel} · ${row.what}` })),
+          invoices: open.map((invoice) => ({ number: invoice.number, due: dayOf(invoice.dueOn), amount: invoice.principalCents - invoice.principalPaidCents })),
+          note: '',
+          doneOutcome: null,
+          history: found.events.map((event) => ({
+            channel: 'Dossier',
+            text: event.detail ? `${event.title} : ${event.detail}` : event.title,
+            when: short(event.occurredAt),
+          })),
+          // The assistant proposes a sheet after the call, with the transcription (lot W): none yet.
+          ai: null,
+        },
+      ];
+    });
+  }
+
+  /** The case of a call, read (404) and acted on (403) by the caller, still open (409). */
+  private async acting(actor: StaffActor, caseId: string) {
+    const { tx } = this.database;
+    const found = await tx.case.findFirst({
+      where: { id: caseId },
+      select: { id: true, creditorId: true, officerId: true, closedOn: true, anonymizedAt: true },
+    });
+    if (!found) throw notFound();
+    const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.can_act_on_case(${found.officerId}::uuid) AS may`;
+    if (row?.may !== true) throw forbidden();
+    if (found.closedOn || found.anonymizedAt) throw conflict('CASE_CLOSED');
+    return found;
+  }
+
+  /** The last call of the caller on the case, of the twelve hours before; a new one when there is none. */
+  private async current(caseId: string, creditorId: string, actor: StaffActor, unqualified: boolean) {
+    const { tx } = this.database;
+    const since = new Date(this.clock.now().getTime() - SHEET_MS);
+    const found = await tx.call.findFirst({
+      where: { caseId, takenBy: actor.userId, startedAt: { gte: since }, ...(unqualified ? { qualifiedAt: null } : {}) },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, endedAt: true },
+    });
+    if (found) return { ...found, made: false };
+    const made = await tx.call.create({ data: { caseId, creditorId, direction: 'OUTBOUND' }, select: { id: true, endedAt: true } });
+    return { ...made, made: true };
+  }
+
+  /**
+   * The call on the case ends: noted on the line, and 3CX is asked to drop what is under way on the extension of the
+   * caller. A call placed by the `tel:` link of the screen is known from here.
+   */
+  async hangup(actor: StaffActor, caseId: string): Promise<void> {
+    const found = await this.acting(actor, caseId);
+    const call = await this.current(found.id, found.creditorId, actor, true);
+    if (call.endedAt) return;
+    await this.database.tx.call.update({ where: { id: call.id }, data: { endedAt: this.clock.now() }, select: { id: true } });
+    await this.outbox.add({ queue: 'maintenance', name: 'tcx-drop', payload: { call: call.id, case: found.id }, dedupeKey: `tcx-drop:${call.id}` });
+  }
+
+  /**
+   * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
+   * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. What would
+   * leave for someone (recap by e-mail, SMS, request to the creditor) comes with its own lot: refused before anything is
+   * written.
+   */
+  async qualify(actor: StaffActor, caseId: string, sheet: CallQualification): Promise<void> {
+    if (sheet.tcxCode !== TCX_CODES[sheet.outcome]) throw invalid({ fields: ['tcxCode'] });
+    const matches =
+      (sheet.outcome === 'PROMISE_TO_PAY') === (sheet.promise !== null) &&
+      (sheet.outcome === 'PAYMENT_PLAN') === (sheet.months !== null) &&
+      (sheet.outcome === 'CALLBACK') === (sheet.recall !== null) &&
+      (sheet.outcome === 'ALREADY_PAID' || sheet.alreadyPaid === null) &&
+      (sheet.outcome === 'DISPUTE' || sheet.dispute === null) &&
+      (sheet.outcome === 'ABSENT' || sheet.absent === null);
+    if (!matches) throw invalid({ fields: ['outcome'] });
+    const found = await this.acting(actor, caseId);
+    if (sheet.sendRecap || sheet.absent?.smsLink || sheet.dispute?.askCreditor) throw conflict('NOT_AVAILABLE');
+    const { tx } = this.database;
+    const now = this.clock.now();
+    const call = await this.current(found.id, found.creditorId, actor, true);
+    const recall = sheet.recall ? await this.planCallback(found.id, found.creditorId, sheet.recall, now) : null;
+    // Free texts stay on the line, never in the history: the sheet is read from the call.
+    const notes =
+      sheet.outcome === 'ALREADY_PAID' && sheet.alreadyPaid
+        ? `${sheet.notes}${sheet.notes ? '\n' : ''}Référence du paiement : ${sheet.alreadyPaid.reference}`
+        : sheet.notes;
+    await tx.call.update({
+      where: { id: call.id },
+      data: {
+        endedAt: call.endedAt ?? now,
+        recordingAnnounced: sheet.announced,
+        outcome: sheet.outcome,
+        tcxCode: sheet.tcxCode,
+        interlocutor: sheet.interlocutor,
+        notes: notes.slice(0, 5000),
+        promiseCents: sheet.promise ? BigInt(sheet.promise.amount) : null,
+        promiseOn: sheet.promise ? asDate(sheet.promise.date) : null,
+        promiseMethod: sheet.promise?.method ?? null,
+        planMonths: sheet.months,
+        recall: sheet.recall,
+        recallReminderId: recall,
+        qualifiedAt: now,
+      },
+      select: { id: true },
+    });
+    await tx.plannedReminder.updateMany({
+      where: { caseId: found.id, kind: 'CALL', doneAt: null, dueOn: { lte: asDate(dayOf(now)) }, ...(recall ? { id: { not: recall } } : {}) },
+      data: { doneAt: now },
+    });
+    const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
+    await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
+  }
+
+  /** The callback asked: in an hour, tomorrow at 10:00, next Friday at 9:00, on a day of the firm; « Autre date » is chosen in the agenda. */
+  private async planCallback(caseId: string, creditorId: string, recall: NonNullable<CallQualification['recall']>, now: Date): Promise<string | null> {
+    if (recall === 'custom') return null;
+    const { tx } = this.database;
+    const today = dayOf(now);
+    let day: string;
+    let time: string;
+    if (recall === '1h') {
+      const later = new Date(now.getTime() + 3_600_000);
+      day = dayOf(later);
+      time = timeOf(later);
+    } else {
+      time = recall === 'tomorrow' ? '10:00' : '09:00';
+      day = shift(today, 1);
+      if (recall === 'friday') while (new Date(`${day}T12:00:00Z`).getUTCDay() !== 5) day = shift(day, 1);
+    }
+    const settings = await SettingValues.read(tx);
+    const hours = contactHours((field) => settings.text('firm', 'relances', field));
+    // Two weeks never go without a day the firm calls on: the loop ends whatever the settings say.
+    for (let tries = 0; tries < 14 && recall !== '1h' && hours.outsideHours('CALL', day, time); tries += 1) day = shift(day, 1);
+    const warning = hours.outsideHours('CALL', day, time);
+    const { id } = await tx.plannedReminder.create({
+      data: { caseId, creditorId, kind: 'CALL', dueOn: asDate(day), dueTime: time, title: 'Rappel demandé', warning: warning?.slice(0, 200) ?? null },
+      select: { id: true },
+    });
+    return id;
+  }
+
+  /**
+   * « Annuler » of the toast: the last sheet of the caller on the case is taken back, with the callback it planned, a
+   * few minutes after at most. The history says so; the calls planned and done stay done.
+   */
+  async unqualify(actor: StaffActor, caseId: string): Promise<void> {
+    const found = await this.acting(actor, caseId);
+    const { tx } = this.database;
+    const now = this.clock.now();
+    const call = await tx.call.findFirst({
+      where: { caseId: found.id, takenBy: actor.userId, qualifiedAt: { gte: new Date(now.getTime() - UNDO_MS) } },
+      orderBy: { qualifiedAt: 'desc' },
+      select: { id: true, recallReminderId: true },
+    });
+    if (!call) return;
+    await tx.call.update({
+      where: { id: call.id },
+      data: {
+        outcome: null,
+        tcxCode: null,
+        interlocutor: null,
+        notes: null,
+        promiseCents: null,
+        promiseOn: null,
+        promiseMethod: null,
+        planMonths: null,
+        recall: null,
+        recallReminderId: null,
+        qualifiedAt: null,
+      },
+      select: { id: true },
+    });
+    if (call.recallReminderId) await tx.plannedReminder.deleteMany({ where: { id: call.recallReminderId, doneAt: null } });
+    await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_UNQUALIFIED', 'Fiche d’appel annulée', NULL, 'neutral'::event_tone, false)`;
+  }
+
+  /** The assistant proposes no sheet yet (lot W): there is nothing to accept nor ignore. */
+  async aiDecision(actor: StaffActor, caseId: string): Promise<void> {
+    await this.acting(actor, caseId);
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+
+  /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */
+  async incoming(actor: StaffActor): Promise<Incoming> {
+    const { tx } = this.database;
+    const me = await tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } });
+    if (!me?.extension || actor.role === 'DEVELOPER') return { call: null };
+    const now = this.clock.now();
+    const call = await tx.call.findFirst({
+      where: { direction: 'INBOUND', extension: me.extension, seenAt: null, startedAt: { gte: new Date(now.getTime() - RINGING_MS) } },
+      orderBy: { startedAt: 'desc' },
+      select: {
+        caseId: true,
+        phone: true,
+        case: { select: { reference: true, contactName: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+      },
+    });
+    if (!call) return { call: null };
+    const last = await tx.caseEvent.findFirst({ where: { caseId: call.caseId }, orderBy: { occurredAt: 'desc' }, select: { title: true, occurredAt: true } });
+    const company = call.case.depositedName ?? call.case.debtor.name;
+    return {
+      call: {
+        caseId: call.caseId,
+        name: call.case.contactName ?? company,
+        company,
+        phone: formatPhone(call.phone ?? ''),
+        reference: call.case.reference,
+        creditor: call.case.creditor.name,
+        last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
+      },
+    };
+  }
+
+  /** The window was answered or declined: it does not open again. Answered, the call is the caller's. */
+  async takeIncoming(actor: StaffActor, answered: boolean): Promise<void> {
+    if (actor.role === 'DEVELOPER') return;
+    await this.database.tx.$queryRaw`SELECT app.take_incoming_call(${answered}) AS taken`;
+  }
+}

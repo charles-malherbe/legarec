@@ -1984,6 +1984,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CallsController_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/calls/incoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CallsController_incoming"];
+        put: operations["CallsController_takeIncoming"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/calls/{id}/hangup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CallsController_hangup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/calls/{id}/qualification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CallsController_qualify"];
+        delete: operations["CallsController_unqualify"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/calls/{id}/ai-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CallsController_aiDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/payments": {
         parameters: {
             query?: never;
@@ -6871,6 +6951,232 @@ export interface operations {
         };
     };
     CasesController_changeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        campaign: string;
+                        line: string;
+                        extension: string | null;
+                        /** Format: uri */
+                        pbxUrl: string | null;
+                        /** @enum {string} */
+                        tcx: "CONNECTED" | "DOWN";
+                        targets: {
+                            caseId: string;
+                            /** @enum {string} */
+                            kind: "CALL" | "CALLBACK" | "MISSED";
+                            debtor: string;
+                            siret: string;
+                            creditor: string;
+                            creditorId: string;
+                            contact: string;
+                            role: string;
+                            amount: number;
+                            daysLate: number;
+                            reference: string;
+                            reason: string;
+                            slot: string;
+                            /** @enum {string} */
+                            priority: "HIGH" | "MEDIUM" | "NORMAL";
+                            coordinates: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "PHONE" | "EMAIL";
+                                label: string;
+                                value: string;
+                                /** @enum {string} */
+                                status: "VERIFIED" | "INVALID" | "UNVERIFIED" | "NEW" | "PENDING";
+                                primary: boolean;
+                                note: string;
+                            }[];
+                            coordinateHistory: {
+                                when: string;
+                                text: string;
+                            }[];
+                            invoices: {
+                                number: string;
+                                /** Format: date */
+                                due: string;
+                                amount: number;
+                            }[];
+                            note: string;
+                            /** @enum {string|null} */
+                            doneOutcome: "PROMISE_TO_PAY" | "PAYMENT_PLAN" | "CALLBACK" | "DISPUTE" | "ALREADY_PAID" | "ABSENT" | "NO_ANSWER" | "WRONG_NUMBER" | null;
+                            history: {
+                                channel: string;
+                                text: string;
+                                when: string;
+                            }[];
+                            ai: {
+                                lines: {
+                                    who: string;
+                                    text: string;
+                                }[];
+                                chips: string[];
+                                summary: string;
+                                /** @enum {string} */
+                                outcome: "PROMISE_TO_PAY" | "PAYMENT_PLAN" | "CALLBACK" | "DISPUTE" | "ALREADY_PAID" | "ABSENT" | "NO_ANSWER" | "WRONG_NUMBER";
+                                facts: {
+                                    k: string;
+                                    v: string;
+                                }[];
+                                amount: number | null;
+                                /** Format: date */
+                                date: string | null;
+                                invoices: string[];
+                            } | null;
+                        }[];
+                        active: {
+                            caseId: string;
+                            seconds: number;
+                            announced: boolean;
+                            phone: string;
+                        } | null;
+                        colleagues: {
+                            extension: string;
+                            name: string;
+                            state: string;
+                            available: boolean;
+                        }[];
+                        stats: {
+                            calls: number;
+                            target: number;
+                            reached: number;
+                            promises: string;
+                            duration: string;
+                            corrected: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    CallsController_incoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        call: {
+                            caseId: string;
+                            name: string;
+                            company: string;
+                            phone: string;
+                            reference: string;
+                            creditor: string;
+                            last: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    CallsController_takeIncoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_hangup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_qualify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_unqualify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_aiDecision: {
         parameters: {
             query?: never;
             header?: never;

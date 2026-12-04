@@ -754,6 +754,30 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ ids: [remindedCase] }),
     expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
   },
+  // Calls (lot T): the queue of whoever reads cases; the window of an incoming call for the whole team (nothing rings in
+  // simulation); a call ended and qualified on a case one acts on (here held by nobody: the managers).
+  'GET /staff/calls': { expect: withCases(200) },
+  'GET /staff/calls/incoming': { expect: staffOf(200) },
+  'PUT /staff/calls/incoming': { body: () => ({ answered: false }), expect: staffOf(204) },
+  'POST /staff/calls/:id/hangup': {
+    path: async (test) => `/staff/calls/${(await newCase(test)).id}/hangup`,
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  'POST /staff/calls/:id/qualification': {
+    path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
+    body: () => ({ outcome: 'NO_ANSWER', tcxCode: 'NON_REPONSE', interlocutor: 'standard', notes: '', promise: null, alreadyPaid: null, dispute: null, absent: null, months: null, recall: null, announced: true, sendRecap: false }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  'DELETE /staff/calls/:id/qualification': {
+    path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  // No suggestion of the assistant yet (lot W): nothing to decide.
+  'POST /staff/calls/:id/ai-decision': {
+    path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-decision`,
+    body: () => ({ decision: 'IGNORED' }),
+    expect: withCases(404, { director: 403 }),
+  },
   // Litigation: read with the cases; opened and followed on a case one acts on (here held by nobody: the managers).
   'GET /staff/litigation': { expect: withCases(200) },
   'POST /staff/cases/litigation': {

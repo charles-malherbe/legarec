@@ -254,8 +254,8 @@ export const callHandlers = [
     guarded(
       () => true,
       (_info, session) =>
-        HttpResponse.json(
-          callState.incoming && staffWithCases(session)
+        HttpResponse.json({
+          call: callState.incoming && staffWithCases(session)
             ? {
                 caseId: 'demo',
                 name: 'Julien Ferrand',
@@ -266,7 +266,7 @@ export const callHandlers = [
                 last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
               }
             : null,
-        ),
+        }),
     ),
   ),
   http.put('/api/calls/incoming', () => {
