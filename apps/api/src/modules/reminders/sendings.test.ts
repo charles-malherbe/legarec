@@ -910,7 +910,7 @@ describe('the reminder leaves by the provider', () => {
     expect(sent.reply_to).toBeUndefined();
     expect(sent.attachments).toBeUndefined();
     expect(sent.html).toContain('Proposition d’échéancier');
-    expect(sent.html).toContain(`href="${test.config.DEBTOR_PORTAL_URL}"`);
+    expect(sent.html).toContain(`href="${test.config.DEBTOR_PORTAL_URL.replace(/\/+$/u, '')}/espace/echeancier"`);
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [made.id])).toEqual([
       { detail: 'E-mail · proposition d’échéancier' },
     ]);
