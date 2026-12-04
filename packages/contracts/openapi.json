@@ -8631,7 +8631,6 @@
                             "type": "string",
                             "enum": [
                               "RESEND_API_KEY",
-                              "RESEND_ACCOUNT_API_KEY",
                               "RESEND_WEBHOOK_SECRET",
                               "MYSENDINGBOX_API_KEY",
                               "MYSENDINGBOX_TEST_API_KEY",

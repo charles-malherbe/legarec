@@ -19,6 +19,11 @@ export interface AccountMailParts {
   devRecipients: readonly string[];
   /** What a simulated e-mail does with the message (a private folder in development, a list in the tests). */
   simulate(message: AutomaticMessage): Promise<void>;
+  /**
+   * Tells the Developer that an e-mail of an account did not leave (`ACCOUNT_EMAIL_FAILED`, once a day). Never throws: the
+   * task fails with its code all the same.
+   */
+  failed?: () => Promise<void>;
 }
 
 /** Sends the message once it is written: given only after the checks, so that a link is drawn for an e-mail that may leave. */
@@ -30,7 +35,12 @@ export type AccountMail = (to: string, once: string) => Promise<Deliver>;
  * E-mails of the accounts by Resend, with the key and the domain of the reminders (question 217). Neither the address, nor
  * the link, nor the key, nor what Resend answers is logged or thrown: only a code.
  */
-export function accountMail({ asWorker, vault, emails, resend, production, real, devRecipients, simulate }: AccountMailParts): AccountMail {
+export function accountMail({ asWorker, vault, emails, resend, production, real, devRecipients, simulate, failed }: AccountMailParts): AccountMail {
+  /** The person waited for this e-mail and will not receive it: said, then the task fails with its code. */
+  const giveUp = async (code: string): Promise<never> => {
+    await failed?.().catch(() => undefined);
+    throw new GiveUp(code);
+  };
   return async (to, once) => {
     const [stored] = await asWorker(
       (tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key('RESEND_API_KEY')`,
@@ -45,15 +55,15 @@ export function accountMail({ asWorker, vault, emails, resend, production, real,
         message = await emails.compose(name, to, data);
       } catch {
         // What the template refuses may quote the address or the link.
-        throw new GiveUp('UNREADABLE_MESSAGE');
+        return giveUp('UNREADABLE_MESSAGE');
       }
       if (!key) return simulate(message);
       try {
         await resend.send(key, message, `account/${once}`);
       } catch (error) {
-        if (error instanceof ProviderRefused) throw new GiveUp(error.code);
+        if (error instanceof ProviderRefused) return giveUp(error.code);
         // Nothing clear came back: perhaps it has left. Never sent again, the person asks for another one.
-        throw new GiveUp('UNCERTAIN');
+        return giveUp('UNCERTAIN');
       }
     };
   };
