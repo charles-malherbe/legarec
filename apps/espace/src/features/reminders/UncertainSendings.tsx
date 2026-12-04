@@ -61,8 +61,8 @@ export function UncertainSendings() {
             <span className={layout.grow}>
               <Link to={`/debiteurs/${item.caseId}`}>{item.debtor}</Link> · {item.reference} · {stepOf(item)} · demandé le {formatDate(item.askedAt.slice(0, 10))}
             </span>
-            <Bouton variant="secondary" size="sm" label="Partie" ariaLabel={`Noter comme parti : ${item.debtor}, ${stepOf(item)}`} onPress={() => settle(item, true)} />
-            <Bouton variant="secondary" size="sm" label="Non partie" ariaLabel={`Noter comme non parti : ${item.debtor}, ${stepOf(item)}`} onPress={() => settle(item, false)} />
+            <Bouton variant="secondary" size="sm" label="Partie" ariaLabel={`Partie : ${item.debtor}, ${stepOf(item)}`} onPress={() => settle(item, true)} />
+            <Bouton variant="secondary" size="sm" label="Non partie" ariaLabel={`Non partie : ${item.debtor}, ${stepOf(item)}`} onPress={() => settle(item, false)} />
           </li>
         ))}
       </ul>

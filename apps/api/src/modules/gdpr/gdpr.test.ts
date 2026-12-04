@@ -99,6 +99,14 @@ describe('the erasure asked by a debtor', () => {
     expect(await rows('SELECT name FROM debtors WHERE id = $1', [debtor])).toEqual([{ name: 'Hélène Faure' }]);
   });
 
+  it('is out of reach of the Developer and of a manager without the administrative delegation (what the screen offers)', async () => {
+    for (const as of ['developer', 'managerAlone']) {
+      expect((await call(as, 'GET', `/gdpr/requests/${request}/erasure`)).status).toBe(403);
+      expect((await erase(as, 2)).status).toBe(403);
+    }
+    expect((await call('manager', 'GET', `/gdpr/requests/${request}/erasure`)).status).toBe(200);
+  });
+
   it('waits for a payment to be remitted to its creditor (legal obligation)', async () => {
     await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [open]);
     const [creditor] = await rows<{ creditor_id: string }>('SELECT creditor_id FROM cases WHERE id = $1', [closed]);

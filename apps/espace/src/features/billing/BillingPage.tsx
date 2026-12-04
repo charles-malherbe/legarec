@@ -24,6 +24,7 @@ import { listState, matches } from '../../shared/listState';
 import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
 import { CONTRACT_TERMS, TYPES } from './templates';
+import { useBillingPdf } from './billingPdf';
 import { CreditNoteCreator, creditNoteRows, CreditNotesList } from './CreditNotes';
 
 const TABS: [BillingType, string][] = [
@@ -50,6 +51,7 @@ type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; draft?: Cr
 
 export function BillingPage() {
   const toast = useToast();
+  const { fetchPdf, pending } = useBillingPdf();
   const { data, isPending, error, refetch } = useApi(billingData, '/billing');
   // Read with the page, so that a model hidden in Paramètres › Modèles is never offered, even for an instant.
   const hiddenModels = new Set(
@@ -203,7 +205,16 @@ export function BillingPage() {
                 label: 'Actions',
                 render: (row) => (
                   <span className={css.actions}>
-                    <Bouton variant="secondary" size="sm" label="PDF" ariaLabel={`PDF ${row.number}`} href="/documents" />
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="PDF"
+                      ariaLabel={`PDF ${row.number}`}
+                      // Invoices only: quotes and contracts have no table yet (questions 195 and 196).
+                      disabled={row.type !== 'INVOICE' || row.status === 'Brouillon'}
+                      loading={pending === row.id}
+                      onPress={() => void fetchPdf(row.id)}
+                    />
                     <Bouton
                       variant="secondary"
                       size="sm"

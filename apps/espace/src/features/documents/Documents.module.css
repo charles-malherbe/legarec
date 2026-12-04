@@ -249,6 +249,9 @@
 .table {
   width: 100%;
   border-collapse: collapse;
+  /* At large text sizes, the columns share the width of the sheet and the amounts wrap rather than overflow. */
+  table-layout: fixed;
+  overflow-wrap: anywhere;
 }
 .table :is(th, td) {
   padding: var(--sp-1) 0;

@@ -141,6 +141,14 @@ const seedRegistry = (): GdprRequest[] => [
   },
 ];
 let registry = seedRegistry();
+/** What an erasure would anonymize: one case; the case of Paul Meunier is still under way (fictitious). */
+const erasureOf = (item: GdprRequest) => ({
+  cases: 1,
+  digest: 'a'.repeat(64),
+  blockers: [...(item.caseId === 'meunier' ? ['OPEN_CASE' as const] : []), ...(item.status === 'OPEN' ? [] : ['REQUEST_CLOSED' as const])],
+  homonyms: 0,
+  warning: null,
+});
 export const addGdprRequest = (item: Pick<GdprRequest, 'kind' | 'debtor' | 'caseId' | 'origin'>) => {
   registry = [...registry, { ...item, id: `g${registry.length + 1}`, receivedOn: '2026-11-24', dueOn: '2026-12-24', daysLeft: 30, status: 'OPEN' }];
 };
@@ -517,6 +525,27 @@ export const settingsHandlers = [
             content: { debtor: item.debtor, case: item.caseId, data: 'Données fictives de démonstration' },
           })
         : notFound();
+    }),
+  ),
+  http.get(
+    '/api/gdpr/requests/:id/erasure',
+    guarded<Info>(keepsRegistry, ({ params }) => {
+      const item = registry.find((entry) => entry.id === params.id && entry.kind === 'ERASURE');
+      return item ? HttpResponse.json(erasureOf(item)) : notFound();
+    }),
+  ),
+  http.post(
+    '/api/gdpr/requests/:id/erasure',
+    guarded<Info>(keepsRegistry, async ({ params, request }, session) => {
+      const item = registry.find((entry) => entry.id === params.id && entry.kind === 'ERASURE');
+      if (!item) return notFound();
+      const preview = erasureOf(item);
+      if (preview.blockers.length) return HttpResponse.json({ code: 'ERASURE_REFUSED', blockers: preview.blockers }, { status: 409 });
+      const { expectedCases, expectedDigest } = (await request.json()) as { expectedCases: number; expectedDigest: string };
+      if (expectedCases !== preview.cases || expectedDigest !== preview.digest) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      audit(session, `Données d’un débiteur anonymisées à sa demande : ${preview.cases} dossiers`, 'ADMINISTRATIVE');
+      registry = registry.map((entry) => (entry.id === item.id ? { ...entry, debtor: 'Débiteur anonymisé', status: 'ANSWERED' } : entry));
+      return done();
     }),
   ),
 ];

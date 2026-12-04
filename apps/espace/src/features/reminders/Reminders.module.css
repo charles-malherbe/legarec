@@ -26,7 +26,10 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 1px var(--sp-1h);
+  /* A target of 24 px at least (WCAG 2.5.8). */
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  padding: 0 var(--sp-1h);
   border-radius: var(--r-xs);
   font-size: var(--fs-xs);
   font-weight: 500;
@@ -114,4 +117,10 @@
 }
 .status[data-auto] {
   color: var(--info-fg);
+}
+/* « +1 en plus » of a full day: a target of 24 px at least (WCAG 2.5.8). */
+.calendar [role='button'][aria-haspopup='dialog'] {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
 }

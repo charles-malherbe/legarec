@@ -134,11 +134,10 @@
   font-size: var(--fs-base);
   font-weight: 500;
 }
+/* The meta line carries amounts and dates: it wraps, never ends with « … ». */
 .meta,
 .debtor .meta {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .debtor .meta {
   font-size: var(--fs-xs);

@@ -61,6 +61,7 @@ export class AccountService {
         },
       }),
       substitutes: await this.substitutes(tx, id),
+      alertPhone: (await tx.$queryRaw<{ phone: string | null }[]>`SELECT app.my_alert_phone() AS phone`)[0]?.phone ?? null,
       chosen: await tx.notificationPreference.findMany({ where: { userId: id }, select: { kind: true, inApp: true, email: true } }),
     }));
     const now = new Date();
@@ -104,14 +105,21 @@ export class AccountService {
       notifications: me.role === 'DEVELOPER' ? [] : NOTIFICATION_KINDS.map((kind) => ({ ...kind, ...chosenFor.get(kind.id) })),
       dailySummary: me.dailySummary,
       quietHours: me.quietHours,
+      alertPhone: own.alertPhone ? own.alertPhone.replace(/(\d{2})(?=\d)/gu, '$1 ') : null,
     };
   }
 
   // ---------------------------------------------------------------- Profile, in the transaction of the request
 
   /** Noted: the journal and the histories show the name of whoever acts. */
-  async saveProfile(actor: StaffActor, names: { firstName: string; lastName: string }): Promise<void> {
-    const { count } = await this.database.tx.user.updateMany({ where: { id: actor.userId, NOT: names }, data: names });
+  async saveProfile(actor: StaffActor, { alertPhone, ...names }: { firstName: string; lastName: string; alertPhone?: string | undefined }): Promise<void> {
+    const { tx } = this.database;
+    // Where the alerts of the Director go: the Director alone, signed in themself (403 for anyone else).
+    if (alertPhone !== undefined) {
+      const [changed] = await tx.$queryRaw<{ done: boolean }[]>`SELECT app.save_alert_phone(${alertPhone || null}) AS done`;
+      if (changed?.done) await this.audit.log({ action: 'ALERT_PHONE_CHANGED' });
+    }
+    const { count } = await tx.user.updateMany({ where: { id: actor.userId, NOT: names }, data: names });
     if (count) await this.audit.log({ action: 'NAME_CHANGED' });
   }
 
