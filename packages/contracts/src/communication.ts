@@ -294,7 +294,7 @@ export const paymentLinkBody = z.object({
 /** What the debtor types on the portal: the SIREN of a company, the reference of the case of an individual. */
 const identifierOf = (individual: boolean) => (individual ? 'la référence de votre dossier' : 'votre SIREN');
 /**
- * The texts of the link (question 261): the portal, how to sign in, nothing else. Never the access code, never a personal
+ * The texts of the link (question 263): the portal, how to sign in, nothing else. Never the access code, never a personal
  * link, never an amount (the portal shows what is owed, as it stands). The SMS keeps to the GSM alphabet, in one message.
  */
 export function paymentLinkTexts(facts: { reference: string; portalUrl: string; individual: boolean }): {
