@@ -1,10 +1,14 @@
+import { contactHours } from '@legarec/contracts';
 import { Keyring } from '../../platform/crypto/keyring';
+import { databaseCode } from '../../platform/database/codes';
 import type { Transaction } from '../../platform/database/database';
+import { dayOf, timeOf } from '../../platform/format';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { OvhRefused, type JsonClient } from '../mailboxes/ovh';
 import { bindingOf } from '../debtor-access/access-codes';
+import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { internationalOf, nationalOf, OvhSmsClient, type IncomingSms, type SmsApi } from './ovh-sms';
@@ -15,6 +19,9 @@ export interface SmsParts {
   real: boolean;
   simulated: SmsApi;
   client: JsonClient;
+  /** The debtor space (`DEBTOR_PORTAL_URL`), named in the notice of a new message. */
+  portal: string;
+  now?: () => Date;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -23,11 +30,17 @@ export const isStop = (text: string) => /^\s*stop\b/iu.test(text);
 /** The text of the code asked again (question 246): one SMS of the GSM alphabet, nothing of the case. */
 export const accessCodeText = (code: string) =>
   `Legarec : votre code d'accès est ${code}. Il ouvre votre dossier sur le portail de paiement. Ne le communiquez à personne.`;
+/**
+ * The notice of a new message for an individual (question 256): one SMS of the GSM alphabet, the reference of the case and
+ * the address of the space, nothing of the answer, no code, no personal link.
+ */
+export const portalNoticeText = (reference: string, portal: string) =>
+  `Legarec : nouveau message dans votre espace, dossier ${reference}. Lisez-le sur ${new URL(portal).host} avec la référence du dossier et votre code d'accès.`;
 /** What arrived in the last days is asked again each time: each SMS is still written once. */
 const LOOK_BACK_MS = 3 * 86_400_000;
 
 /** The SMS account: simulated, or the keys of the vault (TryLater without them: nothing has left). */
-async function accountOf(asApplication: Run, parts: SmsParts): Promise<SmsApi> {
+async function accountOf(asApplication: Run, parts: Omit<SmsParts, 'portal'>): Promise<SmsApi> {
   if (!parts.real) return parts.simulated;
   const rows = await asApplication((tx) => tx.$queryRaw<{ name: string; id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.ovh_sms_keys()`);
   const value = (name: string) => {
@@ -92,6 +105,38 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'SENT', messageId: `ovh-sms-out:${providerId}` } }));
       },
     },
+    // Queued by the answer of a colleague in the space of an individual (SendingsService.noticeOfAnswer). Read again here:
+    // a case closed, a number gone or a STOP meanwhile, and nothing leaves. The text is kept nowhere; the history says it left.
+    'portal-notice-sms': {
+      from: ['STAFF'],
+      repeatable: false,
+      run: async ({ payload, asAuthor, authorize }) => {
+        const caseId = typeof payload.case === 'string' && UUID.test(payload.case) ? payload.case : null;
+        if (!caseId) throw new GiveUp('NO_IDENTIFIER');
+        const asApplication = await authorize(mayActOn(caseId));
+        const [found] = await asApplication((tx) => tx.$queryRaw<{ phone: string; reference: string }[]>`SELECT * FROM app.portal_notice_sms(${caseId}::uuid)`);
+        if (!found) return;
+        // Never at night, on a Sunday nor on a public holiday: it waits for the hours of the firm.
+        const settings = await asApplication((tx) => SettingValues.read(tx));
+        const moment = (parts.now ?? (() => new Date()))();
+        if (contactHours((field) => settings.text('firm', 'relances', field)).outsideHours('SMS', dayOf(moment), timeOf(moment)))
+          throw new TryLater('OUTSIDE_HOURS');
+        const api = await accountOf(asApplication, parts);
+        try {
+          await api.send(internationalOf(found.phone), portalNoticeText(found.reference, parts.portal));
+        } catch (error) {
+          throw new GiveUp(error instanceof OvhRefused ? error.code : 'OVH_UNREACHABLE');
+        }
+        // Neither the number nor the text. In the name of the colleague who answered while the case is theirs.
+        const note = (tx: Transaction) =>
+          tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'REMINDER_SENT', 'Avis de nouveau message envoyé', 'SMS · avis de nouveau message', 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
+        await asAuthor(note).catch((error: unknown) => {
+          // Only a refusal of the rights hands it to the application.
+          if (databaseCode(error) !== '42501') throw error;
+          return asApplication(note);
+        });
+      },
+    },
     // Queued by the sign-in page (app.ask_code_by_sms), nobody signed in. The code is read and sent here, and kept nowhere:
     // no exchange, no history, no journal holds it (DECISIONS, 24/11/2026).
     'access-code-sms': {
@@ -116,7 +161,7 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
 }
 
 /** Every few minutes, what arrived on the SMS account: each SMS once, in the conversation of its number. */
-export async function readSms(asWorker: Run, parts: SmsParts & { logger: AppLogger }): Promise<number> {
+export async function readSms(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
   try {
     const api = await accountOf(asWorker, parts);
     const received = await api.incoming(new Date(Date.now() - LOOK_BACK_MS));
@@ -196,7 +241,7 @@ export function directorAlertText(kinds: readonly string[]): string {
  * Every minute, the alerts of the Director not yet sent by SMS (questions 113 and 114): taken once in the database, then
  * sent once; one that OVH refuses stays in the application, where it was told first.
  */
-export async function sendDirectorAlerts(asWorker: Run, parts: SmsParts & { logger: AppLogger }): Promise<number> {
+export async function sendDirectorAlerts(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
   const taken = await asWorker((tx) => tx.$queryRaw<{ phone: string; kind: string }[]>`SELECT * FROM app.take_director_alerts()`);
   if (!taken.length) return 0;
   try {
