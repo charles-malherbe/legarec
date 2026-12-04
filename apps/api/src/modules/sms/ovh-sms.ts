@@ -12,12 +12,36 @@ export interface IncomingSms {
   text: string;
   date: Date;
 }
+/** What became of an SMS sent: still on its way, delivered (when), or not delivered. */
+export type SmsReport = { state: 'PENDING' } | { state: 'DELIVERED'; at: Date } | { state: 'FAILED' };
+/**
+ * The final codes of OVH (`ptt`) that say an SMS was not delivered: expired, invalid or barred number, absent subscriber,
+ * incompatible handset, refused as spam or content… (OVHcloud, « Tout savoir sur les utilisateurs SMS »).
+ */
+const FAILED_PTT: ReadonlySet<number> = new Set([5, 8, 20, 21, 23, 24, 25, 26, 27, 28, 29, 33, 39, 73, 74, 76, 202]);
+/**
+ * An outgoing SMS as OVH describes it: `deliveryReceipt` 1 delivered, 2 failed, 16 error (not billed), anything else on its
+ * way; `ptt` 4 delivered, a final failure code otherwise. Nothing is decided on what is not understood.
+ */
+export function reportOf(item: { deliveryReceipt?: unknown; ptt?: unknown; deliveredAt?: unknown } | null, now: Date): SmsReport {
+  const receipt = typeof item?.deliveryReceipt === 'number' ? item.deliveryReceipt : null;
+  const ptt = typeof item?.ptt === 'number' ? item.ptt : null;
+  if (receipt === 1 || ptt === 4) {
+    const at = typeof item?.deliveredAt === 'string' ? new Date(item.deliveredAt) : now;
+    return { state: 'DELIVERED', at: Number.isNaN(at.getTime()) || at > now ? now : at };
+  }
+  if (receipt === 2 || receipt === 16 || (ptt !== null && FAILED_PTT.has(ptt))) return { state: 'FAILED' };
+  return { state: 'PENDING' };
+}
+
 /** What the worker asks of the SMS account of OVH. Nothing else of the account is ever reached. */
 export interface SmsApi {
   /** `to` in the international form (+33…). The identifier OVH gave the sending. */
   send(to: string, text: string): Promise<string>;
   /** What arrived since then, oldest first. */
   incoming(since: Date): Promise<IncomingSms[]>;
+  /** What became of an SMS sent, by the identifier OVH gave it. */
+  report(id: string): Promise<SmsReport>;
 }
 
 /** +33612345678 for 06 12 34 56 78; a number abroad stays in its international form. */
@@ -78,6 +102,12 @@ export class OvhSmsClient implements SmsApi {
     return found.sort((a, b) => a.date.getTime() - b.date.getTime());
   }
 
+  async report(id: string): Promise<SmsReport> {
+    if (!INCOMING_ID.test(id)) throw new OvhRefused('OVH_REFUSED');
+    const item = (await this.call('GET', `/outgoing/${id}`)) as { deliveryReceipt?: unknown; ptt?: unknown; deliveredAt?: unknown } | null;
+    return reportOf(item, new Date(this.now()));
+  }
+
   private async call(method: string, path: string, body?: unknown): Promise<unknown> {
     if (!/^\/[\w/.%?=&:~!*()'-]*$/u.test(path) || path.includes('..')) throw new OvhRefused('OVH_REFUSED');
     const url = `${OVH_ENDPOINT}${this.base}${path}`;
@@ -113,6 +143,8 @@ export class SimulatedSmsApi implements SmsApi {
   private next = 1;
   /** The next sending is refused. */
   refuseNext = false;
+  /** What OVH says of each SMS sent: on its way until told otherwise. */
+  readonly reports = new Map<string, SmsReport>();
 
   /** Someone writes to the number of the account. */
   arrive(sender: string, text: string, date = new Date()): IncomingSms {
@@ -133,5 +165,9 @@ export class SimulatedSmsApi implements SmsApi {
 
   incoming(since: Date): Promise<IncomingSms[]> {
     return Promise.resolve(this.received.filter((item) => item.date >= since));
+  }
+
+  report(id: string): Promise<SmsReport> {
+    return Promise.resolve(this.reports.get(id) ?? { state: 'PENDING' });
   }
 }
