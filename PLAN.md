@@ -276,7 +276,10 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Rapports sur l'API (`GET /staff/reports`, `PUT /staff/reports/scheduled/:id`) : recouvré, confié, taux, DSO, irrécouvrable, issue des dossiers clos, résultats par gestionnaire, calculés sur les dossiers que chacun lit ; ni appels, ni promesses, ni honoraires, ni rapport programmé (questions 200 à 203)
 - [x] Équipe sur l'API (`GET /staff/team`) : portefeuille suivi et encaissé par gestionnaire ; l'écran dit « Téléphonie non connectée » et ne montre ni présence, ni appels, ni promesses (question 204)
 - [x] Exports CSV des listes (`lot/exports`, 04/12/2026) : tableau de bord (`GET /staff/dashboard/export`), Débiteurs (`POST /staff/cases/export`, la recherche dans le corps), Rapports (`GET /staff/reports/export`), Équipe (`GET /staff/team/export`) ; chacun reprend la requête de sa liste, donc les droits et le cloisonnement de PostgreSQL (le Développeur n'exporte aucun dossier, l'Équipe reste au Directeur et au Responsable) ; fichier produit par l'API (`packages/contracts/src/exports.ts`, partagé avec les simulations), nom neutre, journalisé dans l'audit
-- [ ] Équipe : présence, appels, objectifs et promesses (avec T) ; rapports programmés (avec Q et R) ; honoraires dans les rapports ; score de risque
+- [x] Honoraires dans les rapports (`lot/u-honoraires`, 04/12/2026) : montant facturé net des avoirs (`app.report_fees`), au Directeur et au Responsable délégué, dans l'écran et l'export (question 252)
+- [x] Rapports programmés (`lot/u-rapports-programmes`, 04/12/2026) : fréquence et destinataires réglés par le Directeur et le Responsable, collaborateurs seulement ; horloge du worker, un e-mail par destinataire avec ses propres chiffres et le CSV de l'écran (Resend, simulé sans clé hors production ; question 253)
+- [x] Équipe, promesses et objectifs (`lot/u-equipe`, 04/12/2026) : promesses des fiches d'appel et échéanciers demandés, par gestionnaire, taux tenu sur 30 jours, objectif mensuel d'encaissements ; écran et export (question 254)
+- [ ] Équipe : présence, appels passés, joignabilité, objectif d'appels et durées (lecture de 3CX par Call Control, questions 243 et 254 : le fournisseur simulé ne les expose pas) ; score de risque
 
 ## Lot V — RGPD (état au 26/11/2026)
 - [x] Registre des demandes, réponse motivée, export des données d'un débiteur (journalisé)
@@ -295,8 +298,9 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Écran Facturation sur l'API (`GET` et `POST /staff/billing`) : factures de commission réelles, statuts déduits, prochain numéro, chiffres calculés ; création depuis un modèle refusée (409 `NOT_AVAILABLE`), devis et contrats vides (questions 195 et 196)
 - [ ] Factures saisies à la main, devis, contrats (questions 195 et 196, à trancher)
 - [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 249)
+- [x] Relevés PDF des créanciers (`lot/s-releves-pdf`, migration `20261205103000_statement_pdfs`) : bouton « PDF » des reversements du portail et des créanciers d'un lot dans Facturation › Reversements, mêmes lignes que le CSV (question 197), servi une fois puis effacé, téléchargement au journal d'audit
 - [x] Relevé de compte joint aux e-mails des collaborateurs (`lot/s-releve-email`, migration `20261205110000_email_statement`, question 240) : la case « Joindre le relevé de compte » de la messagerie joint le PDF du dossier, écrit au départ du message
-- [ ] envoi de l'avoir au créancier (V3, lot R), « Préparer l'avoir » depuis Reversements (reprises), détail des encaissements par créancier, relevés PDF et envois, reprises (questions 156 à 159)
+- [ ] envoi de l'avoir au créancier (V3, lot R), « Préparer l'avoir » depuis Reversements (reprises), détail des encaissements par créancier, envoi des relevés avec la facture, reprises (questions 156 à 159)
 
 ## Lot Q — Envois (état au 27/11/2026)
 - [x] Agenda des relances sur l'API : planifier, déplacer, marquer faite, supprimer ; plafonds tous créanciers confondus, plages et jours fériés

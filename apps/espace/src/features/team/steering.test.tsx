@@ -329,6 +329,45 @@ describe('what the API answers before the telephony', () => {
     expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(4);
     expect(await axeViolations(container)).toEqual([]);
   });
+  it('shows the promises Legarec reads, and the monthly goal over 30 days, without the telephony', async () => {
+    const agent = {
+      id: 'u1',
+      name: 'Hugo Benali',
+      roleLabel: 'Gestionnaire de créances',
+      scope: 'Médiatel',
+      book: '2 débiteurs · 1 500,00 €',
+      cashed: 1_000_000,
+      presence: 'AWAY',
+      status: '—',
+      calls: 0,
+      goal: 0,
+      reached: 0,
+      promises: 3,
+      promisedAmount: 150_000,
+      average: '—',
+      kept: 67,
+      login: '—',
+      pause: '—',
+      live: null,
+      hours: [],
+    };
+    const answer = { agents: [agent], calls: [], callsTotal: 0, alerts: [], telephony: false, promises: true, promisesKept: 67, cashGoal: 4_000_000 };
+    server.use(http.get('/api/team', () => HttpResponse.json(answer)));
+    const { container } = openAs('cl', '/equipe');
+    expect(await screen.findByText(/Téléphonie non connectée : statuts et appels s’afficheront avec 3CX\./)).toBeVisible();
+    expect(screen.getAllByText(/^3 · 1\s500(,00)?\s€$/u).length).toBeGreaterThan(1);
+    expect(screen.getByText('67 % tenues sur 30 jours')).toBeVisible();
+    expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
+    expect(screen.getByText('67 %')).toBeVisible();
+    // The goal is monthly: shown against the 30 days only.
+    expect(screen.queryByText(/^objectif/)).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /30 jours/ }));
+    expect(await screen.findByText(/^objectif 40\s000\s€ par mois$/u)).toBeVisible();
+    // Calls, presence and durations stay with the telephony.
+    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(3);
+    expect(screen.queryByRole('table', { name: 'Appels passés' })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
     openAs('cl', '/equipe');
     expect(await screen.findByText('78 % tenues sur 30 jours')).toBeVisible();

@@ -336,6 +336,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /templates/:id/submit': [{ acknowledged: true }],
     'POST /templates/:id/review': [{ approved: true, reason: '' }, { approved: true }, { approved: false, reason: 'Mention absente' }],
     'POST /templates/:id/preview': [{ sample: 'bp' }],
+    'POST /remittances/statements': [{ creditorId: 'cr-delta', from: '2026-11-01', to: '2026-11-30' }],
   },
   partner: {
     'POST /auth/login': [{ email: 'c.besson@materiauxdelta.example', password: 'motdepasse12', portal: 'partenaires', remember: false }],
@@ -348,6 +349,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { accepted: true, reason: '' },
       { accepted: false, reason: 'Délai trop long' },
     ],
+    'POST /portal/statement/pdf': [{ from: '2026-11-01', to: '2026-11-30' }],
     'POST /portal/imports': [new TextEncoder().encode('debiteur;siret\r\n')],
     'POST /portal/attachments': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /portal/claims': [

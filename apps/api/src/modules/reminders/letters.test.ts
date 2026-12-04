@@ -1,12 +1,13 @@
-import { firmGroups, type DocumentHistory } from '@legarec/contracts';
+import { firmGroups, publicHolidays, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { FormClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { sweepLetters } from './letter-events.jobs';
+import { Clock } from '../../platform/clock';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { storageFor } from '../../platform/storage/storage';
 import { Vault } from '../vault/vault';
@@ -95,6 +96,20 @@ const storeKey = async (name: string, value: string) => {
   await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, name, new Vault(test.config).seal(id, value)]);
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+/**
+ * Half past ten in Paris on a working day of this week: an e-mail leaves only within the hours of contact, whatever the
+ * hour the tests run at.
+ */
+const workingHour = () => {
+  const noon = Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`);
+  const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
+  const day = [0, 1, 2, 3, 4, 5]
+    .map((index) => new Date(monday + index * 86_400_000).toISOString().slice(0, 10))
+    .find((iso) => !publicHolidays(Number(iso.slice(0, 4))).has(iso))!;
+  const guess = new Date(`${day}T10:30:00Z`);
+  const shown = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(guess);
+  return new Date(guess.getTime() - (Number(shown.slice(0, 2)) * 60 + Number(shown.slice(3, 5)) - 630) * 60_000);
+};
 
 beforeAll(async () => {
   test = await startApp();
@@ -303,8 +318,14 @@ describe('Rédiger un courrier (question 210)', () => {
       "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) VALUES ($1, $2, 'EMAIL', 'Comptabilité', 'compta-solde@resend.dev', 'compta-solde@resend.dev', 'CREDITOR', 'VERIFIED', true)",
       [found.id, creditor!.creditor_id],
     );
+    // Within the hours of contact, for the API as for the worker.
+    const opening = workingHour();
+    vi.spyOn(test.app.get(Clock), 'now').mockReturnValue(opening);
+    await worker.stop();
+    worker = startMailWorker(test, { letters, now: () => opening });
     const before = worker.simulated.length;
     const mailed = await compose('officerA', { caseIds: [found.id], channel: 'EMAIL_PDF', template: 'CLEARANCE' });
+    vi.restoreAllMocks();
     expect(mailed.status, JSON.stringify(mailed.body)).toBe(200);
     await worker.run();
     expect((await lines(found.id)).at(-1)).toMatchObject({ channel: 'EMAIL', template: 'CLEARANCE', status: 'SENT', document: true });
@@ -315,6 +336,8 @@ describe('Rédiger un courrier (question 210)', () => {
     expect(
       await rows("SELECT title FROM documents WHERE case_id = $1 AND source = 'GENERATED' ORDER BY created_at", [found.id]),
     ).toEqual([{ title: 'Attestation de solde' }, { title: 'Attestation de solde (courrier simple)' }, { title: 'Attestation de solde (e-mail)' }]);
+    await worker.stop();
+    worker = startMailWorker(test, { letters });
   });
 
   it('sends a batch of the manager, counted again, and says which cases a rule left out', async () => {

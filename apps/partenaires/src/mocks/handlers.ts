@@ -136,10 +136,14 @@ const seedPlans = (): Owned<PlanApproval>[] => [
 let cases = seedCases();
 let plans = seedPlans();
 let imports: Owned<ImportReport>[] = [];
+/** The last statement in PDF asked, served once. */
+let statementAsked: { id: string; from: string; to: string } | null = null;
+let statementCount = 0;
 export const resetPortal = () => {
   cases = seedCases();
   plans = seedPlans();
   imports = [];
+  statementAsked = null;
   state.failures.clear();
 };
 
@@ -370,6 +374,27 @@ export const handlers = [
       if (creditorId !== 'md' || !index || Number(index) === 0 || Number(index) > 5) return notFound();
       return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
         headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
+      });
+    }),
+  ),
+  // The statement in PDF: asked, then written at once here; the API has the worker write it, and serves it once.
+  http.post(
+    '/api/portal/statement/pdf',
+    owned(async (_creditorId, { request }) => {
+      const parsed = portalStatementQuery.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      statementAsked = { id: `releve-${(statementCount += 1)}`, ...parsed.data };
+      return HttpResponse.json({ id: statementAsked.id });
+    }),
+  ),
+  http.get(
+    '/api/portal/statement/pdfs/:id/file',
+    owned((_creditorId, { params }) => {
+      const asked = statementAsked;
+      if (!asked || asked.id !== params.id) return notFound();
+      statementAsked = null;
+      return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"` },
       });
     }),
   ),

@@ -80,21 +80,64 @@ describe('the activity of the team', () => {
 
   it('invents nothing of what the telephony will say', async () => {
     const data = await read('manager', 'month');
-    expect(data).toMatchObject({ telephony: false, calls: [], callsTotal: 0, alerts: [] });
+    expect(data).toMatchObject({ telephony: false, calls: [], callsTotal: 0, alerts: [], promises: true });
+    expect(data.summary).toBeUndefined();
     for (const agent of data.agents)
-      expect(agent).toMatchObject({
-        presence: 'AWAY',
-        status: '—',
-        calls: 0,
-        goal: 0,
-        reached: 0,
-        promises: 0,
-        promisedAmount: 0,
-        average: '—',
-        kept: 0,
-        live: null,
-        hours: [],
-      });
+      expect(agent).toMatchObject({ presence: 'AWAY', status: '—', calls: 0, goal: 0, reached: 0, average: '—', live: null, hours: [] });
+  });
+
+  it('counts the promises each one obtained, by call sheet or payment plan, and how many of those due were kept', async () => {
+    const promise = (id: string, cents: number, madeAgo: number, dueIn: number) =>
+      rows(
+        `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, promise_cents, promise_on, promise_method, qualified_at)
+         SELECT id, creditor_id, 'OUTBOUND', $2, now() - make_interval(days => $4::int), now() - make_interval(days => $4::int), 'PROMISE_TO_PAY', 'PROMESSE', $3,
+           (now() AT TIME ZONE 'Europe/Paris')::date + $5::int, 'TRANSFER', now() - make_interval(days => $4::int) FROM cases WHERE id = $1`,
+        [id, test.s.officerA, cents, madeAgo, dueIn],
+      );
+    const plan = (id: string, cents: number, status: string, dueIn: number) =>
+      rows(
+        `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+         SELECT id, creditor_id, $3, 6, 'TRANSFER', (now() AT TIME ZONE 'Europe/Paris')::date + $5::int, $4::plan_status, 6, false, $2 FROM cases WHERE id = $1`,
+        [id, test.s.officerA, cents, status, dueIn],
+      );
+    const before = (await read('director', 'month')).agents.find((agent) => agent.id === test.s.officerA)!;
+    expect(before).toMatchObject({ promises: 0, promisedAmount: 0, kept: null });
+
+    // Kept: paid in full between the call and the promised day.
+    const paid = await makeCase(test.s.officerA, 90_000);
+    await promise(paid, 50_000, 10, -5);
+    await pay(paid, 50_000, 7);
+    // Not kept: nothing came.
+    await promise(await makeCase(test.s.officerA, 90_000), 30_000, 12, -2);
+    // Made today, due later: counted, not yet kept or not.
+    await promise(await makeCase(test.s.officerA, 90_000), 20_000, 0, 10);
+    // A plan that runs (kept), one in default (not kept), one waiting for its agreements (unknown), one refused (none).
+    await plan(await makeCase(test.s.officerA, 90_000), 60_000, 'ACTIVE', -3);
+    await plan(await makeCase(test.s.officerA, 90_000), 40_000, 'DEFAULT', -4);
+    await plan(await makeCase(test.s.officerA, 90_000), 10_000, 'WAITING_CREDITOR', -1);
+    await plan(await makeCase(test.s.officerA, 90_000), 99_000, 'REFUSED', -1);
+
+    const month = await read('manager', 'month');
+    const officer = month.agents.find((agent) => agent.id === test.s.officerA)!;
+    expect(officer).toMatchObject({ promises: 6, promisedAmount: 210_000, kept: 50 });
+    expect(month.promisesKept).toBe(50);
+    // The day: what was obtained today only; kept is read on the 30 days, whatever the period.
+    const day = (await read('director', 'day')).agents.find((agent) => agent.id === test.s.officerA)!;
+    expect(day).toMatchObject({ promises: 4, promisedAmount: 130_000, kept: 50 });
+    // Nobody else's line moved.
+    expect(month.agents.find((agent) => agent.id === test.s.officerB)).toMatchObject({ promises: 0, kept: null });
+    // The file says the promises, and still no call.
+    const file = await test.call('GET', '/staff/team/export?period=month', { as: 'director' });
+    const csv = new TextDecoder().decode(file.body as Uint8Array);
+    const header = csv.replace(/^\uFEFF/u, '').split(/\r?\n/u)[0]!;
+    expect(header).toContain('Promesses;Montant promis (€)');
+    expect(header).not.toContain('Appels');
+  });
+
+  it('gives the monthly goal of collections when the firm typed one', async () => {
+    expect((await read('director')).cashGoal).toBeNull();
+    await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3)', ['firm.regles.monthly-goal', '40 000', test.s.director]);
+    expect((await read('manager')).cashGoal).toBe(4_000_000);
   });
 
   it('is refused to an officer, to the Developer, and to whoever announces a role PostgreSQL does not know them', async () => {

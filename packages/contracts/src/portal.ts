@@ -132,6 +132,15 @@ export const portalStatementQuery = z
     path: ['to'],
     error: 'La période va d’un jour à un an.',
   });
+/** « Relevé » in PDF asked by the team for a creditor: the same period as the portal's. */
+export const staffStatementBody = z
+  .object({ creditorId: z.string().min(1).max(64), from: z.iso.date(), to: z.iso.date() })
+  .refine(({ from, to }) => from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < STATEMENT_MAX_DAYS, {
+    path: ['to'],
+    error: 'La période va d’un jour à un an.',
+  });
+/** A PDF asked: written by the worker, then read once ready. */
+export const statementPdfAsked = z.object({ id: z.string() });
 /** The days of the statement of a remittance: from the day after the one before it (a month before for the first) to its own. */
 export function statementPeriod(items: readonly { on: string }[], index: number): { from: string; to: string } {
   const to = items[index]!.on;

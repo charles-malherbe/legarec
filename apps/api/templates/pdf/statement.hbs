@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Relevé du {{period.from}} au {{period.to}}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1d2433; line-height: 1.4; }
+  p { margin: 0 0 3mm; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; color: #14284b; }
+  h2 { font-size: 11.5pt; margin: 8mm 0 2mm; color: #14284b; }
+  .firm { font-size: 8.5pt; color: #555555; margin-bottom: 8mm; }
+  .totals { display: flex; gap: 6mm; margin: 4mm 0 2mm; }
+  .totals div { border: 0.3mm solid #d8dce5; padding: 2mm 3mm; flex: 1; }
+  .totals span { display: block; font-size: 8pt; color: #555555; }
+  .totals strong { font-size: 11pt; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
+  th, td { text-align: left; padding: 1.5mm 1mm; border-bottom: 0.3mm solid #d8dce5; vertical-align: top; }
+  th { font-size: 8pt; color: #555555; font-weight: normal; }
+  tr { page-break-inside: avoid; }
+  .amount { text-align: right; white-space: nowrap; }
+  .empty { color: #555555; }
+  .total td { font-weight: bold; border-bottom: none; }
+  .legal { font-size: 8pt; color: #555555; margin-top: 8mm; border-top: 0.3mm solid #d8dce5; padding-top: 3mm; }
+</style>
+</head>
+<body>
+  <div class="firm">
+    <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
+    {{firm.address}} · {{firm.phone}}<br>
+    SIREN {{firm.siren}}
+  </div>
+  <h1>Relevé du {{period.from}} au {{period.to}}</h1>
+  <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
+  <div class="totals">
+    <div><span>Encaissé sur la période</span><strong>{{totals.received}}</strong></div>
+    <div><span>Reversé sur la période</span><strong>{{totals.remitted}}</strong></div>
+    <div><span>Dossiers suivis</span><strong>{{totals.cases}}</strong></div>
+  </div>
+
+  <h2>Dossiers</h2>
+  {{#if cases.length}}
+  <table>
+    <thead><tr><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Statut</th><th>Ouvert le</th><th class="amount">Confié</th><th class="amount">Recouvré</th></tr></thead>
+    <tbody>
+      {{#each cases}}<tr><td>{{reference}}</td><td>{{externalReference}}</td><td>{{debtor}}</td><td>{{status}}</td><td>{{openedOn}}</td><td class="amount">{{confided}}</td><td class="amount">{{recovered}}</td></tr>{{/each}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">Aucun dossier ouvert pendant la période.</p>{{/if}}
+
+  <h2>Encaissements</h2>
+  {{#if payments.length}}
+  <table>
+    <thead><tr><th>Date</th><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Mode</th><th>État</th><th class="amount">Montant</th></tr></thead>
+    <tbody>
+      {{#each payments}}<tr><td>{{on}}</td><td>{{reference}}</td><td>{{externalReference}}</td><td>{{debtor}}</td><td>{{method}}</td><td>{{state}}</td><td class="amount">{{amount}}</td></tr>{{/each}}
+      <tr class="total"><td colspan="6">Total encaissé</td><td class="amount">{{totals.received}}</td></tr>
+    </tbody>
+  </table>
+  {{else}}<p class="empty">Aucun encaissement pendant la période.</p>{{/if}}
+
+  <h2>Reversements</h2>
+  {{#if remittances.length}}
+  <table>
+    <thead><tr><th>Date</th><th class="amount">Encaissements</th><th class="amount">Encaissé</th><th class="amount">Commission TTC</th><th class="amount">Net reversé</th></tr></thead>
+    <tbody>
+      {{#each remittances}}<tr><td>{{on}}</td><td class="amount">{{count}}</td><td class="amount">{{collected}}</td><td class="amount">{{fee}}</td><td class="amount">{{net}}</td></tr>{{/each}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">Aucun reversement pendant la période.</p>{{/if}}
+
+  <p class="legal">Relevé établi par {{firm.name}} pour le compte de {{creditor.legalName}}. Les sommes encaissées sont reversées sur votre compte, commission retenue avec la TVA. Paiements des débiteurs par chèque ou par virement uniquement.</p>
+</body>
+</html>

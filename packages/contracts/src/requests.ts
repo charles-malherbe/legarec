@@ -12,7 +12,7 @@ import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate,
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
 import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
-import { importOpening, newClaim, partnerPreferences } from './portal';
+import { importOpening, newClaim, partnerPreferences, portalStatementQuery, staffStatementBody } from './portal';
 import { preferences } from './roles';
 import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
 import { billingType, memberChanges, newMember, scheduledReportBody, staffRole } from './steering';
@@ -318,6 +318,7 @@ export const REQUEST_BODIES = {
     'POST /remittances': remittanceValidation,
     'POST /remittances/:id/paid': remittancePaid,
     'POST /credit-notes': creditNoteIssue,
+    'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,
     'PUT /credit-notes/drafts/:id': creditNoteDraftBody,
     'PUT /reports/scheduled/:id': activeBody,
@@ -352,6 +353,7 @@ export const REQUEST_BODIES = {
     'POST /auth/setup/totp/verify': oneTimeCodeBody,
     'PUT /auth/preferences': partnerPreferences,
     'POST /portal/plans/:id/decision': partnerDecisionBody,
+    'POST /portal/statement/pdf': portalStatementQuery,
     'POST /portal/claims': claimBody,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,
