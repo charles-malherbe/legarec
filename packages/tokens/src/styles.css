@@ -95,6 +95,7 @@ figcaption {
   --solid-success: #065f46;
   --solid-warning: #7a3e06;
   --solid-danger: #9f1239;
+  --on-dark-muted: var(--on-dark-2);
 }
 :root[data-contrast='enhanced'][data-theme='dark'] {
   --text: #f2f5fa;
@@ -142,6 +143,10 @@ figcaption {
   outline-offset: 3px;
   box-shadow: 0 0 0 6px var(--marine);
 }
+/* A title longer than the page (« Confidentialité » at 200 %, 320 px) breaks rather than overflow. */
+:where(h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
 /* The label of a button that only has an icon, shown beside it (« Aide », « Notifications »…). */
 [data-icon-label] {
   display: none;
@@ -152,6 +157,13 @@ figcaption {
   font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
+}
+/* On a narrow page, the labels would push the bar out of the screen: the buttons keep their name (aria-label) and
+   only show the icon (decision of 04/12/2026, lot M6). */
+@media (max-width: 639px) {
+  :root[data-icon-labels='true'] [data-icon-label] {
+    display: none;
+  }
 }
 
 /* Reduced motion, whatever the device asks. */

@@ -185,6 +185,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(STAFF, () => ({ request: 'GET /account', status: 200, answer: accountData })),
   { as: 'officer', request: 'PUT /account/profile', body: person, status: 204 },
   { as: 'officer', request: 'PUT /account/profile', body: { firstName: ' ', lastName: 'Test' }, status: 422, answer: refused('INVALID') },
+  // « Mobile (alertes SMS) »: the Director alone (account.test.ts for the Director's own).
+  { as: 'officer', request: 'PUT /account/profile', body: { ...person, alertPhone: '06 12 34 56 78' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'PUT /account/profile', body: { ...person, alertPhone: '01 23 45 67 89' }, status: 422, answer: refused('INVALID') },
   { as: 'manager', request: 'PUT /account/absence', body: { substituteId: '{officer}', from: '2026-12-21', to: '2026-12-31', autoReply: true }, status: 204 },
   {
     as: 'officer',

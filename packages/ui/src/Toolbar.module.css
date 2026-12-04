@@ -25,7 +25,8 @@
   position: relative;
   box-sizing: border-box;
   flex: 1 1 240px;
-  max-width: 360px;
+  min-width: 0;
+  max-width: min(360px, 100%);
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -79,6 +80,15 @@
   font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
+}
+/* On a narrow page, the name of the creditor wraps inside the pill rather than leave the screen. */
+@media (max-width: 639px) {
+  .scope {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--control-sm);
+    white-space: normal;
+  }
 }
 .scope[data-reset] {
   padding-right: var(--sp-1);

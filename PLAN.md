@@ -216,7 +216,8 @@ Les 161 routes simulées se répartissent ainsi :
 - [ ] Place occupée lue chez OVH, boîtes déjà créées (question 239), renouvellement de `MAILBOX_SECRETS_KEY`
 - [x] E-mails des collaborateurs (`emails`, 8 routes, `lot/r-emails`) : tables `conversations`, `exchanges`, `email_drafts`, `message_templates` ; relève IMAP toutes les 5 minutes (file `imap`), rattachement au dossier par l’adresse du contact ; envoi par le SMTP OVH de la boîte de l’auteur (file `staff-email`), copie dans « Éléments envoyés », quota de 180 par heure et par boîte, jamais Resend ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API
 - [ ] E-mails : relevé de compte joint (question 240), plafonds de contact et messages de l’espace débiteur dans E-mails (question 241), transfert, suggestions de l’IA (lot W)
-- [x] SMS OVH (`sms`, 4 routes, `lot/r-sms`) : canal `SMS` de `conversations` et `exchanges`, table `phone_opt_outs` (STOP) ; relève du compte SMS toutes les 5 minutes (file `sms`), rattachement au dossier par le téléphone du contact, sinon par le Responsable ; réponses par le worker (file `sms`, une seule fois) ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API. Restent : alertes SMS du Directeur
+- [x] SMS OVH (`sms`, 4 routes, `lot/r-sms`) : canal `SMS` de `conversations` et `exchanges`, table `phone_opt_outs` (STOP) ; relève du compte SMS toutes les 5 minutes (file `sms`), rattachement au dossier par le téléphone du contact, sinon par le Responsable ; réponses par le worker (file `sms`, une seule fois) ; simulé sauf `OVH_ENV=production` ; matrice d’accès, parité simulations et API. Restent : plafonds de contact (question 241), levée d’un STOP
+- [x] Alertes SMS du Directeur (`lot/r-alertes-sms`, questions 113 et 114) : « Mobile (alertes SMS) » de Mon compte (Directeur seul, `alertPhone` de `/staff/account`), tâche planifiée `director-alerts` (file `sms`, chaque minute) : dépannages d’un compte par quelqu’un d’autre et alerte d’échecs en masse au portail de paiement, un SMS pour toutes, texte de la question 247
 - [x] Code d’accès par SMS (`lot/r-code-sms`) : tâche `access-code-sms` (file `sms`, une seule fois), code relu chiffré par le worker (`app.access_code_sms`), mobile vérifié le plus récent des dossiers annoncés et ouverts, jamais un numéro en STOP, texte de la question 246 ; aucun échange ni historique ne garde le code
 
 ## Points à reprendre du front
@@ -283,7 +284,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Question 169, réponse du 26/11/2026 : l'historique d'un dossier anonymisé est gardé sans noms (`app.forget_case`, migration `20261127050000_anonymized_history`)
 - [x] Purge à 10 ans (fin de l'année de la pièce) des pièces comptables : lots de reversements, factures et avoirs, paiements et imputations, quittances et leurs PDF, documents comptables d'un dossier anonymisé ; registre RGPD à partir de la clôture (question 175)
 - [x] `litigation_files` dans `app.forget_case()` (migration `20261127010000_litigation_retention`)
-- [ ] Écran de l'effacement à la demande (pas d'état dans la maquette)
+- [x] Écran de l'effacement à la demande (pas d'état dans la maquette) : bouton « Effacer » du registre (Paramètres › RGPD), récapitulatif et `Confirm` ; placement et libellés à valider (question 248)
 
 ## Lot S — Facturation et reversements (état au 26/11/2026)
 - [x] API des reversements : calcul unique en SQL, validation avec valeurs attendues, créancier retenu avec motif, factures de commission, « marquer comme versés »
@@ -292,7 +293,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Question 172 : un brouillon d'avoir est à son auteur seul (politique `definer_own` de `credit_note_drafts`), qui seul le lit, le modifie, le supprime ou émet l'avoir
 - [x] Écran Facturation sur l'API (`GET` et `POST /staff/billing`) : factures de commission réelles, statuts déduits, prochain numéro, chiffres calculés ; création depuis un modèle refusée (409 `NOT_AVAILABLE`), devis et contrats vides (questions 195 et 196)
 - [ ] Factures saisies à la main, devis, contrats (questions 195 et 196, à trancher)
-- [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 247)
+- [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 249)
 - [x] Relevés PDF des créanciers (`lot/s-releves-pdf`, migration `20261205020000_statement_pdfs`) : bouton « PDF » des reversements du portail et des créanciers d'un lot dans Facturation › Reversements, mêmes lignes que le CSV (question 197), servi une fois puis effacé, téléchargement au journal d'audit
 - [ ] envoi de l'avoir au créancier (V3, lot R), « Préparer l'avoir » depuis Reversements (reprises), détail des encaissements par créancier, envoi des relevés avec la facture, reprises (questions 156 à 159)
 

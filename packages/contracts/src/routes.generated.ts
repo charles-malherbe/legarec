@@ -4474,6 +4474,7 @@ export interface operations {
                         }[];
                         dailySummary: boolean;
                         quietHours: boolean;
+                        alertPhone: string | null;
                     };
                 };
             };

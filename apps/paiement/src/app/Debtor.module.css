@@ -46,8 +46,13 @@
   color: var(--marine-text);
   text-decoration: none;
 }
+/* A long title at 200 % breaks rather than overflow the page. */
+.heading > div {
+  min-width: 0;
+}
 .heading h1 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-2xl);
   line-height: 1.25;
 }
