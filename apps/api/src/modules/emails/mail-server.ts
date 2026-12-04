@@ -23,6 +23,8 @@ export interface OutgoingMail {
   /** `<…@legarec.fr>`, drawn before it leaves: the answer is found by it. */
   messageId: string;
   inReplyTo: string | null;
+  /** A PDF written for it (the account statement of its case, question 240): never a file received. */
+  attachments?: { filename: string; content: Buffer; contentType: 'application/pdf' }[];
 }
 export interface IncomingMail {
   uid: number;
@@ -179,6 +181,7 @@ export class OvhMailServer implements MailServer {
       html: mail.html,
       messageId: mail.messageId,
       ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo, references: [mail.inReplyTo] } : {}),
+      ...(mail.attachments?.length ? { attachments: mail.attachments } : {}),
     };
   }
 

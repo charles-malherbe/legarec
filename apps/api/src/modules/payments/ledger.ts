@@ -161,6 +161,21 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
   };
 }
 
+/**
+ * The ledger of a case in a transaction of the worker, with the rights of whoever it runs for (the account statement of a
+ * message, question 240): what a debtor may read of it, never the details of a cheque nor the label of a transfer.
+ */
+export async function ledgerIn(tx: Transaction, caseId: string, today: Day): Promise<Ledger | null> {
+  const [found] = await findLedgers(tx, [caseId], true);
+  if (!found) return null;
+  const rates = (await tx.interestRate.findMany({ select: { kind: true, validFrom: true, rateBp: true } })).map((rate) => ({
+    kind: rate.kind,
+    validFrom: dayText(rate.validFrom),
+    rateBp: rate.rateBp,
+  }));
+  return ledgerOf(found, rates, today, false);
+}
+
 /** Money of the cases. PostgreSQL decides which cases are shown and acted on; the rules of the amounts are in `money.ts`. */
 @Injectable()
 export class Ledgers {

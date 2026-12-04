@@ -283,8 +283,7 @@ export class EmailsController {
       });
       if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
     }
-    if (statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
-    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride);
+    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride, statement);
   }
 
   @Post(':id/read')
@@ -315,15 +314,15 @@ export class EmailsController {
   async reply(@Param('id') id: string, @Body({ schema: bodies['POST /emails/:id/replies'] }) body: In<'POST /emails/:id/replies'>) {
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
-    if (body.statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
+    if (body.statement && !thread.caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
     this.caps.mayOverride(body.capOverride);
     const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
-    await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride);
+    await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride, body.statement);
     await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
   }
 
   /** Queued with the transaction, sent by the worker from the author's own mailbox: never twice. */
-  private async queue(caseId: string | null, to: string, subject: string, text: string, thread: string | null, capOverride?: string) {
+  private async queue(caseId: string | null, to: string, subject: string, text: string, thread: string | null, capOverride?: string, statement = false) {
     const { tx } = this.database;
     let row: { exchange: string | null; refusal: string | null } | undefined;
     try {
@@ -341,6 +340,8 @@ export class EmailsController {
     if (!row?.exchange) throw conflict('NO_MAILBOX');
     // The cap of e-mails of the debtor, with the reminders (question 241): beyond it, the request is taken back whole.
     await this.caps.check(row.exchange, 'EMAIL', capOverride);
+    // The statement of its case, written by the worker as it leaves (question 240).
+    if (statement) await tx.$executeRaw`SELECT app.attach_statement(${row.exchange}::uuid)`;
     await this.outbox.add({ queue: 'staff-email', name: 'staff-email', payload: { exchangeId: row.exchange } });
     if (caseId ?? thread) {
       const [found] = await tx.$queryRaw<{ case_id: string | null }[]>`SELECT case_id FROM exchanges WHERE id = ${row.exchange}::uuid`;
