@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -55,10 +55,15 @@ describe('a session that ends by itself', () => {
   });
 });
 
-it('leaves nothing on the screen with « Se déconnecter »', async () => {
+it('asks first, then leaves nothing on the screen with « Se déconnecter »', async () => {
   openAs('cb', '/dossiers');
   expect((await screen.findAllByText('Bâtiplus SAS'))[0]).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+  // Annuler keeps the session (05/12/2026).
+  await userEvent.click(within(await screen.findByRole('alertdialog', { name: 'Se déconnecter ?' })).getByRole('button', { name: 'Annuler' }));
+  expect(screen.getAllByText('Bâtiplus SAS')[0]).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' }));
   expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeVisible();
   expect(document.body.textContent).not.toMatch(/Bâtiplus|Matériaux Delta|Claire Besson/u);
 });
