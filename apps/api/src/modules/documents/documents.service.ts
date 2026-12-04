@@ -1,4 +1,4 @@
-import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentItem, type documentsData } from '@legarec/contracts';
+import { DOCUMENT_CATEGORIES, type DocumentCategory, type DocumentHistory, type DocumentItem, type documentsData } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
@@ -43,6 +43,24 @@ const stateOf = (row: { scanStatus: string; caseId: string | null; sharedWithCre
           : { status: 'Reçu', tone: 'info' };
 
 /** Documents of the cases. PostgreSQL decides which ones are shown; a file is read only once ClamAV found it clean. */
+const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR', string> = {
+  UPLOAD: 'Document importé',
+  GENERATED: 'Document généré',
+  CREDITOR: 'Reçu du créancier',
+  DEBTOR: 'Reçu du débiteur',
+};
+const SCANS = {
+  CLEAN: { title: 'Analysé : aucune menace', tone: 'success' },
+  INFECTED: { title: 'Analysé : fichier refusé', tone: 'danger' },
+  FAILED: { title: 'Analyse impossible', tone: 'warning' },
+} as const;
+const SENT = {
+  QUEUED: { title: 'Envoi par courrier demandé', tone: 'info' },
+  SENT: { title: 'Envoyé par courrier', tone: 'success' },
+  FAILED: { title: 'Envoi par courrier échoué', tone: 'danger' },
+  UNCERTAIN: { title: 'Envoi par courrier à vérifier', tone: 'warning' },
+} as const;
+
 @Injectable()
 export class DocumentsService {
   constructor(
@@ -176,7 +194,9 @@ export class DocumentsService {
    */
   async send(id: string): Promise<void> {
     const { tx } = this.database;
-    const [row] = await tx.$queryRaw<{ case_id: string | null; kind: string; size_bytes: number; scan_status: string; contains_access_code: boolean; can_act: boolean }[]>`
+    const [row] = await tx.$queryRaw<
+      { case_id: string | null; kind: string; size_bytes: number; scan_status: string; contains_access_code: boolean; can_act: boolean }[]
+    >`
       SELECT d.case_id, d.kind::text, d.size_bytes, d.scan_status, d.contains_access_code,
         coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = d.case_id), false) AS can_act
       FROM documents d WHERE d.id = ${id}::uuid`;
@@ -188,6 +208,61 @@ export class DocumentsService {
     if (row.kind !== 'PDF') throw conflict('NOT_PDF');
     if (row.size_bytes > SENT_DOCUMENT_MAX_BYTES) throw conflict('FILE_TOO_LARGE');
     await this.sendings.document(row.case_id, id);
+  }
+
+  /**
+   * « Historique » of a document: its arrival, its analysis, its sharing with the creditor and its sendings, as the row and
+   * `sendings` say them, then the downloads the audit holds. PostgreSQL decides what each role reads: a document of a case one
+   * cannot read is not there (404), and the audit is read by the Director and the Developer alone (policy `staff_read`).
+   */
+  async history(id: string): Promise<DocumentHistory> {
+    const { tx } = this.database;
+    const found = await tx.document.findUnique({
+      where: { id },
+      select: {
+        createdAt: true,
+        source: true,
+        scanStatus: true,
+        scannedAt: true,
+        sharedWithCreditorAt: true,
+        sharedBy: true,
+        author: { select: { firstName: true, lastName: true } },
+        sendings: { orderBy: { createdAt: 'asc' }, take: 50, select: { channel: true, status: true, createdAt: true, sentAt: true, createdBy: true } },
+      },
+    });
+    if (!found) throw notFound();
+    const audit = await tx.auditEntry.findMany({
+      where: { entityType: 'document', entityId: id, action: 'DOCUMENT_DOWNLOADED' },
+      orderBy: { occurredAt: 'asc' },
+      take: 50,
+      select: { occurredAt: true, actorLabel: true },
+    });
+    const ids = [found.sharedBy, ...found.sendings.map((sending) => sending.createdBy)].filter((value): value is string => Boolean(value));
+    const people = new Map(
+      (await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true } })).map((user) => [
+        user.id,
+        `${user.firstName} ${user.lastName}`,
+      ]),
+    );
+    const named = (user: string | null) => (user ? (people.get(user) ?? null) : null);
+    type Entry = DocumentHistory['items'][number];
+    const items: Entry[] = [
+      {
+        at: found.createdAt.toISOString(),
+        title: ARRIVALS[found.source],
+        who: found.author ? `${found.author.firstName} ${found.author.lastName}` : null,
+        tone: 'info',
+      },
+    ];
+    if (found.scannedAt && found.scanStatus !== 'PENDING')
+      items.push({ at: found.scannedAt.toISOString(), ...SCANS[found.scanStatus as Exclude<typeof found.scanStatus, 'PENDING'>], who: null });
+    if (found.sharedWithCreditorAt)
+      items.push({ at: found.sharedWithCreditorAt.toISOString(), title: 'Partagé au créancier', who: named(found.sharedBy), tone: 'info' });
+    for (const sending of found.sendings)
+      items.push({ at: (sending.sentAt ?? sending.createdAt).toISOString(), ...SENT[sending.status], who: named(sending.createdBy) });
+    for (const entry of audit)
+      items.push({ at: entry.occurredAt.toISOString(), title: 'Téléchargé hors de ses dossiers', who: entry.actorLabel, tone: 'neutral' });
+    return { items: items.sort((a, b) => a.at.localeCompare(b.at)) };
   }
 
   /** The file, once clean, under a neutral name: never the one it was sent with (CLAUDE.md). */

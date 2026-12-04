@@ -2,6 +2,7 @@ import { isHideableTemplate, TEMPLATE_MAX_BYTES, type Session, type TemplateDeta
 import {
   blockOf,
   customTemplate,
+  previewable,
   renderPreview as render,
   slug,
   sourceOf,
@@ -193,6 +194,24 @@ export const templateHandlers = [
       progress[item.id] = { status: 'PUBLISHED', pending: null, by: '', bump: state.bump + (approved ? 1 : 0) };
       return done();
     }),
+  ),
+  // A PDF of the example chosen, written at once here; the API has the worker write it.
+  http.post(
+    '/api/templates/:id/preview',
+    onTemplate(staff, async (item, _session, { request }) => {
+      const { sample } = (await request.json()) as { sample: string };
+      if (!previewable(item)) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      if (!SAMPLES.some((entry) => entry.id === sample)) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
+      return HttpResponse.json({ id: 'apercu' });
+    }),
+  ),
+  http.get(
+    '/api/templates/previews/:id/file',
+    guarded<Info>(staff, ({ params }) =>
+      params.id === 'apercu'
+        ? new HttpResponse('%PDF-1.4\n%%EOF\n', { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="apercu.pdf"' } })
+        : notFound(),
+    ),
   ),
   http.post(
     '/api/templates/:id/test',

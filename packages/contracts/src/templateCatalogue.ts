@@ -8,7 +8,20 @@ import type { TemplateDetail } from './templates';
 const FIRST = 'Ce courrier fait suite à notre premier courrier {dossier.premier_courrier_reference} du {dossier.premier_courrier_date}.';
 export type StoredTemplate = Omit<
   TemplateDetail,
-  'canImport' | 'canValidate' | 'validator' | 'samples' | 'source' | 'versions' | 'fileName' | 'fileSize' | 'block' | 'status' | 'pending' | 'custom' | 'hideable' | 'hidden'
+  | 'canImport'
+  | 'canValidate'
+  | 'validator'
+  | 'samples'
+  | 'source'
+  | 'versions'
+  | 'fileName'
+  | 'fileSize'
+  | 'block'
+  | 'status'
+  | 'pending'
+  | 'custom'
+  | 'hideable'
+  | 'hidden'
 > & {
   isReminder: boolean;
 };
@@ -328,6 +341,12 @@ export const TEMPLATE_SAMPLES: TemplateDetail['samples'] = [
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const blockOf = (item: StoredTemplate) =>
   item.kind === 'SMS' ? 'mention_sms' : item.category === 'COLLECTION' ? 'mentions_recouvrement' : item.kind === 'CONTRACT' ? 'en_tete' : 'mentions_facture';
+/**
+ * « Télécharger l’aperçu (PDF) »: a template whose blocks the API holds (`en_tete`, `mentions_recouvrement`): a letter, an
+ * e-mail of the collection, a contract. Not a text message (its mention « STOP » comes with the SMS account, lot R), nor an
+ * invoice (its legal mentions have no layout yet).
+ */
+export const previewable = (item: StoredTemplate) => item.kind !== 'SMS' && ['en_tete', 'mentions_recouvrement'].includes(blockOf(item));
 export const sourceOf = (item: StoredTemplate) => {
   const body = item.body.replace(/\{([^{}\s]+)\}/g, '{{$1}}');
   if (item.kind === 'SMS') return `${body} {{> mention_sms}}\n`;

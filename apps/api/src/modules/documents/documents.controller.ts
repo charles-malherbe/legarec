@@ -1,4 +1,4 @@
-import { documentsData, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
+import { documentHistory, documentsData, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Staff } from '../../platform/access/access';
@@ -56,6 +56,14 @@ export class DocumentsController {
   async send(@Param('id') id: string) {
     await this.limits.take(SENT, (currentActor() as StaffActor).userId);
     await this.documents.send(id);
+  }
+
+  /** What the role may read of the life of a document, oldest first. */
+  @Get(':id/history')
+  @WithCases()
+  @ApiOkResponse({ standardSchema: documentHistory })
+  history(@Param('id') id: string) {
+    return this.documents.history(id);
   }
 
   @Get(':id/file')

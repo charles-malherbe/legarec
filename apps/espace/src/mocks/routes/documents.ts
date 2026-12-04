@@ -321,6 +321,22 @@ export const documentHandlers = [
       });
     }),
   ),
+  // Its life as the API tells it: the arrival, the analysis, then the sendings; the audit for the Director alone.
+  http.get(
+    '/api/documents/:id/history',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      const item = ITEMS.find((entry) => entry.id === params.id);
+      if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
+      const at = (time: string) => `${item.date}T${time}:00.000Z`;
+      return HttpResponse.json({
+        items: [
+          { at: at('08:12'), title: 'Document généré', who: item.author === 'Automatique' ? null : item.author, tone: 'info' },
+          { at: at('08:13'), title: 'Analysé : aucune menace', who: null, tone: 'success' },
+          ...(session.role === 'DIRECTOR' ? [{ at: at('09:40'), title: 'Téléchargé hors de ses dossiers', who: 'Directeur', tone: 'neutral' }] : []),
+        ],
+      });
+    }),
+  ),
   // Posted to the debtor as a plain letter (question 210): a document of a case one acts on; one to file is refused.
   http.post(
     '/api/documents/:id/send',

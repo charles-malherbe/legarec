@@ -324,7 +324,18 @@ const bankAccount = (then: string) => async (test: TestApp, id: string) => {
   return `/bank-accounts/${rows[0]!.id}/${then}`;
 };
 const creditorBody = () => ({
-  identity: { legalName: 'X', name: 'X', sector: '', vatNumber: '', siret: '', address: 'x', postalCode: '69000', city: 'Lyon', managerId: null, portalEnabled: true },
+  identity: {
+    legalName: 'X',
+    name: 'X',
+    sector: '',
+    vatNumber: '',
+    siret: '',
+    address: 'x',
+    postalCode: '69000',
+    city: 'Lyon',
+    managerId: null,
+    portalEnabled: true,
+  },
   contacts: [{ name: 'X', title: '', email: email(), phone: '', isMain: true }],
 });
 const MANDATE = {
@@ -879,6 +890,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => documentPath(test, '/send'),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  'GET /staff/documents/:id/history': {
+    path: (test) => documentPath(test, '/history'),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 404, officerB: 404, liar: 404 }),
+  },
   'GET /staff/documents/:id/file': {
     path: (test) => documentPath(test, '/file'),
     expect: only({ director: 500, manager: 500, managerAlone: 500, officerA: 404, officerB: 404, liar: 404 }),
@@ -924,6 +939,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
   },
   // A test sent to oneself: by whoever imports templates; a text waits for lot R.
+  // A PDF preview: asked by whoever reads templates, read by whoever asked it alone.
+  'POST /staff/templates/:id/preview': { path: () => '/staff/templates/amiable/preview', body: () => ({ sample: 'bp' }), expect: staffOf(200) },
+  'GET /staff/templates/previews/:id/file': { path: () => `/staff/templates/previews/${randomUUID()}/file`, expect: staffOf(404) },
   'POST /staff/templates/:id/test': {
     path: () => '/staff/templates/sms/test',
     expect: only({ director: 409, manager: 409, managerAlone: 409, liar: 403 }),

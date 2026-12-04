@@ -293,6 +293,10 @@ describe('rights of the roles inside', () => {
       'task_marks DELETE (*)',
       'task_marks INSERT (key, user_id)',
       'task_marks SELECT (done_at, key, user_id)',
+      // Its own PDF previews of a template, asked as pending, removed when asking again.
+      'template_previews DELETE (*)',
+      'template_previews INSERT (requested_by, sample, template_code)',
+      'template_previews SELECT (created_at, failure, id, pdf, requested_by, sample, status, template_code)',
       // Links of the letters and messages without a code: the manager reads the latter.
       'debtor_links SELECT (case_id, channel, created_at, creditor_id, debtor_id, expires_at, id, revoked_at, uses)',
       'limited_messages SELECT (claimed_reference, created_at, id, read_at, sender_email, sender_name, text)',
@@ -354,6 +358,9 @@ describe('rights of the roles inside', () => {
       'portal_message_attachments SELECT (case_id, creditor_id, document_id, id, message_id)',
       'portal_messages SELECT (author_id, case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_data, request_kind, side, text)',
       // The templates in force, for the letters.
+      // Writes the PDF preview of a template, or why there is none.
+      'template_previews SELECT (id, requested_by, sample, status, template_code)',
+      'template_previews UPDATE (failure, pdf, status)',
       'template_versions SELECT (id, number, source, state, template_code)',
       // The suggestions of the assistant it writes, and what the month has cost.
       'ai_suggestions INSERT (asked_by, case_id, cost_micro, creditor_id, decision, events, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
@@ -768,7 +775,9 @@ describe('rights on the functions', () => {
     ['correct_debtor', ['staff']],
     ['is_claims_officer', ['staff']],
     ['director_id', ['staff']],
-    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
