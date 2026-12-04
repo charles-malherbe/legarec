@@ -1,4 +1,4 @@
-import { firmGroups, type DocumentHistory } from '@legarec/contracts';
+import { CONTACT_DAYS, firmGroups, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -105,6 +105,14 @@ beforeAll(async () => {
     .blocks.flatMap((block) => block.fields);
   const samples: Record<string, string> = { siren: '732829007', iban: 'FR7630001007941234567890185', bic: 'BDFEFRPP', address: 'Valeur du cabinet' };
   for (const field of fields.filter((item) => PLACEHOLDER.test(item.value ?? ''))) await setFirm(field.id, samples[field.id] ?? 'Valeur du cabinet');
+  // E-mails at any hour of a working day: the tests run in the evening too (the hours themselves are tested in sendings.test.ts).
+  for (const [day] of CONTACT_DAYS) {
+    await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+      `firm.relances.send-${day}`,
+      '00:00–23:59',
+      test.s.director,
+    ]);
+  }
 });
 afterAll(async () => {
   await worker.stop();
