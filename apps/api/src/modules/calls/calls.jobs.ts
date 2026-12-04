@@ -1,0 +1,94 @@
+import type { Transaction } from '../../platform/database/database';
+import type { AppLogger } from '../../platform/logging/logger';
+import { GiveUp, TryLater } from '../../platform/queue/errors';
+import { mayActOn, type JobDefinition } from '../../platform/queue/jobs';
+import { SettingValues } from '../settings/values';
+import type { Vault } from '../vault/vault';
+import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
+
+type AsWorker = <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
+export interface TelephonySetup {
+  vault: Vault;
+  production: boolean;
+  /** Only to test the adapter: the real one is built from the vault. */
+  telephony?: Telephony;
+}
+
+/**
+ * The telephony the worker uses now: simulated outside production, whatever is in the vault (3CX has no test mode); in
+ * production, 3CX with its two keys and the address of Paramètres techniques › Téléphonie, or nothing while one is missing.
+ */
+export async function telephonyOf(asWorker: AsWorker, setup: TelephonySetup): Promise<Telephony | null> {
+  if (setup.telephony) return setup.telephony;
+  if (!setup.production) return new SimulatedTelephony();
+  const { clientId, secret, instance } = await asWorker(async (tx) => {
+    const key = async (name: 'TCX_API_CLIENT_ID' | 'TCX_API_CLIENT_SECRET') => {
+      const [row] = await tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.telephony_key(${name})`;
+      return row?.id && row.value_cipher ? setup.vault.open(row.id, row.value_cipher) : null;
+    };
+    return {
+      clientId: await key('TCX_API_CLIENT_ID'),
+      secret: await key('TCX_API_CLIENT_SECRET'),
+      instance: (await SettingValues.read(tx)).text('technical', 'telephonie', 'instance'),
+    };
+  });
+  if (!clientId || !secret || !/^https:\/\/[^/?#\s]+$/u.test(instance)) return null;
+  return new CallControlTelephony(instance, { clientId, secret }, (url, init) => fetch(url, { ...init, redirect: 'error' }));
+}
+
+/** The tasks of the calls: in the queue `maintenance`, as nothing in them reaches a debtor. */
+export function callJobs(setup: TelephonySetup): Record<string, JobDefinition> {
+  return {
+    // « Raccrocher » of the page Appels: 3CX ends what is under way on the extension of whoever hung up. Twice is harmless.
+    'tcx-drop': {
+      from: ['STAFF'],
+      repeatable: true,
+      async run({ payload, asAuthor, authorize }) {
+        const call = String(payload.call);
+        const caseId = String(payload.case);
+        const extension = await asAuthor(async (tx) => {
+          const found = await tx.call.findFirst({ where: { id: call, caseId, direction: 'OUTBOUND', takenBy: { not: null } }, select: { takenBy: true } });
+          if (!found) throw new GiveUp('UNKNOWN_CALL');
+          return (await tx.user.findUnique({ where: { id: found.takenBy! }, select: { extension: true } }))?.extension ?? null;
+        });
+        const asApplication = await authorize(mayActOn(caseId));
+        // Without an extension, nothing of 3CX is the caller's.
+        if (!extension) return;
+        const telephony = await telephonyOf(asApplication, setup);
+        if (!telephony) throw new GiveUp('NOT_CONNECTED');
+        try {
+          await telephony.drop(extension);
+        } catch (error) {
+          if (error instanceof TelephonyError) throw new TryLater('TELEPHONY');
+          throw error;
+        }
+      },
+    },
+  };
+}
+
+/**
+ * The calls ringing now on the extensions of the firm, from a number known in a case: one line each, that opens the
+ * window of whoever holds the extension. Run by the clock; nothing rings in simulation.
+ */
+export async function readRinging(asWorker: AsWorker, setup: TelephonySetup, logger: AppLogger): Promise<number> {
+  const telephony = await telephonyOf(asWorker, setup);
+  if (!telephony) return 0;
+  let ringing;
+  try {
+    ringing = await telephony.ringing();
+  } catch (error) {
+    if (!(error instanceof TelephonyError)) throw error;
+    // Never what 3CX answered.
+    logger.warn({ kind: 'tcx', errorType: error.name }, 'telephony unreachable');
+    return 0;
+  }
+  let recorded = 0;
+  for (const call of ringing.slice(0, 50)) {
+    const [row] = await asWorker(
+      (tx) => tx.$queryRaw<{ id: string | null }[]>`SELECT app.record_incoming_call(${call.caller}, ${call.extension}, ${call.id}) AS id`,
+    );
+    if (row?.id) recorded += 1;
+  }
+  return recorded;
+}

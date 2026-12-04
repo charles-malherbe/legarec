@@ -262,6 +262,7 @@ model Case {
   portalMessages PortalMessage[]
   plannedReminders PlannedReminder[]
   sendings         Sending[]
+  calls            Call[]
   litigation LitigationFile[]
 
   @@unique([id, creditorId], map: "cases_id_creditor")
@@ -665,4 +666,61 @@ model AiSuggestion {
   @@index([caseId, createdAt(sort: Desc)], map: "ai_suggestions_case")
   @@index([createdAt], map: "ai_suggestions_month")
   @@map("ai_suggestions")
+}
+
+/// A call of the team (lot T), placed from a case or received from a known number, and its sheet.
+model Call {
+  id                 String        @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId             String        @map("case_id") @db.Uuid
+  creditorId         String        @map("creditor_id") @db.Uuid
+  direction          CallDirection
+  takenBy            String?       @default(dbgenerated("app.user_id()")) @map("taken_by") @db.Uuid
+  onBehalfOfId       String?       @default(dbgenerated("app.on_behalf_of()")) @map("on_behalf_of_id") @db.Uuid
+  extension          String?
+  phone              String?
+  /// Written by the worker alone, from 3CX.
+  tcxCallId          String?       @unique(map: "calls_tcx_call_id_key") @map("tcx_call_id")
+  startedAt          DateTime      @default(dbgenerated("now()")) @map("started_at") @db.Timestamptz(3)
+  answeredAt         DateTime?     @map("answered_at") @db.Timestamptz(3)
+  endedAt            DateTime?     @map("ended_at") @db.Timestamptz(3)
+  seenAt             DateTime?     @map("seen_at") @db.Timestamptz(3)
+  recordingAnnounced Boolean       @default(dbgenerated("false")) @map("recording_announced")
+  outcome            CallOutcome?
+  tcxCode            String?       @map("tcx_code")
+  interlocutor       String?
+  notes              String?
+  promiseCents       BigInt?       @map("promise_cents")
+  promiseOn          DateTime?     @map("promise_on") @db.Date
+  promiseMethod      String?       @map("promise_method")
+  planMonths         Int?          @map("plan_months")
+  recall             String?
+  recallReminderId   String?       @map("recall_reminder_id") @db.Uuid
+  qualifiedAt        DateTime?     @map("qualified_at") @db.Timestamptz(3)
+  createdAt          DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  case Case @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId, startedAt], map: "calls_case")
+  @@index([takenBy, startedAt], map: "calls_taken_by")
+  @@map("calls")
+}
+
+enum CallDirection {
+  OUTBOUND
+  INBOUND
+
+  @@map("call_direction")
+}
+
+enum CallOutcome {
+  PROMISE_TO_PAY
+  PAYMENT_PLAN
+  CALLBACK
+  DISPUTE
+  ALREADY_PAID
+  ABSENT
+  NO_ANSWER
+  WRONG_NUMBER
+
+  @@map("call_outcome")
 }

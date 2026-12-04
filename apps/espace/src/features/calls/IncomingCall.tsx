@@ -1,22 +1,19 @@
 import { Bouton, useShortcut } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { z } from 'zod';
+import { incomingCall as incoming } from '@legarec/contracts';
 import { useApi, useChange } from '../../app/data';
 import css from './Calls.module.css';
 import layout from '@legarec/ui/layout.module.css';
 
-const incoming = z
-  .object({ caseId: z.string(), name: z.string(), company: z.string(), phone: z.string(), reference: z.string(), creditor: z.string(), last: z.string() })
-  .nullable();
 
 /** A call from a known number opens the debtor's file as soon as it is answered. */
 export function IncomingCall() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const change = useChange();
-  const { data } = useApi(incoming, '/calls/incoming');
-  const close = () => client.setQueryData(['/calls/incoming'], null);
+  const data = useApi(incoming, '/calls/incoming').data?.call;
+  const close = () => client.setQueryData(['/calls/incoming'], { call: null });
   const answer = () => {
     if (!data) return;
     close();

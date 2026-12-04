@@ -11,6 +11,7 @@ import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
+import { callJobs, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
@@ -72,6 +73,8 @@ const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url)
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
 const letterTracking: LetterTracking = { vault, mysendingbox, real: config.MYSENDINGBOX_ENV === 'production', logger };
+// 3CX has no test mode: simulated outside production, whatever the vault holds (lot T).
+const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production' };
 // SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with OVH_ENV=production.
 const mail = {
   vault,
@@ -166,6 +169,7 @@ const handlers: JobHandlers = {
       simulated: new SimulatedMailApi(),
       client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
     }),
+    ...callJobs(telephony),
   },
   ai: aiJobs(() => aiSetup(config), vault),
 };
@@ -205,6 +209,8 @@ async function main() {
       ...night.maintenance,
       // Only the worker reaches clamd: it asks it every 10 minutes, and tells the Developer when it no longer answers.
       ...(scanner ? { 'antivirus-check': async () => void (await checkAntivirus(database, logger, scanner)) } : {}),
+      // The calls ringing at 3CX, read every 5 seconds: the window of the incoming call (lot T).
+      'tcx-ringing': async () => void (await readRinging((work) => database.run({ kind: 'worker', job: 'tcx-ringing' }, work), telephony, logger)),
     },
     // Something new on a case: its summary, once the case has been quiet for a few minutes (docs/ia.md).
     // No reminder stays queued for ever: abandoned or too old, it fails and the case says so.
@@ -241,6 +247,9 @@ async function main() {
             ),
           ]
         : []),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'tcx-ringing', pattern: '*/5 * * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the incoming calls not scheduled'),
+      ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('sweep of the sendings not scheduled'),
       ),

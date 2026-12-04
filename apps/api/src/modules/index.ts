@@ -10,6 +10,8 @@ import { SecondFactors } from './auth/second-factors';
 import { SessionResolver, Sessions } from './auth/sessions';
 import { SignIn } from './auth/sign-in';
 import { SessionViews } from './auth/views';
+import { CallsController } from './calls/calls.controller';
+import { CallsService } from './calls/calls.service';
 import { CasesController } from './cases/cases.controller';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
@@ -108,6 +110,7 @@ export const controllers: Type[] = [
   SettingsController,
   CreditorsController,
   CasesController,
+  CallsController,
   PaymentsController,
   PlansController,
   InterestRatesController,
@@ -136,6 +139,7 @@ export const providers: Provider[] = [
   CreditorsService,
   CasesService,
   ContactsService,
+  CallsService,
   NotificationsService,
   RemindersService,
   SendingsService,

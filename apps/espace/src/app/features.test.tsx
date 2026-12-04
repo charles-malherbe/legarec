@@ -335,12 +335,13 @@ describe('with the API of these parts, or in development', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
     expect(within(screen.getByRole('navigation', { name: 'Créer' })).getByRole('link', { name: /^Courrier/ })).not.toHaveAttribute('data-soon');
   });
-  it('asks routes the API does not answer yet, which the simulations stand in for', async () => {
+  it('asks the routes of a part, which the simulations answer in development', async () => {
     simulated();
     const seen = requests();
     openAs('cl', '/appels');
     expect(await screen.findByRole('heading', { level: 1, name: 'Appels' })).toBeVisible();
-    expect(unanswered(seen)).toContain('GET /staff/calls');
+    expect(seen).toContain('GET /staff/calls');
+    expect(unanswered(seen)).toEqual([]);
   });
   it('offers the sending buttons and the links, without « Bientôt »', async () => {
     simulated();

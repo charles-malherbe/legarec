@@ -327,6 +327,11 @@ describe('cases closed for more than five years', () => {
       "INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by) VALUES ($1, $2, 'EMAIL', 'FRIENDLY', 1, $3, $4)",
       [id, creditor, contact!.id, s.manager],
     );
+    // A call and its sheet (lot T): whom it reached and what was said.
+    await rows(
+      "INSERT INTO calls (case_id, creditor_id, direction, taken_by, outcome, tcx_code, interlocutor, notes, qualified_at) VALUES ($1, $2, 'OUTBOUND', $3, 'CALLBACK', 'RAPPEL', 'Jeanne Martin', 'Rappeler demain', now())",
+      [id, creditor, s.manager],
+    );
     await rows(
       "INSERT INTO debtor_links (debtor_id, case_id, creditor_id, token_hash, channel, expires_at) VALUES ($1, $2, $3, $4, 'LETTER', now() + interval '1 day')",
       [debtor, id, creditor, hash()],
@@ -407,7 +412,7 @@ describe('cases closed for more than five years', () => {
         anonymized: true,
       },
     ]);
-    for (const table of ['case_contacts', 'case_contact_events', 'portal_messages', 'planned_reminders', 'sendings', 'debtor_links', 'litigation_files'])
+    for (const table of ['case_contacts', 'case_contact_events', 'portal_messages', 'planned_reminders', 'sendings', 'calls', 'debtor_links', 'litigation_files'])
       expect(await count(table, old), table).toBe(0);
     // The history stays without names (question 169): what was typed goes, a title naming the person to reach is replaced,
     // who of the team acted stays (question 132).

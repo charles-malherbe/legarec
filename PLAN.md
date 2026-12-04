@@ -138,7 +138,7 @@ Les 161 routes simulées se répartissent ainsi :
 | [ ] Q | Envois : plafonds, plages, scénarios, relances, Resend, courriers MySendingBox (test) | 7 |
 | [ ] R | Boîtes OVH, IMAP et SMTP, e-mails, SMS | 21 |
 | [ ] S | Facturation, avoirs, reversements. **Écrans** avoir et validation | 2 |
-| [ ] T | Téléphonie 3CX Call Control, enregistrements | 6 |
+| [ ] T | Téléphonie 3CX Call Control (fait, `lot/t-telephonie`), enregistrements (à faire) | 6 |
 | [ ] U | Contentieux, rapports, équipe, tableaux de bord, score de risque | 8 |
 | [ ] V | RGPD : registre, exports, anonymisation, purges | 3 |
 | [ ] W | IA : couche compatible OpenAI, essai de qualité (OVHcloud), quatre fonctions | 3 |
@@ -327,6 +327,15 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Dérogation motivée au plafond de contacts (question 214, `lot/q-derogation-plafond`) : relance par e-mail depuis la fiche, Responsable ou Directeur, motif obligatoire gardé sur l'envoi, historique et journal d'audit sans texte libre, rôle revérifié par la base
 - [x] E-mails de compte par Resend, avec la clé et le domaine des relances (question 217, `lot/q-emails-compte`) : invitations, liens de réinitialisation, nouvel appareil, double authentification activée, délégations et demandes de support ; clé `RESEND_API_KEY` lue par le worker pour chaque message, simulés sans clé hors production, en attente en production, `RESEND_ENV=production` pour écrire aux vraies adresses ; un seul essai (file `email`), lien tiré seulement une fois les contrôles passés
 - [ ] E-mails de compte, suite : `RESEND_ACCOUNT_API_KEY` reste dans les noms du coffre et des contrats sans usage (le retirer demande une migration de l'énumération) ; un e-mail de compte en échec n'est dit à personne (la tâche garde son code dans `outbox`)
+
+## Lot T — Téléphonie (état au 04/12/2026)
+- [x] Table `calls` (appels sortants et entrants, fiche de qualification, codes 3CX), droits par colonne, oubli d'un dossier (`app.forget_case`)
+- [x] Routes de la page Appels sur l'API (7) : file du jour, appel entrant, raccrocher, qualification et son annulation (10 minutes), aide de l'IA (404 en attendant)
+- [x] Plafond d'appels par débiteur, tous créanciers confondus, appliqué à la file ; rappel d'un appel manqué exempté
+- [x] Couche fournisseur 3CX : simulée par défaut, Call Control (jeton, état des postes, raccrocher) en production seulement, clés du coffre
+- [ ] Recette du cabinet en production, puis `calls` dans `VITE_FEATURES` (`docs/deploiement.md`)
+- [ ] Enregistrements et transcriptions (question 245), code de résultat envoyé à 3CX (question 244), présence des collègues (question 243), synchronisation avec l'annuaire 3CX
+- [ ] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (avec les lots Q et R)
 
 ## Lot W — IA (état au 26/11/2026)
 - [x] Couche fournisseur, garde-fous, budget, journal ; synthèse du dossier (régénérer, signaler)
