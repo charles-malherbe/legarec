@@ -41,6 +41,9 @@ export function ExtensionsCard({ title, description }: { title: string; descript
         caption={title}
         hideCaption
         bordered={false}
+        // A short list: no inner scroll box, one card per row when narrow.
+        sticky={false}
+        narrowCards
         rows={rows}
         rowId={(row) => row.id}
         state={rows.length > 0 ? undefined : { kind: 'empty', title: 'Aucun collaborateur actif', text: 'Les comptes de l’équipe apparaissent ici.' }}

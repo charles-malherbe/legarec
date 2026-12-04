@@ -2,6 +2,8 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  /* A gauge has no width of its own: it fills its grid cell (a table row read as a card) where the rest keeps its own. */
+  justify-self: stretch;
 }
 .track {
   flex: 1;

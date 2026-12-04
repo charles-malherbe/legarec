@@ -1,6 +1,6 @@
 import { settingsHub } from '@legarec/contracts';
 import { Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, type IconName } from '@legarec/ui';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useApi } from '../../app/data';
 import { pending, SOON } from '../../app/features';
@@ -99,7 +99,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
             />
           )}
           {hits.length === 0 && <EtatListe kind="noresult" actionLabel="Effacer la recherche" onAction={() => setQuery('')} />}
-          <div className={css.groups}>
+          <div className={css.groups} style={{ '--groups': hits.length } as CSSProperties}>
             {hits.map((item) => (
               <section key={item.label} aria-label={item.label} className={css.group}>
                 <h2>{item.label}</h2>

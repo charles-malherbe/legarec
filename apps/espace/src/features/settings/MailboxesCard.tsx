@@ -129,6 +129,9 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           caption="Boîtes e-mail"
           hideCaption
           bordered={false}
+          // A short list: no inner scroll box, one card per row when narrow.
+          sticky={false}
+          narrowCards
           rows={data.items}
           rowId={(row) => row.id}
           activeRowId={current?.id}
