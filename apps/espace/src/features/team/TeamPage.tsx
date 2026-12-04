@@ -74,6 +74,23 @@ function Activity() {
   // Connected only when the answer says so: while it loads, after an error, or before 3CX, presence, calls, goals,
   // promises and durations are unknown, and none is shown.
   const telephony = data?.telephony === true;
+  // Promises are read by Legarec from the call sheets and the payment plans: shown without the telephony when the answer says so.
+  const promised = telephony || data?.promises === true;
+  const kept = data?.summary?.promisesKept ?? data?.promisesKept ?? null;
+  const promisesStat = {
+    label: 'Promesses obtenues',
+    value: data ? `${total('promises')} · ${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
+    sub: kept === null ? 'fiches d’appel et échéanciers' : `${kept} % tenues sur 30 jours`,
+  };
+  // The monthly goal of collections, typed in Paramètres: against the 30 days only.
+  const goal = period === 'month' && data?.cashGoal ? data.cashGoal : null;
+  const cashedStat = {
+    label: 'Encaissé',
+    value: formatCents(total('cashed'), { decimals: 'never' }),
+    sub: goal ? `objectif ${formatCents(goal, { decimals: 'never' })} par mois` : 'paiements reçus sur la période',
+    tone: 'success' as const,
+    ...(goal ? { bar: (total('cashed') / goal) * 100, barTone: 'success' as const } : {}),
+  };
   const unknown = { value: '—', sub: 'avec la téléphonie (3CX)' };
   const span = period === 'day' ? `Aujourd’hui, ${today()}` : PERIODS.find(([id]) => id === period)?.[2];
   const online = agents.filter((item) => item.presence !== 'AWAY').length;
@@ -106,24 +123,15 @@ function Activity() {
                     value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
                     sub: `${total('reached')} débiteurs joints`,
                   },
-                  {
-                    label: 'Promesses obtenues',
-                    value: data ? `${total('promises')} · ${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
-                    sub: data.summary ? `${data.summary.promisesKept} % tenues sur 30 jours` : '',
-                  },
-                  {
-                    label: 'Encaissé',
-                    value: data ? formatCents(total('cashed'), { decimals: 'never' }) : '',
-                    sub: 'paiements reçus sur la période',
-                    tone: 'success',
-                  },
+                  promisesStat,
+                  cashedStat,
                   { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
                 ]
               : [
                   { label: 'Appels passés', ...unknown },
                   { label: 'Taux de joignabilité', ...unknown },
-                  { label: 'Promesses obtenues', ...unknown },
-                  { label: 'Encaissé', value: formatCents(total('cashed'), { decimals: 'never' }), sub: 'paiements reçus sur la période', tone: 'success' },
+                  promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
+                  cashedStat,
                   { label: 'Durée moyenne', ...unknown },
                 ]
         }
@@ -162,7 +170,7 @@ function Activity() {
               title="Gestionnaires"
               description={`${span} · cliquez sur une ligne pour le détail`}
               padding="none"
-              footer={`${telephony ? 'Statuts et appels synchronisés avec 3CX.' : 'Téléphonie non connectée : statuts, appels et promesses s’afficheront avec 3CX.'} Les gestionnaires sont informés de ce suivi (article L1222-4 du Code du travail) : il sert à organiser le travail et à former, sans classement ; le CSE est informé et consulté s’il existe. Chiffres individuels réservés au Directeur et au Responsable. Enregistrements d’appels : accès réservé aux responsables, conservation 6 mois. Droits d’accès et d’opposition : dpo@legarec.fr.`}
+              footer={`${telephony ? 'Statuts et appels synchronisés avec 3CX.' : promised ? 'Téléphonie non connectée : statuts et appels s’afficheront avec 3CX.' : 'Téléphonie non connectée : statuts, appels et promesses s’afficheront avec 3CX.'} Les gestionnaires sont informés de ce suivi (article L1222-4 du Code du travail) : il sert à organiser le travail et à former, sans classement ; le CSE est informé et consulté s’il existe. Chiffres individuels réservés au Directeur et au Responsable. Enregistrements d’appels : accès réservé aux responsables, conservation 6 mois. Droits d’accès et d’opposition : dpo@legarec.fr.`}
             >
               <Tableau
                 caption="Gestionnaires"
@@ -277,12 +285,14 @@ function Activity() {
                       <dt>Portefeuille suivi</dt>
                       <dd>{current.book}</dd>
                     </div>
+                    {promised && (
+                      <div>
+                        <dt>Promesses tenues (30 j)</dt>
+                        <dd>{current.kept === null ? '—' : `${current.kept} %`}</dd>
+                      </div>
+                    )}
                     {telephony && (
                       <>
-                        <div>
-                          <dt>Promesses tenues (30 j)</dt>
-                          <dd>{current.kept} %</dd>
-                        </div>
                         <div>
                           <dt>Première connexion</dt>
                           <dd>{current.login}</dd>

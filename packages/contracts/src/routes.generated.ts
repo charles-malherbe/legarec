@@ -6708,7 +6708,7 @@ export interface operations {
                             cashed: number;
                             average: string;
                             book: string;
-                            kept: number;
+                            kept: number | null;
                             login: string;
                             pause: string;
                             live: string | null;
@@ -6739,6 +6739,9 @@ export interface operations {
                             promisesKept: number;
                             averageDuration: string;
                         };
+                        promises?: boolean;
+                        promisesKept?: number | null;
+                        cashGoal?: number | null;
                     };
                 };
             };
