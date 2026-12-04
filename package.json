@@ -15,6 +15,7 @@
     "verifier": "pnpm -s --filter @legarec/api generate && pnpm -s typecheck && pnpm -s lint && pnpm -s test",
     "comparer": "node scripts/comparer-ecran.mjs",
     "e2e": "playwright test",
+    "malvoyants": "playwright test e2e/malvoyants.spec.ts",
     "services": "node infra/dev/services.mjs",
     "deployer": "sudo /opt/legarec/infra/deployer.sh",
     "openapi": "UPDATE_OPENAPI=1 vitest run --project api apps/api/test/openapi.test.ts"
