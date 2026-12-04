@@ -594,7 +594,10 @@ export const messageHandlers = [
     guarded(staffWithCases, (_info, session) => {
       const visible = sms.filter((item) => (item.linked ? ids(session).has(item.caseId ?? '') : session.role === 'COLLECTION_MANAGER'));
       return HttpResponse.json({
-        threads: visible.map((item) => ({ ...item, canAct: item.linked ? mayAnswer(session, item.caseId) : session.role === 'COLLECTION_MANAGER' })),
+        threads: visible.map((item) => {
+          const canAct = item.linked ? mayAnswer(session, item.caseId) : session.role === 'COLLECTION_MANAGER';
+          return { ...item, canAct, canLift: item.stopped && canAct && (session.role === 'COLLECTION_MANAGER' || session.role === 'DIRECTOR') };
+        }),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 64,
         stopNotice: 'STOP : répondez STOP',
         stats: session.role === 'CLAIMS_OFFICER' ? null : { sent: 1284, delivered: 97.2, answers: 18, stops: 8, stopRate: 0.6 },
@@ -614,6 +617,15 @@ export const messageHandlers = [
       const { text, capOverride } = (await request.json()) as { text: string; capOverride?: string };
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
       item.messages = [...item.messages, out(`o${item.messages.length}`, text, `À l’instant · envoi en cours · ${session.firstName} ${session.lastName}`)];
+      return done();
+    }, true),
+  ),
+  http.post(
+    '/api/sms/:id/stop-lift',
+    onSms((item, _info, session) => {
+      if (session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      if (!item.stopped) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      Object.assign(item, { stopped: false, next: item.linked ? 'Selon le scénario' : '—' });
       return done();
     }, true),
   ),

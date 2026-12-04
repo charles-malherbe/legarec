@@ -57,6 +57,7 @@ export const AUDIT_ACTIONS = {
   SENDING_NOTED_SENT: 'Envoi incertain noté parti',
   SENDING_NOTED_NOT_SENT: 'Envoi incertain noté non parti',
   CONTACT_CAP_OVERRIDDEN: 'Relance par e-mail au-delà du plafond de contacts, motif sur l’envoi',
+  SMS_STOP_LIFTED: 'STOP d’un numéro levé à la demande du débiteur',
   CASE_DEPOSITED: 'Créance déposée par un créancier : {count} factures',
   DEPOSIT_ACCEPTED: 'Créance déposée : dossier ouvert',
   DEPOSIT_REFUSED: 'Créance déposée : refusée',

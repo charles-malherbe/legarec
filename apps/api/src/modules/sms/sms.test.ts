@@ -127,6 +127,40 @@ describe('an answer by SMS', () => {
     await worker.run();
     expect(worker.smsApi.sent).toHaveLength(before);
   });
+
+  it('is lifted by the manager once the debtor asked again, never by the officer, and a new STOP stops it again', async () => {
+    const id = (await threadOf(STOPPING))!;
+    expect((await list('officerA')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: false });
+    expect((await list('manager')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: true });
+    // The colleague confirms that the debtor asked: nothing else is accepted.
+    expect((await call('manager', 'POST', `/${id}/stop-lift`, {})).status).toBe(422);
+    expect((await call('manager', 'POST', `/${id}/stop-lift`, { debtorAsked: false })).status).toBe(422);
+    // The officer, and the Director on a case not theirs, cannot; another officer does not see it.
+    expect((await call('officerA', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(403);
+    expect((await call('director', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(403);
+    expect((await call('officerB', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(404);
+    expect((await call('manager', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).status).toBe(204);
+    expect(await call('manager', 'POST', `/${id}/stop-lift`, { debtorAsked: true })).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    const [lifted] = await rows<{ lifted_by: string; lifted: boolean }>(
+      'SELECT lifted_by, lifted_at IS NOT NULL AS lifted FROM phone_opt_outs WHERE phone = $1',
+      [STOPPING],
+    );
+    expect(lifted).toEqual({ lifted_by: test.s.manager, lifted: true });
+    expect(await rows("SELECT entity_type, params FROM audit_log WHERE action = 'SMS_STOP_LIFTED' AND entity_id = $1", [id])).toEqual([
+      { entity_type: 'conversation', params: {} },
+    ]);
+    expect(await rows("SELECT title FROM case_events WHERE case_id = $1 AND kind = 'SMS_STOP_LIFTED'", [test.s.cases.ofA])).toEqual([
+      { title: 'STOP levé : SMS rétablis à la demande du débiteur' },
+    ]);
+    expect((await list('officerA')).threads.find((item) => item.id === id)).toMatchObject({ stopped: false, canLift: false, next: 'Selon le scénario' });
+    // The officer writes again: the SMS leaves.
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Bonjour, merci de votre retour.' })).status).toBe(204);
+    // A new STOP stops the number again, and clears the lifting.
+    worker.smsApi.arrive('+33699000404', 'Stop');
+    expect(await read()).toBe(1);
+    expect(await rows('SELECT lifted_by, lifted_at FROM phone_opt_outs WHERE phone = $1', [STOPPING])).toEqual([{ lifted_by: null, lifted_at: null }]);
+    expect((await list('manager')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: true });
+  });
 });
 
 describe('an unknown number', () => {
