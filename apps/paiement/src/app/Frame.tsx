@@ -1,14 +1,5 @@
 import { toTelHref } from '@legarec/platform';
-import {
-  AnnonceDePage,
-  basculerMalvoyant,
-  BoutonsAffichage,
-  EntetePublique,
-  Icone,
-  PiedDePage,
-  useAffichageAppareil,
-  type EntetePubliqueProps,
-} from '@legarec/ui';
+import { AnnonceDePage, BoutonsAffichage, EntetePublique, Icone, PiedDePage, useAffichageAppareil, type EntetePubliqueProps } from '@legarec/ui';
 import type { ReactNode } from 'react';
 import css from './Debtor.module.css';
 
@@ -32,12 +23,7 @@ export function Frame({ children, nav, tools, creditor }: { children: ReactNode;
             01 87 88 02 98
           </a>
         </span>
-        <BoutonsAffichage
-          dark={shown.theme === 'dark'}
-          lowVision={shown.display.lowVision}
-          onDark={(dark) => show({ ...shown, theme: dark ? 'dark' : 'light' })}
-          onLowVision={() => show({ ...shown, display: basculerMalvoyant(shown.display) })}
-        />
+        <BoutonsAffichage value={shown} onChange={show} />
         {tools}
       </EntetePublique>
       <AnnonceDePage section="Espace débiteur" />

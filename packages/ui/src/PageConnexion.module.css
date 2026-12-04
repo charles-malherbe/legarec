@@ -148,7 +148,9 @@
   align-items: center;
   justify-content: center;
 }
-.display button[aria-pressed='true'] {
+.display button[aria-pressed='true'],
+.display button[aria-expanded='true'],
+.display button[data-lowvision] {
   border-color: var(--marine);
   background: var(--bleu-pale);
 }

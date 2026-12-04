@@ -1,16 +1,5 @@
 import { signOut } from '@legarec/platform';
-import {
-  AnnonceDePage,
-  Avatar,
-  basculerMalvoyant,
-  Bouton,
-  BoutonsAffichage,
-  EntetePublique,
-  PiedDePage,
-  SessionExpiry,
-  useAffichageProfil,
-  useIdle,
-} from '@legarec/ui';
+import { AnnonceDePage, Avatar, Bouton, BoutonsAffichage, EntetePublique, PiedDePage, SessionExpiry, useAffichageProfil, useIdle } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Outlet, useNavigate } from 'react-router';
@@ -66,12 +55,7 @@ export function Shell() {
         }}
       >
         <Bouton label="+ Déposer des créances" href="/depot" />
-        <BoutonsAffichage
-          dark={shown.theme === 'dark'}
-          lowVision={shown.display.lowVision}
-          onDark={(dark) => void saveDisplay({ display: shown.display, theme: dark ? 'dark' : 'light' })}
-          onLowVision={() => void saveDisplay({ theme: shown.theme, display: basculerMalvoyant(shown.display) })}
-        />
+        <BoutonsAffichage value={shown} onChange={(next) => void saveDisplay(next)} />
         <span className={css.creditor}>
           <Avatar title={`${user.firstName} ${user.lastName}`} tone="or" size={40} />
           <span className={css.lines}>
