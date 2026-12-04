@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { AnyStaff, Staff, StaffOrDelegate } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import type { StaffActor } from '../cases/cases.service';
 import { TemplatesService } from './templates.service';
 
@@ -12,11 +13,16 @@ const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 /** Import, restore, submit: the Director and the manager (PostgreSQL checks it again). */
 const Edits = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
+/** Tests sent to oneself, per account. */
+const TESTS: RateLimit = { name: 'template-tests', max: 20, seconds: 3_600 };
 
 @ApiTags('templates')
 @Controller('staff/templates')
 export class TemplatesController {
-  constructor(@Inject(TemplatesService) private readonly templates: TemplatesService) {}
+  constructor(
+    @Inject(TemplatesService) private readonly templates: TemplatesService,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+  ) {}
 
   @Get()
   @AnyStaff()
@@ -114,6 +120,17 @@ export class TemplatesController {
   @ApiNoContentResponse()
   submit(@Param('id') id: string, @Body({ schema: bodies['POST /templates/:id/submit'] }) { acknowledged }: In<'POST /templates/:id/submit'>) {
     return this.templates.submit(id, acknowledged);
+  }
+
+  /** « M’envoyer un test »: to one's own address, by whoever imports templates (question 210). */
+  @Post(':id/test')
+  @Edits()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async test(@Param('id') id: string) {
+    await this.limits.take(TESTS, (currentActor() as StaffActor).userId);
+    await this.templates.test(id);
   }
 
   /** The Director, or on their behalf the manager or the Developer. */

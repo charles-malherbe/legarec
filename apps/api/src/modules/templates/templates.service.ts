@@ -12,9 +12,15 @@ import {
 } from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
+import { emailConfigOf, firmIncomplete } from '../../emails/config';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
-import { ApiError, notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
+import { PLACEHOLDER } from '../../platform/pdf/pdf';
+import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
+import { SettingValues } from '../settings/values';
+import { servedTemplate } from './template-test.jobs';
 
 const date = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(value);
 const size = (text: string) => `${(Buffer.byteLength(text) / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
@@ -59,7 +65,11 @@ const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
 /** Templates of the firm: the catalogue, then the versions published here. PostgreSQL decides who changes what. */
 @Injectable()
 export class TemplatesService {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
 
   /** The templates added by the firm and not removed, oldest first, as the catalogue shows them. */
   private async added(): Promise<StoredTemplate[]> {
@@ -231,5 +241,27 @@ export class TemplatesService {
   async review(id: string, approved: boolean, reason: string | undefined): Promise<void> {
     await this.item(id);
     await this.database.tx.$executeRaw`SELECT app.review_template(${id}, ${approved}, ${reason ?? ''})`;
+  }
+
+  /**
+   * « M’envoyer un test » (question 210): an e-mail template, its version in service, with the values of the preview, to
+   * the address of whoever asks; the worker writes and sends it. Texts are with lot R: a text template is refused, as is a
+   * template or a value of the firm still between brackets, or, in production, Resend without its key.
+   */
+  async test(id: string): Promise<void> {
+    const { tx } = this.database;
+    // Whoever imports templates, asked of PostgreSQL itself.
+    const [asked] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
+    if (asked?.role !== 'DIRECTOR' && asked?.role !== 'COLLECTION_MANAGER') throw forbidden();
+    const served = await servedTemplate(tx, id);
+    if (!served) throw notFound();
+    if (served.item.kind !== 'EMAIL') throw conflict('NOT_AVAILABLE');
+    if (PLACEHOLDER.test(served.source) || PLACEHOLDER.test(served.item.subject ?? '')) throw conflict('TEMPLATE_INCOMPLETE');
+    if (firmIncomplete(emailConfigOf(await SettingValues.read(tx), this.config))) throw conflict('FIRM_INCOMPLETE');
+    if (this.config.NODE_ENV === 'production') {
+      const [service] = await tx.$queryRaw<{ ready: boolean }[]>`SELECT app.service_ready('RESEND_API_KEY') AS ready`;
+      if (service?.ready !== true) throw conflict('SERVICE_NOT_READY');
+    }
+    await this.outbox.add({ queue: 'email', name: 'template-test', payload: served.task });
   }
 }

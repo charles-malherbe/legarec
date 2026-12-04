@@ -395,7 +395,7 @@ Ce qui n'est pas dessiné dans la maquette : propose l'interface dans le plan à
 - Polices : Inter (interface) et Lora (titres des écrans de marque, courriers), hébergées dans packages/tokens
   au format woff2. Aucune police chargée depuis Google Fonts ou un autre service externe ; les PDF utilisent
   les mêmes fichiers.
-- Mode malvoyant : celui de la maquette, à conserver tel quel.
+- ~~Mode malvoyant : celui de la maquette, à conserver tel quel.~~ Remplacé le 28/11/2026 par le plan `docs/propositions/malvoyants.md` (DECISIONS.md) ; ci-dessous, le mode de départ.
   - data-a11y="malvoyant", défini uniquement par les tokens (tokens.css) : texte agrandi d'environ 20 %, contraste
     renforcé, contour de focus de 3 px, liens soulignés, cibles de 48 px, barre latérale élargie.
   - Écrans publics et pages de connexion : boutons « Aa » (texte agrandi) et lune (mode sombre) de la maquette.

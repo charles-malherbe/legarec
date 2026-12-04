@@ -50,7 +50,8 @@ export function ToastProvider({ children, duration = 8000 }: { children: ReactNo
     (request: ToastRequest) => {
       clearTimeout(timer.current);
       setCurrent(request);
-      timer.current = setTimeout(() => setCurrent(null), duration);
+      // « Messages persistants » (panel « Affichage »): the message stays until it is closed, to be read with a magnifier.
+      if (document.documentElement.dataset.messages !== 'persistent') timer.current = setTimeout(() => setCurrent(null), duration);
     },
     [duration],
   );

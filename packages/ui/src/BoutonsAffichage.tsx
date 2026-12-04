@@ -1,28 +1,28 @@
+import type { Affichage } from './affichage';
 import { Icone } from './Icone';
+import { PanneauAffichage } from './PanneauAffichage';
 import css from './PageConnexion.module.css';
 
 export interface BoutonsAffichageProps {
-  dark: boolean;
-  lowVision: boolean;
-  onDark: (next: boolean) => void;
-  onLowVision: (next: boolean) => void;
+  value: Affichage;
+  onChange: (next: Affichage) => void;
 }
 
-/** « Aa » (low vision) and moon (dark mode) buttons of the public screens. */
-export function BoutonsAffichage({ dark, lowVision, onDark, onLowVision }: BoutonsAffichageProps) {
+/** « Aa » (the panel « Affichage ») and moon (dark mode) buttons of the public screens. */
+export function BoutonsAffichage({ value, onChange }: BoutonsAffichageProps) {
+  const dark = value.theme === 'dark';
   return (
     <span role="group" aria-label="Affichage" className={css.display}>
+      <PanneauAffichage value={value} onChange={onChange} />
       <button
         type="button"
-        aria-pressed={lowVision}
-        title="Texte agrandi et contraste renforcé"
-        aria-label="Aa Texte agrandi"
-        onClick={() => onLowVision(!lowVision)}
+        aria-pressed={dark}
+        title="Mode sombre"
+        aria-label="Mode sombre"
+        onClick={() => onChange({ ...value, theme: dark ? 'light' : 'dark' })}
       >
-        Aa
-      </button>
-      <button type="button" aria-pressed={dark} title="Mode sombre" aria-label="Mode sombre" onClick={() => onDark(!dark)}>
         <Icone icon="moon" size={16} stroke={1.7} />
+        <span data-icon-label>Mode sombre</span>
       </button>
     </span>
   );

@@ -9,6 +9,7 @@ import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
 import type { AiSetup } from '../src/ai/provider';
 import { accountMail } from '../src/modules/auth/account-mail';
+import { templateTestJobs } from '../src/modules/templates/template-test.jobs';
 import { accountJobs } from '../src/modules/auth/auth.jobs';
 import { AuthKeys } from '../src/modules/auth/keys';
 import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
@@ -68,6 +69,8 @@ export function startMailWorker(
   const mails: Mail[] = [];
   /** The reminders that left for nobody, for want of a key. */
   const simulated: AutomaticMessage[] = [];
+  /** The tests of the templates sent to oneself, for want of a key. */
+  const templateTests: AutomaticMessage[] = [];
   /** The pages of the letters, before they became PDF. */
   const letterPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -91,26 +94,38 @@ export function startMailWorker(
   };
   const resend = new ResendClient(http ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const handlers = {
-    email: accountJobs({
-      keys: new AuthKeys(test.config),
-      portals: test.config,
-      mail: accountMail({
-        asWorker: (work) => database.run({ kind: 'worker', job: 'account-email' }, work),
+    email: {
+      ...accountJobs({
+        keys: new AuthKeys(test.config),
+        portals: test.config,
+        mail: accountMail({
+          asWorker: (work) => database.run({ kind: 'worker', job: 'account-email' }, work),
+          vault,
+          emails: composing,
+          resend,
+          production,
+          real,
+          devRecipients: DEV_RECIPIENTS,
+          // The page itself is left out of what a failed test prints.
+          simulate: (message) =>
+            Promise.resolve(
+              void mails.push(
+                Object.defineProperty({ ...written.get(message)!, to: message.to, subject: message.subject } as Mail, 'html', { value: message.html }),
+              ),
+            ),
+        }),
+      }),
+      ...templateTestJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
         vault,
-        emails: composing,
         resend,
+        templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
         production,
         real,
         devRecipients: DEV_RECIPIENTS,
-        // The page itself is left out of what a failed test prints.
-        simulate: (message) =>
-          Promise.resolve(
-            void mails.push(
-              Object.defineProperty({ ...written.get(message)!, to: message.to, subject: message.subject } as Mail, 'html', { value: message.html }),
-            ),
-          ),
+        simulate: (message) => Promise.resolve(void templateTests.push(message)),
       }),
-    }),
+    },
     reminders: {
       ...sendingJobs({
         database,
@@ -162,6 +177,7 @@ export function startMailWorker(
     prefix,
     valkey,
     simulated,
+    templateTests,
     letterPages,
     /** For what the clock runs on the letters (`sweepLetters`). */
     letterTracking,
