@@ -1,4 +1,4 @@
-import { smsData } from '@legarec/contracts';
+import { measureSms, smsData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -6,7 +6,7 @@ import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
 import { nationalOf } from './ovh-sms';
-import { isStop, readSms } from './sms.jobs';
+import { accessCodeText, isStop, readSms } from './sms.jobs';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -146,5 +146,63 @@ describe('an unknown number', () => {
     expect(linked).toMatchObject({ linked: true, caseId: test.s.cases.ofA });
     expect(linked.messages.map((item) => item.text)).toEqual(['Qui êtes-vous ?']);
     expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'SMS_LINKED'", [test.s.cases.ofA])).toHaveLength(1);
+  });
+});
+
+describe('the access code asked again', () => {
+  let number = 30_000;
+  const siren = (): string => {
+    for (;;) {
+      number += 1;
+      const digits = String(730_000_000 + number);
+      const sum = [...digits].reverse().reduce((total, char, index) => {
+        const value = Number(char) * (index % 2 === 1 ? 2 : 1);
+        return total + (value > 9 ? value - 9 : value);
+      }, 0);
+      if (sum % 10 === 0) return digits;
+    }
+  };
+  /** A company with an announced case of officer A, its code drawn as a colleague shows it, and a mobile. */
+  const debtor = async (mobile: string, status = 'VERIFIED') => {
+    const value = siren();
+    const [made] = await rows<{ id: string }>('INSERT INTO debtors (kind, name, siren) VALUES ($1, $2, $3) RETURNING id', ['COMPANY', `Débiteur ${value}`, value]);
+    const [held] = await rows<{ id: string }>(
+      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, first_letter_reference, first_letter_on) VALUES ($1, $2, $3, $4, 'LR-2026-0001', '2026-11-02') RETURNING id",
+      [`LGR-2026-${String(number).padStart(5, '0')}`, test.s.creditorA, made!.id, test.s.officerA],
+    );
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $3, $4, 'CALL')",
+      [held!.id, test.s.creditorA, mobile, status],
+    );
+    const { code } = (await test.call('GET', `/staff/cases/${held!.id}/access-code`, { as: 'officerA' })).body as { code: string };
+    return { value, code };
+  };
+  const ask = (value: string) =>
+    test.call('POST', '/debtor/code-by-sms', { body: { kind: 'SIREN', value }, headers: { 'x-forwarded-for': `10.9.${number % 250}.${(number >> 8) % 250}` } });
+
+  it('is one SMS that names no case', () => {
+    expect(measureSms(accessCodeText('ABCD')).segments).toBe(1);
+  });
+
+  it('leaves for the confirmed mobile of the debtor, once, and is kept nowhere', async () => {
+    const { value, code } = await debtor('0699000505');
+    expect((await ask(value)).status).toBe(200);
+    await worker.run();
+    expect(worker.smsApi.sent.at(-1)).toMatchObject({ to: '+33699000505', text: accessCodeText(code) });
+    const before = worker.smsApi.sent.length;
+    await worker.run();
+    expect(worker.smsApi.sent).toHaveLength(before);
+    // In no exchange and no history: the code stays in the message alone.
+    expect(await rows("SELECT 1 FROM exchanges WHERE counterpart = '0699000505'")).toEqual([]);
+    expect(await rows('SELECT 1 FROM exchanges WHERE text LIKE $1', [`%${code}%`])).toEqual([]);
+  });
+
+  it('never leaves for a number that answered STOP', async () => {
+    const { value } = await debtor('0699000606');
+    await rows("INSERT INTO phone_opt_outs (phone, stopped_at) VALUES ('0699000606', now())");
+    const before = worker.smsApi.sent.length;
+    expect((await ask(value)).status).toBe(200);
+    await worker.run();
+    expect(worker.smsApi.sent).toHaveLength(before);
   });
 });

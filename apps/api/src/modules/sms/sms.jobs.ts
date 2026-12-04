@@ -1,8 +1,11 @@
+import { Keyring } from '../../platform/crypto/keyring';
 import type { Transaction } from '../../platform/database/database';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { OvhRefused, type JsonClient } from '../mailboxes/ovh';
+import { bindingOf } from '../debtor-access/access-codes';
+import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { internationalOf, nationalOf, OvhSmsClient, type IncomingSms, type SmsApi } from './ovh-sms';
 
@@ -17,6 +20,9 @@ export interface SmsParts {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** « STOP », « Stop. », « stop sms »: the number wants no more SMS. */
 export const isStop = (text: string) => /^\s*stop\b/iu.test(text);
+/** The text of the code asked again (question 246): one SMS of the GSM alphabet, nothing of the case. */
+export const accessCodeText = (code: string) =>
+  `Legarec : votre code d'accès est ${code}. Il ouvre votre dossier sur le portail de paiement. Ne le communiquez à personne.`;
 /** What arrived in the last days is asked again each time: each SMS is still written once. */
 const LOOK_BACK_MS = 3 * 86_400_000;
 
@@ -33,7 +39,19 @@ async function accountOf(asApplication: Run, parts: SmsParts): Promise<SmsApi> {
   return new OvhSmsClient(parts.client, { appKey, appSecret, consumerKey }, service);
 }
 
-/** An answer of a collaborator by SMS. One try: it reaches a person. */
+/** The code of the debtor and the mobile it goes to, read by the worker; null when there is none to send. */
+async function codeToSend(tx: Transaction, vault: Vault, debtorId: string): Promise<{ phone: string; code: string } | null> {
+  const [row] = await tx.$queryRaw<{ debtor_id: string; code_cipher: Uint8Array; phone: string }[]>`SELECT * FROM app.access_code_sms(${debtorId}::uuid)`;
+  if (!row) return null;
+  const [current, ...previous] = await keysIn(tx, vault, 'ACCESS_CODE_KEY');
+  try {
+    return { phone: row.phone, code: new Keyring(current!, previous).decrypt(row.code_cipher, bindingOf(row.debtor_id)).toString() };
+  } catch {
+    return null;
+  }
+}
+
+/** An answer of a collaborator by SMS, and the access code a debtor asked again. One try each: they reach a person. */
 export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
   return {
     'staff-sms': {
@@ -72,6 +90,26 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
           throw new GiveUp(code);
         }
         await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'SENT', messageId: `ovh-sms-out:${providerId}` } }));
+      },
+    },
+    // Queued by the sign-in page (app.ask_code_by_sms), nobody signed in. The code is read and sent here, and kept nowhere:
+    // no exchange, no history, no journal holds it (DECISIONS, 24/11/2026).
+    'access-code-sms': {
+      from: ['ANONYMOUS'],
+      repeatable: false,
+      run: async ({ payload, authorize }) => {
+        const debtorId = typeof payload.debtor === 'string' && UUID.test(payload.debtor) ? payload.debtor : null;
+        if (!debtorId) throw new GiveUp('NO_IDENTIFIER');
+        const asApplication = await authorize(() => Promise.resolve(true));
+        // Read again now: a case closed, a number gone or a STOP meanwhile, and nothing leaves.
+        const found = await asApplication((tx) => codeToSend(tx, parts.vault, debtorId));
+        if (!found) return;
+        const api = await accountOf(asApplication, parts);
+        try {
+          await api.send(internationalOf(found.phone), accessCodeText(found.code));
+        } catch (error) {
+          throw new GiveUp(error instanceof OvhRefused ? error.code : 'OVH_UNREACHABLE');
+        }
       },
     },
   };
