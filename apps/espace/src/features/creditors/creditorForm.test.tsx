@@ -69,7 +69,7 @@ describe('the list of creditors', () => {
 describe('the file of a creditor', () => {
   it('says who it is, opens its form and its own debtors (03/12/2026)', async () => {
     openAs('cl', '/creanciers/md');
-    expect(await screen.findByText('SIREN 401 228 975 · SIRET 401 228 975 00027')).toBeVisible();
+    expect(await screen.findByText('SIREN 401 228 975')).toBeVisible();
     expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
     expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', '/creanciers/md/modifier');
     await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));
@@ -121,18 +121,16 @@ describe('a creditor', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('is filled from the Sirene register, SIRET and holder included, and says what is left (03/12/2026)', async () => {
+  it('is filled from the Sirene register, sector and holder included, and says what is left (05/12/2026)', async () => {
     openAs('ad', '/creanciers/nouveau');
     await type('SIREN', '512384920');
     await userEvent.click(await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de BATIPLUS' }));
-    expect(screen.getByLabelText(/^SIRET du siège/)).toHaveValue('512 384 920 00027');
+    expect(screen.queryByLabelText(/^SIRET/)).toBeNull();
+    expect(screen.getByLabelText(/^Secteur/)).toHaveValue('Commerce de gros (commerce interentreprises) de bois et de matériaux de construction');
     expect(screen.getByLabelText(/^Titulaire/)).toHaveValue('BATIPLUS');
     expect(screen.getByLabelText(/^Date d’effet/)).not.toHaveValue('');
     expect(screen.getByText(/champs? à compléter/)).toBeVisible();
-    await type('SIRET du siège', '401 228 975 00027');
-    await press('Créer le créancier');
-    expect(screen.getAllByText('Le SIRET commence par le SIREN.')[0]).toBeVisible();
   });
 
   it('whose SIREN is taken says so, and keeps what was typed', async () => {
@@ -143,7 +141,6 @@ describe('a creditor', () => {
         name: 'X',
         sector: '',
         vatNumber: '',
-        siret: '',
         address: 'x',
         postalCode: '69000',
         city: 'Lyon',

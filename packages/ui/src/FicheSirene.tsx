@@ -31,7 +31,7 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
   if (found?.number !== typed)
     return (
       <div role="status" className={css.root}>
-        <span className={css.text}>Le répertoire Sirene de l’Insee peut remplir la raison sociale, la forme juridique et le siège.</span>
+        <span className={css.text}>Le répertoire Sirene de l’Insee peut remplir la raison sociale, la forme juridique, le secteur et le siège.</span>
         <Bouton variant="secondary" size="sm" label="Chercher dans le répertoire Sirene" loading={asking} onPress={() => void ask()} />
       </div>
     );
@@ -49,6 +49,7 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
           {record.line}, {record.postalCode} {record.city} · TVA {record.vatNumber}
         </span>
         {(record.legalForm || record.manager) && <span>{[record.legalForm, record.manager].filter(Boolean).join(' · ')}</span>}
+        {record.sector && <span>Secteur : {record.sector}</span>}
         {!record.active && <span className={css.warning}>Entreprise cessée selon le répertoire Sirene.</span>}
       </span>
       <Bouton
