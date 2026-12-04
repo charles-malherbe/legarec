@@ -263,7 +263,8 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Contentieux en suivi minimal (question 163) : passage avec l'accord du créancier en case cochée, étape, juridiction et intervenant, clôture avec son issue, compteur du menu ; écran Contentieux et simulations refaits sur ce suivi ; fiche supprimée avec l'anonymisation du dossier
 - [x] Rapports sur l'API (`GET /staff/reports`, `PUT /staff/reports/scheduled/:id`) : recouvré, confié, taux, DSO, irrécouvrable, issue des dossiers clos, résultats par gestionnaire, calculés sur les dossiers que chacun lit ; ni appels, ni promesses, ni honoraires, ni rapport programmé (questions 200 à 203)
 - [x] Équipe sur l'API (`GET /staff/team`) : portefeuille suivi et encaissé par gestionnaire ; l'écran dit « Téléphonie non connectée » et ne montre ni présence, ni appels, ni promesses (question 204)
-- [ ] Équipe : présence, appels, objectifs et promesses (avec T) ; rapports programmés et exports (avec Q et R) ; honoraires dans les rapports ; score de risque
+- [x] Exports CSV des listes (`lot/exports`, 04/12/2026) : tableau de bord (`GET /staff/dashboard/export`), Débiteurs (`POST /staff/cases/export`, la recherche dans le corps), Rapports (`GET /staff/reports/export`), Équipe (`GET /staff/team/export`) ; chacun reprend la requête de sa liste, donc les droits et le cloisonnement de PostgreSQL (le Développeur n'exporte aucun dossier, l'Équipe reste au Directeur et au Responsable) ; fichier produit par l'API (`packages/contracts/src/exports.ts`, partagé avec les simulations), nom neutre, journalisé dans l'audit
+- [ ] Équipe : présence, appels, objectifs et promesses (avec T) ; rapports programmés (avec Q et R) ; honoraires dans les rapports ; score de risque
 
 ## Lot V — RGPD (état au 26/11/2026)
 - [x] Registre des demandes, réponse motivée, export des données d'un débiteur (journalisé)
