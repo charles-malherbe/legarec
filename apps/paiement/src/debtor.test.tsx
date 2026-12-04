@@ -242,3 +242,59 @@ it('downloads the PDF of a plan and of a receipt', async () => {
     HTMLAnchorElement.prototype.click = click;
   }
 });
+it('shows nothing more of a debtor once another tab has changed the session', async () => {
+  open('/espace', 'durand');
+  expect(await screen.findByRole('heading', { name: 'Bonjour Monsieur Durand' })).toBeVisible();
+  const other = new BroadcastChannel('legarec-session');
+  try {
+    openSession('meunier');
+    other.postMessage(null);
+    expect(await screen.findByRole('heading', { name: 'Bonjour Paul Meunier' })).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/Durand/u);
+  } finally {
+    other.close();
+  }
+});
+it('goes back to the access page once another tab has closed the session', async () => {
+  open('/espace', 'durand');
+  expect(await screen.findByRole('heading', { name: 'Bonjour Monsieur Durand' })).toBeVisible();
+  const other = new BroadcastChannel('legarec-session');
+  try {
+    openSession(null);
+    other.postMessage(null);
+    expect(await screen.findByRole('button', { name: 'Accéder à mon dossier' })).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/Durand/u);
+  } finally {
+    other.close();
+  }
+});
+it('asks the API again for an exit it did not receive before showing anyone', async () => {
+  const before = open('/espace', 'durand');
+  expect(await screen.findByRole('heading', { name: 'Bonjour Monsieur Durand' })).toBeVisible();
+  let exits = 0;
+  server.use(
+    http.post('/api/debtor/logout', () => {
+      exits += 1;
+      if (exits === 1) return HttpResponse.json({ code: 'UNAVAILABLE' }, { status: 502 });
+      openSession(null);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  try {
+    await userEvent.click(screen.getByRole('button', { name: 'Quitter' }));
+    expect(await screen.findByRole('button', { name: 'Accéder à mon dossier' })).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/Durand/u);
+    // Opened again in this browser, the cookie still open: the session is closed before anyone is shown.
+    before.unmount();
+    render(
+      <MemoryRouter initialEntries={['/espace']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('button', { name: 'Accéder à mon dossier' })).toBeVisible();
+    expect(exits).toBe(2);
+    expect(document.body.textContent).not.toMatch(/Durand/u);
+  } finally {
+    server.resetHandlers();
+  }
+});
