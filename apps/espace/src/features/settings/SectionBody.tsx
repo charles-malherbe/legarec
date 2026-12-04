@@ -226,13 +226,16 @@ function limitOptions(field: SettingsSection['blocks'][number]['fields'][number]
 
 const cellText = (cell: SettingTable['rows'][number][number]) => (typeof cell === 'string' ? cell : cell.text);
 
-export function StaticTable({ table }: { table: SettingTable }) {
+/** A fixed list of a settings section; `long` (the audit journal) keeps its scroll box and sticky headers. */
+export function StaticTable({ table, long = false }: { table: SettingTable; long?: boolean }) {
   return (
     <Carte title={table.title} description={table.description} padding="none">
       <Tableau
         caption={table.title}
         hideCaption
         bordered={false}
+        sticky={long}
+        narrowCards
         rows={table.rows.map((cells, index) => ({ id: String(index), cells }))}
         rowId={(row) => row.id}
         columns={table.columns.map((label, index) => ({
@@ -295,7 +298,7 @@ function AuditTable({ table }: { table: SettingTable }) {
           }
         />
       </div>
-      {rows.length > 0 ? <StaticTable table={{ ...table, rows }} /> : <EtatListe kind="noresult" onAction={() => (setWho(''), setKind(''))} />}
+      {rows.length > 0 ? <StaticTable table={{ ...table, rows }} long /> : <EtatListe kind="noresult" onAction={() => (setWho(''), setKind(''))} />}
     </div>
   );
 }

@@ -146,6 +146,8 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--sp-2);
   align-items: baseline;
+  /* A badge, a gauge or a button keeps its own width instead of filling the value column. */
+  justify-items: start;
   padding: var(--sp-1h) var(--sp-4);
   border: 0;
   text-align: left;
@@ -162,4 +164,103 @@
 }
 :global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .root[data-cards] td.check {
   width: auto;
+}
+
+/* The same cards when the box of a short table is narrow (prop narrowCards): a container query on the table's own box,
+   in rem so it also follows the text size. */
+.root[data-narrow-cards] {
+  container: tableau / inline-size;
+}
+@container tableau (max-width: 40rem) {
+  .root[data-narrow-cards] .table {
+    display: block;
+    min-width: 0;
+  }
+  .root[data-narrow-cards] .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-narrow-cards] .table :is(tbody, tr) {
+    display: block;
+  }
+  .root[data-narrow-cards] .table tbody tr {
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .root[data-narrow-cards] .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .root[data-narrow-cards] .table td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--sp-2);
+    align-items: baseline;
+    justify-items: start;
+    padding: var(--sp-1h) var(--sp-4);
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .root[data-narrow-cards] .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  .root[data-narrow-cards] .table td[data-label=''] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root[data-narrow-cards] .table td.check {
+    width: auto;
+  }
+}
+/* A table with many columns or buttons (narrowCards="wide") becomes cards sooner, before its last column is scrolled away. */
+@container tableau (max-width: 56rem) {
+  .root[data-narrow-cards='wide'] .table {
+    display: block;
+    min-width: 0;
+  }
+  .root[data-narrow-cards='wide'] .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-narrow-cards='wide'] .table :is(tbody, tr) {
+    display: block;
+  }
+  .root[data-narrow-cards='wide'] .table tbody tr {
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .root[data-narrow-cards='wide'] .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .root[data-narrow-cards='wide'] .table td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--sp-2);
+    align-items: baseline;
+    justify-items: start;
+    padding: var(--sp-1h) var(--sp-4);
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .root[data-narrow-cards='wide'] .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  .root[data-narrow-cards='wide'] .table td[data-label=''] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root[data-narrow-cards='wide'] .table td.check {
+    width: auto;
+  }
 }

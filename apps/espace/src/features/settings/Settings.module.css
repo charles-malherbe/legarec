@@ -7,7 +7,8 @@
   max-width: 520px;
 }
 .groups {
-  columns: 3 300px;
+  /* As many columns as groups, three at most: two groups share the width instead of leaving a third column empty. */
+  columns: min(var(--groups, 3), 3) 300px;
   column-gap: var(--sp-6);
 }
 .group {
@@ -139,5 +140,22 @@
 @media (max-width: 600px) {
   .rib {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The buttons of a row and a due date with its badge, on one line in a wide table; they wrap in the cards of a narrow one
+   (container « tableau » of packages/ui). */
+.actions,
+.due {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+@container tableau (max-width: 56rem) {
+  .actions,
+  .due {
+    flex-wrap: wrap;
   }
 }

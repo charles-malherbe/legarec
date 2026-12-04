@@ -6,6 +6,7 @@ import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
+import css from './Settings.module.css';
 
 type Blocker = z.infer<typeof gdprErasure>['blockers'][number];
 /** Why an erasure must wait (article 17.3 of the RGPD), as the API says it. */
@@ -91,7 +92,10 @@ export function GdprRegistryCard() {
           toast({ message: `Données effacées : ${cases} anonymisé${preview.cases > 1 ? 's' : ''}, demande traitée.` });
         } catch (failure) {
           if (!(failure instanceof ApiError) || failure.status !== 409) throw failure;
-          toast({ tone: 'danger', message: 'La situation du débiteur a changé : rien n’a été effacé. Rouvrez l’effacement pour voir le nouveau récapitulatif.' });
+          toast({
+            tone: 'danger',
+            message: 'La situation du débiteur a changé : rien n’a été effacé. Rouvrez l’effacement pour voir le nouveau récapitulatif.',
+          });
         }
       },
     });
@@ -108,6 +112,9 @@ export function GdprRegistryCard() {
           caption="Registre des demandes"
           hideCaption
           bordered={false}
+          // A short list: no inner scroll box, one card per row when narrow.
+          sticky={false}
+          narrowCards="wide"
           rows={data.items}
           rowId={(row) => row.id}
           columns={[
@@ -127,7 +134,7 @@ export function GdprRegistryCard() {
               key: 'due',
               label: 'À traiter avant le',
               render: (row) => (
-                <span className={layout.inline}>
+                <span className={css.due}>
                   {formatDate(row.dueOn)}
                   {row.status === 'OPEN' ? (
                     <Badge label={`${row.daysLeft} jours`} tone={row.daysLeft <= 10 ? 'danger' : 'info'} />
@@ -142,10 +149,16 @@ export function GdprRegistryCard() {
               label: 'Actions',
               render: (row) =>
                 row.status === 'OPEN' ? (
-                  <span className={layout.inline}>
+                  <span className={css.actions}>
                     <Bouton variant="secondary" size="xs" label="Exporter" ariaLabel={`Exporter les données : ${row.debtor}`} onPress={() => download(row)} />
                     {row.kind === 'ERASURE' && (
-                      <Bouton variant="danger-outline" size="xs" label="Effacer" ariaLabel={`Effacer les données : ${row.debtor}`} onPress={() => void erase(row)} />
+                      <Bouton
+                        variant="danger-outline"
+                        size="xs"
+                        label="Effacer"
+                        ariaLabel={`Effacer les données : ${row.debtor}`}
+                        onPress={() => void erase(row)}
+                      />
                     )}
                     <Bouton variant="secondary" size="xs" label="Traitée" ariaLabel={`Traitée : ${row.debtor}`} onPress={() => answer(row, 'ANSWERED')} />
                     <Bouton variant="ghost" size="xs" label="Refuser" ariaLabel={`Refuser : ${row.debtor}`} onPress={() => answer(row, 'REFUSED')} />
