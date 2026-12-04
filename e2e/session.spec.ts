@@ -4,6 +4,7 @@ test('signs out, signs back in and reaches a page with the keyboard', async ({ p
   await page.goto('/');
   await page.getByRole('button', { name: /Compte de Camille Laurent/ }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByLabel('Adresse e-mail').fill('cl@legarec.fr');
   await page.getByLabel('Mot de passe', { exact: true }).fill('motdepasse12');
   await page.keyboard.press('Enter');
