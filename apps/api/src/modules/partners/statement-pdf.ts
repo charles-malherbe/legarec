@@ -21,6 +21,31 @@ export interface StatementPrint {
   remittances: { on: string; count: number; collected: number; fee: number; net: number }[];
 }
 
+/** What `app.remittance_statement` reads of one remittance: its lines, each payment remitted or opening fee (lot P). */
+export interface RemittancePrint {
+  on: string;
+  paid: boolean;
+  invoice: string | null;
+  payments: number;
+  collected: number;
+  feeNet: number;
+  feeVat: number;
+  feeGross: number;
+  credits: number;
+  net: number;
+  lines: {
+    kind: 'PAYMENT' | 'OPENING_FEE';
+    on: string | null;
+    reference: string;
+    externalReference: string | null;
+    debtor: string | null;
+    method: string | null;
+    amount: number;
+    feeNet: number;
+    feeVat: number;
+  }[];
+}
+
 /** Chromium writes each one: a few dozen an hour for an account, never hundreds. */
 export const STATEMENT_PDFS: RateLimit = { name: 'statement-pdfs', max: 60, seconds: 3_600 };
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
@@ -36,14 +61,46 @@ export const readStatementPrint = async (tx: Transaction, creditor: string, from
   return row!.data;
 };
 
-/** The data of the template `statement.hbs`: the same lines as the CSV of the portal (question 197). */
-export function statementView(print: StatementPrint, firm: Firm, today: string) {
+export const readRemittancePrint = async (tx: Transaction, creditor: string, remittance: string): Promise<RemittancePrint> => {
+  const [row] = await tx.$queryRaw<{ data: RemittancePrint }[]>`SELECT app.remittance_statement(${creditor}::uuid, ${remittance}::uuid) AS data`;
+  return row!.data;
+};
+
+/** « Relevé de reversement »: what the remittance itself holds, printed before the statement of its period. */
+function remittanceView(print: RemittancePrint) {
+  return {
+    on: day(print.on),
+    state: print.paid ? `Versé le ${day(print.on)}` : `Validé le ${day(print.on)}, virement à venir`,
+    invoice: print.invoice ?? '',
+    payments: String(print.payments),
+    collected: money(print.collected),
+    feeNet: money(print.feeNet),
+    feeVat: money(print.feeVat),
+    feeGross: money(print.feeGross),
+    credits: print.credits > 0 ? money(print.credits) : '',
+    net: money(print.net),
+    lines: print.lines.map((item) => ({
+      on: item.on ? day(item.on) : '',
+      reference: item.reference,
+      externalReference: item.externalReference ?? '',
+      debtor: debtorOf(item.debtor),
+      nature: item.kind === 'OPENING_FEE' ? 'Frais d’ouverture' : `Encaissement · ${METHODS[item.method ?? ''] ?? item.method ?? ''}`,
+      amount: item.kind === 'OPENING_FEE' ? '' : money(item.amount),
+      feeNet: money(item.feeNet),
+      feeVat: money(item.feeVat),
+    })),
+  };
+}
+
+/** The data of the template `statement.hbs`: the same lines as the CSV of the portal (question 197), after a remittance's own. */
+export function statementView(print: StatementPrint, firm: Firm, today: string, remittance: RemittancePrint | null = null) {
   const received = print.payments.filter((item) => !item.bounced).reduce((sum, item) => sum + item.amount, 0);
   return {
     firm: { ...firm, siren: formatSiren(firm.siren) },
     creditor: print.creditor,
     period: { from: day(print.from), to: day(print.to) },
     today: day(today),
+    remittance: remittance ? remittanceView(remittance) : null,
     totals: {
       received: money(received),
       remitted: money(print.remittances.reduce((sum, item) => sum + item.net, 0)),
@@ -77,14 +134,25 @@ export function statementView(print: StatementPrint, firm: Firm, today: string) 
   };
 }
 
-/** Asked by the creditor or the team: one's former request removed, then the worker writes it. */
-export async function askStatementPdf(tx: Transaction, outbox: Outbox, creditor: string, from: string, to: string): Promise<{ id: string }> {
-  // PostgreSQL checks who reads, and that the creditor exists, before anything is kept.
+/**
+ * Asked by the creditor or the team: one's former request removed, then the worker writes it. With a remittance, the
+ * « Relevé de reversement » (lot P): its own lines, then the statement of the period.
+ */
+export async function askStatementPdf(
+  tx: Transaction,
+  outbox: Outbox,
+  creditor: string,
+  from: string,
+  to: string,
+  remittance?: string,
+): Promise<{ id: string }> {
+  // PostgreSQL checks who reads, and that the creditor (and its remittance) exists, before anything is kept.
   await readStatementPrint(tx, creditor, from, to);
+  if (remittance) await readRemittancePrint(tx, creditor, remittance);
   const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
   await tx.statementPdf.deleteMany({ where: { requestedBy: me!.id } });
   const made = await tx.statementPdf.create({
-    data: { requestedBy: me!.id, creditorId: creditor, periodFrom: new Date(`${from}T00:00:00Z`), periodTo: new Date(`${to}T00:00:00Z`) },
+    data: { requestedBy: me!.id, creditorId: creditor, periodFrom: new Date(`${from}T00:00:00Z`), periodTo: new Date(`${to}T00:00:00Z`), remittanceId: remittance ?? null },
     select: { id: true },
   });
   await outbox.add({ queue: 'pdf', name: 'statement-pdf', payload: { request: made.id } });
@@ -92,10 +160,10 @@ export async function askStatementPdf(tx: Transaction, outbox: Outbox, creditor:
 }
 
 /** The PDF once written, read once: it names debtors, and is removed as soon as it is served. 409 while it is written. */
-export async function takeStatementPdf(tx: Transaction, id: string): Promise<{ bytes: Buffer; name: string; creditorId: string }> {
+export async function takeStatementPdf(tx: Transaction, id: string): Promise<{ bytes: Buffer; name: string; creditorId: string; remittance: boolean }> {
   const row = await tx.statementPdf.findUnique({
     where: { id },
-    select: { status: true, failure: true, pdf: true, periodFrom: true, periodTo: true, creditorId: true },
+    select: { status: true, failure: true, pdf: true, periodFrom: true, periodTo: true, creditorId: true, remittanceId: true },
   });
   if (!row) throw notFound();
   if (row.status === 'PENDING') throw conflict('NOT_READY');
@@ -103,8 +171,9 @@ export async function takeStatementPdf(tx: Transaction, id: string): Promise<{ b
   if (row.status === 'FAILED' || !row.pdf) throw conflict(row.failure ?? 'NOT_AVAILABLE');
   const from = row.periodFrom.toISOString().slice(0, 10);
   const to = row.periodTo.toISOString().slice(0, 10);
-  // The period alone in the name, as the CSV: nothing of a person.
-  return { bytes: Buffer.from(row.pdf), name: `releve-${from}-au-${to}.pdf`, creditorId: row.creditorId };
+  // The period alone in the name, as the CSV, or the day of the remittance: nothing of a person.
+  const name = row.remittanceId ? `releve-reversement-${to}.pdf` : `releve-${from}-au-${to}.pdf`;
+  return { bytes: Buffer.from(row.pdf), name, creditorId: row.creditorId, remittance: row.remittanceId !== null };
 }
 
 /** « Relevé » in PDF: written for whoever asked, with their rights read again, as the PDF of an invoice. */
@@ -119,14 +188,18 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
         const id = String(payload.request);
         const asApplication = await authorize(async (tx) => (await tx.statementPdf.count({ where: { id } })) === 1);
         const print = await asAuthor(async (tx) => {
-          const row = await tx.statementPdf.findUnique({ where: { id }, select: { creditorId: true, periodFrom: true, periodTo: true, status: true } });
+          const row = await tx.statementPdf.findUnique({
+            where: { id },
+            select: { creditorId: true, periodFrom: true, periodTo: true, status: true, remittanceId: true },
+          });
           if (!row || row.status !== 'PENDING') return null;
-          return readStatementPrint(tx, row.creditorId, row.periodFrom.toISOString().slice(0, 10), row.periodTo.toISOString().slice(0, 10));
+          const period = await readStatementPrint(tx, row.creditorId, row.periodFrom.toISOString().slice(0, 10), row.periodTo.toISOString().slice(0, 10));
+          return { period, remittance: row.remittanceId ? await readRemittancePrint(tx, row.creditorId, row.remittanceId) : null };
         });
         if (!print) return;
         // A creditor reads no setting: the firm, as on every letter, is read by the application once the statement is allowed.
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const facts = { print, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
+        const facts = { print: print.period, remittance: print.remittance, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>
             tx.statementPdf.updateMany({
@@ -139,7 +212,7 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
           return;
         }
         try {
-          await done({ status: 'READY', pdf: await pdf.render(template(statementView(facts.print, facts.firm, dayOf(new Date())))) });
+          await done({ status: 'READY', pdf: await pdf.render(template(statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance))) });
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });

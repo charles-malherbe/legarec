@@ -85,23 +85,23 @@ export class PortalController {
     return new StreamableFile(bytes, { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 
-  /** The same statement in PDF: written by the worker for the creditor alone, then read once (lot S). */
+  /** The same statement in PDF: written by the worker for the creditor alone, then read once (lot S); with a remittance, its own lines first (lot P). */
   @Post('statement/pdf')
   @Partner()
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: statementPdfAsked })
-  async askStatementPdf(@Body({ schema: bodies['POST /portal/statement/pdf'] }) { from, to }: In<'POST /portal/statement/pdf'>) {
+  async askStatementPdf(@Body({ schema: bodies['POST /portal/statement/pdf'] }) { from, to, remittanceId }: In<'POST /portal/statement/pdf'>) {
     const actor = currentActor() as { userId: string; creditorId: string };
     await this.limits.take(STATEMENT_PDFS, actor.userId);
-    return askStatementPdf(this.database.tx, this.outbox, actor.creditorId, from, to);
+    return askStatementPdf(this.database.tx, this.outbox, actor.creditorId, from, to, remittanceId);
   }
 
   @Get('statement/pdfs/:id/file')
   @Partner()
   @ApiOkResponse({ description: 'Le relevé de la période, en PDF.' })
   async statementPdf(@Param('id') id: string) {
-    const { bytes, name, creditorId } = await takeStatementPdf(this.database.tx, id);
-    await this.audit.log({ action: 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
+    const { bytes, name, creditorId, remittance } = await takeStatementPdf(this.database.tx, id);
+    await this.audit.log({ action: remittance ? 'REMITTANCE_STATEMENT_DOWNLOADED' : 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 

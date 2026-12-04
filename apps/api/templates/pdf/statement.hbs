@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Relevé du {{period.from}} au {{period.to}}</title>
+<title>{{#if remittance}}Relevé de reversement du {{remittance.on}}{{else}}Relevé du {{period.from}} au {{period.to}}{{/if}}</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1d2433; line-height: 1.4; }
   p { margin: 0 0 3mm; }
@@ -29,8 +29,39 @@
     {{firm.address}} · {{firm.phone}}<br>
     SIREN {{firm.siren}}
   </div>
+  {{#if remittance}}
+  <h1>Relevé de reversement du {{remittance.on}}</h1>
+  <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>. {{remittance.state}}.{{#if remittance.invoice}} Facture de commission n° {{remittance.invoice}}.{{/if}}</p>
+  <div class="totals">
+    <div><span>Encaissé ({{remittance.payments}} encaissements)</span><strong>{{remittance.collected}}</strong></div>
+    <div><span>Commission TTC</span><strong>{{remittance.feeGross}}</strong></div>
+    <div><span>Net reversé</span><strong>{{remittance.net}}</strong></div>
+  </div>
+
+  <h2>Détail du reversement</h2>
+  {{#if remittance.lines.length}}
+  <table>
+    <thead><tr><th>Date</th><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Nature</th><th class="amount">Montant</th><th class="amount">Commission HT</th><th class="amount">TVA</th></tr></thead>
+    <tbody>
+      {{#each remittance.lines}}<tr><td>{{on}}</td><td>{{reference}}</td><td>{{externalReference}}</td><td>{{debtor}}</td><td>{{nature}}</td><td class="amount">{{amount}}</td><td class="amount">{{feeNet}}</td><td class="amount">{{feeVat}}</td></tr>{{/each}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">Aucune ligne dans ce reversement.</p>{{/if}}
+  <table>
+    <tbody>
+      <tr><td>Encaissé</td><td class="amount">{{remittance.collected}}</td></tr>
+      <tr><td>Commission HT</td><td class="amount">− {{remittance.feeNet}}</td></tr>
+      <tr><td>TVA sur la commission</td><td class="amount">− {{remittance.feeVat}}</td></tr>
+      {{#if remittance.credits}}<tr><td>Avoirs rendus</td><td class="amount">+ {{remittance.credits}}</td></tr>{{/if}}
+      <tr class="total"><td>Net reversé</td><td class="amount">{{remittance.net}}</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Période du {{period.from}} au {{period.to}}</h2>
+  {{else}}
   <h1>Relevé du {{period.from}} au {{period.to}}</h1>
   <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
+  {{/if}}
   <div class="totals">
     <div><span>Encaissé sur la période</span><strong>{{totals.received}}</strong></div>
     <div><span>Reversé sur la période</span><strong>{{totals.remitted}}</strong></div>

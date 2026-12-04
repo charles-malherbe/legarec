@@ -84,9 +84,11 @@ export function PayoutsPage() {
                           variant="link"
                           size="sm"
                           label="PDF"
-                          ariaLabel={`PDF : relevé du ${row.date}`}
+                          ariaLabel={`PDF : relevé de reversement du ${row.date}`}
                           loading={pending === row.id}
-                          onPress={() => void prepare(row.id, '/portal/statement/pdf', periodOf(row.id), (id) => `/portal/statement/pdfs/${id}/file`)}
+                          onPress={() =>
+                            void prepare(row.id, '/portal/statement/pdf', { ...periodOf(row.id), remittanceId: row.id }, (id) => `/portal/statement/pdfs/${id}/file`)
+                          }
                         />
                         <Bouton variant="link" size="sm" label="CSV" ariaLabel={`CSV : relevé du ${row.date}`} onPress={() => void save(statementOf(row.id))} />
                       </span>

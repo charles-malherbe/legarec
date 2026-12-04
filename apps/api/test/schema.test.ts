@@ -191,8 +191,8 @@ describe('rights of the roles that face the outside', () => {
       'claim_imports UPDATE (claims, confirmed_at, created_count, errors, status)',
       // Its statement in PDF, read once.
       'statement_pdfs DELETE (*)',
-      'statement_pdfs INSERT (creditor_id, period_from, period_to, requested_by)',
-      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, requested_by, status)',
+      'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
+      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
     ],
     legarec_debtor: [
       'cases SELECT (closed_on, creditor_id, debtor_id, formal_notice_on, id, mandate_id, opened_on, reference, status)',
@@ -314,8 +314,8 @@ describe('rights of the roles inside', () => {
       'billing_pdfs INSERT (document_id, requested_by)',
       'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
       'statement_pdfs DELETE (*)',
-      'statement_pdfs INSERT (creditor_id, period_from, period_to, requested_by)',
-      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, requested_by, status)',
+      'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
+      'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
       'template_previews DELETE (*)',
       'template_previews INSERT (requested_by, sample, template_code)',
       'template_previews SELECT (created_at, failure, id, pdf, requested_by, sample, status, template_code)',
@@ -398,7 +398,7 @@ describe('rights of the roles inside', () => {
       // Writes the PDF preview of a template, or why there is none.
       'billing_pdfs SELECT (document_id, id, requested_by, status)',
       'billing_pdfs UPDATE (failure, pdf, status)',
-      'statement_pdfs SELECT (creditor_id, id, period_from, period_to, requested_by, status)',
+      'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
@@ -892,6 +892,8 @@ describe('rights on the functions', () => {
     ['creditor_payouts', ['partner']],
     ['partner_file', ['partner']],
     ['creditor_statement', ['partner', 'staff']],
+    ['remittance_statement', ['partner', 'staff']],
+    ['batch_remittance', ['staff']],
     ['report_fees', ['staff']],
     ...['billing_overview', 'billing_print', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
@@ -985,7 +987,7 @@ describe('rights on the functions', () => {
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
       'note_ai_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
-      'billing_overview billing_print creditor_statement credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
+      'billing_overview billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',
       'queue_scheduled_reports',

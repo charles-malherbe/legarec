@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
-import { statementView, type StatementPrint } from './statement-pdf';
+import { statementView, type RemittancePrint, type StatementPrint } from './statement-pdf';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -91,6 +91,62 @@ describe('« Relevé » of a creditor in PDF', () => {
   });
 });
 
+/** A batch with one remittance for the creditor A: an opening fee of 50 € on one of its cases, nothing else to pay. */
+const remittanceOfA = async (caseId: string) => {
+  const [batch] = await rows<{ id: string }>(
+    "INSERT INTO remittance_batches (covers_until, total_cents, transfers, validated_by, validated_at) VALUES ('2026-11-14', 0, 0, $1, '2026-11-15 10:00+01') RETURNING id",
+    [test.s.director],
+  );
+  const [made] = await rows<{ id: string }>(
+    `INSERT INTO remittances (batch_id, creditor_id, state, payments, collected_cents, fee_net_cents, fee_vat_cents, fee_gross_cents, to_pay_cents)
+     VALUES ($1, $2, 'READY', 0, 0, 5000, 1000, 6000, 0) RETURNING id`,
+    [batch!.id, test.s.creditorA],
+  );
+  await rows("INSERT INTO remittance_lines (remittance_id, case_id, creditor_id, kind, amount_cents, fee_net_cents, fee_vat_cents) VALUES ($1, $2, $3, 'OPENING_FEE', 0, 5000, 1000)", [
+    made!.id,
+    caseId,
+    test.s.creditorA,
+  ]);
+  return { batch: batch!.id, remittance: made!.id };
+};
+
+describe('« Relevé de reversement » (lot P)', () => {
+  const ofRemittance = { from: '2026-10-16', to: '2026-11-15' };
+
+  it('is asked by a creditor for its own remittance only, named after its day, its download audited apart', async () => {
+    const { remittance } = await remittanceOfA(test.s.cases.ofA);
+    // Another creditor cannot name it: the same answer as a remittance that does not exist.
+    expect((await askPartner('partnerB', { ...ofRemittance, remittanceId: remittance })).status).toBe(404);
+    expect((await askPartner('partnerA', { ...ofRemittance, remittanceId: randomUUID() })).status).toBe(404);
+    expect((await askPartner('partnerA', { ...ofRemittance, remittanceId: 'r1' })).status).toBe(404);
+    const id = idOf(await askPartner('partnerA', { ...ofRemittance, remittanceId: remittance }));
+    expect(await rows('SELECT remittance_id FROM statement_pdfs WHERE id = $1', [id])).toEqual([{ remittance_id: remittance }]);
+    await worker.run();
+    const answer = await partnerFile('partnerA', id);
+    expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
+    expect(answer.headers.get('content-disposition')).toBe('attachment; filename="releve-reversement-2026-11-15.pdf"');
+    expect(isPdf(answer.body)).toBe(true);
+    expect(await rows("SELECT entity_id FROM audit_log WHERE action = 'REMITTANCE_STATEMENT_DOWNLOADED' AND actor_id = $1", [test.s.partnerA])).toEqual([
+      { entity_id: test.s.creditorA },
+    ]);
+  });
+
+  it('is asked by the team with the batch of the row, for the creditor of that row only', async () => {
+    const { batch } = await remittanceOfA(test.s.cases.unassigned);
+    expect((await askStaff('officerA', test.s.creditorA, { ...ofRemittance, batchId: batch })).status).toBe(403);
+    // No remittance of the creditor B in that batch.
+    expect((await askStaff('director', test.s.creditorB, { ...ofRemittance, batchId: batch })).status).toBe(404);
+    const id = idOf(await askStaff('director', test.s.creditorA, { ...ofRemittance, batchId: batch }));
+    await worker.run();
+    const answer = await staffFile('director', id);
+    expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
+    expect(answer.headers.get('content-disposition')).toBe('attachment; filename="releve-reversement-2026-11-15.pdf"');
+    expect(await rows("SELECT count(*)::int AS n FROM audit_log WHERE action = 'REMITTANCE_STATEMENT_DOWNLOADED' AND actor_id = $1", [test.s.director])).toEqual([
+      { n: 1 },
+    ]);
+  });
+});
+
 describe('the page of the statement', () => {
   const print: StatementPrint = {
     creditor: { name: 'Delta', legalName: 'Matériaux Delta SAS' },
@@ -122,5 +178,32 @@ describe('the page of the statement', () => {
     // A cheque come back unpaid counts for nothing.
     expect(view.totals.received.replace(/\s/gu, ' ')).toBe('400,00 €');
     expect(view.totals.remitted.replace(/\s/gu, ' ')).toBe('361,60 €');
+  });
+
+  it('prints the lines of a remittance first: each payment with its commission, the opening fees, the credit notes given back', () => {
+    const remittance: RemittancePrint = {
+      on: '2026-11-15',
+      paid: true,
+      invoice: 'FA-2026-0007',
+      payments: 1,
+      collected: 40_000,
+      feeNet: 8_200,
+      feeVat: 1_640,
+      feeGross: 9_840,
+      credits: 1_200,
+      net: 31_360,
+      lines: [
+        { kind: 'OPENING_FEE', on: null, reference: 'LGR-2026-00002', externalReference: null, debtor: null, method: null, amount: 0, feeNet: 5_000, feeVat: 1_000 },
+        { kind: 'PAYMENT', on: '2026-11-04', reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', method: 'CHEQUE', amount: 40_000, feeNet: 3_200, feeVat: 640 },
+      ],
+    };
+    const view = statementView(print, { name: 'LEGAREC', address: 'Paris', phone: '01 87 88 02 98', siren: '732829007' }, '2026-12-05', remittance);
+    expect(view.remittance).toMatchObject({ on: '15/11/2026', state: 'Versé le 15/11/2026', invoice: 'FA-2026-0007' });
+    expect(view.remittance!.lines.map((item) => [item.nature, item.debtor, item.amount])).toEqual([
+      ['Frais d’ouverture', 'Débiteur anonymisé', ''],
+      ['Encaissement · Chèque', 'Boulangerie Rivaud', expect.stringContaining('400,00')],
+    ]);
+    expect(view.remittance!.credits.replace(/\s/gu, ' ')).toBe('12,00 €');
+    expect(statementView(print, { name: 'L', address: 'P', phone: '0', siren: '732829007' }, '2026-12-05').remittance).toBeNull();
   });
 });

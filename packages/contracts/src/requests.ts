@@ -12,7 +12,7 @@ import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate,
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
 import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
-import { importOpening, newClaim, partnerPreferences, portalStatementQuery, staffStatementBody } from './portal';
+import { importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
 import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
 import { billingType, memberChanges, newMember, scheduledReportBody, staffRole } from './steering';
@@ -353,7 +353,7 @@ export const REQUEST_BODIES = {
     'POST /auth/setup/totp/verify': oneTimeCodeBody,
     'PUT /auth/preferences': partnerPreferences,
     'POST /portal/plans/:id/decision': partnerDecisionBody,
-    'POST /portal/statement/pdf': portalStatementQuery,
+    'POST /portal/statement/pdf': portalStatementPdfBody,
     'POST /portal/claims': claimBody,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,

@@ -93,7 +93,7 @@ function columns(onRetain?: (row: RemittanceRow) => void, statement?: { onPress:
                         label="PDF"
                         variant="secondary"
                         size="sm"
-                        ariaLabel={`PDF : relevé de ${row.creditor}`}
+                        ariaLabel={`PDF : relevé de reversement de ${row.creditor}`}
                         loading={statement.pending(row)}
                         onPress={() => statement.onPress(row)}
                       />
@@ -348,7 +348,8 @@ function BatchCard({ id, period, onPaid }: { id: string; period: { from: string;
       <Tableau
         caption={`Reversements du lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
         columns={columns(undefined, {
-          onPress: (row) => void fetchStatement(row.creditorId, row.creditorId, period),
+          // « Relevé de reversement »: the lines of this creditor's remittance in the batch, then its period (lot P).
+          onPress: (row) => void fetchStatement(row.creditorId, row.creditorId, { ...period, batchId: id }),
           pending: (row) => pending === row.creditorId,
         })}
         rows={data.rows}
