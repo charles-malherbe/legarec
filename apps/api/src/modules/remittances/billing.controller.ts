@@ -1,12 +1,21 @@
-import { billingData, formatCents, formatSiren, REQUEST_BODIES } from '@legarec/contracts';
-import { Body, Controller, Get, Inject, Post } from '@nestjs/common';
+import { billingData, billingPdfAsked, formatCents, formatSiren, REQUEST_BODIES } from '@legarec/contracts';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiConflictResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
-import { conflict, forbidden } from '../../platform/errors/api-error';
+import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
+import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
+import { Outbox } from '../../platform/queue/outbox';
+import type { StaffActor } from '../cases/cases.service';
 import { SettingValues } from '../settings/values';
+import { readBillingPrint } from './billing-pdf.jobs';
+
+/** Chromium writes each one: a few dozen an hour, never hundreds. */
+const PDFS: RateLimit = { name: 'billing-pdfs', max: 60, seconds: 3_600 };
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -39,7 +48,12 @@ function statusOf(invoice: Read['invoices'][number]): Pick<Data['documents'][num
 @Controller('staff/billing')
 @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
 export class BillingController {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(Audit) private readonly audit: Audit,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+  ) {}
 
   @Get()
   @ApiOkResponse({ standardSchema: billingData })
@@ -138,5 +152,43 @@ export class BillingController {
     ];
     if (!allowed) throw forbidden();
     throw conflict('NOT_AVAILABLE', { type: body.type });
+  }
+
+  /**
+   * « PDF » of an invoice or a credit note: the worker writes it, as the preview of a template. PostgreSQL checks who reads
+   * the billing, then that the document exists (404); one's former requests are removed: one at most for each colleague.
+   */
+  @Post(':id/pdf')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: billingPdfAsked })
+  async askPdf(@Param('id') id: string): Promise<{ id: string }> {
+    await this.limits.take(PDFS, (currentActor() as StaffActor).userId);
+    const { tx } = this.database;
+    const print = await readBillingPrint(tx, id);
+    const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
+    await tx.billingPdf.deleteMany({ where: { requestedBy: me!.id } });
+    const made = await tx.billingPdf.create({ data: { requestedBy: me!.id, documentId: print.id }, select: { id: true } });
+    await this.outbox.add({ queue: 'pdf', name: 'billing-pdf', payload: { request: made.id } });
+    return made;
+  }
+
+  /** The PDF once written, under a name without anyone's name; 409 while the worker writes it. Each download is audited. */
+  @Get('pdfs/:id/file')
+  @ApiOkResponse({ description: 'La facture ou l’avoir en PDF.' })
+  async pdfFile(@Param('id') id: string) {
+    const { tx } = this.database;
+    // Who reads first, as PostgreSQL knows it: a delegation claimed and not held learns nothing, not even that a file exists.
+    const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
+    if (!allowed) throw forbidden();
+    const row = await tx.billingPdf.findUnique({ where: { id }, select: { documentId: true, status: true, failure: true, pdf: true } });
+    if (!row) throw notFound();
+    if (row.status === 'PENDING') throw conflict('NOT_READY');
+    if (row.status === 'FAILED' || !row.pdf) throw conflict(row.failure ?? 'NOT_AVAILABLE');
+    // Read again: a delegation withdrawn since the request reads nothing more.
+    const print = await readBillingPrint(tx, row.documentId);
+    await this.audit.log({ action: 'BILLING_PDF_DOWNLOADED', entity: { type: 'billing_document', id: print.id } });
+    const bytes = Buffer.from(row.pdf);
+    const name = `${print.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'}-${print.number}.pdf`;
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 }

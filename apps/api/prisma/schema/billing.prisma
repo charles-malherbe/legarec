@@ -155,3 +155,18 @@ model CreditNoteDraft {
 
   @@map("credit_note_drafts")
 }
+
+// « PDF » of an invoice or a credit note, asked by a colleague and written by the worker (migration 20261205010000_billing_pdfs).
+model BillingPdf {
+  id          String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  requestedBy String   @map("requested_by") @db.Uuid
+  documentId  String   @map("document_id") @db.Uuid
+  status      String   @default(dbgenerated("'PENDING'::text"))
+  failure     String?
+  pdf         Bytes?
+  createdAt   DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([requestedBy], map: "billing_pdfs_requested_by")
+  @@index([documentId], map: "billing_pdfs_document")
+  @@map("billing_pdfs")
+}

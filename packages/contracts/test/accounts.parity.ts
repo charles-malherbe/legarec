@@ -361,6 +361,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   })),
   // The Facturation screen: same rights as the credit notes, on both sides.
   ...each(['director', 'manager'], () => ({ request: 'GET /billing', status: 200, answer: billingData })),
+  { as: 'director', request: `POST /billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `POST /billing/${UNKNOWN}/pdf`, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: `GET /billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   ...each(['developer', 'officer'], () => ({ request: 'GET /billing', status: 403, answer: code('FORBIDDEN') })),
   ...each(['developer', 'officer'], () => ({
     request: 'POST /billing',
