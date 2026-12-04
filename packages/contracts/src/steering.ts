@@ -100,7 +100,8 @@ export const agent = z.object({
   cashed: cents,
   average: z.string(),
   book: z.string(),
-  kept: z.number(),
+  /** Share of their promises due in the last 30 days that were kept; null when none fell due. */
+  kept: z.number().nullable(),
   login: z.string(),
   pause: z.string(),
   live: z.string().nullable(),
@@ -134,6 +135,15 @@ export const teamData = z.object({
   telephony: z.boolean().optional(),
   /** Figures of the whole team that the telephony alone gives; absent without it. */
   summary: z.object({ promisesKept: z.number(), averageDuration: z.string() }).optional(),
+  /**
+   * True when promises are read from what Legarec holds (lot U): the promises of payment written on the call sheets and the
+   * payment plans asked for, by whoever obtained them. Shown with or without the telephony.
+   */
+  promises: z.boolean().optional(),
+  /** Share of the promises of the team due in the last 30 days that were kept; null when none fell due. */
+  promisesKept: z.number().int().min(0).max(100).nullable().optional(),
+  /** The monthly goal of collections (Paramètres › Règles › Objectifs), in cents; null when it is left empty. */
+  cashGoal: cents.nullable().optional(),
 });
 /** `all`, or one creditor; absent reads as `all`, anything else is refused: never the figures of all under the name of one. */
 export const reportsQuery = z.object({ creditor: z.union([z.literal('all'), z.uuid()]).default('all') });

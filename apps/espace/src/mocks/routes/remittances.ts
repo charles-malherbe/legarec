@@ -1,4 +1,4 @@
-import { canAccessBilling, type RemittanceRow } from '@legarec/contracts';
+import { canAccessBilling, staffStatementBody, type RemittanceRow } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
@@ -53,12 +53,41 @@ interface Batch {
 }
 let draft = seed();
 let batches: Batch[] = [];
+/** The statement in PDF asked by each colleague, served once. */
+const statements = new Map<string, { id: string; from: string; to: string }>();
+let statementCount = 0;
 export const resetRemittances = () => {
+  statements.clear();
   draft = seed();
   batches = [];
 };
 
 export const remittanceHandlers = [
+  // The statement of a creditor in PDF: written at once here; the API has the worker write it, and serves it once.
+  http.post(
+    '/api/remittances/statements',
+    guarded<Info>(canAccessBilling, async ({ request }, session) => {
+      const parsed = staffStatementBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const known = [...draft, ...batches.flatMap((batch) => batch.rows)].some((item) => item.creditorId === parsed.data.creditorId);
+      if (!known) return notFound();
+      const made = { id: `releve-${(statementCount += 1)}`, from: parsed.data.from, to: parsed.data.to };
+      statements.set(session.userId, made);
+      return HttpResponse.json({ id: made.id });
+    }),
+  ),
+  http.get(
+    '/api/remittances/statements/:id/file',
+    guarded<Info>(canAccessBilling, ({ params }, session) => {
+      const asked = statements.get(session.userId);
+      if (!asked || asked.id !== params.id) return notFound();
+      statements.delete(session.userId);
+      audit(session, 'Relevé PDF d’un créancier téléchargé', 'ADMINISTRATIVE');
+      return new HttpResponse('%PDF-1.4\n%%EOF\n', {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"` },
+      });
+    }),
+  ),
   http.get(
     '/api/remittances/draft',
     guarded(canAccessBilling, () => {

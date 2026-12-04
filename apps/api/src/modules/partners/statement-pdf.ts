@@ -1,0 +1,150 @@
+import { formatCents, formatSiren, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import Handlebars from 'handlebars';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Transaction } from '../../platform/database/database';
+import { conflict, notFound } from '../../platform/errors/api-error';
+import { dayOf } from '../../platform/format';
+import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
+import type { RateLimit } from '../../platform/limits/rate-limits';
+import type { JobDefinition } from '../../platform/queue/jobs';
+import type { Outbox } from '../../platform/queue/outbox';
+import { SettingValues } from '../settings/values';
+
+/** What `app.creditor_statement` reads: amounts in cents, days as `2026-12-05`; `debtor` null on a case anonymized. */
+export interface StatementPrint {
+  creditor: { name: string; legalName: string };
+  from: string;
+  to: string;
+  cases: { reference: string; externalReference: string | null; debtor: string | null; status: string; openedOn: string; confided: number; recovered: number }[];
+  payments: { on: string; reference: string; externalReference: string | null; debtor: string | null; method: string; amount: number; bounced: boolean }[];
+  remittances: { on: string; count: number; collected: number; fee: number; net: number }[];
+}
+
+/** Chromium writes each one: a few dozen an hour for an account, never hundreds. */
+export const STATEMENT_PDFS: RateLimit = { name: 'statement-pdfs', max: 60, seconds: 3_600 };
+const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
+type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
+const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
+const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
+const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+const debtorOf = (name: string | null) => name ?? 'Débiteur anonymisé';
+
+export const readStatementPrint = async (tx: Transaction, creditor: string, from: string, to: string): Promise<StatementPrint> => {
+  const [row] = await tx.$queryRaw<{ data: StatementPrint }[]>`SELECT app.creditor_statement(${creditor}::uuid, ${from}::date, ${to}::date) AS data`;
+  return row!.data;
+};
+
+/** The data of the template `statement.hbs`: the same lines as the CSV of the portal (question 197). */
+export function statementView(print: StatementPrint, firm: Firm, today: string) {
+  const received = print.payments.filter((item) => !item.bounced).reduce((sum, item) => sum + item.amount, 0);
+  return {
+    firm: { ...firm, siren: formatSiren(firm.siren) },
+    creditor: print.creditor,
+    period: { from: day(print.from), to: day(print.to) },
+    today: day(today),
+    totals: {
+      received: money(received),
+      remitted: money(print.remittances.reduce((sum, item) => sum + item.net, 0)),
+      cases: String(print.cases.length),
+    },
+    cases: print.cases.map((item) => ({
+      reference: item.reference,
+      externalReference: item.externalReference ?? '',
+      debtor: debtorOf(item.debtor),
+      status: PORTAL_STATUS_LABELS[STATUS[item.status] ?? 'REMINDING'],
+      openedOn: day(item.openedOn),
+      confided: money(item.confided),
+      recovered: money(item.recovered),
+    })),
+    payments: print.payments.map((item) => ({
+      on: day(item.on),
+      reference: item.reference,
+      externalReference: item.externalReference ?? '',
+      debtor: debtorOf(item.debtor),
+      method: METHODS[item.method] ?? item.method,
+      state: item.bounced ? 'Impayé' : 'Reçu',
+      amount: money(item.amount),
+    })),
+    remittances: print.remittances.map((item) => ({
+      on: day(item.on),
+      count: String(item.count),
+      collected: money(item.collected),
+      fee: money(item.fee),
+      net: money(item.net),
+    })),
+  };
+}
+
+/** Asked by the creditor or the team: one's former request removed, then the worker writes it. */
+export async function askStatementPdf(tx: Transaction, outbox: Outbox, creditor: string, from: string, to: string): Promise<{ id: string }> {
+  // PostgreSQL checks who reads, and that the creditor exists, before anything is kept.
+  await readStatementPrint(tx, creditor, from, to);
+  const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
+  await tx.statementPdf.deleteMany({ where: { requestedBy: me!.id } });
+  const made = await tx.statementPdf.create({
+    data: { requestedBy: me!.id, creditorId: creditor, periodFrom: new Date(`${from}T00:00:00Z`), periodTo: new Date(`${to}T00:00:00Z`) },
+    select: { id: true },
+  });
+  await outbox.add({ queue: 'pdf', name: 'statement-pdf', payload: { request: made.id } });
+  return made;
+}
+
+/** The PDF once written, read once: it names debtors, and is removed as soon as it is served. 409 while it is written. */
+export async function takeStatementPdf(tx: Transaction, id: string): Promise<{ bytes: Buffer; name: string; creditorId: string }> {
+  const row = await tx.statementPdf.findUnique({
+    where: { id },
+    select: { status: true, failure: true, pdf: true, periodFrom: true, periodTo: true, creditorId: true },
+  });
+  if (!row) throw notFound();
+  if (row.status === 'PENDING') throw conflict('NOT_READY');
+  await tx.statementPdf.deleteMany({ where: { id } });
+  if (row.status === 'FAILED' || !row.pdf) throw conflict(row.failure ?? 'NOT_AVAILABLE');
+  const from = row.periodFrom.toISOString().slice(0, 10);
+  const to = row.periodTo.toISOString().slice(0, 10);
+  // The period alone in the name, as the CSV: nothing of a person.
+  return { bytes: Buffer.from(row.pdf), name: `releve-${from}-au-${to}.pdf`, creditorId: row.creditorId };
+}
+
+/** « Relevé » in PDF: written for whoever asked, with their rights read again, as the PDF of an invoice. */
+export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
+  const template = Handlebars.compile(readFileSync(join(templates, 'statement.hbs'), 'utf8'), { strict: true });
+  return {
+    'statement-pdf': {
+      from: ['STAFF', 'CREDITOR'],
+      // Writes nothing outside: written again, the same PDF.
+      repeatable: true,
+      run: async ({ payload, asAuthor, authorize }) => {
+        const id = String(payload.request);
+        const asApplication = await authorize(async (tx) => (await tx.statementPdf.count({ where: { id } })) === 1);
+        const print = await asAuthor(async (tx) => {
+          const row = await tx.statementPdf.findUnique({ where: { id }, select: { creditorId: true, periodFrom: true, periodTo: true, status: true } });
+          if (!row || row.status !== 'PENDING') return null;
+          return readStatementPrint(tx, row.creditorId, row.periodFrom.toISOString().slice(0, 10), row.periodTo.toISOString().slice(0, 10));
+        });
+        if (!print) return;
+        // A creditor reads no setting: the firm, as on every letter, is read by the application once the statement is allowed.
+        const settings = await asApplication((tx) => SettingValues.read(tx));
+        const facts = { print, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
+        const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
+          asApplication((tx) =>
+            tx.statementPdf.updateMany({
+              where: { id, status: 'PENDING' },
+              data: { ...change, pdf: change.status === 'READY' ? new Uint8Array(change.pdf) : null },
+            }),
+          );
+        if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) {
+          await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
+          return;
+        }
+        try {
+          await done({ status: 'READY', pdf: await pdf.render(template(statementView(facts.print, facts.firm, dayOf(new Date())))) });
+        } catch (error) {
+          if (!(error instanceof FirmIncomplete)) throw error;
+          await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
+        }
+      },
+    },
+  };
+};

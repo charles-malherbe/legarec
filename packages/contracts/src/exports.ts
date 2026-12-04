@@ -174,8 +174,9 @@ export function reportsCsv(data: z.infer<typeof reportsData>, period: z.infer<ty
 }
 
 export function teamCsv(data: z.infer<typeof teamData>): string {
-  // Presence, calls and promises come from the telephony: without it, the file holds none of them.
+  // Presence and calls come from the telephony: without it, the file holds none of them. Promises are read by Legarec.
   const calls = data.telephony === true;
+  const promises = calls || data.promises === true;
   return toCsv([
     {
       header: [
@@ -184,7 +185,8 @@ export function teamCsv(data: z.infer<typeof teamData>): string {
         'Périmètre',
         'Portefeuille',
         'Encaissé (€)',
-        ...(calls ? ['Appels', 'Objectif', 'Joints', 'Promesses', 'Montant promis (€)'] : []),
+        ...(calls ? ['Appels', 'Objectif', 'Joints'] : []),
+        ...(promises ? ['Promesses', 'Montant promis (€)'] : []),
       ],
       rows: data.agents.map((item) => [
         item.name,
@@ -192,7 +194,8 @@ export function teamCsv(data: z.infer<typeof teamData>): string {
         item.scope,
         item.book,
         csvAmount(item.cashed),
-        ...(calls ? [item.calls, item.goal, item.reached, item.promises, csvAmount(item.promisedAmount)] : []),
+        ...(calls ? [item.calls, item.goal, item.reached] : []),
+        ...(promises ? [item.promises, csvAmount(item.promisedAmount)] : []),
       ]),
     },
   ]);

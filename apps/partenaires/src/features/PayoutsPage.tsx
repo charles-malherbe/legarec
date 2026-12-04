@@ -1,17 +1,21 @@
 import { formatCents, portalPayouts, statementPeriod } from '@legarec/contracts';
 import { Bouton, EtatListe, Tableau } from '@legarec/ui';
 import css from '../app/Portal.module.css';
-import { useApi, useDownload } from '../app/data';
+import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
 export function PayoutsPage() {
   const { data, error, refetch } = useApi(portalPayouts, '/portal/payouts');
   const save = useDownload();
-  const statementOf = (id: string) => {
+  const { prepare, pending } = usePreparedPdf();
+  const periodOf = (id: string) => {
     const items = data?.items ?? [];
-    const { from, to } = statementPeriod(
+    return statementPeriod(
       items,
       items.findIndex((item) => item.id === id),
     );
+  };
+  const statementOf = (id: string) => {
+    const { from, to } = periodOf(id);
     return `/portal/statement?from=${from}&to=${to}`;
   };
   return (
@@ -76,7 +80,14 @@ export function PayoutsPage() {
                     label: 'Relevé',
                     render: (row) => (
                       <span className={css.inline}>
-                        <Bouton variant="link" size="sm" label="PDF" ariaLabel={`PDF : relevé du ${row.date}`} soon />
+                        <Bouton
+                          variant="link"
+                          size="sm"
+                          label="PDF"
+                          ariaLabel={`PDF : relevé du ${row.date}`}
+                          loading={pending === row.id}
+                          onPress={() => void prepare(row.id, '/portal/statement/pdf', periodOf(row.id), (id) => `/portal/statement/pdfs/${id}/file`)}
+                        />
                         <Bouton variant="link" size="sm" label="CSV" ariaLabel={`CSV : relevé du ${row.date}`} onPress={() => void save(statementOf(row.id))} />
                       </span>
                     ),

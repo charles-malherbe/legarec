@@ -3,6 +3,7 @@ import {
   formatDate,
   REMITTANCE_STATE_LABELS,
   remittanceBatch,
+  statementPeriod,
   remittanceBatches,
   remittanceDraft,
   type RemittanceRow,
@@ -12,6 +13,7 @@ import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, PageHeader, Tableau, 
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { useStatementPdf } from './billingPdf';
 import css from './Remittances.module.css';
 
 const TONES: Record<RemittanceState, Tone> = {
@@ -37,7 +39,7 @@ type Tab = (typeof TABS)[number][0];
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 
 /** The columns of a batch, the same whether it waits or was validated: nothing is typed by hand. */
-function columns(onRetain?: (row: RemittanceRow) => void) {
+function columns(onRetain?: (row: RemittanceRow) => void, statement?: { onPress: (row: RemittanceRow) => void; pending: (row: RemittanceRow) => boolean }) {
   return [
     {
       key: 'creditor',
@@ -80,6 +82,25 @@ function columns(onRetain?: (row: RemittanceRow) => void) {
       : [
           { key: 'invoice', label: 'Facture', value: (row: RemittanceRow) => ({ text: row.invoice ?? '—', mono: true }) },
           { key: 'reason', label: 'Motif', value: (row: RemittanceRow) => row.reason ?? '' },
+          ...(statement
+            ? [
+                {
+                  key: 'statement',
+                  label: 'Relevé',
+                  render: (row: RemittanceRow) =>
+                    row.state === 'READY' || row.state === 'PAID' ? (
+                      <Bouton
+                        label="PDF"
+                        variant="secondary"
+                        size="sm"
+                        ariaLabel={`PDF : relevé de ${row.creditor}`}
+                        loading={statement.pending(row)}
+                        onPress={() => statement.onPress(row)}
+                      />
+                    ) : null,
+                },
+              ]
+            : []),
         ]),
   ];
 }
@@ -264,17 +285,31 @@ export function RemittancesPage() {
           </Carte>
         </>
       )}
-      {tab !== 'draft' && <Batches items={tab === 'todo' ? todo : paid} onPaid={tab === 'todo' ? markPaid : undefined} loading={batches.isPending} />}
+      {tab !== 'draft' && (
+        <Batches
+          items={tab === 'todo' ? todo : paid}
+          all={batches.data?.items ?? []}
+          onPaid={tab === 'todo' ? markPaid : undefined}
+          loading={batches.isPending}
+        />
+      )}
     </>
   );
 }
 
+type BatchItem = z.infer<typeof remittanceBatches>['items'][number];
+/** The day of a batch, as the portal of the creditor says it: paid, or else validated. */
+const dayOfBatch = (batch: BatchItem) => batch.paidOn ?? batch.validatedAt.slice(0, 10);
+
 function Batches({
   items,
+  all,
   onPaid,
   loading,
 }: {
   items: z.infer<typeof remittanceBatches>['items'];
+  /** Every batch, the latest first: the statement of a batch starts the day after the one before it. */
+  all: BatchItem[];
   onPaid?: (batch: z.infer<typeof remittanceBatches>['items'][number]) => void;
   loading: boolean;
 }) {
@@ -283,14 +318,23 @@ function Batches({
   return (
     <>
       {items.map((batch) => (
-        <BatchCard key={batch.id} id={batch.id} onPaid={onPaid ? () => onPaid(batch) : undefined} />
+        <BatchCard
+          key={batch.id}
+          id={batch.id}
+          period={statementPeriod(
+            all.map((item) => ({ on: dayOfBatch(item) })),
+            all.findIndex((item) => item.id === batch.id),
+          )}
+          onPaid={onPaid ? () => onPaid(batch) : undefined}
+        />
       ))}
     </>
   );
 }
 
-function BatchCard({ id, onPaid }: { id: string; onPaid?: () => void }) {
+function BatchCard({ id, period, onPaid }: { id: string; period: { from: string; to: string }; onPaid?: () => void }) {
   const { data, isPending, error, refetch } = useApi(remittanceBatch, `/remittances/${id}`);
+  const { fetchStatement, pending } = useStatementPdf();
   if (!data) return <EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />;
   return (
     <Carte
@@ -303,7 +347,10 @@ function BatchCard({ id, onPaid }: { id: string; onPaid?: () => void }) {
     >
       <Tableau
         caption={`Reversements du lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
-        columns={columns()}
+        columns={columns(undefined, {
+          onPress: (row) => void fetchStatement(row.creditorId, row.creditorId, period),
+          pending: (row) => pending === row.creditorId,
+        })}
         rows={data.rows}
         rowId={(row) => row.creditorId}
         dense

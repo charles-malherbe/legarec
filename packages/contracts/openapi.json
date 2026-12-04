@@ -5495,6 +5495,68 @@
         }
       }
     },
+    "/staff/remittances/statements": {
+      "post": {
+        "operationId": "RemittancesController_askStatement",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/remittances/statements/{id}/file": {
+      "get": {
+        "operationId": "RemittancesController_statementFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Le relevé de la période, en PDF."
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/remittances/draft": {
       "get": {
         "operationId": "RemittancesController_draft",
@@ -8260,6 +8322,7 @@
                             "type": "string"
                           },
                           "kept": {
+                            "nullable": true,
                             "type": "number"
                           },
                           "login": {
@@ -8415,6 +8478,21 @@
                         "averageDuration"
                       ],
                       "additionalProperties": false
+                    },
+                    "promises": {
+                      "type": "boolean"
+                    },
+                    "promisesKept": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "cashGoal": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
@@ -16734,6 +16812,56 @@
         "responses": {
           "200": {
             "description": "Le relevé de la période, en CSV."
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/statement/pdf": {
+      "post": {
+        "operationId": "PortalController_askStatementPdf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/statement/pdfs/{id}/file": {
+      "get": {
+        "operationId": "PortalController_statementPdf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Le relevé de la période, en PDF."
           }
         },
         "tags": [
