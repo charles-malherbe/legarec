@@ -269,3 +269,19 @@ export const emailConfig = z.object({
   website_label: text,
 });
 export type EmailConfig = z.infer<typeof emailConfig>;
+
+/**
+ * Scheduled report of « Rapports », to a member of the team (lot U): an addition outside the kit, on its layout, by Resend.
+ * The figures of the period, as the recipient's rights read them; the CSV is attached. Nothing of a debtor.
+ */
+export const scheduledReportEmail = z.object({
+  action_url: url,
+  recipient: z.object({ first_name: optional }).optional(),
+  report: z.object({
+    title: text,
+    period_label: text,
+    attachment_name: text,
+    items: z.array(z.object({ label: text, value: text, sub: optional })).min(1).max(12),
+  }),
+});
+export type ScheduledReportEmailData = z.infer<typeof scheduledReportEmail>;

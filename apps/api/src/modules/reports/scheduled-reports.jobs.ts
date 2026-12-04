@@ -1,0 +1,119 @@
+import { exportFileName, REPORT_FREQUENCY_LABELS, reportsCsv } from '@legarec/contracts';
+import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
+import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
+import { ApiError } from '../../platform/errors/api-error';
+import { GiveUp, TryLater } from '../../platform/queue/errors';
+import type { JobDefinition, Run } from '../../platform/queue/jobs';
+import type { Vault } from '../vault/vault';
+import { readReports, REPORT_RECIPIENT_ROLES } from './reports.service';
+
+export interface ScheduledReportParts {
+  /** The rights of the worker: the key is read by them alone. */
+  asWorker: Run;
+  vault: Pick<Vault, 'open'>;
+  emails: Pick<EmailsService, 'composeScheduledReport'>;
+  resend: Pick<ResendClient, 'send'>;
+  /** Where « Ouvrir les rapports » leads. */
+  staffPortal: string;
+  production: boolean;
+  /** `RESEND_ENV=production`, said in so many words: without it, a key only writes to the test addresses. */
+  real: boolean;
+  devRecipients: readonly string[];
+  simulate(message: AutomaticMessage, attachment: Attachment): Promise<void>;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/u;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+/** Queued by the clock: one task per recipient, in their name (`app.queue_scheduled_reports`). */
+export async function queueScheduledReports(asWorker: Run): Promise<number> {
+  const [row] = await asWorker((tx) => tx.$queryRaw<{ queued: number }[]>`SELECT app.queue_scheduled_reports() AS queued`);
+  return row?.queued ?? 0;
+}
+
+/**
+ * A scheduled report to one member of the team (lot U), in their name: the figures as their own rights read them, never
+ * more; the CSV of the screen attached (prudent option, question 251: recipients of the team only). The period stops the
+ * day before (`until`): a month or a quarter ended, or the month under way for the weekly one. By Resend with the key of
+ * the reminders; without it outside production, simulated. One try: a report that failed waits for the next one.
+ * Neither the address nor the figures are logged or thrown.
+ */
+export function scheduledReportJobs({
+  asWorker,
+  vault,
+  emails,
+  resend,
+  staffPortal,
+  production,
+  real,
+  devRecipients,
+  simulate,
+}: ScheduledReportParts): Record<string, JobDefinition> {
+  return {
+    'scheduled-report': {
+      from: ['STAFF'],
+      repeatable: false,
+      run: async ({ taskId, payload, asAuthor, authorize }) => {
+        const report = typeof payload.report === 'string' && UUID.test(payload.report) ? payload.report : null;
+        const until = typeof payload.until === 'string' && DAY.test(payload.until) ? payload.until : null;
+        if (!report || !until) throw new GiveUp('UNKNOWN_TASK');
+        // Still a member who reads figures, still a recipient of a report still active: asked again now.
+        await authorize(async (tx) => {
+          const [row] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
+          if (!(REPORT_RECIPIENT_ROLES as readonly string[]).includes(row?.role ?? '')) return false;
+          const found = await tx.$queryRaw<{ id: string }[]>`
+            SELECT r.id FROM scheduled_reports r WHERE r.id = ${report}::uuid AND r.active AND app.user_id() = ANY (r.recipients)`;
+          return found.length === 1;
+        });
+        const read = await asAuthor(async (tx) => {
+          const [settings] = await tx.$queryRaw<{ title: string; frequency: keyof typeof REPORT_FREQUENCY_LABELS }[]>`
+            SELECT r.title, r.frequency::text AS frequency FROM scheduled_reports r WHERE r.id = ${report}::uuid`;
+          const [me] = await tx.$queryRaw<{ email: string; first_name: string }[]>`SELECT u.email, u.first_name FROM users u WHERE u.id = app.user_id()`;
+          if (!settings || !me) return null;
+          try {
+            return { settings, me, data: await readReports(tx, 'all', until) };
+          } catch (error) {
+            // Refused by PostgreSQL: this person reads no figure any more.
+            if (error instanceof ApiError) return null;
+            throw error;
+          }
+        });
+        if (!read) throw new GiveUp('NOT_ALLOWED');
+        const period = read.settings.frequency === 'QUARTERLY' ? 'quarter' : 'month';
+        const current = read.data.periods[period];
+        const attachment: Attachment = {
+          filename: exportFileName('rapports', until),
+          content: new TextEncoder().encode(reportsCsv(read.data, period)),
+        };
+        let message: AutomaticMessage;
+        try {
+          message = await emails.composeScheduledReport(read.me.email, {
+            action_url: `${staffPortal}/rapports`,
+            recipient: { first_name: read.me.first_name },
+            report: {
+              title: read.settings.title,
+              period_label: current.text,
+              attachment_name: attachment.filename,
+              items: current.kpis.map((item) => ({ label: item.label, value: item.value, sub: item.delta })),
+            },
+          });
+        } catch {
+          throw new GiveUp('UNREADABLE_MESSAGE');
+        }
+        const [stored] = await asWorker(
+          (tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key('RESEND_API_KEY')`,
+        );
+        const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
+        if (!key && production) throw new TryLater('NO_KEY');
+        if (key && !real && !allowedOutsideProduction(read.me.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
+        if (!key) return simulate(message, attachment);
+        try {
+          await resend.send(key, message, `scheduled-report/${taskId}`, undefined, attachment);
+        } catch (error) {
+          if (error instanceof ProviderRefused) throw new GiveUp(error.code);
+          throw new GiveUp('UNCERTAIN');
+        }
+      },
+    },
+  };
+}
