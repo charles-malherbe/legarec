@@ -26,7 +26,10 @@ const seed = (session: Session): AccountData => ({
   notifications: NOTIFICATION_KINDS.map((kind) => ({ ...kind })),
   dailySummary: true,
   quietHours: true,
+  alertPhone: null,
 });
+/** The Director alone: through a delegation, nobody else sees or changes where the alerts go. */
+const director = (session: Session) => session.role === 'DIRECTOR';
 const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE', office: 'OFFICE' };
 const accounts = new Map<string, AccountData>();
 export const resetAccounts = () => {
@@ -59,13 +62,20 @@ export const accountHandlers = [
         signature,
         // All of them concern cases.
         notifications: session.role === 'DEVELOPER' ? [] : data.notifications,
+        alertPhone: director(session) ? data.alertPhone : null,
       });
     }),
   ),
   http.put(
     '/api/account/profile',
     guarded<Info>(staff, async ({ request }, session) => {
-      state.names.set(session.userId, (await request.json()) as { firstName: string; lastName: string });
+      const { alertPhone, ...names } = (await request.json()) as { firstName: string; lastName: string; alertPhone?: string };
+      if (alertPhone !== undefined) {
+        if (!director(session)) return forbidden();
+        const digits = alertPhone.replace(/[\s.]/gu, '');
+        own(session).alertPhone = digits ? digits.replace(/(\d{2})(?=\d)/gu, '$1 ') : null;
+      }
+      state.names.set(session.userId, names);
       return done();
     }),
   ),

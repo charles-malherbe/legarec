@@ -65,6 +65,8 @@ async function cutEssentials(page: Page) {
       if (element.children.length > 0 || !ESSENTIAL.test(element.textContent ?? '')) continue;
       const style = getComputedStyle(element);
       if (style.visibility === 'hidden' || style.display === 'none' || element.closest('[aria-hidden="true"]')) continue;
+      // The subject and excerpt of a message in a list: the message itself, opened, shows everything.
+      if (element.closest('[data-excerpt]')) continue;
       // A text in a box narrower or lower than itself, which hides the rest.
       let box: HTMLElement | null = element;
       while (box && box !== document.body) {
