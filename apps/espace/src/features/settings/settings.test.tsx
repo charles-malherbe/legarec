@@ -71,11 +71,11 @@ describe('settings', () => {
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(await screen.findByLabelText('Durée maximale sans validation')).toBeDisabled();
     expect((await call('hb', '/settings/firm/regles?version=0', { duration: '12 mois' }, 'PUT')).status).toBe(403);
-    // The Developer, with the delegation without any case (03/12/2026); refused once it is withdrawn.
+    // The Developer, with their administrative delegation (04/12/2026); refused once it is withdrawn.
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(204);
-    await call('ad', '/delegations/office', { active: false }, 'PUT');
+    await call('ad', '/delegations/developer/administrative', { active: false }, 'PUT');
     expect((await call('dev', '/settings/firm/regles?version=0', {}, 'PUT')).status).toBe(403);
-    await call('ad', '/delegations/office', { active: true }, 'PUT');
+    await call('ad', '/delegations/developer/administrative', { active: true }, 'PUT');
     expect((await call('ad', '/settings/firm/regles?version=0', { duration: '3 mois' }, 'PUT')).status).toBe(204);
   });
   it('refuses an option out of the list and never takes a text between brackets for bank details', async () => {
@@ -657,11 +657,11 @@ describe('account and help', () => {
   it('lets only the Director withdraw a delegation', async () => {
     openAs('ad', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
-    await userEvent.click(await screen.findByRole('switch', { name: 'Technique' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Technique (Développeur)' }));
     expect(await screen.findByText('Délégation retirée.')).toBeVisible();
     expect((await call('dev', '/settings/techniques/securite?version=0', {}, 'PUT')).status).toBe(403);
-    expect((await call('dev', '/delegations/technical', { active: true }, 'PUT')).status).toBe(403);
-    expect((await call('cl', '/delegations/administrative', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('dev', '/delegations/developer/technical', { active: true }, 'PUT')).status).toBe(403);
+    expect((await call('cl', '/delegations/manager/administrative', { active: true }, 'PUT')).status).toBe(403);
   });
   it('signs out the other sessions after confirmation', async () => {
     openAs('cl', '/compte');

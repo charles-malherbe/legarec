@@ -294,7 +294,7 @@ describe('interest rates', () => {
     expect((await call('director', 'PUT', '/interest-rates', { ...body, rateBp: 300, expected: null })).status).toBe(204);
     const remove = (as: string, expected: number) => call(as, 'POST', '/interest-rates/removal', { ...body, expected });
     expect((await remove('officerA', 300)).status).toBe(403);
-    // Changed since it was shown; the Developer too, with the delegation without any case (03/12/2026).
+    // Changed since it was shown; the Developer too, with their administrative delegation (04/12/2026).
     expect((await remove('manager', 250)).status).toBe(409);
     expect((await remove('developer', 250)).status).toBe(409);
     expect((await remove('manager', 300)).status).toBe(204);

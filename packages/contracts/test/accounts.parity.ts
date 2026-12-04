@@ -227,7 +227,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 422,
     answer: refused('INVALID'),
   },
-  // With the delegation without any case (03/12/2026).
+  // With the administrative delegation of the Developer, which reads no case (04/12/2026).
   { as: 'developer', request: 'POST /members', body: { ...person, role: 'CLAIMS_OFFICER', email: 'iris3@legarec.fr' }, status: 204 },
   { as: 'director', request: `DELETE /members/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'DELETE /members/{officer}', status: 404, answer: code('NOT_FOUND') },
@@ -288,13 +288,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'GET /delegations', status: 200, answer: delegationsData },
   ...each(['manager', 'developer', 'officer'], () => ({ request: 'GET /delegations', status: 403, answer: code('FORBIDDEN') })),
   ...each(['manager', 'developer', 'officer'], () => ({
-    request: 'PUT /delegations/technical',
+    request: 'PUT /delegations/developer/technical',
     body: { active: true },
     status: 403,
     answer: code('FORBIDDEN'),
   })),
-  { as: 'director', request: 'PUT /delegations/technical', body: { active: true }, status: 204 },
-  { as: 'director', request: 'PUT /delegations/autre', body: { active: true }, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: 'PUT /delegations/developer/technical', body: { active: true }, status: 204 },
+  { as: 'director', request: 'PUT /delegations/developer/autre', body: { active: true }, status: 404, answer: code('NOT_FOUND') },
 
   ...each(STAFF, () => ({
     request: 'POST /support-tickets',
@@ -434,7 +434,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'developer', request: 'POST /secrets', body: { name: 'S3_ACCESS_KEY', value: 'valeur-fictive', rotation: 'MANUAL' }, status: 204 },
   { as: 'manager', request: 'POST /secrets', body: { name: 'AI_API_KEY', value: 'valeur-fictive', rotation: '90' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /secrets', body: { name: 'INCONNU', value: 'valeur-fictive', rotation: '90' }, status: 422, answer: refused('INVALID') },
-  { as: 'director', request: 'POST /secrets', body: { name: 'RESEND_WEBHOOK_SECRET', value: 'valeur-fictive', rotation: '90' }, status: 422, answer: refused('INVALID') },
+  {
+    as: 'director',
+    request: 'POST /secrets',
+    body: { name: 'RESEND_WEBHOOK_SECRET', value: 'valeur-fictive', rotation: '90' },
+    status: 422,
+    answer: refused('INVALID'),
+  },
   { as: 'director', request: `POST /secrets/${UNKNOWN}/rotate`, body: { value: 'valeur-fictive' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /secrets/${UNKNOWN}/revoke`, status: 404, answer: code('NOT_FOUND') },
   // OVH mailboxes (lot R).

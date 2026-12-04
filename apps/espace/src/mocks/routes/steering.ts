@@ -385,7 +385,7 @@ let members = seedMembers();
 const reportRecipients = () => members.filter((item) => item.status === 'ACTIVE' && ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'].includes(item.role));
 const onlyTeam = (ids: string[]) => ids.every((id) => reportRecipients().some((item) => item.id === id));
 export const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
-/** The team, the firm, the templates, the rates: also the Developer with the delegation without any case. */
+/** The team, the firm, the templates, the rates: also the Developer with their administrative delegation (04/12/2026). */
 export const administersTeam = (session: Session) => administersOffice(session);
 const supports = (session: Session) => session.role === 'DEVELOPER';
 const steers = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';

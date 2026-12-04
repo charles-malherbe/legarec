@@ -2,7 +2,7 @@ import {
   caseDetail,
   creditorDetail,
   firmGroups,
-  hasDelegation,
+  holdsDelegation,
   technicalGroups,
   ROLE_LABELS,
   searchHit,
@@ -410,7 +410,7 @@ export function Shell() {
             onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
           }}
           delegation={
-            acting && (hasDelegation(user, 'TECHNICAL') || hasDelegation(user, 'ADMINISTRATIVE') || hasDelegation(user, 'OFFICE'))
+            acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
               ? { directorName: user.directorName, kinds: acting }
               : undefined
           }

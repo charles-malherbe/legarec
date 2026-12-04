@@ -2,7 +2,7 @@ import { administersOffice, interestRates, planSimulation, plansData, REQUEST_BO
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff, StaffOrDelegate } from '../../platform/access/access';
+import { Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { currentActor } from '../../platform/http/context';
@@ -138,7 +138,7 @@ export class InterestRatesController {
   }
 
   @Put()
-  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
+  @StaffOrOfficeDelegate(['ADMINISTRATIVE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -150,7 +150,7 @@ export class InterestRatesController {
 
   /** A rate typed by mistake: the semester has no rate any more, and no interest until one is typed. */
   @Post('removal')
-  @StaffOrDelegate(['ADMINISTRATIVE', 'OFFICE'], 'DIRECTOR')
+  @StaffOrOfficeDelegate(['ADMINISTRATIVE'], 'DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

@@ -49,9 +49,13 @@ export class SessionViews {
       // Closed between the reading of the cookie and this one: PostgreSQL shows nothing to nobody.
       if (!me) throw unauthorized();
       const director = await tx.user.findFirst({ where: { role: 'DIRECTOR', status: 'ACTIVE' }, select: { id: true, firstName: true, lastName: true } });
+      // A delegate is told those given to their role (the administrative one goes to the Developer and to the manager); the
+      // others, which kinds are open.
+      const delegate = me.role === 'DEVELOPER' || me.role === 'COLLECTION_MANAGER';
       const open = await tx.delegation.findMany({
-        where: { withdrawnAt: null, grantedById: director?.id ?? actor.userId },
+        where: { withdrawnAt: null, grantedById: director?.id ?? actor.userId, ...(delegate ? { delegateRole: me.role } : {}) },
         select: { kind: true },
+        distinct: ['kind'],
         orderBy: { kind: 'asc' },
       });
       const { density, menuCollapsed, menuClosedGroups, ...person } = me;

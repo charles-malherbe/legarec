@@ -26,7 +26,7 @@ const renew = async () => {
 const withdraw = async () => {
   openAs('ad', '/compte');
   await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
-  const toggles = await screen.findAllByRole('switch', { name: 'Technique' });
+  const toggles = await screen.findAllByRole('switch', { name: 'Technique (Développeur)' });
   later();
   await userEvent.click(toggles[0]!);
   const confirm = screen.queryByRole('alertdialog');
@@ -51,14 +51,14 @@ describe('a sensitive action', () => {
     await userEvent.click(asked.getByRole('button', { name: 'Confirmer' }));
     expect(await screen.findByText('Délégation retirée.')).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    await call('ad', '/delegations/technical', { active: true }, 'PUT');
+    await call('ad', '/delegations/developer/technical', { active: true }, 'PUT');
   });
 
   it('given up leaves the delegation as it is, and says so', async () => {
     await withdraw();
     await userEvent.click((await box()).getByRole('button', { name: 'Annuler' }));
     expect(await screen.findByText('La délégation n’a pas été modifiée.')).toBeVisible();
-    expect(screen.getByRole('switch', { name: 'Technique' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Technique (Développeur)' })).toBeChecked();
   });
 
   it('asks for nothing within ten minutes', async () => {
@@ -152,11 +152,16 @@ describe('the simulations', () => {
     setAccount('hb');
     later();
     expect(
-      (await fetch('/api/delegations/technical', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{"active":false}' })).status,
+      (await fetch('/api/delegations/developer/technical', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{"active":false}' }))
+        .status,
     ).toBe(403);
     setAccount('ad');
     later();
-    const answer = await fetch('/api/delegations/technical', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{"active":false}' });
+    const answer = await fetch('/api/delegations/developer/technical', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: '{"active":false}',
+    });
     expect(await answer.json()).toEqual({ code: 'PROOF_REQUIRED' });
     // An ordinary setting asks for nothing.
     const setting = await fetch('/api/settings/firm/relances?version=0', {

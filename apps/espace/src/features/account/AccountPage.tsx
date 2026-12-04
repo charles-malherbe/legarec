@@ -230,36 +230,37 @@ function Delegations() {
   const client = useQueryClient();
   const toast = useToast();
   if (!data) return null;
-  const set = async (kind: 'technical' | 'administrative' | 'office', active: boolean, silent = false) => {
+  /** `holder/kind`: the administrative delegation goes to the Developer and to the manager apart (04/12/2026). */
+  const set = async (slot: 'developer/technical' | 'developer/administrative' | 'manager/administrative', active: boolean, silent = false) => {
     try {
-      await change(`/delegations/${kind}`, { method: 'PUT', body: { active } });
+      await change(`/delegations/${slot}`, { method: 'PUT', body: { active } });
     } catch {
       toast({ message: 'La délégation n’a pas été modifiée.', tone: 'danger' });
       return;
     }
     await client.invalidateQueries({ queryKey: SESSION_KEY });
-    if (!silent) toast({ message: active ? 'Délégation redonnée.' : 'Délégation retirée.', undo: () => void set(kind, !active, true) });
+    if (!silent) toast({ message: active ? 'Délégation redonnée.' : 'Délégation retirée.', undo: () => void set(slot, !active, true) });
   };
   return (
     <Carte title="Délégations" description="Vous gardez tous vos droits. Le retrait prend effet immédiatement." padding="none">
       <Reglage
         first
-        label="Technique"
-        description={`Développeur : ${data.developer}. Paramètres techniques, intégrations, boîtes OVH, support des comptes.`}
-        checked={data.technical}
-        onToggle={(next) => void set('technical', next)}
+        label="Technique (Développeur)"
+        description={`Développeur : ${data.developer.name}. Paramètres techniques, intégrations, boîtes OVH, support des comptes.`}
+        checked={data.developer.technical}
+        onToggle={(next) => void set('developer/technical', next)}
       />
       <Reglage
-        label="Administrative"
-        description={`Responsable du recouvrement : ${data.manager}. Facturation, reversements, modèles, invitations, paramètres du cabinet.`}
-        checked={data.administrative}
-        onToggle={(next) => void set('administrative', next)}
+        label="Administrative (Développeur)"
+        description={`Développeur : ${data.developer.name}. Comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.`}
+        checked={data.developer.administrative}
+        onToggle={(next) => void set('developer/administrative', next)}
       />
       <Reglage
-        label="Administrative, sans dossiers"
-        description={`Développeur : ${data.developer}. Comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.`}
-        checked={data.office}
-        onToggle={(next) => void set('office', next)}
+        label="Administrative (Responsable du recouvrement)"
+        description={`Responsable du recouvrement : ${data.manager.name}. Facturation, reversements, modèles, invitations, paramètres du cabinet.`}
+        checked={data.manager.administrative}
+        onToggle={(next) => void set('manager/administrative', next)}
       />
     </Carte>
   );

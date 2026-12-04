@@ -271,7 +271,7 @@ export const REQUEST_BODIES = {
     'PUT /account/notifications': accountPreferencesBody,
     'POST /account/two-factor/totp/verify': oneTimeCodeBody,
     'POST /account/two-factor/webauthn/verify': webauthnAnswer,
-    'PUT /delegations/:kind': activeBody,
+    'PUT /delegations/:holder/:kind': activeBody,
     'POST /support-tickets': supportTicket,
     'PUT /calls/incoming': incomingCallBody,
     'POST /calls/:id/qualification': callQualification,

@@ -131,7 +131,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /account/two-factor/webauthn/verify': [
       { id: 'cle', rawId: 'cle', type: 'public-key', response: { clientDataJSON: 'e30', attestationObject: 'AA' }, authenticatorAttachment: 'platform' },
     ],
-    'PUT /delegations/:kind': [{ active: false }],
+    'PUT /delegations/:holder/:kind': [{ active: false }],
     'POST /support-tickets': [{ subject: 'Question sur une fonctionnalité', message: 'Comment exporter la liste des dossiers ?' }],
     'PUT /calls/incoming': [{ answered: true }],
     'POST /calls/:id/qualification': [
@@ -222,7 +222,9 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /litigation/:id/consent': [{ version: 1 }],
     'POST /cases/assign': [{ ids: ['helio'], officerId: 'hb' }],
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
-    'POST /cases/:id/creditor-requests': [{ topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', to: 'compta@creancier.example' }],
+    'POST /cases/:id/creditor-requests': [
+      { topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', to: 'compta@creancier.example' },
+    ],
     'POST /cases/:id/payment-links': [{ channel: 'SMS', recipient: '0612487703' }],
     'POST /cases/:id/payments': [
       { method: 'TRANSFER', amount: 10_000, receivedOn: '2026-11-24', label: 'Virement', reconciled: true },

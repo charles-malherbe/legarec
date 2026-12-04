@@ -284,14 +284,14 @@ describe('the account', () => {
   });
 
   it('is out of reach of the manager once the delegation is withdrawn', async () => {
-    await call('ad', '/delegations/administrative', { active: false }, 'PUT');
+    await call('ad', '/delegations/manager/administrative', { active: false }, 'PUT');
     try {
       openAs('cl', '/creanciers/md/modifier');
       expect(await screen.findByText('Réservé au Directeur')).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Afficher l’IBAN' })).toBeNull();
       expect(document.body.textContent).not.toContain('4521');
     } finally {
-      await call('ad', '/delegations/administrative', { active: true }, 'PUT');
+      await call('ad', '/delegations/manager/administrative', { active: true }, 'PUT');
     }
   });
 });
