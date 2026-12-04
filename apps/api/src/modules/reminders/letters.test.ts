@@ -96,25 +96,24 @@ const storeKey = async (name: string, value: string) => {
   await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, name, new Vault(test.config).seal(id, value)]);
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
-/** A working day of this week, at half past ten in Paris: an e-mail leaves only within the hours of Paramètres › Relances. */
-const working = () => {
+/**
+ * Half past ten in Paris on a working day of this week: an e-mail leaves only within the hours of contact, whatever the
+ * hour the tests run at.
+ */
+const workingHour = () => {
   const noon = Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`);
   const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
-  for (let index = 0; index < 6; index += 1) {
-    const iso = new Date(monday + index * 86_400_000).toISOString().slice(0, 10);
-    if (publicHolidays(Number(iso.slice(0, 4))).has(iso)) continue;
-    const guess = new Date(`${iso}T10:30:00Z`);
-    const shown = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(guess);
-    return new Date(guess.getTime() - (Number(shown.slice(0, 2)) * 60 + Number(shown.slice(3, 5)) - 630) * 60_000);
-  }
-  throw new Error('no working day this week');
+  const day = [0, 1, 2, 3, 4, 5]
+    .map((index) => new Date(monday + index * 86_400_000).toISOString().slice(0, 10))
+    .find((iso) => !publicHolidays(Number(iso.slice(0, 4))).has(iso))!;
+  const guess = new Date(`${day}T10:30:00Z`);
+  const shown = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(guess);
+  return new Date(guess.getTime() - (Number(shown.slice(0, 2)) * 60 + Number(shown.slice(3, 5)) - 630) * 60_000);
 };
-/** The hour of the worker: the real one, unless a test needs a working hour. */
-let workerNow: Date | null = null;
 
 beforeAll(async () => {
   test = await startApp();
-  worker = startMailWorker(test, { letters, now: () => workerNow ?? new Date() });
+  worker = startMailWorker(test, { letters });
   const fields = firmGroups()
     .flatMap((group) => group.items)
     .find((item) => item.id === 'cabinet')!
@@ -319,18 +318,16 @@ describe('Rédiger un courrier (question 210)', () => {
       "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) VALUES ($1, $2, 'EMAIL', 'Comptabilité', 'compta-solde@resend.dev', 'compta-solde@resend.dev', 'CREDITOR', 'VERIFIED', true)",
       [found.id, creditor!.creditor_id],
     );
+    // Within the hours of contact, for the API as for the worker.
+    const opening = workingHour();
+    vi.spyOn(test.app.get(Clock), 'now').mockReturnValue(opening);
+    await worker.stop();
+    worker = startMailWorker(test, { letters, now: () => opening });
     const before = worker.simulated.length;
-    // Within the hours of the e-mails, whatever the hour the tests run at.
-    workerNow = working();
-    vi.spyOn(test.app.get(Clock), 'now').mockReturnValue(workerNow);
-    try {
-      const mailed = await compose('officerA', { caseIds: [found.id], channel: 'EMAIL_PDF', template: 'CLEARANCE' });
-      expect(mailed.status, JSON.stringify(mailed.body)).toBe(200);
-      await worker.run();
-    } finally {
-      vi.restoreAllMocks();
-      workerNow = null;
-    }
+    const mailed = await compose('officerA', { caseIds: [found.id], channel: 'EMAIL_PDF', template: 'CLEARANCE' });
+    vi.restoreAllMocks();
+    expect(mailed.status, JSON.stringify(mailed.body)).toBe(200);
+    await worker.run();
     expect((await lines(found.id)).at(-1)).toMatchObject({ channel: 'EMAIL', template: 'CLEARANCE', status: 'SENT', document: true });
     const message = worker.simulated.at(-1)!;
     expect(worker.simulated.length).toBe(before + 1);
@@ -339,6 +336,8 @@ describe('Rédiger un courrier (question 210)', () => {
     expect(
       await rows("SELECT title FROM documents WHERE case_id = $1 AND source = 'GENERATED' ORDER BY created_at", [found.id]),
     ).toEqual([{ title: 'Attestation de solde' }, { title: 'Attestation de solde (courrier simple)' }, { title: 'Attestation de solde (e-mail)' }]);
+    await worker.stop();
+    worker = startMailWorker(test, { letters });
   });
 
   it('sends a batch of the manager, counted again, and says which cases a rule left out', async () => {
