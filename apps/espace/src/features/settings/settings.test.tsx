@@ -106,6 +106,16 @@ describe('settings', () => {
     expect((await call('cl', '/mailboxes')).status).toBe(403);
     expect((await call('ad', '/secrets')).status).toBe(200);
   });
+  it('lays the technical hub in as many columns as groups, and its tables out of any inner scroll box', async () => {
+    const hub = openAs('dev', '/parametres/techniques');
+    const group = await screen.findByRole('region', { name: 'Plateforme' });
+    expect(group.parentElement?.style.getPropertyValue('--groups')).toBe('2');
+    hub.unmount();
+    openAs('dev', '/parametres/techniques/secrets');
+    const secrets = await screen.findByRole('group', { name: 'Secrets enregistrés' });
+    expect(secrets).toHaveAttribute('data-narrow-cards', 'wide');
+    expect(secrets).not.toHaveAttribute('data-table-scroll');
+  });
   it('never returns a secret value', async () => {
     const value = 'valeur-fictive-de-test';
     expect((await call('dev', '/secrets', { name: 'AI_API_KEY', value, rotation: '90' })).status).toBe(204);
@@ -150,7 +160,11 @@ describe('settings', () => {
   it('reads each limit with its unit, smallest first', async () => {
     openAs('ad', '/parametres/relances');
     const calls = await screen.findByRole('combobox', { name: 'Appels' });
-    expect(within(calls).getAllByRole('option').map((option) => option.textContent)).toEqual(['1 par semaine', '2 par semaine', '3 par semaine']);
+    expect(
+      within(calls)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['1 par semaine', '2 par semaine', '3 par semaine']);
     expect(within(screen.getByRole('combobox', { name: 'Courriers' })).getAllByRole('option')[0]).toHaveTextContent('1 par mois');
     expect(calls).toHaveValue('2');
   });
@@ -387,7 +401,14 @@ describe('journal of the assistant', () => {
     expect(await screen.findAllByText('Saisissez un montant en euros, par exemple 40.')).not.toHaveLength(0);
   });
   it('says when it is empty, and offers to try again after an error', async () => {
-    const empty = { items: [], page: 1, pageSize: 25, total: 0, last30Days: { suggested: 0, accepted: 0, modified: 0, ignored: 0, reported: 0 }, monthSpentMicro: 0 };
+    const empty = {
+      items: [],
+      page: 1,
+      pageSize: 25,
+      total: 0,
+      last30Days: { suggested: 0, accepted: 0, modified: 0, ignored: 0, reported: 0 },
+      monthSpentMicro: 0,
+    };
     server.use(http.get('/api/ai/journal', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })));
     openAs('ad', '/parametres/ia');
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeVisible();
@@ -412,6 +433,10 @@ describe('GDPR registry', () => {
   it('belongs to the Director and the administrative delegate', async () => {
     openAs('cl', '/parametres/rgpd');
     expect(await screen.findByText('Registre des demandes')).toBeVisible();
+    // Every request shown whole: no inner scroll box, one card per row when the card is narrow.
+    const registry = await screen.findByRole('group', { name: 'Registre des demandes' });
+    expect(registry).toHaveAttribute('data-narrow-cards', 'wide');
+    expect(registry).not.toHaveAttribute('data-table-scroll');
     expect(await screen.findByText(/2 demandes en cours/)).toBeVisible();
     for (const account of ['hb', 'dev']) expect((await call(account, '/gdpr/requests')).status).toBe(403);
   });

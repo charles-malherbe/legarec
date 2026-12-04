@@ -196,6 +196,9 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
           caption="Secrets enregistrés"
           hideCaption
           bordered={false}
+          // A short list: no inner scroll box, one card per row when narrow.
+          sticky={false}
+          narrowCards="wide"
           rows={data.items}
           rowId={(row) => row.id}
           columns={[
@@ -221,7 +224,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
                 canEdit && row.internal ? (
                   <Bouton variant="secondary" size="xs" label="Renouveler" ariaLabel={`Renouveler : ${row.name}`} onPress={() => renewInternal(row)} />
                 ) : canEdit && row.status !== 'REVOKED' ? (
-                  <span className={layout.inline}>
+                  <span className={css.actions}>
                     <Bouton
                       variant="secondary"
                       size="xs"

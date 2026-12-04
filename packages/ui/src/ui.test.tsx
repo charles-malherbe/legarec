@@ -328,6 +328,15 @@ describe('Tableau', () => {
     await userEvent.click(screen.getByLabelText('Sélectionner b'));
     expect(onChange).toHaveBeenCalledWith(['b']);
   });
+  it('reads a short table as cards when its box is narrow, without an inner scroll box', () => {
+    const { unmount } = renderUi(<Tableau caption="Court" columns={columns} rows={rows} rowId={(row) => row.id} sticky={false} narrowCards />);
+    const box = screen.getByRole('group', { name: 'Court' });
+    expect(box).toHaveAttribute('data-narrow-cards', '');
+    expect(box).not.toHaveAttribute('data-table-scroll');
+    unmount();
+    renderUi(<Tableau caption="Chargé" columns={columns} rows={rows} rowId={(row) => row.id} narrowCards="wide" />);
+    expect(screen.getByRole('group', { name: 'Chargé' })).toHaveAttribute('data-narrow-cards', 'wide');
+  });
   it('shows the requested state instead of rows', () => {
     renderUi(<Tableau columns={columns} rows={rows} rowId={(row) => row.id} state={{ kind: 'error', onAction: noop }} />);
     expect(screen.getByText('Chargement impossible')).toBeVisible();
