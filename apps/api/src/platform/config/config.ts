@@ -20,6 +20,11 @@ const common = {
   MYSENDINGBOX_ENV: z.enum(['test', 'production']).default('test'),
   /** `production`: the reminders leave for the debtors. Otherwise, whatever NODE_ENV says, only for test addresses. */
   RESEND_ENV: z.enum(['test', 'production']).default('test'),
+  /**
+   * `production`: the mailboxes of legarec.fr are changed at OVH, with the keys of the vault. OVH has no test mode
+   * (docs/api.md): otherwise, and always outside production, a simulated OVH answers.
+   */
+  OVH_ENV: z.enum(['simulated', 'production']).default('simulated'),
   /** Absent: the AI is off, whatever the settings say. */
   AI_ENABLED: z.literal('true').optional(),
   /** The two levels of model (docs/ia.md): absent, the AI is off. Never a name in the code. */
@@ -107,7 +112,10 @@ export class ConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 /** Reads the startup values. An error names the variables, never their content. */
-function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'MYSENDINGBOX_ENV' | 'RESEND_ENV'>>>(schema: T, env: Env): Readonly<z.infer<T>> {
+function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'MYSENDINGBOX_ENV' | 'RESEND_ENV' | 'OVH_ENV'>>>(
+  schema: T,
+  env: Env,
+): Readonly<z.infer<T>> {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
     const names = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))].sort();
@@ -136,6 +144,7 @@ function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'M
   if (live.length) throw new ConfigError(`Live keys refused outside production: ${live.join(', ')}`);
   if (config.MYSENDINGBOX_ENV === 'production') throw new ConfigError('Real letters refused outside production: MYSENDINGBOX_ENV');
   if (config.RESEND_ENV === 'production') throw new ConfigError('Real e-mails refused outside production: RESEND_ENV');
+  if (config.OVH_ENV === 'production') throw new ConfigError('Real mailboxes refused outside production: OVH_ENV');
   return Object.freeze(config);
 }
 

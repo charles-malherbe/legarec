@@ -211,6 +211,12 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Téléchargement des documents partagés (`GET /partner/portal/documents/:id/file`, `app.partner_file`) et relevé CSV d'une période (`GET /partner/portal/statement`), bouton « CSV » de Reversements, texte de « Relevés et rapports » (questions 197 et 199, `lot/p-releves`)
 - [ ] Relevé PDF d'un reversement, rapports mensuels, convention signée (question 198) ; portail sans messagerie : onglet « Messages », sa page, ses 3 routes simulées et le badge retirés, aide du portail réécrite (question 162)
 
+## Lot R — Messagerie (état au 04/12/2026)
+- [x] Boîtes OVH (`mailboxes`, 9 routes, `lot/r-messagerie`) : tables `mailboxes`, `mailbox_redirections`, `mailbox_auto_replies` écrites par des fonctions qui revérifient qui agit ; mot de passe tiré par l'API, montré une fois, chiffré sous `MAILBOX_SECRETS_KEY` ; recouvrement@ protégée ; aucune suppression ; appels signés à OVH limités à `/email/domain/legarec.fr/*`, faits par le worker, simulés sauf `OVH_ENV=production` ; invitation d'un collaborateur quand sa boîte existe ; matrice d'accès, parité simulations et API
+- [ ] Place occupée lue chez OVH, boîtes déjà créées (question 239), renouvellement de `MAILBOX_SECRETS_KEY`
+- [ ] E-mails des collaborateurs (`emails`, 8 routes) : IMAP et SMTP OVH, copie dans « Éléments envoyés », quota par boîte
+- [ ] SMS OVH (`sms`, 4 routes)
+
 ## Points à reprendre du front
 
 | Point | Lot |

@@ -318,6 +318,35 @@ let settingTurn = 0;
 const technical = only({ director: 204, developer: 204 });
 const hidden = { ...technical, liar: 404 };
 
+/** A function mailbox, done at OVH, with what a route needs on it. */
+const mailbox =
+  (then = '', prepare?: (test: TestApp, id: string) => Promise<string>) =>
+  async (test: TestApp) => {
+    const { rows } = await test.database.admin.query<{ id: string }>(
+      "INSERT INTO mailboxes (address, kind, size_mb, ovh_state, password_changed_at) VALUES ($1, 'FUNCTION', 5000, 'DONE', now()) RETURNING id",
+      [`f${randomBytes(6).toString('hex')}@legarec.fr`],
+    );
+    const { id } = rows[0]!;
+    return `/staff/mailboxes/${id}${then}${prepare ? `/${await prepare(test, id)}` : ''}`;
+  };
+const redirection = async (test: TestApp, mailboxId: string) =>
+  (
+    await test.database.admin.query<{ id: string }>(
+      "INSERT INTO mailbox_redirections (mailbox_id, target, ovh_id, ovh_state) VALUES ($1, 'suivi@exemple.test', 'sim-1', 'DONE') RETURNING id",
+      [mailboxId],
+    )
+  ).rows[0]!.id;
+const mailboxRequest = async (test: TestApp) => {
+  const local = `n${randomBytes(6).toString('hex')}`;
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `WITH invited AS (INSERT INTO users (role, status, first_name, last_name, email, invited_by, invited_at)
+       VALUES ('CLAIMS_OFFICER', 'INVITED', 'Nora', 'Test', $1, $2, now()) RETURNING id)
+     INSERT INTO mailbox_requests (user_id, local, requested_by) SELECT id, $3, $2 FROM invited RETURNING id`,
+    [`${local}@legarec.fr`, test.s.director, local],
+  );
+  return `/staff/mailboxes/requests/${rows[0]!.id}`;
+};
+
 const creditor =
   (then = '', prepare?: (test: TestApp, id: string) => Promise<string>) =>
   async (test: TestApp) => {
@@ -639,6 +668,30 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/secrets/:id/rotate': { path: secret('rotate'), body: () => ({ value: 'valeur-fictive' }), expect: hidden },
   'POST /staff/secrets/:id/revoke': { path: secret('revoke'), expect: hidden },
+  // OVH mailboxes (lot R): read by the Director and the Developer, changed by the Director or under the technical delegation.
+  'GET /staff/mailboxes': { expect: only({ director: 200, developer: 200, liar: 200 }) },
+  'POST /staff/mailboxes': {
+    body: () => ({ local: `f${randomBytes(6).toString('hex')}`, holderId: null, sizeMb: 5000 }),
+    expect: only({ director: 200, developer: 200 }),
+  },
+  'DELETE /staff/mailboxes/requests/:id': { path: mailboxRequest, expect: technical },
+  'POST /staff/mailboxes/:id/password': { path: mailbox('/password'), expect: { ...only({ director: 200, developer: 200 }), liar: 404 } },
+  'POST /staff/mailboxes/:id/redirections': { path: mailbox('/redirections'), body: () => ({ to: 'suivi@exemple.test' }), expect: hidden },
+  'PUT /staff/mailboxes/:id/redirections/:redirectionId': {
+    path: mailbox('/redirections', redirection),
+    body: () => ({ to: 'autre@exemple.test' }),
+    expect: hidden,
+  },
+  'DELETE /staff/mailboxes/:id/redirections/:redirectionId': { path: mailbox('/redirections', redirection), expect: hidden },
+  'PUT /staff/mailboxes/:id/auto-reply': { path: mailbox('/auto-reply'), body: () => ({ text: 'Absent jusqu’au 2 janvier.', until: null }), expect: hidden },
+  'DELETE /staff/mailboxes/:id/auto-reply': {
+    path: async (test) => {
+      const path = await mailbox('/auto-reply')(test);
+      await test.database.admin.query("INSERT INTO mailbox_auto_replies (mailbox_id, text, ovh_state) VALUES ($1, 'Absent.', 'DONE')", [path.split('/')[3]]);
+      return path;
+    },
+    expect: hidden,
+  },
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
   'GET /staff/dashboard': { expect: withCases(200) },

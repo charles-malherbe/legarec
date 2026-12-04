@@ -12,6 +12,7 @@ const DEFAULT_SIZE = 5000;
 type Data = z.infer<typeof mailboxesData>;
 const CONNECTION = {
   OK: ['Connectée', 'success'],
+  PENDING: ['En cours chez OVH', 'info'],
   PASSWORD_NEEDED: ['Mot de passe à mettre à jour', 'warning'],
   ERROR: ['Connexion impossible', 'danger'],
 } as const;

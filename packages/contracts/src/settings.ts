@@ -113,7 +113,8 @@ export const mailbox = z.object({
   kind: z.enum(['MEMBER', 'FUNCTION', 'SHARED']),
   usedMb: z.number().int(),
   sizeMb: z.number().int(),
-  connection: z.enum(['OK', 'PASSWORD_NEEDED', 'ERROR']),
+  /** PENDING: asked here, not yet done at OVH (lot R). */
+  connection: z.enum(['OK', 'PENDING', 'PASSWORD_NEEDED', 'ERROR']),
   protected: z.boolean(),
   redirections: z.array(z.object({ id: z.string(), to: z.email() })),
   autoReply: z.object({ text: z.string(), until: z.string().nullable() }).nullable(),

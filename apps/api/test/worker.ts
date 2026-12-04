@@ -28,6 +28,8 @@ import { SimulatedScanner } from '../src/platform/scanner/scanner';
 import { storageFor } from '../src/platform/storage/storage';
 import { SettingValues } from '../src/modules/settings/values';
 import { Vault } from '../src/modules/vault/vault';
+import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
+import { SimulatedMailApi, type JsonClient } from '../src/modules/mailboxes/ovh';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
 import { startWorkers } from '../src/platform/queue/jobs';
@@ -61,7 +63,18 @@ export function startMailWorker(
     real = false,
     realLetters = false,
     now,
-  }: { ai?: AiSetup; http?: HttpClient; letters?: FormClient; production?: boolean; real?: boolean; realLetters?: boolean; now?: () => Date } = {},
+    ovh,
+  }: {
+    ai?: AiSetup;
+    http?: HttpClient;
+    letters?: FormClient;
+    production?: boolean;
+    real?: boolean;
+    realLetters?: boolean;
+    now?: () => Date;
+    /** Stands for OVH with OVH_ENV=production: without it, the simulated OVH answers. */
+    ovh?: JsonClient;
+  } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
   const logger = createLogger('debug', new Writable({ write: (chunk: Buffer, _encoding, done) => (test.logs.push(chunk.toString()), done()) }));
@@ -94,6 +107,8 @@ export function startMailWorker(
     },
   };
   const resend = new ResendClient(http ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
+  /** OVH as the worker sees it, outside OVH_ENV=production. */
+  const mailboxes = new SimulatedMailApi();
   const handlers = {
     email: {
       ...accountJobs({
@@ -164,7 +179,12 @@ export function startMailWorker(
       }),
     },
     // With what Resend says of the reminders afterwards: nothing leaves from there, and it may wait behind the purge.
-    maintenance: { ...accessCodeJobs(vault), ...resendEventJobs({ logger }), ...letterEventJobs(letterTracking) },
+    maintenance: {
+      ...accessCodeJobs(vault),
+      ...resendEventJobs({ logger }),
+      ...letterEventJobs(letterTracking),
+      ...mailboxJobs({ vault, real: Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
+    },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
@@ -181,6 +201,8 @@ export function startMailWorker(
     simulated,
     templateTests,
     letterPages,
+    /** What the simulated OVH has of the mailboxes. */
+    mailboxes,
     /** For what the clock runs on the letters (`sweepLetters`). */
     letterTracking,
     /** With the rights of the worker, for what the clock runs (`sweepSendings`) and what a test asks as the worker. */
