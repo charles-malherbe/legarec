@@ -1,6 +1,6 @@
 import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, type CaseInvoice, type NewCase } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { databaseCode } from '../../platform/database/codes';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -816,8 +816,8 @@ describe('what is written of a case', () => {
     for (const [body, what] of [
       [{ status: 'VERIFIED' }, 'VERIFIED'],
       [{ status: 'INVALID' }, 'INVALIDATED'],
-      // It was right after all.
-      [{ status: 'VERIFIED' }, 'VERIFIED'],
+      // It was right after all: put right, not merely changed.
+      [{ status: 'VERIFIED' }, 'RESTORED'],
       [{ status: 'VERIFIED' }, 'CHANGED'],
       [{ primary: true }, 'MADE_PRIMARY'],
       [{ primary: false }, 'CHANGED'],
@@ -834,6 +834,52 @@ describe('what is written of a case', () => {
     const { audit, history } = await trace(id);
     expect(history).toEqual(['CASE_OPENED', 'CONTACT_ADDED']);
     expect(audit).toEqual(['CASE_OPENED', 'CONTACT_ADDED', ...Array.from({ length: 8 }, () => 'CONTACT_CHANGED')]);
+  });
+
+  it('says that an address the application marked as wrong after a bounce is put right, in the history of the case too', async () => {
+    const { id } = await open('manager');
+    const address = (await contacts(id)).find((contact) => contact.kind === 'EMAIL')!;
+    // As the worker does after a permanent bounce (question 224).
+    await rows("UPDATE case_contacts SET status = 'INVALID', is_primary = false, invalidated_at = now() WHERE id = $1", [address.id]);
+    await rows(
+      "INSERT INTO case_contact_events (case_id, creditor_id, contact_id, actor_id, actor_label, what) SELECT case_id, creditor_id, id, NULL, 'Application', 'INVALIDATED' FROM case_contacts WHERE id = $1",
+      [address.id],
+    );
+    expect((await call('manager', 'PUT', `/${id}/coordinates/${address.id}`, { status: 'VERIFIED' })).status).toBe(204);
+    expect(await last(address.id)).toBe('RESTORED');
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'CONTACT_RESTORED'", [id])).toEqual([
+      { title: 'Adresse e-mail rétablie', detail: null },
+    ]);
+    expect((await trace(id)).audit.at(-1)).toBe('CONTACT_CHANGED');
+  });
+
+  it('reads a coordinate only once a bounce that is marking it as wrong has ended, and says it is put right', async () => {
+    const { id } = await open('manager');
+    const address = (await contacts(id)).find((contact) => contact.kind === 'EMAIL')!;
+    const database = new Database(test.database.url('app'));
+    const manager = { kind: 'staff', userId: test.s.manager, role: 'COLLECTION_MANAGER', delegations: [] } as const;
+    try {
+      let changed: ReturnType<typeof call> | undefined;
+      // As the worker holds it while it marks it as wrong: the coordinate only, not the case.
+      await database.run(manager, async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM case_contacts WHERE id = ${address.id}::uuid FOR NO KEY UPDATE`;
+        // Read as valid on the sheet just before: the colleague confirms it.
+        changed = call('manager', 'PUT', `/${id}/coordinates/${address.id}`, { status: 'VERIFIED' });
+        await vi.waitFor(
+          async () =>
+            expect(
+              await rows("SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM case_contacts%'"),
+            ).toHaveLength(1),
+          { timeout: 10_000, interval: 50 },
+        );
+        await tx.$executeRaw`UPDATE case_contacts SET status = 'INVALID', is_primary = false, invalidated_at = now() WHERE id = ${address.id}::uuid`;
+      });
+      expect((await changed)?.status).toBe(204);
+    } finally {
+      await database.close();
+    }
+    expect(await last(address.id)).toBe('RESTORED');
+    expect((await contacts(id)).find((contact) => contact.id === address.id)).toMatchObject({ status: 'VERIFIED', invalidated_at: null });
   });
 
   it('keeps the main address when the main number changes', async () => {
