@@ -174,6 +174,7 @@ export function startMailWorker(
           }),
           storage: storageFor(test.config),
         },
+        portal: test.config.DEBTOR_PORTAL_URL,
       }),
       ...letterJobs({
         database,
