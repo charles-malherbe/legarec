@@ -1,0 +1,65 @@
+enum MailboxKind {
+  MEMBER
+  FUNCTION
+  SHARED
+
+  @@map("mailbox_kind")
+}
+
+/// What OVH has done of what was asked here.
+enum OvhState {
+  PENDING
+  DONE
+  FAILED
+
+  @@map("ovh_state")
+}
+
+/// OVH MX Plan mailbox of legarec.fr. The password is encrypted under MAILBOX_SECRETS_KEY and read by the worker alone.
+model Mailbox {
+  id                String      @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  address           String      @unique @db.Citext
+  kind              MailboxKind
+  holderId          String?     @map("holder_id") @db.Uuid
+  sizeMb            Int         @map("size_mb")
+  usedMb            Int         @default(0) @map("used_mb")
+  passwordCipher    Bytes?      @map("password_cipher")
+  passwordChangedAt DateTime?   @map("password_changed_at") @db.Timestamptz(3)
+  protected         Boolean
+  ovhState          OvhState    @default(PENDING) @map("ovh_state")
+  createdBy         String?     @map("created_by") @db.Uuid
+  onBehalfOfId      String?     @map("on_behalf_of_id") @db.Uuid
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  redirections MailboxRedirection[]
+  autoReply    MailboxAutoReply?
+
+  @@map("mailboxes")
+}
+
+model MailboxRedirection {
+  id        String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  mailboxId String   @map("mailbox_id") @db.Uuid
+  target    String   @db.Citext
+  ovhId     String?  @map("ovh_id")
+  ovhState  OvhState @default(PENDING) @map("ovh_state")
+  removing  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  mailbox Mailbox @relation(fields: [mailboxId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("mailbox_redirections")
+}
+
+model MailboxAutoReply {
+  mailboxId String    @id @map("mailbox_id") @db.Uuid
+  text      String
+  until     DateTime? @db.Date
+  ovhState  OvhState  @default(PENDING) @map("ovh_state")
+  removing  Boolean   @default(false)
+  updatedAt DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  mailbox Mailbox @relation(fields: [mailboxId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("mailbox_auto_replies")
+}

@@ -376,7 +376,8 @@ export const settingsHandlers = [
           { id: 'nf', name: 'Nadia Faure' },
         ],
         history: boxHistory,
-        requests: mailboxRequests(),
+        // As the contract says: the account behind a request stays in the simulation.
+        requests: mailboxRequests().map(({ id, holder, local, requestedBy }) => ({ id, holder, local, requestedBy })),
       }),
     ),
   ),
