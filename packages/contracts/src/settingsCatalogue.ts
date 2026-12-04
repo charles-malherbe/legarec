@@ -1,5 +1,7 @@
 import { FIRM_IDENTITY_FIELDS, firmIdentity, openingParts } from './firm';
 import type { SettingField, SettingsSection, SettingTable } from './settings';
+import { TCX_CODES } from './calls';
+import { CALL_OUTCOMES } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
@@ -365,6 +367,8 @@ export const technicalGroups = (): SettingGroup[] => [
               '01 87 88 02 98 (numéro principal 3CX)',
               'Ligne directe du gestionnaire (poste 3CX)',
             ]),
+            // Set day by day in Paramètres › Relances (question 160): said here, where the description names them.
+            value('call-hours', 'Plages d’appel', 'Aucun appel les dimanches et jours fériés', 'Celles des appels (Paramètres › Relances)'),
             sw('t1', 'Enregistrer les appels', 'Message d’information diffusé au début de chaque appel'),
             sw('t2', 'Composition automatique', 'Le numéro suivant de la file est appelé à la fin de la qualification'),
             sw('t4', 'Fiche débiteur à l’appel entrant', '3CX reconnaît le numéro et ouvre le dossier du débiteur'),
@@ -377,8 +381,8 @@ export const technicalGroups = (): SettingGroup[] => [
             'codes',
             'Codes de qualification envoyés à 3CX',
             'Chaque fiche enregistrée dans Appels renvoie son code à 3CX, qui l’ajoute au rapport d’appels.',
-            ['Code'],
-            ['PROMESSE', 'ECHEANCIER', 'RAPPEL', 'LITIGE', 'DEJA_PAYE', 'ABSENT', 'NON_REPONSE', 'FAUX_NUMERO'].map((code) => [code]),
+            ['Qualification dans Appels', 'Code envoyé à 3CX'],
+            CALL_OUTCOMES.map((outcome) => [outcome.label, TCX_CODES[outcome.code]]),
           ),
         ],
         ['Le secret de l’API est rangé dans Paramètres techniques › Secrets et clés.'],

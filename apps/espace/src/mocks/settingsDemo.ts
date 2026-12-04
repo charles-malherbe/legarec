@@ -25,7 +25,6 @@ const FIELDS: Record<string, Partial<SettingField>> = {
   'cabinet.prosecutor': { description: 'Justificatif déposé le 14/01/2024', status: 'À jour', statusTone: 'success' },
   'sms.provider': { status: 'Connecté', statusTone: 'success' },
   'sms.credits': { value: '18 420 SMS' },
-  'telephonie.instance': { status: 'Connecté', statusTone: 'success' },
   'telephonie.sync': { value: 'il y a 20 s' },
   'emails.state': { value: 'Connecté', status: 'Actif', statusTone: 'success' },
   'emails.domain': { status: 'Vérifié', statusTone: 'success' },
