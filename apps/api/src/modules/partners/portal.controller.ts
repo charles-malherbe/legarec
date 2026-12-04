@@ -6,10 +6,11 @@ import {
   portalDashboard,
   portalDocuments,
   portalPayouts,
+  portalStatementQuery,
   REQUEST_BODIES,
   uploadedFile,
 } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Partner } from '../../platform/access/access';
@@ -19,6 +20,7 @@ import { Database } from '../../platform/database/database';
 import { ClaimImports } from './imports';
 import { payouts } from './payouts';
 import { PortalService } from './portal.service';
+import { statement } from './statement';
 
 const bodies = REQUEST_BODIES.partner;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -54,6 +56,24 @@ export class PortalController {
   @ApiOkResponse({ standardSchema: portalDocuments })
   documents() {
     return this.portal.documents();
+  }
+
+  /** A shared document, under a neutral name (question 199). */
+  @Get('documents/:id/file')
+  @Partner()
+  @ApiOkResponse({ description: 'Le fichier, sous un nom neutre.' })
+  async file(@Param('id') id: string) {
+    const { bytes, type, name } = await this.portal.file(id);
+    return new StreamableFile(bytes, { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
+
+  /** Its cases, payments and remittances between two days, in a CSV file named after the period alone (question 197). */
+  @Get('statement')
+  @Partner()
+  @ApiOkResponse({ description: 'Le relevé de la période, en CSV.' })
+  async statement(@Query({ schema: portalStatementQuery }) { from, to }: z.infer<typeof portalStatementQuery>) {
+    const { bytes, name } = await statement(this.database.tx, from, to);
+    return new StreamableFile(bytes, { type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 
   @Get('cases')

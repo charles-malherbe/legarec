@@ -163,3 +163,121 @@ figcaption {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* High contrast (lot M4): black on white, or white on black, without shadow nor tinted background; the states are told by
+   the text, the icon and the border (DECISIONS.md, 04/12/2026). The brand blue stays for the actions (14:1 on white). */
+:root[data-contrast='high'] {
+  --text: #000000;
+  --text-2: #000000;
+  --text-3: #000000;
+  --ardoise: #000000;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --surface-3: #ffffff;
+  --bleu-pale: #ffffff;
+  --gris-clair: #ffffff;
+  --border: #000000;
+  --border-strong: #000000;
+  --marine-text: #002b74;
+  --success-bg: #ffffff;
+  --warning-bg: #ffffff;
+  --danger-bg: #ffffff;
+  --info-bg: #ffffff;
+  --violet-bg: #ffffff;
+  --teal-bg: #ffffff;
+  --success-border: #000000;
+  --warning-border: #000000;
+  --danger-border: #000000;
+  --info-border: #000000;
+  --violet-border: #000000;
+  --success-fg: #000000;
+  --warning-fg: #000000;
+  --danger-fg: #000000;
+  --info-fg: #000000;
+  --violet-fg: #000000;
+  --teal-fg: #000000;
+  --solid-neutral: #000000;
+  --solid-info: #000000;
+  --solid-success: #000000;
+  --solid-warning: #000000;
+  --solid-danger: #000000;
+  --solid-violet: #000000;
+  --solid-teal: #000000;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 0 0 2px #000000;
+}
+:root[data-contrast='high'][data-theme='dark'] {
+  --text: #ffffff;
+  --text-2: #ffffff;
+  --text-3: #ffffff;
+  --ardoise: #ffffff;
+  --surface: #000000;
+  --surface-2: #000000;
+  --surface-3: #000000;
+  --bleu-pale: #000000;
+  --gris-clair: #000000;
+  --white: #000000;
+  --border: #ffffff;
+  --border-strong: #ffffff;
+  --marine-text: #ffffff;
+  --success-bg: #000000;
+  --warning-bg: #000000;
+  --danger-bg: #000000;
+  --info-bg: #000000;
+  --violet-bg: #000000;
+  --teal-bg: #000000;
+  --success-border: #ffffff;
+  --warning-border: #ffffff;
+  --danger-border: #ffffff;
+  --info-border: #ffffff;
+  --violet-border: #ffffff;
+  --success-fg: #ffffff;
+  --warning-fg: #ffffff;
+  --danger-fg: #ffffff;
+  --info-fg: #ffffff;
+  --violet-fg: #ffffff;
+  --teal-fg: #ffffff;
+  --shadow-lg: 0 0 0 2px #ffffff;
+}
+/* What is chosen or current is framed, never told by a tint alone. */
+:root[data-contrast='high'] :is([aria-current='page'], [aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [data-checked]) {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+:root[data-contrast='high'] a[href]:not([style*='background']) {
+  text-decoration: underline;
+}
+
+/* Forced colours (contrast themes of Windows): the system colours, and the states drawn by a frame or a line, which the
+   system keeps where it drops the backgrounds (audit, point 6). */
+@media (forced-colors: active) {
+  [aria-current='page'] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+    text-decoration: underline;
+  }
+  :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [data-checked]) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  [role='switch'] {
+    forced-color-adjust: none;
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+  }
+  [role='switch'] > * {
+    background: ButtonText;
+  }
+  [role='switch'][aria-checked='true'] {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  [role='switch'][aria-checked='true'] > * {
+    background: HighlightText;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

@@ -3,6 +3,7 @@ import {
   siretMatches,
   type CreditorFile,
   type CreditorListItem,
+  type CreditorFigures,
   type MandateForm,
   type MandateVersion,
   type NewCreditor,
@@ -70,13 +71,35 @@ export class CreditorsService {
   ) {}
 
   async list(): Promise<CreditorListItem[]> {
-    const found = await this.database.tx.creditor.findMany({
+    const found = await this.listed();
+    const totals = await this.totals(found.map((item) => item.id));
+    return found.map((item) => this.summary(item, totals.get(item.id) ?? NONE));
+  }
+
+  /** The figures of the header of the list: the same creditors and the same cases as the list, never a value typed in the screen. */
+  async figures(): Promise<CreditorFigures> {
+    const found = await this.listed();
+    const totals = [...(await this.totals(found.map((item) => item.id))).values()];
+    const entrusted = totals.reduce((total, item) => total + item.entrusted, 0);
+    const recovered = totals.reduce((total, item) => total + item.recoveredTotal, 0);
+    const fees = found.flatMap((item) => currentOf(item.mandates)?.amicableRateBp ?? []);
+    return {
+      year: Number(dayOf(new Date()).slice(0, 4)),
+      activeMandates: fees.length,
+      // Weighted by what each creditor entrusted, as the rate of each card.
+      recoveryRate: entrusted ? Math.min(100, Math.round((recovered / entrusted) * 100)) : null,
+      // A plain mean of the mandates in force: each creditor counts once, whatever its portfolio.
+      meanFeeBp: fees.length ? Math.round(fees.reduce((total, fee) => total + fee, 0) / fees.length) : null,
+    };
+  }
+
+  /** The active creditors the person may read (row security), with their mandates. */
+  private listed() {
+    return this.database.tx.creditor.findMany({
       where: { status: 'ACTIVE' },
       select: { id: true, name: true, siren: true, siret: true, sector: true, manager: person, mandates: { orderBy: { startsOn: 'asc' } } },
       orderBy: { name: 'asc' },
     });
-    const totals = await this.totals(found.map((item) => item.id));
-    return found.map((item) => this.summary(item, totals.get(item.id) ?? NONE));
   }
 
   /** Under the search box. */
