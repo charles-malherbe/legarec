@@ -399,6 +399,35 @@ describe('what the API answers before the telephony', () => {
     expect(screen.queryByText('Rapports programmés')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
+  it('schedules a report for members of the team, confirmed with its summary, then changes it', async () => {
+    const { container } = openAs('cl', '/rapports');
+    const card = within(await screen.findByRole('complementary', { name: 'Rapports programmés' }));
+    await userEvent.click(card.getByRole('button', { name: '+ Ajouter' }));
+    await userEvent.type(card.getByLabelText(/Nom du rapport/), 'Synthèse du lundi');
+    // The Developer reads no case: never offered.
+    expect(card.queryByRole('checkbox', { name: /Nora Petit/ })).toBeNull();
+    expect(card.getByRole('button', { name: 'Programmer' })).toBeDisabled();
+    await userEvent.click(card.getByRole('checkbox', { name: /Hugo Benali/ }));
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(card.getByRole('button', { name: 'Programmer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Chaque lundi à 8:00')).toBeInTheDocument();
+    expect(dialog.getByText('Hugo Benali')).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Programmer' }));
+    expect(await card.findByText('Chaque lundi à 8:00 · 1 destinataire · CSV par e-mail')).toBeInTheDocument();
+
+    await userEvent.click(card.getByRole('button', { name: 'Modifier le rapport Synthèse du lundi' }));
+    await userEvent.selectOptions(card.getByLabelText('Envoi'), 'MONTHLY');
+    await userEvent.click(card.getByRole('checkbox', { name: /Sarah Morel/ }));
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
+    expect(await card.findByText('Le 1er du mois à 8:00 · 2 destinataires · CSV par e-mail')).toBeInTheDocument();
+  }, 30_000);
+  it('shows no scheduled report to an officer', async () => {
+    openAs('hb', '/rapports');
+    await screen.findByText(/vos dossiers/);
+    expect(screen.queryByText('Rapports programmés')).toBeNull();
+  });
   it('gives the figures of the chart as a table, « Voir les données »', async () => {
     const report = {
       text: 'Année 2026 (au 26/11)',

@@ -1584,6 +1584,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/reports/scheduled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportsController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reports/scheduled/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReportsController_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/reports/scheduled/{id}": {
         parameters: {
             query?: never;
@@ -6636,6 +6668,14 @@ export interface operations {
                             title: string;
                             meta: string;
                             active: boolean;
+                            /** @enum {string} */
+                            frequency?: "WEEKLY" | "MONTHLY" | "QUARTERLY";
+                            recipients?: string[];
+                        }[];
+                        scheduledRecipients?: {
+                            id: string;
+                            name: string;
+                            role: string;
                         }[];
                     };
                 };
@@ -6653,6 +6693,62 @@ export interface operations {
         responses: {
             /** @description Fichier CSV, sous un nom neutre. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportsController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identifiant du rapport programmé. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID : destinataire qui ne peut pas recevoir de rapport. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportsController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID : destinataire qui ne peut pas recevoir de rapport. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

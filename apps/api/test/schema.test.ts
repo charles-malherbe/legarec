@@ -245,6 +245,10 @@ describe('rights of the roles inside', () => {
       'notification_preferences UPDATE (email, in_app)',
       'notifications UPDATE (read_at)',
       'retention_runs SELECT (id, kind, ran_at, removed)',
+      // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
+      'scheduled_reports INSERT (active, frequency, recipients, title)',
+      'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, title, updated_at)',
+      'scheduled_reports UPDATE (active, frequency, recipients, title, updated_at)',
       'support_tickets SELECT (created_at, id, message, number, status, subject, user_id)',
       'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
@@ -468,6 +472,9 @@ describe('rights of the roles inside', () => {
       'documents SELECT (id, purged_at, storage_key)',
     ],
     legarec_definer: [
+      // The clock of the scheduled reports: the day each one was last queued.
+      'scheduled_reports SELECT (*)',
+      'scheduled_reports UPDATE (last_run_on)',
       'audit_log DELETE (*)',
       'audit_log INSERT (*)',
       'audit_log SELECT (id, occurred_at)',
@@ -919,6 +926,7 @@ describe('rights on the functions', () => {
     // The alerts of the Director by SMS: their mobile, their own; taken by the worker alone.
     ...['my_alert_phone', 'save_alert_phone'].map((name) => [name, ['staff']] as [string, string[]]),
     ['take_director_alerts', ['worker']],
+    ['queue_scheduled_reports', ['worker']],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
     ['hook_secret', ['hook']],
@@ -975,6 +983,7 @@ describe('rights on the functions', () => {
       'billing_overview billing_print creditor_statement credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',
+      'queue_scheduled_reports',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',

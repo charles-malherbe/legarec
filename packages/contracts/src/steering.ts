@@ -17,6 +17,13 @@ export const notificationItem = z.object({
 });
 export type NotificationItem = z.infer<typeof notificationItem>;
 
+/** Monday, the 1st of the month, the 1st of a quarter: at 8:00 in Paris. */
+export const reportFrequency = z.enum(['WEEKLY', 'MONTHLY', 'QUARTERLY']);
+export const REPORT_FREQUENCY_LABELS: Record<z.infer<typeof reportFrequency>, string> = {
+  WEEKLY: 'Chaque lundi à 8:00',
+  MONTHLY: 'Le 1er du mois à 8:00',
+  QUARTERLY: 'Le 1er du trimestre à 8:00',
+};
 const report = z.object({
   text: z.string(),
   kpis: z.array(z.object({ label: z.string(), value: z.string(), delta: z.string(), tone: z.enum(['good', 'bad', 'neutral']) })),
@@ -40,7 +47,41 @@ export const reportsData = z.object({
       rate: z.number(),
     }),
   ),
-  scheduled: z.array(z.object({ id: z.string(), title: z.string(), meta: z.string(), active: z.boolean() })),
+  /** For the Director and the manager: the reports that leave by e-mail, and whom they may be sent to. Empty for anyone else. */
+  scheduled: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      meta: z.string(),
+      active: z.boolean(),
+      /** Absent in the mock-up's examples, which are not set from the screen. */
+      frequency: reportFrequency.optional(),
+      recipients: z.array(z.string()).optional(),
+    }),
+  ),
+  /** Members of the team a scheduled report may be sent to; absent for whoever does not set them. */
+  scheduledRecipients: z.array(z.object({ id: z.string(), name: z.string(), role: z.string() })).optional(),
+});
+/** What the list says of a scheduled report: when it leaves, to how many, in which form. */
+export const scheduledReportMeta = (frequency: z.infer<typeof reportFrequency>, recipients: number) =>
+  `${REPORT_FREQUENCY_LABELS[frequency]} · ${recipients.toLocaleString('fr-FR')} destinataire${recipients > 1 ? 's' : ''} · CSV par e-mail`;
+export const SCHEDULED_TITLE_MAX = 80;
+export const SCHEDULED_RECIPIENTS_MAX = 20;
+/** A scheduled report as the Director or the manager sets it: members of the team only, never an outside address. */
+export const scheduledReportBody = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(SCHEDULED_TITLE_MAX, atMost(SCHEDULED_TITLE_MAX))
+    .regex(/^[^\r\n]*$/u),
+  frequency: reportFrequency,
+  recipients: z
+    // Each one checked by the API against the active members of the team.
+    .array(z.string().min(1).max(ID_MAX))
+    .min(1)
+    .max(SCHEDULED_RECIPIENTS_MAX, atMost(SCHEDULED_RECIPIENTS_MAX))
+    .refine((items) => new Set(items).size === items.length),
 });
 
 export const presence = z.enum(['CALL', 'AVAILABLE', 'PAUSE', 'AWAY']);

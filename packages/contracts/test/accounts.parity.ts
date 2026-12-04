@@ -320,6 +320,25 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'developer', request: 'GET /reports?creditor=all', status: 403, answer: code('FORBIDDEN') },
   ...each(['director', 'manager'], () => ({ request: 'PUT /reports/scheduled/inconnu', body: { active: false }, status: 404, answer: code('NOT_FOUND') })),
   ...each(['developer', 'officer'], () => ({ request: 'PUT /reports/scheduled/r1', body: { active: false }, status: 403, answer: code('FORBIDDEN') })),
+  // A scheduled report goes to members of the team only: an unknown recipient is refused, whoever steers.
+  ...each(['director', 'manager'], () => ({
+    request: 'POST /reports/scheduled',
+    body: { title: 'Synthèse', frequency: 'WEEKLY', recipients: ['00000000-0000-4000-8000-000000000000'] },
+    status: 422,
+    answer: refused('INVALID'),
+  })),
+  ...each(['developer', 'officer'], () => ({
+    request: 'POST /reports/scheduled',
+    body: { title: 'Synthèse', frequency: 'WEEKLY', recipients: ['00000000-0000-4000-8000-000000000000'] },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  })),
+  ...each(['developer', 'officer'], () => ({
+    request: 'PUT /reports/scheduled/r1/settings',
+    body: { title: 'Synthèse', frequency: 'MONTHLY', recipients: ['00000000-0000-4000-8000-000000000000'] },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  })),
   ...each(['director', 'manager'], () => ({ request: 'GET /team?period=week', status: 200, answer: teamData })),
   ...each(['developer', 'officer'], () => ({ request: 'GET /team?period=day', status: 403, answer: code('FORBIDDEN') })),
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reminders', status: 200, answer: agenda })),

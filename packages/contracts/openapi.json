@@ -8071,6 +8071,20 @@
                           },
                           "active": {
                             "type": "boolean"
+                          },
+                          "frequency": {
+                            "type": "string",
+                            "enum": [
+                              "WEEKLY",
+                              "MONTHLY",
+                              "QUARTERLY"
+                            ]
+                          },
+                          "recipients": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -8078,6 +8092,29 @@
                           "title",
                           "meta",
                           "active"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "scheduledRecipients": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "role"
                         ],
                         "additionalProperties": false
                       }
@@ -8128,6 +8165,57 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/reports/scheduled": {
+      "post": {
+        "operationId": "ReportsController_add",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Identifiant du rapport programmé."
+          },
+          "422": {
+            "description": "INVALID : destinataire qui ne peut pas recevoir de rapport."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/reports/scheduled/{id}/settings": {
+      "put": {
+        "operationId": "ReportsController_change",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "422": {
+            "description": "INVALID : destinataire qui ne peut pas recevoir de rapport."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
           ]
         }
       }

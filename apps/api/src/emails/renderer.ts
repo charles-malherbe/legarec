@@ -1,4 +1,12 @@
-import { emailSchemas, staffMessage, type AutomaticEmail, type EmailConfig, type StaffMessageData } from '@legarec/contracts';
+import {
+  emailSchemas,
+  scheduledReportEmail,
+  staffMessage,
+  type AutomaticEmail,
+  type EmailConfig,
+  type ScheduledReportEmailData,
+  type StaffMessageData,
+} from '@legarec/contracts';
 import Handlebars from 'handlebars';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -40,6 +48,13 @@ export class EmailRenderer {
     const parsed = staffMessage.parse(data);
     const subject = oneLine(parsed.message.subject);
     return { subject, html: this.body('staff-message')({ ...parsed, config, subject }) };
+  }
+
+  /** A scheduled report (lot U): an addition outside the kit, on its layout. */
+  renderScheduledReport(data: ScheduledReportEmailData, config: EmailConfig): RenderedEmail {
+    const parsed = scheduledReportEmail.parse(data);
+    const subject = oneLine(`Rapport programmé : ${parsed.report.title}`);
+    return { subject, html: this.body('scheduled-report')({ ...parsed, config, subject }) };
   }
 
   private body(name: string): Handlebars.TemplateDelegate {

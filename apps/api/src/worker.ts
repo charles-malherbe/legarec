@@ -35,6 +35,7 @@ import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { SimulatedSmsApi } from './modules/sms/ovh-sms';
 import { readSms, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
+import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -118,6 +119,18 @@ const handlers: JobHandlers = {
         devRecipients: config.DEV_RECIPIENTS ?? [],
         simulate: (message) => simulated.send(message),
       }),
+    }),
+    // Scheduled reports of « Rapports » (lot U), to members of the team only, each read with their own rights.
+    ...scheduledReportJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'scheduled-report' }, work),
+      vault,
+      emails,
+      resend,
+      staffPortal: config.STAFF_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: config.RESEND_ENV === 'production',
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
     }),
     // « M’envoyer un test » of an e-mail template, to oneself, with the same key (question 210).
     ...templateTestJobs({
@@ -217,6 +230,11 @@ async function main() {
       ...(scanner ? { 'antivirus-check': async () => void (await checkAntivirus(database, logger, scanner)) } : {}),
       // The calls ringing at 3CX, read every 5 seconds: the window of the incoming call (lot T).
       'tcx-ringing': async () => void (await readRinging((work) => database.run({ kind: 'worker', job: 'tcx-ringing' }, work), telephony, logger)),
+      // The scheduled reports whose day it is, from 8:00: queued once, one task per recipient.
+      'scheduled-reports': async () => {
+        const queued = await queueScheduledReports((work) => database.run({ kind: 'worker', job: 'scheduled-reports' }, work));
+        if (queued) logger.info({ count: queued }, 'scheduled reports queued');
+      },
     },
     // Something new on a case: its summary, once the case has been quiet for a few minutes (docs/ia.md).
     // No reminder stays queued for ever: abandoned or too old, it fails and the case says so.
@@ -258,6 +276,9 @@ async function main() {
         : []),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'tcx-ringing', pattern: '*/5 * * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the incoming calls not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('scheduled reports not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('sweep of the sendings not scheduled'),
