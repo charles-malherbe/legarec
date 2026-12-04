@@ -5,8 +5,8 @@ import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
-import { nationalOf } from './ovh-sms';
-import { accessCodeText, directorAlertText, isStop, readSms, sendDirectorAlerts } from './sms.jobs';
+import { nationalOf, reportOf } from './ovh-sms';
+import { accessCodeText, directorAlertText, isStop, readSms, readSmsReports, sendDirectorAlerts } from './sms.jobs';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -20,6 +20,14 @@ const call = (as: string, method: string, path: string, body?: unknown) =>
 const list = async (as = 'officerA') => smsData.parse((await call(as, 'GET', '')).body);
 const read = () =>
   readSms(worker.asWorker, {
+    vault: new Vault(test.config),
+    real: false,
+    simulated: worker.smsApi,
+    client: () => Promise.reject(new Error('never')),
+    logger: createLogger('silent'),
+  });
+const reports = () =>
+  readSmsReports(worker.asWorker, {
     vault: new Vault(test.config),
     real: false,
     simulated: worker.smsApi,
@@ -111,6 +119,49 @@ describe('an answer by SMS', () => {
     const last = (await list('officerA')).threads.find((item) => item.id === id)!.messages.at(-1)!;
     expect(last).toMatchObject({ direction: 'OUT', failed: false });
     expect(last.meta).toContain('envoyé');
+  });
+
+  it('reads what OVH says of each SMS sent: delivered, not delivered, or still on its way', async () => {
+    const now = new Date('2026-12-04T10:00:00Z');
+    expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({ state: 'DELIVERED', at: new Date('2026-12-04T09:58:00Z') });
+    expect(reportOf({ deliveryReceipt: 0, ptt: 4 }, now)).toEqual({ state: 'DELIVERED', at: now });
+    expect(reportOf({ deliveryReceipt: 2, ptt: 24 }, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf({ deliveryReceipt: 16 }, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf({ deliveryReceipt: 0, ptt: 23 }, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf({ deliveryReceipt: 4, ptt: 1 }, now)).toEqual({ state: 'PENDING' });
+    expect(reportOf(null, now)).toEqual({ state: 'PENDING' });
+    // A date to come, or none that can be read: the moment of the reading.
+    expect(reportOf({ deliveryReceipt: 1, deliveredAt: '2027-01-01T00:00:00Z' }, now)).toEqual({ state: 'DELIVERED', at: now });
+
+    const id = (await threadOf(PHONE_A))!;
+    for (const text of ['Premier envoi suivi.', 'Deuxième envoi suivi.', 'Troisième envoi suivi.'])
+      expect((await call('officerA', 'POST', `/${id}/messages`, { text })).status).toBe(204);
+    await worker.run();
+    const [first, second, third] = worker.smsApi.sent.slice(-3);
+    worker.smsApi.reports.set(first!.id, { state: 'DELIVERED', at: new Date(Date.now() - 60_000) });
+    worker.smsApi.reports.set(second!.id, { state: 'FAILED' });
+    expect(third).toBeDefined();
+    expect(await reports()).toBe(2);
+    // Read once: nothing more is said of them.
+    expect(await reports()).toBe(0);
+    const states = await rows<{ text: string; state: string; error_code: string | null; delivered: boolean }>(
+      "SELECT text, state, error_code, delivered_at IS NOT NULL AS delivered FROM exchanges WHERE conversation_id = $1 AND text LIKE '%envoi suivi.' ORDER BY occurred_at, id",
+      [id],
+    );
+    expect(states).toEqual([
+      { text: 'Premier envoi suivi.', state: 'SENT', error_code: null, delivered: true },
+      { text: 'Deuxième envoi suivi.', state: 'FAILED', error_code: 'UNDELIVERED', delivered: false },
+      { text: 'Troisième envoi suivi.', state: 'SENT', error_code: null, delivered: false },
+    ]);
+    const shown = (await list('officerA')).threads.find((item) => item.id === id)!.messages;
+    const meta = (text: string) => shown.find((item) => item.text === text)!;
+    expect(meta('Premier envoi suivi.').meta).toContain('distribué');
+    expect(meta('Premier envoi suivi.').failed).toBe(false);
+    expect(meta('Deuxième envoi suivi.')).toMatchObject({ failed: true });
+    expect(meta('Deuxième envoi suivi.').meta).toContain('non distribué');
+    expect(meta('Troisième envoi suivi.').meta).toContain('envoyé');
+    // The rate counts the SMS whose fate is known.
+    expect((await list('manager')).stats?.delivered).toBeGreaterThan(0);
   });
 
   it('refused by OVH says so on the message', async () => {

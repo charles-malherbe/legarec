@@ -11,6 +11,7 @@ import {
   canReadCase,
   hasDelegation,
   newPayment,
+  paymentLinkBody,
   REMINDER_GAP_DAYS,
   type BatchTemplate,
   type CaseDetail,
@@ -1014,6 +1015,16 @@ export const caseHandlers = [
         acknowledgmentId: null,
         verified: true,
       });
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/payment-links',
+    acting(async (item, session, { request }) => {
+      const body = paymentLinkBody.parse(await request.json());
+      // As the API: nothing asks for a payment during a dispute or a litigation.
+      if (item.status === 'DISPUTE') return HttpResponse.json({ code: 'CASE_DISPUTED' }, { status: 409 });
+      log(item.id, session, 'Lien de paiement envoyé', body.channel === 'EMAIL' ? 'E-mail' : 'SMS');
       return done();
     }),
   ),

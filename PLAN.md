@@ -226,6 +226,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Messages de l’espace débiteur dans E-mails (`lot/r-espace-debiteur`, question 241) : un fil par dossier ouvert où le débiteur a écrit, dans `GET /staff/emails`, avec les e-mails ; lu et répondu par les routes des e-mails, la réponse va dans l’espace débiteur (ni e-mail, ni relevé, ni plafond) ; ni archivé ni reclassé
 - [x] Messages sans code d’accès dans E-mails (`lot/r-non-verifies`) : Responsable seul, fils non vérifiés sans dossier, réponse par e-mail de sa boîte à l’adresse laissée (« Votre message à Legarec »)
 - [x] Levée d’un STOP SMS (`lot/r-levee-stop`) : « Lever le STOP » de l’écran SMS, Responsable (ou Directeur sur ses dossiers) après confirmation que le débiteur l’a demandé, `POST /staff/sms/:id/stop-lift`, `app.lift_sms_stop()`, audit `SMS_STOP_LIFTED` ; un nouveau STOP arrête de nouveau le numéro (question 264)
+- [x] Accusés de réception des SMS (`lot/r-accuses-sms`) : relus à chaque relève par l’API signée d’OVH (`outgoing`), « distribué » (`delivered_at`) ou « non distribué » (`UNDELIVERED`), 3 jours au plus ; taux « Distribués » sur les SMS dont le sort est connu
 - [x] Alertes SMS du Directeur (`lot/r-alertes-sms`, questions 113 et 114) : « Mobile (alertes SMS) » de Mon compte (Directeur seul, `alertPhone` de `/staff/account`), tâche planifiée `director-alerts` (file `sms`, chaque minute) : dépannages d’un compte par quelqu’un d’autre et alerte d’échecs en masse au portail de paiement, un SMS pour toutes, texte de la question 247
 - [x] Code d’accès par SMS (`lot/r-code-sms`) : tâche `access-code-sms` (file `sms`, une seule fois), code relu chiffré par le worker (`app.access_code_sms`), mobile vérifié le plus récent des dossiers annoncés et ouverts, jamais un numéro en STOP, texte de la question 246 ; aucun échange ni historique ne garde le code
 
@@ -358,9 +359,10 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Couche fournisseur 3CX : simulée par défaut, Call Control (jeton, état des postes, raccrocher) en production seulement, clés du coffre
 - [ ] Recette du cabinet en production, puis `calls` dans `VITE_FEATURES` (`docs/deploiement.md`)
 - [ ] Enregistrements et transcriptions (question 245), code de résultat envoyé à 3CX (question 244), présence des collègues (question 243), synchronisation avec l'annuaire 3CX
-- [ ] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (avec les lots Q et R)
+- [x] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (04/12/2026). Restent : « Envoyer le récapitulatif » par e-mail et « Demander l’avis du créancier » de la fiche d’appel (`NOT_AVAILABLE`), lien personnel `debtor_links` qui préremplit l’identifiant (aucune fonction ne l’émet encore), textes des questions 261 et 265 à valider par le cabinet
   - [x] Récapitulatif des appels sur la fiche (`lot/t-fiche`) : chaque appel dans « Échanges avec le débiteur », titre « Appel sortant · 4 min 32 », « Appel entrant », « Appel sans réponse » ou « Appel manqué », texte du résultat qualifié (montant, date et moyen d’une promesse, durée d’un échéancier, interlocuteur) et de la suite (rappel prévu dans l’agenda) ; notes de la fiche jamais reprises
   - [x] Demande au créancier depuis la fiche (`lot/t-fiche-creancier`, question 261) : e-mail de la boîte OVH du collaborateur au contact principal du créancier, après confirmation, noté dans l’historique ; la case « Demander l’avis du créancier » de la fiche d’appel reste « Pas encore disponible »
+  - [x] Lien de paiement depuis la fiche et pendant l’appel (`lot/t-fiche-lien`, question 265) : e-mail de la boîte OVH du collaborateur ou SMS par OVH, après confirmation, avec les règles d’envoi (litige, premier courrier, plages, plafond, STOP)
 
 ## Lot W — IA (état au 26/11/2026)
 - [x] Couche fournisseur, garde-fous, budget, journal ; synthèse du dossier (régénérer, signaler)
