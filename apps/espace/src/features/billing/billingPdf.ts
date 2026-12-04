@@ -1,7 +1,8 @@
-import { billingPdfAsked, statementPdfAsked } from '@legarec/contracts';
+import { billingPdfAsked, billingRecipients, statementPdfAsked, type BillingRecipients } from '@legarec/contracts';
 import { download, saveFile } from '@legarec/platform';
 import { useToast } from '@legarec/ui';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { api, ApiError } from '../../app/api';
 
@@ -56,4 +57,37 @@ export function useStatementPdf() {
   const fetchStatement = (key: string, creditorId: string, period: { from: string; to: string }) =>
     prepare(key, statementPdfAsked, '/remittances/statements', { creditorId, ...period }, (id) => `/remittances/statements/${id}/file`);
   return { fetchStatement, pending };
+}
+
+/** What the messagerie receives to send an invoice or a credit note: never in the address, only in the history state. */
+export interface DocumentToSend extends BillingRecipients {
+  id: string;
+  kind: 'INVOICE' | 'CREDIT_NOTE';
+}
+
+/**
+ * « Envoyer » an invoice or a credit note to its creditor (V3): the contacts of the creditor are read, then the messagerie
+ * opens a message from one's own OVH mailbox with the PDF joined. Without a contact, nothing opens.
+ */
+export function useSendDocument() {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [pending, setPending] = useState<string | null>(null);
+  const send = async (id: string, kind: DocumentToSend['kind']) => {
+    setPending(id);
+    try {
+      const found = await api(billingRecipients, `/billing/${id}/recipients`);
+      if (found.contacts.length === 0) {
+        toast({ message: 'Ce créancier n’a aucun contact : ajoutez-en un sur sa fiche avant l’envoi.', tone: 'danger' });
+        return;
+      }
+      const document: DocumentToSend = { ...found, id, kind };
+      await navigate('/e-mails', { state: { document } });
+    } catch {
+      toast({ message: 'Les contacts du créancier n’ont pas pu être lus. Réessayez dans un instant.', tone: 'danger' });
+    } finally {
+      setPending(null);
+    }
+  };
+  return { send, pending };
 }

@@ -22,7 +22,7 @@ import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { listState, matches } from '../../shared/listState';
-import { useBillingPdf } from './billingPdf';
+import { useBillingPdf, useSendDocument } from './billingPdf';
 import css from './Billing.module.css';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
@@ -528,6 +528,7 @@ export function CreditNotesList({
   const confirm = useConfirm();
   const toast = useToast();
   const { fetchPdf, pending } = useBillingPdf();
+  const sending = useSendDocument();
   const rows = creditNoteRows(data).filter(
     (row) =>
       (client === 'all' || row.client === client) &&
@@ -630,14 +631,25 @@ export function CreditNotesList({
                   />
                 </span>
               ) : (
-                <Bouton
-                  variant="secondary"
-                  size="sm"
-                  label="PDF"
-                  ariaLabel={`PDF ${row.item.number}`}
-                  loading={pending === row.item.id}
-                  onPress={() => void fetchPdf(row.item.id)}
-                />
+                <span className={layout.inline}>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    label="PDF"
+                    ariaLabel={`PDF ${row.item.number}`}
+                    loading={pending === row.item.id}
+                    onPress={() => void fetchPdf(row.item.id)}
+                  />
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    label="Envoyer"
+                    icon="send"
+                    ariaLabel={`Envoyer ${row.item.number} au créancier`}
+                    loading={sending.pending === row.item.id}
+                    onPress={() => void sending.send(row.item.id, 'CREDIT_NOTE')}
+                  />
+                </span>
               ),
           },
         ]}

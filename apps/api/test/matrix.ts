@@ -837,6 +837,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
   'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },
   'GET /staff/billing/pdfs/:id/file': { path: () => `/staff/billing/pdfs/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },
+  'GET /staff/billing/:id/recipients': { path: () => `/staff/billing/${randomUUID()}/recipients`, expect: only({ director: 404, manager: 404 }) },
   // Reports: whoever reads cases, each on the cases they read. Scheduled reports: those who steer, as PostgreSQL knows them;
   // an unknown report is found by nobody, a recipient outside the team is refused.
   'GET /staff/reports': { expect: withCases(200) },
