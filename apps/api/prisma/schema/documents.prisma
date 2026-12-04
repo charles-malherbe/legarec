@@ -268,3 +268,19 @@ model HiddenTemplate {
 
   @@map("hidden_templates")
 }
+
+/// The PDF of a template asked by a colleague (Télécharger l'aperçu), written by the worker from an example of the preview.
+/// One kept for each colleague: asking again removes the former ones.
+model TemplatePreview {
+  id           String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  requestedBy  String   @map("requested_by") @db.Uuid
+  templateCode String   @map("template_code")
+  sample       Int
+  status       String   @default(dbgenerated("'PENDING'::text"))
+  failure      String?
+  pdf          Bytes?
+  createdAt    DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([requestedBy], map: "template_previews_requested_by")
+  @@map("template_previews")
+}

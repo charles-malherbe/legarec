@@ -12889,6 +12889,78 @@
         }
       }
     },
+    "/staff/documents/{id}/history": {
+      "get": {
+        "operationId": "DocumentsController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "who": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "tone": {
+                            "type": "string",
+                            "enum": [
+                              "info",
+                              "success",
+                              "warning",
+                              "danger",
+                              "neutral"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "title",
+                          "who",
+                          "tone"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/documents/{id}/file": {
       "get": {
         "operationId": "DocumentsController_file",
@@ -13026,6 +13098,23 @@
             "DIRECTOR",
             "COLLECTION_MANAGER"
           ]
+        }
+      }
+    },
+    "/staff/templates/previews/{id}/file": {
+      "get": {
+        "operationId": "TemplatesController_previewFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "L’aperçu en PDF, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
         }
       }
     },
@@ -13484,6 +13573,39 @@
             "DIRECTOR",
             "COLLECTION_MANAGER"
           ]
+        }
+      }
+    },
+    "/staff/templates/{id}/preview": {
+      "post": {
+        "operationId": "TemplatesController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
         }
       }
     },

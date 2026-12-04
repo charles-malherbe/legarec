@@ -2368,6 +2368,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/{id}/file": {
         parameters: {
             query?: never;
@@ -2394,6 +2410,22 @@ export interface paths {
         get: operations["TemplatesController_list"];
         put?: never;
         post: operations["TemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/templates/previews/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TemplatesController_previewFile"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2506,6 +2538,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["TemplatesController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/templates/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TemplatesController_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7958,6 +8006,34 @@ export interface operations {
             };
         };
     };
+    DocumentsController_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: date-time */
+                            at: string;
+                            title: string;
+                            who: string | null;
+                            /** @enum {string} */
+                            tone: "info" | "success" | "warning" | "danger" | "neutral";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     DocumentsController_file: {
         parameters: {
             query?: never;
@@ -8026,6 +8102,24 @@ export interface operations {
                         id: string;
                     };
                 };
+            };
+        };
+    };
+    TemplatesController_previewFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L’aperçu en PDF, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8241,6 +8335,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    TemplatesController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
             };
         };
     };

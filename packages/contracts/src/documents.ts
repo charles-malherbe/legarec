@@ -39,6 +39,19 @@ export const documentsData = z.object({
   counts: z.record(documentCategory, z.number().int()),
 });
 
+/** « Historique » of a document: what the team may read of its life, oldest first (the audit only for whoever reads it). */
+export const documentHistory = z.object({
+  items: z.array(
+    z.object({
+      at: z.iso.datetime({ offset: true }),
+      title: z.string(),
+      who: z.string().nullable(),
+      tone: z.enum(['info', 'success', 'warning', 'danger', 'neutral']),
+    }),
+  ),
+});
+export type DocumentHistory = z.infer<typeof documentHistory>;
+
 export const letterTemplate = z.enum(['FRIENDLY', 'FIRM', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'CLEARANCE']);
 export type LetterTemplate = z.infer<typeof letterTemplate>;
 /** How a letter leaves, with the label of the screen « Rédiger un courrier ». */

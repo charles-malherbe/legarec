@@ -116,6 +116,8 @@ describe('what a route receives', () => {
       'POST /staff/cases/search',
       'POST /staff/notifications/read',
       'POST /staff/search',
+      // A PDF for oneself alone, from an example: asked again, it replaces the former one, and nothing leaves the firm.
+      'POST /staff/templates/:id/preview',
       // Asked twice, they leave what they left once.
       'PUT /staff/cases/:id/coordinates/:coordinateId',
       'PUT /staff/credit-notes/drafts/:id',
