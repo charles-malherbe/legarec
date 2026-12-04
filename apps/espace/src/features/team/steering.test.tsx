@@ -70,6 +70,7 @@ describe('members', () => {
     openAs('ad', '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
     expect(card.getByLabelText(/Adresse e-mail/)).toBeDisabled();
     expect(card.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     await userEvent.clear(card.getByLabelText(/^Nom/));
@@ -86,6 +87,7 @@ describe('members', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Claire Besson' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Claire Besson' }));
+    await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
     const address = card.getByLabelText(/Adresse e-mail/);
     await userEvent.clear(address);
     await userEvent.type(address, 'hb@legarec.fr');
@@ -98,11 +100,30 @@ describe('members', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Compte modifié.')).toBeVisible();
   });
-  it('leaves the account of the Director to the Director', async () => {
+  it('leaves the account of the Director to the Director, and says why its role stays', async () => {
     openAs('cl', '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie Dubreuil' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Marie Dubreuil' }));
-    expect(card.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+    expect(card.queryByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeNull();
+    expect(card.getByText(/Le rôle du Directeur ne se change pas/)).toBeVisible();
+  });
+  it('changes the role first thing in the account, without offering Director to the manager', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    const role = card.getByLabelText('Rôle');
+    expect(within(role).queryByRole('option', { name: 'Directeur' })).toBeNull();
+    await userEvent.selectOptions(role, 'COLLECTION_MANAGER');
+    await userEvent.click(card.getByRole('button', { name: 'Changer le rôle' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Changer le rôle' }));
+    expect(await screen.findByText(/unique et déjà attribué à Camille Laurent/)).toBeVisible();
+  });
+  it('says why the role of an invitation waits', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Nadia Kaci' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Nadia Kaci' }));
+    expect(card.getByText(/une fois l’invitation acceptée/)).toBeVisible();
   });
   it('resets a second factor and unlocks an account, and tells the Director', async () => {
     const { members } = (await (await call('ad', '/members')).json()) as { members: Member[] };

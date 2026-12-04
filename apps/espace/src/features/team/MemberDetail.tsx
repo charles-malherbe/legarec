@@ -110,7 +110,24 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
   const supported = canSupport && item.status === 'ACTIVE' && item.id !== user.userId && !(item.role === 'DIRECTOR' && user.role === 'COLLECTION_MANAGER');
   // That of the Developer: the Director alone. The others: the Developer; those of the creditors, who have none: the manager.
   const resets = user.role === 'DIRECTOR' || (user.role === 'DEVELOPER' ? item.role !== 'DEVELOPER' : item.role === 'CREDITOR');
-  const editableRole = canManage && item.role !== 'CREDITOR' && item.role !== 'DIRECTOR' && item.id !== user.userId && item.status === 'ACTIVE';
+  // Why the role stays as it is, when it does: said rather than hidden.
+  const roleLocked = !canManage
+    ? 'Votre rôle ne permet pas de changer celui de ce compte.'
+    : item.role === 'CREDITOR'
+      ? 'Un compte créancier garde ce rôle.'
+      : item.role === 'DIRECTOR'
+        ? 'Le rôle du Directeur ne se change pas.'
+        : item.id === user.userId
+          ? 'Vous ne pouvez pas changer votre propre rôle.'
+          : item.status === 'INVITED'
+            ? 'Le rôle se change une fois l’invitation acceptée.'
+            : item.status === 'DISABLED'
+              ? 'Réactivez le compte pour changer son rôle.'
+              : '';
+  const editableRole = !roleLocked;
+  // Nobody but the Director names a Director.
+  const offered = STAFF.filter((value) => value !== 'DIRECTOR' || user.role === 'DIRECTOR');
+  const [identityOpen, setIdentityOpen] = useState(false);
   const heading = useRef<HTMLDivElement>(null);
   // The detail opens below the list: bring the keyboard to it.
   useEffect(() => heading.current?.focus(), []);
@@ -124,7 +141,29 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
             {item.locked && <Badge label="Bloqué" tone="danger" />}
           </div>
           <p className={layout.muted}>{MISSIONS[item.role]}</p>
-          {editable && (
+          {editableRole ? (
+            <div className={layout.form}>
+              <Champ
+                label="Rôle"
+                type="select"
+                value={role}
+                options={offered.map((value) => ({ value, label: ROLE_LABELS[value] }))}
+                onChange={(value) => setRole(roleSchema.parse(value))}
+              />
+              <Bouton variant="secondary" label="Changer le rôle" disabled={role === item.role} onPress={saveRole} />
+            </div>
+          ) : (
+            <p className={layout.hint}>
+              Rôle : {ROLE_LABELS[item.role]}. {roleLocked}
+            </p>
+          )}
+          {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${taken}. Retirez-le d’abord à son titulaire.`} />}
+          {editable && !identityOpen && (
+            <div>
+              <Bouton variant="ghost" size="sm" label="Corriger le nom ou l’adresse" onPress={() => setIdentityOpen(true)} />
+            </div>
+          )}
+          {editable && identityOpen && (
             <div className={layout.form}>
               <Champ
                 label="Prénom"
@@ -155,19 +194,6 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
               <Bouton variant="secondary" label="Enregistrer" disabled={!identityChanged} onPress={saveIdentity} />
             </div>
           )}
-          {editableRole && (
-            <div className={layout.form}>
-              <Champ
-                label="Rôle"
-                type="select"
-                value={role}
-                options={STAFF.map((value) => ({ value, label: ROLE_LABELS[value] }))}
-                onChange={(value) => setRole(roleSchema.parse(value))}
-              />
-              <Bouton variant="secondary" label="Changer le rôle" disabled={role === item.role} onPress={saveRole} />
-            </div>
-          )}
-          {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${taken}. Retirez-le d’abord à son titulaire.`} />}
           <dl className={layout.facts}>
             <div>
               <dt>Double authentification</dt>
