@@ -143,6 +143,8 @@ export const billingDocument = z.object({
   status: z.string(),
   tone: z.enum(['success', 'marine', 'warning', 'danger', 'neutral']),
 });
+/** « PDF » of an invoice or a credit note: the request, written by the worker and then read once ready. */
+export const billingPdfAsked = z.object({ id: z.string() });
 export const billingData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string(), vat: z.string(), signer: z.string() }),
   clients: z.array(z.object({ id: z.string(), name: z.string(), legal: z.string(), siren: z.string(), address: z.string(), signer: z.string() })),

@@ -66,6 +66,8 @@
 }
 @media (max-width: 767px) {
   .root {
+    /* Positioned: the texts hidden for the screen (position: absolute) stay inside the scroll. */
+    position: relative;
     overflow-x: auto;
     flex-wrap: nowrap;
   }

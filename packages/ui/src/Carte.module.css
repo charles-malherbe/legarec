@@ -40,6 +40,8 @@
 .text {
   flex: 1 1 260px;
   min-width: 0;
+  /* A long word ({{debiteur.raison_sociale}}) breaks rather than widen the card, which would hide its figures. */
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
