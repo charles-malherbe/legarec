@@ -38,6 +38,7 @@
   margin: 0;
   font-size: var(--fs-3xl);
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .rule {
   width: 44px;

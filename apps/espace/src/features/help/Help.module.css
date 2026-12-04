@@ -257,3 +257,9 @@
 .steps li div > :first-child {
   font-size: var(--fs-md);
 }
+/* The links of « Sur cette page » and « Articles liés »: a target of 24 px at least (WCAG 2.5.8). */
+.toc a {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
