@@ -19,6 +19,7 @@ import { Link } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
@@ -91,6 +92,9 @@ export function CasesPage() {
   // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
   const params = new URLSearchParams({ creditor: scope.id, status: tab === 'deposits' ? 'all' : tab, age, officer, page: String(page), size: String(size) });
   const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
+  const { exporting, exportFile } = useExport();
+  // The whole list as filtered, beyond the page shown.
+  const exportParams = new URLSearchParams({ creditor: scope.id, status: tab === 'deposits' ? 'all' : tab, age, officer });
   const rows = data?.items ?? [];
   const chosen = rows.filter((row) => selected.includes(row.id));
   const total = chosen.reduce((sum, row) => sum + row.amount, 0);
@@ -216,7 +220,12 @@ export function CasesPage() {
             value: s ? formatCents(s.outstanding, { decimals: 'never' }) : '',
             sub: s ? `${s.invoices.toLocaleString('fr-FR')} factures` : ' ',
           },
-          { label: 'En retard', value: String(s?.overdue ?? ''), tone: 'danger', sub: s ? `${formatCents(s.overdueAmount, { decimals: 'never' })} à plus de 60 j` : ' ' },
+          {
+            label: 'En retard',
+            value: String(s?.overdue ?? ''),
+            tone: 'danger',
+            sub: s ? `${formatCents(s.overdueAmount, { decimals: 'never' })} à plus de 60 j` : ' ',
+          },
           { label: 'Promesses à contrôler', value: String(s?.promises ?? ''), tone: 'warning', sub: s ? `dont ${s.promisesToday} aujourd’hui` : ' ' },
           {
             label: 'Recouvré en novembre',
@@ -228,7 +237,7 @@ export function CasesPage() {
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
           ...(user.role === 'DIRECTOR' ? [{ label: 'Importer des factures', href: '/debiteurs/import' }] : []),
-          { label: 'Exporter', soon: true },
+          { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/cases/export?${exportParams}`, { query: search }) },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />

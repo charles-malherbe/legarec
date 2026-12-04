@@ -1,0 +1,199 @@
+import { z } from 'zod';
+import type { CaseListItem } from './cases';
+import { caseSearchQuery } from './cases';
+import type { Cents } from './money';
+import type { Dashboard } from './dashboard';
+import { dashboardQuery } from './dashboard';
+import { reportsQuery, teamQuery, type reportsData, type teamData } from './steering';
+
+/**
+ * CSV files of the lists of the team (tableau de bord, Débiteurs, Rapports, Équipe): built here from the answer of the list
+ * itself, by the API and by the simulations alike, so that a file never holds more than its screen. UTF-8 with a BOM, `;`
+ * between the cells, amounts and dates in French: a spreadsheet opened in France reads them as numbers and dates.
+ */
+export const CSV_TYPE = 'text/csv; charset=utf-8';
+
+type Cell = string | number | null;
+/** Byte order mark: tells the spreadsheet the file is in UTF-8. */
+const BOM = String.fromCharCode(0xfeff);
+interface Block {
+  title?: string;
+  header: string[];
+  rows: Cell[][];
+}
+
+/** `48200,50`: a decimal comma and no group separator, so that the spreadsheet computes with it. */
+export const csvAmount = (value: Cents): string => (value / 100).toFixed(2).replace('.', ',');
+/** `05/12/2026` from `2026-12-05`. */
+export const csvDay = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const decimal = (value: number) => String(value).replace('.', ',');
+
+function cell(value: Cell): string {
+  if (value === null) return '';
+  let text = typeof value === 'number' ? decimal(value) : value;
+  // Never a formula: a cell starting with = + @ (or - before anything but a number) is read as text.
+  if (/^(?:[=+@\t\r]|-(?!\d))/u.test(text)) text = `'${text}`;
+  return /[";\r\n]/u.test(text) ? `"${text.replace(/"/gu, '""')}"` : text;
+}
+
+export function toCsv(blocks: Block[]): string {
+  const lines: string[] = [];
+  for (const [index, block] of blocks.entries()) {
+    if (index > 0) lines.push('');
+    if (block.title) lines.push(cell(block.title));
+    lines.push(block.header.map(cell).join(';'));
+    for (const row of block.rows) lines.push(row.map(cell).join(';'));
+  }
+  return `${BOM}${lines.join('\r\n')}\r\n`;
+}
+
+/** Neutral names: the list and the day, never a name, a number or a code. */
+export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'rapports' | 'equipe', day: string): string => `${list}-${day}.csv`;
+
+// Queries of the exports: those of the lists, plus the period the screen shows.
+export const dashboardPeriod = z.enum(['week', 'month', 'year']);
+export const dashboardExportQuery = dashboardQuery.extend({ period: dashboardPeriod.catch('month').default('month') });
+export const reportsPeriod = z.enum(['month', 'quarter', 'year']);
+export const reportsExportQuery = reportsQuery.extend({ period: reportsPeriod.default('year') });
+export const casesExportQuery = caseSearchQuery;
+export const teamExportQuery = teamQuery;
+
+const DASHBOARD_PERIODS: Record<z.infer<typeof dashboardPeriod>, string> = { week: 'cette semaine', month: 'ce mois', year: 'cette année' };
+export function dashboardCsv(data: Dashboard, period: z.infer<typeof dashboardPeriod>): string {
+  const current = data.periods[period];
+  return toCsv([
+    {
+      title: 'Indicateurs clés',
+      header: ['Indicateur', 'Valeur'],
+      rows: [
+        ['Date', csvDay(data.date)],
+        ['Encours total (€)', csvAmount(data.outstanding)],
+        ['Débiteurs', data.debtors],
+        ['Factures', data.invoices],
+        ['Échu à plus de 30 jours (€)', csvAmount(data.overdue30)],
+        [`Recouvré ${DASHBOARD_PERIODS[period]} (€)`, csvAmount(current.recovered)],
+        ['Factures recouvrées', data.invoicesRecovered],
+        ['Factures confiées', data.invoicesEntrusted],
+        ['Délai moyen de recouvrement (jours)', data.dsoDays],
+      ],
+    },
+    {
+      title: 'Créanciers',
+      header: ['Créancier', 'SIREN', 'Secteur', 'Débiteurs', 'Factures', 'Encours (€)', 'Recouvré (€)', 'Taux (%)'],
+      rows: data.creditors.map((item) => [
+        item.name,
+        item.siren,
+        item.sector,
+        item.debtors,
+        item.invoices,
+        csvAmount(item.outstanding),
+        csvAmount(item.recovered),
+        item.rate,
+      ]),
+    },
+    {
+      title: 'Débiteurs à suivre',
+      header: ['Débiteur', 'SIRET', 'Créancier', 'Montant (€)', 'Jours de retard', 'Statut'],
+      rows: data.topDebtors.map((item) => [item.name, item.siret, item.creditor, csvAmount(item.amount), item.daysLate, item.statusLabel]),
+    },
+    {
+      title: 'Ancienneté de l’encours',
+      header: ['Tranche', 'Montant (€)', 'Part (%)'],
+      rows: data.aging.map((item) => [item.label, csvAmount(item.amount), item.percent]),
+    },
+    {
+      title: 'Recouvré par mois',
+      header: ['Mois', 'Montant (€)'],
+      rows: data.months.map((item) => [item.label, csvAmount(item.amount)]),
+    },
+  ]);
+}
+
+export function casesCsv(items: CaseListItem[]): string {
+  return toCsv([
+    {
+      header: [
+        'Référence',
+        'Débiteur',
+        'Identifiant',
+        'Créancier',
+        'Factures',
+        'Montant dû (€)',
+        'Jours de retard',
+        'Statut',
+        'Prochaine action',
+        'Échéance',
+        'Gestionnaire',
+      ],
+      rows: items.map((item) => [
+        item.reference,
+        item.name,
+        item.identifier,
+        item.creditor,
+        item.invoicesLabel,
+        csvAmount(item.amount),
+        item.daysLate,
+        item.statusLabel,
+        item.nextAction,
+        item.nextDate,
+        item.officer ?? 'Non attribué',
+      ]),
+    },
+  ]);
+}
+
+const REPORT_PERIODS: Record<z.infer<typeof reportsPeriod>, string> = { month: 'Mois', quarter: 'Trimestre', year: 'Année' };
+export function reportsCsv(data: z.infer<typeof reportsData>, period: z.infer<typeof reportsPeriod>): string {
+  const current = data.periods[period];
+  return toCsv([
+    {
+      title: `${REPORT_PERIODS[period]} · ${current.text}`,
+      header: ['Indicateur', 'Valeur', 'Évolution'],
+      rows: current.kpis.map((item) => [item.label, item.value, item.delta]),
+    },
+    {
+      title: 'Créances confiées et montants recouvrés',
+      header: ['Période', 'Confié (€)', 'Recouvré (€)'],
+      rows: current.bars.map((item) => [item.label, csvAmount(item.entrusted), csvAmount(item.recovered)]),
+    },
+    {
+      title: 'Issue des dossiers clos',
+      header: ['Issue', 'Part (%)'],
+      rows: [
+        ...data.outcomes.map((item): Cell[] => [item.label, item.percent]),
+        ...(data.promisesKept === null ? [] : [['Promesses de paiement tenues', data.promisesKept]]),
+      ],
+    },
+    {
+      title: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
+      header: ['Gestionnaire', 'Dossiers', 'Appels', 'Promesses', 'Recouvré (€)', 'Taux (%)'],
+      // Unknown without the telephony (null): an empty cell, never a zero.
+      rows: data.team.map((item) => [item.name, item.cases, item.calls, item.promises, csvAmount(item.recovered), item.rate]),
+    },
+  ]);
+}
+
+export function teamCsv(data: z.infer<typeof teamData>): string {
+  // Presence, calls and promises come from the telephony: without it, the file holds none of them.
+  const calls = data.telephony === true;
+  return toCsv([
+    {
+      header: [
+        'Collaborateur',
+        'Rôle',
+        'Périmètre',
+        'Portefeuille',
+        'Encaissé (€)',
+        ...(calls ? ['Appels', 'Objectif', 'Joints', 'Promesses', 'Montant promis (€)'] : []),
+      ],
+      rows: data.agents.map((item) => [
+        item.name,
+        item.roleLabel,
+        item.scope,
+        item.book,
+        csvAmount(item.cashed),
+        ...(calls ? [item.calls, item.goal, item.reached, item.promises, csvAmount(item.promisedAmount)] : []),
+      ]),
+    },
+  ]);
+}
