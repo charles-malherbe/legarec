@@ -119,6 +119,7 @@ describe('what a route receives', () => {
       'POST /staff/emails/:id/read',
       'POST /staff/notifications/read',
       'POST /staff/search',
+      'POST /staff/sms/:id/read',
       // Asked twice, they leave what they left once.
       'PUT /staff/cases/:id/coordinates/:coordinateId',
       'PUT /staff/credit-notes/drafts/:id',
