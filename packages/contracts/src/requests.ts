@@ -16,7 +16,7 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
-import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage } from './communication';
+import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody } from './communication';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { depositAcceptance, depositRefusal } from './deposits';
 import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate, REMINDER_BATCH_MAX, sendingSettlementBody } from './documents';
@@ -304,6 +304,7 @@ export const REQUEST_BODIES = {
     'POST /cases/assign': assignBody,
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
+    'POST /cases/:id/payment-links': paymentLinkBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
     'PUT /cases/:id/payments/:paymentId': paymentStatusBody,
