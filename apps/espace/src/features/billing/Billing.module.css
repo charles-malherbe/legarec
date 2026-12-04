@@ -44,8 +44,37 @@
 }
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 100px auto;
+  grid-template-columns: 80px minmax(0, 150px) minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--sp-2);
+}
+/* The label of a line on its own row, its quantity, price and total under it; the names of the columns alike. */
+.line > :first-child {
+  grid-column: 1 / -1;
+}
+.line:not(.lineHead) + .line {
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+}
+/* The names of the columns, above the first line. */
+.lineHead {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.lineTotal {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+/* A duration and whether it renews, side by side. */
+.termRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2) var(--sp-4);
+}
+.termRow > :first-child {
+  flex: 1 1 180px;
 }
 .paper {
   min-width: 0;
@@ -162,10 +191,7 @@
 }
 @media (max-width: 639px) {
   .line {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  }
-  .line > :first-child {
-    grid-column: 1 / -1;
+    grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) auto;
   }
   .creditHead {
     display: none;

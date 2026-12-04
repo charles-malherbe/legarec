@@ -21,6 +21,7 @@ import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
+import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
 import { CONTRACT_TERMS, TYPES } from './templates';
 import { CreditNoteCreator, creditNoteRows, CreditNotesList } from './CreditNotes';
@@ -411,8 +412,9 @@ function DocumentCreator({
             <fieldset className={css.fieldset}>
               <legend>4. Conditions</legend>
               {terms.map((item) => (
-                <Champ
+                <ContractTermField
                   key={item.id}
+                  id={item.id}
                   label={item.label}
                   value={item.value}
                   onChange={(value) => setTerms(terms.map((entry) => (entry.id === item.id ? { ...entry, value } : entry)))}
@@ -422,23 +424,43 @@ function DocumentCreator({
           ) : (
             <fieldset className={css.fieldset}>
               <legend>4. Lignes</legend>
+              {lines.length > 0 && (
+                <div aria-hidden className={`${css.line} ${css.lineHead}`}>
+                  <span>Désignation</span>
+                  <span>Quantité</span>
+                  <span>Prix unitaire HT</span>
+                  <span className={css.right}>Total HT</span>
+                  <span />
+                </div>
+              )}
               {lines.map((line, index) => (
                 <div key={index} className={css.line}>
-                  <Champ label={`Désignation, ligne ${index + 1}`} hideLabel value={line.label} onChange={(label) => update(index, { label })} />
+                  <Champ label={`Désignation, ligne ${index + 1}`} hideLabel placeholder="Désignation" maxLength={200} value={line.label} onChange={(label) => update(index, { label })} />
                   <Champ
                     label={`Quantité, ligne ${index + 1}`}
                     hideLabel
                     inputMode="decimal"
+                    maxLength={8}
                     value={line.quantity}
-                    onChange={(quantity) => update(index, { quantity })}
+                    onChange={(quantity) => update(index, { quantity: quantity.replace(/[^\d,.]/gu, '') })}
                   />
                   <Champ
                     label={`Prix unitaire HT, ligne ${index + 1}`}
                     hideLabel
                     inputMode="decimal"
+                    maxLength={12}
+                    suffix="€"
                     value={line.unitPrice}
-                    onChange={(unitPrice) => update(index, { unitPrice })}
+                    onChange={(unitPrice) => update(index, { unitPrice: unitPrice.replace(/[^\d,.\s]/gu, '') })}
+                    // « 1200,5 » is written as an amount: « 1 200,50 ».
+                    onBlur={() => {
+                      const cents = parseCents(line.unitPrice);
+                      if (cents !== null) update(index, { unitPrice: formatCents(cents, { decimals: 'always' }).replace(/\s?€$/u, '') });
+                    }}
                   />
+                  <span className={`${css.right} ${css.lineTotal}`} aria-label={`Total HT, ligne ${index + 1}`}>
+                    {money(Math.round((parsed[index]?.quantity ?? 0) * (parsed[index]?.unitPrice ?? 0)))}
+                  </span>
                   <Bouton
                     variant="secondary"
                     icon="x"
@@ -455,7 +477,9 @@ function DocumentCreator({
                   label="+ Ajouter une ligne"
                   onPress={() => setLines([...lines, { label: 'Nouvelle ligne', quantity: '1', unitPrice: '0' }])}
                 />
-                <span className={layout.hint}>Quantité · prix unitaire HT · TVA 20 %</span>
+                <span className={layout.hint}>
+                  Total HT {money(totals.net)} · TVA 20 % · Total TTC {money(totals.gross)}
+                </span>
               </div>
             </fieldset>
           )}
