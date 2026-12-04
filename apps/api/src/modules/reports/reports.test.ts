@@ -147,7 +147,48 @@ describe('the reports', () => {
     expect(data.promisesKept).toBeNull();
     expect(data.scheduled).toEqual([]);
     expect(data.team.every((item) => item.calls === null && item.promises === null)).toBe(true);
-    for (const period of ['month', 'quarter', 'year'] as const) expect(kpi(data, period, 'Honoraires')).toBeUndefined();
+  });
+
+  it('shows the fees invoiced, credit notes taken off, to the Director and the holder of the administrative delegation only', async () => {
+    let number = 87_000;
+    const issue = async (kind: 'INVOICE' | 'CREDIT_NOTE', net: number, of = creditor) => {
+      const [made] = await rows<{ id: string }>(
+        `INSERT INTO billing_documents (kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, created_by)
+         VALUES ($1::billing_kind, $2, $3, (now() AT TIME ZONE 'Europe/Paris')::date, $4, $5, $6, $7) RETURNING id`,
+        [kind, `${kind === 'INVOICE' ? 'FA' : 'AV'}-2026-${(number += 1)}`, of, net, Math.round(net * 0.2), net + Math.round(net * 0.2), test.s.director],
+      );
+      return made!.id;
+    };
+    await issue('INVOICE', 120_000);
+    await issue('INVOICE', 30_000);
+    await issue('CREDIT_NOTE', 10_000);
+    await issue('INVOICE', 500_000, other);
+    // Last year: in no period of this one.
+    await rows("UPDATE billing_documents SET issued_on = issued_on - 400 WHERE id = $1", [await issue('INVOICE', 70_000)]);
+
+    for (const as of ['director', 'manager'] as const) {
+      const data = await read(as);
+      for (const period of ['month', 'quarter'] as const)
+        expect(kpi(data, period, 'Honoraires'), as).toEqual({ label: 'Honoraires', value: formatCents(140_000, { decimals: 'never' }), delta: '2 factures, 1 avoir', tone: 'neutral' });
+      // As the mock-up: the year shows « Irrécouvrable » in its place.
+      expect(kpi(data, 'year', 'Honoraires')).toBeUndefined();
+      // Of all the creditors: the invoice of the other one counts too.
+      expect(kpi(await read(as, 'all'), 'month', 'Honoraires')?.value).toBe(formatCents(640_000, { decimals: 'never' }));
+    }
+    // The export says what the screen says.
+    const file = await test.call('GET', `/staff/reports/export?creditor=${creditor}&period=month`, { as: 'director' });
+    expect(file.status).toBe(200);
+    expect(new TextDecoder().decode(file.body as Uint8Array)).toContain(`Honoraires;${formatCents(140_000, { decimals: 'never' })};2 factures, 1 avoir`);
+
+    // Neither an officer, nor the Developer, nor the liar; nor the manager once the delegation is withdrawn.
+    for (const as of ['officerA', 'officerB', 'liar'])
+      for (const period of ['month', 'quarter', 'year'] as const) expect(kpi(await read(as, 'all'), period, 'Honoraires'), as).toBeUndefined();
+    await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE' AND withdrawn_at IS NULL", [test.s.director]);
+    try {
+      expect(kpi(await read('manager'), 'month', 'Honoraires')).toBeUndefined();
+    } finally {
+      await rows("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1)", [test.s.director]);
+    }
   });
 
   it('finds no scheduled report to switch, and refuses whoever does not steer', async () => {

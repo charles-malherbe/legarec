@@ -468,7 +468,13 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
     { id: 'hb', name: 'Hugo Benali', cases: 82, calls: 365, promises: 44, recovered: 49140000, rate: 52 },
     { id: 'sm', name: 'Sarah Morel', cases: 70, calls: 298, promises: 41, recovered: 45370000, rate: 54 },
   ];
-  const own = { ...PERIODS, year: { ...PERIODS.year, kpis: [k('Recouvré', '491 400 €', '▲ 9 % vs 2025'), k('Taux de recouvrement', '52 %', '▲ 1 pt')] } };
+  // « Honoraires »: the Director and the manager with the administrative delegation only (question 201).
+  const withoutFees = (period: (typeof PERIODS)['month']) => ({ ...period, kpis: period.kpis.filter((item) => item.label !== 'Honoraires') });
+  const own = {
+    month: withoutFees(PERIODS.month),
+    quarter: withoutFees(PERIODS.quarter),
+    year: { ...PERIODS.year, kpis: [k('Recouvré', '491 400 €', '▲ 9 % vs 2025'), k('Taux de recouvrement', '52 %', '▲ 1 pt')] },
+  };
   return {
     scope: personal ? 'PERSONAL' : session.role === 'DIRECTOR' ? 'GLOBAL' : 'TEAM',
     periods: personal ? own : PERIODS,
