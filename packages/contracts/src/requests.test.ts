@@ -304,6 +304,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { type: 'CONTRACT', templateId: 'mandat', clientId: 'md', lines: [], terms: [{ id: 'rate', label: 'Taux', value: '8 %' }], draft: true },
     ],
     'PUT /reports/scheduled/:id': [{ active: true }],
+    'POST /reports/scheduled': [{ title: 'Synthèse hebdomadaire équipe', frequency: 'WEEKLY', recipients: ['cl', 'hb'] }],
+    'PUT /reports/scheduled/:id/settings': [{ title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] }],
     'POST /members': [
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
       { firstName: 'Ana', lastName: 'Costa', role: 'CREDITOR', email: 'a@exemple.fr', creditorId: 'md' },

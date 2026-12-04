@@ -1,4 +1,4 @@
-import { REPLY_ACCEPTED, ROLE_LABELS, type AutomaticEmail, type EmailConfig, type Role } from '@legarec/contracts';
+import { REPLY_ACCEPTED, ROLE_LABELS, type AutomaticEmail, type EmailConfig, type Role, type ScheduledReportEmailData } from '@legarec/contracts';
 import { z } from 'zod';
 import { firmIncomplete } from './config';
 import type { EmailRenderer } from './renderer';
@@ -41,6 +41,13 @@ export class EmailsService {
     const config = await this.settings();
     const { subject, html } = this.renderer.renderAutomatic(name, data, config);
     return { from: AUTOMATIC_SENDER, to, subject, html, ...(REPLY_ACCEPTED.includes(name) ? { replyTo: config.collection_email } : {}) };
+  }
+
+  /** A scheduled report to a member of the team, as it would leave (lot U). */
+  async composeScheduledReport(to: string, data: ScheduledReportEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const { subject, html } = this.renderer.renderScheduledReport(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
   /** The role shown in an invitation always comes from the labels of the application. */

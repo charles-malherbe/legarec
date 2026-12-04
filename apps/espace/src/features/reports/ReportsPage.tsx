@@ -1,5 +1,5 @@
-import { formatCents, reportsData, shellData } from '@legarec/contracts';
-import { Avatar, Carte, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useToast } from '@legarec/ui';
+import { formatCents, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
+import { Avatar, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { BarChart } from '@mantine/charts';
 import '@mantine/charts/styles.css';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +9,7 @@ import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useExport } from '../../app/exportFile';
 import layout from '@legarec/ui/layout.module.css';
+import { z } from 'zod';
 
 const PERIODS = [
   ['month', 'Mois'],
@@ -27,6 +28,8 @@ export function ReportsPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('year');
   const current = data?.periods[period];
   const { exporting, exportFile } = useExport();
+  /** The scheduled report being written: `new`, one of the list, or none. */
+  const [editing, setEditing] = useState<string | null>(null);
   const bars = current?.bars.filter((item) => item.entrusted > 0) ?? [];
   const thousands = (value: number) => `${Math.round(value / 100_000)} k€`;
   const toggle = async (id: string, active: boolean) => {
@@ -179,19 +182,40 @@ export function ReportsPage() {
                 </Carte>
               </div>
             )}
-            {data.scheduled.length > 0 && (
+            {data.scheduledRecipients && (
               <aside className={layout.aside} aria-label="Rapports programmés">
-                <Carte title="Rapports programmés" padding="none">
+                <Carte
+                  title="Rapports programmés"
+                  padding="none"
+                  actionLabel={editing === null ? '+ Ajouter' : undefined}
+                  actionVariant="secondary"
+                  onAction={() => setEditing('new')}
+                >
+                  {editing === 'new' && <ScheduledForm recipients={data.scheduledRecipients} onDone={() => setEditing(null)} />}
+                  {data.scheduled.length === 0 && editing !== 'new' && (
+                    <p className={layout.hint} style={{ padding: 'var(--sp-3) var(--sp-4)', margin: 0 }}>
+                      Aucun rapport programmé. Un rapport part par e-mail aux collaborateurs choisis, avec ses chiffres en CSV.
+                    </p>
+                  )}
                   <ul className={layout.list}>
-                    {data.scheduled.map((item) => (
-                      <li key={item.id}>
-                        <span className={`${layout.text} ${layout.grow}`}>
-                          <strong className={layout.strong}>{item.title}</strong>
-                          <span className={layout.hint}>{item.meta}</span>
-                        </span>
-                        <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
-                      </li>
-                    ))}
+                    {data.scheduled.map((item) =>
+                      editing === item.id && item.frequency && item.recipients ? (
+                        <li key={item.id}>
+                          <ScheduledForm recipients={data.scheduledRecipients ?? []} item={item} onDone={() => setEditing(null)} />
+                        </li>
+                      ) : (
+                        <li key={item.id}>
+                          <span className={`${layout.text} ${layout.grow}`}>
+                            <strong className={layout.strong}>{item.title}</strong>
+                            <span className={layout.hint}>{item.meta}</span>
+                          </span>
+                          {item.frequency && editing === null && (
+                            <Bouton size="sm" variant="ghost" label="Modifier" ariaLabel={`Modifier le rapport ${item.title}`} onPress={() => setEditing(item.id)} />
+                          )}
+                          <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
+                        </li>
+                      ),
+                    )}
                   </ul>
                 </Carte>
               </aside>
@@ -200,5 +224,70 @@ export function ReportsPage() {
         </>
       )}
     </>
+  );
+}
+
+type Scheduled = z.infer<typeof reportsData>['scheduled'][number];
+type Recipient = NonNullable<z.infer<typeof reportsData>['scheduledRecipients']>[number];
+
+/**
+ * A scheduled report, new or changed: a title, when it leaves, and the members of the team it goes to. Each receives the
+ * figures their own rights read, with the CSV of the screen. Confirmed with its summary, as every sending.
+ */
+function ScheduledForm({ recipients, item, onDone }: { recipients: Recipient[]; item?: Scheduled; onDone: () => void }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [title, setTitle] = useState(item?.title ?? '');
+  const [frequency, setFrequency] = useState<z.infer<typeof reportFrequency>>(item?.frequency ?? 'WEEKLY');
+  const [chosen, setChosen] = useState<string[]>(item?.recipients ?? []);
+  const valid = title.trim().length > 0 && chosen.length > 0;
+  const names = recipients.filter((person) => chosen.includes(person.id)).map((person) => person.name);
+  const submit = () =>
+    confirm({
+      title: item ? 'Enregistrer ce rapport programmé ?' : 'Programmer ce rapport ?',
+      body: 'Il part par e-mail à chaque destinataire, avec les chiffres que ses droits lui donnent à voir et leur détail en CSV.',
+      confirmLabel: item ? 'Enregistrer' : 'Programmer',
+      details: [
+        { k: 'Rapport', v: title.trim() },
+        { k: 'Envoi', v: REPORT_FREQUENCY_LABELS[frequency] },
+        { k: 'Destinataires', v: names.join(', ') },
+      ],
+      onConfirm: async () => {
+        const body = { title: title.trim(), frequency, recipients: chosen };
+        if (item) await change(`/reports/scheduled/${item.id}/settings`, { method: 'PUT', body });
+        else await change('/reports/scheduled', { body, schema: z.object({ id: z.string() }) });
+        toast({ message: item ? 'Rapport programmé enregistré.' : 'Rapport programmé.' });
+        onDone();
+      },
+    });
+  return (
+    <div className={layout.stack} style={{ padding: 'var(--sp-3) var(--sp-4)', borderBottom: '1px solid var(--border)' }}>
+      <Champ label="Nom du rapport" required value={title} maxLength={SCHEDULED_TITLE_MAX} onChange={setTitle} />
+      <Champ
+        label="Envoi"
+        type="select"
+        value={frequency}
+        options={reportFrequency.options.map((value) => ({ value, label: REPORT_FREQUENCY_LABELS[value] }))}
+        onChange={(value) => setFrequency(reportFrequency.parse(value))}
+      />
+      <fieldset className={layout.tightStack} style={{ border: 0, margin: 0, padding: 0 }}>
+        <legend className={layout.strong}>Destinataires</legend>
+        <span className={layout.hint}>Collaborateurs du cabinet seulement.</span>
+        {recipients.map((person) => (
+          <Case
+            key={person.id}
+            label={person.name}
+            description={person.role}
+            checked={chosen.includes(person.id)}
+            onToggle={(next) => setChosen((list) => (next ? [...list, person.id] : list.filter((id) => id !== person.id)))}
+          />
+        ))}
+      </fieldset>
+      <div className={layout.end}>
+        <Bouton variant="secondary" label="Annuler" onPress={onDone} />
+        <Bouton label={item ? 'Enregistrer' : 'Programmer'} disabled={!valid} onPress={submit} />
+      </div>
+    </div>
   );
 }

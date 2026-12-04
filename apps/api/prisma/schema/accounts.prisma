@@ -392,3 +392,26 @@ model TaskMark {
   @@id([userId, key])
   @@map("task_marks")
 }
+
+enum ReportFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+
+  @@map("report_frequency")
+}
+
+/// A scheduled report of « Rapports »: how often, to which members of the team (migration 20261205100000_scheduled_reports).
+model ScheduledReport {
+  id          String          @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  title       String
+  frequency   ReportFrequency
+  recipients  String[]        @db.Uuid
+  active      Boolean         @default(true)
+  createdById String          @default(dbgenerated("app.user_id()")) @map("created_by") @db.Uuid
+  createdAt   DateTime        @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime        @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+  lastRunOn   DateTime        @default(dbgenerated("((now() AT TIME ZONE 'Europe/Paris'::text))::date")) @map("last_run_on") @db.Date
+
+  @@map("scheduled_reports")
+}
