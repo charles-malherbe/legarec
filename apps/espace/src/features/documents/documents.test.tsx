@@ -71,9 +71,16 @@ it('lists receipts and scopes documents by role', async () => {
   expect((await screen.findAllByText(/Quittance 12 500 €/))[0]).toBeVisible();
   const { items } = (await (await call('hb', '/documents')).json()) as { items: { id: string }[] };
   expect(items.map((item) => item.id)).toEqual(['d5']);
-  expect((await call('hb', '/documents/d2/send', {})).status).toBe(403);
+  // As the API: a document of a case one cannot read is not there for whoever asks (row security).
+  expect((await call('hb', '/documents/d2/send', {})).status).toBe(404);
   const options = { table: true, pay: true, indemnity: false };
   const letter = { template: 'FRIENDLY', caseIds: ['demo'], filters: null, expected: 1, channel: 'LETTER', delay: 8, months: 4, options };
   expect((await call('ad', '/documents/compose', letter)).status).toBe(403);
   expect((await call('dev', '/documents')).status).toBe(403);
+});
+
+it('filters the documents by the active creditor of the menu alone (04/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await screen.findByRole('region', { name: 'Liste des documents' });
+  expect(within(list).queryByRole('combobox', { name: /Créancier/u })).toBeNull();
 });

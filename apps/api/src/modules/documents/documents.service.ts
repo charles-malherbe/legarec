@@ -7,9 +7,12 @@ import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/a
 import { dayOf } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
+import { SendingsService } from '../reminders/sendings.service';
 import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-type';
 
 const SHOWN = 500;
+/** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
+export const SENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
 export const sizeText = (bytes: number) =>
   bytes >= 1024 * 1024 * 1024
@@ -47,6 +50,7 @@ export class DocumentsService {
     @Inject(Storage) private readonly storage: Storage,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(SendingsService) private readonly sendings: SendingsService,
   ) {}
 
   async list(): Promise<z.infer<typeof documentsData>> {
@@ -163,6 +167,27 @@ export class DocumentsService {
     if (row.shared) return;
     // In one's own name, with its history and its audit: PostgreSQL does it, and checks everything again.
     await tx.$executeRaw`SELECT app.share_document(${id}::uuid)`;
+  }
+
+  /**
+   * « Envoyer » (question 210): a PDF of a case one acts on, clean, without the access code, posted as it is to the debtor
+   * by MySendingBox as a plain letter, with the rules of the letters. Nothing else leaves this way: a scan or a Word file
+   * would be printed as the post receives it.
+   */
+  async send(id: string): Promise<void> {
+    const { tx } = this.database;
+    const [row] = await tx.$queryRaw<{ case_id: string | null; kind: string; size_bytes: number; scan_status: string; contains_access_code: boolean; can_act: boolean }[]>`
+      SELECT d.case_id, d.kind::text, d.size_bytes, d.scan_status, d.contains_access_code,
+        coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = d.case_id), false) AS can_act
+      FROM documents d WHERE d.id = ${id}::uuid`;
+    if (!row) throw notFound();
+    if (!row.case_id) throw conflict('TO_FILE');
+    if (!row.can_act) throw forbidden();
+    if (row.scan_status !== 'CLEAN') throw conflict('NOT_SCANNED');
+    if (row.contains_access_code) throw conflict('CONTAINS_ACCESS_CODE');
+    if (row.kind !== 'PDF') throw conflict('NOT_PDF');
+    if (row.size_bytes > SENT_DOCUMENT_MAX_BYTES) throw conflict('FILE_TOO_LARGE');
+    await this.sendings.document(row.case_id, id);
   }
 
   /** The file, once clean, under a neutral name: never the one it was sent with (CLAUDE.md). */

@@ -196,6 +196,7 @@ export const templateHandlers = [
   ),
   http.post(
     '/api/templates/:id/test',
-    onTemplate(imports, () => done()),
+    // An e-mail only: texts wait for lot R (question 210).
+    onTemplate(imports, (item) => (item.kind === 'EMAIL' ? done() : HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 }))),
   ),
 ];

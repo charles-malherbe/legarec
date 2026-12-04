@@ -2,17 +2,24 @@ import { documentsData, importedDocument, REQUEST_BODIES } from '@legarec/contra
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Staff } from '../../platform/access/access';
-import { uploadedType } from '../../platform/http/context';
+import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
+import type { StaffActor } from '../cases/cases.service';
 import { DocumentsService } from './documents.service';
 
 const bodies = REQUEST_BODIES.staff;
 const WithCases = () => Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
+/** Documents posted, per account: as many as the reminders of a case card. */
+const SENT: RateLimit = { name: 'document-sendings', max: 120, seconds: 3_600 };
 
 @ApiTags('documents')
 @Controller('staff/documents')
 export class DocumentsController {
-  constructor(@Inject(DocumentsService) private readonly documents: DocumentsService) {}
+  constructor(
+    @Inject(DocumentsService) private readonly documents: DocumentsService,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+  ) {}
 
   @Get()
   @WithCases()
@@ -38,6 +45,17 @@ export class DocumentsController {
   @ApiNoContentResponse()
   share(@Param('id') id: string) {
     return this.documents.share(id);
+  }
+
+  /** Posted to the debtor as a plain letter (question 210); refused with the reason (409) when a rule forbids it. */
+  @Post(':id/send')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async send(@Param('id') id: string) {
+    await this.limits.take(SENT, (currentActor() as StaffActor).userId);
+    await this.documents.send(id);
   }
 
   @Get(':id/file')
