@@ -11629,6 +11629,28 @@
         }
       }
     },
+    "/staff/documents/{id}/send": {
+      "post": {
+        "operationId": "DocumentsController_send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/documents/{id}/file": {
       "get": {
         "operationId": "DocumentsController_file",
@@ -12209,6 +12231,27 @@
     "/staff/templates/{id}/submit": {
       "post": {
         "operationId": "TemplatesController_submit",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/templates/{id}/test": {
+      "post": {
+        "operationId": "TemplatesController_test",
         "parameters": [],
         "responses": {
           "204": {

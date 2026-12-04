@@ -13,6 +13,7 @@ import { SettingValues } from './modules/settings/values';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
+import { templateTestJobs } from './modules/templates/template-test.jobs';
 import { planJobs } from './modules/payments/plans.jobs';
 import { receiptJobs } from './modules/payments/receipts.jobs';
 import { resendEventJobs } from './modules/reminders/resend-events.jobs';
@@ -69,20 +70,33 @@ const handlers: JobHandlers = {
   pdf: { ...receiptJobs(storage, pdf, pdfTemplates), ...planJobs(storage, pdf, pdfTemplates) },
   // The e-mails of the accounts leave by Resend with the key and the domain of the reminders (question 217); without the
   // key outside production, they are simulated. One try: each reaches a person.
-  email: accountJobs({
-    keys: new AuthKeys(config),
-    portals: config,
-    mail: accountMail({
-      asWorker: (work) => database.run({ kind: 'worker', job: 'account-email' }, work),
+  email: {
+    ...accountJobs({
+      keys: new AuthKeys(config),
+      portals: config,
+      mail: accountMail({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'account-email' }, work),
+        vault,
+        emails,
+        resend,
+        production: config.NODE_ENV === 'production',
+        real: config.RESEND_ENV === 'production',
+        devRecipients: config.DEV_RECIPIENTS ?? [],
+        simulate: (message) => simulated.send(message),
+      }),
+    }),
+    // « M’envoyer un test » of an e-mail template, to oneself, with the same key (question 210).
+    ...templateTestJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
       vault,
-      emails,
       resend,
+      templates: pdfTemplates,
       production: config.NODE_ENV === 'production',
       real: config.RESEND_ENV === 'production',
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
-  }),
+  },
   // The reminders leave by Resend when its key is in the vault; without it outside production, they are simulated. Their
   // own queue, where nothing is ever tried twice.
   reminders: {

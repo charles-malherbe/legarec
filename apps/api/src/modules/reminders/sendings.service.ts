@@ -29,8 +29,8 @@ import { capOf, capPeriod, suspensionOf } from './contact-rules';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
 type Template = Reminder['template'] | 'INSTALLMENT';
-/** What leaves by the post: the three reminders, and the proposal of a plan of Rédiger un courrier. */
-type LetterOf = Reminder['template'] | 'PAYMENT_PLAN';
+/** What leaves by the post: the three reminders, the proposal of a plan of Rédiger un courrier, and a document of the case. */
+type LetterOf = Reminder['template'] | 'PAYMENT_PLAN' | 'DOCUMENT';
 type Wanted = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/reminders']>['items'][number];
 /** The validated e-mail of the kit for each template of the form: reminder-1 to reminder-3 (question 212). */
 export const REMINDER_LEVELS = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 } as const;
@@ -44,6 +44,8 @@ const NEXT_IN_BATCH: readonly (BatchTemplate | undefined)[] = ['FRIENDLY', 'FIRM
 const GAP_MS = REMINDER_GAP_DAYS * 86_400_000;
 const UNCERTAIN_MS = UNCERTAIN_BLOCK_HOURS * 3_600_000;
 const refused = (reason: SendingRefusal) => conflict(reason);
+/** A document says what it says: no delay is written in it. */
+const LETTER_DELAY_UNUSED = 8;
 
 /** What the rules read of a case; the main address first, as the form of the case proposes it. */
 const CASE = {
@@ -218,7 +220,7 @@ export class SendingsService {
    * override; no hours. One letter at a time per case. The worker writes the PDF, keeps it in the case, then posts it.
    * A plain letter (`LETTER`, « Courrier simple » of Rédiger un courrier) follows the same rules, and never is a first letter.
    */
-  private async remindByLetter(found: Found, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay = 8): Promise<void> {
+  private async remindByLetter(found: Found, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay = 8, document?: string): Promise<void> {
     const { tx } = this.database;
     if (found.closedOn || found.anonymizedAt) throw refused('CASE_CLOSED');
     const suspended = suspensionOf(found.status, found._count.plans);
@@ -250,7 +252,25 @@ export class SendingsService {
       data: { caseId: found.id, creditorId: found.creditorId, channel, template, level: null, contactId: null },
       select: { id: true },
     });
-    await this.outbox.add({ queue: 'reminders', name: 'case-letter', payload: { sending: line.id, case: found.id, delay }, dedupeKey: `sending:${line.id}` });
+    await this.outbox.add({
+      queue: 'reminders',
+      name: 'case-letter',
+      payload: { sending: line.id, case: found.id, delay, ...(document ? { document } : {}) },
+      dedupeKey: `sending:${line.id}`,
+    });
+  }
+
+  /**
+   * « Envoyer » of a document (Documents): the PDF of a case, posted as it is, as a plain letter to the postal address of the
+   * case, with the rules of a plain letter of Rédiger un courrier (cap of letters, one at a time, no dispute nor plan). The
+   * document itself is checked by the caller; the worker reads it again before anything leaves.
+   */
+  async document(caseId: string, documentId: string): Promise<void> {
+    const { tx } = this.database;
+    const found = await tx.case.findFirst({ where: { id: caseId }, select: CASE });
+    if (!found) throw notFound();
+    if (!(await mayActOn(caseId)(tx))) throw forbidden();
+    return this.remindByLetter(found, 'DOCUMENT', 'LETTER', LETTER_DELAY_UNUSED, documentId);
   }
 
   /** A letter of Rédiger un courrier, for one case: the rules of the registered letter of the case card (question 210). */

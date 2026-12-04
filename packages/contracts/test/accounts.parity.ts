@@ -640,6 +640,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates/fac-com/hide', status: 409, answer: code('CONFLICT') },
   { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CONFLICT') },
+  // « M’envoyer un test » (question 210): whoever imports templates, an e-mail only; texts wait for lot R.
+  { as: 'officer', request: 'POST /templates/relance-email-1/test', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /templates/inconnu/test', status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NOT_AVAILABLE') },
+  // « Envoyer » of a document (question 210): the documents of the two test sets differ; letters.test.ts holds the rest.
+  { as: 'manager', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'developer', request: `POST /documents/${UNKNOWN}/send`, status: 403, answer: code('FORBIDDEN') },
 ];
 
 /** Sign-in of the creditors. */
