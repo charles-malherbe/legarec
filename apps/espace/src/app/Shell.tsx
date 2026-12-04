@@ -10,18 +10,7 @@ import {
   type Notification,
 } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
-import {
-  AnnonceDePage,
-  basculerMalvoyant,
-  useAffichageProfil,
-  useIdle,
-  SessionExpiry,
-  Sidebar,
-  Topbar,
-  type SidebarGroup,
-  type Tone,
-  type TopbarProps,
-} from '@legarec/ui';
+import { AnnonceDePage, useAffichageProfil, useIdle, SessionExpiry, Sidebar, Topbar, type SidebarGroup, type Tone, type TopbarProps } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
@@ -394,10 +383,8 @@ export function Shell() {
             { label: 'Paramètres du cabinet', href: '/parametres', icon: 'settings' },
           ]}
           display={{
-            theme: user.preferences.theme,
-            onTheme: (theme) => void updatePreferences({ theme }),
-            lowVision: user.preferences.display.lowVision,
-            onLowVision: () => void updatePreferences({ display: basculerMalvoyant(user.preferences.display) }),
+            value: { theme: user.preferences.theme, display: user.preferences.display },
+            onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
           }}
           delegation={
             acting && (hasDelegation(user, 'TECHNICAL') || hasDelegation(user, 'ADMINISTRATIVE') || hasDelegation(user, 'OFFICE'))

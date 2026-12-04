@@ -28,9 +28,11 @@ for (const [name, screen] of Object.entries(screens)) {
         for (const mode of width === 1440 ? ['normal', 'malvoyant', 'sombre'] : ['normal', 'malvoyant']) {
           await page.evaluate((value) => {
             const root = document.documentElement;
-            delete root.dataset.a11y;
             root.dataset.theme = value === 'sombre' ? 'dark' : 'light';
-            if (value === 'malvoyant') root.dataset.a11y = value;
+            // The preset of « Mode malvoyant » (LOW_VISION_PRESET), one attribute per setting of the panel « Affichage ».
+            const preset = { textSize: '150', contrast: 'enhanced', spacing: 'airy', underlineLinks: 'true', strongFocus: 'true', iconLabels: 'true', messages: 'persistent' };
+            for (const [key, standard] of Object.entries({ textSize: '100', contrast: 'standard', spacing: 'standard', underlineLinks: 'false', strongFocus: 'false', iconLabels: 'false', messages: 'normal' }))
+              root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
           }, mode);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${mode}: horizontal scroll`).toBeLessThanOrEqual(0);
           const { violations, incomplete } = await new AxeBuilder({ page }).analyze();

@@ -664,7 +664,10 @@ describe('DepotFichiers', () => {
         multiple
         files={files}
         onChange={() => undefined}
-        states={[{ label: 'Rattaché au dossier', tone: 'success', locked: true }, { label: 'Échec', tone: 'danger' }]}
+        states={[
+          { label: 'Rattaché au dossier', tone: 'success', locked: true },
+          { label: 'Échec', tone: 'danger' },
+        ]}
       />,
     );
     expect(screen.getByText('Rattaché au dossier')).toBeVisible();

@@ -15,14 +15,24 @@
     } else {
       // The keys of the sign-in pages before the display settings.
       if (localStorage.getItem('lg-login-dark') === 'true') theme = 'dark';
-      if (localStorage.getItem('lg-login-a11y') === 'true') display = { lowVision: true };
+      // The former « Aa » becomes the preset of « Mode malvoyant » (LOW_VISION_PRESET in packages/contracts).
+      if (localStorage.getItem('lg-login-a11y') === 'true')
+        display = {
+          lowVision: true,
+          textSize: 150,
+          contrast: 'enhanced',
+          spacing: 'airy',
+          underlineLinks: true,
+          strongFocus: true,
+          iconLabels: true,
+          messages: 'persistent',
+        };
     }
   } catch {
     return;
   }
   var dark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
-  if (display.lowVision === true) root.setAttribute('data-a11y', 'malvoyant');
   var names = {
     textSize: 'text-size',
     contrast: 'contrast',

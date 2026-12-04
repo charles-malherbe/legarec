@@ -13,9 +13,6 @@ export function affichageDeLAppareil(): Affichage {
   const former = kept.display && Object.keys(kept.display).length === 1 && kept.display.lowVision === true;
   return { theme: kept.theme ?? 'light', display: former ? LOW_VISION_PRESET : displayOf(kept.display) };
 }
-
-/** « Aa »: one click applies the preset of « Mode malvoyant », the next one comes back to the standard display. */
-export const basculerMalvoyant = (display: DisplaySettings): DisplaySettings => (display.lowVision ? STANDARD_DISPLAY : LOW_VISION_PRESET);
 const standard = (display: DisplaySettings) =>
   (Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[]).every((key) => display[key] === STANDARD_DISPLAY[key]);
 
