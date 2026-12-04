@@ -1173,6 +1173,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/payouts': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/documents': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  'GET /partner/portal/reports': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/documents/:id/file': { path: partnerDocument, expect: only({ partnerA: 200, partnerB: 404 }) },
   'GET /partner/portal/statement': { path: () => '/partner/portal/statement?from=2026-01-01&to=2026-12-31', expect: only({ partnerA: 200, partnerB: 200 }) },
   'POST /partner/portal/statement/pdf': { body: () => ({ from: '2026-01-01', to: '2026-12-31' }), expect: only({ partnerA: 200, partnerB: 200 }) },

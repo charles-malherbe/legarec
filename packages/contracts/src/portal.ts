@@ -151,6 +151,62 @@ export function statementPeriod(items: readonly { on: string }[], index: number)
   at.setUTCMonth(at.getUTCMonth() - 1);
   return { from: day(at.toISOString().slice(0, 10), 1), to };
 }
+/**
+ * « Rapports mensuels » of the portal (lot P): the statement of each calendar month, the last twelve, available on the
+ * reporting day of the mandate in force (« Reporting : mensuel, le 5 ») of the month after; at once without a mandate.
+ */
+export const portalReports = z.object({
+  /** The reporting day of the mandate in force; null without one. */
+  day: z.number().int().min(1).max(31).nullable(),
+  items: z.array(
+    z.object({
+      month: z.string().regex(/^\d{4}-\d{2}$/u),
+      name: z.string(),
+      from: z.iso.date(),
+      to: z.iso.date(),
+      availableOn: z.iso.date(),
+      available: z.boolean(),
+    }),
+  ),
+});
+export type PortalReports = z.infer<typeof portalReports>;
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** « Rapport mensuel – novembre 2026 » when the period is one whole calendar month, else null. */
+export function monthlyReportName(from: string, to: string): string | null {
+  if (!/^\d{4}-\d{2}-01$/u.test(from) || to.slice(0, 7) !== from.slice(0, 7)) return null;
+  const year = Number(from.slice(0, 4));
+  const month = Number(from.slice(5, 7));
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (Number(to.slice(8, 10)) !== last) return null;
+  return `Rapport mensuel – ${MONTHS[month - 1]} ${year}`;
+}
+/**
+ * The months of the reports on a day (Paris): the last twelve whole months, none before `since` (the first mandate), each
+ * available on `day` of the month after (the last day of a shorter month), or on its first day without a reporting day.
+ */
+export function monthlyReports(today: string, day: number | null, since: string | null): PortalReports['items'] {
+  const items: PortalReports['items'] = [];
+  const pad = (value: number) => String(value).padStart(2, '0');
+  let year = Number(today.slice(0, 4));
+  let month = Number(today.slice(5, 7));
+  for (let index = 0; index < 12; index += 1) {
+    // The month after the one reported: the month when it becomes available.
+    const availableYear = year;
+    const availableMonth = month;
+    month -= 1;
+    if (month === 0) {
+      month = 12;
+      year -= 1;
+    }
+    const from = `${year}-${pad(month)}-01`;
+    const to = `${year}-${pad(month)}-${pad(new Date(Date.UTC(year, month, 0)).getUTCDate())}`;
+    if (since && to < since) break;
+    const length = new Date(Date.UTC(availableYear, availableMonth, 0)).getUTCDate();
+    const availableOn = `${availableYear}-${pad(availableMonth)}-${pad(Math.min(day ?? 1, length))}`;
+    items.push({ month: `${year}-${pad(month)}`, name: monthlyReportName(from, to)!, from, to, availableOn, available: availableOn <= today });
+  }
+  return items;
+}
 export const portalDocuments = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string(), meta: z.string(), extension: z.string(), available: z.boolean() })),
 });

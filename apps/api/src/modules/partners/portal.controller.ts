@@ -6,6 +6,7 @@ import {
   portalDashboard,
   portalDocuments,
   portalPayouts,
+  portalReports,
   portalStatementQuery,
   statementPdfAsked,
   REQUEST_BODIES,
@@ -25,6 +26,7 @@ import { Database } from '../../platform/database/database';
 import { ClaimImports } from './imports';
 import { payouts } from './payouts';
 import { PortalService } from './portal.service';
+import { reports } from './reports';
 import { statement } from './statement';
 import { askStatementPdf, STATEMENT_PDFS, takeStatementPdf } from './statement-pdf';
 
@@ -65,6 +67,14 @@ export class PortalController {
   @ApiOkResponse({ standardSchema: portalDocuments })
   documents() {
     return this.portal.documents();
+  }
+
+  /** « Rapports mensuels »: the months whose statement it may download, and from which day (lot P). */
+  @Get('reports')
+  @Partner()
+  @ApiOkResponse({ standardSchema: portalReports })
+  reports() {
+    return reports(this.database.tx);
   }
 
   /** A shared document, under a neutral name (question 199). */

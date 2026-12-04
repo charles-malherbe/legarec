@@ -1,4 +1,4 @@
-import { formatCents, formatSiren, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import { formatCents, formatSiren, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
 import Handlebars from 'handlebars';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -101,6 +101,8 @@ export function statementView(print: StatementPrint, firm: Firm, today: string, 
     period: { from: day(print.from), to: day(print.to) },
     today: day(today),
     remittance: remittance ? remittanceView(remittance) : null,
+    // A whole calendar month: « Rapport mensuel – novembre 2026 » (lot P).
+    report: remittance ? null : monthlyReportName(print.from.slice(0, 10), print.to.slice(0, 10)),
     totals: {
       received: money(received),
       remitted: money(print.remittances.reduce((sum, item) => sum + item.net, 0)),
@@ -172,7 +174,8 @@ export async function takeStatementPdf(tx: Transaction, id: string): Promise<{ b
   const from = row.periodFrom.toISOString().slice(0, 10);
   const to = row.periodTo.toISOString().slice(0, 10);
   // The period alone in the name, as the CSV, or the day of the remittance: nothing of a person.
-  const name = row.remittanceId ? `releve-reversement-${to}.pdf` : `releve-${from}-au-${to}.pdf`;
+  const month = monthlyReportName(from, to) ? from.slice(0, 7) : null;
+  const name = row.remittanceId ? `releve-reversement-${to}.pdf` : month ? `rapport-mensuel-${month}.pdf` : `releve-${from}-au-${to}.pdf`;
   return { bytes: Buffer.from(row.pdf), name, creditorId: row.creditorId, remittance: row.remittanceId !== null };
 }
 

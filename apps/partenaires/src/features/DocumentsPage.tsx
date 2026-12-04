@@ -1,7 +1,57 @@
-import { portalDocuments } from '@legarec/contracts';
+import { formatDate, portalDocuments, portalReports } from '@legarec/contracts';
 import { Badge, Bouton, EtatListe } from '@legarec/ui';
 import css from '../app/Portal.module.css';
-import { useApi, useDownload } from '../app/data';
+import { useApi, useDownload, usePreparedPdf } from '../app/data';
+
+/** « Rapports mensuels » (lot P): the statement of each month, in PDF or CSV, from the reporting day of the mandate. */
+function MonthlyReports() {
+  const { data, error, refetch } = useApi(portalReports, '/portal/reports');
+  const save = useDownload();
+  const { prepare, pending } = usePreparedPdf();
+  return (
+    <section className={css.panel} data-flush aria-labelledby="rapports-titre">
+      <h2 id="rapports-titre">Rapports mensuels</h2>
+      {!data ? (
+        <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+      ) : data.items.length === 0 ? (
+        <EtatListe kind="empty" title="Aucun rapport" text="Votre premier rapport mensuel apparaîtra ici." />
+      ) : (
+        <ul className={css.activity}>
+          {data.items.map((item) => (
+            <li key={item.month}>
+              <Badge label="PDF" tone="marine" />
+              <span className={css.lines}>
+                <strong>{item.name}</strong>
+                <small>{item.available ? 'PDF ou CSV' : `Disponible le ${formatDate(item.availableOn)}`}</small>
+              </span>
+              <span className={css.when}>
+                <Bouton
+                  variant="link"
+                  size="sm"
+                  label="PDF"
+                  ariaLabel={`PDF : ${item.name}`}
+                  disabled={!item.available}
+                  loading={pending === item.month}
+                  onPress={() =>
+                    void prepare(item.month, '/portal/statement/pdf', { from: item.from, to: item.to }, (id) => `/portal/statement/pdfs/${id}/file`)
+                  }
+                />
+                <Bouton
+                  variant="link"
+                  size="sm"
+                  label="CSV"
+                  ariaLabel={`CSV : ${item.name}`}
+                  disabled={!item.available}
+                  onPress={() => void save(`/portal/statement?from=${item.from}&to=${item.to}`)}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 export function DocumentsPage() {
   const { data, error, refetch } = useApi(portalDocuments, '/portal/documents');
@@ -11,10 +61,12 @@ export function DocumentsPage() {
       <div className={css.heading}>
         <div>
           <h1>Relevés et rapports</h1>
-          <p>Les documents que le cabinet partage sur vos dossiers.</p>
+          <p>Vos rapports mensuels et les documents que le cabinet partage sur vos dossiers.</p>
         </div>
       </div>
-      <div className={css.panel} data-flush>
+      <MonthlyReports />
+      <section className={css.panel} data-flush aria-labelledby="documents-titre">
+        <h2 id="documents-titre">Documents partagés</h2>
         {!data ? (
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
         ) : data.items.length === 0 ? (
@@ -42,7 +94,7 @@ export function DocumentsPage() {
             ))}
           </ul>
         )}
-      </div>
+      </section>
     </>
   );
 }
