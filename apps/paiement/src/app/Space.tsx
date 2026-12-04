@@ -1,6 +1,6 @@
 import { debtorCase, type DebtorCase } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
-import { Bouton, EtatListe, SessionExpiry, useIdle } from '@legarec/ui';
+import { Bouton, EtatListe, SessionExpiry, useConfirm, useIdle } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { Outlet, useNavigate, useOutletContext } from 'react-router';
@@ -16,6 +16,7 @@ export function Space() {
   const navigate = useNavigate();
   const [caseId, setCaseId] = useState(debtor.cases[0]?.id ?? '');
   const { data, error, refetch } = useApi(debtorCase, `/debtor/cases/${caseId}`);
+  const confirm = useConfirm();
   const leave = useCallback(async () => {
     // Never fails: unreachable, the API is asked again before anyone is shown.
     await signOut(LOGOUT);
@@ -24,6 +25,17 @@ export function Space() {
     // Nothing is drawn again by itself once the cache is empty.
     await navigate('/', { replace: true });
   }, [client, navigate]);
+  // « Quitter » asks first (05/12/2026); the end of a session for inactivity does not.
+  const askLeave = useCallback(
+    () =>
+      confirm({
+        title: 'Quitter votre espace ?',
+        body: 'Pour revenir, il faudra vous identifier de nouveau.',
+        confirmLabel: 'Quitter',
+        onConfirm: leave,
+      }),
+    [confirm, leave],
+  );
   const idle = useIdle(useCallback(() => void leave(), [leave]));
   return (
     <Frame
@@ -38,7 +50,7 @@ export function Space() {
           { href: '/espace/echeancier', label: 'Mon échéancier' },
         ],
       }}
-      tools={<Bouton variant="secondary" size="sm" label="Quitter" onPress={() => void leave()} />}
+      tools={<Bouton variant="secondary" size="sm" label="Quitter" onPress={askLeave} />}
     >
       {!data ? (
         <div className={css.panel}>

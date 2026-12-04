@@ -1,5 +1,16 @@
 import { signOut } from '@legarec/platform';
-import { AnnonceDePage, Avatar, Bouton, BoutonsAffichage, EntetePublique, PiedDePage, SessionExpiry, useAffichageProfil, useIdle } from '@legarec/ui';
+import {
+  AnnonceDePage,
+  Avatar,
+  Bouton,
+  BoutonsAffichage,
+  EntetePublique,
+  PiedDePage,
+  SessionExpiry,
+  useAffichageProfil,
+  useConfirm,
+  useIdle,
+} from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Outlet, useNavigate } from 'react-router';
@@ -14,6 +25,7 @@ export function Shell() {
   // The display of the profile, on every device (DECISIONS.md, 28/11/2026).
   const shown = user.preferences;
   useAffichageProfil(shown, (device) => void saveDisplay(device));
+  const confirm = useConfirm();
   const logout = useCallback(async () => {
     await signOut();
     client.clear();
@@ -21,6 +33,17 @@ export function Shell() {
     // Nothing is drawn again by itself once the cache is empty.
     await navigate('/connexion');
   }, [client, navigate]);
+  // A click on « Se déconnecter » asks first (05/12/2026); the end of a session for inactivity does not.
+  const askLogout = useCallback(
+    () =>
+      confirm({
+        title: 'Se déconnecter ?',
+        body: 'Vous quitterez votre session sur cet appareil. Ce qui n’est pas enregistré sera perdu.',
+        confirmLabel: 'Se déconnecter',
+        onConfirm: logout,
+      }),
+    [confirm, logout],
+  );
   const idle = useIdle(
     useCallback(() => void logout(), [logout]),
     useCallback(() => void client.refetchQueries({ queryKey: SESSION_KEY }), [client]),
@@ -62,7 +85,7 @@ export function Shell() {
             <strong>
               {user.firstName} {user.lastName}
             </strong>
-            <button type="button" className={css.logout} onClick={() => void logout()}>
+            <button type="button" className={css.logout} onClick={askLogout}>
               Se déconnecter
             </button>
           </span>

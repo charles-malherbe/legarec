@@ -37,6 +37,8 @@ const listTime = (date: Date, now: Date) => {
 const masked = (phone: string) =>
   /^0[1-9][0-9]{8}$/u.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 4)} •• •• ${phone.slice(8)}` : `${phone.slice(0, 4)} •• •• ${phone.slice(-2)}`;
 const STATES = { QUEUED: 'envoi en cours', SENT: 'envoyé', FAILED: 'non distribué', RECEIVED: '' } as const;
+/** As the mock-up says it, once OVH reported the delivery. */
+const DELIVERED = 'distribué';
 const statusOf = (status: string): SmsThread['status'] => {
   if (status === 'OVERDUE') return 'OVERDUE';
   if (status === 'PROMISE' || status === 'PLAN') return 'PROMISE';
@@ -98,10 +100,10 @@ export class SmsController {
     const ids = threads.map((thread) => thread.id);
     const messages = ids.length
       ? await tx.$queryRaw<
-          { id: string; conversation_id: string; direction: 'IN' | 'OUT'; state: keyof typeof STATES; text: string; occurred_at: Date; author: string | null }[]
+          { id: string; conversation_id: string; direction: 'IN' | 'OUT'; state: keyof typeof STATES; text: string; occurred_at: Date; delivered_at: Date | null; author: string | null }[]
         >`
           SELECT * FROM (
-            SELECT e.id, e.conversation_id, e.direction, e.state, e.text, e.occurred_at, u.first_name || ' ' || u.last_name AS author,
+            SELECT e.id, e.conversation_id, e.direction, e.state, e.text, e.occurred_at, e.delivered_at, u.first_name || ' ' || u.last_name AS author,
               row_number() OVER (PARTITION BY e.conversation_id ORDER BY e.occurred_at DESC, e.id DESC) AS position
             FROM exchanges e LEFT JOIN users u ON u.id = e.author_id
             WHERE e.conversation_id = ANY(${ids}::uuid[])
@@ -113,8 +115,8 @@ export class SmsController {
         ? []
         : await tx.$queryRaw<{ sent: number; done: number; delivered: number; answers: number; stops: number }[]>`
             SELECT count(*) FILTER (WHERE direction = 'OUT')::int AS sent,
-              count(*) FILTER (WHERE direction = 'OUT' AND state <> 'QUEUED')::int AS done,
-              count(*) FILTER (WHERE direction = 'OUT' AND state = 'SENT')::int AS delivered,
+              count(*) FILTER (WHERE direction = 'OUT' AND (delivered_at IS NOT NULL OR state = 'FAILED'))::int AS done,
+              count(*) FILTER (WHERE direction = 'OUT' AND delivered_at IS NOT NULL)::int AS delivered,
               count(*) FILTER (WHERE direction = 'IN')::int AS answers,
               (SELECT count(*)::int FROM phone_opt_outs o WHERE o.lifted_at IS NULL AND o.stopped_at > now() - interval '30 days') AS stops
             FROM exchanges WHERE channel = 'SMS' AND occurred_at > now() - interval '30 days'`;
@@ -148,7 +150,7 @@ export class SmsController {
               meta:
                 item.direction === 'IN'
                   ? when(item.occurred_at, now)
-                  : [when(item.occurred_at, now), STATES[item.state], item.author].filter(Boolean).join(' · '),
+                  : [when(item.occurred_at, now), item.delivered_at ? DELIVERED : STATES[item.state], item.author].filter(Boolean).join(' · '),
               automatic: null,
               failed: item.state === 'FAILED',
             })),

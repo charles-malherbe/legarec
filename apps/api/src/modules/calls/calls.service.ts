@@ -18,6 +18,7 @@ import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../account/account.service';
+import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { SettingValues } from '../settings/values';
@@ -65,7 +66,9 @@ function condemnation(facts: readonly Fact[], invalidatedAt: Date | null): { rea
   for (const fact of facts) {
     const seen = [
       fact.complainedAt ? { reason: 'Signalement comme indésirable', at: fact.complainedAt } : null,
-      fact.undeliveredAt && fact.undeliveredReason && CONDEMNED[fact.undeliveredReason] ? { reason: CONDEMNED[fact.undeliveredReason]!, at: fact.undeliveredAt } : null,
+      fact.undeliveredAt && fact.undeliveredReason && CONDEMNED[fact.undeliveredReason]
+        ? { reason: CONDEMNED[fact.undeliveredReason]!, at: fact.undeliveredAt }
+        : null,
     ];
     for (const one of seen) if (one && one.at <= invalidatedAt && (!found || one.at > found.at)) found = one;
   }
@@ -109,6 +112,7 @@ export class CallsService {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(PaymentLinks) private readonly links: PaymentLinks,
   ) {}
 
   /**
@@ -322,7 +326,9 @@ export class CallsService {
           status: contact.status,
           primary: contact.isPrimary,
           // « rebond Resend le 12/11 » of the mockup; neither the address nor the message.
-          note: marked ? `${marked.reason.charAt(0).toLowerCase()}${marked.reason.slice(1)} le ${short(marked.at)}` : (heard ?? `ajouté le ${short(contact.createdAt)}`),
+          note: marked
+            ? `${marked.reason.charAt(0).toLowerCase()}${marked.reason.slice(1)} le ${short(marked.at)}`
+            : (heard ?? `ajouté le ${short(contact.createdAt)}`),
         };
       });
       /** One line of the history of the coordinates, in words: neither the number nor the address. */
@@ -410,8 +416,8 @@ export class CallsService {
   /**
    * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
    * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. What would
-   * leave for someone (recap by e-mail, SMS, request to the creditor) comes with its own lot: refused before anything is
-   * written.
+   * leave for someone (recap by e-mail, request to the creditor) comes with its own lot: refused before anything is
+   * written. The SMS with the payment link leaves, by the rules of a payment link.
    */
   async qualify(actor: StaffActor, caseId: string, sheet: CallQualification): Promise<void> {
     if (sheet.tcxCode !== TCX_CODES[sheet.outcome]) throw invalid({ fields: ['tcxCode'] });
@@ -424,7 +430,9 @@ export class CallsService {
       (sheet.outcome === 'ABSENT' || sheet.absent === null);
     if (!matches) throw invalid({ fields: ['outcome'] });
     const found = await this.acting(actor, caseId);
-    if (sheet.sendRecap || sheet.absent?.smsLink || sheet.dispute?.askCreditor) throw conflict('NOT_AVAILABLE');
+    if (sheet.sendRecap || sheet.dispute?.askCreditor) throw conflict('NOT_AVAILABLE');
+    // The SMS with the link to the payment portal (lot T): its rules hold, and refuse the sheet with it.
+    if (sheet.absent?.smsLink) await this.links.toMobile(found.id);
     const { tx } = this.database;
     const now = this.clock.now();
     const call = await this.current(found.id, found.creditorId, actor, true);

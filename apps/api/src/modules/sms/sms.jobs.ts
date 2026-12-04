@@ -175,6 +175,43 @@ export async function readSms(asWorker: Run, parts: Omit<SmsParts, 'portal'> & {
   }
 }
 
+/** SMS whose delivery is asked again at each reading, the oldest first. */
+const REPORTS_AT_ONCE = 100;
+
+/**
+ * With the reading, what became of the SMS of the team sent in the last 3 days (lot R): delivered, or not delivered
+ * (`FAILED`, `UNDELIVERED`). OVH is asked through the signed API, never by an address it would call. Answers the number of
+ * SMS whose fate is now known.
+ */
+export async function readSmsReports(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
+  try {
+    const waiting = await asWorker((tx) =>
+      tx.exchange.findMany({
+        where: { channel: 'SMS', direction: 'OUT', state: 'SENT', deliveredAt: null, occurredAt: { gte: new Date(Date.now() - LOOK_BACK_MS) } },
+        orderBy: { occurredAt: 'asc' },
+        take: REPORTS_AT_ONCE,
+        select: { id: true, messageId: true },
+      }),
+    );
+    if (!waiting.length) return 0;
+    const api = await accountOf(asWorker, parts);
+    let known = 0;
+    for (const item of waiting) {
+      const providerId = item.messageId?.startsWith('ovh-sms-out:') ? item.messageId.slice('ovh-sms-out:'.length) : null;
+      if (!providerId) continue;
+      const report = await api.report(providerId);
+      if (report.state === 'PENDING') continue;
+      const data = report.state === 'DELIVERED' ? { deliveredAt: report.at } : { state: 'FAILED' as const, errorCode: 'UNDELIVERED' };
+      const { count } = await asWorker((tx) => tx.exchange.updateMany({ where: { id: item.id, state: 'SENT', deliveredAt: null }, data }));
+      known += count;
+    }
+    return known;
+  } catch (error) {
+    parts.logger.warn({ errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'sms reports not read');
+    return 0;
+  }
+}
+
 async function record(tx: Transaction, vault: Vault, sms: IncomingSms): Promise<boolean> {
   const phone = nationalOf(sms.sender);
   if (!phone) return false;
