@@ -2480,6 +2480,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/payment-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentLinksController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls": {
         parameters: {
             query?: never;
@@ -8594,6 +8610,23 @@ export interface operations {
         };
     };
     CasesController_changeContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentLinksController_send: {
         parameters: {
             query?: never;
             header?: never;

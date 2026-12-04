@@ -17,6 +17,7 @@ import { CaseNote } from './CaseNote';
 import { DebtorCorrection } from './DebtorCorrection';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
+import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
 import { ReminderForm } from './ReminderForm';
 
@@ -65,7 +66,7 @@ function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | null>(null);
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'link' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const initials = initialsOf(data.name);
@@ -129,6 +130,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               <Bouton variant="secondary" label="Proposer un échéancier" href={`/echeanciers?dossier=${data.id}`} />
               <Bouton variant="secondary" label="Enregistrer un paiement" onPress={() => setPanel('payment')} expanded={panel === 'payment'} />
               <Bouton variant="secondary" label="Envoyer une relance" onPress={() => setPanel('reminder')} expanded={panel === 'reminder'} />
+              <Bouton variant="secondary" label="Envoyer un lien de paiement" onPress={() => setPanel('link')} expanded={panel === 'link'} />
               <Bouton label="Appeler" icon="phone" title="Appeler le contact principal via 3CX" onPress={() => startCall(data.mainContact.phone)} />
             </div>
           )}
@@ -202,6 +204,7 @@ function CaseView({ data }: { data: CaseDetail }) {
       {data.contactLimit && data.canAct && <Alerte tone="warning" text={data.contactLimit} />}
       {panel === 'reminder' && <ReminderForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'payment' && <PaymentForm data={data} onClose={() => setPanel(null)} />}
+      {panel === 'link' && <PaymentLinkForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'debtor' && data.correctable && <DebtorCorrection data={data} onClose={() => setPanel(null)} />}
       <div className={layout.columns}>
         <div className={layout.wide}>
