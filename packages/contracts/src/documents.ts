@@ -47,6 +47,8 @@ export const documentHistory = z.object({
       title: z.string(),
       who: z.string().nullable(),
       tone: z.enum(['info', 'success', 'warning', 'danger', 'neutral']),
+      /** Why a sending failed, in the words of the firm (question 210); absent otherwise. */
+      detail: z.string().max(200).optional(),
     }),
   ),
 });
@@ -119,6 +121,29 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   // Reminder of an installment (question 221).
   NO_NEXT_INSTALLMENT: 'l’échéancier n’est pas en cours ou n’a plus d’échéance à venir',
   INSTALLMENT_CHANGED: 'la prochaine échéance n’est plus celle qui a été confirmée',
+};
+/**
+ * Why « Envoyer » of Documents refused a document (409), or why its letter failed afterwards (question 210): the rules of
+ * a plain letter, then those of the document itself.
+ */
+export const documentSendingRefusal = z.enum([
+  ...sendingRefusal.options,
+  'TO_FILE',
+  'NOT_SCANNED',
+  'CONTAINS_ACCESS_CODE',
+  'NOT_PDF',
+  'FILE_TOO_LARGE',
+  'UNKNOWN_DOCUMENT',
+]);
+export type DocumentSendingRefusal = z.infer<typeof documentSendingRefusal>;
+export const DOCUMENT_SENDING_REFUSALS: Record<DocumentSendingRefusal, string> = {
+  ...SENDING_REFUSALS,
+  TO_FILE: 'le document n’est rattaché à aucun dossier : classez-le d’abord',
+  NOT_SCANNED: 'l’analyse antivirus du document n’est pas terminée',
+  CONTAINS_ACCESS_CODE: 'le document contient le code d’accès du débiteur',
+  NOT_PDF: 'seul un PDF part par courrier',
+  FILE_TOO_LARGE: 'le document dépasse 10 Mo',
+  UNKNOWN_DOCUMENT: 'le document n’est plus dans le dossier',
 };
 /** Reminder of the next installment of a plan (question 221): the installment shown in the confirmation. */
 export const installmentReminderBody = z.object({

@@ -180,6 +180,8 @@
     display: none;
   }
   .root:not([data-icon-only]):not([data-variant='link']) {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
     white-space: normal;
     height: auto;
     min-height: var(--target);
@@ -189,6 +191,7 @@
   /* A link (« Tous les paramètres techniques ») wraps as well, rather than leave the screen. */
   .root[data-variant='link'] {
     max-width: 100%;
+    overflow-wrap: anywhere;
     white-space: normal;
     text-align: start;
   }

@@ -14674,6 +14674,10 @@
                               "danger",
                               "neutral"
                             ]
+                          },
+                          "detail": {
+                            "type": "string",
+                            "maxLength": 200
                           }
                         },
                         "required": [

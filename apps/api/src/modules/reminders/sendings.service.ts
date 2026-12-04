@@ -28,7 +28,7 @@ import { SettingValues } from '../settings/values';
 import { capOf, capPeriod, suspensionOf } from './contact-rules';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
-type Template = Reminder['template'] | 'INSTALLMENT';
+type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN';
 /** What leaves by the post: the three reminders, the proposal of a plan of Rédiger un courrier, and a document of the case. */
 type LetterOf = Reminder['template'] | 'PAYMENT_PLAN' | 'DOCUMENT';
 type Wanted = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/reminders']>['items'][number];
@@ -249,7 +249,7 @@ export class SendingsService {
     if (pending(lines, now, 'LETTER')) throw refused('REMINDER_PENDING');
     if ((row?.count ?? 0) >= capOf('LETTER', (field) => settings.text('firm', 'relances', field)).cap) throw refused('CONTACT_CAP');
     const line = await tx.sending.create({
-      data: { caseId: found.id, creditorId: found.creditorId, channel, template, level: null, contactId: null },
+      data: { caseId: found.id, creditorId: found.creditorId, channel, template, level: null, contactId: null, ...(document ? { documentId: document } : {}) },
       select: { id: true },
     });
     await this.outbox.add({
@@ -298,6 +298,25 @@ export class SendingsService {
     if (stopped) throw refused(stopped);
     if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
     const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template }), undefined, { delay })).get(found.id);
+    if (refusal) throw refused(refusal);
+  }
+
+  /**
+   * « E-mail avec lien de signature » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
+   * e-mail « Nouveau message » to the main address of the case, whose button opens the debtor space, where the plan that
+   * waits for its debtor is read and accepted. Nothing of the plan in the e-mail, no access code, no personal link. The
+   * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time).
+   */
+  async proposePlan(caseId: string): Promise<void> {
+    const { tx } = this.database;
+    const found = await tx.case.findFirst({ where: { id: caseId }, select: CASE });
+    if (!found) throw notFound();
+    if (!(await mayActOn(caseId)(tx))) throw forbidden();
+    const stopped = this.ofCase(found);
+    if (stopped) throw refused(stopped);
+    if (!(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) throw refused('NO_PLAN_PROPOSED');
+    const rules = await this.rules();
+    const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template: 'PAYMENT_PLAN' }))).get(found.id);
     if (refusal) throw refused(refusal);
   }
 
@@ -487,7 +506,7 @@ export class SendingsService {
         creditorId: found.creditorId,
         channel: 'EMAIL',
         template,
-        level: template === 'INSTALLMENT' ? null : REMINDER_LEVELS[template],
+        level: template === 'INSTALLMENT' || template === 'PAYMENT_PLAN' ? null : REMINDER_LEVELS[template],
         contactId,
         // Below the cap, nothing is overridden: no reason is kept.
         capOverrideReason: over && override !== undefined ? override : null,

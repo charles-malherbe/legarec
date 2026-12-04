@@ -1,4 +1,4 @@
-import { exportFileName, REPORT_FREQUENCY_LABELS, reportsCsv } from '@legarec/contracts';
+import { exportFileName, reportsCsv, type REPORT_FREQUENCY_LABELS } from '@legarec/contracts';
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
 import { ApiError } from '../../platform/errors/api-error';
