@@ -22,6 +22,7 @@ import { Link } from 'react-router';
 import { z } from 'zod';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
+import { useExport } from '../../app/exportFile';
 import { soonAt } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
 import css from './Dashboard.module.css';
@@ -65,6 +66,7 @@ export function DashboardPage() {
     queryFn: () => api(dashboardSchema, `/dashboard?creditor=${scope.id}`),
     enabled: user.role !== 'DEVELOPER',
   });
+  const { exporting, exportFile } = useExport();
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
 
   if (user.role === 'DEVELOPER') return <TechnicalHome firstName={user.firstName} />;
@@ -119,7 +121,7 @@ export function DashboardPage() {
           { label: 'Délai moyen de recouvrement', value: data ? `${data.dsoDays} jours` : '', sub: data?.dsoSub ?? ' ' },
         ]}
         actions={[
-          { label: 'Exporter', soon: true },
+          { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau dossier', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
@@ -357,7 +359,9 @@ function MonthlyChart({ data }: { data: Dashboard }) {
       <div className={css.chartHead}>
         <div>
           <h2 id="mois-titre">Montants recouvrés</h2>
-          <span className={css.sub}>6 derniers mois{data.monthlyTarget ? ` · objectif mensuel ${formatCents(data.monthlyTarget, { decimals: 'never' })}` : ''}</span>
+          <span className={css.sub}>
+            6 derniers mois{data.monthlyTarget ? ` · objectif mensuel ${formatCents(data.monthlyTarget, { decimals: 'never' })}` : ''}
+          </span>
         </div>
         {ratio !== null && (
           <span className={css.target}>

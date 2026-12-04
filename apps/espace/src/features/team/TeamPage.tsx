@@ -3,6 +3,7 @@ import { Avatar, Badge, Bouton, Carte, EtatListe, PageHeader, Pagination, Progre
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
@@ -41,6 +42,7 @@ export function TeamPage() {
 function Activity() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('day');
   const { data, isPending, error, refetch } = useApi(teamData, `/team?period=${period}`);
+  const { exporting, exportFile } = useExport();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('cl');
   const [who, setWho] = useState('all');
@@ -126,7 +128,7 @@ function Activity() {
                 ]
         }
         actions={[
-          { label: 'Exporter le rapport', soon: true },
+          { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
           { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres' },
         ]}
       />
