@@ -1,9 +1,12 @@
-import { dashboard, dashboardQuery, REQUEST_BODIES } from '@legarec/contracts';
+import { dashboard, dashboardCsv, dashboardExportQuery, dashboardQuery, exportFileName, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Put, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
+import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
+import { csvFile } from '../../platform/http/csv';
 import type { StaffActor } from '../account/account.service';
 import { DashboardService } from './dashboard.service';
 
@@ -15,13 +18,26 @@ const me = () => currentActor() as StaffActor;
 @Controller('staff/dashboard')
 @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
 export class DashboardController {
-  constructor(@Inject(DashboardService) private readonly dashboard: DashboardService) {}
+  constructor(
+    @Inject(DashboardService) private readonly dashboard: DashboardService,
+    @Inject(Audit) private readonly audit: Audit,
+  ) {}
 
   @Get()
   @ApiOkResponse({ standardSchema: dashboard })
   read(@Query({ schema: dashboardQuery }) { creditor }: z.infer<typeof dashboardQuery>) {
     const actor = me();
     return this.dashboard.read(actor.role, actor.userId, creditor);
+  }
+
+  /** The figures of the screen, as the same person reads them: a CSV, written in the audit log. */
+  @Get('export')
+  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
+  async export(@Query({ schema: dashboardExportQuery }) { creditor, period }: z.infer<typeof dashboardExportQuery>) {
+    const actor = me();
+    const data = await this.dashboard.read(actor.role, actor.userId, creditor);
+    await this.audit.log({ action: 'DASHBOARD_EXPORTED', ...(creditor === 'all' ? {} : { entity: { type: 'creditor', id: creditor } }) });
+    return csvFile(dashboardCsv(data, period), exportFileName('tableau-de-bord', dayOf(new Date())));
   }
 
   @Put('priorities/:id')

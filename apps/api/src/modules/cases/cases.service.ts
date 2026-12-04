@@ -1,4 +1,5 @@
 import {
+  casesCsv,
   formatPhone,
   hasDelegation,
   isValidSiret,
@@ -81,7 +82,18 @@ export class CasesService {
     @Inject(Ledgers) private readonly ledgers: Ledgers,
   ) {}
 
-  async search(query: string, { creditor, status, officer, age }: Query): Promise<z.infer<typeof caseList>> {
+  /** The whole list as the screen filters it, without its limit: written in the audit log. */
+  async export(query: string, filters: Query): Promise<string> {
+    const { items } = await this.search(query, filters, Number.POSITIVE_INFINITY);
+    await this.audit.log({
+      action: 'CASES_EXPORTED',
+      params: { count: items.length },
+      ...(filters.creditor === 'all' ? {} : { entity: { type: 'creditor', id: filters.creditor } }),
+    });
+    return casesCsv(items);
+  }
+
+  async search(query: string, { creditor, status, officer, age }: Query, shown = SHOWN): Promise<z.infer<typeof caseList>> {
     const all = await this.rows(creditor === 'all' ? nothing : sql`AND c.creditor_id = ${creditor}::uuid`);
     const now = dayOf(new Date());
     const late = (row: Row) => lateDays(row.oldest, now);
@@ -100,7 +112,7 @@ export class CasesService {
     const open = all.filter((row) => Number(row.amount) > 0);
     const old = open.filter((row) => (late(row) ?? 0) > 60);
     return {
-      items: found.slice(0, SHOWN).map((row) => itemOf(row, now)),
+      items: found.slice(0, shown).map((row) => itemOf(row, now)),
       total: found.length,
       counts: Object.fromEntries(FILTERS.map((tab) => [tab, all.filter((row) => inTab(row, tab)).length])) as Record<CaseFilter, number>,
       stats: {

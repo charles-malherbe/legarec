@@ -126,6 +126,11 @@ export const AUDIT_ACTIONS = {
   GDPR_REQUEST_REFUSED: 'Demande RGPD refusée',
   GDPR_REQUEST_OPEN: 'Demande RGPD rouverte',
   GDPR_EXPORTED: 'Export RGPD des données d’un débiteur',
+  // Exports of the lists (CSV): what the list shows to whoever asks, nothing more
+  DASHBOARD_EXPORTED: 'Export CSV du tableau de bord',
+  CASES_EXPORTED: 'Export CSV des débiteurs : {count} dossiers',
+  REPORTS_EXPORTED: 'Export CSV des rapports',
+  TEAM_EXPORTED: 'Export CSV de l’équipe : {count} collaborateurs',
   GDPR_ERASED: 'Données d’un débiteur anonymisées à sa demande : {count} dossiers',
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
