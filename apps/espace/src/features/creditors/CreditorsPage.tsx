@@ -1,4 +1,4 @@
-import { creditorListItem, formatCents } from '@legarec/contracts';
+import { creditorListItem, creditorFigures, formatCents } from '@legarec/contracts';
 import { Badge, EtatListe, PageHeader, Progression, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -21,6 +21,9 @@ export function CreditorsPage() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('outstanding');
   const { data = [], isPending, error, refetch } = useApi(z.array(creditorListItem), '/creditors');
+  // Rate, mean fee, mandates in force and year: computed by the API on what the person may read, never typed here.
+  const { data: figures, isPending: figuresPending } = useApi(creditorFigures, '/creditors/figures');
+  const recoveredLabel = figures ? `Recouvré en ${figures.year}` : 'Recouvré cette année';
   const rows = data
     .filter((item) => matches(query, item.name, item.sector, item.siren, item.siret))
     .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
@@ -39,12 +42,12 @@ export function CreditorsPage() {
     <>
       <PageHeader
         title="Créanciers"
-        loading={isPending}
+        loading={isPending || figuresPending}
         statsLabel="Portefeuille des créanciers"
         description={
-          isPending
+          isPending || !figures
             ? ' '
-            : `${data.length} mandats actifs · ${sum('debtors')} débiteurs · ${sum('invoices').toLocaleString('fr-FR')} factures impayées confiées`
+            : `${figures.activeMandates} mandats actifs · ${sum('debtors')} débiteurs · ${sum('invoices').toLocaleString('fr-FR')} factures impayées confiées`
         }
         stats={[
           {
@@ -52,8 +55,17 @@ export function CreditorsPage() {
             value: formatCents(sum('outstanding'), { decimals: 'never' }),
             sub: `${sum('invoices').toLocaleString('fr-FR')} factures`,
           },
-          { label: 'Recouvré en 2026', value: formatCents(sum('recovered'), { decimals: 'never' }), sub: '55 % du montant confié', tone: 'success' },
-          { label: 'Commission moyenne', value: '8 % HT', sub: 'sur les sommes encaissées' },
+          {
+            label: recoveredLabel,
+            value: formatCents(sum('recovered'), { decimals: 'never' }),
+            sub: figures?.recoveryRate == null ? ' ' : `${figures.recoveryRate} % du montant confié`,
+            tone: 'success',
+          },
+          {
+            label: 'Commission moyenne',
+            value: figures?.meanFeeBp == null ? '—' : `${(figures.meanFeeBp / 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % HT`,
+            sub: 'sur les sommes encaissées',
+          },
           {
             label: 'Conventions à renouveler',
             value: String(data.filter((item) => item.status === 'RENEWAL').length),
@@ -123,7 +135,7 @@ export function CreditorsPage() {
                     ['Débiteurs', item.debtors],
                     ['Factures impayées', item.invoices],
                     ['Encours confié', formatCents(item.outstanding, { decimals: 'never' })],
-                    ['Recouvré 2026', formatCents(item.recovered, { decimals: 'never' })],
+                    [figures ? `Recouvré ${figures.year}` : 'Recouvré cette année', formatCents(item.recovered, { decimals: 'never' })],
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label}>
