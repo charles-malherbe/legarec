@@ -23,6 +23,7 @@ import { takenIndex } from '../../platform/database/codes';
 import { containing, nothing, sql, type Sql } from '../../platform/database/sql';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
+import { callExchanges } from '../calls/recap';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
@@ -241,23 +242,31 @@ export class CasesService {
           ? { name: found.debtor.name, kind: found.debtor.kind, hasSiren: found.debtor.siren !== null }
           : null,
       // Messages, payments, documents and scenarios: with their own modules.
-      exchanges: (
-        await tx.portalMessage.findMany({
-          where: { caseId: id },
-          orderBy: { createdAt: 'desc' },
-          take: SHOWN,
-          select: { id: true, side: true, text: true, createdAt: true },
-        })
-      ).map((message) => ({
-        id: message.id,
-        channel: message.side === 'DEBTOR' ? ('PORTAL_IN' as const) : ('PORTAL_OUT' as const),
-        title: message.side === 'DEBTOR' ? 'Message dans l’espace débiteur' : 'Réponse du cabinet',
-        text: message.text,
-        when: longDay(message.createdAt),
-        delivery: message.side === 'STAFF' ? ('SENT' as const) : null,
-        acknowledgmentId: null,
-        verified: true,
-      })),
+      // The calls (lot T) and the messages of the space of the debtor, the most recent first.
+      exchanges: [
+        ...(
+          await tx.portalMessage.findMany({
+            where: { caseId: id },
+            orderBy: { createdAt: 'desc' },
+            take: SHOWN,
+            select: { id: true, side: true, text: true, createdAt: true },
+          })
+        ).map((message) => ({
+          id: message.id,
+          channel: message.side === 'DEBTOR' ? ('PORTAL_IN' as const) : ('PORTAL_OUT' as const),
+          title: message.side === 'DEBTOR' ? 'Message dans l’espace débiteur' : 'Réponse du cabinet',
+          text: message.text,
+          when: longDay(message.createdAt),
+          delivery: message.side === 'STAFF' ? ('SENT' as const) : null,
+          acknowledgmentId: null,
+          verified: true,
+          at: message.createdAt,
+        })),
+        ...(await callExchanges(tx, id, SHOWN)),
+      ]
+        .toSorted((a, b) => b.at.getTime() - a.at.getTime())
+        .slice(0, SHOWN)
+        .map(({ at: _at, ...item }) => item),
       payments: ledger?.payments ?? [],
       documents: [],
       mandate: { sector: found.creditor.sector ?? '', terms: found.mandate ? termsOf(found.mandate, 'case') : [] },
