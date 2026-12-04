@@ -2,7 +2,7 @@ import { partnerSession, type PartnerSession } from '@legarec/contracts';
 import { api, ApiError, download, finishSignOut, onSessionChanged, onSessionLost, saveFile, tellSessionChanged } from '@legarec/platform';
 import { useToast } from '@legarec/ui';
 import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
-import { createContext, use, useEffect, useRef } from 'react';
+import { createContext, use, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
 export const SESSION_KEY = ['session'];
@@ -22,6 +22,37 @@ export function useDownload() {
       toast({ message: 'Le téléchargement n’a pas abouti. Réessayez dans un instant.', tone: 'danger' });
     }
   };
+}
+/**
+ * A PDF the worker writes (« Relevé »): asked, then read once ready (a few seconds at most), saved under the name the API
+ * gives. `pending`: what is being prepared, to show its button as loading. A failure is told, never thrown.
+ */
+export function usePreparedPdf() {
+  const toast = useToast();
+  const [pending, setPending] = useState<string | null>(null);
+  const codeOf = (error: unknown) => (error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined);
+  const prepare = async (key: string, ask: string, body: unknown, fileOf: (id: string) => string) => {
+    setPending(key);
+    try {
+      const { id } = await api(z.object({ id: z.string() }), ask, { method: 'POST', body });
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        try {
+          const { blob, name } = await download(fileOf(id));
+          saveFile(blob, name);
+          return;
+        } catch (error) {
+          if (codeOf(error) !== 'NOT_READY') throw error;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
+      toast({ message: 'Le PDF n’est pas prêt. Réessayez dans un instant.', tone: 'danger' });
+    } catch {
+      toast({ message: 'Le PDF n’a pas pu être préparé. Réessayez dans un instant.', tone: 'danger' });
+    } finally {
+      setPending(null);
+    }
+  };
+  return { prepare, pending };
 }
 /** Runs a change on the API, then refreshes what could show it. */
 export function useChange() {

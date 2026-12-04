@@ -1,12 +1,18 @@
-import { REQUEST_BODIES, remittanceBatch, remittanceBatches, remittanceDraft, type RemittanceRow, type RemittanceState } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { REQUEST_BODIES, remittanceBatch, remittanceBatches, remittanceDraft, statementPdfAsked, type RemittanceRow, type RemittanceState } from '@legarec/contracts';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
-import { notFound } from '../../platform/errors/api-error';
+import { forbidden, notFound } from '../../platform/errors/api-error';
+import { currentActor } from '../../platform/http/context';
 import { dayOf } from '../../platform/format';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
+import { Outbox } from '../../platform/queue/outbox';
+import type { StaffActor } from '../cases/cases.service';
+import { askStatementPdf, STATEMENT_PDFS, takeStatementPdf } from '../partners/statement-pdf';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -54,7 +60,34 @@ const yesterday = () => {
 @Controller('staff/remittances')
 @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
 export class RemittancesController {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(Audit) private readonly audit: Audit,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+  ) {}
+
+  /** « Relevé » of a creditor in PDF, for a period (Facturation › Reversements): written by the worker, as the portal's. */
+  @Post('statements')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: statementPdfAsked })
+  async askStatement(@Body({ schema: bodies['POST /remittances/statements'] }) { creditorId, from, to }: In<'POST /remittances/statements'>) {
+    await this.limits.take(STATEMENT_PDFS, (currentActor() as StaffActor).userId);
+    return askStatementPdf(this.database.tx, this.outbox, creditorId, from, to);
+  }
+
+  /** The PDF once written, read once under the name of its period; 409 while the worker writes it. Each download audited. */
+  @Get('statements/:id/file')
+  @ApiOkResponse({ description: 'Le relevé de la période, en PDF.' })
+  async statementFile(@Param('id') id: string) {
+    const { tx } = this.database;
+    // Who reads first: a delegation claimed and not held learns nothing, not even that a file exists.
+    const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
+    if (!allowed) throw forbidden();
+    const { bytes, name, creditorId } = await takeStatementPdf(tx, id);
+    await this.audit.log({ action: 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
 
   /** What the next batch would be, with everything settled until yesterday (R2). */
   @Get('draft')
