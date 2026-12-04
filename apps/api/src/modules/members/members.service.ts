@@ -1,7 +1,7 @@
 import { administersOffice, hasDelegation, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
-import type { newMember } from '@legarec/contracts';
+import type { memberChanges, newMember } from '@legarec/contracts';
 import { auditSentence, type AuditAction } from '../../platform/audit/actions';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
@@ -151,6 +151,21 @@ export class MembersService {
     await this.refuseTaken(role, id);
     await this.database.tx.$executeRaw`SELECT app.set_member_role(${id}::uuid, ${role}::user_role)`;
     await this.audit.log({ action: 'MEMBER_ROLE_CHANGED', entity: { type: 'user', id }, params: { from: target.role, to: role } });
+  }
+
+  /** Names of any account; the address of a creditor's only, that of the team being its mailbox. */
+  async change(actor: StaffActor, id: string, body: z.infer<typeof memberChanges>): Promise<void> {
+    const { tx } = this.database;
+    const found = await tx.user.findUnique({ where: { id }, select: { role: true, email: true, firstName: true, lastName: true, anonymizedAt: true } });
+    if (!found || found.anonymizedAt) throw notFound();
+    if ((found.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') || (found.role === 'CREDITOR' && actor.role === 'DEVELOPER')) throw forbidden();
+    const moved = body.email !== found.email.toLowerCase();
+    if (moved && found.role !== 'CREDITOR') throw invalid({ fields: ['email'] });
+    if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;
+    if (moved && (await tx.user.findUnique({ where: { email: body.email }, select: { id: true } }))) throw conflict('EMAIL_TAKEN');
+    const email = moved ? body.email : found.email;
+    await tx.$executeRaw`SELECT app.change_member(${id}::uuid, ${body.firstName}, ${body.lastName}, ${email}::citext)`;
+    await this.audit.log({ action: 'MEMBER_CHANGED', entity: { type: 'user', id }, params: { role: found.role } });
   }
 
   async setExtension(id: string, extension: string | null): Promise<void> {

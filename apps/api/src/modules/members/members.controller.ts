@@ -65,6 +65,15 @@ export class MembersController {
     return this.members.enable(id);
   }
 
+  @Put(':id')
+  @Administers()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  change(@Param('id') id: string, @Body({ schema: bodies['PUT /members/:id'] }) body: In<'PUT /members/:id'>) {
+    return this.members.change(me(), id, body);
+  }
+
   @RequiresProof()
   @Put(':id/role')
   @Administers()

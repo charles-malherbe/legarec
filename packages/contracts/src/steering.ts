@@ -169,6 +169,8 @@ export const vatNumber = (siren: string) => {
 };
 
 const person = { firstName: z.string().trim().min(1).max(NAME_MAX, atMost(NAME_MAX)), lastName: z.string().trim().min(1).max(NAME_MAX, atMost(NAME_MAX)) };
+/** What may be corrected on an account: the names, and the address of a creditor's account (a staff address is its mailbox). */
+export const memberChanges = z.object({ ...person, email: z.email().max(EMAIL_MAX, atMost(EMAIL_MAX)).toLowerCase() });
 /** Staff accounts live on the firm's domain; a partner account belongs to one creditor. */
 export const newMember = z.discriminatedUnion('role', [
   z.object({

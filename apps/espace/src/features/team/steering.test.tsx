@@ -66,6 +66,44 @@ describe('members', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Envoyer l’invitation' }));
     expect(await screen.findByText('Compte créé : l’invitation part dès que la boîte existe.')).toBeVisible();
   });
+  it('corrects the name of a collaborator, whose address stays that of their mailbox', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    expect(card.getByLabelText(/Adresse e-mail/)).toBeDisabled();
+    expect(card.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.clear(card.getByLabelText(/^Nom/));
+    await userEvent.type(card.getByLabelText(/^Nom/), 'Benali-Roux');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Hugo Benali-Roux')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Compte modifié.')).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Gérer : Hugo Benali-Roux' })).toBeVisible();
+  });
+  it('moves the address of a creditor account, and says when it is taken', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Claire Besson' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Claire Besson' }));
+    const address = card.getByLabelText(/Adresse e-mail/);
+    await userEvent.clear(address);
+    await userEvent.type(address, 'hb@legarec.fr');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
+    expect(await card.findByText('Cette adresse est déjà utilisée par un compte.')).toBeVisible();
+    await userEvent.clear(address);
+    await userEvent.type(address, 'claire.besson@materiauxdelta.example');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Compte modifié.')).toBeVisible();
+  });
+  it('leaves the account of the Director to the Director', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie Dubreuil' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Marie Dubreuil' }));
+    expect(card.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  });
   it('resets a second factor and unlocks an account, and tells the Director', async () => {
     const { members } = (await (await call('ad', '/members')).json()) as { members: Member[] };
     server.use(

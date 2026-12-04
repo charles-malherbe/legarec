@@ -303,6 +303,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
       { firstName: 'Ana', lastName: 'Costa', role: 'CREDITOR', email: 'a@exemple.fr', creditorId: 'md' },
     ],
+    'PUT /members/:id': [{ firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' }],
     'PUT /members/:id/role': [{ role: 'CLAIMS_OFFICER' }],
     'POST /members/:id/disable': [{ reason: 'Départ', cases: 12 }],
     'PUT /members/:id/extension': [{ extension: '104' }, { extension: null }],
