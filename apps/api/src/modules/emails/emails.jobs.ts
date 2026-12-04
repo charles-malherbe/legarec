@@ -10,7 +10,9 @@ import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/job
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { passwordBinding } from '../mailboxes/mailbox-password';
-import { MailRefused, type IncomingMail, type MailAccount, type MailServer } from './mail-server';
+import { FirmIncomplete } from '../../platform/pdf/pdf';
+import { caseStatements, STATEMENT_FILE, type StatementParts } from './case-statement';
+import { MailRefused, type IncomingMail, type MailAccount, type OutgoingMail, type MailServer } from './mail-server';
 
 export interface EmailParts {
   vault: Vault;
@@ -20,6 +22,8 @@ export interface EmailParts {
   server: MailServer;
   renderer: EmailRenderer;
   settings: () => Promise<EmailConfig>;
+  /** The account statement a message may carry (question 240); without it, such a message does not leave. */
+  statements?: StatementParts;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -43,6 +47,7 @@ async function passwordOf(tx: Transaction, vault: Vault, mailboxId: string, ciph
  */
 export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition> {
   const server = parts.real ? parts.server : parts.simulated;
+  const statementOf = parts.statements ? caseStatements(parts.statements) : null;
   return {
     'staff-email': {
       from: ['STAFF'],
@@ -57,7 +62,17 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
         const found = await asApplication(async (tx) => {
           const exchange = await tx.exchange.findUnique({
             where: { id: exchangeId },
-            select: { state: true, authorId: true, mailboxId: true, counterpart: true, subject: true, text: true, inReplyTo: true, caseId: true },
+            select: {
+              state: true,
+              authorId: true,
+              mailboxId: true,
+              counterpart: true,
+              subject: true,
+              text: true,
+              inReplyTo: true,
+              caseId: true,
+              withStatement: true,
+            },
           });
           if (!exchange?.mailboxId || !exchange.authorId) return null;
           const box = await tx.mailbox.findUnique({ where: { id: exchange.mailboxId }, select: { address: true, passwordCipher: true, protected: true } });
@@ -99,7 +114,22 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
             creditorName: found.found?.creditor,
           },
         );
-        const mail = { ...built, messageId: `<${randomUUID()}@${DOMAIN}>`, inReplyTo: exchange.inReplyTo };
+        const mail: OutgoingMail = { ...built, messageId: `<${randomUUID()}@${DOMAIN}>`, inReplyTo: exchange.inReplyTo };
+        if (exchange.withStatement) {
+          // Written now, from what the case owes today: never kept, never sent without it.
+          let statement: Buffer | string;
+          try {
+            statement = exchange.caseId && statementOf ? await statementOf(asAuthor, asApplication, exchange.caseId) : 'NOT_AVAILABLE';
+          } catch (error) {
+            if (!(error instanceof FirmIncomplete)) throw error;
+            statement = 'FIRM_INCOMPLETE';
+          }
+          if (typeof statement === 'string') {
+            await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId, state: 'QUEUED' }, data: { state: 'FAILED', errorCode: statement } }));
+            throw new GiveUp(statement);
+          }
+          mail.attachments = [{ filename: STATEMENT_FILE, content: statement, contentType: 'application/pdf' }];
+        }
         const account: MailAccount = { address: box.address, password };
         try {
           await server.send(account, mail);

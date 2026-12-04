@@ -88,6 +88,7 @@ const mail = {
   server: new OvhMailServer(),
   renderer: new EmailRenderer(templates),
   settings: emailSettings,
+  statements: { pdf, templates: pdfTemplates },
 };
 // The SMS account of OVH (lot R): no test mode either, so only with OVH_ENV=production; simulated otherwise.
 const sms: SmsParts = {
