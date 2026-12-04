@@ -23,6 +23,8 @@ import { MySendingBoxClient } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
+import { mailboxJobs } from './modules/mailboxes/mailboxes.jobs';
+import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -114,7 +116,18 @@ const handlers: JobHandlers = {
     }),
   },
   // With what Resend says of the reminders afterwards: nothing leaves from there, and it may wait behind the purge.
-  maintenance: { ...accessCodeJobs(vault), ...resendEventJobs({ logger }), ...letterEventJobs(letterTracking) },
+  maintenance: {
+    ...accessCodeJobs(vault),
+    ...resendEventJobs({ logger }),
+    ...letterEventJobs(letterTracking),
+    // The mailboxes of legarec.fr at OVH (lot R): OVH has no test mode, so only with OVH_ENV=production; simulated otherwise.
+    ...mailboxJobs({
+      vault,
+      real: config.OVH_ENV === 'production',
+      simulated: new SimulatedMailApi(),
+      client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
+    }),
+  },
   ai: aiJobs(() => aiSetup(config), vault),
 };
 const resealAll = async () => {

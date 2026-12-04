@@ -107,6 +107,15 @@ export const AUDIT_ACTIONS = {
   SECRET_REVOKE_ASKED: 'Révocation demandée : {secret}',
   SECRET_REVOKED: 'Secret révoqué : {secret}',
   SECRET_KEPT: 'Révocation refusée : {secret}',
+  // OVH mailboxes (lot R): the address is read from the mailbox, never written here.
+  MAILBOX_CREATED: 'Boîte e-mail créée',
+  MAILBOX_REQUEST_REFUSED: 'Demande de boîte e-mail refusée',
+  MAILBOX_PASSWORD_CHANGED: 'Mot de passe d’une boîte e-mail changé',
+  MAILBOX_REDIRECTION_ADDED: 'Redirection d’une boîte e-mail créée',
+  MAILBOX_REDIRECTION_CHANGED: 'Redirection d’une boîte e-mail modifiée',
+  MAILBOX_REDIRECTION_REMOVED: 'Redirection d’une boîte e-mail supprimée',
+  MAILBOX_AUTO_REPLY_SAVED: 'Réponse automatique d’une boîte e-mail enregistrée',
+  MAILBOX_AUTO_REPLY_REMOVED: 'Réponse automatique d’une boîte e-mail supprimée',
   PLAN_APPROVED: 'Échéancier de {months} mois validé',
   // Litigation (question 163)
   LITIGATION_OPENED: 'Dossier passé en contentieux',
@@ -130,8 +139,7 @@ export const AUDIT_ACTIONS = {
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
-const WORDS: Record<string, string> = { ...ROLE_LABELS, ...DELEGATION_LABELS } satisfies Record<Role, string> &
-  Record<string, string>;
+const WORDS: Record<string, string> = { ...ROLE_LABELS, ...DELEGATION_LABELS } satisfies Record<Role, string> & Record<string, string>;
 
 export function auditSentence(action: string, params: Record<string, unknown>): string {
   const sentence: string = AUDIT_ACTIONS[action as AuditAction] ?? action;
