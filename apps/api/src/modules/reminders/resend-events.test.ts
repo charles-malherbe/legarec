@@ -13,6 +13,7 @@ import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
+import { environmentOf } from '../../emails/resend-webhook';
 import { applyResendEvent } from './resend-events.jobs';
 import { markFailed } from './sendings.jobs';
 
@@ -149,7 +150,7 @@ const bodyOf = ({ type, sending: tag, ref, ago = 5, data = {} }: Sent, to = 'com
       from: 'Cabinet Exemple <relances@exemple.test>',
       to: [to],
       subject: 'Relance de la facture F-2026-0712',
-      tags: tag ? { sending_id: tag } : {},
+      tags: tag ? { sending_id: tag, environment: environmentOf(test.config.STAFF_PORTAL_URL) } : {},
       ...data,
     },
   });
@@ -348,6 +349,25 @@ describe('an event of Resend', () => {
     expect(await history(made)).toEqual([]);
   });
 
+  it('of a message that left from another environment changes nothing, even when it names a line of ours', async () => {
+    const made = await eligible();
+    const sent = await line(made, 'SENT');
+    const from = test.logs.length;
+    // A copy of this database, served elsewhere, sending with the key of this team: its lines bear the same names.
+    for (const environment of ['copie_legarec_fr', 'localhost_5173 ', 12])
+      await happen({ type: 'email.bounced', sending: sent.id, ref: sent.ref, data: { bounce: { type: 'Permanent' }, tags: { sending_id: sent.id, environment } } });
+    expect((await stored()).map((row) => row.status)).toEqual(['IGNORED', 'IGNORED', 'IGNORED']);
+    const said = test.logs.slice(from).filter((text) => text.includes('resend event of another environment'));
+    expect(said).toHaveLength(3);
+    for (const text of said) expect(text).not.toMatch(new RegExp(`${sent.id}|copie_legarec`, 'u'));
+    expect(await sending(sent.id)).toMatchObject({ status: 'SENT', undelivered_at: null });
+    expect(await contactOf(made)).toEqual({ status: 'VERIFIED', is_primary: true });
+    // A message sent before the tag existed names no environment: it is taken as before.
+    await happen({ type: 'email.delivered', sending: sent.id, ref: sent.ref, data: { tags: { sending_id: sent.id } } });
+    expect((await sending(sent.id)).delivered_at).not.toBeNull();
+    expect(await history(made)).toEqual(['Relance distribuée']);
+  });
+
   it('is taken up to 64 Ko exactly, and refused one byte beyond, before it is read', async () => {
     const made = await eligible();
     const { id, ref } = await line(made, 'SENT');
@@ -421,6 +441,25 @@ describe('an event of Resend', () => {
     expect((await post(body, { id: delivery })).status).toBe(204);
     await worker.run();
     expect(await stored()).toEqual([{ status: 'IGNORED', kind: 'DELIVERED' }]);
+  });
+
+  it('refused because the secret of the vault was pasted wrong, says so in the log, without the secret', async () => {
+    const [kept] = await rows<{ id: string; value_cipher: Buffer }>(
+      "SELECT id, value_cipher FROM vault_secrets WHERE name = 'RESEND_WEBHOOK_SECRET' AND status = 'VALID'",
+    );
+    // Saved before its shape was checked at entry: a line break copied with it.
+    await rows('UPDATE vault_secrets SET value_cipher = $2 WHERE id = $1', [kept!.id, new Vault(test.config).seal(kept!.id, `${secret}\n`)]);
+    const from = test.logs.length;
+    try {
+      expect((await post(bodyOf({ type: 'email.delivered', sending: randomUUID() }))).status).toBe(401);
+    } finally {
+      await rows('UPDATE vault_secrets SET value_cipher = $2 WHERE id = $1', [kept!.id, kept!.value_cipher]);
+    }
+    const lines = test.logs.slice(from);
+    expect(lines.join('')).not.toContain(secret.slice('whsec_'.length));
+    const messages = lines.map((text) => (JSON.parse(text) as { msg: string }).msg);
+    expect(messages.slice(0, 2)).toEqual(['webhook secret malformed', 'webhook refused']);
+    expect(await stored()).toEqual([]);
   });
 });
 

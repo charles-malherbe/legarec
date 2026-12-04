@@ -1,5 +1,5 @@
 import type { AutomaticMessage } from './emails.service';
-import { SENDING_TAG } from './resend-webhook';
+import { ENVIRONMENT_TAG, SENDING_TAG } from './resend-webhook';
 
 /** What a provider is asked through: `fetch`, or a fake in the tests. No test ever reaches a provider. */
 export type HttpClient = (
@@ -34,6 +34,8 @@ export class ResendClient {
   constructor(
     private readonly http: HttpClient,
     private readonly timeoutMs = TIMEOUT_MS,
+    /** Written beside `sending_id` (`environmentOf`): an event about a message of another environment is not ours. */
+    private readonly environment?: string,
   ) {}
 
   /**
@@ -52,7 +54,14 @@ export class ResendClient {
           subject: message.subject,
           html: message.html,
           ...(message.replyTo ? { reply_to: message.replyTo } : {}),
-          ...(sending ? { tags: [{ name: SENDING_TAG, value: sending }] } : {}),
+          ...(sending
+            ? {
+                tags: [
+                  { name: SENDING_TAG, value: sending },
+                  ...(this.environment ? [{ name: ENVIRONMENT_TAG, value: this.environment }] : []),
+                ],
+              }
+            : {}),
           ...(attachment ? { attachments: [{ filename: attachment.filename, content: Buffer.from(attachment.content).toString('base64') }] } : {}),
         }),
         signal: AbortSignal.timeout(this.timeoutMs),

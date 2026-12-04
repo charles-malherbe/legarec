@@ -51,6 +51,8 @@ export interface ResendEvent {
   providerRef: string | null;
   /** The line the message was sent for: the tag `sending_id` given with it. */
   sendingId: string | null;
+  /** Where the message left from: the tag `environment` given with it; none on a message sent before it existed. */
+  environment: string | null;
 }
 
 /** Opens and clicks are not followed (question 225), nor what does not concern a message that has left. */
@@ -66,6 +68,14 @@ const KINDS: Record<string, EventKind> = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** The tag that names the line of `sendings` a message was sent for. */
 export const SENDING_TAG = 'sending_id';
+/** The tag that names where a message left from, beside `sending_id`: a copy of the database names its lines too. */
+export const ENVIRONMENT_TAG = 'environment';
+const TAG_VALUE = /^[A-Za-z0-9_-]{1,256}$/u;
+/**
+ * The environment of this API, as written on its messages: the host of the staff portal, which a copy of the production
+ * database, served elsewhere, never shares. Only what Resend takes in a tag (letters, digits, `_`, `-`).
+ */
+export const environmentOf = (staffPortalUrl: string) => new URL(staffPortalUrl).host.replace(/[^A-Za-z0-9_-]/gu, '_').slice(0, 256);
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 const uuid = (value: unknown) => (typeof value === 'string' && UUID.test(value) ? value : null);
@@ -88,15 +98,19 @@ export function readResendEvent(body: Uint8Array): ResendEvent {
   if (kind === 'BOUNCED' && record(data.bounce).type !== 'Permanent') kind = 'BOUNCED_SOFT';
   const date = typeof event.created_at === 'string' && event.created_at.length <= 40 ? new Date(event.created_at) : null;
   // In the events the tags are a map; in the request that sends, a list of names and values.
-  const tags = Array.isArray(data.tags)
-    ? (data.tags as unknown[]).map(record).find((tag) => tag.name === SENDING_TAG)?.value
-    : Object.hasOwn(record(data.tags), SENDING_TAG)
-      ? record(data.tags)[SENDING_TAG]
-      : undefined;
+  const tag = (name: string): unknown =>
+    Array.isArray(data.tags)
+      ? (data.tags as unknown[]).map(record).find((one) => one.name === name)?.value
+      : Object.hasOwn(record(data.tags), name)
+        ? record(data.tags)[name]
+        : undefined;
+  const environment = tag(ENVIRONMENT_TAG);
   return {
     kind,
     occurredAt: date && !Number.isNaN(date.getTime()) ? date : null,
     providerRef: uuid(data.email_id),
-    sendingId: uuid(tags),
+    sendingId: uuid(tag(SENDING_TAG)),
+    // A tag that cannot be ours is another environment all the same: never taken for none.
+    environment: environment === undefined ? null : typeof environment === 'string' && TAG_VALUE.test(environment) ? environment : '?',
   };
 }

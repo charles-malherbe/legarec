@@ -48,6 +48,13 @@ it('opens the file with a SIREN and a lowercase code, never in the URL', async (
   expect(await screen.findByRole('heading', { name: 'Bonjour Monsieur Durand' })).toBeVisible();
   expect(window.location.href).not.toMatch(/KXPM|732/);
 });
+it('opens the page of the link once signed in: the plan of the e-mail that proposes it (question 210)', async () => {
+  open('/espace/echeancier');
+  await userEvent.type(await first('SIREN'), '732829320');
+  await userEvent.type(await first('Code d’accès'), 'KXPM');
+  await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
+  expect(await screen.findByText('Aucun échéancier')).toBeVisible();
+});
 it('checks the SIREN key and the code', async () => {
   open();
   await userEvent.type(await first('SIREN'), '732829321');

@@ -10,6 +10,7 @@ import { daysAgo, timeOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Outbox } from '../../platform/queue/outbox';
+import { MessageCaps } from '../reminders/message-caps';
 import type { StaffActor } from '../account/account.service';
 
 const bodies = REQUEST_BODIES.staff;
@@ -72,6 +73,7 @@ export class SmsController {
   constructor(
     @Inject(Database) private readonly database: Database,
     @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(MessageCaps) private readonly caps: MessageCaps,
   ) {}
 
   @Get()
@@ -180,6 +182,7 @@ export class SmsController {
   async send(@Param('id') id: string, @Body({ schema: bodies['POST /sms/:id/messages'] }) body: In<'POST /sms/:id/messages'>) {
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
+    this.caps.mayOverride(body.capOverride);
     const { tx } = this.database;
     let row: { exchange: string | null; refusal: string | null } | undefined;
     try {
@@ -192,6 +195,8 @@ export class SmsController {
     }
     // The number answered STOP: nothing leaves for it any more.
     if (!row?.exchange) throw conflict(row?.refusal ?? 'STOPPED');
+    // The cap of SMS of the debtor (question 241): beyond it, the request is taken back whole.
+    await this.caps.check(row.exchange, 'SMS', body.capOverride);
     await this.outbox.add({ queue: 'sms', name: 'staff-sms', payload: { exchangeId: row.exchange } });
     if (thread.caseId) await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'SMS_SENT', 'SMS envoyé', NULL, 'info'::event_tone, false)`;
   }

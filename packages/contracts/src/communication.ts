@@ -249,6 +249,16 @@ export const smsData = z.object({
 });
 
 /** Message of an employee: one valid address, and a real case or none. */
+/**
+ * Justified override of the contact cap (question 214), by the Collection manager or the Director on their cases: the
+ * reason, 10 to 500 characters. Used only when the cap is reached; kept with what leaves, never in the audit log.
+ */
+export const capOverride = z
+  .string()
+  .trim()
+  .min(10)
+  .max(500)
+  .regex(/^[^\p{Cc}]*$/u);
 export const outgoingMessage = z.object({
   to: z.email({ error: 'Saisissez une adresse e-mail valide.' }).max(EMAIL_MAX, atMost(EMAIL_MAX)),
   subject: z.string().trim().min(1).max(150, atMost(150)),
@@ -258,4 +268,5 @@ export const outgoingMessage = z.object({
     .max(100),
   caseId: z.string().min(1).max(ID_MAX).nullable(),
   statement: z.boolean().default(false),
+  capOverride: capOverride.optional(),
 });
