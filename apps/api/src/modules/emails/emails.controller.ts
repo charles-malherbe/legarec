@@ -239,6 +239,8 @@ export class EmailsController {
   }
 
   @Post('drafts')
+  // Without an identifier, each call makes a draft: a second try must not make a second one.
+  @Commits()
   @ApiOkResponse({ standardSchema: z.object({ id: z.string() }) })
   @HttpCode(200)
   async saveDraft(@Body({ schema: bodies['POST /emails/drafts'] }) body: In<'POST /emails/drafts'>): Promise<{ id: string }> {
