@@ -77,3 +77,9 @@ it('lists receipts and scopes documents by role', async () => {
   expect((await call('ad', '/documents/compose', letter)).status).toBe(403);
   expect((await call('dev', '/documents')).status).toBe(403);
 });
+
+it('filters the documents by the active creditor of the menu alone (04/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await screen.findByRole('region', { name: 'Liste des documents' });
+  expect(within(list).queryByRole('combobox', { name: /Créancier/u })).toBeNull();
+});
