@@ -163,7 +163,6 @@ describe('the messages of a collaborator', () => {
     // The manager acts on the cases of the claims officers, but has no mailbox.
     expect((await reply('manager', thread.id)).body).toMatchObject({ code: 'NO_MAILBOX' });
     expect((await reply('director', thread.id)).status).toBe(403);
-    expect((await reply('officerA', thread.id, 'x', true)).body).toMatchObject({ code: 'STATEMENT_UNAVAILABLE' });
     const [{ id }] = (await rows<{ id: string }>("SELECT id FROM mailboxes WHERE address = 'alba@legarec.fr'")) as [{ id: string }];
     await rows(
       `INSERT INTO exchanges (conversation_id, channel, direction, state, author_id, mailbox_id, counterpart, text)
@@ -189,6 +188,50 @@ describe('the messages of a collaborator', () => {
     expect(worker.mailServer.sent.slice(-2).map((item) => item.mail.to)).toEqual([DEBTOR, 'prospect@exemple.test']);
     const cases = await rows<{ case_id: string | null }>("SELECT case_id FROM conversations WHERE counterpart = 'prospect@exemple.test'");
     expect(cases).toEqual([{ case_id: null }]);
+  });
+
+  it('carry the account statement of their case when asked, written as they leave, never outside a case (question 240)', async () => {
+    const setFirm = (field: string, value: string) =>
+      rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+        `firm.cabinet.${field}`,
+        value,
+        test.s.director,
+      ]);
+    await setFirm('address', '10 rue de la Paix, 75002 Paris');
+    await setFirm('siren', '732829007');
+    expect((await message('officerA', { caseId: test.s.cases.ofA, subject: 'Votre relevé', statement: true })).status).toBe(204);
+    await worker.run();
+    const sent = worker.mailServer.sent.at(-1)!;
+    expect(sent.mail).toMatchObject({ to: DEBTOR, subject: 'Votre relevé' });
+    // Its name says nothing of the debtor; the copy in the sent items carries it too.
+    expect(sent.mail.attachments?.map((item) => [item.filename, item.contentType])).toEqual([['releve-de-compte.pdf', 'application/pdf']]);
+    expect(sent.mail.attachments![0]!.content.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(worker.mailServer.copies.at(-1)!.mail.attachments).toHaveLength(1);
+    // An answer in the conversation of the case carries it as well; a message without it, nothing.
+    const thread = await threadFrom(DEBTOR);
+    expect((await reply('officerA', thread.id, 'Voici votre relevé de compte.', true)).status).toBe(204);
+    expect((await reply('officerA', thread.id, 'Sans relevé.')).status).toBe(204);
+    await worker.run();
+    expect(worker.mailServer.sent.slice(-2).map((item) => item.mail.attachments?.length ?? 0)).toEqual([1, 0]);
+    // A conversation outside any case: no statement to join.
+    arrive('alba@legarec.fr', 'sans-dossier@exemple.test');
+    await read();
+    const lone = await threadFrom('sans-dossier@exemple.test');
+    expect(lone.caseId).toBe('');
+    expect((await reply('officerA', lone.id, 'Bonjour.', true)).status).toBe(422);
+    // A value of the firm between brackets: the message does not leave without its statement.
+    await setFirm('siren', '[SIREN]');
+    try {
+      const before = worker.mailServer.sent.length;
+      expect((await reply('officerA', thread.id, 'Relevé en attente.', true)).status).toBe(204);
+      await worker.run();
+      expect(worker.mailServer.sent.length).toBe(before);
+      expect(await rows("SELECT state, error_code FROM exchanges WHERE text = 'Relevé en attente.'")).toEqual([
+        { state: 'FAILED', error_code: 'FIRM_INCOMPLETE' },
+      ]);
+    } finally {
+      await setFirm('siren', '732829007');
+    }
   });
 
   it('are archived and put in another category by whoever acts on the case', async () => {
