@@ -28,7 +28,7 @@
   left: 0;
 }
 /* At large sizes, the panel stays on screen whatever the place of « Aa ». */
-@media (max-width: 40rem) {
+@media (max-width: 639px) {
   .panel {
     position: fixed;
     top: var(--sp-3);

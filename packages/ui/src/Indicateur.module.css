@@ -17,13 +17,13 @@
   border-radius: 0;
   box-shadow: none;
 }
+/* Nothing of a figure is cut: label, amount and subtitle go to the next line rather than end with « … », at every size
+   and with the spacing of WCAG 1.4.12 (DECISIONS.md, 04/12/2026). */
 .label,
 .sub {
   font-size: var(--fs-xs);
   color: var(--text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .label {
   font-weight: 500;
@@ -33,9 +33,7 @@
   line-height: 1.2;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: var(--text);
 }
 .value[data-size='lg'] {
