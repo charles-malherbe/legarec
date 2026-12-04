@@ -104,7 +104,10 @@ describe('the queue of the calls', () => {
         [made.id, contact, test.s.officerA],
       )) as [{ id: string }];
       await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [id]);
-      await rows(`UPDATE sendings SET status = 'SENT', sent_at = created_at + interval '1 second', confirmed_at = created_at + interval '1 second', ${facts} WHERE id = $1`, [id]);
+      await rows(
+        `UPDATE sendings SET status = 'SENT', sent_at = created_at + interval '1 second', confirmed_at = created_at + interval '1 second', ${facts} WHERE id = $1`,
+        [id],
+      );
     };
     const bounced = await email('Dirigeant', 'dirigeant@rebonds.test');
     const delivered = await email('Comptabilité', 'compta@rebonds.test');
@@ -234,6 +237,62 @@ describe('a call and its sheet', () => {
   it('has no suggestion of the assistant to decide yet', async () => {
     const mine = await caseOf(test.s.officerA, 'IA Appels');
     expect((await call('officerA', 'POST', `/calls/${mine.id}/ai-decision`, { decision: 'ACCEPTED' })).status).toBe(404);
+  });
+});
+
+describe('the recap of the calls on the case', () => {
+  it('shows each call among the exchanges: the result, the duration and what follows', async () => {
+    const mine = await caseOf(test.s.officerA, 'Récap Appels');
+    expect(
+      (
+        await call('officerA', 'POST', `/calls/${mine.id}/qualification`, {
+          ...SHEET,
+          outcome: 'PROMISE_TO_PAY',
+          tcxCode: 'PROMESSE',
+          interlocutor: 'Julien Ferrand',
+          notes: 'Note interne',
+          promise: { amount: 1860000, date: '2026-12-31', method: 'TRANSFER', invoices: [`F-${reference}`] },
+        })
+      ).status,
+    ).toBe(204);
+    // Four minutes and thirty-two seconds, from the start of the call to its end.
+    await rows("UPDATE calls SET ended_at = started_at + interval '272 seconds' WHERE case_id = $1", [mine.id]);
+    const exchanges = async (as: string) =>
+      ((await call(as, 'GET', `/cases/${mine.id}`)).body as { exchanges: { channel: string; title: string; text: string }[] }).exchanges.filter(
+        (item) => item.channel === 'CALL',
+      );
+    const [promised] = await exchanges('officerA');
+    expect({ ...promised, text: promised?.text.replace(/\s/gu, ' ') }).toMatchObject({
+      title: 'Appel sortant · 4 min 32',
+      text: 'Promesse de paiement de 18 600 € pour le 31/12 par virement avec Julien Ferrand.',
+    });
+    // The notes of the sheet stay on the call.
+    expect(JSON.stringify(await exchanges('officerA'))).not.toContain('Note interne');
+    // A callback: the day and the hour planned in the agenda.
+    await rows("UPDATE calls SET started_at = started_at - interval '1 hour', ended_at = ended_at - interval '1 hour' WHERE case_id = $1", [mine.id]);
+    expect(
+      (await call('officerA', 'POST', `/calls/${mine.id}/qualification`, { ...SHEET, outcome: 'CALLBACK', tcxCode: 'RAPPEL', recall: 'tomorrow' })).status,
+    ).toBe(204);
+    const [callback, first] = await exchanges('officerA');
+    expect(callback?.text).toMatch(/^Rappel demandé avec standard\. Rappel prévu le \d{2}\/\d{2} à 10:00\.$/u);
+    expect(first?.title).toBe('Appel sortant · 4 min 32');
+    // The Director reads the calls of every case; a colleague of another case reads nothing.
+    expect(await exchanges('director')).toHaveLength(2);
+    expect((await call('officerB', 'GET', `/cases/${mine.id}`)).status).toBe(403);
+  });
+
+  it('says a call unanswered and a missed call', async () => {
+    const mine = await caseOf(test.s.officerA, 'Absent Appels');
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, SHEET)).status).toBe(204);
+    await rows(
+      "INSERT INTO calls (case_id, creditor_id, direction, taken_by, phone, started_at) SELECT id, creditor_id, 'INBOUND', NULL, '0472184590', now() + interval '1 minute' FROM cases WHERE id = $1",
+      [mine.id],
+    );
+    const body = (await call('officerA', 'GET', `/cases/${mine.id}`)).body as { exchanges: { channel: string; title: string; text: string }[] };
+    expect(body.exchanges.filter((item) => item.channel === 'CALL').map(({ title, text }) => ({ title, text }))).toEqual([
+      { title: 'Appel manqué', text: 'Appel manqué, à rappeler.' },
+      { title: 'Appel sans réponse', text: 'Pas de réponse.' },
+    ]);
   });
 });
 

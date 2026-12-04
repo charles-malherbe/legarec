@@ -357,6 +357,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [ ] Recette du cabinet en production, puis `calls` dans `VITE_FEATURES` (`docs/deploiement.md`)
 - [ ] Enregistrements et transcriptions (question 245), code de résultat envoyé à 3CX (question 244), présence des collègues (question 243), synchronisation avec l'annuaire 3CX
 - [ ] Récapitulatif, lien de paiement et demande au créancier depuis la fiche (avec les lots Q et R)
+  - [x] Récapitulatif des appels sur la fiche (`lot/t-fiche`) : chaque appel dans « Échanges avec le débiteur », titre « Appel sortant · 4 min 32 », « Appel entrant », « Appel sans réponse » ou « Appel manqué », texte du résultat qualifié (montant, date et moyen d’une promesse, durée d’un échéancier, interlocuteur) et de la suite (rappel prévu dans l’agenda) ; notes de la fiche jamais reprises
 
 ## Lot W — IA (état au 26/11/2026)
 - [x] Couche fournisseur, garde-fous, budget, journal ; synthèse du dossier (régénérer, signaler)
