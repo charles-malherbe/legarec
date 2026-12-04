@@ -1,4 +1,4 @@
-import { PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import { monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { dayText } from '../creditors/mandates';
 import { payouts } from './payouts';
@@ -53,8 +53,10 @@ export async function statement(tx: Transaction, from: string, to: string): Prom
     .sort((a, b) => a.on.localeCompare(b.on));
   const remitted = (await payouts(tx)).items.filter((item) => item.on >= from && item.on <= to).reverse();
 
+  // A whole calendar month: « Rapport mensuel – novembre 2026 » (lot P).
+  const report = monthlyReportName(from, to);
   const lines = [
-    line([`Relevé du ${shown(from)} au ${shown(to)}`]),
+    line([report ?? `Relevé du ${shown(from)} au ${shown(to)}`]),
     '',
     line(['Dossiers']),
     line(['Dossier', 'Votre référence', 'Débiteur', 'Statut', 'Ouvert le', 'Confié (€)', 'Recouvré (€)']),
@@ -98,5 +100,6 @@ export async function statement(tx: Transaction, from: string, to: string): Prom
     ...remitted.map((item) => line([shown(item.on), String(item.count), euros(item.collected), euros(item.fee), euros(item.net)])),
   ];
   // With its mark of order, a spreadsheet reads the accents; the name says the period and nothing of a person.
-  return { bytes: Buffer.from(`\uFEFF${lines.join('\r\n')}\r\n`, 'utf8'), name: `releve-${from}-au-${to}.csv` };
+  const name = report ? `rapport-mensuel-${from.slice(0, 7)}.csv` : `releve-${from}-au-${to}.csv`;
+  return { bytes: Buffer.from(`\uFEFF${lines.join('\r\n')}\r\n`, 'utf8'), name };
 }

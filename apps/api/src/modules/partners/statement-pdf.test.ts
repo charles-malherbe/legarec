@@ -1,4 +1,4 @@
-import { statementPdfAsked } from '@legarec/contracts';
+import { portalReports, statementPdfAsked } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -147,6 +147,40 @@ describe('« Relevé de reversement » (lot P)', () => {
   });
 });
 
+describe('« Rapports mensuels » of the portal (lot P)', () => {
+  it('lists twelve months without a mandate, and only since the first one, from its reporting day, for the creditor alone', async () => {
+    const before = portalReports.parse((await test.call('GET', '/partner/portal/reports', { as: 'partnerB' })).body);
+    expect(before.day).toBeNull();
+    expect(before.items).toHaveLength(12);
+    expect(before.items.every((item) => item.available)).toBe(true);
+    await rows(
+      `INSERT INTO mandates (creditor_id, starts_on, amicable_rate_bp, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, discount_max_bp,
+         litigation_needs_consent, interest_mode, fixed_indemnity, reporting_day, scenario)
+       VALUES ($1, current_date - 40, 800, 1200, 0, 6, 500, true, 'ECB_PLUS_TEN', true, 7, 'BUSINESS')`,
+      [test.s.creditorB],
+    );
+    const after = portalReports.parse((await test.call('GET', '/partner/portal/reports', { as: 'partnerB' })).body);
+    expect(after.day).toBe(7);
+    expect(after.items.length).toBeGreaterThanOrEqual(1);
+    expect(after.items.length).toBeLessThanOrEqual(2);
+    expect(after.items.every((item) => item.availableOn.endsWith('-07'))).toBe(true);
+    // Another creditor reads nothing of that mandate.
+    expect(portalReports.parse((await test.call('GET', '/partner/portal/reports', { as: 'partnerA' })).body).day).toBeNull();
+    for (const as of ['director', 'officerA']) expect((await test.call('GET', '/partner/portal/reports', { as })).status).toBeGreaterThanOrEqual(401);
+  });
+
+  it('names the statement of a whole month after the month, in PDF and in CSV', async () => {
+    const id = idOf(await askPartner('partnerA', { from: '2026-11-01', to: '2026-11-30' }));
+    await worker.run();
+    const answer = await partnerFile('partnerA', id);
+    expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
+    expect(answer.headers.get('content-disposition')).toBe('attachment; filename="rapport-mensuel-2026-11.pdf"');
+    const csv = await test.call('GET', '/partner/portal/statement?from=2026-11-01&to=2026-11-30', { as: 'partnerA' });
+    expect(csv.headers.get('content-disposition')).toBe('attachment; filename="rapport-mensuel-2026-11.csv"');
+    expect(Buffer.from(csv.body as Uint8Array).toString('utf8')).toContain('Rapport mensuel – novembre 2026');
+  });
+});
+
 describe('the page of the statement', () => {
   const print: StatementPrint = {
     creditor: { name: 'Delta', legalName: 'Matériaux Delta SAS' },
@@ -204,6 +238,11 @@ describe('the page of the statement', () => {
       ['Encaissement · Chèque', 'Boulangerie Rivaud', expect.stringContaining('400,00')],
     ]);
     expect(view.remittance!.credits.replace(/\s/gu, ' ')).toBe('12,00 €');
-    expect(statementView(print, { name: 'L', address: 'P', phone: '0', siren: '732829007' }, '2026-12-05').remittance).toBeNull();
+    expect(statementView(print, { name: 'L', address: 'P', phone: '0', siren: '732829007' }, '2026-12-05')).toMatchObject({
+      remittance: null,
+      // November 2026, whole: the monthly report.
+      report: 'Rapport mensuel – novembre 2026',
+    });
+    expect(view.report).toBeNull();
   });
 });

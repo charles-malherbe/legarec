@@ -1,5 +1,5 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalStatus } from '@legarec/contracts';
-import { acceptsBody, loginRequest, newClaim, partnerPreferences, portalStatementPdfBody, portalStatementQuery, STANDARD_DISPLAY } from '@legarec/contracts';
+import { acceptsBody, loginRequest, monthlyReportName, monthlyReports, newClaim, partnerPreferences, portalStatementPdfBody, portalStatementQuery, STANDARD_DISPLAY } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
@@ -377,6 +377,14 @@ export const handlers = [
       });
     }),
   ),
+  // « Rapports mensuels »: the last twelve months, available on the 5th of the month after (reporting day of the mandate).
+  http.get(
+    '/api/portal/reports',
+    owned(() => {
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+      return HttpResponse.json({ day: 5, items: monthlyReports(today, 5, null) });
+    }),
+  ),
   // The statement in PDF: asked, then written at once here; the API has the worker write it, and serves it once.
   http.post(
     '/api/portal/statement/pdf',
@@ -396,7 +404,9 @@ export const handlers = [
       return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
         headers: { 'content-type': 'application/pdf', 'content-disposition': asked.remittanceId
             ? `attachment; filename="releve-reversement-${asked.to}.pdf"`
-            : `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"`,
+            : monthlyReportName(asked.from, asked.to)
+              ? `attachment; filename="rapport-mensuel-${asked.from.slice(0, 7)}.pdf"`
+              : `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"`,
         },
       });
     }),
@@ -409,9 +419,11 @@ export const handlers = [
       const parsed = portalStatementQuery.safeParse({ from: url.searchParams.get('from'), to: url.searchParams.get('to') });
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { from, to } = parsed.data;
-      const text = `\uFEFFRelevé du ${from.split('-').reverse().join('/')} au ${to.split('-').reverse().join('/')}\r\n`;
+      const report = monthlyReportName(from, to);
+      const text = `\uFEFF${report ?? `Relevé du ${from.split('-').reverse().join('/')} au ${to.split('-').reverse().join('/')}`}\r\n`;
+      const name = report ? `rapport-mensuel-${from.slice(0, 7)}.csv` : `releve-${from}-au-${to}.csv`;
       return new HttpResponse(new Blob([text], { type: 'text/csv' }), {
-        headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="releve-${from}-au-${to}.csv"` },
+        headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}"` },
       });
     }),
   ),

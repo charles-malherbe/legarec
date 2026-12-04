@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>{{#if remittance}}Relevé de reversement du {{remittance.on}}{{else}}Relevé du {{period.from}} au {{period.to}}{{/if}}</title>
+<title>{{#if remittance}}Relevé de reversement du {{remittance.on}}{{else}}{{#if report}}{{report}}{{else}}Relevé du {{period.from}} au {{period.to}}{{/if}}{{/if}}</title>
 <style>
   body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1d2433; line-height: 1.4; }
   p { margin: 0 0 3mm; }
@@ -59,8 +59,13 @@
 
   <h2>Période du {{period.from}} au {{period.to}}</h2>
   {{else}}
+  {{#if report}}
+  <h1>{{report}}</h1>
+  <p>Du {{period.from}} au {{period.to}}. Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
+  {{else}}
   <h1>Relevé du {{period.from}} au {{period.to}}</h1>
   <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
+  {{/if}}
   {{/if}}
   <div class="totals">
     <div><span>Encaissé sur la période</span><strong>{{totals.received}}</strong></div>
