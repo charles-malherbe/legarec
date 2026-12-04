@@ -15,6 +15,8 @@ import {
   memberChanges,
   reportsCsv,
   reportsExportQuery,
+  scheduledReportBody,
+  scheduledReportMeta,
   teamCsv,
   type reportsData,
   type teamData,
@@ -134,12 +136,14 @@ const seedNotifications = () => [
   ),
 ];
 let notifications = seedNotifications();
-const scheduled = [
+/** The examples of the mock-up, then those added from the screen (frequency and recipients known). */
+const seedScheduled = (): z.infer<typeof reportsData>['scheduled'] => [
   { id: 'r1', title: 'Rapport mensuel créancier', meta: 'Chaque créancier · le 5 du mois · PDF par e-mail', active: true },
   { id: 'r2', title: 'Relevé de reversement', meta: 'Avec chaque reversement · PDF + CSV', active: true },
   { id: 'r3', title: 'Synthèse hebdomadaire équipe', meta: 'Lundi 8:00 · direction', active: true },
   { id: 'r4', title: 'Balance âgée détaillée', meta: 'Trimestriel · Excel', active: false },
 ];
+let scheduled = seedScheduled();
 const k = (label: string, value: string, delta: string, tone: 'good' | 'bad' | 'neutral' = 'good') => ({ label, value, delta, tone });
 const bars = (rows: [string, number, number][]) =>
   rows.map(([label, entrusted, recovered]) => ({ label, entrusted: entrusted * 100_000, recovered: recovered * 100_000 }));
@@ -377,6 +381,9 @@ const changed = () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
 /** Account support is part of the technical delegation; the Director's own account is out of the manager's reach. */
 const manages = (session: Session) => administersTeam(session) || hasDelegation(session, 'TECHNICAL');
 let members = seedMembers();
+/** Who may receive a scheduled report: active members who read figures of the portfolio. */
+const reportRecipients = () => members.filter((item) => item.status === 'ACTIVE' && ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'].includes(item.role));
+const onlyTeam = (ids: string[]) => ids.every((id) => reportRecipients().some((item) => item.id === id));
 export const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
 /** The team, the firm, the templates, the rates: also the Developer with the delegation without any case. */
 export const administersTeam = (session: Session) => administersOffice(session);
@@ -443,6 +450,7 @@ export const resetSteering = () => {
   notifications = seedNotifications();
   members = seedMembers();
   documents = seedDocuments();
+  scheduled = seedScheduled();
 };
 const CLIENTS = [
   ['md', 'Matériaux Delta', 'Matériaux Delta SAS', '401 228 975', '14 rue des Tanneurs, 69007 Lyon', 'Claire Besson, directrice financière'],
@@ -488,6 +496,7 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
     promisesKept: 78,
     team: personal ? team.filter((item) => item.id === session.userId) : team,
     scheduled: personal ? [] : scheduled,
+    ...(personal ? {} : { scheduledRecipients: reportRecipients().map((item) => ({ id: item.id, name: `${item.firstName} ${item.lastName}`, role: ROLE_LABELS[item.role] })) }),
   };
 };
 
@@ -547,6 +556,29 @@ export const steeringHandlers = [
       const { period } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
       audit(session, 'Export CSV des rapports');
       return csvFile(reportsCsv(reportsOf(session), period), 'rapports');
+    }),
+  ),
+  http.post(
+    '/api/reports/scheduled',
+    guarded<Info>(steers, async ({ request }) => {
+      const parsed = scheduledReportBody.safeParse(await request.json());
+      if (!parsed.success || !onlyTeam(parsed.data.recipients)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const id = `r${scheduled.length + 1}-${Date.now().toString(36)}`;
+      const { title, frequency, recipients } = parsed.data;
+      scheduled.push({ id, title, frequency, recipients, active: true, meta: scheduledReportMeta(frequency, recipients.length) });
+      return HttpResponse.json({ id }, { status: 201 });
+    }),
+  ),
+  http.put(
+    '/api/reports/scheduled/:id/settings',
+    guarded<Info>(steers, async ({ params, request }) => {
+      const parsed = scheduledReportBody.safeParse(await request.json());
+      if (!parsed.success || !onlyTeam(parsed.data.recipients)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const item = scheduled.find((entry) => entry.id === params.id);
+      if (!item) return notFound();
+      const { title, frequency, recipients } = parsed.data;
+      Object.assign(item, { title, frequency, recipients, meta: scheduledReportMeta(frequency, recipients.length) });
+      return done();
     }),
   ),
   http.put(

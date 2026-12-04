@@ -62,6 +62,9 @@ export const reportsData = z.object({
   /** Members of the team a scheduled report may be sent to; absent for whoever does not set them. */
   scheduledRecipients: z.array(z.object({ id: z.string(), name: z.string(), role: z.string() })).optional(),
 });
+/** What the list says of a scheduled report: when it leaves, to how many, in which form. */
+export const scheduledReportMeta = (frequency: z.infer<typeof reportFrequency>, recipients: number) =>
+  `${REPORT_FREQUENCY_LABELS[frequency]} · ${recipients.toLocaleString('fr-FR')} destinataire${recipients > 1 ? 's' : ''} · CSV par e-mail`;
 export const SCHEDULED_TITLE_MAX = 80;
 export const SCHEDULED_RECIPIENTS_MAX = 20;
 /** A scheduled report as the Director or the manager sets it: members of the team only, never an outside address. */
@@ -74,7 +77,8 @@ export const scheduledReportBody = z.object({
     .regex(/^[^\r\n]*$/u),
   frequency: reportFrequency,
   recipients: z
-    .array(z.uuid())
+    // Each one checked by the API against the active members of the team.
+    .array(z.string().min(1).max(ID_MAX))
     .min(1)
     .max(SCHEDULED_RECIPIENTS_MAX, atMost(SCHEDULED_RECIPIENTS_MAX))
     .refine((items) => new Set(items).size === items.length),

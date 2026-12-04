@@ -10,6 +10,8 @@ import { aiJobs } from '../src/ai/ai.jobs';
 import type { AiSetup } from '../src/ai/provider';
 import { accountMail } from '../src/modules/auth/account-mail';
 import { templateTestJobs } from '../src/modules/templates/template-test.jobs';
+import { scheduledReportJobs } from '../src/modules/reports/scheduled-reports.jobs';
+import type { Attachment } from '../src/emails/resend';
 import { accountJobs } from '../src/modules/auth/auth.jobs';
 import { AuthKeys } from '../src/modules/auth/keys';
 import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
@@ -90,6 +92,8 @@ export function startMailWorker(
   const simulated: AutomaticMessage[] = [];
   /** The tests of the templates sent to oneself, for want of a key. */
   const templateTests: AutomaticMessage[] = [];
+  /** The scheduled reports that left for nobody, for want of a key, with their CSV. */
+  const scheduledReports: { message: AutomaticMessage; attachment: Attachment }[] = [];
   /** The pages of the letters, before they became PDF. */
   const letterPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -152,6 +156,17 @@ export function startMailWorker(
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void templateTests.push(message)),
       }),
+      ...scheduledReportJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'scheduled-report' }, work),
+        vault,
+        emails,
+        resend,
+        staffPortal: test.config.STAFF_PORTAL_URL,
+        production,
+        real,
+        devRecipients: DEV_RECIPIENTS,
+        simulate: (message, attachment) => Promise.resolve(void scheduledReports.push({ message, attachment })),
+      }),
     },
     reminders: {
       ...sendingJobs({
@@ -212,6 +227,7 @@ export function startMailWorker(
     valkey,
     simulated,
     templateTests,
+    scheduledReports,
     letterPages,
     /** What the simulated OVH has of the mailboxes. */
     mailboxes,

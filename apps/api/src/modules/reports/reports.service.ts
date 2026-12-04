@@ -1,4 +1,4 @@
-import { formatCents, REPORT_FREQUENCY_LABELS, ROLE_LABELS, type reportsData } from '@legarec/contracts';
+import { formatCents, ROLE_LABELS, scheduledReportMeta, type reportsData } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -211,7 +211,6 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   };
 }
 
-const FREQUENCIES = REPORT_FREQUENCY_LABELS;
 const STEERING = ['DIRECTOR', 'COLLECTION_MANAGER'];
 /** Who may receive a scheduled report: whoever reads figures of the portfolio. The Developer reads no case. */
 export const REPORT_RECIPIENT_ROLES = ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'] as const;
@@ -237,7 +236,7 @@ export class ReportsService {
         return {
           id: item.id,
           title: item.title,
-          meta: `${FREQUENCIES[item.frequency]} · ${recipients.length.toLocaleString('fr-FR')} destinataire${recipients.length > 1 ? 's' : ''} · CSV par e-mail`,
+          meta: scheduledReportMeta(item.frequency, recipients.length),
           active: item.active,
           frequency: item.frequency,
           recipients,

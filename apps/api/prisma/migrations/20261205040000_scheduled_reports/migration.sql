@@ -34,12 +34,13 @@ SET LOCAL ROLE legarec_definer;
 
 -- Run by the clock of the worker, from 8:00 in Paris: each active report whose day it is (Monday; the 1st of the month;
 -- the 1st of a quarter) is queued once that day, one task per recipient still active in the team, written in their own
--- name so that the worker reads the figures with their rights. The figures stop the day before (`until`).
-CREATE FUNCTION app.queue_scheduled_reports() RETURNS integer
+-- name so that the worker reads the figures with their rights. The figures stop the day before (`until`). `at` lets the
+-- tests choose the day; the worker gives none.
+CREATE FUNCTION app.queue_scheduled_reports(at timestamptz DEFAULT now()) RETURNS integer
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE
-  local timestamp := now() AT TIME ZONE 'Europe/Paris';
-  today date := (now() AT TIME ZONE 'Europe/Paris')::date;
+  local timestamp := at AT TIME ZONE 'Europe/Paris';
+  today date := (at AT TIME ZONE 'Europe/Paris')::date;
   queued integer := 0;
   added integer;
   report record;
@@ -72,6 +73,6 @@ BEGIN
 END
 $$;
 
-GRANT EXECUTE ON FUNCTION app.queue_scheduled_reports() TO legarec_worker;
+GRANT EXECUTE ON FUNCTION app.queue_scheduled_reports(timestamptz) TO legarec_worker;
 RESET ROLE;
 REVOKE CREATE ON SCHEMA app FROM legarec_definer;

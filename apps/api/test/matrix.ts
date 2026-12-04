@@ -831,9 +831,19 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
   'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },
   'GET /staff/billing/pdfs/:id/file': { path: () => `/staff/billing/pdfs/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },
-  // Reports: whoever reads cases, each on the cases they read. No scheduled report exists yet: none is found, by those who steer.
+  // Reports: whoever reads cases, each on the cases they read. Scheduled reports: those who steer, as PostgreSQL knows them;
+  // an unknown report is found by nobody, a recipient outside the team is refused.
   'GET /staff/reports': { expect: withCases(200) },
   'GET /staff/reports/export': { path: () => '/staff/reports/export?creditor=all&period=year', expect: withCases(200) },
+  'POST /staff/reports/scheduled': {
+    body: () => ({ title: 'Synthèse', frequency: 'WEEKLY', recipients: [randomUUID()] }),
+    expect: only({ director: 422, manager: 422, managerAlone: 422, liar: 403 }),
+  },
+  'PUT /staff/reports/scheduled/:id/settings': {
+    path: () => `/staff/reports/scheduled/${randomUUID()}/settings`,
+    body: () => ({ title: 'Synthèse', frequency: 'MONTHLY', recipients: [randomUUID()] }),
+    expect: only({ director: 422, manager: 422, managerAlone: 422, liar: 403 }),
+  },
   'PUT /staff/reports/scheduled/:id': {
     path: () => '/staff/reports/scheduled/r1',
     body: () => ({ active: false }),
