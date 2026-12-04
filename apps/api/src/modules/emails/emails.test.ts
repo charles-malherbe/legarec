@@ -121,6 +121,28 @@ describe('the messages of a collaborator', () => {
     expect((await threadFrom(DEBTOR)).unread).toBe(false);
   });
 
+  it('never keep the access code of the debtor who wrote, nor anything that looks like one after « code »', async () => {
+    const shown = await test.call('GET', `/staff/cases/${test.s.cases.ofA}/access-code`, { as: 'officerA' });
+    const { code } = shown.body as { code: string };
+    expect(code).toMatch(/^[A-Z]{4}$/u);
+    const spaced = [...code.toLowerCase()].join(' ');
+    // Another address of the same debtor, former: its own thread.
+    const former = 'ancienne@debiteur-un.example';
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source, invalidated_at) VALUES ($1, $2, 'EMAIL', 'Ancienne', $3, $3, 'INVALID', 'IMPORT', now())",
+      [test.s.cases.ofA, test.s.creditorA, former],
+    );
+    arrive('alba@legarec.fr', former, { subject: `Code ${code}`, text: `Bonjour, voici mon code : ${spaced}.`, attachmentName: `${code}.pdf` });
+    arrive('alba@legarec.fr', 'inconnu-code@exemple.test', { subject: 'Accès', text: `Mon code d’accès est ${code}` });
+    expect(await read()).toBe(2);
+    const stored = await rows<{ subject: string; text: string; attachment_name: string | null }>(
+      "SELECT subject, text, attachment_name FROM exchanges WHERE direction = 'IN' AND counterpart IN ($1, 'inconnu-code@exemple.test')",
+      [former],
+    );
+    const conversations = await rows<{ subject: string }>('SELECT subject FROM conversations');
+    expect(JSON.stringify([stored, conversations]).toUpperCase()).not.toContain(code);
+    expect(stored.map((item) => item.text)).toEqual(expect.arrayContaining(['Bonjour, voici mon code : ••••.', 'Mon code d’accès est ••••']));
+  });
   it('are answered from the mailbox of the author, in the thread, copied in its sent items, never through Resend', async () => {
     const thread = await threadFrom(DEBTOR);
     const [received] = await rows<{ message_id: string }>("SELECT message_id FROM exchanges WHERE conversation_id = $1 AND direction = 'IN'", [thread.id]);

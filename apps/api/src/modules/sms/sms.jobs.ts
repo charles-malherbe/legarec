@@ -5,6 +5,7 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { OvhRefused, type JsonClient } from '../mailboxes/ovh';
 import { bindingOf } from '../debtor-access/access-codes';
+import { codesOfSender, withoutCodes } from '../debtor-access/code-out';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { internationalOf, nationalOf, OvhSmsClient, type IncomingSms, type SmsApi } from './ovh-sms';
@@ -121,7 +122,7 @@ export async function readSms(asWorker: Run, parts: SmsParts & { logger: AppLogg
     const api = await accountOf(asWorker, parts);
     const received = await api.incoming(new Date(Date.now() - LOOK_BACK_MS));
     let read = 0;
-    for (const sms of received) if (await asWorker((tx) => record(tx, sms))) read += 1;
+    for (const sms of received) if (await asWorker((tx) => record(tx, parts.vault, sms))) read += 1;
     return read;
   } catch (error) {
     parts.logger.warn({ errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'sms not read');
@@ -129,7 +130,7 @@ export async function readSms(asWorker: Run, parts: SmsParts & { logger: AppLogg
   }
 }
 
-async function record(tx: Transaction, sms: IncomingSms): Promise<boolean> {
+async function record(tx: Transaction, vault: Vault, sms: IncomingSms): Promise<boolean> {
   const phone = nationalOf(sms.sender);
   if (!phone) return false;
   const messageId = `ovh-sms-in:${sms.id}`;
@@ -158,6 +159,8 @@ async function record(tx: Transaction, sms: IncomingSms): Promise<boolean> {
       select: { id: true, caseId: true, creditorId: true },
     });
   }
+  // The access code of whoever may have written never reaches the table, the screens nor the AI (security review).
+  const codes = await codesOfSender(tx, vault, { caseId: conversation.caseId, kind: 'PHONE', value: phone });
   await tx.exchange.create({
     data: {
       conversationId: conversation.id,
@@ -167,7 +170,7 @@ async function record(tx: Transaction, sms: IncomingSms): Promise<boolean> {
       direction: 'IN',
       state: 'RECEIVED',
       counterpart: phone,
-      text: sms.text,
+      text: withoutCodes(sms.text, codes),
       messageId,
       occurredAt: sms.date,
     },
