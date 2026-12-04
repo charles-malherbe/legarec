@@ -22,6 +22,7 @@ import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { listState, matches } from '../../shared/listState';
+import { useBillingPdf } from './billingPdf';
 import css from './Billing.module.css';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
@@ -508,7 +509,7 @@ export const creditNoteRows = (data: CreditNotesData | undefined): CreditNoteLis
   ...(data?.items ?? []).map((item) => ({ kind: 'issued' as const, id: item.id, item, client: item.client.name, status: creditNoteStatus(item).label })),
 ];
 
-/** Onglet « Avoirs ». The PDF and the sending to the creditor from one's mailbox come with the sendings (lot R, V3). */
+/** Onglet « Avoirs ». The sending to the creditor from one's mailbox comes with the sendings (lot R, V3). */
 export function CreditNotesList({
   query,
   client,
@@ -526,6 +527,7 @@ export function CreditNotesList({
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const { fetchPdf, pending } = useBillingPdf();
   const rows = creditNoteRows(data).filter(
     (row) =>
       (client === 'all' || row.client === client) &&
@@ -561,7 +563,7 @@ export function CreditNotesList({
       },
     });
   return (
-    <Carte title="Avoirs" description={`${rows.length} documents · le PDF et l’envoi au créancier depuis votre boîte arrivent avec les envois`} padding="none">
+    <Carte title="Avoirs" description={`${rows.length} documents · l’envoi au créancier depuis votre boîte arrive avec les envois`} padding="none">
       <Tableau
         caption="Avoirs"
         hideCaption
@@ -627,7 +629,16 @@ export function CreditNotesList({
                     onPress={() => remove(row.draft)}
                   />
                 </span>
-              ) : null,
+              ) : (
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  label="PDF"
+                  ariaLabel={`PDF ${row.item.number}`}
+                  loading={pending === row.item.id}
+                  onPress={() => void fetchPdf(row.item.id)}
+                />
+              ),
           },
         ]}
       />

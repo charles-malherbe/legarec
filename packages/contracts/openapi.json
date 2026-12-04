@@ -6758,6 +6758,68 @@
         }
       }
     },
+    "/staff/billing/{id}/pdf": {
+      "post": {
+        "operationId": "BillingController_askPdf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/billing/pdfs/{id}/file": {
+      "get": {
+        "operationId": "BillingController_pdfFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "La facture ou l’avoir en PDF."
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/gdpr/requests": {
       "post": {
         "operationId": "GdprController_add",
