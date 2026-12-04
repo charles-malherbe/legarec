@@ -12,6 +12,7 @@ import { ago, daysAgo, timeOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Outbox } from '../../platform/queue/outbox';
+import { MessageCaps } from '../reminders/message-caps';
 import type { StaffActor } from '../account/account.service';
 import { SettingValues } from '../settings/values';
 
@@ -96,6 +97,7 @@ export class EmailsController {
     @Inject(Database) private readonly database: Database,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(MessageCaps) private readonly caps: MessageCaps,
   ) {}
 
   @Get()
@@ -269,7 +271,8 @@ export class EmailsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async send(@Body({ schema: bodies['POST /emails/messages'] }) body: In<'POST /emails/messages'>) {
-    const { caseId, to, subject, paragraphs, statement } = body;
+    const { caseId, to, subject, paragraphs, statement, capOverride } = body;
+    this.caps.mayOverride(capOverride);
     if (statement && !caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
     if (caseId) {
       await this.actingOn(caseId);
@@ -281,7 +284,7 @@ export class EmailsController {
       if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
     }
     if (statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
-    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null);
+    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride);
   }
 
   @Post(':id/read')
@@ -313,13 +316,14 @@ export class EmailsController {
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
     if (body.statement) throw new ApiError(422, 'STATEMENT_UNAVAILABLE');
+    this.caps.mayOverride(body.capOverride);
     const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
-    await this.queue(thread.caseId, '', subject, body.text, id);
+    await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride);
     await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
   }
 
   /** Queued with the transaction, sent by the worker from the author's own mailbox: never twice. */
-  private async queue(caseId: string | null, to: string, subject: string, text: string, thread: string | null) {
+  private async queue(caseId: string | null, to: string, subject: string, text: string, thread: string | null, capOverride?: string) {
     const { tx } = this.database;
     let row: { exchange: string | null; refusal: string | null } | undefined;
     try {
@@ -335,6 +339,8 @@ export class EmailsController {
     if (row?.refusal === 'QUOTA') throw new ApiError(429, 'QUOTA');
     // Without a mailbox ready at OVH, nothing can leave: never through Resend.
     if (!row?.exchange) throw conflict('NO_MAILBOX');
+    // The cap of e-mails of the debtor, with the reminders (question 241): beyond it, the request is taken back whole.
+    await this.caps.check(row.exchange, 'EMAIL', capOverride);
     await this.outbox.add({ queue: 'staff-email', name: 'staff-email', payload: { exchangeId: row.exchange } });
     if (caseId ?? thread) {
       const [found] = await tx.$queryRaw<{ case_id: string | null }[]>`SELECT case_id FROM exchanges WHERE id = ${row.exchange}::uuid`;
