@@ -349,6 +349,24 @@ const conversation = (then: string) => async (test: TestApp) => {
   );
   return `/staff/emails/${rows[0]!.id}${then}`;
 };
+/** The case an SMS without one is linked to: drawn with the conversation, read by the body. */
+let smsTarget = '';
+/** An SMS conversation: on a case held by nobody, or, `unknown`, of a number no case knows, its case made aside. */
+const smsConversation =
+  (then: string, unknown = false) =>
+  async (test: TestApp) => {
+    const made = await newCase(test);
+    smsTarget = made.id;
+    const number = `069${String(randomBytes(4).readUInt32BE() % 10_000_000).padStart(7, '0')}`;
+    const { rows } = await test.database.admin.query<{ id: string }>(
+      `WITH made AS (INSERT INTO conversations (kind, case_id, creditor_id, counterpart, counterpart_name)
+       VALUES ('SMS', $1, $2, $3, '') RETURNING id)
+     INSERT INTO exchanges (conversation_id, case_id, creditor_id, channel, direction, state, counterpart, text)
+     SELECT made.id, $1, $2, 'SMS', 'IN', 'RECEIVED', $3, 'Bonjour' FROM made RETURNING conversation_id AS id`,
+      unknown ? [null, null, number] : [made.id, made.creditorId, number],
+    );
+    return `/staff/sms/${rows[0]!.id}${then}`;
+  };
 const mailboxRequest = async (test: TestApp) => {
   const local = `n${randomBytes(6).toString('hex')}`;
   const { rows } = await test.database.admin.query<{ id: string }>(
@@ -729,6 +747,19 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: conversation('/replies'),
     body: () => ({ text: 'Merci.', statement: false }),
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
+  'GET /staff/sms': { expect: withCases(200) },
+  'POST /staff/sms/:id/read': { path: smsConversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
+  'POST /staff/sms/:id/messages': {
+    path: smsConversation('/messages'),
+    body: () => ({ text: 'Merci.' }),
+    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+  },
+  // A number no case knows: the manager alone sees it, and links it.
+  'POST /staff/sms/:id/link': {
+    path: smsConversation('/link', true),
+    body: () => ({ caseId: smsTarget }),
+    expect: withCases(404, { manager: 204, managerAlone: 204 }),
   },
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
