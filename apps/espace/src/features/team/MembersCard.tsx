@@ -291,7 +291,9 @@ export function MembersCard() {
           ]}
         />
       </Carte>
-      {open && <MemberDetail key={`${open.id}-${open.role}`} item={open} canManage={data.canDisable} canSupport={data.canSupport} />}
+      {open && (
+        <MemberDetail key={`${open.id}-${open.role}`} item={open} canManage={data.canDisable} canSupport={data.canSupport} onClose={() => setOpenId(null)} />
+      )}
     </>
   );
 }

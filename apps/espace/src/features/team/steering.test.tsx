@@ -111,12 +111,24 @@ describe('members', () => {
     openAs('cl', '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
     const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
-    const role = card.getByLabelText('Rôle');
+    const role = card.getByLabelText('Nouveau rôle');
     expect(within(role).queryByRole('option', { name: 'Directeur' })).toBeNull();
     await userEvent.selectOptions(role, 'COLLECTION_MANAGER');
     await userEvent.click(card.getByRole('button', { name: 'Changer le rôle' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Changer le rôle' }));
     expect(await screen.findByText(/unique et déjà attribué à Camille Laurent/)).toBeVisible();
+  });
+  it('lays the account out in titled blocks, and closes it', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    for (const title of ['Rôle', 'Connexion et sécurité', 'Identité', 'Activité récente']) expect(card.getByRole('region', { name: title })).toBeVisible();
+    expect(
+      within(card.getByRole('region', { name: 'Connexion et sécurité' })).getByRole('button', { name: 'Envoyer un lien de réinitialisation' }),
+    ).toBeVisible();
+    await userEvent.click(card.getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('region', { name: 'Compte de Hugo Benali' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Gérer : Hugo Benali' })).toHaveAttribute('aria-expanded', 'false');
   });
   it('says why the role of an invitation waits', async () => {
     openAs('ad', '/equipe');
