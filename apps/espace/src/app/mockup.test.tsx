@@ -76,7 +76,7 @@ it('imports files after a confirmation', async () => {
 it('manages an account and refuses a second holder of a unique role', async () => {
   openAs('cl', '/parametres/users');
   await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-  await userEvent.selectOptions(screen.getByLabelText('Rôle'), 'DEVELOPER');
+  await userEvent.selectOptions(screen.getByLabelText('Nouveau rôle'), 'DEVELOPER');
   await userEvent.click(screen.getByRole('button', { name: 'Changer le rôle' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Changer le rôle' }));
   expect(await screen.findByText(/unique et déjà attribué à Nora Petit/)).toBeVisible();
