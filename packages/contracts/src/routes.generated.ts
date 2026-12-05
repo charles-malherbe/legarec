@@ -8555,6 +8555,11 @@ export interface operations {
                             value: string;
                             verified: boolean;
                         }[];
+                        invalidEmails: {
+                            id: string;
+                            value: string;
+                            note: string;
+                        }[];
                         mainContact: {
                             name: string;
                             title: string;
@@ -8603,7 +8608,7 @@ export interface operations {
                             text: string;
                             when: string;
                             /** @enum {string|null} */
-                            delivery: "SENT" | "DELIVERED" | "ACKNOWLEDGED" | "FAILED" | null;
+                            delivery: "QUEUED" | "SENT" | "UNCERTAIN" | "DELIVERED" | "UNDELIVERED" | "COMPLAINED" | "ACKNOWLEDGED" | "FAILED" | null;
                             acknowledgmentId: string | null;
                             verified: boolean;
                         }[];

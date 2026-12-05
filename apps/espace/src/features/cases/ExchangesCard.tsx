@@ -22,7 +22,16 @@ const CHANNELS = [
   ['/e-mails', 'E-mail'],
   ['/sms', 'SMS'],
 ] as const;
-const DELIVERY: Record<NonNullable<Exchange['delivery']>, Tone> = { SENT: 'neutral', DELIVERED: 'info', ACKNOWLEDGED: 'success', FAILED: 'danger' };
+const DELIVERY: Record<NonNullable<Exchange['delivery']>, Tone> = {
+  QUEUED: 'neutral',
+  SENT: 'neutral',
+  UNCERTAIN: 'warning',
+  DELIVERED: 'info',
+  UNDELIVERED: 'danger',
+  COMPLAINED: 'danger',
+  ACKNOWLEDGED: 'success',
+  FAILED: 'danger',
+};
 const FILTERS = [
   ['all', 'Tous'],
   ['portal', 'Espace débiteur'],

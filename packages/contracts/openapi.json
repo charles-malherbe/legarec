@@ -12692,6 +12692,29 @@
                         "additionalProperties": false
                       }
                     },
+                    "invalidEmails": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "value",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "mainContact": {
                       "type": "object",
                       "properties": {
@@ -12906,8 +12929,12 @@
                             "nullable": true,
                             "type": "string",
                             "enum": [
+                              "QUEUED",
                               "SENT",
+                              "UNCERTAIN",
                               "DELIVERED",
+                              "UNDELIVERED",
+                              "COMPLAINED",
                               "ACKNOWLEDGED",
                               "FAILED"
                             ]
@@ -13225,6 +13252,7 @@
                     "remindersTotal",
                     "risk",
                     "contacts",
+                    "invalidEmails",
                     "mainContact",
                     "aiSummary",
                     "invoices",

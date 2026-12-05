@@ -738,6 +738,20 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'suivi',
+        title: 'Suivre une relance par e-mail',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Le filtre « Preuves d’envoi » les regroupe.',
+          },
+          {
+            kind: 'p',
+            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Personne n’est notifié.',
+          },
+        ],
+      },
+      {
         id: 'courrier',
         title: 'Rédiger un courrier',
         blocks: [
