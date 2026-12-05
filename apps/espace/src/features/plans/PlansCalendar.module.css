@@ -1,0 +1,83 @@
+.calendar {
+  font-size: var(--fs-sm);
+  --fc-classic-border: var(--border);
+  --fc-classic-background: var(--surface);
+  --fc-classic-foreground: var(--text);
+  --fc-classic-today: var(--bleu-pale);
+  --fc-classic-popover: var(--surface);
+  --fc-classic-muted-foreground: var(--text-3);
+  --fc-classic-faint-foreground: var(--text-3);
+  --fc-classic-event: transparent;
+  --fc-classic-muted: var(--surface-2);
+  --fc-classic-strong: var(--surface-3);
+  overflow-x: auto;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+}
+/* Names of the days: small and grey, written as words, never in capitals. */
+.dayHeader {
+  padding: var(--sp-2h) var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: left;
+}
+.event {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  /* A target of 24 px at least (WCAG 2.5.8). */
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  padding: 0 var(--sp-1h);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.event[data-tone='info'] {
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+.event[data-tone='success'] {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.event[data-tone='danger'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--sp-1h);
+  border-radius: var(--r-xs);
+}
+.swatch[data-tone='info'] {
+  background: var(--info);
+}
+.swatch[data-tone='success'] {
+  background: var(--success);
+}
+.swatch[data-tone='danger'] {
+  background: var(--danger);
+}

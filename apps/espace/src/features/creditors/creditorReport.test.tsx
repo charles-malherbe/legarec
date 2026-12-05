@@ -26,7 +26,7 @@ describe('the report of a creditor, from its page', () => {
     const month = monthlyReports(todayInParis(), 1, null)[0]!;
     openAs('ad', '/creanciers/md');
     await userEvent.click(await screen.findByRole('button', { name: `Rapport créancier de ${month.name.replace('Rapport mensuel – ', '')} (PDF)` }));
-    await waitFor(() => expect(saved).toEqual([`releve-${month.from}-au-${month.to}.pdf`]));
+    await waitFor(() => expect(saved).toEqual([`rapport-mensuel-${month.from.slice(0, 7)}.pdf`]));
     expect(auditEntries().some((entry) => entry.what === 'Relevé PDF d’un créancier téléchargé')).toBe(true);
   });
 
