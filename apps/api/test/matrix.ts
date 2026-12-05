@@ -842,6 +842,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 409, manager: 409 }),
   },
   'GET /staff/remittances': { expect: only({ director: 200, manager: 200 }) },
+  // « Reprises »: as the remittances.
+  'GET /staff/remittances/clawbacks': { expect: only({ director: 200, manager: 200 }) },
   // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
   'GET /staff/remittances/draft/:creditorId/lines': {
     path: () => `/staff/remittances/draft/${randomUUID()}/lines`,

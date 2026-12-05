@@ -53,6 +53,7 @@
       <tr><td>Commission HT</td><td class="amount">− {{remittance.feeNet}}</td></tr>
       <tr><td>TVA sur la commission</td><td class="amount">− {{remittance.feeVat}}</td></tr>
       {{#if remittance.credits}}<tr><td>Avoirs rendus</td><td class="amount">+ {{remittance.credits}}</td></tr>{{/if}}
+      {{#if remittance.clawbacks}}<tr><td>Reprises (chèques impayés après un reversement)</td><td class="amount">− {{remittance.clawbacks}}</td></tr>{{/if}}
       <tr class="total"><td>Net reversé</td><td class="amount">{{remittance.net}}</td></tr>
     </tbody>
   </table>
