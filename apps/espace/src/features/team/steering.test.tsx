@@ -54,6 +54,21 @@ describe('members', () => {
     expect(await dialog.findByRole('alert')).toBeVisible();
     expect(screen.queryByText('Compte désactivé, dossiers remis au Responsable.')).toBeNull();
   });
+  it('says why the professional address is refused once the field is left', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zoe@gmail.com');
+    expect(screen.queryByText(/Adresse @legarec\.fr attendue/)).toBeNull();
+    await userEvent.tab();
+    expect(screen.getByText(/Adresse @legarec\.fr attendue/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Envoyer l’invitation' })).toBeDisabled();
+  });
+  it('names the chosen period above the calls and opens the goals in Règles et validations', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('tab', { name: /7 jours/ }));
+    expect(await screen.findByText(/toute l’équipe · sur 7 jours/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Objectifs de l’équipe/ })).toHaveAttribute('href', '/parametres/regles');
+  });
   it('tells that the invitation of a collaborator waits for their mailbox', async () => {
     openAs('ad', '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
