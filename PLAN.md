@@ -96,7 +96,8 @@
 
 ## Après les lots
 - [x] Relectures maquette et sécurité, corrections (PR 12 et 13) ; les dernières corrections et les PR 14 et 15 n'ont pas été relues par un agent
-- [x] Questions ouvertes tranchées dans la discussion ; `QUESTIONS.md` vide à la fin du front-end, décisions dans `DECISIONS.md`
+- [x] Questions ouvertes du front-end tranchées dans la discussion, décisions dans `DECISIONS.md`
+- [ ] `QUESTIONS.md` vide : **non atteint**. Au 05/12/2026, 38 questions attendent le cabinet, chacune avec son option par défaut en place (textes de SMS et d'e-mails, webhooks Resend, écrans masqués sans API, 3CX, PDF encore grisés…) ; 11 questions déjà tranchées restent à reporter dans `DECISIONS.md`
 - [x] Réponses juridiques appliquées
 - [ ] Écart visuel de 3 % au plus : **atteint seulement par Erreur**. Les autres écrans restent au-dessus
 - [x] GitHub Actions : `verifier` réussi sur les PR 16 à 18 (constaté le 25/11/2026)
