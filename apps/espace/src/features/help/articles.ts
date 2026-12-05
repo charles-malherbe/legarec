@@ -1069,7 +1069,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin, et cochez « Joindre le relevé de compte » au besoin.',
-              'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message ; « Transférer » le fait suivre.',
+              'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message.',
+              '« Transférer » fait suivre le message à un collègue qui peut lire le dossier : choisissez-le, ajoutez une note si besoin, puis confirmez. Le message part de votre boîte, sans la pièce jointe, et ne sort jamais du cabinet.',
             ],
           },
           {

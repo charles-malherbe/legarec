@@ -28,6 +28,7 @@ describe('bodies of the requests', () => {
       ['/cases/demo/reminders', { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'x', message: long }],
       ['/sms/s1/messages', { text: long }],
       ['/emails/e1/replies', { text: long }],
+      ['/emails/e1/forward', { to: 'u1', note: long }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -293,6 +294,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /emails/:id/archive': [{ archived: true }],
     'PUT /emails/:id/category': [{ category: 'OTHER' }],
     'POST /emails/:id/replies': [{ text: 'Bonjour Monsieur Ferrand,\n\nMerci pour votre message.', statement: false }],
+    'POST /emails/:id/forward': [{ to: 'u-claire', note: 'Peux-tu reprendre ce dossier ?' }, { to: 'u-claire' }],
     'POST /sms/:id/messages': [{ text: 'Legarec : votre règlement est attendu. 01 87 88 02 98. STOP au 36105' }],
     'POST /sms/:id/link': [{ caseId: 'demo' }],
     'POST /sms/:id/stop-lift': [{ debtorAsked: true }],

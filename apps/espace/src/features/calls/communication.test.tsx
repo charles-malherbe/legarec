@@ -153,6 +153,25 @@ describe('e-mails', () => {
     expect(signature.getByText(/01 87 88 02 98 · poste 101/)).toBeVisible();
     expect(signature.queryByText(/06 |07 /)).toBeNull();
   });
+  it('forwards a message to a colleague after confirmation, never outside the firm', async () => {
+    openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: 'Transférer' }));
+    const panel = within(await screen.findByRole('region', { name: 'Transférer à un collègue' }));
+    const forward = panel.getByRole('button', { name: 'Transférer' });
+    expect(forward).toBeDisabled();
+    await userEvent.selectOptions(await panel.findByRole('combobox', { name: 'Collègue' }), 'Marie Dubreuil');
+    expect(panel.queryByRole('option', { name: 'Nora Petit' })).toBeNull();
+    await userEvent.type(panel.getByRole('textbox', { name: /Note/ }), 'Pour information');
+    await userEvent.click(forward);
+    const dialog = await inDialog();
+    expect(dialog.getByText('Transférer ce message à Marie Dubreuil ?')).toBeVisible();
+    expect(dialog.getByText(/mdu@legarec\.fr/)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Transférer' }));
+    expect(await screen.findByText('Message transféré à Marie Dubreuil.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Transférer à un collègue' })).toBeNull();
+    expect((await call('cl', '/emails/m1/forward', { to: 'dev' })).status).toBe(422);
+    expect((await call('hb', '/emails/m1/forward', { to: 'ad' })).status).toBe(403);
+  });
   it('scopes messages and answers by role', async () => {
     const { threads } = (await (await call('hb', '/emails')).json()) as { threads: { id: string }[] };
     expect(threads.map((item) => item.id)).toEqual(['m2', 'm4']);
