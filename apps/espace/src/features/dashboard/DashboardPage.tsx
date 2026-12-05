@@ -117,8 +117,6 @@ export function DashboardPage() {
             value: data ? `${data.invoicesRecovered.toLocaleString('fr-FR')} / ${data.invoicesEntrusted.toLocaleString('fr-FR')}` : '',
             sub: data ? `${data.invoicesEntrusted ? Math.round((data.invoicesRecovered / data.invoicesEntrusted) * 100) : 0} % des factures confiées` : ' ',
           },
-          // From the opening of a case to its settlement (03/12/2026: « DSO moyen » named a measure of the creditor).
-          { label: 'Délai moyen de recouvrement', value: data ? `${data.dsoDays} jours` : '', sub: data?.dsoSub ?? ' ' },
         ]}
         actions={[
           { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },

@@ -258,7 +258,6 @@ export const handlers = [
                 { label: 'Montant confié en 2026', value: '836 700 €', hint: '412 factures · 64 débiteurs' },
                 { label: 'Montant recouvré', value: '450 300 €', hint: 'dont 52 340 € en novembre' },
                 { label: 'Taux de recouvrement', value: '54 %', hint: 'sur les dossiers ouverts en 2026' },
-                { label: 'Délai moyen de recouvrement', value: '38 jours', hint: 'de la prise en charge au paiement' },
               ]
             : [
                 { label: 'Montant confié en 2026', value: '6 240 €', hint: '2 factures · 1 débiteur' },

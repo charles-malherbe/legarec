@@ -1,4 +1,4 @@
-import { formatCents, formatDate, PORTAL_STATUS_LABELS, portalDashboard, type PlanApproval, type PortalStatus } from '@legarec/contracts';
+import { formatCents, formatDate, PORTAL_STATUS_LABELS, portalDashboard, wholeEuros, type PlanApproval, type PortalStatus } from '@legarec/contracts';
 import { Alerte, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
 import { Link } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -44,8 +44,8 @@ export function DashboardPage() {
             {data.kpis.map((item) => (
               <div key={item.label} className={css.kpi}>
                 <span>{item.label}</span>
-                <strong>{item.value}</strong>
-                <small>{item.hint}</small>
+                <strong>{wholeEuros(item.value)}</strong>
+                <small>{wholeEuros(item.hint)}</small>
               </div>
             ))}
           </section>
