@@ -1,6 +1,7 @@
 import {
   addressLine,
   addressParts,
+  checkedPhone,
   ibanGroups,
   isPlaceholder,
   isValidIban,
@@ -36,6 +37,12 @@ export const FIRM_BLOCKS = ['identity', 'bank', 'legal'];
 
 const compact = (value: string) => value.replace(/\s/gu, '').toUpperCase();
 const shown = (value: string) => (isPlaceholder(value) ? '' : value);
+const COUNTRIES = new Intl.DisplayNames('fr-FR', { type: 'region' });
+/** Under the host's number: the country whose numbering plan knows it (checked in the browser, nothing is sent). */
+const phoneHint = (value: string) => {
+  const found = isPlaceholder(value) || !value.trim() ? null : checkedPhone(value.trim());
+  return found ? `Numéro vérifié · ${found.country ? (COUNTRIES.of(found.country) ?? found.country) : 'numéro international'}` : 'Avec l’indicatif pour un numéro à l’étranger, par exemple +353 1 234 5678.';
+};
 /** The register is asked for any 9 digits; the key of the SIREN is checked on saving. */
 const nineDigits = (value: string) => /^\d{9}$/u.test(compact(value));
 
@@ -99,9 +106,11 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               autocomplete="tel"
               value={field.id === 'hostPhone' ? shown(current) : current}
               error={problems[field.id]}
+              help={field.id === 'hostPhone' ? phoneHint(current) : undefined}
               disabled={disabled}
               onChange={(next) => onChange(field.id, next)}
-              onBlur={() => onChange(field.id, phoneGroups(current))}
+              // A number abroad keeps its own grouping (+353 1 234 5678); a French one is written 01 23 45 67 89.
+              onBlur={() => onChange(field.id, field.id === 'hostPhone' ? (checkedPhone(current.trim())?.formatted ?? current) : phoneGroups(current))}
             />
           </Reglage>
         );
