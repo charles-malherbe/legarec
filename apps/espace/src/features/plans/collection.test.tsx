@@ -27,6 +27,16 @@ describe('payment plans', () => {
     expect(await screen.findByText('Refusé · le gestionnaire est prévenu')).toBeVisible();
     expect(document.body.textContent).not.toMatch(/SEPA|Carte bancaire/);
   });
+  it('shows the installments in a calendar, and back to the list', async () => {
+    openAs('cl', '/echeanciers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Calendrier' }));
+    const calendar = await screen.findByRole('region', { name: 'Calendrier des échéances' }, { timeout: 5000 });
+    expect(within(calendar).getByText(/échéances? ce mois-ci/)).toBeVisible();
+    expect(within(calendar).getByText('Échéance impayée')).toBeVisible();
+    expect(calendar.textContent).not.toMatch(/\b(LUN|MAR|MER|JEU|VEN|SAM|DIM)\b/);
+    await userEvent.click(screen.getByRole('button', { name: 'Liste' }));
+    expect(await screen.findByRole('table', { name: 'Plans de paiement' })).toBeInTheDocument();
+  });
   it('asks for the creditor agreement above the threshold', async () => {
     openAs('cl', '/echeanciers');
     await userEvent.click(await screen.findByRole('button', { name: /Nouvel échéancier/ }));
