@@ -7,6 +7,7 @@ import { Staff } from '../../platform/access/access';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { LimitedSpace } from './limited';
+import { RIB_FILE_NAME } from './rib';
 import { PortalMessages } from './portal-messages';
 import { DebtorSignIn } from '../auth/debtor-sign-in';
 import { DebtorViews } from './debtor-views';
@@ -79,6 +80,13 @@ export class DebtorController {
   @ApiOkResponse({ standardSchema: paymentInfo })
   limitedPayment() {
     return this.limited.payment();
+  }
+
+  @Get('limited/rib/file')
+  @Anonymous('debtor')
+  @ApiOkResponse({ description: 'Le RIB du compte dédié du cabinet, en PDF.' })
+  async limitedRib() {
+    return pdfFile(await this.limited.rib(), RIB_FILE_NAME);
   }
 
   @Post('limited/messages')

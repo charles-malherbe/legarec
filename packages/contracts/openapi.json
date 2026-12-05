@@ -17222,6 +17222,24 @@
         }
       }
     },
+    "/debtor/limited/rib/file": {
+      "get": {
+        "operationId": "DebtorController_limitedRib",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Le RIB du compte dédié du cabinet, en PDF."
+          }
+        },
+        "tags": [
+          "debtor"
+        ],
+        "x-access": {
+          "portal": "debtor",
+          "anonymous": true
+        }
+      }
+    },
     "/debtor/limited/messages": {
       "post": {
         "operationId": "DebtorController_limitedMessage",

@@ -3344,6 +3344,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/debtor/limited/rib/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DebtorController_limitedRib"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/debtor/limited/messages": {
         parameters: {
             query?: never;
@@ -10610,6 +10626,24 @@ export interface operations {
                         chequeAddress: string;
                     };
                 };
+            };
+        };
+    };
+    DebtorController_limitedRib: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le RIB du compte dédié du cabinet, en PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

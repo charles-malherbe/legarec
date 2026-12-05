@@ -5,6 +5,7 @@ import { ApiError } from '../../platform/errors/api-error';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { AuthKeys } from '../auth/keys';
 import { withoutCodes } from './code-out';
+import { ribSha, ribValues } from './rib';
 
 const FIELDS = {
   holder: 'firm.cabinet.holder',
@@ -70,6 +71,20 @@ export class LimitedSpace {
       chequeOrder: value('payee'),
       chequeAddress: value('address'),
     };
+  }
+
+  /**
+   * « Télécharger le RIB (PDF) » (question 273): the same file for everyone, written by the worker. 409 FIRM_INCOMPLETE while
+   * a value is missing, NOT_READY in the minutes after a change.
+   */
+  async rib(): Promise<Buffer> {
+    await this.limits.take({ name: 'debtor-rib', max: 60, seconds: 3600 });
+    const rows = await this.database.tx.$queryRaw<{ key: string; value: unknown }[]>`SELECT * FROM app.firm_payment_settings()`;
+    const values = ribValues(rows);
+    if (!values) throw new ApiError(409, 'FIRM_INCOMPLETE');
+    const [row] = await this.database.tx.$queryRaw<{ pdf: Uint8Array | null }[]>`SELECT app.firm_rib(${ribSha(values)}) AS pdf`;
+    if (!row?.pdf) throw new ApiError(409, 'NOT_READY');
+    return Buffer.from(row.pdf);
   }
 
   /** Ten an hour per network; no file without a code (the files of the space are those of a debtor signed in). */

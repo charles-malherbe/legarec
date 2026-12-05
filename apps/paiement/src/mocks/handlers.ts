@@ -3,6 +3,7 @@ import {
   debtorAccess,
   debtorIdentifier,
   debtorRequest,
+  isPlaceholder,
   planAcceptance,
   sirenOf,
   type DebtorCase,
@@ -287,6 +288,12 @@ export const handlers = [
     return HttpResponse.json({ requested: true });
   }),
   http.get('/api/debtor/limited/payment', () => HttpResponse.json(payment(null))),
+  // As the API: the RIB waits for the values between brackets of the firm (question 273).
+  http.get('/api/debtor/limited/rib/file', () =>
+    [payment(null).beneficiary, payment(null).iban, payment(null).bic].some(isPlaceholder)
+      ? HttpResponse.json({ code: 'FIRM_INCOMPLETE' }, { status: 409 })
+      : pdf('rib-legarec.pdf'),
+  ),
   http.post('/api/debtor/limited/messages', async ({ request }) => {
     unverified = [...unverified, { ...((await request.json()) as object), verified: false }];
     return done();
