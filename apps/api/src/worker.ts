@@ -29,7 +29,7 @@ import { MySendingBoxClient } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
-import { censusMailboxes, mailboxJobs, type MailboxParts } from './modules/mailboxes/mailboxes.jobs';
+import { censusMailboxes, mailboxJobs, resealMailboxPasswords, type MailboxParts } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
@@ -206,6 +206,9 @@ const resealAll = async () => {
   const { resealed, unreadable } = await reseal((work) => database.run({ kind: 'worker', job: 'reseal' }, work), vault);
   if (unreadable) logger.error({ count: unreadable }, 'access codes unreadable');
   else if (resealed) logger.info({ count: resealed }, 'access codes encrypted again');
+  const passwords = await resealMailboxPasswords((work) => database.run({ kind: 'worker', job: 'reseal' }, work), vault);
+  if (passwords.unreadable) logger.error({ count: passwords.unreadable }, 'mailbox passwords unreadable');
+  else if (passwords.resealed) logger.info({ count: passwords.resealed }, 'mailbox passwords encrypted again');
 };
 let workers: Workers | undefined;
 let hourly: NodeJS.Timeout | undefined;

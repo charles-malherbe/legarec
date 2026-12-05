@@ -58,6 +58,49 @@ export async function censusMailboxes(asWorker: Run, parts: MailboxParts & { log
   }
 }
 
+const RESEAL_BATCH = 200;
+
+/**
+ * What an older MAILBOX_SECRETS_KEY wrote is encrypted again under the current one. A password that no key opens is left as
+ * it is, and counted: the screen still shows its mailbox, and a new password mends it.
+ */
+export async function resealMailboxPasswords(asApplication: Run, vault: Vault): Promise<{ resealed: number; unreadable: number }> {
+  const counts = { resealed: 0, unreadable: 0 };
+  let last = '00000000-0000-0000-0000-000000000000';
+  for (;;) {
+    const read = await asApplication(async (tx) => {
+      const [current, ...previous] = await keysIn(tx, vault, 'MAILBOX_SECRETS_KEY');
+      const ring = new Keyring(current!, previous);
+      const rows = await tx.mailbox.findMany({
+        where: { id: { gt: last }, passwordCipher: { not: null } },
+        select: { id: true, passwordCipher: true },
+        orderBy: { id: 'asc' },
+        take: RESEAL_BATCH,
+      });
+      for (const { id: mailboxId, passwordCipher } of rows) {
+        if (!passwordCipher || !ring.isOutdated(passwordCipher)) continue;
+        const binding = passwordBinding(mailboxId);
+        let secret: Buffer;
+        try {
+          secret = ring.decrypt(passwordCipher, binding);
+        } catch {
+          counts.unreadable += 1;
+          continue;
+        }
+        // A password drawn again meanwhile stays.
+        const { count } = await tx.mailbox.updateMany({
+          where: { id: mailboxId, passwordCipher },
+          data: { passwordCipher: new Uint8Array(ring.encrypt(secret, binding)) },
+        });
+        counts.resealed += count;
+      }
+      return rows;
+    });
+    if (read.length < RESEAL_BATCH) return counts;
+    last = read.at(-1)!.id;
+  }
+}
+
 /** Once per collaborator, whichever task comes first: the key of the task makes the second a no-op. */
 async function inviteHolder(asAuthor: Run, holder: string | null): Promise<void> {
   if (!holder) return;
@@ -99,6 +142,15 @@ export function mailboxJobs({ vault, real, simulated, client }: MailboxParts): R
   };
 
   return {
+    // Started by a renewal of MAILBOX_SECRETS_KEY; the night does it again for what it would have left.
+    'reseal-mailbox-passwords': {
+      from: ['STAFF'],
+      repeatable: true,
+      run: async ({ authorize }) => {
+        const { unreadable } = await resealMailboxPasswords(await authorize(inCharge), vault);
+        if (unreadable) throw new GiveUp('UNREADABLE_PASSWORDS');
+      },
+    },
     // Not twice: OVH would refuse an address it has, and the invitation reaches a person.
     'mailbox-create': {
       from: ['STAFF'],
