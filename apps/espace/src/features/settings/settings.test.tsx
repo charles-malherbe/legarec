@@ -135,6 +135,15 @@ describe('settings', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Renouveler la clé' }));
     expect(await screen.findByText('TCX_API_CLIENT_SECRET renouvelé.')).toBeVisible();
   });
+  it('deletes a key once the Director revokes it', async () => {
+    openAs('ad', '/parametres/techniques/secrets');
+    await userEvent.click(await screen.findByRole('button', { name: 'Révoquer : TCX_API_CLIENT_SECRET' }));
+    expect((await inDialog()).getByText(/supprimée de la liste/)).toBeVisible();
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Révoquer définitivement' }));
+    expect(await screen.findByText('TCX_API_CLIENT_SECRET révoqué et supprimé.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Renouveler : TCX_API_CLIENT_SECRET' })).toBeNull());
+    expect(screen.queryByText('Révoqué')).toBeNull();
+  });
   it('renews an internal key without any value', async () => {
     openAs('dev', '/parametres/techniques/secrets');
     const renew = async () => {
