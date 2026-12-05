@@ -54,16 +54,6 @@
   font-weight: 600;
   color: var(--marine-text);
 }
-.portal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
 .kbd {
   padding: var(--sp-0h) var(--sp-1h);
   border: 1px solid var(--border);
@@ -78,11 +68,6 @@
 .categories {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
-  gap: var(--sp-3);
-}
-.portals {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: var(--sp-3);
 }
 .category {
