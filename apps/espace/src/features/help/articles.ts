@@ -1021,14 +1021,15 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
               'Choisissez le type, le modèle et le client : l’aperçu se met à jour au fur et à mesure.',
               'Ajoutez des lignes avec « + Ajouter une ligne ».',
-              '« Enregistrer le brouillon », ou « Émettre la facture ».',
+              '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
             ],
           },
           {
             kind: 'list',
             items: [
               'Facture : modèles « Refacturation de frais de procédure » et « Facture forfaitaire ». La « Facture de commission mensuelle » est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
-              'Devis et contrats ne sont pas encore ouverts : la création est refusée, rien n’est enregistré.',
+              'Devis : modèles « Devis recouvrement amiable », « Devis recouvrement judiciaire » et « Devis audit de portefeuille », pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
+              'Contrat : modèles « Convention de recouvrement amiable », « Avenant tarifaire » et « Mandat de recouvrement judiciaire », pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
             ],
           },
         ],
@@ -1043,6 +1044,22 @@ export const ARTICLES: Article[] = [
               '« Enregistrer le brouillon » : sans numéro, visible de vous seul. Il apparaît en tête de l’onglet Factures, « Brouillon » ; « Reprendre » le rouvre, « Supprimer » l’efface après confirmation. Un brouillon laissé 30 jours sans changement est supprimé.',
               '« Émettre la facture » demande confirmation avec le client, les totaux et l’échéance : la facture prend le numéro FA- suivant, celui des factures de commission, et l’échéance est à 30 jours. Elle ne se modifie plus : toute correction passe par un avoir. « Envoyer » l’adresse ensuite au créancier depuis votre boîte.',
               '« Marquer réglée » : quand le créancier a payé, indiquez la date et le mode (chèque ou virement), puis confirmez. Le règlement est noté une seule fois ; la facture passe « Réglée ». Une facture dont l’échéance est passée sans règlement est « En retard ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'devis-contrat',
+        title: 'Devis et contrats : émission et réponse du client',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Enregistrer le brouillon » : sans numéro, visible de vous seul, en tête de l’onglet Devis ou Contrats ; « Reprendre » le rouvre, « Supprimer » l’efface après confirmation. Un brouillon laissé 30 jours sans changement est supprimé.',
+              '« Émettre le devis » demande confirmation avec le client, les totaux et la date de fin de validité : le devis prend le numéro DE- suivant et vaut 30 jours. « Émettre le contrat » demande confirmation avec le créancier, les signataires, le taux et la durée : il prend le numéro CT- suivant. Un document émis ne se modifie plus.',
+              'Il n’y a pas de signature électronique : le client retourne le devis daté et signé, le contrat est signé sur papier par les deux signataires. Notez ensuite sa réponse depuis la liste : « Marquer accepté » ou « Marquer refusé » pour un devis (un devis expiré ne peut plus qu’être refusé), « Marquer signé » avec la date de la seconde signature pour un contrat. La réponse est confirmée et notée une seule fois.',
+              'Statuts : devis « En attente », « Expiré », « Accepté », « Refusé » ; contrat « En attente de signature », « Signé », et pour un contrat non reconductible « À renouveler » pendant le préavis, puis « Terminé ». L’en-tête compte les devis en attente et les contrats actifs, à renouveler et à signer.',
+              'Le PDF et l’envoi d’un devis ou d’un contrat ne sont pas encore disponibles : les boutons « PDF » et « Envoyer » restent inactifs sur ces lignes.',
             ],
           },
         ],

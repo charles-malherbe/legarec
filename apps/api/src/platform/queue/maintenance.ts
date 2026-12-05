@@ -40,6 +40,15 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['credit-note-drafts', (tx) => tx.$executeRaw`DELETE FROM credit_note_drafts WHERE updated_at < now() - interval '30 days'`],
   // Drafts of invoices typed by hand, the same (question 298).
   ['invoice-drafts', (tx) => tx.$executeRaw`DELETE FROM invoice_drafts WHERE updated_at < now() - interval '30 days'`],
+  // Quotes and contracts (question 299): a draft after 30 days, a quote not accepted 3 years after its issuance, the others
+  // 10 years after the end of the year of their issuance.
+  [
+    'commercial-documents',
+    (tx) => tx.$executeRaw`
+      DELETE FROM commercial_documents WHERE (number IS NULL AND updated_at < now() - interval '30 days')
+        OR (kind = 'QUOTE' AND decision IS DISTINCT FROM 'ACCEPTED' AND issued_on < (now() AT TIME ZONE 'Europe/Paris')::date - interval '3 years')
+        OR issued_on < make_date(extract(year FROM now() AT TIME ZONE 'Europe/Paris')::integer - 10, 1, 1)`,
+  ],
   // Messages without a code, unverified: 6 months.
   ['limited-messages', (tx) => tx.$executeRaw`DELETE FROM limited_messages WHERE created_at < now() - interval '6 months'`],
   ['task-marks', (tx) => tx.$executeRaw`DELETE FROM task_marks WHERE done_at < now() - interval '2 years'`],

@@ -7084,6 +7084,15 @@
                           },
                           "settleable": {
                             "type": "boolean"
+                          },
+                          "validUntil": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "decidable": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -7110,14 +7119,49 @@
                           "id": {
                             "type": "string"
                           },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "INVOICE",
+                              "QUOTE",
+                              "CONTRACT"
+                            ]
+                          },
                           "templateId": {
                             "type": "string"
                           },
                           "clientId": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "client": {
                             "type": "string"
+                          },
+                          "prospect": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "address": {
+                                "type": "string"
+                              },
+                              "siren": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "signer": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "address",
+                              "siren",
+                              "signer"
+                            ],
+                            "additionalProperties": false
                           },
                           "lines": {
                             "type": "array",
@@ -7144,7 +7188,31 @@
                               "additionalProperties": false
                             }
                           },
+                          "terms": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "amount": {
+                            "nullable": true,
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
@@ -7258,7 +7326,7 @@
             }
           },
           "409": {
-            "description": "NOT_AVAILABLE, COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED"
+            "description": "COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED"
           }
         },
         "tags": [
@@ -7282,6 +7350,32 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/billing/{id}/decision": {
+      "post": {
+        "operationId": "BillingController_decide",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED"
           }
         },
         "tags": [

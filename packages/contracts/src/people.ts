@@ -34,7 +34,38 @@ export function fullName(value: string | null | undefined): string {
 }
 
 /** Short forms kept in capitals inside a company name. */
-const ACRONYMS = new Set(['SA', 'SAS', 'SASU', 'SARL', 'EURL', 'SNC', 'SCI', 'SCP', 'SCM', 'SEL', 'SELARL', 'SELAS', 'GIE', 'EI', 'EIRL', 'SCOP', 'BTP', 'SNCF', 'RATP', 'EDF', 'GDF', 'BNP', 'LCL', 'CIC', 'TP', 'IT', 'RH', 'II', 'III', 'IV']);
+const ACRONYMS = new Set([
+  'SA',
+  'SAS',
+  'SASU',
+  'SARL',
+  'EURL',
+  'SNC',
+  'SCI',
+  'SCP',
+  'SCM',
+  'SEL',
+  'SELARL',
+  'SELAS',
+  'GIE',
+  'EI',
+  'EIRL',
+  'SCOP',
+  'BTP',
+  'SNCF',
+  'RATP',
+  'EDF',
+  'GDF',
+  'BNP',
+  'LCL',
+  'CIC',
+  'TP',
+  'IT',
+  'RH',
+  'II',
+  'III',
+  'IV',
+]);
 const SMALL = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'à', 'aux', 'au', 'sur', 'pour', 'par']);
 /** « MATÉRIAUX DELTA SAS » → « Matériaux Delta SAS »; a name written with small letters is kept as written. */
 export function softCapitals(value: string): string {

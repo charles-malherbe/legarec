@@ -97,7 +97,7 @@
 ## Après les lots
 - [x] Relectures maquette et sécurité, corrections (PR 12 et 13) ; les dernières corrections et les PR 14 et 15 n'ont pas été relues par un agent
 - [x] Questions ouvertes du front-end tranchées dans la discussion, décisions dans `DECISIONS.md`
-- [ ] `QUESTIONS.md` vide : **non atteint**. Au 05/12/2026, 41 questions attendent le cabinet, chacune avec son option par défaut en place (textes de SMS et d'e-mails, webhooks Resend, écrans masqués sans API, 3CX, PDF encore grisés…) ; les questions tranchées sont reportées dans `DECISIONS.md` (239, 240, 270, 276, 285, 296, 297, 298 le 05/12/2026)
+- [ ] `QUESTIONS.md` vide : **non atteint**. Au 05/12/2026, 42 questions attendent le cabinet, chacune avec son option par défaut en place (textes de SMS et d'e-mails, webhooks Resend, écrans masqués sans API, 3CX, PDF encore grisés…) ; les questions tranchées sont reportées dans `DECISIONS.md` (239, 240, 270, 276, 285, 296, 297, 298 le 05/12/2026)
 - [x] Réponses juridiques appliquées
 - [ ] Écart visuel de 3 % au plus : **atteint seulement par Erreur**. Les autres écrans restent au-dessus
 - [x] GitHub Actions : `verifier` réussi sur les PR 16 à 18 (constaté le 25/11/2026)
@@ -138,7 +138,7 @@ Les 161 routes simulées se répartissent ainsi :
 | [ ] P | Portail partenaires : dépôts, imports, accords, messages, relevés | 13 |
 | [ ] Q | Envois : plafonds, plages, scénarios, relances, Resend, courriers MySendingBox (test) | 7 |
 | [ ] R | Boîtes OVH, IMAP et SMTP, e-mails, SMS | 21 |
-| [x] S | Facturation, avoirs, reversements. **Écrans** avoir et validation (terminé le 05/12/2026 ; devis et contrats hors lot, question 298) | 2 |
+| [x] S | Facturation, avoirs, reversements. **Écrans** avoir et validation (terminé le 05/12/2026 ; devis et contrats rouverts à la demande de l'utilisateur, question 299) | 2 |
 | [ ] T | Téléphonie 3CX Call Control (fait, `lot/t-telephonie`), enregistrements (à faire) | 6 |
 | [ ] U | Contentieux, rapports, équipe, tableaux de bord, score de risque | 8 |
 | [ ] V | RGPD : registre, exports, anonymisation, purges | 3 |
@@ -308,7 +308,8 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Question 172 : un brouillon d'avoir est à son auteur seul (politique `definer_own` de `credit_note_drafts`), qui seul le lit, le modifie, le supprime ou émet l'avoir
 - [x] Écran Facturation sur l'API (`GET` et `POST /staff/billing`) : factures de commission réelles, statuts déduits, prochain numéro, chiffres calculés ; création depuis un modèle refusée (409 `NOT_AVAILABLE`), devis et contrats vides (questions 195 et 196)
 - [x] Factures saisies à la main (question 298, `lot/s-factures-main`, migration `20261206130000_manual_invoices`) : modèles frais et forfait de « + Créer depuis un modèle › Facture », brouillon sans numéro à son auteur seul, émission confirmée `FA-` à 30 jours, immuable (avoir), « Marquer réglée » (date, chèque ou virement), statuts « Réglée » et « En retard »
-- Hors lot : devis et contrats, fermés par décision (questions 196 et 298, point 5 : 409 `NOT_AVAILABLE`, onglets vides) ; à rouvrir seulement si le cabinet les spécifie
+- [x] Devis et contrats (question 299, option « Signature notée à la main », `lot/s-devis-contrats`, migration `20261206140000_quotes_contracts`) : rouverts à la demande de l'utilisateur après les questions 196 et 298 ; « + Créer depuis un modèle › Devis » (créancier ou prospect saisi) et « › Contrat » (créancier), brouillon de son auteur, émission confirmée (`DE-`, `CT-`), réponse notée à la main une fois (« Marquer accepté », « Marquer refusé », « Marquer signé »), statuts déduits et chiffres « Devis en attente » et « Contrats » de l'en-tête ; aucune signature électronique
+- [ ] PDF et « Envoyer » des devis et contrats (question 299 ; gabarit à part de celui des factures)
 - [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 249)
 - [x] Relevés PDF des créanciers (`lot/s-releves-pdf`, migration `20261205103000_statement_pdfs`) : bouton « PDF » des reversements du portail et des créanciers d'un lot dans Facturation › Reversements, mêmes lignes que le CSV (question 197), servi une fois puis effacé, téléchargement au journal d'audit
 - [x] Relevé de compte joint aux e-mails des collaborateurs (`lot/s-releve-email`, migration `20261205110000_email_statement`, question 240) : la case « Joindre le relevé de compte » de la messagerie joint le PDF du dossier, écrit au départ du message

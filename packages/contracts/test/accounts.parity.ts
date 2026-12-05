@@ -417,6 +417,28 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 409,
     answer: code('COMMISSION_BY_REMITTANCE'),
   },
+  // Quotes and contracts (question 299): the answer to an unknown document is nothing; a contract needs a creditor.
+  {
+    as: 'manager',
+    request: `POST /billing/${UNKNOWN}/decision`,
+    body: { decision: 'SIGNED', decidedOn: '2026-12-01' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'officer',
+    request: `POST /billing/${UNKNOWN}/decision`,
+    body: { decision: 'SIGNED', decidedOn: '2026-12-01' },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'director',
+    request: 'POST /billing',
+    body: { type: 'QUOTE', templateId: 'amiable', clientId: UNKNOWN, lines: [], terms: [], draft: true },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
   // « Envoyer » an invoice or a credit note (V3): its recipients for those who read the billing, never another address.
   { as: 'director', request: `GET /billing/${UNKNOWN}/recipients`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `GET /billing/${UNKNOWN}/recipients`, status: 403, answer: code('FORBIDDEN') },
