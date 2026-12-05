@@ -203,6 +203,8 @@ export const billingDocument = z.object({
   validUntil: z.iso.date().nullable().optional(),
   /** The answer of the client may still be noted (question 299): a quote neither accepted nor refused, a contract not signed. */
   decidable: z.boolean().optional(),
+  /** A quote to a prospect (question 300): no contact to send it to, its PDF only. */
+  toProspect: z.boolean().optional(),
 });
 /** A draft of invoice, quote or contract: its author's alone, without a number (questions 298 and 299). */
 export const billingDraft = z.object({

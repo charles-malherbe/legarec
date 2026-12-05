@@ -344,8 +344,7 @@ export function BillingPage() {
                         size="sm"
                         label="PDF"
                         ariaLabel={`PDF ${row.number}`}
-                        // Invoices only for now: the PDF of a quote or a contract comes with its own template (question 299).
-                        disabled={row.type !== 'INVOICE' || row.status === 'Brouillon'}
+                        disabled={row.status === 'Brouillon'}
                         loading={pending === row.id}
                         onPress={() => void fetchPdf(row.id)}
                       />
@@ -355,9 +354,10 @@ export function BillingPage() {
                         label="Envoyer"
                         icon="send"
                         ariaLabel={`Envoyer ${row.number} au créancier`}
-                        disabled={row.type !== 'INVOICE' || row.status === 'Brouillon'}
+                        // A quote to a prospect has no contact: its PDF only (question 300).
+                        disabled={row.status === 'Brouillon' || row.toProspect === true}
                         loading={sending.pending === row.id}
-                        onPress={() => void sending.send(row.id, 'INVOICE')}
+                        onPress={() => void sending.send(row.id, row.type)}
                       />
                       <Bouton
                         variant="secondary"

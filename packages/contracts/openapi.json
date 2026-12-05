@@ -7093,6 +7093,9 @@
                           },
                           "decidable": {
                             "type": "boolean"
+                          },
+                          "toProspect": {
+                            "type": "boolean"
                           }
                         },
                         "required": [

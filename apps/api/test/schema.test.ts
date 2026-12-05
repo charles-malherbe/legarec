@@ -320,8 +320,8 @@ describe('rights of the roles inside', () => {
       'task_marks SELECT (done_at, key, user_id)',
       // Its own PDF previews of a template, asked as pending, removed when asking again.
       'billing_pdfs DELETE (*)',
-      'billing_pdfs INSERT (document_id, requested_by)',
-      'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
+      'billing_pdfs INSERT (commercial_id, document_id, requested_by)',
+      'billing_pdfs SELECT (commercial_id, created_at, document_id, failure, id, pdf, requested_by, status)',
       'statement_pdfs DELETE (*)',
       'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
       'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
@@ -408,7 +408,7 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (author_id, case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_data, request_kind, side, text)',
       // The templates in force, for the letters.
       // Writes the PDF preview of a template, or why there is none.
-      'billing_pdfs SELECT (document_id, id, requested_by, status)',
+      'billing_pdfs SELECT (commercial_id, document_id, id, requested_by, status)',
       'billing_pdfs UPDATE (failure, pdf, status)',
       'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
@@ -471,6 +471,9 @@ describe('rights of the roles inside', () => {
       // Quotes and contracts: drafts after 30 days, a quote not accepted after 3 years, the others after 10 (question 299).
       'commercial_documents DELETE (*)',
       'commercial_documents SELECT (decision, id, issued_on, kind, number, updated_at)',
+      // With them, their requests of PDF (question 300).
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs SELECT (commercial_id)',
       'idempotency_keys SELECT (created_at)',
       'notifications DELETE (*)',
       'notifications SELECT (created_at)',
@@ -955,6 +958,7 @@ describe('rights on the functions', () => {
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
+    ['commercial_print', ['staff']],
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
@@ -1074,7 +1078,7 @@ describe('rights on the functions', () => {
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
-      'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued',
+      'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(

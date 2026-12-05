@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
-import type { DocumentToSend } from '../billing/billingPdf';
+import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 
 const draftSaved = z.object({ id: z.string() });
@@ -24,7 +24,7 @@ export interface StaffMessageFormProps {
   draft?: EmailDraft;
   /** Address known beforehand, outside any debtor's case (a creditor's contact). */
   initialTo?: string;
-  /** An invoice or a credit note joined in PDF: to a contact of its creditor only (V3). */
+  /** A document of the billing joined in PDF: to a contact of its creditor only (V3). */
   attachment?: DocumentToSend;
   onClose: () => void;
 }
@@ -38,9 +38,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const confirm = useConfirm();
   const toast = useToast();
   const [to, setTo] = useState(draft?.to ?? recipient?.email ?? attachment?.contacts[0]?.email ?? initialTo);
-  const [subject, setSubject] = useState(
-    draft?.subject ?? (attachment ? `${attachment.kind === 'CREDIT_NOTE' ? 'Avoir' : 'Facture'} ${attachment.number}` : ''),
-  );
+  const [subject, setSubject] = useState(draft?.subject ?? (attachment ? `${DOCUMENT_WORDS[attachment.kind]} ${attachment.number}` : ''));
   const [text, setText] = useState(draft?.text ?? '');
   const [template, setTemplate] = useState('');
   const [statement, setStatement] = useState(false);

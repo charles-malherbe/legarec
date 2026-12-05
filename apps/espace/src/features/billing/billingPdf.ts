@@ -44,7 +44,7 @@ function usePreparedPdf() {
   return { prepare, pending };
 }
 
-/** « PDF » of an invoice or a credit note, under a name that carries its number only. */
+/** « PDF » of an invoice, a credit note, a quote or a contract, under a name that carries its number only. */
 export function useBillingPdf() {
   const { prepare, pending } = usePreparedPdf();
   const fetchPdf = (documentId: string) => prepare(documentId, billingPdfAsked, `/billing/${documentId}/pdf`, undefined, (id) => `/billing/pdfs/${id}/file`);
@@ -59,14 +59,16 @@ export function useStatementPdf() {
   return { fetchStatement, pending };
 }
 
-/** What the messagerie receives to send an invoice or a credit note: never in the address, only in the history state. */
+/** What the messagerie receives to send a document of the billing: never in the address, only in the history state. */
 export interface DocumentToSend extends BillingRecipients {
   id: string;
-  kind: 'INVOICE' | 'CREDIT_NOTE';
+  kind: 'INVOICE' | 'CREDIT_NOTE' | 'QUOTE' | 'CONTRACT';
 }
+/** The word that names it in the subject of the message. */
+export const DOCUMENT_WORDS: Record<DocumentToSend['kind'], string> = { INVOICE: 'Facture', CREDIT_NOTE: 'Avoir', QUOTE: 'Devis', CONTRACT: 'Contrat' };
 
 /**
- * « Envoyer » an invoice or a credit note to its creditor (V3): the contacts of the creditor are read, then the messagerie
+ * « Envoyer » an invoice, a credit note, a quote or a contract to its creditor (V3, question 300): the contacts of the creditor are read, then the messagerie
  * opens a message from one's own OVH mailbox with the PDF joined. Without a contact, nothing opens.
  */
 export function useSendDocument() {

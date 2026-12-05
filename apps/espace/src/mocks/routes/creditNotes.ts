@@ -132,10 +132,14 @@ const PDF_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalFor
 const pdfRequests = new Map<string, { id: string; number: string }>();
 let pdfCount = 0;
 
-/** The contacts of the creditor of every document here: those an invoice or a credit note may be sent to (V3). */
+/** The contacts of the creditor of every document here: those a document of the billing may be sent to (V3, question 300). */
 export const BILLING_CONTACTS = [{ name: 'Service comptable', email: 'compta@client.example', main: true }];
 /** A document of the firm as this simulation names it: its number. */
-export const isBillingDocument = (id: string) => /^(FA|AV)-\d{4}-\d{4}$/u.test(id);
+export const isBillingDocument = (id: string) => /^(FA|AV|DE|CT)-\d{4}-\d{4}$/u.test(id);
+/** The name of its PDF, as `billingFileName` and `commercialFileName`. */
+const fileNameOf = (number: string) => `${{ AV: 'avoir', DE: 'devis', CT: 'contrat' }[number.slice(0, 2)] ?? 'facture'}-${number}.pdf`;
+/** A quote to a prospect here (question 300): its PDF only. */
+export const PROSPECT_QUOTES = new Set(['DE-2026-0042', 'DE-2026-0041', 'DE-2026-0039']);
 
 /** Credit notes (docs/propositions, « Avoir »): the same rules as `app.issue_credit_note`. */
 export const creditNoteHandlers = [
@@ -145,7 +149,7 @@ export const creditNoteHandlers = [
     guarded<Info>(canAccessBilling, ({ params }) => {
       const number = String(params.id);
       if (!isBillingDocument(number)) return notFound();
-      return HttpResponse.json({ number, fileName: `${number.startsWith('AV-') ? 'avoir' : 'facture'}-${number}.pdf`, contacts: BILLING_CONTACTS });
+      return HttpResponse.json({ number, fileName: fileNameOf(number), contacts: PROSPECT_QUOTES.has(number) ? [] : BILLING_CONTACTS });
     }),
   ),
   // Asked, then written at once here; the API has the worker write it.
@@ -153,7 +157,7 @@ export const creditNoteHandlers = [
     '/api/billing/:id/pdf',
     guarded<Info>(canAccessBilling, ({ params }, session) => {
       const number = String(params.id);
-      if (!/^(FA|AV)-\d{4}-\d{4}$/u.test(number)) return notFound();
+      if (!isBillingDocument(number)) return notFound();
       const made = { id: `pdf-${(pdfCount += 1)}`, number };
       pdfRequests.set(session.userId, made);
       return HttpResponse.json({ id: made.id });
@@ -166,8 +170,8 @@ export const creditNoteHandlers = [
       if (!asked || asked.id !== params.id) return notFound();
       if (PDF_FIELDS.some((field) => !firmText(field).trim() || PLACEHOLDER.test(firmText(field))))
         return HttpResponse.json({ code: 'FIRM_INCOMPLETE' }, { status: 409 });
-      audit(session, 'PDF d’une facture ou d’un avoir téléchargé', 'ADMINISTRATIVE');
-      const name = `${asked.number.startsWith('AV-') ? 'avoir' : 'facture'}-${asked.number}.pdf`;
+      audit(session, 'PDF d’un document de la facturation téléchargé', 'ADMINISTRATIVE');
+      const name = fileNameOf(asked.number);
       return new HttpResponse('%PDF-1.4\n%%EOF\n', { headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}"` } });
     }),
   ),

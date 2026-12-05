@@ -9,6 +9,7 @@ import type { Outbox } from '../../platform/queue/outbox';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
+import { commercialFileName, commercialView, readCommercialPrint } from './commercial-pdf';
 
 interface Party {
   name: string;
@@ -119,23 +120,38 @@ export const BILLING_PDFS: RateLimit = { name: 'billing-pdfs', max: 60, seconds:
  * Asks the worker for the PDF of an invoice or a credit note: PostgreSQL checks who reads it (the billing for the team, its
  * own documents for a creditor), then that it exists (404); one's former requests are removed, one at most each.
  */
-export async function askBillingPdf(tx: Transaction, outbox: Outbox, id: string): Promise<{ id: string }> {
-  const print = await readBillingPrint(tx, id);
+export async function askBillingPdf(tx: Transaction, outbox: Outbox, id: string, offers = false): Promise<{ id: string }> {
+  // The team may ask for a quote or a contract too (question 300); a creditor reads none.
+  const offer = offers ? await readCommercialPrint(tx, id) : null;
+  const target = offer ? { commercialId: offer.id } : { documentId: (await readBillingPrint(tx, id)).id };
   const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
   await tx.billingPdf.deleteMany({ where: { requestedBy: me!.id } });
-  const made = await tx.billingPdf.create({ data: { requestedBy: me!.id, documentId: print.id }, select: { id: true } });
+  const made = await tx.billingPdf.create({ data: { requestedBy: me!.id, ...target }, select: { id: true } });
   await outbox.add({ queue: 'pdf', name: 'billing-pdf', payload: { request: made.id } });
   return made;
 }
 
 /** The PDF once written, its own requests only; 409 while the worker writes it. The document read again: a right withdrawn since reads nothing. */
-export async function takeBillingPdf(tx: Transaction, id: string): Promise<{ bytes: Buffer; name: string; documentId: string }> {
-  const row = await tx.billingPdf.findUnique({ where: { id }, select: { documentId: true, status: true, failure: true, pdf: true } });
+export async function takeBillingPdf(
+  tx: Transaction,
+  id: string,
+  offers = false,
+): Promise<{ bytes: Buffer; name: string; documentId: string; commercial: boolean }> {
+  // A creditor reads no quote nor contract, nor the column that would name one.
+  const row = await tx.billingPdf.findUnique({
+    where: { id },
+    select: { documentId: true, status: true, failure: true, pdf: true, ...(offers ? { commercialId: true } : {}) },
+  });
   if (!row) throw notFound();
   if (row.status === 'PENDING') throw conflict('NOT_READY');
   if (row.status === 'FAILED' || !row.pdf) throw conflict(row.failure ?? 'NOT_AVAILABLE');
-  const print = await readBillingPrint(tx, row.documentId);
-  return { bytes: Buffer.from(row.pdf), name: billingFileName(print), documentId: print.id };
+  if (row.commercialId) {
+    const offer = await readCommercialPrint(tx, row.commercialId);
+    if (!offer) throw notFound();
+    return { bytes: Buffer.from(row.pdf), name: commercialFileName(offer), documentId: offer.id, commercial: true };
+  }
+  const print = await readBillingPrint(tx, row.documentId!);
+  return { bytes: Buffer.from(row.pdf), name: billingFileName(print), documentId: print.id, commercial: false };
 }
 
 /** The name of its file: its number only, never anyone's name. */
@@ -147,15 +163,19 @@ export const billingFileName = (print: Pick<BillingPrint, 'kind' | 'number'>) =>
  */
 export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: string) {
   const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
+  const offerTemplate = Handlebars.compile(readFileSync(join(templates, 'commercial.hbs'), 'utf8'), { strict: true });
   return async (asAuthor: Run, id: string): Promise<{ bytes: Buffer; name: string } | 'FIRM_INCOMPLETE'> => {
     const facts = await asAuthor(async (tx) => {
       const settings = await SettingValues.read(tx);
       const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
-      return { print: await readBillingPrint(tx, id), firm };
+      // A quote or a contract (question 300), or else an invoice or a credit note.
+      const offer = await readCommercialPrint(tx, id);
+      return { offer, print: offer ? null : await readBillingPrint(tx, id), firm };
     });
     if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) return 'FIRM_INCOMPLETE';
     try {
-      return { bytes: await pdf.render(template(billingView(facts.print, facts.firm))), name: billingFileName(facts.print) };
+      if (facts.offer) return { bytes: await pdf.render(offerTemplate(commercialView(facts.offer, facts.firm))), name: commercialFileName(facts.offer) };
+      return { bytes: await pdf.render(template(billingView(facts.print!, facts.firm))), name: billingFileName(facts.print!) };
     } catch (error) {
       if (error instanceof FirmIncomplete) return 'FIRM_INCOMPLETE';
       throw error;
@@ -169,6 +189,7 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
  */
 export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
   const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
+  const offerTemplate = Handlebars.compile(readFileSync(join(templates, 'commercial.hbs'), 'utf8'), { strict: true });
   return {
     'billing-pdf': {
       // The team in Facturation, or a creditor for its own documents in its space (lot S).
@@ -179,15 +200,18 @@ export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<stri
         const id = String(payload.request);
         // Asked by its author, who still reads it (their own rows only): then the worker writes it.
         const asApplication = await authorize(async (tx) => (await tx.billingPdf.count({ where: { id } })) === 1);
-        const print = await asAuthor(async (tx) => {
+        const read = await asAuthor(async (tx) => {
           const row = await tx.billingPdf.findUnique({ where: { id }, select: { documentId: true, status: true } });
           if (!row || row.status !== 'PENDING') return null;
-          return readBillingPrint(tx, row.documentId);
+          if (row.documentId) return { print: await readBillingPrint(tx, row.documentId) };
+          // A quote or a contract (question 300): asked by the team only, which alone reads that column; read again with its rights.
+          const offer = await tx.billingPdf.findUnique({ where: { id }, select: { commercialId: true } });
+          return { offer: offer?.commercialId ? await readCommercialPrint(tx, offer.commercialId) : null };
         });
-        if (!print) return;
+        if (!read) return;
         // A creditor reads no setting: the firm, as on its statements, is read by the application once the PDF is allowed.
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const facts = { print, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
+        const facts = { firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>
             tx.billingPdf.updateMany({
@@ -201,7 +225,10 @@ export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<stri
           return;
         }
         try {
-          await done({ status: 'READY', pdf: await pdf.render(template(billingView(facts.print, facts.firm))) });
+          if ('offer' in read) {
+            if (!read.offer) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
+            else await done({ status: 'READY', pdf: await pdf.render(offerTemplate(commercialView(read.offer, facts.firm))) });
+          } else await done({ status: 'READY', pdf: await pdf.render(template(billingView(read.print, facts.firm))) });
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });

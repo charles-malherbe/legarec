@@ -180,7 +180,9 @@ model CreditNoteDraft {
 model BillingPdf {
   id          String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   requestedBy String   @map("requested_by") @db.Uuid
-  documentId  String   @map("document_id") @db.Uuid
+  documentId  String?  @map("document_id") @db.Uuid
+  // A quote or a contract instead (question 300).
+  commercialId String? @map("commercial_id") @db.Uuid
   status      String   @default(dbgenerated("'PENDING'::text"))
   failure     String?
   pdf         Bytes?
@@ -188,6 +190,7 @@ model BillingPdf {
 
   @@index([requestedBy], map: "billing_pdfs_requested_by")
   @@index([documentId], map: "billing_pdfs_document")
+  @@index([commercialId], map: "billing_pdfs_commercial")
   @@map("billing_pdfs")
 }
 

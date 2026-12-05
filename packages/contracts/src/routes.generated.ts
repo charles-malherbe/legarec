@@ -6670,6 +6670,7 @@ export interface operations {
                             /** Format: date */
                             validUntil?: string | null;
                             decidable?: boolean;
+                            toProspect?: boolean;
                         }[];
                         drafts?: {
                             id: string;

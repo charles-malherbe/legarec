@@ -343,7 +343,7 @@ export class EmailsController {
     this.caps.mayOverride(capOverride);
     if (statement && !caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
     // An invoice or a credit note goes to its creditor, never from a case to a debtor.
-    if (documentId && (caseId || statement)) throw invalid({ documentId: 'Une facture ou un avoir part hors de tout dossier.' });
+    if (documentId && (caseId || statement)) throw invalid({ documentId: 'Un document de la facturation part hors de tout dossier.' });
     // Those who read the billing alone, for a document that exists: before anything is queued.
     if (documentId) await this.billingCreditor(documentId);
     if (caseId) {
