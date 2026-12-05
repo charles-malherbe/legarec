@@ -35,7 +35,8 @@ export interface TopbarProps {
   trail: { label: string; href?: string }[];
   account: { name: string; email: string; roleLabel: string; extension: string | null; twoFactorHint?: string };
   presence: { value: 'dispo' | 'pause' | 'absent'; onChange: (value: 'dispo' | 'pause' | 'absent') => void };
-  search: { hits: SearchHit[]; query: string; onQuery: (value: string) => void; onOpen: (hit: SearchHit) => void };
+  /** `loading`: the API is still asked; « Recherche… » is said instead of « Aucun résultat ». */
+  search: { hits: SearchHit[]; query: string; onQuery: (value: string) => void; onOpen: (hit: SearchHit) => void; loading?: boolean };
   /** `soon`: a page not finished yet, greyed with « Bientôt », still offered (DECISIONS.md, 28/11/2026). */
   createItems: { label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
@@ -437,7 +438,13 @@ export function Topbar(props: TopbarProps) {
               />
             </div>
             <Command.List className={css.commandList} label="Résultats">
-              <Command.Empty className={css.commandEmpty}>Aucun résultat pour « {search.query} ».</Command.Empty>
+              {search.loading && search.hits.length === 0 ? (
+                <Command.Loading className={css.commandEmpty} label="Recherche en cours">
+                  Recherche…
+                </Command.Loading>
+              ) : (
+                <Command.Empty className={css.commandEmpty}>Aucun résultat pour « {search.query} ».</Command.Empty>
+              )}
               {groups.map((group) => (
                 <Command.Group key={group} heading={group} className={css.commandGroup}>
                   {search.hits

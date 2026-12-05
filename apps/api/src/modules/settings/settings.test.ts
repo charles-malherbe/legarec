@@ -316,6 +316,21 @@ describe('what is shown of the settings', () => {
     await put('director', 'firm/scenarios', { s1: true });
   });
 
+  it('tells the state of each integration from the keys typed in Secrets, never a value (05/12/2026)', async () => {
+    const shown = await section('director', 'techniques/integrations');
+    const rows = shown.tables.find((table) => table.id === 'tools')!.rows;
+    const state = (tool: string) => rows.find((row) => row[0] === tool)?.at(-1);
+    expect(state('Données entreprises')).toEqual({ text: 'Registres publics · sans clé', tone: 'success' });
+    expect(['Connecté', 'Clé à saisir']).toContain((state('Resend') as { text: string }).text);
+    const active = rows.filter((row) => (row.at(-1) as { tone?: string }).tone === 'success').length;
+    const tile = settingsHub
+      .parse((await get('director', 'techniques')).body)
+      .groups.flatMap((group) => group.tiles)
+      .find((item) => item.id === 'integrations')!;
+    expect(tile.status).toBe(`${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}`);
+    expect(JSON.stringify(shown)).not.toMatch(/value_cipher|re_[A-Za-z0-9]{8}/u);
+  });
+
   it('is the extension of those who are there', async () => {
     const name = async () => JSON.stringify(await section('director', 'techniques/telephonie'));
     await rows("UPDATE users SET extension = '4817' WHERE id = $1", [test.s.officerB]);

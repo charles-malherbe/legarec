@@ -187,7 +187,9 @@ describe('without the API of these parts', () => {
     ] as const) {
       await userEvent.clear(input);
       await userEvent.type(input, query);
-      expect(await screen.findByRole('option', { name: page })).toHaveTextContent('Page · bientôt disponible');
+      expect(await within(await screen.findByRole('group', { name: 'Pages' })).findByRole('option', { name: page })).toHaveTextContent(
+        'Page · bientôt disponible',
+      );
     }
   });
   it('never asks for an incoming call', async () => {

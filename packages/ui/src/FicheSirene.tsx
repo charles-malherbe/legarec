@@ -9,6 +9,12 @@ export interface FicheSireneProps {
   number: string;
   /** Takes what the register says; the fields stay editable. */
   onUse: (record: CompanyRecord) => void;
+  /** What the register fills here, said before asking it. */
+  intro?: string;
+  /** Label of the button that takes what the register says. */
+  useLabel?: string;
+  /** Label of the button that asks the register. */
+  askLabel?: string;
 }
 
 /**
@@ -16,7 +22,7 @@ export interface FicheSireneProps {
  * the number of a sole trader names a person, it leaves for the register when someone asks. What the register says is
  * then offered, never written by itself (DECISIONS.md, 28/11/2026).
  */
-export function FicheSirene({ number, onUse }: FicheSireneProps) {
+export function FicheSirene({ number, onUse, intro, useLabel, askLabel = 'Chercher dans le répertoire Sirene' }: FicheSireneProps) {
   const typed = number.replace(/\s/gu, '');
   const valid = /^(\d{9}|\d{14})$/u.test(typed);
   const [found, setFound] = useState<{ number: string; record: CompanyRecord | null } | null>(null);
@@ -32,8 +38,10 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
   if (found?.number !== typed)
     return (
       <div role="status" className={css.root}>
-        <span className={css.text}>Le répertoire Sirene de l’Insee peut remplir la raison sociale, la forme juridique, le secteur et le siège.</span>
-        <Bouton variant="secondary" size="sm" label="Chercher dans le répertoire Sirene" loading={asking} onPress={() => void ask()} />
+        <span className={css.text}>
+          {intro ?? 'Le répertoire Sirene de l’Insee peut remplir la raison sociale, la forme juridique, le secteur et le siège.'}
+        </span>
+        <Bouton variant="secondary" size="sm" label={askLabel} loading={asking} onPress={() => void ask()} />
       </div>
     );
   if (!record)
@@ -56,8 +64,8 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
       <Bouton
         variant="secondary"
         size="sm"
-        label="Reprendre ces informations"
-        ariaLabel={`Reprendre les informations de ${companyName(record.name)}`}
+        label={useLabel ?? 'Reprendre ces informations'}
+        ariaLabel={useLabel ? `${useLabel} : ${companyName(record.name)}` : `Reprendre les informations de ${companyName(record.name)}`}
         onPress={() => onUse(record)}
       />
     </div>

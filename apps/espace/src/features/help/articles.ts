@@ -191,7 +191,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
-              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages. Choisissez avec les flèches et Entrée.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
+              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
@@ -547,7 +548,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Une fois le lot validé et les virements marqués versés, le relevé (PDF et CSV) et la facture de commission partent au créancier. Il les retrouve aussi dans son espace, rubriques Reversements et Relevés et rapports ; ses factures et avoirs, en PDF, sous « Factures et avoirs » de la rubrique Reversements.',
+            text: 'Une fois le lot validé et les virements marqués versés, chaque compte actif de l’espace du créancier reçoit un e-mail « Reversement du JJ/MM/AAAA et facture FA-… » : montants encaissés, commission retenue, net viré, compte et période, avec deux liens vers son espace. Aucun débiteur n’y est nommé et aucune pièce n’y est jointe : le relevé (PDF et CSV) et la facture de commission l’attendent dans son espace, rubrique Reversements (« Factures et avoirs » pour les PDF). Un créancier sans espace ouvert ou sans compte actif ne reçoit rien : envoyez-lui la facture depuis Facturation.',
           },
         ],
       },
@@ -693,7 +694,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le calendrier montre la semaine ; « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
+              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Responsable, par gestionnaire.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
@@ -1044,7 +1045,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Facturation › Reversements](/facturation/reversements). Le lot regroupe les chèques encaissés et virements rapprochés depuis le dernier lot.',
               'Contrôlez chaque ligne. « Retenir » reporte un créancier au lot suivant, avec un motif noté au journal d’audit.',
               '« Valider le lot » : une facture de commission est émise pour chaque créancier versé.',
-              'Saisissez les virements à la banque, puis « Marquer comme versés ». Les relevés et les factures partent alors aux créanciers.',
+              'Saisissez les virements à la banque, puis « Marquer comme versés ». Chaque créancier versé dont l’espace est ouvert reçoit alors un e-mail « Reversement et facture » à chaque compte actif de son espace ; le relevé et la facture l’y attendent.',
             ],
           },
           {
@@ -1737,6 +1738,10 @@ export const ARTICLES: Article[] = [
             text: '« Rechercher un paramètre » trouve un réglage par son nom. Un rôle sans droit de modification voit la section en lecture seule.',
           },
           {
+            kind: 'p',
+            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ».',
+          },
+          {
             kind: 'note',
             text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées.',
           },
@@ -1790,7 +1795,10 @@ export const ARTICLES: Article[] = [
               ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
               ['E-mails', 'Resend pour les e-mails automatiques, OVH MX Plan pour la messagerie, répartition des envois'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
-              ['Intégrations et API', 'Outils connectés, domaines et sous-domaines'],
+              [
+                'Intégrations et API',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Test seulement », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; webhooks reçus ; domaines et sous-domaines',
+              ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               ['Secrets et clés', 'Clés d’API, rotation et révocation'],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
