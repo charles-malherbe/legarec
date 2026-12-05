@@ -4,11 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
 
 const server = mockApi();
-beforeEach(resetSteering);
+beforeEach(() => {
+  resetSteering();
+  resetSettings();
+});
 /** What the telephony alone can say: never shown without an answer that says it is connected. */
 const INVENTED = [/tenues sur 30 jours/, '4 min 05', /en ligne sur/, /synchronisés avec 3CX/];
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
@@ -245,6 +249,10 @@ describe('members', () => {
 
 describe('billing', () => {
   it('shows the delegation banner to the Collection manager and confirms the issue', async () => {
+    setFirmText('address', '10 rue de la Paix, 75002 Paris');
+    setFirmText('siren', '732829007');
+    setFirmText('vat', 'FR44732829007');
+    setFirmText('rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007');
     openAs('cl', '/facturation');
     expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));

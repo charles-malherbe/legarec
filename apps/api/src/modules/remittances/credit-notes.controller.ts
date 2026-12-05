@@ -4,12 +4,12 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
 import { Database } from '../../platform/database/database';
-import { conflict, forbidden } from '../../platform/errors/api-error';
+import { forbidden } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { Commits } from '../../platform/http/transaction.interceptor';
-import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { nextPayoutDay } from '../partners/payouts';
 import { SettingValues } from '../settings/values';
+import { firmToIssue } from './firm';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -20,8 +20,6 @@ interface Read {
   drafts: (Omit<Data['drafts'][number], 'client' | 'lines'> & { creditorId: string; lines: { line_id: string; net_cents: number }[] })[];
   nextNumber: string;
 }
-/** The identity of the firm printed on a credit note: nothing leaves while one of them is still between brackets. */
-const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs'] as const;
 const linesOf = (lines: { lineId: string; net: number }[]) => JSON.stringify(lines.map((line) => ({ line_id: line.lineId, net_cents: line.net })));
 
 /**
@@ -97,15 +95,7 @@ export class CreditNotesController {
     // Who acts first: the state of the firm is told to those who may issue only.
     const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
     if (!allowed) throw forbidden();
-    const values = await SettingValues.read(tx);
-    const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, values.text('firm', 'cabinet', field)]));
-    // The value between brackets, or the name of the field left empty: never an empty list.
-    const missing = FIRM_FIELDS.flatMap((field) => {
-      const value = firm[field]!;
-      if (!value.trim()) return [field];
-      return PLACEHOLDER.test(value) ? [value.match(PLACEHOLDER)![0]] : [];
-    });
-    if (missing.length) throw conflict('FIRM_INCOMPLETE', { missing });
+    const firm = firmToIssue(await SettingValues.read(tx));
     const [made] = await tx.$queryRaw<{ id: string; number: string }[]>`
       SELECT credit_note AS id, credit_number AS number FROM app.issue_credit_note(${body.invoiceId}::uuid, ${body.scope}::credit_note_scope,
         ${linesOf(body.lines)}::jsonb, ${body.reason}, ${body.followUp}::credit_note_follow_up, ${body.expectedLeft}::bigint, ${body.draftId}::uuid,

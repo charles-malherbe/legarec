@@ -216,6 +216,16 @@ export const billingBody = z.object({
   lines: z.array(z.object({ label: line(200), quantity: z.number().min(0).max(1_000_000), unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
   terms: z.array(z.object({ id, label: z.string().max(200), value: z.string().max(2000) })).max(50),
   draft: z.boolean(),
+  /** The draft saved before, replaced by this one or by the invoice issued. */
+  draftId: id.nullable().optional(),
+  /** Total with tax as confirmed: anything else and nothing is issued (409 CHANGED). */
+  expectedGross: cents.min(0).max(AMOUNT_MAX).optional(),
+});
+/** « Marquer réglée » (question 298): the day, the way, and what was due as shown. */
+export const invoiceSettlement = z.object({
+  paidOn: z.iso.date(),
+  method: z.enum(['CHEQUE', 'TRANSFER']),
+  expectedLeft: cents.min(1).max(AMOUNT_MAX),
 });
 
 export const memberRoleBody = z.object({ role: staffRole });
@@ -336,6 +346,7 @@ export const REQUEST_BODIES = {
     'POST /sms/:id/link': linkBody,
     'POST /sms/:id/stop-lift': smsStopLiftBody,
     'POST /billing': billingBody,
+    'POST /billing/:id/settlement': invoiceSettlement,
     'POST /remittances': remittanceValidation,
     'POST /remittances/:id/paid': remittancePaid,
     'POST /credit-notes': creditNoteIssue,

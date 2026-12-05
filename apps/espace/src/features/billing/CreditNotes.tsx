@@ -33,7 +33,7 @@ const sirenLine = (client: CorrectableInvoice['client']) =>
   client.siren ? `SIREN ${formatSiren(client.siren)}${client.vatNumber ? ` · TVA ${client.vatNumber}` : ''}` : 'SIREN à renseigner';
 type Failure = { kind: 'firm'; missing: string[] } | { kind: 'changed' } | { kind: 'debtor' } | { kind: 'error' };
 /** A field of the firm left empty, as Paramètres › Cabinet names it. */
-const FIRM_LABELS: Record<string, string> = {
+export const FIRM_LABELS: Record<string, string> = {
   name: 'Nom du cabinet',
   address: 'Adresse',
   phone: 'Téléphone',
