@@ -186,9 +186,10 @@ describe('documents and letters', () => {
 });
 
 it('never brings a revoked secret back', async () => {
+  // Revoked by the Director, the key is deleted: nothing can be done to it any more.
   await call('ad', '/secrets/k-sms/revoke', {});
-  expect(await status('dev', '/secrets/k-sms/rotate', { value: 'x' })).toBe(409);
-  expect(await status('dev', '/secrets/k-sms/revoke', {})).toBe(409);
+  expect(await status('dev', '/secrets/k-sms/rotate', { value: 'x' })).toBe(404);
+  expect(await status('dev', '/secrets/k-sms/revoke', {})).toBe(404);
   await call('dev', '/secrets/k-3cx/revoke', {});
   expect(await status('dev', '/secrets/k-3cx/rotate', { value: 'x' })).toBe(409);
   expect(await status('ad', '/secrets/k-3cx/keep', {})).toBe(204);
