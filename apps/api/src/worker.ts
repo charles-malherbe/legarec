@@ -29,7 +29,7 @@ import { MySendingBoxClient } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
-import { mailboxJobs } from './modules/mailboxes/mailboxes.jobs';
+import { censusMailboxes, mailboxJobs, type MailboxParts } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
@@ -98,13 +98,26 @@ const sms: SmsParts = {
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
   portal: config.DEBTOR_PORTAL_URL,
 };
+// The mailboxes of legarec.fr at OVH (lot R): OVH has no test mode, so only with OVH_ENV=production; simulated otherwise.
+const mailboxes: MailboxParts = {
+  vault,
+  real: config.OVH_ENV === 'production',
+  simulated: new SimulatedMailApi(),
+  client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
+};
 const handlers: JobHandlers = {
   // The answers of the collaborators by SMS: one try, never twice.
   sms: smsJobs(sms),
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
   'staff-email': staffEmailJobs(mail),
   documents: documentJobs(storage, scanner),
-  pdf: { ...receiptJobs(storage, pdf, pdfTemplates), ...planJobs(storage, pdf, pdfTemplates), ...templatePreviewJobs(pdf, pdfTemplates), ...billingPdfJobs(pdf, pdfTemplates), ...statementPdfJobs(pdf, pdfTemplates) },
+  pdf: {
+    ...receiptJobs(storage, pdf, pdfTemplates),
+    ...planJobs(storage, pdf, pdfTemplates),
+    ...templatePreviewJobs(pdf, pdfTemplates),
+    ...billingPdfJobs(pdf, pdfTemplates),
+    ...statementPdfJobs(pdf, pdfTemplates),
+  },
   // The e-mails of the accounts leave by Resend with the key and the domain of the reminders (question 217); without the
   // key outside production, they are simulated. One try: each reaches a person.
   email: {
@@ -184,13 +197,7 @@ const handlers: JobHandlers = {
     ...accessCodeJobs(vault),
     ...resendEventJobs({ logger }),
     ...letterEventJobs(letterTracking),
-    // The mailboxes of legarec.fr at OVH (lot R): OVH has no test mode, so only with OVH_ENV=production; simulated otherwise.
-    ...mailboxJobs({
-      vault,
-      real: config.OVH_ENV === 'production',
-      simulated: new SimulatedMailApi(),
-      client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
-    }),
+    ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
   },
   ai: aiJobs(() => aiSetup(config), vault),
@@ -234,6 +241,9 @@ async function main() {
       // The calls ringing at 3CX, read every 5 seconds: the window of the incoming call (lot T).
       'tcx-ringing': async () => void (await readRinging((work) => database.run({ kind: 'worker', job: 'tcx-ringing' }, work), telephony, logger)),
       // The scheduled reports whose day it is, from 8:00: queued once, one task per recipient.
+      // The mailboxes as OVH has them: size, space used, and those made outside the application (question 239).
+      'mailbox-census': async () =>
+        void (await censusMailboxes((work) => database.run({ kind: 'worker', job: 'mailbox-census' }, work), { ...mailboxes, logger })),
       'scheduled-reports': async () => {
         const queued = await queueScheduledReports((work) => database.run({ kind: 'worker', job: 'scheduled-reports' }, work));
         if (queued) logger.info({ count: queued }, 'scheduled reports queued');
@@ -284,6 +294,9 @@ async function main() {
         : []),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'tcx-ringing', pattern: '*/5 * * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the incoming calls not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'mailbox-census', pattern: '50 4 * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the mailboxes at ovh not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),

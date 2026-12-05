@@ -21,6 +21,14 @@ export interface MailApi {
   removeRedirection(id: string): Promise<void>;
   setResponder(local: string, text: string, until: string | null, replace: boolean): Promise<void>;
   removeResponder(local: string): Promise<void>;
+  /** The mailboxes OVH has for legarec.fr, with their size and the space used, in megabytes (`mailbox-census`). */
+  listAccounts(): Promise<OvhAccount[]>;
+}
+
+export interface OvhAccount {
+  local: string;
+  sizeMb: number;
+  usedMb: number;
 }
 
 export interface OvhKeys {
@@ -40,6 +48,10 @@ const TIMEOUT_MS = 12_000;
 const LOCAL = /^[a-z0-9](?:[a-z0-9.-]{0,30}[a-z0-9])?$/u;
 const OVH_ID = /^[A-Za-z0-9._:-]{1,64}$/u;
 const BYTES_PER_MB = 1_000_000;
+/** More than an MX Plan holds: the rest waits for the next night. */
+export const ACCOUNTS_AT_ONCE = 200;
+const megabytes = (bytes: unknown): number | null =>
+  typeof bytes === 'number' && Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes / BYTES_PER_MB) : null;
 
 const local = (value: string): string => {
   if (!LOCAL.test(value)) throw new OvhRefused('OVH_REFUSED');
@@ -106,6 +118,22 @@ export class OvhMailClient implements MailApi {
     await this.call('DELETE', `/responder/${local(name)}`).catch((error: unknown) => {
       if (!(error instanceof OvhRefused && error.code === 'OVH_NOT_FOUND')) throw error;
     });
+  }
+
+  async listAccounts(): Promise<OvhAccount[]> {
+    const names = await this.call('GET', '/account');
+    const found: OvhAccount[] = [];
+    // A name OVH gives is checked like one of ours before it goes into an address.
+    for (const name of (Array.isArray(names) ? names : [])
+      .filter((item): item is string => typeof item === 'string' && LOCAL.test(item))
+      .slice(0, ACCOUNTS_AT_ONCE)) {
+      const account = (await this.call('GET', `/account/${name}`)) as { size?: unknown } | null;
+      const usage = (await this.call('GET', `/account/${name}/usage`)) as { quota?: unknown } | null;
+      const sizeMb = megabytes(account?.size);
+      if (!sizeMb) continue;
+      found.push({ local: name, sizeMb, usedMb: megabytes(usage?.quota) ?? 0 });
+    }
+    return found;
   }
 
   private async call(method: string, path: string, body?: unknown): Promise<unknown> {
@@ -182,5 +210,12 @@ export class SimulatedMailApi implements MailApi {
   removeResponder(name: string): Promise<void> {
     this.responders.delete(local(name));
     return Promise.resolve();
+  }
+
+  /** The space used, as a test sets it: none otherwise. */
+  readonly used = new Map<string, number>();
+
+  listAccounts(): Promise<OvhAccount[]> {
+    return Promise.resolve([...this.accounts].map(([name, { sizeMb }]) => ({ local: name, sizeMb, usedMb: this.used.get(name) ?? 0 })));
   }
 }
