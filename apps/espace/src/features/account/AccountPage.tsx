@@ -69,7 +69,8 @@ const passwordError = (error: unknown) => {
 export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
-  const [tab, setTab] = useTabParam(SLUGS, 'notifications');
+  // The profile first: one comes here to change one's name (05/12/2026).
+  const [tab, setTab] = useTabParam(SLUGS, 'profil');
   return (
     <>
       <PageHeader title="Mon compte" description={`${user.firstName} ${user.lastName} · ${ROLE_LABELS[user.role]}`} />
