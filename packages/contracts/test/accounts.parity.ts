@@ -327,6 +327,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   // Reports: with the cases; switching a scheduled report is for those who steer, and an unknown one is not found.
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /reports?creditor=all', status: 200, answer: reportsData })),
   { as: 'developer', request: 'GET /reports?creditor=all', status: 403, answer: code('FORBIDDEN') },
+  // « Générer le PDF » (question 272): as the reports; an unknown creditor or request is nothing.
+  { as: 'developer', request: 'POST /reports/pdf', body: { creditor: 'all', period: 'year' }, status: 403, answer: code('FORBIDDEN') },
+  ...each(['director', 'manager', 'officer'], () => ({ request: `GET /reports/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') })),
   ...each(['director', 'manager'], () => ({ request: 'PUT /reports/scheduled/inconnu', body: { active: false }, status: 404, answer: code('NOT_FOUND') })),
   ...each(['developer', 'officer'], () => ({ request: 'PUT /reports/scheduled/r1', body: { active: false }, status: 403, answer: code('FORBIDDEN') })),
   // A scheduled report goes to members of the team only: an unknown recipient is refused, whoever steers.

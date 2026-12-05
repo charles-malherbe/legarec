@@ -11,7 +11,7 @@ import {
   type CaseStatus,
   type InvoiceState,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, EtatListe, Icone, LienTelephone, Onglets, Tableau, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Carte, EtatListe, Icone, LienTelephone, Onglets, Tableau, usePages, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -50,6 +50,7 @@ export function CreditorPage() {
   const scope = useCreditorScope();
   const report = useStatementPdf();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
+  const payouts = usePages(data?.payouts ?? [], 'reversements', 'Pagination des reversements', id);
   if (isPending)
     return (
       <div className={layout.card}>
@@ -253,7 +254,7 @@ export function CreditorPage() {
                     caption="Reversements"
                     hideCaption
                     bordered={false}
-                    rows={data.payouts}
+                    rows={payouts.shown}
                     rowId={(row) => row.id}
                     columns={[
                       { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
@@ -272,6 +273,7 @@ export function CreditorPage() {
                     ]}
                   />
                 )}
+                {payouts.bar}
               </Carte>
             )}
             {tab === 'activity' && (

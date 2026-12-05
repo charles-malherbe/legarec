@@ -1,5 +1,5 @@
 import { formatCents, formatDate, portalBilling, portalPayouts, statementPeriod } from '@legarec/contracts';
-import { Bouton, EtatListe, Tableau } from '@legarec/ui';
+import { Bouton, EtatListe, Tableau, usePages } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
@@ -8,6 +8,8 @@ export function PayoutsPage() {
   const save = useDownload();
   const { prepare, pending } = usePreparedPdf();
   const billing = useApi(portalBilling, '/portal/billing');
+  const payouts = usePages(data?.items ?? [], 'reversements', 'Pagination des reversements');
+  const invoices = usePages(billing.data?.items ?? [], 'factures et avoirs', 'Pagination des factures et avoirs');
   const periodOf = (id: string) => {
     const items = data?.items ?? [];
     return statementPeriod(
@@ -60,7 +62,7 @@ export function PayoutsPage() {
                 caption="Historique des reversements"
                 hideCaption
                 bordered={false}
-                rows={data.items}
+                rows={payouts.shown}
                 rowId={(row) => row.id}
                 columns={[
                   {
@@ -103,6 +105,7 @@ export function PayoutsPage() {
                 ]}
               />
             )}
+            {payouts.bar}
           </section>
           <section aria-labelledby="factures-et-avoirs" className={css.panel} data-flush>
             <h2 id="factures-et-avoirs">Factures et avoirs</h2>
@@ -115,7 +118,7 @@ export function PayoutsPage() {
                 caption="Factures et avoirs"
                 hideCaption
                 bordered={false}
-                rows={billing.data.items}
+                rows={invoices.shown}
                 rowId={(row) => row.id}
                 columns={[
                   {
@@ -148,6 +151,7 @@ export function PayoutsPage() {
                 ]}
               />
             )}
+            {invoices.bar}
           </section>
         </>
       )}

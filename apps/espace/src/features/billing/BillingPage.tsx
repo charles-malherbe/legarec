@@ -23,7 +23,7 @@ import {
   creditNotesData,
   templatesData,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, PageHeader, Tableau, Toolbar, useConfirm, usePages, useToast } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../../app/api';
@@ -192,6 +192,7 @@ export function BillingPage() {
       (status === 'all' || item.status === status) &&
       matches(query, item.number, item.client, item.idLine, item.subject),
   );
+  const pages = usePages(rows, 'documents', 'Pagination des documents', [tab, client, status, query].join('|'));
   const state = listState({
     pending: isPending,
     error,
@@ -301,7 +302,7 @@ export function BillingPage() {
             hideCaption
             tight
             bordered={false}
-            rows={rows}
+            rows={pages.shown}
             rowId={(row) => row.id}
             state={state}
             columns={[
@@ -411,6 +412,7 @@ export function BillingPage() {
               },
             ]}
           />
+          {pages.bar}
         </Carte>
       )}
     </>
