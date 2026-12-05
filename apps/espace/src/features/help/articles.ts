@@ -271,8 +271,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Cliquez sur le bouton « Aa » en haut de l’écran. Il est présent à toutes les largeurs, dans l’espace, sur les pages de connexion et dans les espaces créancier et débiteur.',
-              'Le panneau « Affichage » s’ouvre, avec « Mode malvoyant » en tête.',
-              'Chaque changement s’applique tout de suite. Fermez le panneau avec Échap.',
+              'La fenêtre « Affichage » s’ouvre au milieu de l’écran, avec « Mode malvoyant » en tête. La page reste visible derrière un voile léger.',
+              'Chaque changement s’applique tout de suite. Tab reste dans la fenêtre ; fermez-la avec Échap, « Fermer » ou un clic à côté.',
             ],
           },
           {
@@ -1070,7 +1070,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge. Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
         ],
       },
