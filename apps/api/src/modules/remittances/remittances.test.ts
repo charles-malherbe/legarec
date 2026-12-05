@@ -1,10 +1,13 @@
-import { portalPayouts, remittanceBatch, remittanceDraft, remittanceLines } from '@legarec/contracts';
+import { firmGroups, portalPayouts, remittanceBatch, remittanceDraft, remittanceLines } from '@legarec/contracts';
+import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { nextPayoutDay } from '../partners/payouts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
+import { startMailWorker, type MailWorker } from '../../../test/worker';
 
 let test: TestApp;
+let worker: MailWorker;
 let reference = 60_000;
 let chequeNumber = 3_000_000;
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
@@ -54,8 +57,12 @@ const paidCase = async ({ creditor, mandate }: { creditor: string; mandate: stri
 
 beforeAll(async () => {
   test = await startApp();
+  worker = startMailWorker(test);
 });
-afterAll(() => test.stop());
+afterAll(async () => {
+  await worker.stop();
+  await test.stop();
+});
 
 describe('a batch of remittances', () => {
   it('retains the commission with its tax and the opening fee once, invoices it, and remits the rest', async () => {
@@ -210,6 +217,60 @@ describe('a batch of remittances', () => {
     // A creditor not in this batch: nothing.
     expect((await call('director', 'GET', `/remittances/${batch}/lines/${test.s.creditorB}`)).status).toBe(404);
     expect((await call('officerA', 'GET', `/remittances/${batch}/lines/${detailed.creditor}`)).status).toBe(403);
+  });
+
+  it('tells each account of the space of a creditor paid, once marked paid, with its invoice and no debtor named', async () => {
+    const told = await creditorWith('Avis Delta');
+    const id = await paidCase(told, [100_000]);
+    const [{ reference: ref }] = (await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [id])) as [{ reference: string }];
+    const account = (email: string, status: string) =>
+      rows(
+        "INSERT INTO users (role, status, first_name, last_name, email, creditor_id, disabled_at) VALUES ('CREDITOR', $1::text::user_status, 'Claire', 'Besson', $2, $3, CASE WHEN $1::text = 'DISABLED' THEN now() END)",
+        [status, email, told.creditor],
+      );
+    await account('compta@avis-delta.example', 'ACTIVE');
+    await account('ancien@avis-delta.example', 'DISABLED');
+    const shown = await draft();
+    const ready = shown.rows.filter((item) => item.state === 'READY');
+    const done = await call('director', 'POST', '/remittances', {
+      until: shown.until,
+      expected: ready.map((item) => ({ creditorId: item.creditorId, toPay: item.toPay, accountId: item.accountId! })),
+      retained: [],
+    });
+    expect(done.status, JSON.stringify(done.body)).toBe(200);
+    const batch = (done.body as { id: string }).id;
+    // Validated only: nothing leaves before the transfers are made.
+    expect(await rows("SELECT 1 FROM outbox WHERE name = 'remittance-invoice'")).toHaveLength(0);
+    // The receipts of the payments are not this test's: set aside rather than drawn.
+    await rows("UPDATE outbox SET done_at = now() WHERE queue = 'pdf' AND done_at IS NULL AND failed_at IS NULL");
+    // Nothing between brackets in the message: the values of the firm are given.
+    const fields = firmGroups()
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'cabinet')!
+      .blocks.flatMap((block) => block.fields);
+    for (const field of fields.filter((item) => PLACEHOLDER.test(item.value ?? '')))
+      await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+        `firm.cabinet.${field.id}`,
+        ({ siren: '732829007', iban: 'FR7630001007941234567890185', bic: 'BDFEFRPP' } as Record<string, string>)[field.id] ?? 'Valeur du cabinet',
+        test.s.director,
+      ]);
+    const before = worker.simulated.length;
+    const total = remittanceBatch.parse((await call('director', 'GET', `/remittances/${batch}`)).body).total;
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+    expect((await call('manager', 'POST', `/remittances/${batch}/paid`, { paidOn: today, expectedTotal: total })).status).toBe(204);
+    await worker.run();
+    const sent = worker.simulated.slice(before).filter((message) => message.to.endsWith('@avis-delta.example'));
+    // The active account alone, once.
+    expect(sent.map((message) => message.to)).toEqual(['compta@avis-delta.example']);
+    const [message] = sent as [(typeof sent)[number]];
+    expect(message.subject).toMatch(new RegExp(`^Reversement du ${today.split('-').reverse().join('/')} et facture FA-\\d{4}-\\d{4}$`, 'u'));
+    expect(message.html).toContain('Avis Delta');
+    expect(message.html).toContain(`${test.config.PARTNER_PORTAL_URL}/reversements`);
+    // 1 000 € collected, 80 € and 50 € of opening before tax, 20 % of tax.
+    expect(message.html).toMatch(/1\s000,00\s€/u);
+    expect(message.html).toMatch(/156,00\s€/u);
+    expect(message.html).not.toContain(ref);
+    expect(message.html).not.toContain('Débiteur');
   });
 
   it('is for the Director and the manager acting for them only', async () => {
