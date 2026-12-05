@@ -118,28 +118,24 @@ describe('PanneauAffichage', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(root().textSize).toBe('175');
   });
-  it('is drawn above the bars of the page, and Tab goes on in the order of the page', async () => {
+  it('is a pop-up above the page, which keeps Tab inside it (05/12/2026)', async () => {
     const { container } = renderUi(<Public />);
     const aa = screen.getByRole('button', { name: 'Affichage' });
     await userEvent.click(aa);
     const panel = screen.getByRole('dialog', { name: 'Affichage' });
-    // At the level of the page: no bar holding « Aa » can cover it any more.
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+    // At the level of the page: no bar holding « Aa » can cover it.
     expect(container.contains(panel)).toBe(false);
-    expect(panel.parentElement).toBe(document.body);
     expect(await axeViolations(document.body)).toEqual([]);
-    // Maj+Tab from « Mode malvoyant » goes to « Fermer », the first of the panel; once more, back to « Aa », panel closed.
+    // Maj+Tab from « Mode malvoyant » goes to « Fermer », the first of the pop-up; once more, to its last control.
     await userEvent.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(aa).toHaveFocus();
-    // Tab after the last setting: on to what follows « Aa » (the moon), panel closed.
-    await userEvent.click(aa);
-    screen.getByRole('button', { name: 'Réinitialiser' }).removeAttribute('disabled');
-    screen.getByRole('button', { name: 'Réinitialiser' }).focus();
+    expect(panel).toContainElement(document.activeElement as HTMLElement);
+    // Tab after the last control: back to « Fermer », the pop-up still open.
     await userEvent.tab();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Mode sombre' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Affichage' })).toBeVisible();
   });
   it('closes when one clicks outside it, not when one clicks inside', async () => {
     renderUi(<Public />);
