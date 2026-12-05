@@ -53,6 +53,7 @@ import {
   portalReports,
   portalPayouts,
   portalBilling,
+  remittanceClawbacks,
   remittanceLines,
   statementPdfAsked,
   templatesData,
@@ -417,6 +418,9 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('FORBIDDEN'),
   },
   { as: 'manager', request: `GET /remittances/statements/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // « Reprises »: as the remittances.
+  ...each(['director', 'manager'], () => ({ request: 'GET /remittances/clawbacks', status: 200, answer: remittanceClawbacks })),
+  ...each(['developer', 'officer'], () => ({ request: 'GET /remittances/clawbacks', status: 403, answer: code('FORBIDDEN') })),
   // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
   ...each(['director', 'manager'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 200, answer: remittanceLines })),
   ...each(['developer', 'officer'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 403, answer: code('FORBIDDEN') })),

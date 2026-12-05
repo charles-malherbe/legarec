@@ -58,17 +58,25 @@ export function creditNoteStatus(item: CreditNoteRow): { label: string; tone: To
 export interface CreditNotePrefill {
   invoice: string;
   reason: string;
+  /** A reprise (question 297): the commission billed on the cheque, before tax, typed on the line of the commission. */
+  commission?: number;
 }
 export const creditNotePrefill = (state: unknown): CreditNotePrefill | null => {
   const wanted = (state as { creditNote?: Partial<CreditNotePrefill> } | null)?.creditNote;
-  return typeof wanted?.invoice === 'string' && typeof wanted.reason === 'string' ? { invoice: wanted.invoice, reason: wanted.reason } : null;
+  if (typeof wanted?.invoice !== 'string' || typeof wanted.reason !== 'string') return null;
+  const commission = typeof wanted.commission === 'number' && Number.isInteger(wanted.commission) && wanted.commission > 0 ? wanted.commission : undefined;
+  return { invoice: wanted.invoice, reason: wanted.reason, ...(commission ? { commission } : {}) };
 };
+/** The line of an invoice that bills the commission: « Honoraires de recouvrement » for a remittance, the first otherwise. */
+const commissionLine = <T extends { label: string }>(lines: readonly T[]) =>
+  lines.find((line) => line.label.startsWith('Honoraires de recouvrement')) ?? lines.find((line) => line.label.startsWith('Commission')) ?? lines[0];
 
 /** « + Créer depuis un modèle » › Avoir (docs/propositions, écran 4): corrects an invoice already issued. */
 export function CreditNoteCreator({
   typePicker,
   invoiceNumber,
   reason,
+  commission,
   draft,
   onClose,
   onIssued,
@@ -77,6 +85,8 @@ export function CreditNoteCreator({
   invoiceNumber?: string;
   /** The reason a credit note prepared from a remittance opens with. */
   reason?: string;
+  /** Prepared from a reprise: the commission to credit, before tax. */
+  commission?: number;
   draft?: CreditNoteDraft;
   onClose: () => void;
   onIssued: () => void;
@@ -138,6 +148,7 @@ export function CreditNoteCreator({
       initialId={initial}
       draft={asked && !picked ? draft : undefined}
       reason={draft ? undefined : reason}
+      commission={draft || picked ? undefined : commission}
       onClose={onClose}
       onIssued={onIssued}
       onReload={() => void refetch()}
@@ -151,6 +162,7 @@ function Form({
   initialId,
   draft,
   reason: initialReason,
+  commission,
   onClose,
   onIssued,
   onReload,
@@ -160,6 +172,7 @@ function Form({
   initialId: string;
   draft?: CreditNoteDraft;
   reason?: string;
+  commission?: number;
   onClose: () => void;
   onIssued: () => void;
   onReload: () => void;
@@ -173,7 +186,11 @@ function Form({
   const invoice = data.invoices.find((item) => item.id === invoiceId) ?? first;
   const settled = invoice.settledOn !== null;
   const [scope, setScope] = useState<CreditNoteScope>(draft?.scope ?? 'PARTIAL');
-  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries((draft?.lines ?? []).map((item) => [item.lineId, typed(item.net)])));
+  const [amounts, setAmounts] = useState<Record<string, string>>(() => {
+    if (draft) return Object.fromEntries(draft.lines.map((item) => [item.lineId, typed(item.net)]));
+    const line = commission ? commissionLine(first.lines) : undefined;
+    return line && commission ? { [line.id]: typed(commission) } : {};
+  });
   const [reason, setReason] = useState(draft?.reason ?? initialReason ?? '');
   const [chosen, setChosen] = useState<CreditNoteFollowUp | null>(draft?.followUp ?? null);
   // A draft belongs to its invoice: another invoice chosen, and it is a new draft.

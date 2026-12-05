@@ -16,7 +16,15 @@ export interface StatementPrint {
   creditor: { name: string; legalName: string };
   from: string;
   to: string;
-  cases: { reference: string; externalReference: string | null; debtor: string | null; status: string; openedOn: string; confided: number; recovered: number }[];
+  cases: {
+    reference: string;
+    externalReference: string | null;
+    debtor: string | null;
+    status: string;
+    openedOn: string;
+    confided: number;
+    recovered: number;
+  }[];
   payments: { on: string; reference: string; externalReference: string | null; debtor: string | null; method: string; amount: number; bounced: boolean }[];
   remittances: { on: string; count: number; collected: number; fee: number; net: number }[];
 }
@@ -32,6 +40,8 @@ export interface RemittancePrint {
   feeVat: number;
   feeGross: number;
   credits: number;
+  /** Cheques unpaid after an earlier remittance, taken back by this one (question 297); absent from a statement read before. */
+  clawbacks?: number;
   net: number;
   lines: {
     kind: 'PAYMENT' | 'OPENING_FEE';
@@ -78,6 +88,7 @@ function remittanceView(print: RemittancePrint) {
     feeVat: money(print.feeVat),
     feeGross: money(print.feeGross),
     credits: print.credits > 0 ? money(print.credits) : '',
+    clawbacks: (print.clawbacks ?? 0) > 0 ? money(print.clawbacks!) : '',
     net: money(print.net),
     lines: print.lines.map((item) => ({
       on: item.on ? day(item.on) : '',
@@ -154,7 +165,13 @@ export async function askStatementPdf(
   const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
   await tx.statementPdf.deleteMany({ where: { requestedBy: me!.id } });
   const made = await tx.statementPdf.create({
-    data: { requestedBy: me!.id, creditorId: creditor, periodFrom: new Date(`${from}T00:00:00Z`), periodTo: new Date(`${to}T00:00:00Z`), remittanceId: remittance ?? null },
+    data: {
+      requestedBy: me!.id,
+      creditorId: creditor,
+      periodFrom: new Date(`${from}T00:00:00Z`),
+      periodTo: new Date(`${to}T00:00:00Z`),
+      remittanceId: remittance ?? null,
+    },
     select: { id: true },
   });
   await outbox.add({ queue: 'pdf', name: 'statement-pdf', payload: { request: made.id } });
@@ -202,7 +219,11 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
         if (!print) return;
         // A creditor reads no setting: the firm, as on every letter, is read by the application once the statement is allowed.
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const facts = { print: print.period, remittance: print.remittance, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
+        const facts = {
+          print: print.period,
+          remittance: print.remittance,
+          firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm,
+        };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>
             tx.statementPdf.updateMany({

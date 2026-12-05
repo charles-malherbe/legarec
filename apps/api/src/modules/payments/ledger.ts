@@ -152,7 +152,8 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
         chequeNumber: 'chequeNumber' in payment ? (payment.chequeNumber ?? null) : null,
         bank: 'bank' in payment ? (payment.bank ?? null) : null,
         label: 'label' in payment && payment.label ? maskedLabel(payment.label, director) : null,
-        receiptId: payment.receipt?.id ?? null,
+        // A cheque unpaid, even after it was cashed: no receipt stands for it.
+        receiptId: payment.status === 'BOUNCED' ? null : (payment.receipt?.id ?? null),
         allocation: { interest: first('INTEREST'), principal: first('PRINCIPAL'), fees: first('FEES') },
         version: 'version' in payment ? (payment.version ?? 1) : 1,
       };
