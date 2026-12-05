@@ -25,6 +25,8 @@ import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
 import { askStatementPdf, STATEMENT_PDFS, takeStatementPdf } from '../partners/statement-pdf';
+import { SettingValues } from '../settings/values';
+import { keptFirm } from './firm';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -141,10 +143,13 @@ export class RemittancesController {
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: z.object({ id: z.string() }) })
   async validate(@Body({ schema: bodies['POST /remittances'] }) body: In<'POST /remittances'>): Promise<{ id: string }> {
+    // Kept with each invoice of commission (question 249); never a refusal here: the PDF says what is left to complete.
+    const firm = keptFirm(await SettingValues.read(this.database.tx));
     const [row] = await this.database.tx.$queryRaw<{ id: string }[]>`
       SELECT app.validate_remittances(${body.until}::date,
         ${JSON.stringify(body.expected.map((item) => ({ creditor_id: item.creditorId, to_pay_cents: item.toPay, bank_account_id: item.accountId })))}::jsonb,
-        ${body.retained.map((item) => item.creditorId)}::uuid[], ${body.retained.map((item) => item.reason)}::text[]) AS id`;
+        ${body.retained.map((item) => item.creditorId)}::uuid[], ${body.retained.map((item) => item.reason)}::text[],
+        ${firm === null ? null : JSON.stringify(firm)}::jsonb) AS id`;
     return { id: row!.id };
   }
 

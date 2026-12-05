@@ -372,6 +372,17 @@ describe('the page of the PDF', () => {
     expect(view.legal[1]).toBe('LEGAREC, SAS au capital de 10 000 €. RCS Paris 732 829 007');
   });
 
+  it('prints an invoice of commission with the firm and the client kept at the validation, or those of the day without (question 249)', () => {
+    const kept = billingView(
+      { ...print, snapshot: { firm: { name: 'LEGAREC (ancien nom)' }, client: { ...print.client, legalName: 'Imprimerie ancienne SAS' } } },
+      FIRM,
+    );
+    expect(kept.firm.name).toBe('LEGAREC (ancien nom)');
+    expect(kept.firm.phone).toBe(FIRM.phone);
+    expect(kept.client.legalName).toBe('Imprimerie ancienne SAS');
+    expect(billingView({ ...print, snapshot: { client: { ...print.client, legalName: 'Imprimerie ancienne SAS' } } }, FIRM).firm.name).toBe(FIRM.name);
+  });
+
   it('prints a credit note with the firm and the client kept at its issuance', () => {
     const view = billingView(
       {
