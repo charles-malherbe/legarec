@@ -7070,6 +7070,20 @@
                               "danger",
                               "neutral"
                             ]
+                          },
+                          "dueOn": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "left": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "settleable": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -7084,6 +7098,69 @@
                           "duration",
                           "status",
                           "tone"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "drafts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "templateId": {
+                            "type": "string"
+                          },
+                          "clientId": {
+                            "type": "string"
+                          },
+                          "client": {
+                            "type": "string"
+                          },
+                          "lines": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "number"
+                                },
+                                "unitPrice": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "quantity",
+                                "unitPrice"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "templateId",
+                          "clientId",
+                          "client",
+                          "lines",
+                          "amount",
+                          "updatedAt"
                         ],
                         "additionalProperties": false
                       }
@@ -7156,8 +7233,81 @@
         "operationId": "BillingController_create",
         "parameters": [],
         "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "number": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "number"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "409": {
-            "description": "NOT_AVAILABLE"
+            "description": "NOT_AVAILABLE, COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED"
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/billing/drafts/{id}": {
+      "delete": {
+        "operationId": "BillingController_removeDraft",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/billing/{id}/settlement": {
+      "post": {
+        "operationId": "BillingController_settle",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED"
           }
         },
         "tags": [

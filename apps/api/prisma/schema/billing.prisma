@@ -121,6 +121,7 @@ model BillingDocument {
   number       String      @unique
   creditorId   String      @map("creditor_id") @db.Uuid
   issuedOn     DateTime    @map("issued_on") @db.Date
+  dueOn        DateTime?   @map("due_on") @db.Date
   netCents     BigInt      @map("net_cents")
   vatCents     BigInt      @map("vat_cents")
   grossCents   BigInt      @map("gross_cents")
@@ -207,4 +208,31 @@ model StatementPdf {
   @@index([requestedBy], map: "statement_pdfs_requested_by")
   @@index([creditorId], map: "statement_pdfs_creditor")
   @@map("statement_pdfs")
+}
+
+// Drafts of invoices typed by hand, without a number (question 298): their author's alone, by the `app.*invoice*` functions.
+model InvoiceDraft {
+  id           String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  templateId   String   @map("template_id")
+  creditorId   String   @map("creditor_id") @db.Uuid
+  lines        Json
+  createdBy    String   @map("created_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  updatedAt    DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdBy, updatedAt(sort: Desc)], map: "invoice_drafts_author")
+  @@map("invoice_drafts")
+}
+
+// How an invoice typed by hand was settled, once (question 298). Written by `app.settle_invoice`.
+model InvoiceSettlement {
+  invoiceId    String        @id @map("invoice_id") @db.Uuid
+  paidOn       DateTime      @map("paid_on") @db.Date
+  method       PaymentMethod
+  amountCents  BigInt        @map("amount_cents")
+  recordedBy   String        @map("recorded_by") @db.Uuid
+  onBehalfOfId String?       @map("on_behalf_of_id") @db.Uuid
+  createdAt    DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@map("invoice_settlements")
 }

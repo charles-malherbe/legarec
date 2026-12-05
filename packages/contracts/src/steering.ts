@@ -193,13 +193,35 @@ export const billingDocument = z.object({
   duration: z.string().nullable(),
   status: z.string(),
   tone: z.enum(['success', 'marine', 'warning', 'danger', 'neutral']),
+  /** An invoice typed by hand (question 298): its due day; null for a commission, settled by its remittance. */
+  dueOn: z.iso.date().nullable().optional(),
+  /** What is still due on it, with tax, credit notes taken off: the amount the settlement confirms. */
+  left: cents.optional(),
+  /** « Marquer réglée »: an invoice typed by hand, not settled, with something still due. */
+  settleable: z.boolean().optional(),
 });
+/** A draft of invoice typed by hand: its author's alone, without a number (question 298). */
+export const billingDraft = z.object({
+  id: z.string(),
+  templateId: z.string(),
+  clientId: z.string(),
+  client: z.string(),
+  lines: z.array(z.object({ label: z.string(), quantity: z.number(), unitPrice: cents })),
+  amount: cents,
+  updatedAt: z.string(),
+});
+export type BillingDraft = z.infer<typeof billingDraft>;
+/** POST /billing: the draft saved (no number), or the invoice issued with its number. */
+export const billingSaved = z.object({ id: z.string(), number: z.string().nullable() });
+/** Templates of invoice typed by hand; a commission is invoiced by its remittance only. */
+export const MANUAL_INVOICE_TEMPLATES = ['frais', 'forfait'] as const;
 /** « PDF » of an invoice or a credit note: the request, written by the worker and then read once ready. */
 export const billingPdfAsked = z.object({ id: z.string() });
 export const billingData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string(), vat: z.string(), signer: z.string() }),
   clients: z.array(z.object({ id: z.string(), name: z.string(), legal: z.string(), siren: z.string(), address: z.string(), signer: z.string() })),
   documents: z.array(billingDocument),
+  drafts: z.array(billingDraft).optional(),
   /** Provisional, for the types that have a series: drawn at the issuance only. */
   nextNumbers: z.partialRecord(billingType, z.string()),
   stats: z.array(z.object({ label: z.string(), value: z.string(), sub: z.string(), tone: z.enum(['default', 'danger', 'warning']).optional() })),

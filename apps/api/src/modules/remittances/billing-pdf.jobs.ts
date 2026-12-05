@@ -25,6 +25,8 @@ export interface BillingPrint {
   kind: 'INVOICE' | 'CREDIT_NOTE';
   number: string;
   issuedOn: string;
+  /** An invoice typed by hand (question 298): due 30 days after its issuance; null for a commission. */
+  dueOn: string | null;
   net: number;
   vat: number;
   gross: number;
@@ -34,6 +36,8 @@ export interface BillingPrint {
   client: Party;
   corrected: { number: string; issuedOn: string } | null;
   settledOn: string | null;
+  /** How an invoice typed by hand was settled, noted by hand. */
+  settledBy: 'CHEQUE' | 'TRANSFER' | null;
   coversUntil: string | null;
   lines: { label: string; net: number; vat: number; gross: number }[];
 }
@@ -61,13 +65,21 @@ const FOLLOW_UPS = {
 /** The data of the template `billing.hbs`: a credit note prints the firm and the client as they were at its issuance. */
 export function billingView(print: BillingPrint, current: Firm) {
   const credit = print.kind === 'CREDIT_NOTE';
-  const kept = credit ? (print.snapshot?.firm ?? {}) : {};
+  // A credit note, and an invoice typed by hand, keep the firm and the client as they were at the issuance.
+  const byHand = !credit && print.dueOn !== null;
+  const kept = credit || byHand ? (print.snapshot?.firm ?? {}) : {};
   const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm;
-  const client = (credit ? print.snapshot?.client : undefined) ?? print.client;
+  const client = (credit || byHand ? print.snapshot?.client : undefined) ?? print.client;
   const notes: string[] = [];
   if (credit) {
     if (print.reason) notes.push(`Motif : ${print.reason}`);
     if (print.followUp) notes.push(FOLLOW_UPS[print.followUp](print.corrected?.number ?? ''));
+  } else if (byHand) {
+    notes.push(`Échéance : ${day(print.dueOn!)}.`);
+    if (print.settledOn)
+      notes.push(
+        `Facture réglée le ${day(print.settledOn)}${print.settledBy === 'CHEQUE' ? ' par chèque' : print.settledBy === 'TRANSFER' ? ' par virement' : ''}.`,
+      );
   } else if (print.settledOn) notes.push(`Facture réglée le ${day(print.settledOn)} par déduction du reversement.`);
   const identity = `${firm.name}, ${firm.legalForm}. ${firm.rcs}`;
   return {
@@ -94,7 +106,7 @@ export function billingView(print: BillingPrint, current: Firm) {
     legal: credit
       ? [identity]
       : [
-          `Paiement à 30 jours, ou par déduction du reversement. Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
+          `${byHand ? 'Paiement à 30 jours, par virement ou par chèque.' : 'Paiement à 30 jours, ou par déduction du reversement.'} Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
           identity,
         ],
   };

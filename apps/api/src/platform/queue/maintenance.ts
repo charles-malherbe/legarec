@@ -38,6 +38,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['case-history', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_old_history() AS removed`)],
   // Drafts of credit notes left aside, 30 days after their last change.
   ['credit-note-drafts', (tx) => tx.$executeRaw`DELETE FROM credit_note_drafts WHERE updated_at < now() - interval '30 days'`],
+  // Drafts of invoices typed by hand, the same (question 298).
+  ['invoice-drafts', (tx) => tx.$executeRaw`DELETE FROM invoice_drafts WHERE updated_at < now() - interval '30 days'`],
   // Messages without a code, unverified: 6 months.
   ['limited-messages', (tx) => tx.$executeRaw`DELETE FROM limited_messages WHERE created_at < now() - interval '6 months'`],
   ['task-marks', (tx) => tx.$executeRaw`DELETE FROM task_marks WHERE done_at < now() - interval '2 years'`],

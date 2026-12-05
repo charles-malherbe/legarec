@@ -393,6 +393,30 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: `POST /billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /billing/${UNKNOWN}/pdf`, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `GET /billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // Invoices typed by hand (question 298): a draft of someone else's, or none, and an unknown invoice are nothing.
+  { as: 'director', request: `DELETE /billing/drafts/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `DELETE /billing/drafts/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
+  {
+    as: 'manager',
+    request: `POST /billing/${UNKNOWN}/settlement`,
+    body: { paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'officer',
+    request: `POST /billing/${UNKNOWN}/settlement`,
+    body: { paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'director',
+    request: 'POST /billing',
+    body: { type: 'INVOICE', templateId: 'commission', clientId: UNKNOWN, lines: [], terms: [], draft: true },
+    status: 409,
+    answer: code('COMMISSION_BY_REMITTANCE'),
+  },
   // « Envoyer » an invoice or a credit note (V3): its recipients for those who read the billing, never another address.
   { as: 'director', request: `GET /billing/${UNKNOWN}/recipients`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `GET /billing/${UNKNOWN}/recipients`, status: 403, answer: code('FORBIDDEN') },

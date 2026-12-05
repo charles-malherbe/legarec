@@ -466,6 +466,8 @@ describe('rights of the roles inside', () => {
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
       'idempotency_keys DELETE (*)',
+      'invoice_drafts DELETE (*)',
+      'invoice_drafts SELECT (id, updated_at)',
       'idempotency_keys SELECT (created_at)',
       'notifications DELETE (*)',
       'notifications SELECT (created_at)',
@@ -630,6 +632,13 @@ describe('rights of the roles inside', () => {
       'credit_note_refunds INSERT (*)',
       'credit_note_refunds SELECT (*)',
       'credit_note_refunds UPDATE (remittance_id)',
+      // Invoices typed by hand (question 298): the drafts of their author, the settlement noted once.
+      'invoice_drafts DELETE (*)',
+      'invoice_drafts INSERT (*)',
+      'invoice_drafts SELECT (*)',
+      'invoice_drafts UPDATE (creditor_id, lines, template_id, updated_at)',
+      'invoice_settlements INSERT (*)',
+      'invoice_settlements SELECT (*)',
       // The registry of the RGPD: its functions only.
       'gdpr_requests INSERT (*)',
       'gdpr_requests SELECT (*)',
@@ -704,6 +713,8 @@ describe('rights of the roles inside', () => {
       'credit_note_drafts SELECT (invoice_id, updated_at)',
       'credit_note_refunds DELETE (*)',
       'credit_note_refunds SELECT (credit_note_id, remittance_id)',
+      'invoice_settlements DELETE (*)',
+      'invoice_settlements SELECT (invoice_id)',
       'debtor_access_codes DELETE (*)',
       'debtor_access_codes SELECT (debtor_id)',
       'debtor_links DELETE (*)',
@@ -931,7 +942,8 @@ describe('rights on the functions', () => {
     ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
-    ...['invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
+    ...['save_invoice_draft', 'delete_invoice_draft', 'issue_invoice', 'settle_invoice'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
     ['service_ready', ['staff']],
@@ -1049,6 +1061,7 @@ describe('rights on the functions', () => {
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
+      'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
