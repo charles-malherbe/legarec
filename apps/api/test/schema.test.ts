@@ -1,4 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -1202,6 +1204,47 @@ describe('migrations', () => {
     expect(await migrate(url.href, directory)).toEqual(readdirSync(directory).filter((entry) => entry !== 'migration_lock.toml'));
     const [row] = await rows<{ datacl: string }>('SELECT datacl::text FROM pg_database WHERE datname = $1', [name]);
     expect(row!.datacl).not.toMatch(/[{,]=/u);
+  });
+
+  it('turn the OFFICE delegation into the administrative one of the Developer while the manager holds hers', async () => {
+    const name = `${inject('testPrefix')}delegations`;
+    await test.admin.query(`CREATE DATABASE ${name} OWNER legarec_owner`);
+    const own = new pg.Client({ connectionString: Object.assign(new URL(test.adminUrl), { pathname: `/${name}` }).href });
+    await own.connect();
+    try {
+      await own.query(readFileSync(fileURLToPath(new URL('../prisma/bootstrap.sql', import.meta.url)), 'utf8'));
+      // The migrations as production had them on 05/12/2026, before the two delegations.
+      const before = mkdtempSync(join(tmpdir(), 'legarec-migrations-'));
+      for (const entry of readdirSync(directory).filter((entry) => entry !== 'migration_lock.toml' && entry < '20261205205900')) {
+        cpSync(join(directory, entry), join(before, entry), { recursive: true });
+      }
+      const url = Object.assign(new URL(test.url('owner')), { pathname: `/${name}` }).href;
+      await migrate(url, before);
+      rmSync(before, { recursive: true });
+      const {
+        rows: [director],
+      } = await own.query<{ id: string }>(
+        "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('DIRECTOR', 'ACTIVE', 'Marie', 'Dupont', 'direction@example.test') RETURNING id",
+      );
+      await own.query('UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE withdrawn_at IS NULL', [director!.id]);
+      await own.query("INSERT INTO delegations (kind, granted_by) VALUES ('ADMINISTRATIVE', $1), ('OFFICE', $1), ('TECHNICAL', $1)", [director!.id]);
+
+      expect(await migrate(url, directory)).toEqual(readdirSync(directory).filter((entry) => entry >= '20261205205900' && entry !== 'migration_lock.toml'));
+      const { rows: open } = await own.query<{ kind: string; delegate_role: string }>(
+        'SELECT kind::text, delegate_role::text FROM delegations WHERE withdrawn_at IS NULL ORDER BY 1, 2',
+      );
+      expect(open).toEqual([
+        { kind: 'ADMINISTRATIVE', delegate_role: 'COLLECTION_MANAGER' },
+        { kind: 'ADMINISTRATIVE', delegate_role: 'DEVELOPER' },
+        { kind: 'TECHNICAL', delegate_role: 'DEVELOPER' },
+      ]);
+      const {
+        rows: [index],
+      } = await own.query<{ definition: string }>("SELECT pg_get_indexdef('delegations_open'::regclass) AS definition");
+      expect(index!.definition).toContain('CREATE UNIQUE INDEX delegations_open ON public.delegations USING btree (kind, delegate_role)');
+    } finally {
+      await own.end();
+    }
   });
 
   it('run once, and refuse one that changed after it was applied or that is missing', async () => {
