@@ -137,7 +137,7 @@ Les 161 routes simulées se répartissent ainsi :
 | [ ] P | Portail partenaires : dépôts, imports, accords, messages, relevés | 13 |
 | [ ] Q | Envois : plafonds, plages, scénarios, relances, Resend, courriers MySendingBox (test) | 7 |
 | [ ] R | Boîtes OVH, IMAP et SMTP, e-mails, SMS | 21 |
-| [ ] S | Facturation, avoirs, reversements. **Écrans** avoir et validation | 2 |
+| [x] S | Facturation, avoirs, reversements. **Écrans** avoir et validation (terminé le 05/12/2026 ; devis et contrats hors lot, question 298) | 2 |
 | [ ] T | Téléphonie 3CX Call Control (fait, `lot/t-telephonie`), enregistrements (à faire) | 6 |
 | [ ] U | Contentieux, rapports, équipe, tableaux de bord, score de risque | 8 |
 | [ ] V | RGPD : registre, exports, anonymisation, purges | 3 |
@@ -300,14 +300,14 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] `litigation_files` dans `app.forget_case()` (migration `20261127010000_litigation_retention`)
 - [x] Écran de l'effacement à la demande (pas d'état dans la maquette) : bouton « Effacer » du registre (Paramètres › RGPD), récapitulatif et `Confirm` ; placement et libellés à valider (question 248)
 
-## Lot S — Facturation et reversements (état au 26/11/2026)
+## Lot S — Facturation et reversements (terminé le 05/12/2026)
 - [x] API des reversements : calcul unique en SQL, validation avec valeurs attendues, créancier retenu avec motif, factures de commission, « marquer comme versés »
 - [x] Écran « Reversements » (`/facturation/reversements`) : lot à valider, créancier retenu avec motif, validation, virements à faire, « Marquer comme versés »
 - [x] Avoirs `AV-AAAA-NNNN` (API et écran Facturation) : bouton « Avoir » sur chaque facture émise, onglet « Avoirs », type « Avoir » dans « + Créer depuis un modèle », brouillons, statuts dérivés « Avoir partiel » et « Annulée par avoir », avoir rendu au prochain reversement (questions 170 à 174)
 - [x] Question 172 : un brouillon d'avoir est à son auteur seul (politique `definer_own` de `credit_note_drafts`), qui seul le lit, le modifie, le supprime ou émet l'avoir
 - [x] Écran Facturation sur l'API (`GET` et `POST /staff/billing`) : factures de commission réelles, statuts déduits, prochain numéro, chiffres calculés ; création depuis un modèle refusée (409 `NOT_AVAILABLE`), devis et contrats vides (questions 195 et 196)
 - [x] Factures saisies à la main (question 298, `lot/s-factures-main`, migration `20261206130000_manual_invoices`) : modèles frais et forfait de « + Créer depuis un modèle › Facture », brouillon sans numéro à son auteur seul, émission confirmée `FA-` à 30 jours, immuable (avoir), « Marquer réglée » (date, chèque ou virement), statuts « Réglée » et « En retard »
-- [ ] Devis et contrats (questions 195 et 196 ; restés fermés par la question 298)
+- Hors lot : devis et contrats, fermés par décision (questions 196 et 298, point 5 : 409 `NOT_AVAILABLE`, onglets vides) ; à rouvrir seulement si le cabinet les spécifie
 - [x] PDF de la facture et de l'avoir (`lot/s-pdf-factures`, migration `20261205010000_billing_pdfs`) : bouton « PDF » des onglets Factures et Avoirs, écrit par le worker (gabarit `billing.hbs`), mêmes droits que la facturation, fichier `facture-FA-…pdf` ou `avoir-AV-…pdf`, téléchargement au journal d'audit, mentions des réglages du cabinet (question 249)
 - [x] Relevés PDF des créanciers (`lot/s-releves-pdf`, migration `20261205103000_statement_pdfs`) : bouton « PDF » des reversements du portail et des créanciers d'un lot dans Facturation › Reversements, mêmes lignes que le CSV (question 197), servi une fois puis effacé, téléchargement au journal d'audit
 - [x] Relevé de compte joint aux e-mails des collaborateurs (`lot/s-releve-email`, migration `20261205110000_email_statement`, question 240) : la case « Joindre le relevé de compte » de la messagerie joint le PDF du dossier, écrit au départ du message
