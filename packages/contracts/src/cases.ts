@@ -92,10 +92,18 @@ export const newPayment = z.discriminatedUnion('method', [
 ]);
 export type NewPayment = z.infer<typeof newPayment>;
 
-export const deliveryStatus = z.enum(['SENT', 'DELIVERED', 'ACKNOWLEDGED', 'FAILED']);
+/**
+ * Where a sending stands. Besides the mockup (« Envoyé », « Distribué »…), an e-mail reminder may be waiting, without
+ * any answer of Resend, undelivered or complained about (webhooks of Resend, question 226).
+ */
+export const deliveryStatus = z.enum(['QUEUED', 'SENT', 'UNCERTAIN', 'DELIVERED', 'UNDELIVERED', 'COMPLAINED', 'ACKNOWLEDGED', 'FAILED']);
 export const DELIVERY_LABELS: Record<z.infer<typeof deliveryStatus>, string> = {
+  QUEUED: 'En attente',
   SENT: 'Envoyé',
+  UNCERTAIN: 'Incertain',
   DELIVERED: 'Distribué',
+  UNDELIVERED: 'Non distribué',
+  COMPLAINED: 'Signalé comme indésirable',
   ACKNOWLEDGED: 'Accusé de réception reçu',
   FAILED: 'Erreur',
 };
@@ -132,6 +140,11 @@ export const caseDetail = caseListItem.extend({
   /** Companies only, computed from plain rules; never for an individual. */
   risk: z.object({ label: z.string(), reason: z.string() }).nullable(),
   contacts: z.array(z.object({ id: z.string(), kind: z.enum(['PHONE', 'EMAIL']), value: z.string(), verified: z.boolean() })),
+  /**
+   * The e-mail addresses that the application marked as wrong after Resend (question 224) and that nobody touched since,
+   * with why and when (« rebond Resend le 12/11 »). Never written to: a collaborator may restore one.
+   */
+  invalidEmails: z.array(z.object({ id: z.string(), value: z.string(), note: z.string() })),
   mainContact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.string(), address: z.string() }),
   aiSummary: z.object({ events: z.number().int(), updated: z.string(), lines: z.array(z.object({ k: z.string(), v: z.string() })) }).nullable(),
   invoices: z.array(z.object({ number: z.string(), issued: z.iso.date(), due: z.iso.date(), amount: cents, daysLate: z.number().int() })),

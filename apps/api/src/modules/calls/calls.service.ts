@@ -21,6 +21,7 @@ import type { StaffActor } from '../account/account.service';
 import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
 import { capOf, capPeriod } from '../reminders/contact-rules';
+import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
 import { SettingValues } from '../settings/values';
 
 const DAY_MS = 86_400_000;
@@ -49,43 +50,6 @@ const DONE: Record<string, string> = {
   CHANGED: 'modifié',
   RESTORED: 'rétabli',
 };
-/** What Resend said of the reminders sent to an address, as written on the line of each one. */
-interface Fact {
-  contactId: string | null;
-  deliveredAt: Date | null;
-  undeliveredAt: Date | null;
-  undeliveredReason: string | null;
-  complainedAt: Date | null;
-}
-/** Why the application marked an address as wrong, in the words of the history of the case (question 226). */
-const CONDEMNED: Record<string, string> = { HARD_BOUNCE: 'Rebond Resend', SUPPRESSED: 'Adresse écartée par Resend' };
-/** The fact that made the application mark the address as wrong: the last one at or before it was marked. */
-function condemnation(facts: readonly Fact[], invalidatedAt: Date | null): { reason: string; at: Date } | null {
-  if (!invalidatedAt) return null;
-  let found: { reason: string; at: Date } | null = null;
-  for (const fact of facts) {
-    const seen = [
-      fact.complainedAt ? { reason: 'Signalement comme indésirable', at: fact.complainedAt } : null,
-      fact.undeliveredAt && fact.undeliveredReason && CONDEMNED[fact.undeliveredReason]
-        ? { reason: CONDEMNED[fact.undeliveredReason]!, at: fact.undeliveredAt }
-        : null,
-    ];
-    for (const one of seen) if (one && one.at <= invalidatedAt && (!found || one.at > found.at)) found = one;
-  }
-  return found;
-}
-/** The last thing Resend said of a reminder to a valid address: delivered, undelivered or complained about. */
-function lastFact(facts: readonly Fact[]): string | null {
-  let found: { text: string; at: Date } | null = null;
-  for (const fact of facts)
-    for (const [at, text] of [
-      [fact.deliveredAt, 'relance distribuée'],
-      [fact.undeliveredAt, 'relance non distribuée'],
-      [fact.complainedAt, 'relance signalée comme indésirable'],
-    ] as const)
-      if (at && (!found || at > found.at)) found = { text, at };
-  return found ? `${found.text} le ${short(found.at)}` : null;
-}
 /** The sheet is taken back while its toast lasts, and a little more. */
 const UNDO_MS = 10 * 60_000;
 
@@ -326,9 +290,7 @@ export class CallsService {
           status: contact.status,
           primary: contact.isPrimary,
           // « rebond Resend le 12/11 » of the mockup; neither the address nor the message.
-          note: marked
-            ? `${marked.reason.charAt(0).toLowerCase()}${marked.reason.slice(1)} le ${short(marked.at)}`
-            : (heard ?? `ajouté le ${short(contact.createdAt)}`),
+          note: marked ? condemnationNote(marked) : (heard ?? `ajouté le ${short(contact.createdAt)}`),
         };
       });
       /** One line of the history of the coordinates, in words: neither the number nor the address. */

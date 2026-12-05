@@ -363,6 +363,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   remindersTotal: 0,
   risk: null,
   contacts: body.contacts.map((contact, index) => ({ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false })),
+  invalidEmails: [],
   mainContact: {
     name: body.contactName || 'Aucun interlocuteur',
     title: body.contactTitle,
@@ -421,6 +422,8 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false },
       ...contactsOf(item.id).map((value, index) => ({ id: `e${index + 1}`, kind: 'EMAIL' as const, value, verified: index === 0 })),
     ],
+    // Marked as wrong by the application after Resend (question 224): the address and the note of the mockup.
+    invalidEmails: isDemo ? [{ id: 'e0', value: 'j.ferrand@batiplus.fr', note: 'rebond Resend le 12/11' }] : [],
     mainContact: {
       name: 'Julien Ferrand',
       title: 'gérant',
@@ -543,6 +546,16 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         text: 'Ouverte le 13/11 à 08:15.',
         when: '12/11 09:00',
         delivery: 'DELIVERED',
+        acknowledgmentId: null,
+        verified: true,
+      },
+      {
+        id: 'x7',
+        channel: 'EMAIL_OUT',
+        title: 'Relance n°2 par e-mail',
+        text: 'Niveau 2 · adresse rejetée le 12/11',
+        when: '12/11 09:00',
+        delivery: 'UNDELIVERED',
         acknowledgmentId: null,
         verified: true,
       },
