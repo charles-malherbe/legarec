@@ -52,7 +52,7 @@ function OneClaim() {
     const total = parsed.data.invoices.reduce((sum, item) => sum + item.amount, 0);
     confirm({
       title: 'Confier cette créance à Legarec ?',
-      body: 'Le dossier est ouvert aussitôt et les relances démarrent selon les conditions de votre convention. Vous suivez l’avancement dans cet espace.',
+      body: 'Votre créance est transmise au cabinet, qui ouvre le dossier après vérification. Les relances démarrent ensuite selon les conditions de votre convention. Vous suivez l’avancement dans cet espace.',
       details: [
         { k: 'Débiteur', v: parsed.data.debtor },
         { k: parsed.data.invoices.length > 1 ? 'Factures' : 'Facture', v: parsed.data.invoices.map((item) => item.number).join(', ') },
@@ -171,7 +171,7 @@ function Batch() {
     report &&
     confirm({
       title: `Confier ${report.valid} créances à Legarec ?`,
-      body: `Les ${report.valid} dossiers sont ouverts aussitôt et les relances démarrent selon les conditions de votre convention. Vous suivez l’avancement dans cet espace.${report.errors.length > 0 ? ` Les ${report.errors.length} lignes en erreur ne sont pas importées.` : ''}`,
+      body: `Vos ${report.valid} créances sont transmises au cabinet, qui ouvre les dossiers après vérification. Les relances démarrent ensuite selon les conditions de votre convention. Vous suivez l’avancement dans cet espace.${report.errors.length > 0 ? ` Les ${report.errors.length} lignes en erreur ne sont pas importées.` : ''}`,
       details: [
         { k: 'Lignes du fichier', v: String(report.lines) },
         { k: 'Lignes valides', v: `${report.valid} · ${formatCents(report.total)}` },
