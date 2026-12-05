@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import css from './Team.module.css';
 
 const MISSIONS: Record<Role, string> = {
   DEVELOPER: 'Administration technique de la plateforme.',
@@ -14,10 +15,11 @@ const MISSIONS: Record<Role, string> = {
   CLAIMS_OFFICER: 'Traitement des dossiers au quotidien.',
   CREDITOR: 'Accès en lecture à ses dossiers, dépôt de créances, messagerie avec le gestionnaire.',
 };
+const STATUS = { ACTIVE: ['Actif', 'success'], INVITED: ['Invitation envoyée', 'info'], DISABLED: ['Désactivé', 'neutral'] } as const;
 const STAFF: Role[] = ['CLAIMS_OFFICER', 'COLLECTION_MANAGER', 'DIRECTOR', 'DEVELOPER'];
 
 /** Support and administration of one account. */
-export function MemberDetail({ item, canManage, canSupport }: { item: Member; canManage: boolean; canSupport: boolean }) {
+export function MemberDetail({ item, canManage, canSupport, onClose }: { item: Member; canManage: boolean; canSupport: boolean; onClose: () => void }) {
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -69,11 +71,16 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
   const [identityError, setIdentityError] = useState<{ field: 'firstName' | 'lastName' | 'email'; text: string } | null>(null);
   // The Director's account: the Director alone; those of the creditors: never the Developer.
   const editable =
-    canManage && item.status !== 'DISABLED' && (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') && (item.role !== 'CREDITOR' || user.role !== 'DEVELOPER');
+    canManage &&
+    item.status !== 'DISABLED' &&
+    (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') &&
+    (item.role !== 'CREDITOR' || user.role !== 'DEVELOPER');
   // A staff address is its OVH mailbox: it does not change here.
   const addressEditable = item.role === 'CREDITOR';
   const identityChanged =
-    identity.firstName.trim() !== item.firstName || identity.lastName.trim() !== item.lastName || identity.email.trim().toLowerCase() !== item.email.toLowerCase();
+    identity.firstName.trim() !== item.firstName ||
+    identity.lastName.trim() !== item.lastName ||
+    identity.email.trim().toLowerCase() !== item.email.toLowerCase();
   const saveIdentity = () => {
     const parsed = memberChanges.safeParse(identity);
     if (!parsed.success) {
@@ -131,176 +138,253 @@ export function MemberDetail({ item, canManage, canSupport }: { item: Member; ca
   const heading = useRef<HTMLDivElement>(null);
   // The detail opens below the list: bring the keyboard to it.
   useEffect(() => heading.current?.focus(), []);
+  const status = STATUS[item.status];
+  const sections = [
+    { id: 'role', title: 'Rôle' },
+    { id: 'access', title: 'Connexion et sécurité' },
+    { id: 'identity', title: 'Identité' },
+    { id: 'activity', title: 'Activité récente' },
+  ] as const;
+  const title = (id: (typeof sections)[number]['id']) => sections.find((section) => section.id === id)!.title;
+  const headingId = (id: string) => `member-${item.id}-${id}`;
   return (
     <div ref={heading} tabIndex={-1} role="region" aria-label={`Compte de ${name}`}>
-      <Carte title={name} description={item.email}>
+      <Carte title={name} description={item.email} actionLabel="Fermer" onAction={onClose}>
         <div className={layout.stack}>
-          <div className={layout.inline}>
-            <Badge label={ROLE_LABELS[item.role]} tone="marine" />
-            {item.creditor && <Badge label={item.creditor} />}
-            {item.locked && <Badge label="Bloqué" tone="danger" />}
-          </div>
-          <p className={layout.muted}>{MISSIONS[item.role]}</p>
-          {editableRole ? (
-            <div className={layout.form}>
-              <Champ
-                label="Rôle"
-                type="select"
-                value={role}
-                options={offered.map((value) => ({ value, label: ROLE_LABELS[value] }))}
-                onChange={(value) => setRole(roleSchema.parse(value))}
-              />
-              <Bouton variant="secondary" label="Changer le rôle" disabled={role === item.role} onPress={saveRole} />
-            </div>
-          ) : (
-            <p className={layout.hint}>
-              Rôle : {ROLE_LABELS[item.role]}. {roleLocked}
-            </p>
-          )}
-          {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${taken}. Retirez-le d’abord à son titulaire.`} />}
-          {editable && !identityOpen && (
-            <div>
-              <Bouton variant="ghost" size="sm" label="Corriger le nom ou l’adresse" onPress={() => setIdentityOpen(true)} />
-            </div>
-          )}
-          {editable && identityOpen && (
-            <div className={layout.form}>
-              <Champ
-                label="Prénom"
-                value={identity.firstName}
-                autocomplete="off"
-                maxLength={80}
-                error={identityError?.field === 'firstName' ? identityError.text : undefined}
-                onChange={(firstName) => setIdentity((current) => ({ ...current, firstName }))}
-              />
-              <Champ
-                label="Nom"
-                value={identity.lastName}
-                autocomplete="off"
-                maxLength={80}
-                error={identityError?.field === 'lastName' ? identityError.text : undefined}
-                onChange={(lastName) => setIdentity((current) => ({ ...current, lastName }))}
-              />
-              <Champ
-                label="Adresse e-mail"
-                type="email"
-                value={identity.email}
-                autocomplete="off"
-                disabled={!addressEditable}
-                help={addressEditable ? 'Adresse de connexion au portail partenaires.' : 'Adresse de sa boîte OVH : elle ne se change pas ici.'}
-                error={identityError?.field === 'email' ? identityError.text : undefined}
-                onChange={(email) => setIdentity((current) => ({ ...current, email }))}
-              />
-              <Bouton variant="secondary" label="Enregistrer" disabled={!identityChanged} onPress={saveIdentity} />
-            </div>
-          )}
-          <dl className={layout.facts}>
-            <div>
-              <dt>Double authentification</dt>
-              <dd>{item.twoFactor ? 'Activée' : item.twoFactorRequired ? 'Exigée, à activer' : 'Recommandée, non activée'}</dd>
-            </div>
-            <div>
-              <dt>Dernière connexion</dt>
-              <dd>{item.lastSeen}</dd>
-            </div>
-            <div>
-              <dt>Sessions ouvertes</dt>
-              <dd>{item.sessions}</dd>
-            </div>
-          </dl>
-          {supported && (
+          <div className={css.manageHead}>
             <div className={layout.inline}>
-              <Bouton
-                variant="secondary"
-                size="sm"
-                label="Envoyer un lien de réinitialisation"
-                onPress={() =>
-                  act(
-                    'reset-link',
-                    `Envoyer un lien de réinitialisation à ${name} ?`,
-                    'Le lien est valable 1 heure et à usage unique.',
-                    'Envoyer le lien',
-                    'Lien de réinitialisation envoyé.',
-                  )
-                }
-              />
-              {!item.twoFactorRequired && (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') && (
-                <Bouton
-                  variant="secondary"
-                  size="sm"
-                  label="Exiger la 2FA"
-                  onPress={() =>
-                    act(
-                      'require-2fa',
-                      `Exiger la double authentification de ${name} ?`,
-                      'Elle sera demandée à sa prochaine connexion.',
-                      'Exiger la 2FA',
-                      'Double authentification exigée.',
-                    )
-                  }
-                />
-              )}
-              {item.twoFactor && resets && (
-                <Bouton
-                  variant="secondary"
-                  size="sm"
-                  label="Réinitialiser la double authentification"
-                  onPress={() =>
-                    act(
-                      'reset-2fa',
-                      `Réinitialiser la double authentification de ${name} ?`,
-                      'Application, clé et codes de secours sont retirés, les sessions fermées. À faire après avoir vérifié l’identité de la personne.',
-                      'Réinitialiser',
-                      'Double authentification réinitialisée.',
-                    )
-                  }
-                />
-              )}
-              {item.locked && (
-                <Bouton
-                  variant="secondary"
-                  size="sm"
-                  label="Débloquer"
-                  onPress={() =>
-                    act(
-                      'unlock',
-                      `Débloquer le compte de ${name} ?`,
-                      'Les tentatives échouées sont effacées : la connexion est possible tout de suite.',
-                      'Débloquer',
-                      'Compte débloqué.',
-                    )
-                  }
-                />
-              )}
+              <Badge label={ROLE_LABELS[item.role]} tone="marine" />
+              <Badge label={status[0]} tone={status[1]} />
+              {item.creditor && <Badge label={item.creditor} />}
+              {item.locked && <Badge label="Bloqué" tone="danger" />}
             </div>
-          )}
-          {canManage && item.status === 'DISABLED' && (
-            <div>
-              <Bouton
-                variant="secondary"
-                size="sm"
-                label="Réactiver le compte"
-                onPress={() =>
-                  act('enable', `Réactiver le compte de ${name} ?`, 'Le compte retrouve son accès, sans ses anciens dossiers.', 'Réactiver', 'Compte réactivé.')
-                }
-              />
-            </div>
-          )}
-          {(user.role === 'DIRECTOR' || user.role === 'DEVELOPER') && (
-            <Link to="/parametres/techniques/audit" className={layout.link}>
-              Voir le journal d’audit →
-            </Link>
-          )}
-          {item.activity.length > 0 && (
-            <div className={layout.tightStack}>
-              <span className={layout.muted}>Activité récente</span>
-              {item.activity.map((entry) => (
-                <span key={entry.what + entry.when} className={layout.hint}>
-                  {entry.what} · {entry.when}
-                </span>
-              ))}
-            </div>
-          )}
+            <p className={layout.muted}>{MISSIONS[item.role]}</p>
+          </div>
+          <div className={css.manage}>
+            <section aria-labelledby={headingId('role')} className={css.manageBlock}>
+              <h3 id={headingId('role')} className={css.manageTitle}>
+                {title('role')}
+              </h3>
+              {editableRole ? (
+                <div className={css.manageRow}>
+                  <Champ
+                    label="Nouveau rôle"
+                    type="select"
+                    value={role}
+                    options={offered.map((value) => ({ value, label: ROLE_LABELS[value] }))}
+                    onChange={(value) => setRole(roleSchema.parse(value))}
+                  />
+                  <Bouton variant="secondary" label="Changer le rôle" disabled={role === item.role} onPress={saveRole} />
+                </div>
+              ) : (
+                <dl className={layout.facts}>
+                  <div>
+                    <dt>Rôle actuel</dt>
+                    <dd>{ROLE_LABELS[item.role]}</dd>
+                  </div>
+                </dl>
+              )}
+              {roleLocked && <p className={layout.hint}>{roleLocked}</p>}
+              {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${taken}. Retirez-le d’abord à son titulaire.`} />}
+            </section>
+            <section aria-labelledby={headingId('access')} className={css.manageBlock}>
+              <h3 id={headingId('access')} className={css.manageTitle}>
+                {title('access')}
+              </h3>
+              <dl className={layout.facts}>
+                <div>
+                  <dt>Double authentification</dt>
+                  <dd>{item.twoFactor ? 'Activée' : item.twoFactorRequired ? 'Exigée, à activer' : 'Recommandée, non activée'}</dd>
+                </div>
+                <div>
+                  <dt>Dernière connexion</dt>
+                  <dd>{item.lastSeen}</dd>
+                </div>
+                <div>
+                  <dt>Sessions ouvertes</dt>
+                  <dd>{item.sessions}</dd>
+                </div>
+              </dl>
+              {supported && (
+                <div className={css.manageActions}>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    label="Envoyer un lien de réinitialisation"
+                    onPress={() =>
+                      act(
+                        'reset-link',
+                        `Envoyer un lien de réinitialisation à ${name} ?`,
+                        'Le lien est valable 1 heure et à usage unique.',
+                        'Envoyer le lien',
+                        'Lien de réinitialisation envoyé.',
+                      )
+                    }
+                  />
+                  {!item.twoFactorRequired && (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') && (
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Exiger la 2FA"
+                      onPress={() =>
+                        act(
+                          'require-2fa',
+                          `Exiger la double authentification de ${name} ?`,
+                          'Elle sera demandée à sa prochaine connexion.',
+                          'Exiger la 2FA',
+                          'Double authentification exigée.',
+                        )
+                      }
+                    />
+                  )}
+                  {item.twoFactor && resets && (
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Réinitialiser la double authentification"
+                      onPress={() =>
+                        act(
+                          'reset-2fa',
+                          `Réinitialiser la double authentification de ${name} ?`,
+                          'Application, clé et codes de secours sont retirés, les sessions fermées. À faire après avoir vérifié l’identité de la personne.',
+                          'Réinitialiser',
+                          'Double authentification réinitialisée.',
+                        )
+                      }
+                    />
+                  )}
+                  {item.locked && (
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Débloquer"
+                      onPress={() =>
+                        act(
+                          'unlock',
+                          `Débloquer le compte de ${name} ?`,
+                          'Les tentatives échouées sont effacées : la connexion est possible tout de suite.',
+                          'Débloquer',
+                          'Compte débloqué.',
+                        )
+                      }
+                    />
+                  )}
+                </div>
+              )}
+              {canManage && item.status === 'DISABLED' && (
+                <div className={css.manageActions}>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    label="Réactiver le compte"
+                    onPress={() =>
+                      act(
+                        'enable',
+                        `Réactiver le compte de ${name} ?`,
+                        'Le compte retrouve son accès, sans ses anciens dossiers.',
+                        'Réactiver',
+                        'Compte réactivé.',
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </section>
+            <section aria-labelledby={headingId('identity')} className={css.manageBlock}>
+              <h3 id={headingId('identity')} className={css.manageTitle}>
+                {title('identity')}
+              </h3>
+              {editable && identityOpen ? (
+                <div className={layout.stack}>
+                  <Champ
+                    label="Prénom"
+                    value={identity.firstName}
+                    autocomplete="off"
+                    maxLength={80}
+                    error={identityError?.field === 'firstName' ? identityError.text : undefined}
+                    onChange={(firstName) => setIdentity((current) => ({ ...current, firstName }))}
+                  />
+                  <Champ
+                    label="Nom"
+                    value={identity.lastName}
+                    autocomplete="off"
+                    maxLength={80}
+                    error={identityError?.field === 'lastName' ? identityError.text : undefined}
+                    onChange={(lastName) => setIdentity((current) => ({ ...current, lastName }))}
+                  />
+                  <Champ
+                    label="Adresse e-mail"
+                    type="email"
+                    value={identity.email}
+                    autocomplete="off"
+                    disabled={!addressEditable}
+                    help={addressEditable ? 'Adresse de connexion au portail partenaires.' : 'Adresse de sa boîte OVH : elle ne se change pas ici.'}
+                    error={identityError?.field === 'email' ? identityError.text : undefined}
+                    onChange={(email) => setIdentity((current) => ({ ...current, email }))}
+                  />
+                  <div className={css.manageActions}>
+                    <Bouton
+                      variant="ghost"
+                      size="sm"
+                      label="Annuler"
+                      onPress={() => {
+                        setIdentityOpen(false);
+                        setIdentityError(null);
+                        setIdentity({ firstName: item.firstName, lastName: item.lastName, email: item.email });
+                      }}
+                    />
+                    <Bouton variant="secondary" size="sm" label="Enregistrer" disabled={!identityChanged} onPress={saveIdentity} />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <dl className={layout.facts}>
+                    <div>
+                      <dt>Nom</dt>
+                      <dd>{name}</dd>
+                    </div>
+                    <div>
+                      <dt>Adresse</dt>
+                      <dd>{item.email}</dd>
+                    </div>
+                    {item.creditor && (
+                      <div>
+                        <dt>Créancier</dt>
+                        <dd>{item.creditor}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {editable && (
+                    <div className={css.manageActions}>
+                      <Bouton variant="secondary" size="sm" label="Corriger le nom ou l’adresse" onPress={() => setIdentityOpen(true)} />
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+            <section aria-labelledby={headingId('activity')} className={css.manageBlock}>
+              <h3 id={headingId('activity')} className={css.manageTitle}>
+                {title('activity')}
+              </h3>
+              {item.activity.length > 0 ? (
+                <ul className={css.manageList}>
+                  {item.activity.map((entry) => (
+                    <li key={entry.what + entry.when}>
+                      <span>{entry.what}</span>
+                      <span className={layout.hint}>{entry.when}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={layout.hint}>Aucune activité récente.</p>
+              )}
+              {(user.role === 'DIRECTOR' || user.role === 'DEVELOPER') && (
+                <Link to="/parametres/techniques/audit" className={layout.link}>
+                  Voir le journal d’audit →
+                </Link>
+              )}
+            </section>
+          </div>
         </div>
       </Carte>
     </div>

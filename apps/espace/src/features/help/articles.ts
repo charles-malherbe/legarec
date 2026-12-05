@@ -1579,7 +1579,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Gérer » : changer le rôle ou le poste 3CX.',
+              '« Gérer » ouvre la fiche du compte sous la liste, en quatre blocs : « Rôle » (changer le rôle, ou la raison pour laquelle il ne change pas), « Connexion et sécurité » (double authentification, dernière connexion, sessions ouvertes ; lien de réinitialisation, « Exiger la 2FA », réinitialisation de la double authentification, déblocage, réactivation d’un compte désactivé), « Identité » (« Corriger le nom ou l’adresse ») et « Activité récente » (avec le journal d’audit pour le Directeur et le Développeur). « Fermer » la replie.',
+              'Le poste 3CX se modifie directement dans la liste, colonne « Poste 3CX ».',
               '« Désactiver » : le compte est désactivé, jamais supprimé ; ses dossiers sont remis au Responsable et l’historique est conservé.',
               'Une invitation en attente peut être annulée : le lien envoyé ne fonctionnera plus.',
             ],
