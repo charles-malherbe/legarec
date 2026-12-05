@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { Vault } from '../vault/vault';
+import { createLogger } from '../../platform/logging/logger';
 import { drawMailboxPassword } from './mailboxes.controller';
+import { censusMailboxes } from './mailboxes.jobs';
 import { OVH_ENDPOINT, OvhMailClient, OvhRefused, ovhSignature, type JsonClient } from './ovh';
 
 let test: TestApp;
@@ -16,6 +18,14 @@ const list = async (as = 'director') => mailboxesData.parse((await call(as, 'GET
 const local = () => `f${randomBytes(5).toString('hex')}`;
 const create = async (as = 'director', body: Record<string, unknown> = {}) => call(as, 'POST', '', { local: local(), holderId: null, sizeMb: 5000, ...body });
 const boxOf = async (address: string) => (await list()).items.find((item) => item.address === address)!;
+const census = () =>
+  censusMailboxes(worker.asWorker, {
+    vault: new Vault(test.config),
+    real: false,
+    simulated: worker.mailboxes,
+    client: () => Promise.reject(new Error('never')),
+    logger: createLogger('silent'),
+  });
 const actions = async (id: string) =>
   (await rows<{ action: string }>('SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY occurred_at, ctid', [id])).map((row) => row.action);
 
@@ -188,6 +198,65 @@ describe('the mailboxes', () => {
   });
 });
 
+describe('the mailboxes read at OVH every night (question 239)', () => {
+  it('write in those made outside the application, with no password known, once', async () => {
+    const name = local();
+    worker.mailboxes.accounts.set(name, { password: 'inconnu', sizeMb: 10000 });
+    worker.mailboxes.used.set(name, 1234);
+    expect((await census()).found).toBe(1);
+    const box = await boxOf(`${name}@legarec.fr`);
+    expect(box).toMatchObject({ kind: 'FUNCTION', holder: null, connection: 'PASSWORD_NEEDED', sizeMb: 10000, usedMb: 1234, protected: false });
+    expect(await actions(box.id)).toEqual(['MAILBOX_FOUND']);
+    expect((await list()).history.find((entry) => entry.what.endsWith(box.address))).toMatchObject({ what: `Boîte e-mail trouvée chez OVH : ${box.address}` });
+    expect(await rows('SELECT password_cipher FROM mailboxes WHERE id = $1', [box.id])).toEqual([{ password_cipher: null }]);
+    expect((await census()).found).toBe(0);
+    expect(await actions(box.id)).toEqual(['MAILBOX_FOUND']);
+  });
+
+  it('keep the size and the space used of the others up to date, but not of one being made', async () => {
+    const name = local();
+    await create('director', { local: name, sizeMb: 1000 });
+    await census();
+    expect(await boxOf(`${name}@legarec.fr`)).toMatchObject({ connection: 'PENDING', sizeMb: 1000, usedMb: 0 });
+    await worker.run();
+    worker.mailboxes.accounts.get(name)!.sizeMb = 5000;
+    worker.mailboxes.used.set(name, 42);
+    await census();
+    expect(await boxOf(`${name}@legarec.fr`)).toMatchObject({ connection: 'OK', sizeMb: 5000, usedMb: 42 });
+  });
+
+  it('give a found mailbox to the collaborator of that address, invited once it has a password', async () => {
+    const name = local();
+    await test.database.admin.query(
+      "INSERT INTO users (role, status, first_name, last_name, email, invited_by, invited_at) VALUES ('CLAIMS_OFFICER', 'INVITED', 'Inès', 'Morel', $1, $2, now())",
+      [`${name}@legarec.fr`, test.s.manager],
+    );
+    worker.mailboxes.accounts.set(name, { password: 'inconnu', sizeMb: 5000 });
+    await census();
+    const box = await boxOf(`${name}@legarec.fr`);
+    expect(box).toMatchObject({ kind: 'MEMBER', holder: 'Inès Morel', connection: 'PASSWORD_NEEDED' });
+    expect(await worker.run()).toEqual([]);
+    const { password } = issuedPassword.parse((await call('director', 'POST', `/${box.id}/password`)).body);
+    const mails = [...(await worker.run()), ...(await worker.run())];
+    expect(worker.mailboxes.accounts.get(name)?.password).toBe(password);
+    expect(mails.map((mail) => [mail.name, mail.to])).toEqual([['staff-invitation', `${name}@legarec.fr`]]);
+    // Not twice.
+    await call('director', 'POST', `/${box.id}/password`);
+    expect([...(await worker.run()), ...(await worker.run())]).toEqual([]);
+  });
+
+  it('say a mailbox whose creation failed but that OVH has needs a new password', async () => {
+    const name = local();
+    worker.mailboxes.accounts.set(name, { password: 'inconnu', sizeMb: 5000 });
+    await create('director', { local: name });
+    await worker.run();
+    expect((await boxOf(`${name}@legarec.fr`)).connection).toBe('ERROR');
+    await census();
+    expect(await boxOf(`${name}@legarec.fr`)).toMatchObject({ connection: 'PASSWORD_NEEDED' });
+    expect(await rows('SELECT password_cipher FROM mailboxes WHERE address = $1', [`${name}@legarec.fr`])).toEqual([{ password_cipher: null }]);
+  });
+});
+
 describe('OVH', () => {
   const keys = { appKey: 'cle-app', appSecret: 'secret-app', consumerKey: 'cle-client' };
   const recorded: { url: string; method: string; headers: Record<string, string>; body?: string }[] = [];
@@ -218,6 +287,29 @@ describe('OVH', () => {
     await expect(client.changeRedirection('../../../me', 'x@exemple.test')).rejects.toThrow(OvhRefused);
     expect(await client.addRedirection('cl@legarec.fr', 'suivi+test@exemple.test')).toBe('42');
     expect(recorded.every((item) => item.url.startsWith(`${OVH_ENDPOINT}/email/domain/legarec.fr/`))).toBe(true);
+  });
+
+  it('lists the mailboxes of legarec.fr, their size and the space used, and skips a name unlike ours', async () => {
+    recorded.length = 0;
+    const client: JsonClient = (url, init) => {
+      recorded.push({ url, method: init.method, headers: init.headers });
+      const path = url.slice(`${OVH_ENDPOINT}/email/domain/legarec.fr`.length);
+      const json =
+        path === '/account'
+          ? ['cl', '../me', 'Bad', 'vide']
+          : path.endsWith('/usage')
+            ? { quota: 1_234_567_890 }
+            : path === '/account/vide'
+              ? { size: 0 }
+              : { size: 5_000_000_000 };
+      return Promise.resolve({ status: 200, json: () => Promise.resolve(json) });
+    };
+    expect(await new OvhMailClient(client, keys).listAccounts()).toEqual([{ local: 'cl', sizeMb: 5000, usedMb: 1235 }]);
+    expect(recorded.map((item) => `${item.method} ${item.url}`)).toEqual(
+      ['/account', '/account/cl', '/account/cl/usage', '/account/vide', '/account/vide/usage'].map(
+        (path) => `GET ${OVH_ENDPOINT}/email/domain/legarec.fr${path}`,
+      ),
+    );
   });
 
   it('says a refusal by a code of ours, never by what OVH answered', async () => {
