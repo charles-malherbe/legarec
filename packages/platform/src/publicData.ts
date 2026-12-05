@@ -162,6 +162,41 @@ const softened = (text: string) =>
     .replace(/(^|[\s'-])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
     .replace(/\b(?:(?:De|Du|Des|La|Le|Les|Et)(?=\s)|(?:D'|L')(?=\p{L}))/gu, (word) => word.toLowerCase());
 
+type Office = z.infer<typeof companyAnswer>['results'][number]['siege'];
+/** The head office as the letters write it: « 20 avenue de Segur », 75007, « Paris ». */
+function officeOf(office: Office): { line: string; postalCode: string; city: string } {
+  const street = [office.numero_voie, office.indice_repetition, office.type_voie && (STREET_TYPES[office.type_voie] ?? office.type_voie), office.libelle_voie]
+    .filter(Boolean)
+    .join(' ');
+  return {
+    line: softened([street, office.complement_adresse].filter(Boolean).join(', ')).replace(
+      /^(\d+) (Bis|Ter)\b/u,
+      (_, n: string, x: string) => `${n} ${x.toLowerCase()}`,
+    ),
+    postalCode: office.code_postal ?? '',
+    city: office.libelle_commune ? softened(office.libelle_commune) : '',
+  };
+}
+
+export interface CompanyHit {
+  siren: string;
+  name: string;
+  line: string;
+  postalCode: string;
+  city: string;
+}
+/**
+ * Companies of the Sirene register whose name matches what is typed, from 3 characters, the most likely first (05/12/2026,
+ * the host of the legal notices). Only the typed name leaves; ceased companies are left out.
+ */
+export async function searchCompanies(text: string, signal?: AbortSignal): Promise<CompanyHit[]> {
+  const query = text.trim();
+  if (query.length < 3) return [];
+  const params = new URLSearchParams({ q: query.slice(0, 100), per_page: '5', page: '1', etat_administratif: 'A' });
+  const answer = await read(companyAnswer, `${PUBLIC_DATA.companies}?${params}`, signal);
+  return (answer?.results ?? []).map((item) => ({ siren: item.siren, name: item.nom_raison_sociale ?? item.nom_complet, ...officeOf(item.siege) }));
+}
+
 /** The register entry of a SIREN (9 digits) or a SIRET (14 digits); null if unknown or out of reach. */
 export async function findCompany(number: string, signal?: AbortSignal): Promise<CompanyRecord | null> {
   const digits = number.replace(/\s/gu, '');
@@ -177,9 +212,6 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
   const activity = found.activite_principale ?? '';
   // The 732 titles are only loaded when a company is looked up.
   const sector = activity ? ((await import('./naf')).NAF_SUBCLASSES[activity] ?? '') : '';
-  const street = [office.numero_voie, office.indice_repetition, office.type_voie && (STREET_TYPES[office.type_voie] ?? office.type_voie), office.libelle_voie]
-    .filter(Boolean)
-    .join(' ');
   return {
     siren,
     siret: office.siret,
@@ -189,12 +221,7 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
     hasCapital: !category.startsWith('1'),
     manager: person ? [softened([person.prenoms?.split(/\s+/u)[0], person.nom].filter(Boolean).join(' ')), person.qualite].filter(Boolean).join(', ') : '',
     active: found.etat_administratif !== 'C',
-    line: softened([street, office.complement_adresse].filter(Boolean).join(', ')).replace(
-      /^(\d+) (Bis|Ter)\b/u,
-      (_, n: string, x: string) => `${n} ${x.toLowerCase()}`,
-    ),
-    postalCode: office.code_postal ?? '',
-    city: office.libelle_commune ? softened(office.libelle_commune) : '',
+    ...officeOf(office),
     vatNumber: vatNumberOf(siren),
     activity,
     sector,
