@@ -5,6 +5,7 @@ import {
   fullName,
   PORTAL_STATUS_LABELS,
   portalDashboard,
+  wholeEuros,
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
@@ -53,8 +54,8 @@ export function DashboardPage() {
             {data.kpis.map((item) => (
               <div key={item.label} className={css.kpi}>
                 <span>{item.label}</span>
-                <strong>{item.value}</strong>
-                <small>{item.hint}</small>
+                <strong>{wholeEuros(item.value)}</strong>
+                <small>{wholeEuros(item.hint)}</small>
               </div>
             ))}
           </section>

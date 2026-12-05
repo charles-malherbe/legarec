@@ -1422,7 +1422,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
-              'Directeur : chiffres globaux (encours, recouvré, taux, délai moyen), par période et par créancier.',
+              'Directeur : chiffres globaux (encours, recouvré, taux), par période et par créancier. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
               'Développeur : administration technique et support des collaborateurs, sans dossier.',
             ],
           },

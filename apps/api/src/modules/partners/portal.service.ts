@@ -150,10 +150,6 @@ export class PortalService {
       .flatMap((row) => row.payments.filter((payment) => payment.status !== 'BOUNCED'))
       .reduce((sum, payment) => sum + payment.amountCents, 0);
     const lastMonth = live.filter((payment) => dayText(payment.receivedOn).startsWith(thisMonth)).reduce((sum, payment) => sum + payment.amountCents, 0);
-    const settled = rows.filter((row) => row.closedOn && row.status === 'SETTLED');
-    const delay = settled.length
-      ? Math.round(settled.reduce((sum, row) => sum + (row.closedOn!.getTime() - row.openedOn.getTime()) / 86_400_000, 0) / settled.length)
-      : null;
     const debtors = new Set(ofYear.map((row) => row.debtor.name)).size;
     const invoices = ofYear.reduce((sum, row) => sum + row.invoices.length, 0);
     const statuses = new Map<PortalStatus, number>();
@@ -196,7 +192,6 @@ export class PortalService {
           value: entrusted ? `${Math.round((recoveredOfYear / entrusted) * 100)} %` : '—',
           hint: `sur les dossiers ouverts en ${year}`,
         },
-        { label: 'Délai moyen de recouvrement', value: delay === null ? '—' : plural(delay, 'jour'), hint: 'de la prise en charge au paiement' },
       ],
       statuses: [...statuses].map(([status, count]) => ({ status, count })),
       months,
