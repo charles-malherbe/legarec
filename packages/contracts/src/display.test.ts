@@ -32,7 +32,7 @@ describe('display settings', () => {
 describe('the amounts of the statistics (05/12/2026)', () => {
   it('lose their cents, rounded to the euro, wherever they are in the text', async () => {
     const { wholeEuros } = await import('./money');
-    const nbsp = (text: string) => text.replace(/[  ]/gu, ' ');
+    const nbsp = (text: string) => text.replace(/[\u00A0\u202F]/gu, ' ');
     expect(nbsp(wholeEuros('1 250,50 €'))).toBe('1 251 €');
     expect(nbsp(wholeEuros('dont 12 345,49 € ce mois-ci'))).toBe('dont 12 345 € ce mois-ci');
     expect(nbsp(wholeEuros('48 200 €'))).toBe('48 200 €');
