@@ -631,8 +631,6 @@
   margin: var(--sp-2) 0 var(--sp-1h);
   font-size: var(--fs-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--text-3);
 }
 .keyRow {

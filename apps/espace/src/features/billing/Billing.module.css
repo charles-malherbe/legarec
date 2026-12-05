@@ -92,7 +92,6 @@
 }
 .kind {
   font-size: var(--fs-md);
-  text-transform: uppercase;
 }
 .totals > :last-child {
   font-weight: 700;

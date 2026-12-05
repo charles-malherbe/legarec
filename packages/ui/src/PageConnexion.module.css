@@ -35,8 +35,6 @@
   gap: var(--sp-2h);
   font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--on-dark-accent);
 }
 .kicker::before {
@@ -235,8 +233,6 @@
   align-items: center;
   gap: var(--sp-3);
   font-size: var(--fs-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .or::before,
 .or::after {
@@ -314,8 +310,6 @@
 .eyebrow {
   font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-3);
 }
 /* Presentation above the form (the two columns no longer fit): the form comes sooner, without the feature list. One
