@@ -1,5 +1,4 @@
 import { supportTicket, ticketSent } from '@legarec/contracts';
-import { openExternal } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Champ, Icone, Statut, useConfirm } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -147,23 +146,6 @@ export function HelpPage() {
               </div>
             </Carte>
           </section>
-          <section aria-labelledby="ext-titre" className={css.block}>
-            <h2 id="ext-titre">Aider vos créanciers et vos débiteurs</h2>
-            <div className={css.portals}>
-              <PortalCard
-                title="Guide de l’espace créancier"
-                text="Déposer des créances, suivre les dossiers, lire les relevés de reversement. À envoyer à vos clients."
-                label="Ouvrir l’espace créancier"
-                url="https://partenaires.legarec.fr"
-              />
-              <PortalCard
-                title="Questions fréquentes des débiteurs"
-                text="Accès par lien, paiement partiel, échéancier, contestation : les réponses à donner au téléphone."
-                label="Voir l’espace de paiement"
-                url="https://paiement.legarec.fr"
-              />
-            </div>
-          </section>
         </div>
         <aside className={layout.aside}>
           <Support />
@@ -210,18 +192,6 @@ export function HelpPage() {
 function count(category: string) {
   const total = ARTICLES.filter((article) => article.category === category).length;
   return `${total} article${total > 1 ? 's' : ''}`;
-}
-
-function PortalCard({ title, text, label, url }: { title: string; text: string; label: string; url: string }) {
-  return (
-    <div className={css.portal}>
-      <span className={layout.strong}>{title}</span>
-      <span className={layout.muted}>{text}</span>
-      <div>
-        <Bouton variant="link" size="sm" iconRight="external" label={label} onPress={() => openExternal(url)} />
-      </div>
-    </div>
-  );
 }
 
 function Support() {
