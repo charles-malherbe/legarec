@@ -29,6 +29,7 @@ export const AUDIT_ACTIONS = {
   // Accounts of the others
   MEMBER_INVITED: 'Invitation créée ({role})',
   INVITATION_CANCELLED: 'Invitation annulée ({role})',
+  INVITATION_LINK_HANDED: 'Lien d’activation tiré pour être remis en main propre ({role})',
   MEMBER_DISABLED: 'Compte désactivé ({role})',
   MEMBER_ENABLED: 'Compte réactivé ({role})',
   MEMBER_CHANGED: 'Compte modifié ({role})',

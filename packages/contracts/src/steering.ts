@@ -170,6 +170,8 @@ export const member = z.object({
   activity: z.array(z.object({ what: z.string(), when: z.string() })),
 });
 export type Member = z.infer<typeof member>;
+/** An invitation link handed over in person: shown once, never kept by the API (only its digest). */
+export const handedInvitation = z.object({ url: z.string(), expiresAt: z.string() });
 export const membersData = z.object({
   members: z.array(member),
   canInvite: z.boolean(),

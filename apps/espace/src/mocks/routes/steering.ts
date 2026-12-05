@@ -835,6 +835,18 @@ export const steeringHandlers = [
       return done();
     }),
   ),
+  // A link to hand over in person: shown once (05/12/2026). Simulated: it opens nothing.
+  http.post(
+    '/api/members/:id/invitation-link',
+    guarded<Info>(administersTeam, ({ params }, session) => {
+      const item = members.find((entry) => entry.id === params.id && entry.status === 'INVITED');
+      if (!item || item.id === session.userId || (session.role === 'DEVELOPER' && item.role === 'CREDITOR')) return notFound();
+      audit(session, `Lien d’activation tiré pour être remis en main propre (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(36).padStart(2, '0')).join('').slice(0, 43);
+      const site = item.role === 'CREDITOR' ? 'https://partenaires.legarec.fr' : 'https://espace.legarec.fr';
+      return HttpResponse.json({ url: `${site}/activation/${token}`, expiresAt: new Date(Date.now() + 72 * 3_600_000).toISOString() });
+    }),
+  ),
   http.post(
     '/api/members/:id/disable',
     guarded<Info>(administersTeam, async ({ params, request }, session) => {

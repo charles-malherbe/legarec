@@ -10,18 +10,24 @@ import { ago, capitalized } from '../../platform/format';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../account/account.service';
+import { CONFIG, type Config } from '../../platform/config/config';
+import { newToken } from '../../platform/crypto/keyring';
 import { AuthKeys } from '../auth/keys';
+import { linkUrl } from '../auth/link-tokens';
 
-export type SupportAction = 'RESET_LINK' | 'SECOND_FACTOR_REQUIRED' | 'SECOND_FACTOR_RESET' | 'ACCOUNT_UNLOCKED';
+export type SupportAction = 'RESET_LINK' | 'SECOND_FACTOR_REQUIRED' | 'SECOND_FACTOR_RESET' | 'ACCOUNT_UNLOCKED' | 'INVITATION_LINK';
 const NOTED: Record<SupportAction, AuditAction> = {
   RESET_LINK: 'RESET_LINK_SENT',
   SECOND_FACTOR_REQUIRED: 'SECOND_FACTOR_REQUIRED',
   SECOND_FACTOR_RESET: 'SECOND_FACTOR_RESET',
   ACCOUNT_UNLOCKED: 'ACCOUNT_UNLOCKED',
+  INVITATION_LINK: 'INVITATION_LINK_HANDED',
 };
 const ONLINE_MS = 5 * 60_000;
 /** By account helped. */
 const LINKS_BY_SUPPORT: RateLimit = { name: 'support-links', max: 3, seconds: 3_600 };
+/** Links handed over in person, for one invited account. */
+const HANDED_LINKS: RateLimit = { name: 'handed-links', max: 5, seconds: 3_600 };
 /** By whoever helps: each of them is told to the Director, who must be able to read them. */
 const SUPPORT_ACTIONS: RateLimit = { name: 'support', max: 30, seconds: 3_600 };
 
@@ -41,6 +47,7 @@ export class MembersService {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   async list(actor: StaffActor) {
@@ -125,6 +132,22 @@ export class MembersService {
     if (target.status !== 'INVITED') throw notFound();
     await this.database.tx.$executeRaw`SELECT app.cancel_invitation(${id}::uuid)`;
     await this.audit.log({ action: 'INVITATION_CANCELLED', entity: { type: 'user', id }, params: { role: target.role } });
+  }
+
+  /**
+   * A link of activation to hand over in person, when no e-mail reaches the person: shown once, its digest only kept by
+   * the base, the last one drawn the only one that works (the e-mailed one included). The SQL function checks again who
+   * acts and tells the Director.
+   */
+  async handOverInvitation(id: string): Promise<{ url: string; expiresAt: string }> {
+    const target = await this.target(id);
+    if (target.status !== 'INVITED') throw notFound();
+    await this.limits.take(HANDED_LINKS, target.id);
+    const token = newToken();
+    const [row] = await this.database.tx.$queryRaw<{ until: Date }[]>`SELECT app.hand_over_invitation(${id}::uuid, ${this.keys.linkHash(token)}::bytea) AS until`;
+    const expiresAt = row!.until;
+    await this.audit.log({ action: 'INVITATION_LINK_HANDED', entity: { type: 'user', id }, params: { role: target.role } });
+    return { url: linkUrl(this.config, target.role, 'INVITATION', token), expiresAt: expiresAt.toISOString() };
   }
 
   async disable(actor: StaffActor, id: string, { reason, cases }: { reason: string; cases: number }): Promise<void> {
