@@ -326,6 +326,17 @@ describe('case file', () => {
     await confirmWith('Envoyer la réponse');
     expect(await screen.findByText('Bien reçu, merci.')).toBeVisible();
   });
+  it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    expect(within(contacts).getByText('Adresse invalide')).toBeVisible();
+    expect(within(contacts).getByText('· rebond Resend le 12/11')).toBeVisible();
+    // Never offered to write to.
+    expect(within(contacts).queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
+    expect(screen.getByText('Non distribué')).toBeVisible();
+    expect(screen.getByText('Niveau 2 · adresse rejetée le 12/11')).toBeVisible();
+  });
   it('records a GDPR request', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer une demande RGPD' }));

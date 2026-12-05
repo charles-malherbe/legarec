@@ -868,7 +868,9 @@ describe('what is written of a case', () => {
         await vi.waitFor(
           async () =>
             expect(
-              await rows("SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM case_contacts%'"),
+              await rows(
+                "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM case_contacts%'",
+              ),
             ).toHaveLength(1),
           { timeout: 10_000, interval: 50 },
         );
@@ -1139,5 +1141,71 @@ describe('a note of the team', () => {
     expect((await call('director', 'POST', `/${s.cases.ofA}/notes`, { text: 'x' })).status).toBe(403);
     expect((await call('officerA', 'POST', `/${s.cases.ofA}/notes`, { text: ' ' })).status).toBe(422);
     expect((await call('officerA', 'POST', `/${s.cases.ofA}/notes`, { text: 'x'.repeat(5001) })).status).toBe(422);
+  });
+});
+
+describe('what Resend said of a case (question 226)', () => {
+  it('shows the addresses the application marked as wrong, and where each e-mail reminder stands', async () => {
+    const { id } = await open('manager');
+    const email = async (value: string) =>
+      (
+        await rows<{ id: string }>(
+          "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary) SELECT id, creditor_id, 'EMAIL', 'Dirigeant', $2, $2, 'CREDITOR', 'VERIFIED', false FROM cases WHERE id = $1 RETURNING id",
+          [id, value],
+        )
+      )[0]!.id;
+    /** A reminder of the level, as the worker leaves it, then what Resend said of it. */
+    const sent = async (contact: string, level: number, day: number, status: string, facts = '') => {
+      const [made] = await rows<{ id: string }>(
+        `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
+         SELECT c.id, c.creditor_id, 'EMAIL', 'FRIENDLY', $3, $2, $4, '2026-11-${day}T07:00:00Z' FROM cases c WHERE c.id = $1 RETURNING id`,
+        [id, contact, level, test.s.manager],
+      );
+      if (status === 'QUEUED') return;
+      if (status === 'FAILED') {
+        await rows("UPDATE sendings SET status = 'FAILED', failure = 'REFUSED' WHERE id = $1", [made!.id]);
+        return;
+      }
+      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [made!.id]);
+      if (status === 'SENT')
+        await rows(
+          `UPDATE sendings SET status = 'SENT', sent_at = created_at + interval '1 second', confirmed_at = created_at + interval '1 second'${facts ? `, ${facts}` : ''} WHERE id = $1`,
+          [made!.id],
+        );
+    };
+    const bounced = await email('dirigeant@rebonds.test');
+    const touched = await email('direction@rebonds.test');
+    const valid = await email('compta@rebonds.test');
+    await sent(bounced, 1, 11, 'SENT', "undelivered_at = '2026-11-11T07:03:00Z', undelivered_reason = 'HARD_BOUNCE'");
+    await sent(touched, 2, 12, 'SENT', "delivered_at = '2026-11-12T07:01:00Z', complained_at = '2026-11-13T08:00:00Z'");
+    await sent(valid, 3, 13, 'SENT', "delivered_at = '2026-11-13T07:05:00Z'");
+    await sent(valid, 3, 14, 'UNCERTAIN');
+    await sent(valid, 3, 15, 'FAILED');
+    // Marked as wrong by the application (question 224); the second one by a colleague afterwards.
+    for (const [contact, by, label] of [
+      [bounced, null, 'Application'],
+      [touched, test.s.manager, 'Remi Test'],
+    ] as const) {
+      await rows("UPDATE case_contacts SET status = 'INVALID', is_primary = false, invalidated_at = '2026-11-14T08:00:00Z' WHERE id = $1", [contact]);
+      await rows(
+        "INSERT INTO case_contact_events (case_id, creditor_id, contact_id, actor_id, actor_label, what) SELECT case_id, creditor_id, id, $2, $3, 'INVALIDATED' FROM case_contacts WHERE id = $1",
+        [contact, by, label],
+      );
+    }
+    const seen = await detail('manager', id);
+    expect(seen.invalidEmails).toEqual([{ id: bounced, value: 'dirigeant@rebonds.test', note: 'rebond Resend le 11/11' }]);
+    expect(seen.contacts.map((contact) => contact.id)).not.toContain(bounced);
+    const reminders = seen.exchanges.filter((item) => item.id.startsWith('sending-'));
+    expect(reminders.map(({ title, text, delivery }) => ({ title, text, delivery }))).toEqual([
+      { title: 'Relance n°3 par e-mail', text: 'Niveau 3 · Non envoyée', delivery: 'FAILED' },
+      { title: 'Relance n°3 par e-mail', text: expect.stringContaining('Niveau 3 · Sans réponse de Resend') as string, delivery: 'UNCERTAIN' },
+      { title: 'Relance n°3 par e-mail', text: 'Niveau 3 · distribuée le 13/11', delivery: 'DELIVERED' },
+      { title: 'Relance n°2 par e-mail', text: 'Niveau 2 · signalée comme indésirable le 13/11', delivery: 'COMPLAINED' },
+      { title: 'Relance n°1 par e-mail', text: 'Niveau 1 · adresse rejetée le 11/11', delivery: 'UNDELIVERED' },
+    ]);
+    // Neither the address nor the message on the line of a reminder.
+    expect(JSON.stringify(reminders)).not.toMatch(/rebonds\.test|REFUSED/u);
+    // Nobody else sees any of it.
+    expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
   });
 });

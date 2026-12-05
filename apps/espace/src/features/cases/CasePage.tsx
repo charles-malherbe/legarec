@@ -161,6 +161,14 @@ function CaseView({ data }: { data: CaseDetail }) {
               <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
             </span>
           ))}
+          {/* Marked as wrong by the application after Resend (question 224): no reminder leaves for it any more. */}
+          {data.invalidEmails.map((contact) => (
+            <span key={contact.id} className={layout.inline}>
+              <span>{contact.value}</span>
+              <Statut label="Adresse invalide" tone="danger" />
+              <span className={layout.muted}>· {contact.note}</span>
+            </span>
+          ))}
           <span className={layout.muted}>Coordonnées synchronisées avec 3CX</span>
         </div>
         <dl className={layout.figures}>
