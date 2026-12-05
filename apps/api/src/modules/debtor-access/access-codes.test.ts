@@ -365,7 +365,7 @@ describe('an internal key', () => {
     await rows('DELETE FROM debtor_access_codes WHERE debtor_id = $1', [of]);
   });
 
-  it('of the mailboxes is neither drawn by an officer nor renewed before the mailboxes', async () => {
+  it('of the mailboxes is never drawn by an officer (renewed with the mailboxes: mailboxes.test.ts)', async () => {
     const database = new Database(test.database.url('app'));
     try {
       const draw = (role: 'CLAIMS_OFFICER' | 'DIRECTOR', userId: string) =>
@@ -385,8 +385,6 @@ describe('an internal key', () => {
     } finally {
       await database.close();
     }
-    const { id } = await keyOf('MAILBOX_SECRETS_KEY');
-    expect(await call('director', 'POST', `/secrets/${id}/rotate`, {})).toMatchObject({ status: 409 });
   });
 });
 

@@ -433,7 +433,7 @@ describe('rights of the roles inside', () => {
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by, stopped_at)',
       'mailboxes SELECT (address, holder_id, id, imap_last_uid, imap_uidvalidity, kind, ovh_state, password_changed_at, password_cipher, protected, size_mb)',
-      'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_state, used_mb)',
+      'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_state, password_cipher, used_mb)',
       'users SELECT (creditor_id, email, extension, first_name, id, invited_by, last_name, role, status, two_factor_required)',
     ],
     legarec_retention: [
