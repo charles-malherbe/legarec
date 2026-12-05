@@ -171,6 +171,15 @@ describe('reminders', () => {
     expect(await screen.findByText('08 h')).toBeInTheDocument();
     expect(screen.getByText('Horaires')).toBeInTheDocument();
   });
+  it('shows one day by the hour, and goes from one day to the next (05/12/2026)', async () => {
+    openAs('cl', '/relances');
+    await userEvent.click(await screen.findByRole('button', { name: 'Jour' }, { timeout: 5000 }));
+    expect(await screen.findByText('08 h')).toBeInTheDocument();
+    expect(screen.getByText('Samedi 21 novembre 2026')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Jour suivant' }));
+    expect(await screen.findByText('Dimanche 22 novembre 2026')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Dimanche 22 novembre' })).toBeVisible();
+  });
   it('hides other officers’ reminders', async () => {
     const { items } = (await (await call('hb', '/reminders')).json()) as { items: { officerId: string }[] };
     expect(new Set(items.map((item) => item.officerId))).toEqual(new Set(['hb']));

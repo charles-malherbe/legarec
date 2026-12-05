@@ -23,7 +23,14 @@ import { useCurrentUser } from '../../app/session';
 import css from './Reminders.module.css';
 
 const TONE: Record<ReminderType, Tone> = { EMAIL: 'info', SMS: 'teal', CALL: 'marine', LETTER: 'warning', INSTALLMENT: 'success', COURT_DEADLINE: 'danger' };
-const VIEWS = { month: ['Mois', 'dayGridMonth'], week: ['Semaine', 'timeGridWeek'], list: ['Liste', 'listMonth'] } as const;
+const VIEWS = {
+  month: ['Mois', 'dayGridMonth'],
+  week: ['Semaine', 'timeGridWeek'],
+  day: ['Jour', 'timeGridDay'],
+  list: ['Liste', 'listMonth'],
+} as const;
+/** Week and day are drawn by the hour; month and list by the day. */
+const hourly = (view: keyof typeof VIEWS) => view === 'week' || view === 'day';
 const OFFICERS = [
   { value: 'all', label: 'Tous les gestionnaires' },
   { value: 'cl', label: 'Camille Laurent' },
@@ -204,14 +211,26 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         placeholder="Débiteur, SIRET…"
         query={query}
         onQuery={setQuery}
-        period={{
-          label: capital(fr(`${month}-01`, { month: 'long', year: 'numeric' })),
-          prev: () => setSelected(shift(selected, -1)),
-          next: () => setSelected(shift(selected, 1)),
-          today: () => setSelected(today),
-          prevLabel: 'Mois précédent',
-          nextLabel: 'Mois suivant',
-        }}
+        period={
+          view === 'day'
+            ? {
+                // The day view goes from one day to the next.
+                label: capital(fr(selected, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })),
+                prev: () => setSelected(addDays(selected, -1)),
+                next: () => setSelected(addDays(selected, 1)),
+                today: () => setSelected(today),
+                prevLabel: 'Jour précédent',
+                nextLabel: 'Jour suivant',
+              }
+            : {
+                label: capital(fr(`${month}-01`, { month: 'long', year: 'numeric' })),
+                prev: () => setSelected(shift(selected, -1)),
+                next: () => setSelected(shift(selected, 1)),
+                today: () => setSelected(today),
+                prevLabel: 'Mois précédent',
+                nextLabel: 'Mois suivant',
+              }
+        }
         filters={[{ label: 'Gestionnaire', value: officer, options: OFFICERS, onChange: setOfficer }]}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : (inScope[0]?.creditor ?? 'Créancier'),
@@ -250,12 +269,12 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         <div className={layout.wide}>
           <section aria-label="Calendrier" className={`${layout.card} ${css.calendar}`}>
             <FullCalendar
-              key={`${view}-${view === 'week' ? selected : month}`}
+              key={`${view}-${hourly(view) ? selected : month}`}
               plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme]}
               locale={frLocale}
               firstDay={1}
               initialView={VIEWS[view][1]}
-              initialDate={view === 'week' ? selected : `${month}-01`}
+              initialDate={hourly(view) ? selected : `${month}-01`}
               now={today}
               timeZone="UTC"
               headerToolbar={false}
@@ -271,9 +290,9 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
               slotDuration="00:30:00"
               events={visible.map((item) => ({
                 id: item.id,
-                title: view === 'week' || !item.time ? item.debtor : `${item.time} ${item.debtor}`,
-                start: view === 'week' && item.time ? `${item.date}T${item.time}` : item.date,
-                allDay: view !== 'week' || !item.time,
+                title: hourly(view) || !item.time ? item.debtor : `${item.time} ${item.debtor}`,
+                start: hourly(view) && item.time ? `${item.date}T${item.time}` : item.date,
+                allDay: !hourly(view) || !item.time,
                 // Moved like « Reporter » moves it: only one that can still be acted on.
                 editable: !item.done && item.canAct,
                 durationEditable: false,
