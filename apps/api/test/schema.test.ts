@@ -613,6 +613,10 @@ describe('rights of the roles inside', () => {
       'remittance_batches INSERT (*)',
       'remittance_batches SELECT (*)',
       'remittance_batches UPDATE (paid_by, paid_on, status)',
+      // Reprises (question 297): written by app.change_payment, taken back by the validation.
+      'remittance_clawbacks INSERT (*)',
+      'remittance_clawbacks SELECT (*)',
+      'remittance_clawbacks UPDATE (remittance_id)',
       'remittance_lines INSERT (*)',
       'remittance_lines SELECT (*)',
       'remittances INSERT (*)',
@@ -656,7 +660,7 @@ describe('rights of the roles inside', () => {
       'payment_plans SELECT (case_id, creditor_id, document_sha256, id, months, requested_by, status, total_cents, version)',
       'payment_plans UPDATE (accepted_at, accepted_ip, status, version)',
       'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
-      'payments SELECT (amount_cents, case_id, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
+      'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
       'payments UPDATE (bounce_reason, bounced_at, settled_at, status, version)',
       'plan_approvals INSERT (case_id, creditor_id, plan_id, step)',
       'plan_approvals SELECT (decision, id, plan_id, step)',
@@ -739,6 +743,8 @@ describe('rights of the roles inside', () => {
       'receipts SELECT (document_id, issued_at, payment_id)',
       'remittance_batches DELETE (*)',
       'remittance_batches SELECT (id, paid_on, status, validated_at)',
+      'remittance_clawbacks DELETE (*)',
+      'remittance_clawbacks SELECT (payment_id, remittance_id, remitted_id)',
       'remittance_lines DELETE (*)',
       'remittance_lines SELECT (case_id, payment_id, remittance_id)',
       'remittances DELETE (*)',
@@ -917,6 +923,7 @@ describe('rights on the functions', () => {
     // « Reversement et facture » once a batch is paid: whom to tell, and what to tell them.
     ['remittance_recipients', ['staff']],
     ['remittance_mail', ['staff']],
+    ['remittance_clawback_list', ['staff']],
     ['partner_document', ['partner']],
     ['partner_billing', ['partner']],
     ['billing_print', ['partner', 'staff']],
@@ -1041,7 +1048,7 @@ describe('rights on the functions', () => {
       'debtor_accept_plan debtor_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
-      'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail',
+      'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(

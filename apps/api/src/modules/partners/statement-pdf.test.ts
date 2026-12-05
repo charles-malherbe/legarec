@@ -102,11 +102,10 @@ const remittanceOfA = async (caseId: string) => {
      VALUES ($1, $2, 'READY', 0, 0, 5000, 1000, 6000, 0) RETURNING id`,
     [batch!.id, test.s.creditorA],
   );
-  await rows("INSERT INTO remittance_lines (remittance_id, case_id, creditor_id, kind, amount_cents, fee_net_cents, fee_vat_cents) VALUES ($1, $2, $3, 'OPENING_FEE', 0, 5000, 1000)", [
-    made!.id,
-    caseId,
-    test.s.creditorA,
-  ]);
+  await rows(
+    "INSERT INTO remittance_lines (remittance_id, case_id, creditor_id, kind, amount_cents, fee_net_cents, fee_vat_cents) VALUES ($1, $2, $3, 'OPENING_FEE', 0, 5000, 1000)",
+    [made!.id, caseId, test.s.creditorA],
+  );
   return { batch: batch!.id, remittance: made!.id };
 };
 
@@ -141,9 +140,9 @@ describe('« Relevé de reversement » (lot P)', () => {
     const answer = await staffFile('director', id);
     expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
     expect(answer.headers.get('content-disposition')).toBe('attachment; filename="releve-reversement-2026-11-15.pdf"');
-    expect(await rows("SELECT count(*)::int AS n FROM audit_log WHERE action = 'REMITTANCE_STATEMENT_DOWNLOADED' AND actor_id = $1", [test.s.director])).toEqual([
-      { n: 1 },
-    ]);
+    expect(
+      await rows("SELECT count(*)::int AS n FROM audit_log WHERE action = 'REMITTANCE_STATEMENT_DOWNLOADED' AND actor_id = $1", [test.s.director]),
+    ).toEqual([{ n: 1 }]);
   });
 });
 
@@ -187,12 +186,36 @@ describe('the page of the statement', () => {
     from: '2026-11-01',
     to: '2026-11-30',
     cases: [
-      { reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', status: 'PLAN', openedOn: '2026-10-02', confided: 100_000, recovered: 40_000 },
+      {
+        reference: 'LGR-2026-00001',
+        externalReference: 'F-1',
+        debtor: 'Boulangerie Rivaud',
+        status: 'PLAN',
+        openedOn: '2026-10-02',
+        confided: 100_000,
+        recovered: 40_000,
+      },
       { reference: 'LGR-2026-00002', externalReference: null, debtor: null, status: 'OVERDUE', openedOn: '2026-11-03', confided: 50_000, recovered: 0 },
     ],
     payments: [
-      { on: '2026-11-04', reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', method: 'CHEQUE', amount: 40_000, bounced: false },
-      { on: '2026-11-05', reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', method: 'TRANSFER', amount: 10_000, bounced: true },
+      {
+        on: '2026-11-04',
+        reference: 'LGR-2026-00001',
+        externalReference: 'F-1',
+        debtor: 'Boulangerie Rivaud',
+        method: 'CHEQUE',
+        amount: 40_000,
+        bounced: false,
+      },
+      {
+        on: '2026-11-05',
+        reference: 'LGR-2026-00001',
+        externalReference: 'F-1',
+        debtor: 'Boulangerie Rivaud',
+        method: 'TRANSFER',
+        amount: 10_000,
+        bounced: true,
+      },
     ],
     remittances: [{ on: '2026-11-15', count: 1, collected: 40_000, fee: 3_840, net: 36_160 }],
   };
@@ -225,10 +248,31 @@ describe('the page of the statement', () => {
       feeVat: 1_640,
       feeGross: 9_840,
       credits: 1_200,
+      clawbacks: 50_000,
       net: 31_360,
       lines: [
-        { kind: 'OPENING_FEE', on: null, reference: 'LGR-2026-00002', externalReference: null, debtor: null, method: null, amount: 0, feeNet: 5_000, feeVat: 1_000 },
-        { kind: 'PAYMENT', on: '2026-11-04', reference: 'LGR-2026-00001', externalReference: 'F-1', debtor: 'Boulangerie Rivaud', method: 'CHEQUE', amount: 40_000, feeNet: 3_200, feeVat: 640 },
+        {
+          kind: 'OPENING_FEE',
+          on: null,
+          reference: 'LGR-2026-00002',
+          externalReference: null,
+          debtor: null,
+          method: null,
+          amount: 0,
+          feeNet: 5_000,
+          feeVat: 1_000,
+        },
+        {
+          kind: 'PAYMENT',
+          on: '2026-11-04',
+          reference: 'LGR-2026-00001',
+          externalReference: 'F-1',
+          debtor: 'Boulangerie Rivaud',
+          method: 'CHEQUE',
+          amount: 40_000,
+          feeNet: 3_200,
+          feeVat: 640,
+        },
       ],
     };
     const view = statementView(print, { name: 'LEGAREC', address: 'Paris', phone: '01 87 88 02 98', siren: '732829007' }, '2026-12-05', remittance);
@@ -238,6 +282,7 @@ describe('the page of the statement', () => {
       ['Encaissement · Chèque', 'Boulangerie Rivaud', expect.stringContaining('400,00')],
     ]);
     expect(view.remittance!.credits.replace(/\s/gu, ' ')).toBe('12,00 €');
+    expect(view.remittance!.clawbacks.replace(/\s/gu, ' ')).toBe('500,00 €');
     expect(statementView(print, { name: 'L', address: 'P', phone: '0', siren: '732829007' }, '2026-12-05')).toMatchObject({
       remittance: null,
       // November 2026, whole: the monthly report.

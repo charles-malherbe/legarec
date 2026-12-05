@@ -1296,6 +1296,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/remittances/clawbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemittancesController_clawbacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/remittances/draft/{creditorId}/lines": {
         parameters: {
             query?: never;
@@ -6128,6 +6144,7 @@ export interface operations {
                             feesVat: number;
                             feesGross: number;
                             credits: number;
+                            clawbacks: number;
                             toPay: number;
                             accountId: string | null;
                             account: string | null;
@@ -6136,6 +6153,44 @@ export interface operations {
                         }[];
                         total: number;
                         transfers: number;
+                    };
+                };
+            };
+        };
+    };
+    RemittancesController_clawbacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            creditorId: string;
+                            creditor: string;
+                            reference: string;
+                            cheque: string | null;
+                            /** Format: date */
+                            bouncedOn: string;
+                            amount: number;
+                            feeNet: number;
+                            feeVat: number;
+                            /** Format: date */
+                            remittedOn: string;
+                            invoiceId: string | null;
+                            invoice: string | null;
+                            /** Format: date */
+                            takenOn: string | null;
+                        }[];
                     };
                 };
             };
@@ -6267,6 +6322,7 @@ export interface operations {
                             feesVat: number;
                             feesGross: number;
                             credits: number;
+                            clawbacks: number;
                             toPay: number;
                             accountId: string | null;
                             account: string | null;

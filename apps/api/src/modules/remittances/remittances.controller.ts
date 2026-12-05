@@ -2,9 +2,11 @@ import {
   REQUEST_BODIES,
   remittanceBatch,
   remittanceBatches,
+  remittanceClawbacks,
   remittanceDraft,
   remittanceLines,
   statementPdfAsked,
+  type RemittanceClawback,
   type RemittanceLine,
   type RemittanceRow,
   type RemittanceState,
@@ -40,6 +42,7 @@ interface Row {
   invoice?: string | null;
   reason?: string | null;
   credit_cents: bigint;
+  clawback_cents: bigint;
 }
 const rowOf = (row: Row): RemittanceRow => ({
   creditorId: row.creditor_id,
@@ -51,6 +54,7 @@ const rowOf = (row: Row): RemittanceRow => ({
   feesVat: Number(row.fee_vat_cents),
   feesGross: Number(row.fee_net_cents + row.fee_vat_cents),
   credits: Number(row.credit_cents),
+  clawbacks: Number(row.clawback_cents),
   toPay: Number(row.to_pay_cents),
   accountId: row.bank_account_id,
   account: row.account,
@@ -112,6 +116,14 @@ export class RemittancesController {
     const rows = (await this.database.tx.$queryRaw<Row[]>`SELECT * FROM app.remittance_draft(${until}::date)`).map(rowOf);
     const ready = rows.filter((row) => row.state === 'READY');
     return { until, rows, total: ready.reduce((sum, row) => sum + row.toPay, 0), transfers: ready.length };
+  }
+
+  /** « Reprises »: cheques unpaid after a remittance, waiting to be taken back or taken back lately (question 297). */
+  @Get('clawbacks')
+  @ApiOkResponse({ standardSchema: remittanceClawbacks })
+  async clawbacks(): Promise<z.infer<typeof remittanceClawbacks>> {
+    const [row] = await this.database.tx.$queryRaw<{ items: RemittanceClawback[] }[]>`SELECT app.remittance_clawback_list() AS items`;
+    return { items: row!.items };
   }
 
   /** « Détail des encaissements » of a creditor in the batch to validate: the same computation as its row, until yesterday. */
