@@ -122,6 +122,15 @@ export const formatPhone = (value: string) => {
   const digits = value.replace(/\s/g, '').replace(/^\+33/, '0');
   return /^0\d{9}$/.test(digits) ? digits.replace(/(\d{2})(?=\d)/g, '$1 ') : value;
 };
+/**
+ * A number checked against the numbering plan of its country (libphonenumber-js, offline: nothing is sent anywhere),
+ * written as {@link formatPhone} does, with its country code (« FR », « IE »…); null when no plan knows it.
+ */
+export function checkedPhone(value: string): { formatted: string; country: string } | null {
+  const number = parsePhoneNumberFromString(value.replace(/\(0\)/u, ''), 'FR');
+  if (!number?.isValid()) return null;
+  return { formatted: number.countryCallingCode === '33' ? number.formatNational() : number.formatInternational(), country: number.country ?? '' };
+}
 /** Returns an error message, or an empty string when the coordinate can be saved. */
 export function checkCoordinate(kind: Coordinate['kind'], raw: string, existing: Coordinate[], selfId: string | null): string {
   const value = raw.trim();
