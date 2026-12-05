@@ -1,6 +1,7 @@
 import {
   administersOffice,
   hasDelegation,
+  integrationStates,
   isFirmIdentity,
   REQUEST_BODIES,
   settingProblems,
@@ -9,6 +10,7 @@ import {
   settingsVersionQuery,
   type SettingDefinition,
   type SettingTable,
+  withIntegrationStates,
 } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Put, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -76,6 +78,7 @@ export class SettingsController {
     const version = await this.version(scope, id);
     const item = (await SettingValues.read(this.database.tx)).section(scope, id);
     if (!item) throw notFound();
+    const keys = id === 'integrations' ? await this.serviceKeys() : null;
     return {
       id,
       version,
@@ -84,10 +87,11 @@ export class SettingsController {
         ...block,
         fields: block.fields.map((field) => ({
           ...field,
+          ...(keys && field.id === 'hooks' ? { value: integrationStates(keys).hooks } : {}),
           locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isFirmIdentity(id, field.id)),
         })),
       })),
-      tables: await Promise.all((item.tables ?? []).map((table) => this.table(table))),
+      tables: await Promise.all((item.tables ?? []).map((table) => (keys && table.id === 'tools' ? withIntegrationStates(table, keys) : this.table(table)))),
       notes: item.notes ?? [],
     };
   }
@@ -192,8 +196,19 @@ export class SettingsController {
         ...(missing ? { cabinet: { status: missing === 1 ? '1 valeur à compléter' : `${missing} valeurs à compléter`, statusTone: 'warning' as const } } : {}),
       };
     }
+    const { active } = integrationStates(await this.serviceKeys());
+    const integrations = {
+      status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
+      statusTone: active ? ('success' as const) : ('warning' as const),
+    };
     const last = await tx.auditEntry.findFirst({ select: { occurredAt: true }, orderBy: { occurredAt: 'desc' } });
-    return last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' } } : {};
+    return { integrations, ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}) };
+  }
+
+  /** The names of the service keys typed in Secrets and not revoked: never a value (the technical scope is the Director's and the Developer's). */
+  private async serviceKeys(): Promise<Set<string>> {
+    const rows = await this.database.tx.vaultSecret.findMany({ where: { kind: 'SERVICE', status: { not: 'REVOKED' } }, select: { name: true } });
+    return new Set(rows.map((row) => row.name));
   }
 
   private async table(table: SettingTable): Promise<SettingTable> {

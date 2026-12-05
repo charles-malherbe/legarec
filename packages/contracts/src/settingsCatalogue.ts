@@ -355,7 +355,12 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('pbx', 'Standard téléphonique · 3CX', 'Appels sortants et entrants, enregistrements et statuts des gestionnaires passent par 3CX.', [
-            text('instance', 'Adresse du standard 3CX', 'L’adresse web de votre instance 3CX, en https : le bouton « Ouvrir 3CX » de la page Appels y mène.', ''),
+            text(
+              'instance',
+              'Adresse du standard 3CX',
+              'L’adresse web de votre instance 3CX, en https : le bouton « Ouvrir 3CX » de la page Appels y mène.',
+              '',
+            ),
             value('number', 'Numéro principal', '', '01 87 88 02 98'),
             value('queue', 'File entrante', '', '800 « Recouvrement » · distribution au plus disponible'),
             value('wrap', 'Post-appel', '', '60 s de pause pour qualifier'),
@@ -376,7 +381,13 @@ export const technicalGroups = (): SettingGroup[] => [
           ]),
         ],
         [
-          table('extensions', 'Postes des utilisateurs', 'Le poste 3CX de chaque collaborateur, celui que la page Appels utilise.', ['Utilisateur', 'Poste 3CX', 'Files', 'Statut 3CX'], []),
+          table(
+            'extensions',
+            'Postes des utilisateurs',
+            'Le poste 3CX de chaque collaborateur, celui que la page Appels utilise.',
+            ['Utilisateur', 'Poste 3CX', 'Files', 'Statut 3CX'],
+            [],
+          ),
           table(
             'codes',
             'Codes de qualification envoyés à 3CX',
@@ -538,6 +549,44 @@ export const technicalGroups = (): SettingGroup[] => [
     ],
   },
 ];
+
+type Cell = SettingTable['rows'][number][number];
+const KEY_MISSING = { text: 'Clé à saisir', tone: 'warning' as Tone };
+const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
+/**
+ * Paramètres techniques › Intégrations et API (05/12/2026): the state of each tool from the keys recorded in Secrets, never
+ * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read.
+ */
+export function integrationStates(keys: ReadonlySet<string>): { states: Record<string, Cell>; active: number; hooks: string } {
+  const all = (...names: string[]) => names.every((name) => keys.has(name));
+  const states: Record<string, Cell> = {
+    'Logiciel comptable des créanciers': { text: 'Non connecté', tone: 'neutral' },
+    Resend: all('RESEND_API_KEY') ? CONNECTED : KEY_MISSING,
+    'OVH MX Plan': all('OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY') ? CONNECTED : KEY_MISSING,
+    MySendingBox: all('MYSENDINGBOX_API_KEY')
+      ? { text: 'Connecté · production', tone: 'success' }
+      : all('MYSENDINGBOX_TEST_API_KEY')
+        ? { text: 'Test seulement', tone: 'warning' }
+        : KEY_MISSING,
+    // Without both keys, the files stay on the disk of the server (storage-keys.ts).
+    'OVHcloud Object Storage': all('S3_ACCESS_KEY', 'S3_SECRET_KEY') ? CONNECTED : { text: 'Fichiers sur le serveur', tone: 'warning' },
+    // Replaced by « Accepter cet échéancier » in the debtor's space (DECISIONS.md, 25/11/2026).
+    'Signature électronique': { text: 'Remplacée par l’acceptation en ligne', tone: 'neutral' },
+    // Read from the browser, from the public registers of the State: no key (DECISIONS.md, 28/11/2026).
+    'Données entreprises': { text: 'Registres publics · sans clé', tone: 'success' },
+  };
+  const active = Object.values(states).filter((cell) => typeof cell === 'object' && cell?.tone === 'success').length;
+  return {
+    states,
+    active,
+    hooks: all('RESEND_WEBHOOK_SECRET') ? 'Événements de Resend reçus (envois, rebonds)' : 'Aucun point de terminaison actif',
+  };
+}
+/** The table « Intégrations » with the state of each tool. */
+export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>): SettingTable => {
+  const { states } = integrationStates(keys);
+  return { ...table, rows: table.rows.map((row) => [...row.slice(0, -1), states[String(row[0])] ?? row.at(-1) ?? '']) };
+};
 
 /** Identity, account and cheques of the firm: the Director alone, never under a delegation (question 116). */
 export const isFirmIdentity = (section: string, field: string) => section === 'cabinet' && (FIRM_IDENTITY_FIELDS as string[]).includes(field);
