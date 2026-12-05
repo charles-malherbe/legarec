@@ -358,12 +358,8 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('pbx', 'Standard téléphonique · 3CX', 'Appels sortants et entrants, enregistrements et statuts des gestionnaires passent par 3CX.', [
-            text(
-              'instance',
-              'Adresse du standard 3CX',
-              'L’adresse web de votre instance 3CX, en https : le bouton « Ouvrir 3CX » de la page Appels y mène.',
-              '',
-            ),
+            // Typed in Secrets et clés with the two keys of 3CX (05/12/2026).
+            value('instance-link', 'Adresse du standard 3CX', '', 'Se saisit dans Secrets et clés, avec les clés de 3CX'),
             value('number', 'Numéro principal', '', '01 87 88 02 98'),
             value('queue', 'File entrante', '', '800 « Recouvrement » · distribution au plus disponible'),
             value('wrap', 'Post-appel', '', '60 s de pause pour qualifier'),
@@ -525,6 +521,10 @@ export const technicalGroups = (): SettingGroup[] => [
         ]),
       ]),
       section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
+        // Not a secret: shown, next to the two keys of 3CX that it goes with (05/12/2026).
+        block('pbx', 'Standard 3CX', 'L’adresse va avec les clés TCX_API_CLIENT_ID et TCX_API_CLIENT_SECRET ; elle reste affichée.', [
+          text('instance', 'Adresse du standard 3CX', 'L’adresse web de votre instance 3CX, en https : le bouton « Ouvrir 3CX » de la page Appels y mène.', ''),
+        ]),
         block('rules', 'Règles de gestion', '', [
           sw('k1', 'Rotation automatique', 'Les clés compatibles sont renouvelées tous les 90 jours, sans interruption de service'),
           sw('k2', 'Alerte avant expiration', 'Le Développeur est prévenu 15 jours avant l’expiration d’un secret'),
@@ -628,7 +628,7 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
       if (problem) problems[id] = problem;
     } else if (section.id === 'ia' && id === 'budget') {
       if (aiBudgetMicro(next) === null) problems[id] = 'Saisissez un montant en euros, par exemple 40.';
-    } else if (section.id === 'telephonie' && id === 'instance') {
+    } else if (section.id === 'secrets' && id === 'instance') {
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
     else if (section.id === 'cabinet' && id === 'phone' && !PHONE.test(next)) problems[id] = 'Ce numéro de téléphone n’est pas valide.';

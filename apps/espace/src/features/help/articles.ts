@@ -1179,7 +1179,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Depuis une fiche, « Appeler » compose le contact principal via 3CX. Si 3CX est injoignable, la page passe en mode manuel ; « Ouvrir 3CX » mène au standard.',
+            text: 'Depuis une fiche, « Appeler » compose le contact principal via 3CX. Si 3CX est injoignable, la page passe en mode manuel ; « Ouvrir 3CX » mène au standard, dont l’adresse se saisit dans Paramètres techniques › Secrets et clés.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -1881,7 +1881,7 @@ export const ARTICLES: Article[] = [
                 'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Test seulement », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; webhooks reçus ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
-              ['Secrets et clés', 'Clés d’API, rotation et révocation'],
+              ['Secrets et clés', 'Clés d’API, rotation et révocation ; adresse du standard 3CX, à côté de ses deux clés'],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
             ],
           },
