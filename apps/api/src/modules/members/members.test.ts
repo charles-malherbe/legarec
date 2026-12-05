@@ -287,6 +287,45 @@ describe('invitation', () => {
   });
 });
 
+describe('invitation link handed over in person', () => {
+  const draw = (as: As, id: string) => call(as, 'POST', `/${id}/invitation-link`);
+  const openLinks = (id: string) =>
+    rows<{ token_hash: Buffer }>("SELECT token_hash FROM auth_tokens WHERE user_id = $1 AND purpose = 'INVITATION' AND used_at IS NULL", [id]);
+
+  it('is shown once, kept as a digest only, and closes the link drawn before', async () => {
+    const { s } = test;
+    const invited = await newAccount(test, { status: 'INVITED' });
+    const first = await draw('director', invited.id);
+    expect(first.status).toBe(200);
+    const { url, expiresAt } = first.body as { url: string; expiresAt: string };
+    const token = /^http:\/\/localhost:5173\/activation\/([\w-]{43})$/u.exec(url)![1]!;
+    const hours = (Date.parse(expiresAt) - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(71.9);
+    expect(hours).toBeLessThanOrEqual(72);
+    const keys = new AuthKeys(test.config);
+    expect((await openLinks(invited.id)).map((row) => row.token_hash.toString('hex'))).toEqual([keys.linkHash(token).toString('hex')]);
+    // Never the link itself in the base or the journal.
+    expect(JSON.stringify(await rows('SELECT * FROM audit_log WHERE entity_id = $1', [invited.id]))).not.toContain(token);
+    expect(await audited('INVITATION_LINK_HANDED', invited.id)).toEqual([{ actor_id: s.director, on_behalf_of_id: null, params: { role: 'CLAIMS_OFFICER' } }]);
+    // Drawn by the Director: nobody to tell.
+    expect(await told(invited.id)).toEqual([]);
+    const second = (await draw('manager', invited.id)).body as { url: string };
+    expect(second.url).not.toBe(url);
+    expect(await openLinks(invited.id)).toHaveLength(1);
+    // Drawn by someone else: the Director is told.
+    expect(await told(invited.id)).toEqual([{ user_id: s.director, action: 'INVITATION_LINK', actor_id: s.manager }]);
+  });
+
+  it('only for an account still invited, by those who administer the team', async () => {
+    const { s } = test;
+    const invited = await newAccount(test, { status: 'INVITED' });
+    expect((await draw('officerA', invited.id)).status).toBe(403);
+    expect((await draw('director', s.officerA)).status).toBe(404);
+    expect((await draw('director', randomUUID())).status).toBe(404);
+    expect(await openLinks(invited.id)).toEqual([]);
+  });
+});
+
 describe('disabling', () => {
   const disable = (as: As, id: string, cases = 0) => call(as, 'POST', `/${id}/disable`, { reason: 'Départ du cabinet', cases });
 

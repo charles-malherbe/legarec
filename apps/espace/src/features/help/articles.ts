@@ -1714,6 +1714,7 @@ export const ARTICLES: Article[] = [
               'Le poste 3CX se modifie directement dans la liste, colonne « Poste 3CX ».',
               '« Désactiver » : le compte est désactivé, jamais supprimé ; ses dossiers sont remis au Responsable et l’historique est conservé.',
               'Une invitation en attente peut être annulée : le lien envoyé ne fonctionnera plus.',
+              'Si l’e-mail d’invitation n’arrive pas : onglet « Invitations », « Lien à remettre ». Après confirmation (et une nouvelle vérification de votre identité), le lien d’activation s’affiche une seule fois ; copiez-le et remettez-le en main propre. Valable 72 heures, il remplace tout lien envoyé avant ; la personne y choisit son mot de passe. Directeur, ou Responsable et Développeur avec la délégation administrative ; le Directeur est prévenu quand un autre le tire.',
             ],
           },
         ],

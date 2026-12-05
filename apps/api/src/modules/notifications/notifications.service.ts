@@ -15,6 +15,7 @@ const SUPPORT: Record<SupportAction, (of: string) => string> = {
   SECOND_FACTOR_REQUIRED: (of) => `a exigé la double authentification ${of === '' ? 'pour votre compte' : `pour ${of}`}`,
   SECOND_FACTOR_RESET: (of) => `a réinitialisé la double authentification ${of === '' ? 'de votre compte' : `de ${of}`}`,
   ACCOUNT_UNLOCKED: (of) => `a débloqué ${of === '' ? 'votre compte' : `le compte de ${of}`}`,
+  INVITATION_LINK: (of) => `a tiré un lien d’activation à remettre ${of === '' ? 'pour votre compte' : `à ${of}`}`,
 };
 
 const SHOWN = 500;

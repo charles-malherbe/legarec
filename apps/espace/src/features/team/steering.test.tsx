@@ -149,6 +149,21 @@ describe('members', () => {
     expect(screen.queryByRole('region', { name: 'Compte de Hugo BENALI' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Gérer : Hugo BENALI' })).toHaveAttribute('aria-expanded', 'false');
   });
+  it('hands over an activation link in person, shown once after a summary (05/12/2026)', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Lien à remettre : Nadia KACI' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/affiché une seule fois/)).toBeVisible();
+    expect(dialog.getByText('nk@legarec.fr')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Tirer le lien' }));
+    expect((await screen.findByTestId('handed-link')).textContent).toMatch(/^https:\/\/espace\.legarec\.fr\/activation\/[\w-]{43}$/u);
+    expect(screen.getByText(/Remettez-le en main propre à Nadia KACI/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
+    expect(screen.queryByTestId('handed-link')).toBeNull();
+    // Only for an account still invited, by those who administer the team.
+    expect((await call('ad', '/members/hb/invitation-link', {})).status).toBe(404);
+  });
   it('says why the role of an invitation waits', async () => {
     openAs('ad', '/equipe');
     await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));

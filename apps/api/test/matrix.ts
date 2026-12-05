@@ -491,6 +491,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: team,
   },
   'DELETE /staff/members/:id': { path: member('INVITED'), expect: team },
+  'POST /staff/members/:id/invitation-link': { path: member('INVITED', '/invitation-link'), expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/members/:id/disable': { path: member('ACTIVE', '/disable'), body: () => ({ reason: 'Départ', cases: 0 }), expect: team },
   'POST /staff/members/:id/enable': { path: member('DISABLED', '/enable'), expect: team },
   // A creditor's account: its address may change, never by the Developer.

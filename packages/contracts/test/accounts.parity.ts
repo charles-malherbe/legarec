@@ -288,6 +288,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   ]),
   { as: 'developer', request: 'POST /members/{director}/require-2fa', status: 403, answer: code('FORBIDDEN') },
   { as: 'developer', request: 'POST /members/{director}/reset-link', status: 204 },
+  // A link to hand over in person: for an account still invited only.
+  { as: 'director', request: 'POST /members/{officer}/invitation-link', status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: 'POST /members/{developer}/invitation-link', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /members/{developer}/reset-2fa', status: 204 },
 
   { as: 'director', request: 'GET /delegations', status: 200, answer: delegationsData },

@@ -97,6 +97,12 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
     status: 204,
     changed: audited('SECOND_FACTOR_RESET'),
   },
+  'POST /members/:id/invitation-link': {
+    method: 'post',
+    path: async () => `/members/${(await newAccount(test, { status: 'INVITED' })).id}/invitation-link`,
+    status: 200,
+    changed: audited('INVITATION_LINK_HANDED'),
+  },
   'PUT /members/:id/role': {
     method: 'change',
     path: async () => {
