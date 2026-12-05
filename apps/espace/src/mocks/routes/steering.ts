@@ -23,6 +23,7 @@ import {
   type Role,
   type Session,
   memberChanges,
+  reportPdfBody,
   reportsCsv,
   reportsExportQuery,
   scheduledReportBody,
@@ -707,6 +708,10 @@ const teamOf = (period: string): z.infer<typeof teamData> => {
   };
 };
 
+/** Requests of a PDF of the reports, by colleague: one at most each, as in the API. */
+const reportPdfs = new Map<string, string>();
+let reportPdfCount = 0;
+
 export const steeringHandlers = [
   http.get(
     '/api/notifications',
@@ -736,6 +741,29 @@ export const steeringHandlers = [
       const { period } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
       audit(session, 'Export CSV des rapports');
       return csvFile(reportsCsv(reportsOf(session), period), 'rapports');
+    }),
+  ),
+  // « Générer le PDF » (question 272): written at once here; the API has the worker write it, read once.
+  http.post(
+    '/api/reports/pdf',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const parsed = reportPdfBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (parsed.data.creditor !== 'all' && !MEMBER_CREDITORS.some((item) => item.id === parsed.data.creditor)) return notFound();
+      const id = `rapport-${(reportPdfCount += 1)}`;
+      reportPdfs.set(session.userId, id);
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.get(
+    '/api/reports/pdfs/:id/file',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      if (reportPdfs.get(session.userId) !== params.id) return notFound();
+      reportPdfs.delete(session.userId);
+      audit(session, 'PDF des rapports téléchargé');
+      return new HttpResponse('%PDF-1.4\n%%EOF\n', {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="rapport-${todayInParis().slice(0, 7)}.pdf"` },
+      });
     }),
   ),
   http.post(

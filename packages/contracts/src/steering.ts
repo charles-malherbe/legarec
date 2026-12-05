@@ -68,6 +68,8 @@ export const scheduledReportMeta = (frequency: z.infer<typeof reportFrequency>, 
 export const SCHEDULED_TITLE_MAX = 80;
 export const SCHEDULED_RECIPIENTS_MAX = 20;
 /** A scheduled report as the Director or the manager sets it: members of the team only, never an outside address. */
+/** « Générer le PDF » of Rapports (question 272): the period and the creditor of the screen, or all of them. */
+export const reportPdfBody = z.object({ creditor: z.string().min(1).max(64), period: z.enum(['month', 'quarter', 'year']) });
 export const scheduledReportBody = z.object({
   title: z
     .string()

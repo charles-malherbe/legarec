@@ -1,5 +1,5 @@
-import { exportFileName, reportsCsv, reportsData, reportsExportQuery, reportsQuery, REQUEST_BODIES } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
+import { exportFileName, reportsCsv, reportsData, reportsExportQuery, reportsQuery, REQUEST_BODIES, statementPdfAsked } from '@legarec/contracts';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff } from '../../platform/access/access';
@@ -8,7 +8,11 @@ import { Database } from '../../platform/database/database';
 import { forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { csvFile } from '../../platform/http/csv';
+import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
+import { Outbox } from '../../platform/queue/outbox';
+import { askReportPdf, REPORT_PDFS, takeReportPdf } from './report-pdf';
 import { ReportsService } from './reports.service';
 
 const bodies = REQUEST_BODIES.staff;
@@ -23,6 +27,8 @@ export class ReportsController {
     @Inject(ReportsService) private readonly reports: ReportsService,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Database) private readonly database: Database,
+    @Inject(Outbox) private readonly outbox: Outbox,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   @Get()
@@ -40,6 +46,28 @@ export class ReportsController {
     const data = await this.reports.read(creditor);
     await this.audit.log({ action: 'REPORTS_EXPORTED', ...(creditor === 'all' ? {} : { entity: { type: 'creditor', id: creditor } }) });
     return csvFile(reportsCsv(data, period), exportFileName('rapports', dayOf(new Date())));
+  }
+
+  /** « Générer le PDF » (question 272): the figures of the screen for one period, written by the worker for whoever asked. */
+  @Post('pdf')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: statementPdfAsked })
+  async askPdf(@Body({ schema: bodies['POST /reports/pdf'] }) { creditor, period }: In<'POST /reports/pdf'>) {
+    await this.limits.take(REPORT_PDFS, (currentActor() as { userId: string }).userId);
+    if (creditor !== 'all' && !UUID.test(creditor)) throw notFound();
+    return askReportPdf(this.database.tx, this.outbox, creditor, period);
+  }
+
+  /** The PDF once written, read once under a neutral name; 409 while the worker writes it. Each download audited. */
+  @Get('pdfs/:id/file')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ApiOkResponse({ description: 'Les rapports de la période, en PDF.' })
+  async pdfFile(@Param('id') id: string) {
+    if (!UUID.test(id)) throw notFound();
+    const { bytes, name, creditorId } = await takeReportPdf(this.database.tx, id);
+    await this.audit.log({ action: 'REPORT_PDF_DOWNLOADED', ...(creditorId ? { entity: { type: 'creditor', id: creditorId } } : {}) });
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 
   /** A scheduled report, sent by e-mail to members of the team only: the Director and the manager. */

@@ -914,6 +914,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // an unknown report is found by nobody, a recipient outside the team is refused.
   'GET /staff/reports': { expect: withCases(200) },
   'GET /staff/reports/export': { path: () => '/staff/reports/export?creditor=all&period=year', expect: withCases(200) },
+  // Its PDF (question 272): asked by whoever reads the reports, on their cases; a request of someone else is nothing.
+  'POST /staff/reports/pdf': { body: () => ({ creditor: 'all', period: 'year' }), expect: withCases(200) },
+  'GET /staff/reports/pdfs/:id/file': { path: () => `/staff/reports/pdfs/${randomUUID()}/file`, expect: withCases(404) },
   'POST /staff/reports/scheduled': {
     body: () => ({ title: 'Synthèse', frequency: 'WEEKLY', recipients: [randomUUID()] }),
     expect: only({ director: 422, manager: 422, managerAlone: 422, liar: 403 }),
