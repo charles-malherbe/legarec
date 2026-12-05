@@ -1778,7 +1778,10 @@ export const ARTICLES: Article[] = [
               ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
               ['E-mails', 'Resend pour les e-mails automatiques, OVH MX Plan pour la messagerie, répartition des envois'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
-              ['Intégrations et API', 'Outils connectés, domaines et sous-domaines'],
+              [
+                'Intégrations et API',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Test seulement », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; webhooks reçus ; domaines et sous-domaines',
+              ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               ['Secrets et clés', 'Clés d’API, rotation et révocation'],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
