@@ -253,7 +253,7 @@ describe('firm identity', () => {
     await userEvent.type(form, 'SARL au capital de 5 000 €');
     await userEvent.type(screen.getByLabelText('Directeur de la publication'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Remplir depuis le SIREN' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre dans les mentions légales : BATIPLUS' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre dans les mentions légales : Batiplus' }));
     expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de 5 000 €');
     expect(screen.getByLabelText('Capital et RCS')).toHaveValue('RCS Amiens 512 384 920');
     expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
