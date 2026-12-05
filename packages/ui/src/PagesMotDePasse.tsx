@@ -1,4 +1,4 @@
-import { backupCodes, linkInfo, loginError, newPassword, ROLE_LABELS, totpKey } from '@legarec/contracts';
+import { backupCodes, firstNameCase, fullName, linkInfo, loginError, newPassword, ROLE_LABELS, totpKey } from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Champ } from './Champ';
+import { LienEmail } from './Contact';
 import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
 import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
 import { PageConnexion } from './PageConnexion';
@@ -142,7 +143,11 @@ export function ResetPasswordPage() {
         {back}
         <div className={css.heading}>
           <h1>Nouveau mot de passe</h1>
-          {data && <p>Pour {data.email} · lien valable 1 heure.</p>}
+          {data && (
+            <p>
+              Pour <LienEmail address={data.email} /> · lien valable 1 heure.
+            </p>
+          )}
         </div>
         {expired && <Alerte tone="danger" text="Ce lien a expiré (validité 1 heure). Demandez-en un nouveau depuis « Mot de passe oublié »." />}
         {failed && <Alerte tone="danger" text={OFFLINE} />}
@@ -199,9 +204,9 @@ export function ActivationPage() {
       }
     });
   };
-  const titles = [`Bienvenue, ${data?.firstName ?? ''}`, 'Double authentification', 'Codes de secours'];
+  const titles = [`Bienvenue, ${firstNameCase(data?.firstName ?? '')}`, 'Double authentification', 'Codes de secours'];
   const texts = [
-    `Invitation de ${data?.invitedBy ?? ''} · rôle ${data?.role ? ROLE_LABELS[data.role] : ''} · lien valable 72 h. Choisissez votre mot de passe.`,
+    `Invitation de ${fullName(data?.invitedBy)} · rôle ${data?.role ? ROLE_LABELS[data.role] : ''} · lien valable 72 h. Choisissez votre mot de passe.`,
     'Ajoutez une seconde vérification à la connexion. Obligatoire pour le rôle Développeur.',
     'Ils vous permettent de vous connecter si vous perdez votre téléphone.',
   ];

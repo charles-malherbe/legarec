@@ -1,4 +1,5 @@
 import {
+  companyName,
   CREDIT_NOTE_FOLLOW_UP_LABELS,
   creditedVat,
   creditNotesData,
@@ -6,7 +7,10 @@ import {
   formatDate,
   formatLongDate,
   formatSiren,
+  fullName,
   parseCents,
+  sirenText,
+  softCapitals,
   type CorrectableInvoice,
   type CreditNoteDraft,
   type CreditNoteFollowUp,
@@ -14,7 +18,7 @@ import {
   type CreditNoteScope,
   type CreditNotesData,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -134,7 +138,10 @@ export function CreditNoteCreator({
           value=""
           options={[
             { value: '', label: 'Choisir une facture' },
-            ...data.invoices.map((item) => ({ value: item.id, label: `${item.number} · ${item.client.name} · ${money(item.left)} TTC` })),
+            ...data.invoices.map((item) => ({
+              value: item.id,
+              label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
+            })),
           ]}
           onChange={(value) => setPicked(value || null)}
         />
@@ -256,13 +263,13 @@ function Form({
       details: [
         { k: 'Numéro', v: `${data.nextNumber} (numéro provisoire)` },
         { k: 'Facture corrigée', v: `${invoice.number} du ${formatDate(invoice.issuedOn)}` },
-        { k: 'Client', v: `${invoice.client.legalName}${invoice.client.siren ? ` · SIREN ${formatSiren(invoice.client.siren)}` : ''}` },
+        { k: 'Client', v: `${softCapitals(invoice.client.legalName)}${invoice.client.siren ? ` · SIREN ${formatSiren(invoice.client.siren)}` : ''}` },
         { k: 'Motif', v: reason.trim() },
         { k: 'Total HT', v: money(net) },
         { k: 'TVA 20 %', v: money(vat) },
         { k: 'Total TTC', v: money(gross) },
         { k: 'Suite', v: sequel },
-        ...(user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${user.directorName}, Directeur` }]),
+        ...(user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }]),
       ],
       onConfirm: async () => {
         try {
@@ -309,7 +316,10 @@ function Form({
             label="2. Facture à corriger"
             type="select"
             value={invoice.id}
-            options={data.invoices.map((item) => ({ value: item.id, label: `${item.number} · ${item.client.name} · ${money(item.left)} TTC` }))}
+            options={data.invoices.map((item) => ({
+              value: item.id,
+              label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
+            }))}
             help={`Émise le ${formatDate(invoice.issuedOn)} · ${settled ? `déduite du reversement du ${formatDate(invoice.settledOn!)}` : 'non réglée'} · ${
               invoice.credited ? `${invoice.credited} avoir${invoice.credited > 1 ? 's' : ''} à ce jour` : 'aucun avoir à ce jour'
             }`}
@@ -463,13 +473,13 @@ function Form({
           <article aria-label="Aperçu de l’avoir" tabIndex={0} className={css.sheet}>
             <header className={css.docHead}>
               <span className={layout.text}>
-                <strong className={css.firm}>{data.firm.name}</strong>
+                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
                 <span>Cabinet de recouvrement de créances</span>
                 <span>
-                  {data.firm.address} · {data.firm.phone}
+                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
                 <span>
-                  SIREN {data.firm.siren} · TVA {data.firm.vat}
+                  SIREN {sirenText(data.firm.siren)} · TVA {data.firm.vat}
                 </span>
               </span>
               <span className={`${layout.text} ${css.right}`}>
@@ -479,7 +489,7 @@ function Form({
               </span>
             </header>
             <div className={css.client}>
-              <strong>{invoice.client.legalName}</strong>
+              <strong>{softCapitals(invoice.client.legalName)}</strong>
               <span>{invoice.client.address}</span>
               <span>{sirenLine(invoice.client)}</span>
             </div>
@@ -592,7 +602,7 @@ export function CreditNotesList({
       confirmLabel: 'Supprimer le brouillon',
       details: [
         { k: 'Facture', v: draft.invoice },
-        { k: 'Client', v: draft.client },
+        { k: 'Client', v: companyName(draft.client) },
       ],
       onConfirm: async () => {
         await change(`/credit-notes/drafts/${draft.id}`, { method: 'DELETE' });
@@ -615,7 +625,7 @@ export function CreditNotesList({
             key: 'client',
             label: 'Client',
             value: (row) => ({
-              text: row.client,
+              text: companyName(row.client),
               sub: row.kind === 'issued' && row.item.client.siren ? `SIREN ${formatSiren(row.item.client.siren)}` : undefined,
             }),
           },

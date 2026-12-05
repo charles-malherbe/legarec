@@ -48,3 +48,4 @@ export * from './DepotFichiers';
 export * from './FilMessages';
 export * from './PageLegale';
 export * from './EditeurTexte';
+export * from './Contact';

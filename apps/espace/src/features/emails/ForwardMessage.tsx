@@ -1,4 +1,4 @@
-import { forwardRecipients, type EmailThread } from '@legarec/contracts';
+import { companyName, emailText, forwardRecipients, fullName, type EmailThread } from '@legarec/contracts';
 import { Alerte, Bouton, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -19,19 +19,19 @@ export function ForwardMessage({ mail, from, onClose }: { mail: EmailThread; fro
   const forward = () => {
     if (!colleague) return;
     confirm({
-      title: `Transférer ce message à ${colleague.name} ?`,
+      title: `Transférer ce message à ${fullName(colleague.name)} ?`,
       body: 'Le message part de votre boîte OVH, avec votre note au-dessus. Il ne sort pas du cabinet ; une ligne est ajoutée à l’historique du dossier.',
       confirmLabel: 'Transférer',
       details: [
-        { k: 'Destinataire', v: `${colleague.name} <${colleague.address}>` },
+        { k: 'Destinataire', v: `${fullName(colleague.name)} <${emailText(colleague.address)}>` },
         { k: 'Expéditeur', v: from },
         { k: 'Message', v: mail.subject },
-        ...(mail.caseId ? [{ k: 'Dossier', v: `${mail.debtor} · ${mail.reference}` }] : []),
+        ...(mail.caseId ? [{ k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` }] : []),
         ...(mail.attachment ? [{ k: 'Pièce jointe', v: `${mail.attachment}, non transférée` }] : []),
       ],
       onConfirm: async () => {
         await change(`/emails/${mail.id}/forward`, { body: { to: colleague.id, ...(note.trim() ? { note: note.trim() } : {}) } });
-        toast({ message: `Message transféré à ${colleague.name}.` });
+        toast({ message: `Message transféré à ${fullName(colleague.name)}.` });
         onClose();
       },
     });
@@ -58,7 +58,7 @@ export function ForwardMessage({ mail, from, onClose }: { mail: EmailThread; fro
             disabled={isPending}
             options={[
               { value: '', label: isPending ? 'Chargement…' : 'Choisir un collègue' },
-              ...(data?.items ?? []).map((item) => ({ value: item.id, label: item.name })),
+              ...(data?.items ?? []).map((item) => ({ value: item.id, label: fullName(item.name) })),
             ]}
             onChange={setTo}
           />

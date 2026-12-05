@@ -1,4 +1,4 @@
-import { formatCents, PORTAL_STATUS_LABELS, portalCases, portalStatus, type PortalCase, type PortalStatus } from '@legarec/contracts';
+import { companyName, formatCents, PORTAL_STATUS_LABELS, portalCases, portalStatus, type PortalCase, type PortalStatus } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
 import { Badge, Bouton, EtatListe, Tableau, type Tone } from '@legarec/ui';
 import { useState } from 'react';
@@ -31,7 +31,7 @@ export function CasesPage() {
       <div className={css.heading}>
         <div>
           <h1>Mes dossiers</h1>
-          <p>Vous ne voyez que les dossiers de {user.creditor.name}.</p>
+          <p>Vous ne voyez que les dossiers de {companyName(user.creditor.name)}.</p>
         </div>
         <Bouton
           variant="secondary"

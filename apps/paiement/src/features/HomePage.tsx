@@ -1,6 +1,5 @@
-import { formatCents, formatDate } from '@legarec/contracts';
-import { toTelHref } from '@legarec/platform';
-import { Badge, Bouton, Progression } from '@legarec/ui';
+import { companyName, formatCents, formatDate, fullName } from '@legarec/contracts';
+import { Badge, Bouton, LienTelephone, Progression } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
 import { useCase } from '../app/Space';
@@ -83,7 +82,7 @@ export function HomePage() {
                 <li key={entry.id}>
                   <span className={css.text}>
                     {entry.reference}
-                    <small>{entry.creditor}</small>
+                    <small>{companyName(entry.creditor)}</small>
                   </span>
                   <span className={css.inline}>
                     {euros(entry.balance)}
@@ -132,8 +131,8 @@ export function HomePage() {
         </section>
         <section aria-labelledby="aide-titre" className={css.panel}>
           <h2 id="aide-titre">Votre interlocuteur</h2>
-          <span>{item.officer}</span>
-          <a href={toTelHref('01 87 88 02 98')}>01 87 88 02 98</a>
+          <span>{fullName(item.officer)}</span>
+          <LienTelephone number="01 87 88 02 98" />
           <span className={css.hint}>Du lundi au vendredi, 9 h – 19 h</span>
         </section>
       </aside>

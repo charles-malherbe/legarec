@@ -1,9 +1,11 @@
 import {
+  companyName,
   creditorChoices,
   creditorCreated,
   creditorFile,
   formatCents,
   formatDate,
+  fullName,
   ibanGroups,
   isValidIban,
   isValidSiren,
@@ -133,7 +135,7 @@ function IdentityFields({
         help="Reçoit les messages du créancier"
         value={value.managerId ?? ''}
         error={errors['identity.managerId']}
-        options={[{ value: '', label: 'À choisir' }, ...managers.map((manager) => ({ value: manager.id, label: manager.name }))]}
+        options={[{ value: '', label: 'À choisir' }, ...managers.map((manager) => ({ value: manager.id, label: fullName(manager.name) }))]}
         onChange={(next) => onChange({ ...value, managerId: next || null })}
       />
       <ChampAdresse
@@ -191,7 +193,7 @@ function ContactFields({ value, onChange, errors }: { value: Contact[]; onChange
                   variant="ghost"
                   size="sm"
                   label="Retirer"
-                  ariaLabel={`Retirer : ${contact.name || `interlocuteur ${index + 1}`}`}
+                  ariaLabel={`Retirer : ${contact.name ? fullName(contact.name) : `interlocuteur ${index + 1}`}`}
                   onPress={() => {
                     const rest = value.filter((_item, position) => position !== index);
                     onChange(rest.some((item) => item.isMain) ? rest : rest.map((item, position) => ({ ...item, isMain: position === 0 })));
@@ -259,7 +261,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
       details: [
         {
           k: 'Créancier',
-          v: `${data.identity.name} · SIREN ${sirenGroups(data.siren)}`,
+          v: `${companyName(data.identity.name, data.identity.legalName)} · SIREN ${sirenGroups(data.siren)}`,
         },
         {
           k: 'Mandat',
@@ -272,7 +274,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
         { k: 'Échéancier sans accord', v: `${data.mandate.planMonthsWithoutConsent} mois` },
         { k: 'Convention', v: 'À déposer' },
         { k: 'Compte', v: typed ? `•••• ${account.iban.replace(/\s/gu, '').slice(-4)}, à confirmer par un autre collaborateur` : 'À saisir' },
-        ...(typed && user.role !== 'DIRECTOR' ? [{ k: 'Compte, pour le compte de', v: `${user.directorName}, Directeur` }] : []),
+        ...(typed && user.role !== 'DIRECTOR' ? [{ k: 'Compte, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
       ],
       confirmLabel: 'Créer le créancier',
       onConfirm: async () => {
@@ -294,8 +296,11 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
           : true;
         toast(
           kept
-            ? { message: `${data.identity.name} créé.` }
-            : { message: `${data.identity.name} créé. Le compte n’a pas été enregistré : saisissez-le de nouveau.`, tone: 'danger' },
+            ? { message: `${companyName(data.identity.name, data.identity.legalName)} créé.` }
+            : {
+                message: `${companyName(data.identity.name, data.identity.legalName)} créé. Le compte n’a pas été enregistré : saisissez-le de nouveau.`,
+                tone: 'danger',
+              },
         );
         await navigate(kept ? `/creanciers/${id}` : `/creanciers/${id}/modifier`);
       },
@@ -442,7 +447,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
       await change(path, { method: 'PUT', body: { version: base.version, ...parsed.data } });
       const before = newCreditor.pick({ identity: true, contacts: true }).safeParse({ identity: base.identity, contacts: base.contacts });
       toast({
-        message: `Fiche de ${parsed.data.identity.name} enregistrée.`,
+        message: `Fiche de ${companyName(parsed.data.identity.name, parsed.data.identity.legalName)} enregistrée.`,
         undo: before.success ? () => void change(path, { method: 'PUT', body: { version: base.version + 1, ...before.data } }) : undefined,
       });
     } catch (error) {
@@ -463,7 +468,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
       title: 'Enregistrer cet avenant ?',
       body: 'Les dossiers ouverts à partir de la date d’effet suivent les nouvelles conditions. Les dossiers en cours gardent les leurs.',
       details: [
-        { k: 'Créancier', v: file.identity.name },
+        { k: 'Créancier', v: companyName(file.identity.name, file.identity.legalName) },
         { k: 'Date d’effet', v: formatDate(mandate.startsOn) },
         { k: 'Honoraires amiable', v: `${percentOf(last.amicableRateBp)} % → ${percentOf(mandate.amicableRateBp)} % HT` },
         { k: 'Honoraires judiciaire', v: `${percentOf(last.litigationRateBp)} % → ${percentOf(mandate.litigationRateBp)} % HT` },
@@ -486,12 +491,15 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   return (
     <div className={layout.stack}>
       <Bouton label="Fiche du créancier" icon="arrow-left" variant="link" size="sm" href={`/creanciers/${file.id}`} layout={{ alignSelf: 'flex-start' }} />
-      <PageHeader title={`Modifier ${file.identity.name}`} description="Fiche, interlocuteurs, mandat et compte de reversement" />
+      <PageHeader
+        title={`Modifier ${companyName(file.identity.name, file.identity.legalName)}`}
+        description="Fiche, interlocuteurs, mandat et compte de reversement"
+      />
       {stale && (
         <Alerte
           tone="warning"
           title="Cette fiche a changé"
-          text={`${file.updatedBy ?? 'Quelqu’un'} l’a modifiée (${file.updatedAt.toLowerCase()}). Rechargez avant d’enregistrer : votre saisie reste à l’écran.`}
+          text={`${file.updatedBy ? fullName(file.updatedBy) : 'Quelqu’un'} l’a modifiée (${file.updatedAt.toLowerCase()}). Rechargez avant d’enregistrer : votre saisie reste à l’écran.`}
           actionLabel="Recharger"
           onAction={() => setBase(file)}
         />
@@ -500,7 +508,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
         <Alerte
           tone="warning"
           title="Convention signée à déposer"
-          text={`Le mandat de ${file.identity.name} est actif depuis le ${formatDate(current.startsOn)} sans convention signée.`}
+          text={`Le mandat de ${companyName(file.identity.name, file.identity.legalName)} est actif depuis le ${formatDate(current.startsOn)} sans convention signée.`}
         />
       )}
       <form

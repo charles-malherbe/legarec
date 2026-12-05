@@ -1,4 +1,4 @@
-import type { EmailDraft, mailboxData, MessageTemplate } from '@legarec/contracts';
+import { companyName, emailText, fullName, phoneText, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -38,7 +38,9 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const confirm = useConfirm();
   const toast = useToast();
   const [to, setTo] = useState(draft?.to ?? recipient?.email ?? attachment?.contacts[0]?.email ?? initialTo);
-  const [subject, setSubject] = useState(draft?.subject ?? (attachment ? `${attachment.kind === 'CREDIT_NOTE' ? 'Avoir' : 'Facture'} ${attachment.number}` : ''));
+  const [subject, setSubject] = useState(
+    draft?.subject ?? (attachment ? `${attachment.kind === 'CREDIT_NOTE' ? 'Avoir' : 'Facture'} ${attachment.number}` : ''),
+  );
   const [text, setText] = useState(draft?.text ?? '');
   const [template, setTemplate] = useState('');
   const [statement, setStatement] = useState(false);
@@ -54,10 +56,10 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     .filter(Boolean);
   const valid = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(to.trim()) && subject.trim() && paragraphs.length > 0 && left > 0;
   const details = () => [
-    { k: 'De', v: `${sender.name} <${sender.address}>` },
-    { k: 'À', v: to },
+    { k: 'De', v: `${fullName(sender.name)} <${emailText(sender.address)}>` },
+    { k: 'À', v: emailText(to) },
     { k: 'Objet', v: subject },
-    ...(recipient ? [{ k: 'Dossier', v: `${recipient.name} · ${recipient.reference}` }] : []),
+    ...(recipient ? [{ k: 'Dossier', v: `${companyName(recipient.name)} · ${recipient.reference}` }] : []),
     ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
     ...(attachment ? [{ k: 'Pièce jointe', v: attachment.fileName }] : []),
   ];
@@ -147,7 +149,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
               fieldId="message-to"
               value={to}
               help={`Contacts du créancier. Pièce jointe : ${attachment.fileName}.`}
-              options={attachment.contacts.map((item) => ({ value: item.email, label: `${item.name} <${item.email}>` }))}
+              options={attachment.contacts.map((item) => ({ value: item.email, label: `${fullName(item.name)} <${emailText(item.email)}>` }))}
               onChange={setTo}
             />
           ) : (
@@ -188,10 +190,11 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
           aria-label="Aperçu de la signature"
           role="group"
         >
-          <strong>{sender.name}</strong>
+          <strong>{fullName(sender.name)}</strong>
           <span className={layout.muted}>{sender.roleLabel}</span>
           <span className={layout.muted}>
-            {sender.address} · {sender.phone}
+            {/* A preview of the signature, not a contact to reach: text, formatted as it is sent. */}
+            {emailText(sender.address)} · {phoneText(sender.phone)}
             {sender.extension && ` · poste ${sender.extension}`}
           </span>
           <span className={layout.muted}>

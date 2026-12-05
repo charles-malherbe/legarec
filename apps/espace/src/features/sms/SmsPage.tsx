@@ -1,4 +1,4 @@
-import { formatCents, measureSms, smsData, type SmsThread } from '@legarec/contracts';
+import { companyName, formatCents, measureSms, smsData, type SmsThread } from '@legarec/contracts';
 import { Alerte, Avatar, Badge, Bouton, Case, Champ, EtatListe, PageHeader, Pagination, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -92,7 +92,7 @@ export function SmsPage() {
         : 'Le SMS part immédiatement et est ajouté à l’historique du dossier.',
       confirmLabel: 'Envoyer le SMS',
       details: [
-        { k: 'Débiteur', v: item.name },
+        { k: 'Débiteur', v: companyName(item.name) },
         { k: 'Numéro', v: item.phone },
         { k: 'Message', v: full },
         { k: 'Facturation', v: `${size_.segments} SMS · ${size_.length} caractères` },
@@ -106,7 +106,7 @@ export function SmsPage() {
             id: item.id,
             text: full,
             details: [
-              { k: 'Débiteur', v: item.name },
+              { k: 'Débiteur', v: companyName(item.name) },
               { k: 'Numéro', v: item.phone },
               { k: 'Message', v: full },
             ],
@@ -121,7 +121,7 @@ export function SmsPage() {
       body: 'Les SMS, automatiques et de l’équipe, pourront de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt.',
       confirmLabel: 'Lever le STOP',
       details: [
-        { k: 'Débiteur', v: item.name },
+        { k: 'Débiteur', v: companyName(item.name) },
         { k: 'Numéro', v: item.phone },
       ],
       check: { label: 'Le débiteur a demandé à recevoir de nouveau des SMS', required: true },
@@ -197,13 +197,13 @@ export function SmsPage() {
                 const last = item.messages.at(-1);
                 return (
                   <button key={item.id} type="button" className={layout.rowButton} aria-current={item.id === current?.id} onClick={() => pick(item)}>
-                    <Avatar title={item.name} size={40} />
+                    <Avatar title={companyName(item.name)} size={40} />
                     <span className={`${layout.text} ${layout.grow}`}>
                       <span className={layout.between}>
-                        <strong>{item.name}</strong>
+                        <strong>{companyName(item.name)}</strong>
                         <span className={layout.hint}>{item.time}</span>
                       </span>
-                      <span className={css.creditor}>{item.creditor}</span>
+                      <span className={css.creditor}>{companyName(item.creditor)}</span>
                       <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
                         {last?.direction === 'OUT' && 'Vous : '}
                         {last?.text}
@@ -232,7 +232,7 @@ export function SmsPage() {
             <section aria-label="Conversation" className={css.conversation}>
               <div className={css.head}>
                 <span className={layout.text}>
-                  <strong>{current.name}</strong>
+                  <strong>{companyName(current.name)}</strong>
                   <span className={layout.hint}>
                     {current.contact} · {current.phone}
                   </span>
@@ -246,7 +246,11 @@ export function SmsPage() {
               </div>
               {current.stopped && (
                 <div className={layout.text}>
-                  <Alerte tone="warning" compact text="Ce numéro a répondu STOP : les SMS automatiques sont arrêtés et le gestionnaire du dossier est prévenu." />
+                  <Alerte
+                    tone="warning"
+                    compact
+                    text="Ce numéro a répondu STOP : les SMS automatiques sont arrêtés et le gestionnaire du dossier est prévenu."
+                  />
                   {current.canLift && (
                     <span className={layout.inline}>
                       <Bouton variant="secondary" size="sm" label="Lever le STOP" onPress={() => liftStop(current)} />
@@ -328,9 +332,9 @@ export function SmsPage() {
                   <h2>Dossier</h2>
                   <div className={layout.text}>
                     <Link to={`/debiteurs/${current.caseId}`} className={layout.strong}>
-                      {current.name}
+                      {companyName(current.name)}
                     </Link>
-                    <span className={layout.muted}>Pour le compte de {current.creditor}</span>
+                    <span className={layout.muted}>Pour le compte de {companyName(current.creditor)}</span>
                   </div>
                   <dl className={layout.facts}>
                     <div>

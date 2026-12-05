@@ -1,3 +1,4 @@
+import { companyName, personName, sirenText } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
@@ -61,8 +62,8 @@ export function Shell() {
               {user.creditor.initials}
             </span>
             <span className={css.lines}>
-              <strong>{user.creditor.name}</strong>
-              <small>SIREN {user.creditor.siren}</small>
+              <strong>{companyName(user.creditor.name)}</strong>
+              <small>SIREN {sirenText(user.creditor.siren)}</small>
             </span>
           </span>
         }
@@ -80,11 +81,9 @@ export function Shell() {
         <Bouton label="+ Déposer des créances" href="/depot" />
         <BoutonsAffichage value={shown} onChange={(next) => void saveDisplay(next)} />
         <span className={css.creditor}>
-          <Avatar title={`${user.firstName} ${user.lastName}`} tone="or" size={40} />
+          <Avatar title={personName(user.firstName, user.lastName)} tone="or" size={40} />
           <span className={css.lines}>
-            <strong>
-              {user.firstName} {user.lastName}
-            </strong>
+            <strong>{personName(user.firstName, user.lastName)}</strong>
             <button type="button" className={css.logout} onClick={askLogout}>
               Se déconnecter
             </button>

@@ -48,7 +48,7 @@ describe('a session that ends by itself', () => {
       await vi.advanceTimersByTimeAsync(80_000);
       await waitFor(() => expect(screen.queryByText(/LGR-2026-00142/)).toBeNull());
       expect(await screen.findByText(/LGR-2026-00151/)).toBeVisible();
-      expect(screen.getByRole('button', { name: /Compte de Hugo Benali/ })).toBeVisible();
+      expect(screen.getByRole('button', { name: /Compte de Hugo BENALI/ })).toBeVisible();
     } finally {
       vi.useRealTimers();
     }
@@ -139,7 +139,7 @@ describe('what the former person had begun', () => {
       await vi.advanceTimersByTimeAsync(61_000);
       act(() => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })));
       await vi.advanceTimersByTimeAsync(80_000);
-      expect(await screen.findByRole('button', { name: /Compte de Hugo Benali/ })).toBeVisible();
+      expect(await screen.findByRole('button', { name: /Compte de Hugo BENALI/ })).toBeVisible();
       expect(await screen.findByRole('textbox', { name: 'Message' })).toHaveValue('');
     } finally {
       vi.useRealTimers();
@@ -184,7 +184,7 @@ describe('another tab', () => {
       await screen.findByRole('heading', { name: 'Bonjour Hugo' });
       await waitFor(() => expect(told).toHaveBeenCalled());
       told.mockClear();
-      await userEvent.click(screen.getByRole('button', { name: /Compte de Hugo Benali/ }));
+      await userEvent.click(screen.getByRole('button', { name: /Compte de Hugo BENALI/ }));
       await userEvent.click(await screen.findByText('Se déconnecter'));
       await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Se déconnecter' }));
       await signInForm();

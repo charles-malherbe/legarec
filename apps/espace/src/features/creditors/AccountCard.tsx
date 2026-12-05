@@ -1,4 +1,4 @@
-import { bankAccountForm, formatDate, revealedIban, type CreditorFile } from '@legarec/contracts';
+import { bankAccountForm, bicText, companyName, formatDate, fullName, ibanText, revealedIban, type CreditorFile } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -20,7 +20,7 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
   const [errors, setErrors] = useState<Record<string, string>>({});
   const account = file.bankAccount;
   const path = `/creditors/${file.id}/bank-accounts`;
-  const onBehalf = user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${user.directorName}, Directeur` }];
+  const onBehalf = user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }];
   const card = (body: React.ReactNode) => (
     <Carte title="4. Compte de reversement" badge={user.role === 'DIRECTOR' ? undefined : 'Pour le compte du Directeur'}>
       {body}
@@ -57,10 +57,10 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
       title: account ? 'Remplacer le compte de reversement ?' : 'Enregistrer le compte de reversement ?',
       body: 'Vérifiez chaque caractère avec le créancier : un IBAN erroné détourne les reversements. L’ancien compte reste dans l’historique.',
       details: [
-        { k: 'Créancier', v: file.identity.name },
+        { k: 'Créancier', v: companyName(file.identity.name, file.identity.legalName) },
         ...(account ? [{ k: 'Ancien compte', v: account.masked }] : []),
-        { k: 'Nouvel IBAN', v: data.iban.replace(/\s/gu, '').replace(/(.{4})(?=.)/gu, '$1 ') },
-        { k: 'BIC', v: data.bic },
+        { k: 'Nouvel IBAN', v: ibanText(data.iban) },
+        { k: 'BIC', v: bicText(data.bic) },
         { k: 'Confirmation', v: 'Par un autre collaborateur, par téléphone : aucun reversement avant' },
         ...onBehalf,
       ],
@@ -85,7 +85,12 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
     confirm({
       title: 'Confirmer ce compte ?',
       body: 'Vous avez vérifié l’IBAN par téléphone, à un numéro déjà connu. Les reversements peuvent ensuite partir vers ce compte.',
-      details: [{ k: 'Créancier', v: file.identity.name }, { k: 'Compte', v: account.masked }, { k: 'Avec', v: withWhom.trim() }, ...onBehalf],
+      details: [
+        { k: 'Créancier', v: companyName(file.identity.name, file.identity.legalName) },
+        { k: 'Compte', v: account.masked },
+        { k: 'Avec', v: withWhom.trim() },
+        ...onBehalf,
+      ],
       confirmLabel: 'Confirmer le compte',
       onConfirm: async () => {
         try {
@@ -115,11 +120,11 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
         <dl className={layout.facts}>
           {(
             [
-              ['Titulaire', account.holder],
-              ['IBAN', shown?.account === account.id ? shown.iban : account.masked],
-              ['BIC', account.bic],
+              ['Titulaire', companyName(account.holder)],
+              ['IBAN', shown?.account === account.id ? ibanText(shown.iban) : account.masked],
+              ['BIC', bicText(account.bic)],
               ['Depuis le', formatDate(account.since)],
-              ['Saisi par', account.enteredByMe ? 'Vous' : account.enteredBy],
+              ['Saisi par', account.enteredByMe ? 'Vous' : fullName(account.enteredBy)],
               ['Confirmé', account.confirmed ? `Par téléphone, ${formatDate(account.confirmed.on)}, ${account.confirmed.with}` : 'Non'],
             ] as const
           ).map(([label, value]) => (

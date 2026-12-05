@@ -1,4 +1,4 @@
-import { membersData, ROLE_LABELS, type Member } from '@legarec/contracts';
+import { membersData, personName, ROLE_LABELS, type Member } from '@legarec/contracts';
 import { Bouton, Carte, Champ, EtatListe, Tableau, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -48,7 +48,7 @@ export function ExtensionsCard({ title, description }: { title: string; descript
         rowId={(row) => row.id}
         state={rows.length > 0 ? undefined : { kind: 'empty', title: 'Aucun collaborateur actif', text: 'Les comptes de l’équipe apparaissent ici.' }}
         columns={[
-          { key: 'name', label: 'Utilisateur', value: (row) => ({ text: `${row.firstName} ${row.lastName}`, sub: ROLE_LABELS[row.role], strong: true }) },
+          { key: 'name', label: 'Utilisateur', value: (row) => ({ text: personName(row.firstName, row.lastName), sub: ROLE_LABELS[row.role], strong: true }) },
           {
             key: 'extension',
             label: 'Poste 3CX',
@@ -56,7 +56,7 @@ export function ExtensionsCard({ title, description }: { title: string; descript
               editing?.id === row.id ? (
                 <span className={layout.inline}>
                   <Champ
-                    label={`Poste de ${row.firstName} ${row.lastName}`}
+                    label={`Poste de ${personName(row.firstName, row.lastName)}`}
                     hideLabel
                     value={extension}
                     inputMode="numeric"
@@ -68,7 +68,12 @@ export function ExtensionsCard({ title, description }: { title: string; descript
                     }}
                     layout={{ width: 96 }}
                   />
-                  <Bouton size="sm" label="Enregistrer" ariaLabel={`Enregistrer le poste de ${row.firstName} ${row.lastName}`} onPress={() => void save()} />
+                  <Bouton
+                    size="sm"
+                    label="Enregistrer"
+                    ariaLabel={`Enregistrer le poste de ${personName(row.firstName, row.lastName)}`}
+                    onPress={() => void save()}
+                  />
                   <Bouton size="sm" variant="ghost" label="Annuler" onPress={() => setEditing(null)} />
                 </span>
               ) : (
@@ -79,7 +84,7 @@ export function ExtensionsCard({ title, description }: { title: string; descript
                       variant="link"
                       size="xs"
                       label="Modifier"
-                      ariaLabel={`Modifier le poste de ${row.firstName} ${row.lastName}`}
+                      ariaLabel={`Modifier le poste de ${personName(row.firstName, row.lastName)}`}
                       onPress={() => {
                         setEditing(row);
                         setExtension(row.extension ?? '');

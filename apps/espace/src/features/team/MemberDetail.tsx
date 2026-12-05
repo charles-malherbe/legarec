@@ -1,4 +1,4 @@
-import { memberChanges, ROLE_LABELS, role as roleSchema, type Member, type Role } from '@legarec/contracts';
+import { companyName, emailText, fullName, memberChanges, personName, ROLE_LABELS, role as roleSchema, type Member, type Role } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useRef, useState } from 'react';
@@ -7,6 +7,7 @@ import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import css from './Team.module.css';
+import { EmailLink } from '../../app/EmailLink';
 
 const MISSIONS: Record<Role, string> = {
   DEVELOPER: 'Administration technique de la plateforme.',
@@ -26,10 +27,10 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   const toast = useToast();
   const [role, setRole] = useState(item.role);
   const [taken, setTaken] = useState('');
-  const name = `${item.firstName} ${item.lastName}`;
+  const name = personName(item.firstName, item.lastName);
   const recap = [
     { k: 'Compte', v: name },
-    { k: 'Adresse', v: item.email },
+    { k: 'Adresse', v: emailText(item.email) },
   ];
   const act = (action: 'reset-link' | 'require-2fa' | 'reset-2fa' | 'unlock' | 'enable', title: string, body: string, confirmLabel: string, message: string) =>
     confirm({
@@ -99,8 +100,8 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
       body: addressEditable ? 'La nouvelle adresse sert dès la prochaine connexion.' : 'Le nom change partout où il apparaît.',
       details: [
         { k: 'Compte', v: name },
-        { k: 'Nouveau nom', v: `${next.firstName} ${next.lastName}` },
-        { k: 'Adresse', v: next.email },
+        { k: 'Nouveau nom', v: personName(next.firstName, next.lastName) },
+        { k: 'Adresse', v: emailText(next.email) },
       ],
       confirmLabel: 'Enregistrer',
       onConfirm: async () => {
@@ -149,13 +150,13 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   const headingId = (id: string) => `member-${item.id}-${id}`;
   return (
     <div ref={heading} tabIndex={-1} role="region" aria-label={`Compte de ${name}`}>
-      <Carte title={name} description={item.email} actionLabel="Fermer" onAction={onClose}>
+      <Carte title={name} description={emailText(item.email)} actionLabel="Fermer" onAction={onClose}>
         <div className={layout.stack}>
           <div className={css.manageHead}>
             <div className={layout.inline}>
               <Badge label={ROLE_LABELS[item.role]} tone="marine" />
               <Badge label={status[0]} tone={status[1]} />
-              {item.creditor && <Badge label={item.creditor} />}
+              {item.creditor && <Badge label={companyName(item.creditor)} />}
               {item.locked && <Badge label="Bloqué" tone="danger" />}
             </div>
             <p className={layout.muted}>{MISSIONS[item.role]}</p>
@@ -185,7 +186,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                 </dl>
               )}
               {roleLocked && <p className={layout.hint}>{roleLocked}</p>}
-              {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${taken}. Retirez-le d’abord à son titulaire.`} />}
+              {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${fullName(taken)}. Retirez-le d’abord à son titulaire.`} />}
             </section>
             <section aria-labelledby={headingId('access')} className={css.manageBlock}>
               <h3 id={headingId('access')} className={css.manageTitle}>
@@ -345,12 +346,14 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                     </div>
                     <div>
                       <dt>Adresse</dt>
-                      <dd>{item.email}</dd>
+                      <dd>
+                        <EmailLink address={item.email} />
+                      </dd>
                     </div>
                     {item.creditor && (
                       <div>
                         <dt>Créancier</dt>
-                        <dd>{item.creditor}</dd>
+                        <dd>{companyName(item.creditor)}</dd>
                       </div>
                     )}
                   </dl>

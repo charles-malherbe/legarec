@@ -3,12 +3,16 @@ import {
   batchTemplate,
   canAccessBilling,
   caseList,
+  companyName,
   depositsData,
   formatCents,
+  fullName,
+  personName,
   reminderPreview,
   sendingOutcome,
   skippedText,
   type CaseFilter,
+  type CaseListItem,
   type ReminderPreview,
 } from '@legarec/contracts';
 import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
@@ -59,7 +63,9 @@ const OFFICERS = [
   ['hb', 'Hugo Benali'],
   ['sm', 'Sarah Morel'],
   ['tg', 'Thomas Giraud'],
-].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
+].map(([value, label]) => ({ value: value ?? '', label: value === 'all' ? (label ?? '') : fullName(label) }));
+/** A person « Marie DUBREUIL », a company never all in capitals. */
+const debtorName = (row: Pick<CaseListItem, 'name' | 'identifier'>) => (row.identifier === 'Particulier' ? fullName(row.name) : companyName(row.name));
 
 export function CasesPage() {
   const user = useCurrentUser();
@@ -101,7 +107,7 @@ export function CasesPage() {
   const plural = chosen.length > 1 ? 's' : '';
   // Only what the summary shows may be acted upon.
   const ids = chosen.map((row) => row.id);
-  const names = chosen.map((row) => row.name).join(', ');
+  const names = chosen.map(debtorName).join(', ');
   const tabs: [CaseFilter | 'deposits', string][] = [
     ...(manages && (data?.counts.unassigned || tab === 'unassigned') ? [...TABS, ['unassigned', 'Sans gestionnaire'] as [CaseFilter, string]] : TABS),
     ...(validates && (deposits.data?.count || tab === 'deposits') ? [['deposits', 'Dépôts à valider'] as ['deposits', string]] : []),
@@ -146,7 +152,7 @@ export function CasesPage() {
       // What really leaves (question 220): the e-mail of the kit, never a text, never the formal notice.
       body: 'Chaque débiteur reçoit par e-mail la relance indiquée ci-dessous, à l’adresse e-mail principale de son dossier (à défaut, sa première adresse non invalidée). Si un dossier a changé entre-temps, sa relance ne part pas et le motif est donné.',
       details: [
-        { k: 'Débiteurs', v: receiving.map((row) => row.name).join(', ') },
+        { k: 'Débiteurs', v: receiving.map(debtorName).join(', ') },
         { k: 'Relances', v: levels },
         ...(leftOut ? [{ k: 'Laissés de côté', v: leftOut }] : []),
       ],
@@ -275,7 +281,7 @@ export function CasesPage() {
           bordered={false}
           rows={rows}
           rowId={(row) => row.id}
-          rowLabel={(row) => row.name}
+          rowLabel={debtorName}
           state={state}
           selection={
             rows.some((row) => row.canAct)
@@ -290,7 +296,7 @@ export function CasesPage() {
               render: (row) => (
                 <span className={layout.text}>
                   <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
-                    {row.name}
+                    {debtorName(row)}
                   </Link>
                   <span className={layout.hint}>
                     {row.reference} · {row.identifier}
@@ -298,7 +304,7 @@ export function CasesPage() {
                 </span>
               ),
             },
-            { key: 'creditor', label: 'Créancier', value: (row) => row.creditor },
+            { key: 'creditor', label: 'Créancier', value: (row) => companyName(row.creditor) },
             { key: 'invoices', label: 'Factures', value: (row) => row.invoicesLabel },
             {
               key: 'amount',
@@ -323,7 +329,7 @@ export function CasesPage() {
             {
               key: 'officer',
               label: 'Gestionnaire',
-              render: (row) => (row.officer ? <Avatar title={row.officer} size={32} /> : <Badge label="À attribuer" tone="warning" />),
+              render: (row) => (row.officer ? <Avatar title={fullName(row.officer)} size={32} /> : <Badge label="À attribuer" tone="warning" />),
             },
           ]}
         />
@@ -368,7 +374,10 @@ export function CasesPage() {
                 label="Attribuer"
                 disabled={!target}
                 onPress={() =>
-                  assign(target, target === user.userId ? `${user.firstName} ${user.lastName}` : (OFFICERS.find((item) => item.value === target)?.label ?? ''))
+                  assign(
+                    target,
+                    target === user.userId ? personName(user.firstName, user.lastName) : (OFFICERS.find((item) => item.value === target)?.label ?? ''),
+                  )
                 }
               />
             </>

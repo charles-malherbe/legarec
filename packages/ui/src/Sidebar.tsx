@@ -1,3 +1,4 @@
+import { companyName, sirenText } from '@legarec/contracts';
 import { useFocusTrap } from '@mantine/hooks';
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router';
@@ -154,7 +155,7 @@ export function Sidebar({
           <Embleme />
           <span className={css.brandMobile}>Legarec</span>
         </Link>
-        <span className={css.mobileScope}>{current?.name}</span>
+        <span className={css.mobileScope}>{companyName(current?.name)}</span>
       </section>
       {drawer && <div className={css.backdrop} onClick={() => setDrawer(false)} aria-hidden />}
       <nav ref={trap} aria-label="Navigation principale" className={css.nav} data-open={drawer || undefined} data-collapsed={!expanded || undefined}>
@@ -323,8 +324,8 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-controls={open ? listId : undefined}
-        aria-label={expanded ? undefined : `Créancier ${current.name}, changer de créancier`}
-        title={expanded ? undefined : `Créancier : ${current.name}`}
+        aria-label={expanded ? undefined : `Créancier ${companyName(current.name)}, changer de créancier`}
+        title={expanded ? undefined : `Créancier : ${companyName(current.name)}`}
         onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={(event) => {
           if (open || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
@@ -338,9 +339,9 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
         {expanded && (
           <>
             <span className={css.switchText}>
-              <span className={css.caption}>{isAll ? 'Créancier actif' : `SIREN ${current.siren}`}</span>
+              <span className={css.caption}>{isAll ? 'Créancier actif' : `SIREN ${sirenText(current.siren)}`}</span>
               <span className={css.switchName}>
-                {current.name}
+                {companyName(current.name)}
                 <span className={css.hidden}>, changer de créancier</span>
               </span>
             </span>
@@ -389,8 +390,8 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
                   {creditor.id === 'all' ? '∗' : creditor.initials}
                 </span>
                 <span className={css.optionText}>
-                  <span>{creditor.name}</span>
-                  {creditor.siren && <span className={css.caption}>SIREN {creditor.siren}</span>}
+                  <span>{companyName(creditor.name)}</span>
+                  {creditor.siren && <span className={css.caption}>SIREN {sirenText(creditor.siren)}</span>}
                 </span>
                 <span className={css.caption}>{creditor.count}</span>
                 <span className={css.tick}>{creditor.id === creditorId && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}</span>
