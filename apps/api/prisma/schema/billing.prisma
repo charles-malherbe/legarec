@@ -273,3 +273,12 @@ model CommercialDocument {
   @@index([kind, issuedOn(sort: Desc)], map: "commercial_documents_issued")
   @@map("commercial_documents")
 }
+
+/// The RIB of the payment space (question 273): one, written by the worker from the values it names.
+model FirmRib {
+  valuesSha256 String   @id @map("values_sha256")
+  pdf          Bytes
+  createdAt    DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@map("firm_ribs")
+}

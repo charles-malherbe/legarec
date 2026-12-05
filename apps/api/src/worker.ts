@@ -17,6 +17,7 @@ import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
 import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
+import { ribWriter } from './modules/debtor-access/rib';
 import { statementPdfJobs } from './modules/partners/statement-pdf';
 import { templateTestJobs } from './modules/templates/template-test.jobs';
 import { planJobs } from './modules/payments/plans.jobs';
@@ -248,6 +249,7 @@ async function main() {
   // Started again by its container, in a clean state.
   const onDead = () => void stop(1);
   const night = maintenance(database, logger, storage, resealAll);
+  const writeRib = ribWriter(pdf, pdfTemplates);
   const scheduled: ScheduledHandlers = {
     ...night,
     maintenance: {
@@ -288,6 +290,12 @@ async function main() {
       'director-alerts': async () =>
         void (await sendDirectorAlerts((work) => database.run({ kind: 'worker', job: 'director-alerts' }, work), { ...sms, logger })),
     },
+    // The RIB of the payment space, written again within ten minutes of a change of its values (question 273).
+    pdf: {
+      'rib-pdf': async () => {
+        if (await writeRib((work) => database.run({ kind: 'worker', job: 'rib-pdf' }, work))) logger.info('rib written');
+      },
+    },
     ai: {
       'case-events': async () =>
         void (await sweepCaseEvents(
@@ -317,6 +325,7 @@ async function main() {
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),
       ),
+      scheduleRepeated(connection, { queue: 'pdf', name: 'rib-pdf', pattern: '*/10 * * * *', attempts: 1 }).catch(() => logger.warn('rib not scheduled')),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('sweep of the sendings not scheduled'),
       ),
