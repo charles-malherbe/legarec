@@ -191,7 +191,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
-              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages. Choisissez avec les flèches et Entrée.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
+              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
