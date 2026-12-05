@@ -51,18 +51,20 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
     const disabled = locked || field.locked;
     // A value still between brackets is said to be missing, whatever its field.
     const missing = isPlaceholder(current) ? { badge: 'À compléter', badgeTone: 'warning' as const } : {};
-    const common = { key: field.id, first: index === 0, label: field.label, description: field.description || undefined, error: problems[field.id], ...missing };
+    const common = {
+      key: field.id,
+      first: index === 0,
+      label: field.label,
+      description: field.description || undefined,
+      error: problems[field.id],
+      ...missing,
+    };
     switch (field.id) {
       case 'address':
       case 'chequeAddress':
         return (
           <Reglage {...common} kind="custom" wide>
-            <ChampAdresse
-              label="Numéro et voie"
-              value={addressParts(current)}
-              disabled={disabled}
-              onChange={(next) => onChange(field.id, addressLine(next))}
-            />
+            <ChampAdresse label="Numéro et voie" value={addressParts(current)} disabled={disabled} onChange={(next) => onChange(field.id, addressLine(next))} />
             {problems[field.id] && <p className={css.fieldError}>{problems[field.id]}</p>}
           </Reglage>
         );
@@ -187,7 +189,9 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               </dl>
             )}
             {valid && <Badge label="Clé de contrôle exacte" tone="success" />}
-            {!valid && compact(shown(current)).length >= 15 && !problems[field.id] && <Badge label="Clé de contrôle inexacte : vérifiez l’IBAN" tone="danger" />}
+            {!valid && compact(shown(current)).length >= 15 && !problems[field.id] && (
+              <Badge label="Clé de contrôle inexacte : vérifiez l’IBAN" tone="danger" />
+            )}
           </Reglage>
         );
       }
@@ -214,21 +218,68 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
         );
       }
       default:
-        return (
-          <Reglage
-            {...common}
-            kind="text"
-            value={current}
-            disabled={disabled}
-            onChange={(next) => onChange(field.id, next)}
-          />
-        );
+        return <Reglage {...common} kind="text" value={current} disabled={disabled} onChange={(next) => onChange(field.id, next)} />;
     }
   };
   return (
     <Carte title={block.title} description={block.description} padding="none">
+      {block.id === 'legal' && (
+        <LegalFromSiren
+          siren={value('siren')}
+          sirenLocked={locked || Boolean(fields.find((field) => field.id === 'siren')?.locked)}
+          disabled={locked}
+          value={value}
+          onChange={onChange}
+        />
+      )}
       {block.fields.map(row)}
     </Carte>
+  );
+}
+
+/**
+ * Mentions légales from the SIREN (05/12/2026): the register gives the legal form, the registry and the publisher, on a click,
+ * replacing what is there; the share capital and the host are not in it and stay to be typed.
+ */
+function LegalFromSiren({
+  siren,
+  sirenLocked,
+  disabled,
+  value,
+  onChange,
+}: {
+  siren: string;
+  sirenLocked: boolean;
+  disabled: boolean;
+  value: (id: string) => string;
+  onChange: (fieldId: string, value: string) => void;
+}) {
+  if (disabled) return null;
+  if (!nineDigits(siren))
+    return (
+      <p className={css.sireneRow}>
+        {sirenLocked
+          ? 'Le SIREN du cabinet n’est pas encore saisi : le Directeur l’indique dans « Identifiants et compte dédié », puis le répertoire Sirene peut remplir ces mentions.'
+          : 'Saisissez le SIREN du cabinet dans « Identifiants et compte dédié » : le répertoire Sirene remplira ensuite ces mentions.'}
+      </p>
+    );
+  return (
+    <div className={css.sireneRow}>
+      <FicheSirene
+        number={siren}
+        intro={`Le répertoire Sirene de l’Insee peut remplir la forme juridique, le RCS et le directeur de la publication à partir du SIREN ${sirenGroups(siren)}. Le capital et l’hébergeur restent à saisir.`}
+        askLabel="Remplir depuis le SIREN"
+        useLabel="Reprendre dans les mentions légales"
+        onUse={(record) => {
+          // The capital is not in the register: an amount already typed is kept, otherwise it stays to be typed.
+          const capital = /au capital de (.+)$/u.exec(value('legalForm'))?.[1];
+          if (record.legalForm)
+            onChange('legalForm', record.hasCapital ? `${record.legalForm} au capital de ${capital ?? '[MONTANT DU CAPITAL] €'}` : record.legalForm);
+          if (record.city) onChange('rcs', `RCS ${record.city} ${sirenGroups(record.siren)}`);
+          if (record.manager) onChange('publisher', record.manager);
+        }}
+      />
+    </div>
   );
 }
 

@@ -243,6 +243,22 @@ describe('firm identity', () => {
     expect(journal).toContain('Identifiants du cabinet modifiés : iban');
     expect(journal).not.toContain('WEST');
   });
+  it('fills the legal notices from the SIREN, keeping the capital typed (05/12/2026)', async () => {
+    openAs('ad', '/parametres/cabinet');
+    const legal = within((await screen.findByRole('heading', { name: 'Mentions légales' })).closest('section') ?? document.body);
+    expect(legal.getByText(/Saisissez le SIREN du cabinet/)).toBeVisible();
+    await userEvent.type(screen.getByLabelText('SIREN'), '512384920');
+    const form = screen.getByLabelText('Forme juridique et capital');
+    await userEvent.clear(form);
+    await userEvent.type(form, 'SARL au capital de 5 000 €');
+    await userEvent.type(screen.getByLabelText('Directeur de la publication'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Remplir depuis le SIREN' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre dans les mentions légales : BATIPLUS' }));
+    expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de 5 000 €');
+    expect(screen.getByLabelText('Capital et RCS')).toHaveValue('RCS Amiens 512 384 920');
+    expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('[HÉBERGEUR : nom, adresse, téléphone]');
+  });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
     openAs('ad', '/parametres/cabinet');
     // The SIREN fills the name, the head office and the VAT number from the Sirene register.
