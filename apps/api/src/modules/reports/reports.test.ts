@@ -82,7 +82,8 @@ describe('the reports', () => {
       expect(kpi(officer, period, 'Recouvré')).toMatchObject({ value: formatCents(60_000), delta: '2 paiements' });
       expect(kpi(officer, period, 'Nouvelles créances confiées')).toMatchObject({ value: formatCents(120_000), delta: '2 factures' });
       expect(kpi(officer, period, 'Taux de recouvrement')).toMatchObject({ value: '50 %', delta: '1 facture soldée sur 2' });
-      expect(kpi(officer, period, 'Délai moyen de recouvrement')).toMatchObject({ value: '10 j', delta: 'sur 1 dossier réglé' });
+      // Taken out of the statistics (05/12/2026).
+      expect(kpi(officer, period, 'Délai moyen de recouvrement')).toBeUndefined();
       // Every bar of a period adds up to its figures.
       expect(officer.periods[period].bars.reduce((sum, bar) => sum + bar.recovered, 0)).toBe(60_000);
       expect(officer.periods[period].bars.reduce((sum, bar) => sum + bar.entrusted, 0)).toBe(120_000);
@@ -126,7 +127,6 @@ describe('the reports', () => {
     expect(hidden).toEqual(unknown);
     expect(kpi(hidden, 'year', 'Recouvré')).toMatchObject({ value: formatCents(0), delta: '0 paiement' });
     expect(kpi(hidden, 'year', 'Taux de recouvrement')?.value).toBe('—');
-    expect(kpi(hidden, 'year', 'Délai moyen de recouvrement')).toMatchObject({ value: '—', delta: 'aucun dossier réglé' });
     expect(hidden.team).toEqual([expect.objectContaining({ id: test.s.officerA, cases: 0, recovered: 0 })]);
     expect(kpi(await read('officerB', other), 'year', 'Recouvré')?.value).toBe(formatCents(300_000));
     // Neither `all` nor an identifier: refused, never the figures of all under the name of one.

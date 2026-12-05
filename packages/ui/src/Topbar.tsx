@@ -34,7 +34,8 @@ export interface TopbarProps {
   trail: { label: string; href?: string }[];
   account: { name: string; email: string; roleLabel: string; extension: string | null; twoFactorHint?: string };
   presence: { value: 'dispo' | 'pause' | 'absent'; onChange: (value: 'dispo' | 'pause' | 'absent') => void };
-  search: { hits: SearchHit[]; query: string; onQuery: (value: string) => void; onOpen: (hit: SearchHit) => void };
+  /** `loading`: the API is still asked; « Recherche… » is said instead of « Aucun résultat ». */
+  search: { hits: SearchHit[]; query: string; onQuery: (value: string) => void; onOpen: (hit: SearchHit) => void; loading?: boolean };
   /** `soon`: a page not finished yet, greyed with « Bientôt », still offered (DECISIONS.md, 28/11/2026). */
   createItems: { label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
@@ -300,13 +301,15 @@ export function Topbar(props: TopbarProps) {
               aria-haspopup="true"
               aria-expanded={panel === 'account'}
               aria-label={`Compte de ${account.name}, statut ${PRESENCE[presence.value][0]}`}
+              title={`Mon compte · ${account.name}`}
               onClick={toggle('account')}
             >
               <span aria-hidden className={css.initials} data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
             </button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
-                <div className={css.identity}>
+                {/* The identity leads to the profile, where the name is changed (05/12/2026). */}
+                <Link to={props.accountLinks[0]?.href ?? '/compte'} className={css.identity} data-link onClick={close}>
                   <span aria-hidden className={css.initials} data-size="lg" data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
                   <span className={css.grow}>
                     <span className={css.strong}>{account.name}</span>
@@ -314,8 +317,9 @@ export function Topbar(props: TopbarProps) {
                       {account.email}
                     </span>
                     <Badge label={account.roleLabel} tone="marine" layout={{ alignSelf: 'flex-start', marginTop: 'var(--sp-1h)' }} />
+                    <span className={css.identityAction}>Modifier mon profil</span>
                   </span>
-                </div>
+                </Link>
                 {/* The status of 3CX is that of a telephone extension: without one, it says nothing. */}
                 {account.extension && (
                   <div role="radiogroup" aria-label="Statut téléphonique" className={css.section}>
@@ -436,7 +440,13 @@ export function Topbar(props: TopbarProps) {
               />
             </div>
             <Command.List className={css.commandList} label="Résultats">
-              <Command.Empty className={css.commandEmpty}>Aucun résultat pour « {search.query} ».</Command.Empty>
+              {search.loading && search.hits.length === 0 ? (
+                <Command.Loading className={css.commandEmpty} label="Recherche en cours">
+                  Recherche…
+                </Command.Loading>
+              ) : (
+                <Command.Empty className={css.commandEmpty}>Aucun résultat pour « {search.query} ».</Command.Empty>
+              )}
               {groups.map((group) => (
                 <Command.Group key={group} heading={group} className={css.commandGroup}>
                   {search.hits

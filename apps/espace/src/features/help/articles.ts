@@ -191,7 +191,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
-              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages. Choisissez avec les flèches et Entrée.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
+              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
@@ -1418,7 +1419,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
-              'Directeur : chiffres globaux (encours, recouvré, taux, délai moyen), par période et par créancier.',
+              'Directeur : chiffres globaux (encours, recouvré, taux), par période et par créancier. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
               'Développeur : administration technique et support des collaborateurs, sans dossier.',
             ],
           },
@@ -1527,11 +1528,15 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil : nom, fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Modifier mon profil », puis Mon profil, Sécurité et connexion, Préférences de notification, Préférences d’affichage et Paramètres du cabinet.',
           },
         ],
       },
@@ -1754,7 +1759,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ».',
+            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone.',
           },
           {
             kind: 'note',

@@ -34,6 +34,16 @@ export const COMPANY = {
   },
 };
 
+/** A host of web sites, found by its name for the legal notices. */
+export const HOST = {
+  siren: '424761419',
+  nom_raison_sociale: 'OVH',
+  nom_complet: 'OVH',
+  nature_juridique: '5710',
+  etat_administratif: 'A',
+  siege: { siret: '42476141900045', numero_voie: '2', type_voie: 'RUE', libelle_voie: 'KELLERMANN', code_postal: '59100', libelle_commune: 'ROUBAIX' },
+};
+
 export const publicDataHandlers = [
   http.get(PUBLIC_DATA.addresses, ({ request }) => {
     const query = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
@@ -43,7 +53,12 @@ export const publicDataHandlers = [
     HttpResponse.json((COMMUNES[new URL(request.url).searchParams.get('codePostal') ?? ''] ?? []).map((nom) => ({ nom }))),
   ),
   http.get(PUBLIC_DATA.companies, ({ request }) =>
-    HttpResponse.json({ results: new URL(request.url).searchParams.get('q') === COMPANY.siren ? [COMPANY] : [] }),
+    HttpResponse.json({
+      results: [COMPANY, HOST].filter((item) => {
+        const query = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase();
+        return query === item.siren || (query.length >= 3 && item.nom_raison_sociale.toLowerCase().includes(query));
+      }),
+    }),
   ),
   http.get(PUBLIC_DATA.ecbRate, () =>
     HttpResponse.json({
