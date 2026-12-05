@@ -64,7 +64,7 @@ const ROWS: Record<string, SettingTable['rows']> = {
 const tables = (items: SettingTable[] = []) =>
   items.map((item) => ({
     ...item,
-    rows: item.id === 'tools' ? withIntegrationStates(item, DEMO_KEYS).rows : (ROWS[item.id] ?? item.rows),
+    rows: item.id === 'tools' ? withIntegrationStates(item, DEMO_KEYS, 'production').rows : (ROWS[item.id] ?? item.rows),
   }));
 
 export const asInMockup = (groups: SettingGroup[]): SettingGroup[] =>

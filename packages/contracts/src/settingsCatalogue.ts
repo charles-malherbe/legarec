@@ -558,19 +558,28 @@ const KEY_MISSING = { text: 'Clé à saisir', tone: 'warning' as Tone };
 const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
 /**
  * Paramètres techniques › Intégrations et API (05/12/2026): the state of each tool from the keys recorded in Secrets, never
- * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read.
+ * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read. `letters` is the
+ * mode of the server (`MYSENDINGBOX_ENV`): real letters need it in production and the production key; in test, the test
+ * key alone is used, whatever else is typed.
  */
-export function integrationStates(keys: ReadonlySet<string>): { states: Record<string, Cell>; active: number; hooks: string } {
+export function integrationStates(
+  keys: ReadonlySet<string>,
+  letters: 'test' | 'production' = 'test',
+): { states: Record<string, Cell>; active: number; hooks: string } {
   const all = (...names: string[]) => names.every((name) => keys.has(name));
+  const mySendingBox: Cell =
+    letters === 'production'
+      ? all('MYSENDINGBOX_API_KEY')
+        ? { text: 'Connecté · production', tone: 'success' }
+        : { text: 'Production · clé à saisir', tone: 'warning' }
+      : all('MYSENDINGBOX_TEST_API_KEY')
+        ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
+        : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
   const states: Record<string, Cell> = {
     'Logiciel comptable des créanciers': { text: 'Non connecté', tone: 'neutral' },
     Resend: all('RESEND_API_KEY') ? CONNECTED : KEY_MISSING,
     'OVH MX Plan': all('OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY') ? CONNECTED : KEY_MISSING,
-    MySendingBox: all('MYSENDINGBOX_API_KEY')
-      ? { text: 'Connecté · production', tone: 'success' }
-      : all('MYSENDINGBOX_TEST_API_KEY')
-        ? { text: 'Test seulement', tone: 'warning' }
-        : KEY_MISSING,
+    MySendingBox: mySendingBox,
     // Without both keys, the files stay on the disk of the server (storage-keys.ts).
     'OVHcloud Object Storage': all('S3_ACCESS_KEY', 'S3_SECRET_KEY') ? CONNECTED : { text: 'Fichiers sur le serveur', tone: 'warning' },
     // Replaced by « Accepter cet échéancier » in the debtor's space (DECISIONS.md, 25/11/2026).
@@ -586,8 +595,8 @@ export function integrationStates(keys: ReadonlySet<string>): { states: Record<s
   };
 }
 /** The table « Intégrations » with the state of each tool. */
-export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>): SettingTable => {
-  const { states } = integrationStates(keys);
+export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>, letters: 'test' | 'production' = 'test'): SettingTable => {
+  const { states } = integrationStates(keys, letters);
   return { ...table, rows: table.rows.map((row) => [...row.slice(0, -1), states[String(row[0])] ?? row.at(-1) ?? '']) };
 };
 
