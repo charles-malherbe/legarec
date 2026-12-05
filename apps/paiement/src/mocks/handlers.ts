@@ -347,6 +347,14 @@ export const handlers = [
       entry.payments.some((payment) => payment.receiptId === params.receipt && payment.receiptFile) ? pdf('quittance.pdf') : notFound(),
     ),
   ),
+  // The copy of an invoice: the first invoice of each case has one, the others not yet (question 271).
+  http.get(
+    '/api/debtor/cases/:id/invoices/:invoice/file',
+    onCase((entry, { params }) => {
+      const invoice = entry.invoices.find((row) => row.id === params.invoice);
+      return invoice && invoice === entry.invoices[0] ? pdf(`facture-${invoice.number}.pdf`) : notFound();
+    }),
+  ),
   http.post(
     '/api/debtor/cases/:id/requests',
     onCase(async (entry, { request }) => {

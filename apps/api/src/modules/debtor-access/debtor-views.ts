@@ -5,6 +5,8 @@ import { notFound } from '../../platform/errors/api-error';
 import { Storage } from '../../platform/storage/storage';
 import { dayOf } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
+import { EXTENSIONS } from '../documents/documents.service';
+import { CONTENT_TYPES, type FileKind } from '../documents/file-type';
 import { balanceOf, Ledgers, owedOf } from '../payments/ledger';
 import { installmentStates } from '../payments/plans';
 import { SettingValues } from '../settings/values';
@@ -188,6 +190,18 @@ export class DebtorViews {
     const receipt = await this.database.tx.receipt.findFirst({ where: { id: receiptId, caseId: id }, select: { documentId: true } });
     if (!receipt?.documentId) throw notFound();
     return this.file(receipt.documentId);
+  }
+
+  /**
+   * « Télécharger » of an invoice of this case (question 271): the copy attached to it, clean and without the access code,
+   * checked by PostgreSQL. Its name is the number of the invoice alone, as the debtor already reads it.
+   */
+  async invoiceFile(id: string, invoiceId: string): Promise<{ bytes: Buffer; type: string; name: string }> {
+    const [found] = await this.database.tx.$queryRaw<{ storage_key: string; kind: FileKind; number: string }[]>`
+      SELECT storage_key, kind::text AS kind, number FROM app.debtor_invoice_file(${id}::uuid, ${invoiceId}::uuid)`;
+    if (!found) throw notFound();
+    const number = found.number.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/gu, '') || 'copie';
+    return { bytes: await this.storage.read(found.storage_key), type: CONTENT_TYPES[found.kind], name: `facture-${number}.${EXTENSIONS[found.kind]}` };
   }
 
   /** Only a file shown to the debtor, on one of its open cases: PostgreSQL gives the key, never to the debtor itself. */

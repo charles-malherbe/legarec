@@ -242,6 +242,27 @@ it('downloads the PDF of a plan and of a receipt', async () => {
     HTMLAnchorElement.prototype.click = click;
   }
 });
+it('downloads the copy of an invoice under its number, and says when there is none yet (question 271)', async () => {
+  const saved: string[] = [];
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  };
+  URL.createObjectURL = () => 'blob:demo';
+  URL.revokeObjectURL = () => undefined;
+  try {
+    open('/espace', 'durand');
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger la facture F-2026-0902' }));
+    await waitFor(() => expect(saved).toEqual(['facture-F-2026-0902.pdf']));
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger la facture F-2026-0927' }));
+    expect(await screen.findByText(/La copie de cette facture n’est pas encore disponible/)).toBeVisible();
+    expect(saved).toHaveLength(1);
+    openSession('meunier');
+    expect((await call('/cases/c1/invoices/i1/file')).status).toBe(404);
+  } finally {
+    HTMLAnchorElement.prototype.click = click;
+  }
+});
 it('shows nothing more of a debtor once another tab has changed the session', async () => {
   open('/espace', 'durand');
   expect(await screen.findByRole('heading', { name: 'Bonjour Monsieur Durand' })).toBeVisible();
