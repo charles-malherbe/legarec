@@ -2,7 +2,9 @@ import {
   companyName,
   emailText,
   firstNameCase,
+  formatDateTime,
   fullName,
+  handedInvitation,
   membersData,
   personName,
   role as roleSchema,
@@ -13,7 +15,7 @@ import {
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Indicateur, type IndicateurProps, Onglets, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
-import { ApiError } from '../../app/api';
+import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { matches } from '../../shared/listState';
@@ -43,6 +45,8 @@ export function MembersCard() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
   const [extension, setExtension] = useState('');
+  // Shown once, kept nowhere: hidden for good by « Masquer définitivement » or by leaving the page.
+  const [handed, setHanded] = useState<{ name: string; email: string; url: string; expiresAt: string } | null>(null);
   if (!data)
     return (
       <div className={layout.card}>
@@ -91,6 +95,23 @@ export function MembersCard() {
         toast({ message: 'Invitation annulée.' });
       },
     });
+  const handOver = (item: Member) => {
+    const name = personName(item.firstName, item.lastName);
+    return confirm({
+      title: `Tirer un lien d’activation pour ${name} ?`,
+      body: 'Pour une personne que l’e-mail d’invitation n’atteint pas : le lien est affiché une seule fois, à lui remettre en main propre. Valable 72 heures, il remplace tout lien envoyé avant ; la personne y choisit son mot de passe. Le Directeur en est prévenu.',
+      confirmLabel: 'Tirer le lien',
+      details: [
+        { k: 'Compte', v: name },
+        { k: 'Adresse', v: emailText(item.email) },
+        { k: 'Rôle', v: ROLE_LABELS[item.role] },
+      ],
+      onConfirm: async () => {
+        const answer = await api(handedInvitation, `/members/${item.id}/invitation-link`, { method: 'POST' });
+        setHanded({ name, email: item.email, ...answer });
+      },
+    });
+  };
   const saveExtension = async () => {
     if (!editing) return;
     const before = editing.extension;
@@ -157,6 +178,29 @@ export function MembersCard() {
   };
   return (
     <>
+      {handed && (
+        <Alerte
+          tone="warning"
+          title={`Lien d’activation de ${handed.name}`}
+          text={`Affiché une seule fois. Remettez-le en main propre à ${handed.name} (${emailText(handed.email)}) ; valable jusqu’au ${formatDateTime(handed.expiresAt)}.`}
+        >
+          <div className={layout.stack}>
+            <code className={css.handedLink} data-testid="handed-link">
+              {handed.url}
+            </code>
+            <div className={layout.inline}>
+              <Bouton
+                variant="secondary"
+                size="sm"
+                icon="copy"
+                label="Copier le lien"
+                onPress={() => void navigator.clipboard.writeText(handed.url).then(() => toast({ message: 'Lien copié.' }))}
+              />
+              <Bouton size="sm" label="Masquer définitivement" onPress={() => setHanded(null)} />
+            </div>
+          </div>
+        </Alerte>
+      )}
       <section aria-label="Synthèse des comptes" className={layout.card}>
         <div className={css.figures}>
           {figures.map(({ opens, ...figure }) =>
@@ -302,13 +346,22 @@ export function MembersCard() {
                     onPress={() => disable(row)}
                   />
                 ) : data.canInvite && row.status === 'INVITED' ? (
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    label="Annuler"
-                    ariaLabel={`Annuler l’invitation de ${personName(row.firstName, row.lastName)}`}
-                    onPress={() => cancelInvite(row)}
-                  />
+                  <span className={layout.inline}>
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Lien à remettre"
+                      ariaLabel={`Lien à remettre : ${personName(row.firstName, row.lastName)}`}
+                      onPress={() => handOver(row)}
+                    />
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Annuler"
+                      ariaLabel={`Annuler l’invitation de ${personName(row.firstName, row.lastName)}`}
+                      onPress={() => cancelInvite(row)}
+                    />
+                  </span>
                 ) : (
                   <span className={layout.hint}>{row.lastSeen}</span>
                 ),

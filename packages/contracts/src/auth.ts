@@ -48,6 +48,7 @@ export const SENSITIVE_ACTIONS = {
   'POST /account/two-factor/webauthn': 'Ajouter une clé de sécurité',
   'POST /account/two-factor/webauthn/verify': 'Ajouter une clé de sécurité',
   'POST /members/:id/reset-2fa': 'Réinitialiser la double authentification d’un collaborateur',
+  'POST /members/:id/invitation-link': 'Tirer un lien d’activation à remettre',
   'PUT /members/:id/role': 'Changer le rôle d’un collaborateur',
   'PUT /delegations/:holder/:kind': 'Donner ou retirer une délégation',
   'PUT /settings/:scope/:id': 'Modifier les identifiants du cabinet',

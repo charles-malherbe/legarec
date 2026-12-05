@@ -503,6 +503,7 @@ describe('rights of the roles inside', () => {
       'audit_log INSERT (*)',
       'audit_log SELECT (id, occurred_at)',
       'auth_tokens DELETE (*)',
+      'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
       'auth_tokens SELECT (expires_at, id, opened_at, purpose, session_id, token_hash, used_at, user_id)',
       'auth_tokens UPDATE (used_at)',
       'backup_codes DELETE (*)',
@@ -884,7 +885,17 @@ describe('rights on the functions', () => {
     ),
     // The accounts of the others: each function checks who is acting.
     ...[
-      ...['invite_member', 'cancel_invitation', 'disable_member', 'enable_member', 'set_member_role', 'change_member', 'set_extension', 'support'],
+      ...[
+        'invite_member',
+        'cancel_invitation',
+        'hand_over_invitation',
+        'disable_member',
+        'enable_member',
+        'set_member_role',
+        'change_member',
+        'set_extension',
+        'support',
+      ],
       ...['account_states', 'locked', 'set_delegation', 'open_ticket', 'acts_as_director', 'administers_office'],
     ].map((name) => [name, ['staff']] as [string, string[]]),
     ...['save_secret', 'renew_secret', 'revoke_secret', 'keep_secret', 'save_setting', 'creditor_iban', 'open_debtor', 'note_contact'].map(
@@ -1055,7 +1066,7 @@ describe('rights on the functions', () => {
       'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer director_id secure secure_case_table append_only refuse_change',
       'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
-      'invite_member cancel_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
+      'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',

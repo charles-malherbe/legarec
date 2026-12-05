@@ -1,11 +1,11 @@
-import { membersData, REQUEST_BODIES } from '@legarec/contracts';
+import { handedInvitation, membersData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff, StaffOrDelegate, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { RequiresProof } from '../../platform/access/proof';
 import { currentActor } from '../../platform/http/context';
-import { Commits } from '../../platform/http/transaction.interceptor';
+import { Commits, OneTimeAnswer } from '../../platform/http/transaction.interceptor';
 import type { StaffActor } from '../account/account.service';
 import { MembersService } from './members.service';
 
@@ -45,6 +45,18 @@ export class MembersController {
   @ApiNoContentResponse()
   cancelInvitation(@Param('id') id: string) {
     return this.members.cancelInvitation(id);
+  }
+
+  /** No e-mail reaches the person: a link to hand over in person, shown once (05/12/2026). */
+  @Post(':id/invitation-link')
+  @Administers()
+  @RequiresProof()
+  @Commits()
+  @OneTimeAnswer()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: handedInvitation })
+  handOverInvitation(@Param('id') id: string) {
+    return this.members.handOverInvitation(id);
   }
 
   @Post(':id/disable')

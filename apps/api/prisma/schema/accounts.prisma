@@ -111,6 +111,7 @@ enum SupportAction {
   SECOND_FACTOR_REQUIRED
   SECOND_FACTOR_RESET
   ACCOUNT_UNLOCKED
+  INVITATION_LINK
 
   @@map("support_action")
 }
