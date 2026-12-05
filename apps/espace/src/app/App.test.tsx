@@ -557,11 +557,11 @@ describe('tabs in the address', () => {
     first.unmount();
     openWithAddress(address);
     expect(await screen.findByRole('tab', { name: 'Préférences' })).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Profil' }));
     expect(address).toBe('/compte');
   });
   it.each([
-    ['/compte?onglet=inconnu', 'Notifications'],
+    ['/compte?onglet=inconnu', 'Profil'],
     ['/debiteurs/demo?onglet=historique', /^Historique/],
     ['/creanciers/md?onglet=convention', 'Convention et contacts'],
     ['/debiteurs?onglet=en-retard', /^En retard/],
@@ -641,4 +641,28 @@ it('restricts technical settings and billing by role', () => {
 });
 it('checks password rules', () => {
   expect(passwordRules('cl@legarec.fr', 'court', 'court').map(([, ok]) => ok)).toEqual([false, true, true]);
+});
+
+describe('my account', () => {
+  it.each(['cl', 'ad'])('changes my first and last names, everywhere they show (%s, 05/12/2026)', async (account) => {
+    setAccount(account);
+    open('/compte?onglet=profil');
+    const first = await screen.findByLabelText('Prénom', {}, { timeout: 5000 });
+    await userEvent.clear(first);
+    await userEvent.type(first, 'Léa');
+    await userEvent.clear(screen.getByLabelText('Nom'));
+    await userEvent.type(screen.getByLabelText('Nom'), 'Martin');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Profil enregistré.')).toBeVisible();
+    expect(screen.getByLabelText('Prénom')).toHaveValue('Léa');
+    expect(await screen.findAllByText(/Léa Martin/)).not.toHaveLength(0);
+  });
+  it('opens on my profile, and from the menu of the account on any tab (05/12/2026)', async () => {
+    setAccount('cl');
+    open('/compte?onglet=notifications');
+    await screen.findByRole('tab', { name: 'Notifications', selected: true }, { timeout: 5000 });
+    await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
+    await userEvent.click(screen.getByRole('link', { name: /Mon profil/ }));
+    expect(await screen.findByLabelText('Prénom')).toBeVisible();
+  });
 });

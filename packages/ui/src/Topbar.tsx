@@ -300,13 +300,15 @@ export function Topbar(props: TopbarProps) {
               aria-haspopup="true"
               aria-expanded={panel === 'account'}
               aria-label={`Compte de ${account.name}, statut ${PRESENCE[presence.value][0]}`}
+              title={`Mon compte · ${account.name}`}
               onClick={toggle('account')}
             >
               <span aria-hidden className={css.initials} data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
             </button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
-                <div className={css.identity}>
+                {/* The identity leads to the profile, where the name is changed (05/12/2026). */}
+                <Link to={props.accountLinks[0]?.href ?? '/compte'} className={css.identity} data-link onClick={close}>
                   <span aria-hidden className={css.initials} data-size="lg" data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
                   <span className={css.grow}>
                     <span className={css.strong}>{account.name}</span>
@@ -314,8 +316,9 @@ export function Topbar(props: TopbarProps) {
                       {account.email}
                     </span>
                     <Badge label={account.roleLabel} tone="marine" layout={{ alignSelf: 'flex-start', marginTop: 'var(--sp-1h)' }} />
+                    <span className={css.identityAction}>Modifier mon profil</span>
                   </span>
-                </div>
+                </Link>
                 {/* The status of 3CX is that of a telephone extension: without one, it says nothing. */}
                 {account.extension && (
                   <div role="radiogroup" aria-label="Statut téléphonique" className={css.section}>
