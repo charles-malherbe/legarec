@@ -331,6 +331,7 @@ describe('rights of the roles inside', () => {
       // Templates: every version read, and those added by the firm; written by their functions.
       'custom_templates SELECT (code, created_at, created_by, id, kind, name, on_behalf_of_id, removed_at, removed_by)',
       'hidden_templates SELECT (code, hidden_at, hidden_by, on_behalf_of_id)',
+      'removed_templates SELECT (code, on_behalf_of_id, removed_at, removed_by)',
       'template_versions SELECT (accepted, checks, created_at, file_name, has_warnings, id, imported_by, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
       // Money: read only; written by the functions of the money.
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
@@ -574,6 +575,8 @@ describe('rights of the roles inside', () => {
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
+      'removed_templates INSERT (code, on_behalf_of_id, removed_by)',
+      'removed_templates SELECT (*)',
       'template_versions INSERT (accepted, checks, file_name, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
       'template_versions SELECT (*)',
       'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',

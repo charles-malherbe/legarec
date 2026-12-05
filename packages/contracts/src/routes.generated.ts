@@ -9363,6 +9363,8 @@ export interface operations {
                             custom: boolean;
                             hideable: boolean;
                             hidden: boolean;
+                            removable: boolean;
+                            kept: string | null;
                         }[];
                     };
                 };
@@ -9433,6 +9435,8 @@ export interface operations {
                         custom: boolean;
                         hideable: boolean;
                         hidden: boolean;
+                        removable: boolean;
+                        kept: string | null;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;

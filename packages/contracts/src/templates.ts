@@ -13,20 +13,42 @@ export const templateSummary = z.object({
   category: z.enum(['COLLECTION', 'BILLING']),
   date: z.string(),
   uses: z.number().int(),
-  /** Added by the firm: it may be removed. The catalogue's own never are (reminders and letters use them). */
+  /** Added by the firm, rather than one of the catalogue. */
   custom: z.boolean(),
-  /** A template of billing that the firm may hide (03/12/2026); the monthly commission invoice never is. */
+  /** Every template may be hidden (05/12/2026) but those a mandatory sending needs. */
   hideable: z.boolean(),
-  /** Hidden: kept with its versions, out of the choices of Facturation, shown again at will. */
+  /** Hidden: kept with its versions, offered neither to send nor to generate, shown again at will. */
   hidden: z.boolean(),
+  /** Removed logically (05/12/2026): the firm's own, and those of the catalogue no automatic reminder nor scenario uses. */
+  removable: z.boolean(),
+  /** Why it may not be removed or hidden, as said to whoever tries; null when it may be both. */
+  kept: z.string().nullable(),
 });
 export const templatesData = z.object({ items: z.array(templateSummary) });
 
-/** Templates of billing the firm may hide (03/12/2026): all but the monthly commission invoice, which the remittances need. */
-export const HIDEABLE_TEMPLATES = ['fac-frais', 'fac-forfait', 'dev-amiable', 'con-convention'] as const;
-export const isHideableTemplate = (id: string) => (HIDEABLE_TEMPLATES as readonly string[]).includes(id);
+/**
+ * Templates a mandatory sending needs (05/12/2026): never hidden nor removed. The remittances issue the commission invoice
+ * each month; the formal notice comes before any procedure.
+ */
+export const REQUIRED_TEMPLATES: Record<string, string> = {
+  'fac-com': 'Indispensable : les reversements émettent chaque mois la facture de commission. Il ne se masque pas et ne se supprime pas.',
+  demeure: 'Indispensable : la mise en demeure précède toute procédure. Elle ne se masque pas et ne se supprime pas.',
+};
+/** Templates of the catalogue used by the automatic reminders or a scenario: hidden at will, never removed. */
+export const AUTOMATED_TEMPLATES = ['amiable', 'ferme', 'demeure', 'rappel', 'relance-email-1', 'relance-email-2', 'relance-email-3', 'sms'] as const;
+/** Templates of the catalogue the firm may remove logically: used by hand only. */
+export const REMOVABLE_CATALOGUE_TEMPLATES = ['echeancier', 'attestation', 'fac-frais', 'fac-forfait', 'dev-amiable', 'con-convention'] as const;
+export const AUTOMATED_TEMPLATE_KEPT =
+  'Utilisé par les relances automatiques ou un scénario : il ne se supprime pas. Vous pouvez le masquer ; les relances automatiques continuent de l’utiliser.';
+export const isHideableTemplate = (id: string) => !(id in REQUIRED_TEMPLATES);
+export const isAutomatedTemplate = (id: string) => (AUTOMATED_TEMPLATES as readonly string[]).includes(id);
+/** `custom`: added by the firm, removable whatever it was used for (its history stays). */
+export const isRemovableTemplate = (id: string, custom: boolean) => custom || (REMOVABLE_CATALOGUE_TEMPLATES as readonly string[]).includes(id);
+/** What is said to whoever would remove or hide a template that may not be. */
+export const keptReason = (id: string, custom: boolean): string | null =>
+  REQUIRED_TEMPLATES[id] ?? (isRemovableTemplate(id, custom) ? null : AUTOMATED_TEMPLATE_KEPT);
 /** The model of Facturation that a template of the catalogue stands for: `<type>:<model>`. */
-export const BILLING_MODEL_OF: Record<(typeof HIDEABLE_TEMPLATES)[number], string> = {
+export const BILLING_MODEL_OF: Record<'fac-frais' | 'fac-forfait' | 'dev-amiable' | 'con-convention', string> = {
   'fac-frais': 'INVOICE:frais',
   'fac-forfait': 'INVOICE:forfait',
   'dev-amiable': 'QUOTE:amiable',

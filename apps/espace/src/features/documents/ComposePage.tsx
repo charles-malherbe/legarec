@@ -13,6 +13,7 @@ import {
   letterTemplate,
   letterTotals,
   ROLE_LABELS,
+  templatesData,
   sendingOutcome,
   skippedText,
   type SendingOutcome,
@@ -106,6 +107,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const confirm = useConfirm();
   const toast = useToast();
   const [template, setTemplate] = useState<LetterTemplate>('FORMAL_NOTICE');
+  // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026); the formal notice always is.
+  const list = useApi(templatesData, '/templates').data?.items;
+  const offered = letterTemplate.options.filter(
+    (id) => id === 'FORMAL_NOTICE' || !list || list.some((item) => item.id === LETTER_TEMPLATES[id].slug && !item.hidden),
+  );
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [index, setIndex] = useState(0);
   const [channel, setChannel] = useState(LETTER_TEMPLATES.FORMAL_NOTICE.channel);
@@ -138,7 +144,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const ids = letterTemplate.options;
+    const ids = offered;
     const next = (ids.indexOf(template) + step + ids.length) % ids.length;
     pick(ids[next]!);
     event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
@@ -243,7 +249,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <StepTitle number={1} label="Modèle" />
             <div className={layout.stack}>
               <div role="radiogroup" aria-label="Modèle" className={css.choices} onKeyDown={move}>
-                {letterTemplate.options.map((id) => (
+                {offered.map((id) => (
                   <button
                     key={id}
                     type="button"

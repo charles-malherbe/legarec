@@ -1,6 +1,9 @@
 import {
   administersOffice,
   isHideableTemplate,
+  isRemovableTemplate,
+  keptReason,
+  REQUIRED_TEMPLATES,
   TEMPLATE_MAX_BYTES,
   type Role,
   type TemplateCheck,
@@ -86,10 +89,33 @@ export class TemplatesService {
     return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: date(row.createdAt) }));
   }
 
+  /** The templates of the catalogue removed by the firm (05/12/2026). */
+  private async removedCodes(): Promise<Set<string>> {
+    return new Set((await this.database.tx.removedTemplate.findMany({ select: { code: true } })).map((row) => row.code));
+  }
+
+  /** The catalogue still in service, then the firm's own. */
+  private async all(): Promise<StoredTemplate[]> {
+    const removed = await this.removedCodes();
+    return [...TEMPLATE_CATALOGUE.filter((entry) => !removed.has(entry.id)), ...(await this.added())];
+  }
+
   private async item(id: string): Promise<StoredTemplate> {
-    const found = TEMPLATE_CATALOGUE.find((entry) => entry.id === id) ?? (await this.added()).find((entry) => entry.id === id);
+    const found = (await this.all()).find((entry) => entry.id === id);
     if (!found) throw notFound();
     return found;
+  }
+
+  /** What each template allows: hidden but when a mandatory sending needs it, removed but when a reminder uses it. */
+  private static actions(id: string, hidden: Set<string>) {
+    const custom = !TEMPLATE_CATALOGUE.some((entry) => entry.id === id);
+    return {
+      custom,
+      hideable: isHideableTemplate(id),
+      hidden: hidden.has(id),
+      removable: isRemovableTemplate(id, custom) && !(id in REQUIRED_TEMPLATES),
+      kept: keptReason(id, custom),
+    };
   }
 
   private async hiddenCodes(): Promise<Set<string>> {
@@ -98,22 +124,19 @@ export class TemplatesService {
 
   async list(): Promise<z.infer<typeof templatesData>> {
     const published = await this.database.tx.templateVersion.findMany({ where: { state: 'PUBLISHED' }, select: { templateCode: true, publishedAt: true } });
-    const added = await this.added();
     const hidden = await this.hiddenCodes();
     return {
-      items: [...TEMPLATE_CATALOGUE, ...added].map(({ id, name, channel, category, date: created }) => {
+      items: (await this.all()).map(({ id, name, channel, category, date: created }) => {
         const current = published.find((row) => row.templateCode === id);
-        const custom = !TEMPLATE_CATALOGUE.some((entry) => entry.id === id);
+        const actions = TemplatesService.actions(id, hidden);
         return {
           id,
           name,
           channel,
           category,
-          date: current?.publishedAt ? date(current.publishedAt) : custom ? created : '—',
+          date: current?.publishedAt ? date(current.publishedAt) : actions.custom ? created : '—',
           uses: 0,
-          custom,
-          hideable: isHideableTemplate(id),
-          hidden: hidden.has(id),
+          ...actions,
         };
       }),
     };
@@ -126,15 +149,21 @@ export class TemplatesService {
     return { id: row!.code };
   }
 
-  /** Only a template added by the firm: those of the catalogue are used by the reminders and the letters. */
+  /**
+   * Removed logically (05/12/2026): the firm's own, and those of the catalogue used by hand only. One that a mandatory
+   * sending needs, or that the automatic reminders or a scenario use, is kept: 409 with the reason. PostgreSQL checks again.
+   */
   async remove(id: string): Promise<void> {
-    if (TEMPLATE_CATALOGUE.some((entry) => entry.id === id)) throw new ApiError(409, 'CONFLICT');
+    await this.item(id);
+    if (id in REQUIRED_TEMPLATES) throw conflict('TEMPLATE_REQUIRED');
+    if (!isRemovableTemplate(id, !TEMPLATE_CATALOGUE.some((entry) => entry.id === id))) throw conflict('TEMPLATE_AUTOMATED');
     await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
   }
 
-  /** A template of billing hidden or shown again (03/12/2026): the Director or the manager, PostgreSQL checks it again. */
+  /** Hidden or shown again (05/12/2026): every template but those a mandatory sending needs. PostgreSQL checks again. */
   async hide(id: string, hide: boolean): Promise<void> {
-    if (!isHideableTemplate(id)) throw TEMPLATE_CATALOGUE.some((entry) => entry.id === id) ? new ApiError(409, 'CONFLICT') : notFound();
+    await this.item(id);
+    if (!isHideableTemplate(id)) throw conflict('TEMPLATE_REQUIRED');
     await this.database.tx.$executeRaw`SELECT app.hide_template(${id}, ${hide})`;
   }
 
@@ -161,9 +190,7 @@ export class TemplatesService {
     const { isReminder: _isReminder, ...shown } = item;
     return {
       ...shown,
-      custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id),
-      hideable: isHideableTemplate(id),
-      hidden: (await this.hiddenCodes()).has(id),
+      ...TemplatesService.actions(id, await this.hiddenCodes()),
       body: current ? textOf(current.source) : item.body,
       version,
       date: current?.publishedAt ? date(current.publishedAt) : '—',

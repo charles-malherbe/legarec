@@ -81,8 +81,8 @@ export const AUDIT_ACTIONS = {
   TEMPLATE_REJECTED: 'Modèle refusé',
   TEMPLATE_ADDED: 'Modèle ajouté',
   TEMPLATE_REMOVED: 'Modèle supprimé',
-  TEMPLATE_HIDDEN: 'Modèle de facturation masqué',
-  TEMPLATE_SHOWN: 'Modèle de facturation réaffiché',
+  TEMPLATE_HIDDEN: 'Modèle masqué',
+  TEMPLATE_SHOWN: 'Modèle réaffiché',
   // Money
   PAYMENT_RECORDED: 'Paiement enregistré',
   PAYMENT_SETTLED: 'Paiement définitif, quittance émise',

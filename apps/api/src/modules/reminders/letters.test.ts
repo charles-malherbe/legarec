@@ -228,6 +228,16 @@ describe('Rédiger un courrier (question 210)', () => {
     });
   beforeAll(() => setFirm('address', '12 rue de la Paix, 75002 Paris'));
 
+  it('no longer offers a template hidden or removed in Paramètres › Modèles (05/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    await rows("INSERT INTO hidden_templates (code, hidden_by) VALUES ('ferme', $1)", [test.s.manager]);
+    try {
+      expect((await compose('officerA', { caseIds: [found.id], template: 'FIRM' })).body).toEqual({ code: 'TEMPLATE_HIDDEN' });
+    } finally {
+      await rows("DELETE FROM hidden_templates WHERE code = 'ferme'");
+    }
+  });
+
   it('lists the cases the caller acts on, with what the letter quotes', async () => {
     const found = await made({ firstLetter: true });
     const mine = (await call('officerA', 'GET', '/documents/compose')).body as {
@@ -333,9 +343,11 @@ describe('Rédiger un courrier (question 210)', () => {
     expect(worker.simulated.length).toBe(before + 1);
     expect(message).toMatchObject({ to: 'compta-solde@resend.dev', subject: `Dossier LGR-2026-${reference} soldé` });
     expect(message.replyTo).toBeUndefined();
-    expect(
-      await rows("SELECT title FROM documents WHERE case_id = $1 AND source = 'GENERATED' ORDER BY created_at", [found.id]),
-    ).toEqual([{ title: 'Attestation de solde' }, { title: 'Attestation de solde (courrier simple)' }, { title: 'Attestation de solde (e-mail)' }]);
+    expect(await rows("SELECT title FROM documents WHERE case_id = $1 AND source = 'GENERATED' ORDER BY created_at", [found.id])).toEqual([
+      { title: 'Attestation de solde' },
+      { title: 'Attestation de solde (courrier simple)' },
+      { title: 'Attestation de solde (e-mail)' },
+    ]);
     await worker.stop();
     worker = startMailWorker(test, { letters });
   });

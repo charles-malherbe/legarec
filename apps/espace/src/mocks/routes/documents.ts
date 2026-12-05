@@ -1,8 +1,9 @@
-import type { DocumentItem, LetterRecipient } from '@legarec/contracts';
+import { LETTER_TEMPLATES, type DocumentItem, type LetterRecipient } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { actsOn, readable } from './cases';
+import { offeredTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, unknown> };
 const d = (
@@ -374,6 +375,9 @@ export const documentHandlers = [
         expected?: number;
         template?: string;
       };
+      // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026).
+      const code = LETTER_TEMPLATES[template as keyof typeof LETTER_TEMPLATES]?.slug;
+      if (code && !offeredTemplate(code)) return HttpResponse.json({ code: 'TEMPLATE_HIDDEN' }, { status: 409 });
       // Every case of these lists still has a balance.
       if (template === 'CLEARANCE') return HttpResponse.json({ code: 'NOT_SETTLED' }, { status: 422 });
       if (!caseIds) {

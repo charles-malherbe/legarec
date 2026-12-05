@@ -1113,14 +1113,15 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ name: `Relance ajoutée ${++named}`, kind: 'LETTER' }),
     expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
   },
-  'DELETE /staff/templates/:id': { path: customTemplate, expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }) },
+  // Hidden, shown again, removed: by whoever validates templates (05/12/2026), as the review.
+  'DELETE /staff/templates/:id': { path: customTemplate, expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }) },
   'POST /staff/templates/:id/hide': {
     path: hiddenTemplate(false, 'hide'),
-    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
   'POST /staff/templates/:id/show': {
     path: hiddenTemplate(true, 'show'),
-    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
   'POST /staff/templates/:id/import': {
     path: () => '/staff/templates/amiable/import',

@@ -22,6 +22,8 @@ export type StoredTemplate = Omit<
   | 'custom'
   | 'hideable'
   | 'hidden'
+  | 'removable'
+  | 'kept'
 > & {
   isReminder: boolean;
 };
