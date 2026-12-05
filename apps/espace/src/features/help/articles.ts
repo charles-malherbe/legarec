@@ -893,6 +893,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » permet de le reprendre.',
           },
+          {
+            kind: 'p',
+            text: 'Au-dessus de la liste, « Calendrier » montre les échéances des plans affichés mois par mois : en bleu à venir, en vert payées, en rouge impayées. « Mois précédent », « Mois suivant » et « Aujourd’hui » changent de mois ; un clic sur une échéance ouvre son plan à droite. « Liste » revient au tableau. Les filtres et la recherche valent pour les deux vues.',
+          },
         ],
       },
     ],

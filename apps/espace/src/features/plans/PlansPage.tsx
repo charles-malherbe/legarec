@@ -30,7 +30,7 @@ import {
   type Tone,
 } from '@legarec/ui';
 import css from './Plans.module.css';
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -38,6 +38,13 @@ import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+
+// FullCalendar is only loaded when the calendar view is opened.
+const PlansCalendar = lazy(() => import('./PlansCalendar').then((module) => ({ default: module.PlansCalendar })));
+const VIEWS = [
+  ['list', 'Liste'],
+  ['calendar', 'Calendrier'],
+] as const;
 
 /** A private person by « Marie DUBREUIL », a company by its name, never all in capitals. */
 const debtorName = (item: Pick<PaymentPlan, 'debtor' | 'identifier'>) => (item.identifier === 'Particulier' ? fullName(item.debtor) : companyName(item.debtor));
@@ -65,6 +72,7 @@ export function PlansPage() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [method, setMethod] = useState('all');
+  const [view, setView] = useState<(typeof VIEWS)[number][0]>('list');
   const [selected, setSelected] = useState<string | null>(null);
   const detail = useRef<HTMLElement>(null);
   // Under the table when the page is narrow: the detail of the plan picked is brought into view.
@@ -193,6 +201,7 @@ export function PlansPage() {
             onChange: setMethod,
           },
         ]}
+        views={VIEWS.map(([id, label]) => ({ label, selected: view === id, pick: () => setView(id) }))}
       />
       {data && data.requests.length > 0 && (
         <Carte
@@ -243,83 +252,95 @@ export function PlansPage() {
       )}
       <div className={layout.columns}>
         <div className={css.plans}>
-          <Carte title="Plans de paiement" description={`${rows.length} affichés · cliquez sur une ligne pour le détail`} padding="none">
-            <Tableau
-              caption="Plans de paiement"
-              hideCaption
-              tight
-              narrowCards
-              bordered={false}
-              rows={paged.shown}
-              rowId={(row) => row.id}
-              activeRowId={current?.id}
-              state={state}
-              columns={[
-                {
-                  key: 'debtor',
-                  label: 'Débiteur',
-                  render: (row) => (
-                    <button
-                      type="button"
-                      aria-pressed={row.id === current?.id}
-                      onClick={() => pick(row.id)}
-                      style={{ border: 0, padding: 0, background: 'none', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
-                      className={layout.text}
-                    >
-                      <span className={layout.strong}>{debtorName(row)}</span>
-                      <span className={layout.hint}>
-                        {companyName(row.creditor)} · {row.identifier}
-                      </span>
-                    </button>
-                  ),
-                },
-                {
-                  key: 'total',
-                  label: 'Montant',
-                  align: 'right',
-                  sortValue: (row) => row.total,
-                  value: (row) => ({ text: formatCents(row.total), strong: true }),
-                },
-                {
-                  key: 'progress',
-                  label: 'Avancement',
-                  render: (row) => (
-                    <span className={layout.inline} style={{ flexWrap: 'nowrap' }}>
-                      <Progression
-                        value={(paid(row) / row.installments.length) * 100}
-                        tone="marine"
-                        size="md"
-                        label={`Avancement de ${debtorName(row)}`}
-                        layout={{ width: 72 }}
-                      />
-                      <span className={`${layout.hint} ${css.count}`}>
-                        {paid(row)} / {row.installments.length}
-                      </span>
-                    </span>
-                  ),
-                },
-                {
-                  key: 'next',
-                  label: 'Prochaine échéance',
-                  value: (row) =>
-                    row.state === 'DEFAULT'
-                      ? { text: '—', sub: `${missed(row)} impayées` }
-                      : { text: next(row) ? formatDate(next(row)!.date) : '—', sub: next(row) ? formatCents(next(row)!.amount) : undefined },
-                },
-                { key: 'method', label: 'Mode', value: (row) => METHOD[row.method] },
-                { key: 'state', label: 'État', render: (row) => <Badge label={PLAN_STATE_LABELS[row.state]} tone={TONE[row.state]} /> },
-              ]}
-            />
-            {!state && s && (
-              <Pagination
-                total={paged.total}
-                page={paged.current}
-                size={size}
-                unit="échéanciers"
-                label="Pagination des échéanciers"
-                onPage={setPage}
-                onSize={setSize}
-              />
+          <Carte
+            title="Plans de paiement"
+            description={`${rows.length} affichés · cliquez sur ${view === 'calendar' ? 'une échéance' : 'une ligne'} pour le détail`}
+            padding="none"
+          >
+            {view === 'calendar' && !state ? (
+              <Suspense fallback={<EtatListe kind="loading" compact />}>
+                <PlansCalendar plans={rows} onPick={pick} />
+              </Suspense>
+            ) : (
+              <>
+                <Tableau
+                  caption="Plans de paiement"
+                  hideCaption
+                  tight
+                  narrowCards
+                  bordered={false}
+                  rows={paged.shown}
+                  rowId={(row) => row.id}
+                  activeRowId={current?.id}
+                  state={state}
+                  columns={[
+                    {
+                      key: 'debtor',
+                      label: 'Débiteur',
+                      render: (row) => (
+                        <button
+                          type="button"
+                          aria-pressed={row.id === current?.id}
+                          onClick={() => pick(row.id)}
+                          style={{ border: 0, padding: 0, background: 'none', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+                          className={layout.text}
+                        >
+                          <span className={layout.strong}>{debtorName(row)}</span>
+                          <span className={layout.hint}>
+                            {companyName(row.creditor)} · {row.identifier}
+                          </span>
+                        </button>
+                      ),
+                    },
+                    {
+                      key: 'total',
+                      label: 'Montant',
+                      align: 'right',
+                      sortValue: (row) => row.total,
+                      value: (row) => ({ text: formatCents(row.total), strong: true }),
+                    },
+                    {
+                      key: 'progress',
+                      label: 'Avancement',
+                      render: (row) => (
+                        <span className={layout.inline} style={{ flexWrap: 'nowrap' }}>
+                          <Progression
+                            value={(paid(row) / row.installments.length) * 100}
+                            tone="marine"
+                            size="md"
+                            label={`Avancement de ${debtorName(row)}`}
+                            layout={{ width: 72 }}
+                          />
+                          <span className={`${layout.hint} ${css.count}`}>
+                            {paid(row)} / {row.installments.length}
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      key: 'next',
+                      label: 'Prochaine échéance',
+                      value: (row) =>
+                        row.state === 'DEFAULT'
+                          ? { text: '—', sub: `${missed(row)} impayées` }
+                          : { text: next(row) ? formatDate(next(row)!.date) : '—', sub: next(row) ? formatCents(next(row)!.amount) : undefined },
+                    },
+                    { key: 'method', label: 'Mode', value: (row) => METHOD[row.method] },
+                    { key: 'state', label: 'État', render: (row) => <Badge label={PLAN_STATE_LABELS[row.state]} tone={TONE[row.state]} /> },
+                  ]}
+                />
+                {!state && s && (
+                  <Pagination
+                    total={paged.total}
+                    page={paged.current}
+                    size={size}
+                    unit="échéanciers"
+                    label="Pagination des échéanciers"
+                    onPage={setPage}
+                    onSize={setSize}
+                  />
+                )}
+              </>
             )}
           </Carte>
         </div>
