@@ -154,7 +154,6 @@ const PERIODS = {
       k('Recouvré', '186 420 €', '▲ 12,4 % vs octobre'),
       k('Nouvelles créances confiées', '214 300 €', '96 factures', 'neutral'),
       k('Taux de recouvrement', '58 %', '▲ 2 pts'),
-      k('Délai moyen de recouvrement', '47 j', '▼ 3 j'),
       k('Honoraires', '15 880 €', '▲ 9 %'),
     ],
     bars: bars([
@@ -170,7 +169,6 @@ const PERIODS = {
       k('Recouvré', '352 400 €', '▲ 6,8 % vs T3'),
       k('Nouvelles créances confiées', '442 300 €', '204 factures', 'neutral'),
       k('Taux de recouvrement', '56 %', '▲ 1 pt'),
-      k('Délai moyen de recouvrement', '48 j', '▼ 2 j'),
       k('Honoraires', '29 960 €', '▲ 5 %'),
     ],
     bars: bars([
@@ -185,7 +183,6 @@ const PERIODS = {
       k('Recouvré', '1 578 000 €', '▲ 18 % vs 2025'),
       k('Nouvelles créances confiées', '2,18 M€', '1 108 factures', 'neutral'),
       k('Taux de recouvrement', '55 %', '▲ 4 pts'),
-      k('Délai moyen de recouvrement', '47 j', '▼ 6 j'),
       k('Irrécouvrable', '38 200 €', '▲ 2 dossiers', 'bad'),
     ],
     bars: bars([
