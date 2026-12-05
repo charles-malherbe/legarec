@@ -1,4 +1,16 @@
-import { membersData, role as roleSchema, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
+import {
+  companyName,
+  emailText,
+  firstNameCase,
+  fullName,
+  membersData,
+  personName,
+  role as roleSchema,
+  ROLE_LABELS,
+  UNIQUE_ROLES,
+  type Member,
+  type Role,
+} from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Indicateur, type IndicateurProps, Onglets, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -8,6 +20,7 @@ import { matches } from '../../shared/listState';
 import { MemberDetail } from './MemberDetail';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Team.module.css';
+import { EmailLink } from '../../app/EmailLink';
 
 const STATUS = { ACTIVE: ['Actif', 'success'], INVITED: ['Invitation envoyée', 'info'], DISABLED: ['Désactivé', 'neutral'] } as const;
 const KINDS = [
@@ -40,7 +53,7 @@ export function MembersCard() {
   const disable = (item: Member) =>
     confirm({
       tone: 'danger',
-      title: `Désactiver le compte de ${item.firstName} ${item.lastName} ?`,
+      title: `Désactiver le compte de ${personName(item.firstName, item.lastName)} ?`,
       body:
         item.role === 'CREDITOR'
           ? 'Le compte est désactivé (jamais supprimé). Il n’accède plus au portail partenaires ; ses dossiers et l’historique sont conservés.'
@@ -51,14 +64,14 @@ export function MembersCard() {
       confirmLabel: 'Désactiver',
       reasonLabel: 'Motif',
       details: [
-        { k: item.role === 'CREDITOR' ? 'Interlocuteur' : 'Collaborateur', v: `${item.firstName} ${item.lastName}` },
+        { k: item.role === 'CREDITOR' ? 'Interlocuteur' : 'Collaborateur', v: personName(item.firstName, item.lastName) },
         { k: 'Rôle', v: ROLE_LABELS[item.role] },
         ...(user.role === 'DEVELOPER' && item.role !== 'CREDITOR'
           ? []
           : [
               item.role === 'CREDITOR'
-                ? { k: 'Créancier', v: item.creditor ?? '' }
-                : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${manager.firstName} ${manager.lastName}` : ''}` },
+                ? { k: 'Créancier', v: companyName(item.creditor) }
+                : { k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${personName(manager.firstName, manager.lastName)}` : ''}` },
             ]),
       ],
       onConfirm: async (reason) => {
@@ -72,7 +85,7 @@ export function MembersCard() {
       title: 'Annuler cette invitation ?',
       body: 'Le lien envoyé ne fonctionnera plus.',
       confirmLabel: 'Annuler l’invitation',
-      details: [{ k: 'Adresse', v: item.email }],
+      details: [{ k: 'Adresse', v: emailText(item.email) }],
       onConfirm: async () => {
         await change(`/members/${item.id}`, { method: 'DELETE' });
         toast({ message: 'Invitation annulée.' });
@@ -198,11 +211,23 @@ export function MembersCard() {
                 : { kind: 'empty', title: kind === 'pending' ? 'Aucune invitation en attente' : 'Aucun compte', text: 'Les comptes créés apparaissent ici.' }
           }
           columns={[
-            { key: 'name', label: 'Collaborateur', value: (row) => ({ text: `${row.firstName} ${row.lastName}`, sub: row.email, strong: true }) },
+            {
+              key: 'name',
+              label: 'Collaborateur',
+              render: (row) => (
+                <span className={layout.text}>
+                  <span className={layout.strong}>{personName(row.firstName, row.lastName)}</span>
+                  <EmailLink address={row.email} />
+                </span>
+              ),
+            },
             {
               key: 'role',
               label: 'Rôle',
-              value: (row) => ({ text: ROLE_LABELS[row.role], sub: row.creditor ?? (UNIQUE_ROLES.includes(row.role) ? 'rôle unique' : undefined) }),
+              value: (row) => ({
+                text: ROLE_LABELS[row.role],
+                sub: row.creditor ? companyName(row.creditor) : UNIQUE_ROLES.includes(row.role) ? 'rôle unique' : undefined,
+              }),
             },
             {
               key: 'extension',
@@ -211,7 +236,7 @@ export function MembersCard() {
                 editing?.id === row.id ? (
                   <span className={layout.inline}>
                     <Champ
-                      label={`Poste de ${row.firstName}`}
+                      label={`Poste de ${firstNameCase(row.firstName)}`}
                       hideLabel
                       value={extension}
                       inputMode="numeric"
@@ -229,7 +254,7 @@ export function MembersCard() {
                         variant="link"
                         size="xs"
                         label="Modifier"
-                        ariaLabel={`Modifier le poste de ${row.firstName} ${row.lastName}`}
+                        ariaLabel={`Modifier le poste de ${personName(row.firstName, row.lastName)}`}
                         onPress={() => {
                           setEditing(row);
                           setExtension(row.extension ?? '');
@@ -258,7 +283,7 @@ export function MembersCard() {
                   variant="secondary"
                   size="sm"
                   label="Gérer"
-                  ariaLabel={`Gérer : ${row.firstName} ${row.lastName}`}
+                  ariaLabel={`Gérer : ${personName(row.firstName, row.lastName)}`}
                   expanded={row.id === openId}
                   onPress={() => setOpenId(row.id === openId ? null : row.id)}
                 />
@@ -273,7 +298,7 @@ export function MembersCard() {
                     variant="danger-outline"
                     size="sm"
                     label="Désactiver"
-                    ariaLabel={`Désactiver ${row.firstName} ${row.lastName}`}
+                    ariaLabel={`Désactiver ${personName(row.firstName, row.lastName)}`}
                     onPress={() => disable(row)}
                   />
                 ) : data.canInvite && row.status === 'INVITED' ? (
@@ -281,7 +306,7 @@ export function MembersCard() {
                     variant="secondary"
                     size="sm"
                     label="Annuler"
-                    ariaLabel={`Annuler l’invitation de ${row.firstName} ${row.lastName}`}
+                    ariaLabel={`Annuler l’invitation de ${personName(row.firstName, row.lastName)}`}
                     onPress={() => cancelInvite(row)}
                   />
                 ) : (
@@ -328,11 +353,11 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
         : 'La personne reçoit, dès que sa boîte est créée, un lien valable 72 heures pour choisir son mot de passe.',
       confirmLabel: 'Envoyer l’invitation',
       details: [
-        { k: 'Nom', v: `${firstName} ${lastName}` },
-        { k: 'Adresse', v: email },
+        { k: 'Nom', v: personName(firstName, lastName) },
+        { k: 'Adresse', v: emailText(email) },
         { k: 'Rôle', v: ROLE_LABELS[role] },
         ...(partner
-          ? [{ k: 'Créancier', v: creditors.find((item) => item.id === creditorId)?.name ?? '' }]
+          ? [{ k: 'Créancier', v: companyName(creditors.find((item) => item.id === creditorId)?.name) }]
           : [{ k: 'Boîte e-mail', v: 'Demandée au Développeur' }]),
       ],
       onConfirm: async () => {
@@ -385,13 +410,15 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
             label="Créancier"
             type="select"
             value={creditorId}
-            options={[{ value: '', label: 'Choisir…' }, ...creditors.map((item) => ({ value: item.id, label: item.name }))]}
+            options={[{ value: '', label: 'Choisir…' }, ...creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
             onChange={setCreditorId}
           />
         )}
       </div>
       {duplicate && <Alerte tone="danger" text="Cette adresse est déjà utilisée par un compte." />}
-      {taken && <Alerte tone="danger" text={`Le rôle ${ROLE_LABELS[role]} est unique et déjà attribué à ${taken}. Retirez-le d’abord à son titulaire.`} />}
+      {taken && (
+        <Alerte tone="danger" text={`Le rôle ${ROLE_LABELS[role]} est unique et déjà attribué à ${fullName(taken)}. Retirez-le d’abord à son titulaire.`} />
+      )}
       <div className={layout.end}>
         <Bouton variant="secondary" label="Annuler" onPress={onDone} />
         <Bouton label="Envoyer l’invitation" disabled={!valid} onPress={submit} />

@@ -1,6 +1,12 @@
 /** Only module allowed to open phone calls, system notifications, generated files and external links. */
 
-export const toTelHref = (phone: string): string => `tel:${phone.replace(/[^\d+]/g, '').replace(/^0/, '+33')}`;
+/** « 01 87 88 02 98 » → tel:+33187880298; « 0033 1… » and « +32 2 123 45 67 » keep their country. */
+export const toTelHref = (phone: string): string =>
+  `tel:${phone
+    .replace(/\(0\)/g, '')
+    .replace(/[^\d+]/g, '')
+    .replace(/^00/, '+')
+    .replace(/^0/, '+33')}`;
 
 /** Click-to-call through the 3CX client registered for tel: links. */
 export function startCall(phone: string): void {

@@ -1,4 +1,4 @@
-import { L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
+import { fullName, L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Case, Champ, EtatListe, Icone, Interrupteur, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import { useRef, useState } from 'react';
@@ -276,7 +276,7 @@ function Template({ item }: { item: TemplateDetail }) {
                 <span className={`${layout.text} ${layout.grow}`}>
                   <span className={layout.strong}>{item.fileName}</span>
                   <span className={layout.hint}>
-                    v{item.version} · {item.fileSize} · importé le {item.date} par {item.author}
+                    v{item.version} · {item.fileSize} · importé le {item.date} par {fullName(item.author)}
                   </span>
                 </span>
                 <Bouton variant="secondary" size="sm" icon="download" label="Télécharger" onPress={download} />

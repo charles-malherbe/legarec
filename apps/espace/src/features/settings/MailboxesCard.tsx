@@ -1,4 +1,4 @@
-import { issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
+import { emailText, fullName, issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Progression, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import type { z } from 'zod';
@@ -6,6 +6,7 @@ import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Settings.module.css';
+import { EmailLink } from '../../app/EmailLink';
 
 const SHARED = 'recouvrement@legarec.fr';
 const DEFAULT_SIZE = 5000;
@@ -39,8 +40,8 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       title: `Créer la boîte ${request.local}@legarec.fr ?`,
       body: 'La boîte est créée chez OVH avec un mot de passe généré par l’API, affiché une seule fois.',
       details: [
-        { k: 'Collaborateur', v: request.holder },
-        { k: 'Demandée par', v: request.requestedBy },
+        { k: 'Collaborateur', v: fullName(request.holder) },
+        { k: 'Demandée par', v: fullName(request.requestedBy) },
         { k: 'Taille', v: size(DEFAULT_SIZE) },
       ],
       confirmLabel: 'Créer la boîte',
@@ -60,7 +61,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       title: 'Refuser cette demande de boîte ?',
       body: 'Le compte du collaborateur n’est pas touché.',
       details: [
-        { k: 'Collaborateur', v: request.holder },
+        { k: 'Collaborateur', v: fullName(request.holder) },
         { k: 'Adresse', v: `${request.local}@legarec.fr` },
       ],
       confirmLabel: 'Refuser la demande',
@@ -102,7 +103,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                 <span className={`${layout.text} ${layout.grow}`}>
                   <span className={layout.strong}>{request.local}@legarec.fr</span>
                   <span className={layout.hint}>
-                    {request.holder} · demandée par {request.requestedBy}
+                    {fullName(request.holder)} · demandée par {fullName(request.requestedBy)}
                   </span>
                 </span>
                 {canEdit && (
@@ -141,8 +142,10 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
               label: 'Adresse',
               render: (row) => (
                 <span className={layout.text}>
-                  <span className={layout.strong}>{row.address}</span>
-                  <span className={layout.hint}>{row.kind === 'SHARED' ? 'Boîte partagée · réception seule' : (row.holder ?? 'Adresse de fonction')}</span>
+                  <EmailLink address={row.address} className={layout.strong} />
+                  <span className={layout.hint}>
+                    {row.kind === 'SHARED' ? 'Boîte partagée · réception seule' : row.holder ? fullName(row.holder) : 'Adresse de fonction'}
+                  </span>
                 </span>
               ),
             },
@@ -178,8 +181,8 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                 <span className={layout.text}>
                   <span className={layout.strong}>{item.what}</span>
                   <span className={layout.hint}>
-                    {item.when} · {item.who}
-                    {item.onBehalfOf && `, pour le compte de ${item.onBehalfOf}`}
+                    {item.when} · {fullName(item.who)}
+                    {item.onBehalfOf && `, pour le compte de ${fullName(item.onBehalfOf)}`}
                   </span>
                 </span>
               </li>
@@ -218,7 +221,7 @@ function CreateForm({
       body: 'La boîte est créée chez OVH avec un mot de passe généré par l’API, affiché une seule fois.',
       details: [
         { k: 'Adresse', v: address },
-        { k: 'Rattachée à', v: data.holders.find((item) => item.id === holderId)?.name ?? 'Adresse de fonction' },
+        { k: 'Rattachée à', v: fullName(data.holders.find((item) => item.id === holderId)?.name) || 'Adresse de fonction' },
         { k: 'Taille', v: size(parsed.data.sizeMb) },
       ],
       confirmLabel: 'Créer la boîte',
@@ -246,7 +249,7 @@ function CreateForm({
         label="Collaborateur"
         type="select"
         value={holderId}
-        options={[{ value: '', label: 'Adresse de fonction' }, ...data.holders.map((item) => ({ value: item.id, label: item.name }))]}
+        options={[{ value: '', label: 'Adresse de fonction' }, ...data.holders.map((item) => ({ value: item.id, label: fullName(item.name) }))]}
         onChange={setHolderId}
       />
       <Champ
@@ -275,8 +278,8 @@ function Manage({ item, canEdit, onIssued }: { item: Mailbox; canEdit: boolean; 
   const [until, setUntil] = useState(item.autoReply?.until ?? '');
   const [done, setDone] = useState<Record<string, boolean>>({});
   const recap = [
-    { k: 'Boîte', v: item.address },
-    { k: 'Rattachée à', v: item.holder ?? 'Adresse de fonction' },
+    { k: 'Boîte', v: emailText(item.address) },
+    { k: 'Rattachée à', v: item.holder ? fullName(item.holder) : 'Adresse de fonction' },
   ];
   const changePassword = (after?: () => void) =>
     confirm({
@@ -353,7 +356,7 @@ function Manage({ item, canEdit, onIssued }: { item: Mailbox; canEdit: boolean; 
     { id: 'redirect', label: `Rediriger vers ${SHARED}`, run: () => redirect(SHARED, null, mark('redirect')) },
   ];
   return (
-    <Carte title={item.address} description={item.holder ?? (item.protected ? 'Boîte partagée' : 'Adresse de fonction')}>
+    <Carte title={item.address} description={item.holder ? fullName(item.holder) : item.protected ? 'Boîte partagée' : 'Adresse de fonction'}>
       <div className={layout.stack}>
         {item.protected && (
           <Alerte
@@ -368,7 +371,9 @@ function Manage({ item, canEdit, onIssued }: { item: Mailbox; canEdit: boolean; 
         <ul className={layout.list}>
           {item.redirections.map((entry) => (
             <li key={entry.id}>
-              <span className={`${layout.strong} ${layout.grow}`}>{entry.to}</span>
+              <span className={layout.grow}>
+                <EmailLink address={entry.to} className={layout.strong} />
+              </span>
               {canEdit && (
                 <span className={layout.inline}>
                   <Bouton

@@ -1,4 +1,14 @@
-import { CALL_OUTCOMES, formatCents, formatDate, parseCents, TCX_CODES, type CallQualification, type CallTarget } from '@legarec/contracts';
+import {
+  CALL_OUTCOMES,
+  companyName,
+  formatCents,
+  fullName,
+  formatDate,
+  parseCents,
+  TCX_CODES,
+  type CallQualification,
+  type CallTarget,
+} from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Case, Champ, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { useChange } from '../../app/data';
@@ -61,6 +71,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   const outcome = CALL_OUTCOMES.find((item) => item.code === state.outcome);
   const contact =
     who === 'main' ? target.contact : who === 'other' ? otherName || 'autre interlocuteur' : who === 'desk' ? 'standard' : 'interlocuteur non identifié';
+  // Shown, not sent: the interlocutor stays as the case holds it.
+  const shownContact = who === 'main' ? fullName(target.contact) : contact;
   const recallText = RECALLS.find(([id]) => id === recall)?.[2];
   const plan = Math.ceil(target.amount / Number(months) / 100) * 100;
 
@@ -92,7 +104,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
     const sendings = [
       recap && 'E-mail au débiteur',
       sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur',
-      sheet.dispute?.askCreditor && `Demande d’avis à ${target.creditor}`,
+      sheet.dispute?.askCreditor && `Demande d’avis à ${companyName(target.creditor)}`,
     ].filter((item): item is string => !!item);
     const store = async () => {
       await change(`/calls/${target.caseId}/qualification`, { body: sheet });
@@ -103,7 +115,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
         title: 'Enregistrer la fiche et envoyer ?',
         body: 'Les envois partent immédiatement et sont ajoutés à l’historique du dossier.',
         details: [
-          { k: 'Débiteur', v: target.debtor },
+          { k: 'Débiteur', v: companyName(target.debtor) },
           { k: 'Résultat', v: outcome?.label ?? '' },
           { k: 'Envois', v: sendings.join(' · ') },
         ],
@@ -141,7 +153,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
     PROMISE_TO_PAY: `contrôle du paiement le ${formatDate(promiseDate).slice(0, 5)} · relance automatique à J+2 si rien n’est reçu.`,
     PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer${Number(months) > 6 ? ' après validation d’un responsable.' : ' au débiteur pour signature.'}`,
     CALLBACK: `rappel ${recallText}, ajouté à votre file 3CX et à l’agenda.`,
-    DISPUTE: `relances suspendues · dossier transmis à ${target.creditor} pour avis sous 8 jours.`,
+    DISPUTE: `relances suspendues · dossier transmis à ${companyName(target.creditor)} pour avis sous 8 jours.`,
     ALREADY_PAID: 'rapprochement bancaire sous 48 h · justificatif demandé par e-mail.',
     ABSENT: 'nouvel essai demain à 10:00 · SMS avec lien de l’espace débiteur envoyé au mobile.',
     NO_ANSWER: 'nouvel essai dans 2 h (3 tentatives maximum par jour).',
@@ -162,7 +174,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
               Qualifier l&apos;appel
             </h2>
             <span className={layout.muted}>
-              {target.debtor} · {contact}
+              {companyName(target.debtor)} · {shownContact}
             </span>
           </span>
           <Badge label={outcome ? `Code 3CX : ${TCX_CODES[outcome.code]}` : 'À qualifier'} tone={outcome ? 'success' : 'warning'} />
@@ -241,7 +253,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
           type="select"
           value={who}
           options={[
-            { value: 'main', label: `${target.contact} · ${target.role}` },
+            { value: 'main', label: `${fullName(target.contact)} · ${target.role}` },
             { value: 'other', label: "Autre personne de l'entreprise" },
             { value: 'desk', label: 'Standard / accueil' },
             { value: 'none', label: 'Personne non identifiée' },
@@ -389,7 +401,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
         {failed && <Alerte tone="danger" compact text="La fiche n’a pas été enregistrée. Vos saisies sont conservées : réessayez." />}
         <span className={layout.hint}>
           {outcome
-            ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${contact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
+            ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
             : 'Le résumé et le code 3CX apparaissent ici une fois le résultat choisi.'}
         </span>
         <Case

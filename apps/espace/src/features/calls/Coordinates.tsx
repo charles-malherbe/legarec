@@ -1,9 +1,20 @@
-import { checkCoordinate, coordinateSource, formatPhone, SOURCE_LABELS, type CallTarget, type Coordinate } from '@legarec/contracts';
+import {
+  checkCoordinate,
+  companyName,
+  coordinateSource,
+  emailText,
+  formatPhone,
+  siretText,
+  SOURCE_LABELS,
+  type CallTarget,
+  type Coordinate,
+} from '@legarec/contracts';
 import { Badge, Bouton, Case, Champ, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Calls.module.css';
+import { EmailLink } from '../../app/EmailLink';
 
 const STATUS: Record<Coordinate['status'], [string, Tone]> = {
   VERIFIED: ['Vérifié', 'success'],
@@ -31,7 +42,7 @@ const GROUPS = {
   },
 } as const;
 type Edit = { kind: Coordinate['kind']; item: Coordinate | null };
-const show = (item: Pick<Coordinate, 'kind' | 'value'>) => (item.kind === 'PHONE' ? formatPhone(item.value) : item.value);
+const show = (item: Pick<Coordinate, 'kind' | 'value'>) => (item.kind === 'PHONE' ? formatPhone(item.value) : emailText(item.value));
 
 export function Coordinates({
   target,
@@ -90,12 +101,12 @@ export function Coordinates({
         : phone
           ? 'Ajouter ce numéro ?'
           : 'Ajouter cette adresse e-mail ?',
-      body: `La modification est enregistrée dans le dossier, synchronisée avec la fiche contact 3CX et utilisée pour les prochains appels, SMS et relances de ${target.debtor}.`,
+      body: `La modification est enregistrée dans le dossier, synchronisée avec la fiche contact 3CX et utilisée pour les prochains appels, SMS et relances de ${companyName(target.debtor)}.`,
       confirmLabel: edit.item ? 'Remplacer' : 'Ajouter',
       details: [
-        { k: 'Débiteur', v: `${target.debtor} · SIRET ${target.siret}` },
+        { k: 'Débiteur', v: `${companyName(target.debtor)} · SIRET ${siretText(target.siret)}` },
         { k: 'Ancienne valeur', v: edit.item ? `${show(edit.item)} → ${invalidate ? 'invalide' : 'conservée'}` : '—' },
-        { k: 'Nouvelle valeur', v: `${shown} (${label})${primary ? ', principale' : ''}` },
+        { k: 'Nouvelle valeur', v: `${phone ? shown : emailText(shown)} (${label})${primary ? ', principale' : ''}` },
         { k: 'Origine', v: SOURCE_LABELS[source] },
       ],
       onConfirm: async () => {
@@ -134,7 +145,12 @@ export function Coordinates({
               <div key={item.id} className={css.coordinate}>
                 <div className={layout.between}>
                   <span className={layout.text}>
-                    <span className={item.status === 'INVALID' ? css.struck : undefined}>{show(item)}</span>
+                    {/* A valid address is a link; numbers are dialled by « Appeler », which goes through the call screen and 3CX. */}
+                    {kind === 'EMAIL' && item.status !== 'INVALID' ? (
+                      <EmailLink address={item.value} />
+                    ) : (
+                      <span className={item.status === 'INVALID' ? css.struck : undefined}>{show(item)}</span>
+                    )}
                     <span className={layout.hint}>
                       {item.label}
                       {item.note && ` · ${item.note}`}
@@ -165,7 +181,7 @@ export function Coordinates({
                           title: 'Envoyer un e-mail de vérification ?',
                           body: 'Le débiteur reçoit un lien pour confirmer son adresse (Resend).',
                           confirmLabel: 'Envoyer',
-                          details: [{ k: 'Adresse', v: item.value }],
+                          details: [{ k: 'Adresse', v: emailText(item.value) }],
                           onConfirm: () => patch(item, { status: 'PENDING' }, 'E-mail de vérification envoyé.'),
                         })
                       }

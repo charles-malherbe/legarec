@@ -1,4 +1,4 @@
-import { formatCents, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
+import { formatCents, fullName, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
 import { Avatar, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { BarChart } from '@mantine/charts';
 import '@mantine/charts/styles.css';
@@ -154,8 +154,8 @@ export function ReportsPage() {
                         label: 'Gestionnaire',
                         render: (row) => (
                           <span className={layout.inline}>
-                            <Avatar title={row.name} size={32} />
-                            <strong>{row.name}</strong>
+                            <Avatar title={fullName(row.name)} size={32} />
+                            <strong>{fullName(row.name)}</strong>
                           </span>
                         ),
                       },
@@ -210,7 +210,13 @@ export function ReportsPage() {
                             <span className={layout.hint}>{item.meta}</span>
                           </span>
                           {item.frequency && editing === null && (
-                            <Bouton size="sm" variant="ghost" label="Modifier" ariaLabel={`Modifier le rapport ${item.title}`} onPress={() => setEditing(item.id)} />
+                            <Bouton
+                              size="sm"
+                              variant="ghost"
+                              label="Modifier"
+                              ariaLabel={`Modifier le rapport ${item.title}`}
+                              onPress={() => setEditing(item.id)}
+                            />
                           )}
                           <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
                         </li>
@@ -242,7 +248,7 @@ function ScheduledForm({ recipients, item, onDone }: { recipients: Recipient[]; 
   const [frequency, setFrequency] = useState<z.infer<typeof reportFrequency>>(item?.frequency ?? 'WEEKLY');
   const [chosen, setChosen] = useState<string[]>(item?.recipients ?? []);
   const valid = title.trim().length > 0 && chosen.length > 0;
-  const names = recipients.filter((person) => chosen.includes(person.id)).map((person) => person.name);
+  const names = recipients.filter((person) => chosen.includes(person.id)).map((person) => fullName(person.name));
   const submit = () =>
     confirm({
       title: item ? 'Enregistrer ce rapport programmé ?' : 'Programmer ce rapport ?',
@@ -277,7 +283,7 @@ function ScheduledForm({ recipients, item, onDone }: { recipients: Recipient[]; 
         {recipients.map((person) => (
           <Case
             key={person.id}
-            label={person.name}
+            label={fullName(person.name)}
             description={person.role}
             checked={chosen.includes(person.id)}
             onToggle={(next) => setChosen((list) => (next ? [...list, person.id] : list.filter((id) => id !== person.id)))}

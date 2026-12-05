@@ -1,4 +1,15 @@
-import { EMAIL_CATEGORIES, emailCategory, formatCents, mailboxData, type EmailDraft, type EmailThread, type MessageTemplate } from '@legarec/contracts';
+import {
+  companyName,
+  EMAIL_CATEGORIES,
+  emailCategory,
+  emailText,
+  formatCents,
+  fullName,
+  mailboxData,
+  type EmailDraft,
+  type EmailThread,
+  type MessageTemplate,
+} from '@legarec/contracts';
 import {
   Alerte,
   Badge,
@@ -265,7 +276,7 @@ export function EmailsPage() {
                             icon={item.ai ? 'sparkle' : undefined}
                             title={item.ai ? 'Catégorie proposée par l’IA' : undefined}
                           />
-                          {item.creditor && <Badge label={item.creditor} />}
+                          {item.creditor && <Badge label={companyName(item.creditor)} />}
                           {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace débiteur" tone="teal" />}
                         </span>
                       </span>
@@ -361,10 +372,10 @@ function Automatic({ items, searching, onClear }: ListSearch & { items: z.infer<
             <li key={item.id}>
               <span className={`${layout.text} ${layout.grow}`}>
                 <Link to={`/debiteurs/${item.caseId}`} className={layout.strong}>
-                  {item.debtor}
+                  {companyName(item.debtor)}
                 </Link>
                 <span className={layout.hint}>
-                  {item.subject} · {item.creditor} · {item.when}
+                  {item.subject} · {companyName(item.creditor)} · {item.when}
                 </span>
               </span>
               <Badge label={AUTO_STATUS[item.status][0]} tone={AUTO_STATUS[item.status][1]} />
@@ -409,9 +420,9 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
         : 'Le message part de votre boîte OVH avec votre signature ; une copie est ajoutée à l’historique du dossier.',
       confirmLabel: 'Envoyer',
       details: [
-        { k: 'Destinataire', v: inSpace ? `${mail.debtor} (espace débiteur)` : mail.email },
-        ...(inSpace ? [] : [{ k: 'Expéditeur', v: `${sender.name} <${sender.address}>` }]),
-        ...(mail.caseId ? [{ k: 'Dossier', v: `${mail.debtor} · ${mail.reference}` }] : []),
+        { k: 'Destinataire', v: inSpace ? `${companyName(mail.debtor)} (espace débiteur)` : emailText(mail.email) },
+        ...(inSpace ? [] : [{ k: 'Expéditeur', v: `${fullName(sender.name)} <${emailText(sender.address)}>` }]),
+        ...(mail.caseId ? [{ k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` }] : []),
         ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
       ],
       onConfirm: async () => {
@@ -459,7 +470,9 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
         />
       </div>
       <div className={layout.stack} style={{ padding: 'var(--sp-5)' }}>
-        {forwarding && <ForwardMessage key={mail.id} mail={mail} from={`${sender.name} <${sender.address}>`} onClose={() => setForwarding(false)} />}
+        {forwarding && (
+          <ForwardMessage key={mail.id} mail={mail} from={`${fullName(sender.name)} <${emailText(sender.address)}>`} onClose={() => setForwarding(false)} />
+        )}
         <div className={layout.text}>
           <h2 id="mail-sujet" style={{ margin: 0, fontSize: 'var(--fs-lg)' }}>
             {mail.subject}
@@ -467,7 +480,14 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
           <span>
             <strong>{mail.from}</strong>{' '}
             <span className={layout.muted}>
-              {portal ? (mail.email ? `<${mail.email}> · via l’espace débiteur` : 'via l’espace débiteur') : `<${mail.email}>`}
+              {mail.email && (
+                <>
+                  &lt;
+                  {emailText(mail.email)}
+                  &gt;
+                </>
+              )}
+              {portal && (mail.email ? ' · via l’espace débiteur' : 'via l’espace débiteur')}
             </span>
           </span>
           <span className={layout.hint}>
@@ -483,9 +503,9 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
               <span className={layout.text}>
                 <span className={layout.hint}>Dossier lié</span>
                 <Link to={`/debiteurs/${mail.caseId}`} className={layout.strong}>
-                  {mail.debtor} · {mail.reference}
+                  {companyName(mail.debtor)} · {mail.reference}
                 </Link>
-                <span className={layout.hint}>Créancier : {mail.creditor}</span>
+                <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
               </span>
               <span className={layout.text}>
                 <span className={layout.hint}>Montant dû</span>
@@ -570,7 +590,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
                 {!inSpace && (
                   <>
                     {' '}
-                    · de <strong>{sender.address}</strong>
+                    · de <strong>{emailText(sender.address)}</strong>
                   </>
                 )}
               </span>
@@ -624,8 +644,8 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
               <PlafondAtteint
                 what="Cet e-mail"
                 details={[
-                  { k: 'Destinataire', v: mail.email },
-                  { k: 'Dossier', v: `${mail.debtor} · ${mail.reference}` },
+                  { k: 'Destinataire', v: emailText(mail.email) },
+                  { k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` },
                 ]}
                 onOverride={(reason) => post(capped, reason)}
                 onDismiss={() => setCapped(null)}
@@ -640,7 +660,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
               <Alerte
                 tone="danger"
                 compact
-                text={`Quota OVH atteint pour ${sender.address} (${sender.hourlyQuota} e-mails par heure). Réessayez dans l’heure ; le message est conservé.`}
+                text={`Quota OVH atteint pour ${emailText(sender.address)} (${sender.hourlyQuota} e-mails par heure). Réessayez dans l’heure ; le message est conservé.`}
               />
             )}
             <div className={layout.between}>

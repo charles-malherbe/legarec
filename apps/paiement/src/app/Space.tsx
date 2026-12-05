@@ -1,4 +1,4 @@
-import { debtorCase, type DebtorCase } from '@legarec/contracts';
+import { companyName, debtorCase, type DebtorCase } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
 import { Bouton, EtatListe, SessionExpiry, useConfirm, useIdle } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -61,14 +61,14 @@ export function Space() {
           <div className={css.heading}>
             <h1>Bonjour {debtor.greeting}</h1>
             <p>
-              Dossier {data.reference} · {data.debtor} · créance de <strong>{data.creditor}</strong>
+              Dossier {data.reference} · {data.debtor} · créance de <strong>{companyName(data.creditor)}</strong>
             </p>
           </div>
           {debtor.cases.length > 1 && (
             <div role="group" aria-label="Vos dossiers" className={css.chips}>
               {debtor.cases.map((item) => (
                 <button key={item.id} type="button" aria-pressed={item.id === caseId} onClick={() => setCaseId(item.id)}>
-                  {item.reference} · {item.creditor}
+                  {item.reference} · {companyName(item.creditor)}
                 </button>
               ))}
             </div>

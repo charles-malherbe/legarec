@@ -52,7 +52,7 @@ describe('credit notes', () => {
     const dialog = await inDialog();
     expect(dialog.getByText('Émettre l’avoir sur FA-2026-0116 ?')).toBeVisible();
     expect(dialog.getByText('AV-2026-0002 (numéro provisoire)')).toBeVisible();
-    expect(dialog.getByText('Marie Dubreuil, Directeur')).toBeVisible();
+    expect(dialog.getByText('Marie DUBREUIL, Directeur')).toBeVisible();
     expect(dialog.getByText(/^250,56.€$/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre l’avoir' }));
     expect(await screen.findByText('Avoir AV-2026-0002 émis.')).toBeVisible();

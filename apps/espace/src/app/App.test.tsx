@@ -336,7 +336,7 @@ describe('links received by e-mail', () => {
       ),
     );
     open('/activation/jeton');
-    expect(await screen.findByText(/Invitation de Marie Dubreuil · rôle Développeur/)).toBeVisible();
+    expect(await screen.findByText(/Invitation de Marie DUBREUIL · rôle Développeur/)).toBeVisible();
     await choose('Un-mot-de-passe-9', ['Mot de passe', 'Confirmer']);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByLabelText(/Code à 6 chiffres/)).toBeVisible();

@@ -77,7 +77,7 @@ describe('case list', () => {
   it('confirms grouped reminders level by level, sends what was confirmed, and keeps the cases left out selected', async () => {
     openAs('cl', '/debiteurs');
     await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
-    await userEvent.click(screen.getByLabelText('Sélectionner Paul Meunier'));
+    await userEvent.click(screen.getByLabelText('Sélectionner Paul MEUNIER'));
     let sent: unknown;
     server.events.on('request:start', ({ request }) => {
       if (request.url.endsWith('/cases/reminders'))
@@ -100,7 +100,7 @@ describe('case list', () => {
     ).toBeVisible();
     expect(sent).toEqual({ items: [{ id: 'demo', template: 'FRIENDLY' }] });
     await waitFor(() => expect(screen.getByLabelText('Sélectionner Bâtiplus SAS')).not.toBeChecked());
-    expect(screen.getByLabelText('Sélectionner Paul Meunier')).toBeChecked();
+    expect(screen.getByLabelText('Sélectionner Paul MEUNIER')).toBeChecked();
     // Nothing can leave: said at once, without a confirmation.
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer une relance' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -151,7 +151,7 @@ describe('case list', () => {
   it('lets the Collection manager see cases without an officer', async () => {
     openAs('cl', '/debiteurs');
     await userEvent.click(await screen.findByRole('tab', { name: /Sans gestionnaire/ }));
-    expect(await screen.findByText('Paul Meunier')).toBeVisible();
+    expect(await screen.findByText('Paul MEUNIER')).toBeVisible();
     expect(screen.getByText('À attribuer')).toBeVisible();
   });
 });
@@ -375,13 +375,13 @@ it('writes to the debtor from the case file, only with the right to act on it', 
 it('asks the creditor from the case file, after a confirmation with its summary', async () => {
   openAs('cl', '/debiteurs/demo');
   await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
-  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire Besson · c.besson@materiauxdelta.example');
+  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire BESSON · c.besson@materiauxdelta.example');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   expect(screen.getByText('Écrivez votre demande.')).toBeVisible();
   await userEvent.type(screen.getByLabelText(/^Message/), 'Pouvez-vous nous transmettre le bon de livraison ?');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   const dialog = within(await screen.findByRole('alertdialog'));
-  expect(dialog.getByText('Claire Besson <c.besson@materiauxdelta.example>')).toBeVisible();
+  expect(dialog.getByText('Claire BESSON <c.besson@materiauxdelta.example>')).toBeVisible();
   expect(dialog.getByText('Pièce manquante')).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
   expect(await screen.findByText('Demande envoyée au créancier.')).toBeVisible();

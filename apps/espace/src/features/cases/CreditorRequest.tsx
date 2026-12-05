@@ -1,4 +1,13 @@
-import { CREDITOR_REQUEST_TOPICS, creditorRequestBody, creditorRequestTopic, type CaseDetail, type CreditorRequestTopic } from '@legarec/contracts';
+import {
+  companyName,
+  CREDITOR_REQUEST_TOPICS,
+  creditorRequestBody,
+  creditorRequestTopic,
+  emailText,
+  fullName,
+  type CaseDetail,
+  type CreditorRequestTopic,
+} from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -56,9 +65,9 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
       body: 'Elle part par e-mail de votre boîte OVH, avec votre signature ; l’envoi est ajouté à l’historique du dossier. Le créancier vous répond par e-mail.',
       confirmLabel: 'Envoyer la demande',
       details: [
-        { k: 'Créancier', v: data.creditor },
-        { k: 'À', v: `${contact!.name} <${contact!.email}>` },
-        { k: 'Dossier', v: `${data.name} · ${data.reference}` },
+        { k: 'Créancier', v: companyName(data.creditor) },
+        { k: 'À', v: `${fullName(contact!.name)} <${emailText(contact!.email)}>` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
         { k: 'Demande', v: CREDITOR_REQUEST_TOPICS[topic] },
         { k: 'Message', v: text.trim().slice(0, 120) },
       ],
@@ -78,7 +87,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
                 options={TOPICS}
                 onChange={(next) => setTopic(TOPICS.find((item) => item.value === next)?.value ?? 'OTHER')}
               />
-              <Champ label="Destinataire" value={`${contact.name} · ${contact.email}`} readOnly onChange={() => undefined} />
+              <Champ label="Destinataire" value={`${fullName(contact.name)} · ${emailText(contact.email)}`} readOnly onChange={() => undefined} />
             </div>
             <Champ label="Message" type="textarea" rows={5} required value={text} error={error} onChange={setText} />
             {topic === 'PLAN_AGREEMENT' && (

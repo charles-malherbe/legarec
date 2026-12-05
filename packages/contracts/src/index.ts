@@ -32,3 +32,4 @@ export * from './legal';
 export * from './requests';
 export * from './limits';
 export * from './exports';
+export * from './people';

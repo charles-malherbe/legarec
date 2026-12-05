@@ -1,3 +1,4 @@
+import { emailText, fullName } from '@legarec/contracts';
 import { FocusTrap, Modal, Portal } from '@mantine/core';
 import { Command } from 'cmdk';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
@@ -300,8 +301,8 @@ export function Topbar(props: TopbarProps) {
               className={css.account}
               aria-haspopup="true"
               aria-expanded={panel === 'account'}
-              aria-label={`Compte de ${account.name}, statut ${PRESENCE[presence.value][0]}`}
-              title={`Mon compte · ${account.name}`}
+              aria-label={`Compte de ${fullName(account.name)}, statut ${PRESENCE[presence.value][0]}`}
+              title={`Mon compte · ${fullName(account.name)}`}
               onClick={toggle('account')}
             >
               <span aria-hidden className={css.initials} data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
@@ -312,9 +313,9 @@ export function Topbar(props: TopbarProps) {
                 <Link to={props.accountLinks[0]?.href ?? '/compte'} className={css.identity} data-link onClick={close}>
                   <span aria-hidden className={css.initials} data-size="lg" data-presence={AVATAR_PRESENCE[presence.value]} data-initials={initials} />
                   <span className={css.grow}>
-                    <span className={css.strong}>{account.name}</span>
-                    <span className={css.hint} data-ellipsis title={account.email}>
-                      {account.email}
+                    <span className={css.strong}>{fullName(account.name)}</span>
+                    <span className={css.hint} data-ellipsis title={emailText(account.email)}>
+                      {emailText(account.email)}
                     </span>
                     <Badge label={account.roleLabel} tone="marine" layout={{ alignSelf: 'flex-start', marginTop: 'var(--sp-1h)' }} />
                     <span className={css.identityAction}>Modifier mon profil</span>
@@ -401,7 +402,7 @@ export function Topbar(props: TopbarProps) {
           <Icone icon="users" size={16} />
           <strong>Pour le compte du Directeur</strong>
           <span>
-            {props.delegation.directorName} · délégation {props.delegation.kinds}. Vos deux noms sont notés dans l’historique.
+            {fullName(props.delegation.directorName)} · délégation {props.delegation.kinds}. Vos deux noms sont notés dans l’historique.
           </span>
         </div>
       )}

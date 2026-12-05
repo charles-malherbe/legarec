@@ -1,4 +1,4 @@
-import { canAccessBilling, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest } from '@legarec/contracts';
+import { canAccessBilling, companyName, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import type { z } from 'zod';
@@ -34,7 +34,7 @@ export function GdprRegistryCard() {
       title: status === 'ANSWERED' ? 'Marquer cette demande comme traitée ?' : 'Refuser cette demande ?',
       body: status === 'ANSWERED' ? 'La réponse doit avoir été envoyée au débiteur.' : 'Le refus doit être motivé auprès du débiteur.',
       details: [
-        { k: 'Débiteur', v: item.debtor },
+        { k: 'Débiteur', v: companyName(item.debtor) },
         { k: 'Demande', v: GDPR_LABELS[item.kind] },
         { k: 'Échéance', v: formatDate(item.dueOn) },
       ],
@@ -49,7 +49,7 @@ export function GdprRegistryCard() {
     confirm({
       title: 'Exporter les données de ce débiteur ?',
       body: 'Le fichier contient des données personnelles. L’export est inscrit au journal d’audit.',
-      details: [{ k: 'Débiteur', v: item.debtor }],
+      details: [{ k: 'Débiteur', v: companyName(item.debtor) }],
       confirmLabel: 'Exporter les données',
       onConfirm: async () => {
         const file = await change(`/gdpr/requests/${item.id}/export`, { schema: gdprExport });
@@ -78,7 +78,7 @@ export function GdprRegistryCard() {
       title: 'Effacer les données de ce débiteur ?',
       body: 'L’effacement est définitif : ses dossiers sont anonymisés et la demande est marquée comme traitée. L’action est inscrite au journal d’audit.',
       details: [
-        { k: 'Débiteur', v: item.debtor },
+        { k: 'Débiteur', v: companyName(item.debtor) },
         { k: 'Dossiers anonymisés', v: cases },
         { k: 'Effacé', v: ERASED },
         { k: 'Conservé 10 ans (obligation légale)', v: KEPT },
@@ -123,7 +123,7 @@ export function GdprRegistryCard() {
               label: 'Débiteur',
               render: (row) => (
                 <span className={layout.text}>
-                  <span className={layout.strong}>{row.debtor}</span>
+                  <span className={layout.strong}>{companyName(row.debtor)}</span>
                   <span className={layout.hint}>{row.origin}</span>
                 </span>
               ),
@@ -150,18 +150,36 @@ export function GdprRegistryCard() {
               render: (row) =>
                 row.status === 'OPEN' ? (
                   <span className={css.actions}>
-                    <Bouton variant="secondary" size="xs" label="Exporter" ariaLabel={`Exporter les données : ${row.debtor}`} onPress={() => download(row)} />
+                    <Bouton
+                      variant="secondary"
+                      size="xs"
+                      label="Exporter"
+                      ariaLabel={`Exporter les données : ${companyName(row.debtor)}`}
+                      onPress={() => download(row)}
+                    />
                     {row.kind === 'ERASURE' && (
                       <Bouton
                         variant="danger-outline"
                         size="xs"
                         label="Effacer"
-                        ariaLabel={`Effacer les données : ${row.debtor}`}
+                        ariaLabel={`Effacer les données : ${companyName(row.debtor)}`}
                         onPress={() => void erase(row)}
                       />
                     )}
-                    <Bouton variant="secondary" size="xs" label="Traitée" ariaLabel={`Traitée : ${row.debtor}`} onPress={() => answer(row, 'ANSWERED')} />
-                    <Bouton variant="ghost" size="xs" label="Refuser" ariaLabel={`Refuser : ${row.debtor}`} onPress={() => answer(row, 'REFUSED')} />
+                    <Bouton
+                      variant="secondary"
+                      size="xs"
+                      label="Traitée"
+                      ariaLabel={`Traitée : ${companyName(row.debtor)}`}
+                      onPress={() => answer(row, 'ANSWERED')}
+                    />
+                    <Bouton
+                      variant="ghost"
+                      size="xs"
+                      label="Refuser"
+                      ariaLabel={`Refuser : ${companyName(row.debtor)}`}
+                      onPress={() => answer(row, 'REFUSED')}
+                    />
                   </span>
                 ) : null,
             },

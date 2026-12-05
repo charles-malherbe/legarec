@@ -1,4 +1,4 @@
-import { formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items } from '@legarec/contracts';
+import { companyName, formatDate, UNCERTAIN_SETTLE_DAYS, uncertainSendings, type UncertainSendings as Items } from '@legarec/contracts';
 import { Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -39,7 +39,7 @@ export function UncertainSendings() {
             : 'À faire si Resend n’a aucune trace du message. Il ne compte plus comme parti ; une nouvelle relance pourra être demandée.',
       confirmLabel: sent ? 'Noter comme parti' : 'Noter comme non parti',
       details: [
-        { k: 'Débiteur', v: item.debtor },
+        { k: 'Débiteur', v: companyName(item.debtor) },
         { k: 'Dossier', v: item.reference },
         { k: 'Envoi', v: stepOf(item) },
         { k: 'Prestataire', v: providerOf(item) },
@@ -47,7 +47,7 @@ export function UncertainSendings() {
       ],
       onConfirm: async () => {
         await change(`/sendings/${item.id}/settlement`, { method: 'PUT', body: { outcome: sent ? 'SENT' : 'NOT_SENT' } });
-        toast({ message: sent ? `Envoi à ${item.debtor} noté comme parti.` : `Envoi à ${item.debtor} noté comme non parti.` });
+        toast({ message: sent ? `Envoi à ${companyName(item.debtor)} noté comme parti.` : `Envoi à ${companyName(item.debtor)} noté comme non parti.` });
       },
     });
   return (
@@ -59,10 +59,23 @@ export function UncertainSendings() {
         {data.items.map((item) => (
           <li key={item.id} className={layout.inline}>
             <span className={layout.grow}>
-              <Link to={`/debiteurs/${item.caseId}`}>{item.debtor}</Link> · {item.reference} · {stepOf(item)} · demandé le {formatDate(item.askedAt.slice(0, 10))}
+              <Link to={`/debiteurs/${item.caseId}`}>{companyName(item.debtor)}</Link> · {item.reference} · {stepOf(item)} · demandé le{' '}
+              {formatDate(item.askedAt.slice(0, 10))}
             </span>
-            <Bouton variant="secondary" size="sm" label="Partie" ariaLabel={`Partie : ${item.debtor}, ${stepOf(item)}`} onPress={() => settle(item, true)} />
-            <Bouton variant="secondary" size="sm" label="Non partie" ariaLabel={`Non partie : ${item.debtor}, ${stepOf(item)}`} onPress={() => settle(item, false)} />
+            <Bouton
+              variant="secondary"
+              size="sm"
+              label="Partie"
+              ariaLabel={`Partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
+              onPress={() => settle(item, true)}
+            />
+            <Bouton
+              variant="secondary"
+              size="sm"
+              label="Non partie"
+              ariaLabel={`Non partie : ${companyName(item.debtor)}, ${stepOf(item)}`}
+              onPress={() => settle(item, false)}
+            />
           </li>
         ))}
       </ul>

@@ -1,5 +1,7 @@
 import {
+  companyName,
   formatCents,
+  fullName,
   formatDate,
   PLAN_STATE_LABELS,
   planApprovals,
@@ -36,6 +38,9 @@ import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+
+/** A private person by « Marie DUBREUIL », a company by its name, never all in capitals. */
+const debtorName = (item: Pick<PaymentPlan, 'debtor' | 'identifier'>) => (item.identifier === 'Particulier' ? fullName(item.debtor) : companyName(item.debtor));
 
 type Data = z.infer<typeof plansData>;
 const TONE: Record<PaymentPlan['state'], Tone> = { ON_TRACK: 'success', DEFAULT: 'danger', WAITING_CREDITOR: 'info', WAITING_DEBTOR: 'info' };
@@ -95,7 +100,7 @@ export function PlansPage() {
     const ok = decision === 'APPROVED';
     confirm({
       tone: ok ? 'primary' : 'danger',
-      title: `${ok ? 'Valider' : 'Refuser'} l’échéancier de ${request.debtor} ?`,
+      title: `${ok ? 'Valider' : 'Refuser'} l’échéancier de ${companyName(request.debtor)} ?`,
       body: ok
         ? 'Le plan est envoyé au débiteur pour signature électronique, et les relances automatiques sont suspendues tant qu’il est respecté.'
         : 'Le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
@@ -103,8 +108,8 @@ export function PlansPage() {
       reasonLabel: ok ? undefined : 'Motif du refus',
       reasonPlaceholder: 'Ex. : capacité de remboursement insuffisante, accord créancier refusé…',
       details: [
-        { k: 'Débiteur', v: request.debtor },
-        { k: 'Créancier', v: request.creditor },
+        { k: 'Débiteur', v: companyName(request.debtor) },
+        { k: 'Créancier', v: companyName(request.creditor) },
         { k: 'Plan', v: request.plan },
         { k: 'Origine', v: request.origin },
       ],
@@ -112,8 +117,8 @@ export function PlansPage() {
         await change(`/payment-plans/requests/${request.id}`, { method: 'PUT', body: { decision, reason, version: request.version } });
         toast({
           message: ok
-            ? `Échéancier de ${request.debtor} validé et envoyé pour signature.`
-            : `Demande de ${request.debtor} refusée, le gestionnaire est prévenu.`,
+            ? `Échéancier de ${companyName(request.debtor)} validé et envoyé pour signature.`
+            : `Demande de ${companyName(request.debtor)} refusée, le gestionnaire est prévenu.`,
         });
       },
     });
@@ -121,17 +126,17 @@ export function PlansPage() {
   /** Question 221: by e-mail only, for the next installment, as it was shown; the API refuses one that has changed. */
   const remind = (plan: PaymentPlan, due: NonNullable<ReturnType<typeof next>>) =>
     confirm({
-      title: `Envoyer un rappel à ${plan.debtor} ?`,
+      title: `Envoyer un rappel à ${debtorName(plan)} ?`,
       body: 'Un e-mail rappelle la prochaine échéance à l’adresse principale du dossier, avec le lien de l’espace débiteur.',
       confirmLabel: 'Envoyer le rappel',
       details: [
-        { k: 'Débiteur', v: plan.debtor },
-        { k: 'Plan', v: plan.creditor },
+        { k: 'Débiteur', v: debtorName(plan) },
+        { k: 'Plan', v: companyName(plan.creditor) },
         { k: 'Échéance', v: `${due.number}/${plan.installments.length} · ${formatDate(due.date)} · ${formatCents(due.amount)}` },
       ],
       onConfirm: async () => {
         await change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
-        toast({ message: `Rappel de l’échéance envoyé à ${plan.debtor} par e-mail.` });
+        toast({ message: `Rappel de l’échéance envoyé à ${debtorName(plan)} par e-mail.` });
       },
     });
   const s = data?.stats;
@@ -202,7 +207,7 @@ export function PlansPage() {
               <li key={request.id} style={{ flexWrap: 'wrap' }}>
                 <span className={`${layout.text} ${layout.grow}`}>
                   <span>
-                    <strong>{request.debtor}</strong> <span className={layout.muted}>· {request.creditor}</span>
+                    <strong>{companyName(request.debtor)}</strong> <span className={layout.muted}>· {companyName(request.creditor)}</span>
                   </span>
                   <span>{request.plan}</span>
                   <span className={layout.hint}>{request.origin}</span>
@@ -218,10 +223,15 @@ export function PlansPage() {
                       variant="secondary"
                       size="sm"
                       label="Refuser"
-                      ariaLabel={`Refuser l’échéancier de ${request.debtor}`}
+                      ariaLabel={`Refuser l’échéancier de ${companyName(request.debtor)}`}
                       onPress={() => decide(request, 'REFUSED')}
                     />
-                    <Bouton size="sm" label="Valider" ariaLabel={`Valider l’échéancier de ${request.debtor}`} onPress={() => decide(request, 'APPROVED')} />
+                    <Bouton
+                      size="sm"
+                      label="Valider"
+                      ariaLabel={`Valider l’échéancier de ${companyName(request.debtor)}`}
+                      onPress={() => decide(request, 'APPROVED')}
+                    />
                   </span>
                 ) : (
                   <span className={layout.muted}>En attente du Responsable</span>
@@ -256,9 +266,9 @@ export function PlansPage() {
                       style={{ border: 0, padding: 0, background: 'none', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
                       className={layout.text}
                     >
-                      <span className={layout.strong}>{row.debtor}</span>
+                      <span className={layout.strong}>{debtorName(row)}</span>
                       <span className={layout.hint}>
-                        {row.creditor} · {row.identifier}
+                        {companyName(row.creditor)} · {row.identifier}
                       </span>
                     </button>
                   ),
@@ -279,7 +289,7 @@ export function PlansPage() {
                         value={(paid(row) / row.installments.length) * 100}
                         tone="marine"
                         size="md"
-                        label={`Avancement de ${row.debtor}`}
+                        label={`Avancement de ${debtorName(row)}`}
                         layout={{ width: 72 }}
                       />
                       <span className={`${layout.hint} ${css.count}`}>
@@ -315,7 +325,10 @@ export function PlansPage() {
         </div>
         <aside ref={detail} className={layout.aside} aria-label="Détail et simulation">
           {current && (
-            <Carte title={current.debtor} description={`${current.creditor} · ${formatCents(current.total)} en ${current.installments.length} mensualités`}>
+            <Carte
+              title={debtorName(current)}
+              description={`${companyName(current.creditor)} · ${formatCents(current.total)} en ${current.installments.length} mensualités`}
+            >
               <div className={layout.stack}>
                 <ol className={layout.list}>
                   {current.installments.map((item) => (
@@ -400,14 +413,14 @@ function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulati
   const needs = approvals.length > 0;
   const submit = () =>
     confirm({
-      title: needs ? `Demander l’accord de ${simulation.creditor} ?` : `Proposer cet échéancier à ${simulation.debtor} ?`,
+      title: needs ? `Demander l’accord de ${companyName(simulation.creditor)} ?` : `Proposer cet échéancier à ${companyName(simulation.debtor)} ?`,
       body: needs
         ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier, puis chez le débiteur.`
         : 'Le débiteur reçoit le plan par e-mail avec un lien pour le signer dans son espace.',
       confirmLabel: needs ? 'Envoyer la demande' : 'Envoyer au débiteur',
       details: [
-        { k: 'Débiteur', v: simulation.debtor },
-        { k: 'Créancier', v: simulation.creditor },
+        { k: 'Débiteur', v: companyName(simulation.debtor) },
+        { k: 'Créancier', v: companyName(simulation.creditor) },
         { k: 'Montant', v: formatCents(simulation.balance) },
         { k: 'Mensualités', v: `${months} × ${formatCents(amounts[0] ?? 0)}` },
         { k: 'Mode de paiement', v: METHOD[method] },
@@ -415,7 +428,9 @@ function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulati
       onConfirm: async () => {
         await change('/payment-plans', { body: { caseId: simulation.caseId, months, method, expected: simulation.balance } });
         toast({
-          message: needs ? `Demande d’accord envoyée à ${simulation.creditor}.` : `Échéancier proposé à ${simulation.debtor}, en attente de signature.`,
+          message: needs
+            ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
+            : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`,
         });
         onDone();
       },
@@ -425,7 +440,7 @@ function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulati
       <div className={layout.stack}>
         <div className={layout.text}>
           <span className={layout.muted}>
-            {simulation.debtor} · {simulation.creditor} · solde à étaler
+            {companyName(simulation.debtor)} · {companyName(simulation.creditor)} · solde à étaler
           </span>
           <strong className={layout.num}>{formatCents(simulation.balance)}</strong>
         </div>
@@ -469,7 +484,7 @@ function Simulator({ simulation, threshold, onDone }: { simulation: PlanSimulati
           <Alerte
             tone="warning"
             compact
-            text={`Plus de ${threshold} mois : la convention de ${simulation.creditor} exige son accord. Une demande lui sera envoyée${approvals.includes('COLLECTION_MANAGER') ? ' après validation du Responsable du recouvrement' : ''}.`}
+            text={`Plus de ${threshold} mois : la convention de ${companyName(simulation.creditor)} exige son accord. Une demande lui sera envoyée${approvals.includes('COLLECTION_MANAGER') ? ' après validation du Responsable du recouvrement' : ''}.`}
           />
         )}
         <Champ

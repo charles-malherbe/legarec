@@ -9,7 +9,7 @@ import {
   type DebtorIdentifier,
 } from '@legarec/contracts';
 import { api, ApiError, signedIn } from '@legarec/platform';
-import { Alerte, Bouton, Case, ChampCases, Icone, keptOf, useConfirm, type MotifCases } from '@legarec/ui';
+import { Alerte, Bouton, Case, ChampCases, Icone, keptOf, LienTelephone, useConfirm, type MotifCases } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
@@ -57,15 +57,7 @@ export function AccessPage() {
   return <AccessForm initial={link.data?.identifier} unknownLink={link.isError} next={next} />;
 }
 
-function AccessForm({
-  initial,
-  unknownLink,
-  next,
-}: {
-  initial?: { kind: DebtorIdentifier['kind']; value: string };
-  unknownLink: boolean;
-  next: string;
-}) {
+function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorIdentifier['kind']; value: string }; unknownLink: boolean; next: string }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const confirm = useConfirm();
@@ -204,7 +196,9 @@ function AccessForm({
           {sms && <Alerte tone="success" text={sms} />}
           <Bouton type="submit" size="lg" full label="Accéder à mon dossier" loading={busy} disabled={blocked} />
           <Bouton variant="secondary" full icon="sms" label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
-          <p className={css.hint}>Aucun compte à créer. Sans code, demandez-le par téléphone au 01 87 88 02 98.</p>
+          <p className={css.hint}>
+            Aucun compte à créer. Sans code, demandez-le par téléphone au <LienTelephone number="01 87 88 02 98" />.
+          </p>
           <Bouton variant="link" size="sm" label="Je n’ai pas mon code : payer ou écrire au cabinet" href="/acces-limite" />
         </form>
       </section>

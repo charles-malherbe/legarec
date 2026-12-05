@@ -3,14 +3,19 @@ import {
   caseCheckResult,
   caseChoices,
   caseOpened,
+  companyName,
   DEBTOR_KIND_LABELS,
   formatCents,
   formatDate,
+  fullName,
   isCompanyNumber,
   LEGAL_FORMS,
   newCase,
   parseCents,
+  personName,
   SCENARIO_LABELS,
+  sirenText,
+  siretText,
   type NewCase,
 } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
@@ -128,7 +133,9 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
   const early = invoices.filter((invoice) => invoice.dueOn && invoice.dueOn >= day);
   const indemnity = !individual && mandate?.fixedIndemnity ? overdue.length * 4000 : 0;
   const daysLate = Math.max(0, ...overdue.map((invoice) => Math.round((Date.parse(day) - Date.parse(invoice.dueOn)) / 86_400_000)));
-  const creditorName = choices.creditors.find((creditor) => creditor.id === form.creditorId)?.name ?? '';
+  const creditorName = companyName(choices.creditors.find((creditor) => creditor.id === form.creditorId)?.name);
+  /** The debtor as typed, only its capitals put right: a person « Marie DUBREUIL », a company never all in capitals. */
+  const debtorName = (name: string, person = individual) => (person ? fullName(name) : companyName(name));
   const expected = { principal, invoices: invoices.length };
 
   const set = (some: Partial<typeof EMPTY>) => {
@@ -174,7 +181,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       title: `Ajouter ${invoices.length} facture${invoices.length > 1 ? 's' : ''} à ce dossier ?`,
       body: 'Les factures s’ajoutent au dossier ouvert. Aucun message ne part.',
       details: [
-        { k: 'Dossier', v: `${open.reference} · ${open.name}` },
+        { k: 'Dossier', v: `${open.reference} · ${debtorName(open.name)}` },
         { k: 'Factures', v: parsed.data.invoices.map((invoice) => invoice.number).join(', ') },
         { k: 'Principal ajouté', v: formatCents(principal, { decimals: 'always' }) },
         { k: 'Indemnités ajoutées', v: formatCents(indemnity, { decimals: 'always' }) },
@@ -212,12 +219,15 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       body: 'Aucun message ne part à l’ouverture : la première relance attend l’envoi du premier courrier.',
       details: [
         { k: 'Créancier', v: creditorName },
-        { k: 'Débiteur', v: `${data.name}${individual ? ' · particulier' : ` · ${data.number}`}` },
+        {
+          k: 'Débiteur',
+          v: `${debtorName(data.name)}${individual ? ' · particulier' : ` · ${data.number.replace(/\s/gu, '').length === 14 ? siretText(data.number) : sirenText(data.number)}`}`,
+        },
         { k: 'Factures', v: String(data.invoices.length) },
         { k: 'Principal', v: formatCents(principal, { decimals: 'always' }) },
         { k: 'Indemnités', v: formatCents(indemnity, { decimals: 'always' }) },
-        { k: 'Gestionnaire', v: given?.name ?? (officer === 'me' ? `${user.firstName} ${user.lastName}` : 'À attribuer') },
-        ...(given && user.role !== 'DIRECTOR' ? [{ k: 'Attribution, pour le compte de', v: `${user.directorName}, Directeur` }] : []),
+        { k: 'Gestionnaire', v: given ? fullName(given.name) : officer === 'me' ? personName(user.firstName, user.lastName) : 'À attribuer' },
+        ...(given && user.role !== 'DIRECTOR' ? [{ k: 'Attribution, pour le compte de', v: `${fullName(user.directorName)}, Directeur` }] : []),
       ],
       confirmLabel: 'Ouvrir le dossier',
       onConfirm: () =>
@@ -277,7 +287,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             {field('creditorId', 'Créancier', {
               type: 'select',
               required: true,
-              options: [{ value: '', label: 'Choisir' }, ...choices.creditors.map((creditor) => ({ value: creditor.id, label: creditor.name }))],
+              options: [{ value: '', label: 'Choisir' }, ...choices.creditors.map((creditor) => ({ value: creditor.id, label: companyName(creditor.name) }))],
             })}
             {field('externalReference', 'Réf. créancier', { optional: true, help: 'Numéro de client chez le créancier' })}
           </div>
@@ -384,17 +394,17 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
           {known && state?.known && (
             <Alerte
               tone="info"
-              text={`Ce SIREN est déjà enregistré : ${state.known.name} (${DEBTOR_KIND_LABELS[state.known.kind].toLowerCase()}). Le dossier portera ce nom.`}
+              text={`Ce SIREN est déjà enregistré : ${debtorName(state.known.name, state.known.kind === 'INDIVIDUAL')} (${DEBTOR_KIND_LABELS[state.known.kind].toLowerCase()}). Le dossier portera ce nom.`}
             />
           )}
           {open && (
             <Alerte
               tone="warning"
-              title={open.canAct ? `${open.name} a déjà un dossier chez ${creditorName}` : 'Lecture seule'}
+              title={open.canAct ? `${debtorName(open.name)} a déjà un dossier chez ${creditorName}` : 'Lecture seule'}
               text={
                 open.canAct
-                  ? `${open.reference}, suivi par ${open.officer ?? 'personne'}. Les factures saisies s’ajoutent à ce dossier.`
-                  : `Ce dossier est suivi par ${open.officer ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique. L’ajout de factures revient au Responsable du recouvrement.`
+                  ? `${open.reference}, suivi par ${open.officer ? fullName(open.officer) : 'personne'}. Les factures saisies s’ajoutent à ce dossier.`
+                  : `Ce dossier est suivi par ${open.officer ? fullName(open.officer) : 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique. L’ajout de factures revient au Responsable du recouvrement.`
               }
               actionLabel="Voir le dossier"
               actionHref={`/debiteurs/${open.id}`}
@@ -546,7 +556,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                 options={[
                   { value: '', label: 'À attribuer' },
                   { value: 'me', label: 'Moi-même' },
-                  ...(choices.mayAssign ? choices.officers.map((person) => ({ value: person.id, label: person.name })) : []),
+                  ...(choices.mayAssign ? choices.officers.map((person) => ({ value: person.id, label: fullName(person.name) })) : []),
                 ]}
                 onChange={setOfficer}
               />

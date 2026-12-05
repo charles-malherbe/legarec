@@ -1,4 +1,4 @@
-import { caseChoices, formatCents, importDone, importReport, type ImportReport } from '@legarec/contracts';
+import { caseChoices, companyName, formatCents, importDone, importReport, type ImportReport } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Champ, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -49,7 +49,7 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ created: number; pending: number } | null>(null);
-  const creditor = creditors.find((item) => item.id === creditorId)?.name ?? '';
+  const creditor = companyName(creditors.find((item) => item.id === creditorId)?.name);
   const reset = () => {
     setReport(null);
     setResult(null);
@@ -108,7 +108,7 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
             type="select"
             required
             value={creditorId}
-            options={[{ value: '', label: 'Choisir' }, ...creditors.map((item) => ({ value: item.id, label: item.name }))]}
+            options={[{ value: '', label: 'Choisir' }, ...creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
             onChange={(value) => {
               setCreditorId(value);
               // The same file, read again for the creditor chosen.
@@ -145,11 +145,11 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
           {report && (
             <div role="status" className={layout.stack}>
               <div className={css.summary}>
-                <strong>{plural(report.lines, 'ligne')} analysée{report.lines > 1 ? 's' : ''}</strong>
+                <strong>
+                  {plural(report.lines, 'ligne')} analysée{report.lines > 1 ? 's' : ''}
+                </strong>
                 <Badge label={`${report.valid.toLocaleString('fr-FR')} prêtes à importer · ${formatCents(report.total)}`} tone="success" />
-                {report.contacts > 0 && (
-                  <Badge label={`${plural(report.contacts, 'contact')} supplémentaire${report.contacts > 1 ? 's' : ''}`} tone="info" />
-                )}
+                {report.contacts > 0 && <Badge label={`${plural(report.contacts, 'contact')} supplémentaire${report.contacts > 1 ? 's' : ''}`} tone="info" />}
                 {report.errors.length > 0 && <Badge label={`${report.errors.length.toLocaleString('fr-FR')} à corriger`} tone="warning" />}
               </div>
               {report.errors.length > 0 && (
