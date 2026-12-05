@@ -806,6 +806,15 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 409, manager: 409 }),
   },
   'GET /staff/remittances': { expect: only({ director: 200, manager: 200 }) },
+  // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
+  'GET /staff/remittances/draft/:creditorId/lines': {
+    path: () => `/staff/remittances/draft/${randomUUID()}/lines`,
+    expect: only({ director: 200, manager: 200 }),
+  },
+  'GET /staff/remittances/:id/lines/:creditorId': {
+    path: () => `/staff/remittances/${randomUUID()}/lines/${randomUUID()}`,
+    expect: only({ director: 404, manager: 404 }),
+  },
   'GET /staff/remittances/:id': { path: () => `/staff/remittances/${randomUUID()}`, expect: only({ director: 404, manager: 404 }) },
   'POST /staff/remittances/:id/paid': {
     path: () => `/staff/remittances/${randomUUID()}/paid`,
@@ -1218,6 +1227,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /partner/portal/statement/pdf': { body: () => ({ from: '2026-01-01', to: '2026-12-31' }), expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/statement/pdfs/:id/file': {
     path: () => `/partner/portal/statement/pdfs/${randomUUID()}/file`,
+    expect: only({ partnerA: 404, partnerB: 404 }),
+  },
+  // « Factures et avoirs »: its own documents only; an unknown document or request is nothing (apps/api billing-pdf.test.ts for another creditor's).
+  'GET /partner/portal/billing': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  'POST /partner/portal/billing/:id/pdf': { path: () => `/partner/portal/billing/${randomUUID()}/pdf`, expect: only({ partnerA: 404, partnerB: 404 }) },
+  'GET /partner/portal/billing/pdfs/:id/file': {
+    path: () => `/partner/portal/billing/pdfs/${randomUUID()}/file`,
     expect: only({ partnerA: 404, partnerB: 404 }),
   },
   'GET /partner/portal/cases': { expect: only({ partnerA: 200, partnerB: 200 }) },

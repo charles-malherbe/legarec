@@ -508,7 +508,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Une fois le lot validé et les virements marqués versés, le relevé (PDF et CSV) et la facture de commission partent au créancier. Il les retrouve aussi dans son espace, rubriques Reversements et Relevés et rapports.',
+            text: 'Une fois le lot validé et les virements marqués versés, le relevé (PDF et CSV) et la facture de commission partent au créancier. Il les retrouve aussi dans son espace, rubriques Reversements et Relevés et rapports ; ses factures et avoirs, en PDF, sous « Factures et avoirs » de la rubrique Reversements.',
           },
         ],
       },
@@ -978,7 +978,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». « Dupliquer » repart d’un document existant ; « PDF » le télécharge.',
+            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge. Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
         ],
       },
@@ -1011,6 +1011,26 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Un créancier sans compte de reversement confirmé par téléphone, ou un dossier sans mandat, ne peut pas être versé : ses encaissements attendent le lot suivant.',
+          },
+        ],
+      },
+      {
+        id: 'detail',
+        title: 'Détail des encaissements',
+        blocks: [
+          {
+            kind: 'p',
+            text: '« Détail », colonne Encaissements, liste sous le lot chaque paiement d’un créancier : date de réception, dossier, débiteur, chèque ou virement, montant et honoraires, et les frais d’ouverture d’un dossier, retenus une seule fois. Dans le lot à valider, les honoraires sont hors taxes (la TVA est celle de la facture, calculée à la validation) ; dans un lot validé, TVA comprise. « Fermer » ou « Masquer » referme le détail.',
+          },
+        ],
+      },
+      {
+        id: 'avoir',
+        title: 'Préparer l’avoir d’un reversement',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans « Virements à faire » ou « Versés », « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture de commission de ce reversement, motif prérempli (« Correction du reversement du… »). Rien n’est écrit avant « Enregistrer le brouillon » ou « Émettre l’avoir », qui demande confirmation avec le récapitulatif. Les reprises (chèque impayé après reversement) n’existent pas pour l’instant.',
           },
         ],
       },
@@ -1832,7 +1852,7 @@ export const ARTICLES: Article[] = [
               ['Tableau de bord', 'Indicateurs, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)'],
               ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
-              ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV'],
+              ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
               ['Relevés et rapports', 'Documents et rapports à télécharger'],
             ],
           },

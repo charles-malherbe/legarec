@@ -1,4 +1,14 @@
-import { REQUEST_BODIES, remittanceBatch, remittanceBatches, remittanceDraft, statementPdfAsked, type RemittanceRow, type RemittanceState } from '@legarec/contracts';
+import {
+  REQUEST_BODIES,
+  remittanceBatch,
+  remittanceBatches,
+  remittanceDraft,
+  remittanceLines,
+  statementPdfAsked,
+  type RemittanceLine,
+  type RemittanceRow,
+  type RemittanceState,
+} from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -104,6 +114,16 @@ export class RemittancesController {
     return { until, rows, total: ready.reduce((sum, row) => sum + row.toPay, 0), transfers: ready.length };
   }
 
+  /** « Détail des encaissements » of a creditor in the batch to validate: the same computation as its row, until yesterday. */
+  @Get('draft/:creditorId/lines')
+  @ApiOkResponse({ standardSchema: remittanceLines })
+  async draftLines(@Param('creditorId') creditorId: string): Promise<z.infer<typeof remittanceLines>> {
+    const [row] = await this.database.tx.$queryRaw<
+      { data: RemittanceLine[] }[]
+    >`SELECT app.remittance_draft_lines(${yesterday()}::date, ${creditorId}::uuid) AS data`;
+    return { creditorId, lines: row!.data };
+  }
+
   @Post()
   @Commits()
   @HttpCode(200)
@@ -156,6 +176,16 @@ export class RemittancesController {
     if (!batch) throw notFound();
     const rows = await this.database.tx.$queryRaw<Row[]>`SELECT * FROM app.remittance_batch(${id}::uuid)`;
     return { ...batch, rows: rows.map(rowOf) };
+  }
+
+  /** « Détail des encaissements » of a creditor in a batch validated: the lines its remittance took (ready or paid). */
+  @Get(':id/lines/:creditorId')
+  @ApiOkResponse({ standardSchema: remittanceLines })
+  async lines(@Param('id') id: string, @Param('creditorId') creditorId: string): Promise<z.infer<typeof remittanceLines>> {
+    const { tx } = this.database;
+    const [found] = await tx.$queryRaw<{ id: string }[]>`SELECT app.batch_remittance(${id}::uuid, ${creditorId}::uuid) AS id`;
+    const [row] = await tx.$queryRaw<{ data: { lines: RemittanceLine[] } }[]>`SELECT app.remittance_statement(${creditorId}::uuid, ${found!.id}::uuid) AS data`;
+    return { creditorId, lines: row!.data.lines };
   }
 
   /** The transfers made at the bank (R5). */

@@ -1,7 +1,9 @@
 import {
+  billingPdfAsked,
   importDone,
   importReport,
   portalCase,
+  portalBilling,
   portalCases,
   portalDashboard,
   portalDocuments,
@@ -23,6 +25,7 @@ import { Outbox } from '../../platform/queue/outbox';
 import { uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Database } from '../../platform/database/database';
+import { askBillingPdf, BILLING_PDFS, takeBillingPdf } from '../remittances/billing-pdf.jobs';
 import { ClaimImports } from './imports';
 import { payouts } from './payouts';
 import { PortalService } from './portal.service';
@@ -112,6 +115,36 @@ export class PortalController {
   async statementPdf(@Param('id') id: string) {
     const { bytes, name, creditorId, remittance } = await takeStatementPdf(this.database.tx, id);
     await this.audit.log({ action: remittance ? 'REMITTANCE_STATEMENT_DOWNLOADED' : 'STATEMENT_PDF_DOWNLOADED', entity: { type: 'creditor', id: creditorId } });
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
+
+  /** « Factures et avoirs »: the invoices and credit notes of the firm addressed to this creditor, its own only (lot S). */
+  @Get('billing')
+  @Partner()
+  @ApiOkResponse({ standardSchema: portalBilling })
+  async billing(): Promise<z.infer<typeof portalBilling>> {
+    const [{ data }] = (await this.database.tx.$queryRaw<{ data: z.infer<typeof portalBilling>['items'] }[]>`SELECT app.partner_billing() AS data`) as [
+      { data: z.infer<typeof portalBilling>['items'] },
+    ];
+    return { items: data };
+  }
+
+  /** The PDF of one of its invoices or credit notes: the worker of Facturation writes it; another creditor's is nothing (404). */
+  @Post('billing/:id/pdf')
+  @Partner()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: billingPdfAsked })
+  async askBillingPdf(@Param('id') id: string) {
+    await this.limits.take(BILLING_PDFS, (currentActor() as { userId: string }).userId);
+    return askBillingPdf(this.database.tx, this.outbox, id);
+  }
+
+  @Get('billing/pdfs/:id/file')
+  @Partner()
+  @ApiOkResponse({ description: 'La facture ou l’avoir en PDF.' })
+  async billingPdf(@Param('id') id: string) {
+    const { bytes, name, documentId } = await takeBillingPdf(this.database.tx, id);
+    await this.audit.log({ action: 'BILLING_PDF_DOWNLOADED', entity: { type: 'billing_document', id: documentId } });
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 

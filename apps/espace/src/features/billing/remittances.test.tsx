@@ -31,6 +31,33 @@ describe('remittances', () => {
     expect(document.body.textContent).not.toMatch(/SEPA|Carte bancaire/u);
   });
 
+  it('details the payments behind a row of the batch to validate', async () => {
+    openAs('ad', '/facturation/reversements');
+    const delta = await screen.findByRole('row', { name: /Matériaux Delta/u });
+    await userEvent.click(within(delta).getByRole('button', { name: 'Détail : encaissements de Matériaux Delta' }));
+    const table = await screen.findByRole('table', { name: 'Encaissements de Matériaux Delta' });
+    // As many payments as the row counts, the tax left to the invoice of the validation.
+    await screen.findAllByText(/^LGR-2026-/u);
+    expect(within(table).getAllByRole('row')).toHaveLength(5);
+    expect(within(table).getByRole('columnheader', { name: 'Honoraires HT' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('table', { name: 'Encaissements de Matériaux Delta' })).toBeNull();
+  });
+
+  it('prepares the credit note of a remittance paid, on its invoice, in Facturation', async () => {
+    openAs('ad', '/facturation/reversements');
+    await userEvent.click(await screen.findByRole('tab', { name: /Versés/u }));
+    const delta = await screen.findByRole('row', { name: /Matériaux Delta/u });
+    await userEvent.click(within(delta).getByRole('button', { name: 'Détail : encaissements de Matériaux Delta' }));
+    const detail = await screen.findByRole('table', { name: 'Encaissements de Matériaux Delta' });
+    expect(within(detail).getByRole('columnheader', { name: 'Honoraires TTC' })).toBeVisible();
+    await userEvent.click(within(delta).getByRole('button', { name: 'Préparer l’avoir sur FA-2026-0116 (Matériaux Delta)' }));
+    // Facturation, the credit note on that invoice, its reason naming the remittance: nothing written yet.
+    expect(await screen.findByRole('heading', { name: 'Facturation' })).toBeVisible();
+    expect(await screen.findByDisplayValue('Correction du reversement du 15/11/2026 (paiements jusqu’au 01/11/2026)')).toBeVisible();
+    expect(screen.getByLabelText(/Facture à corriger/u)).toHaveValue('FA-2026-0116');
+  });
+
   it('is closed to the Claims officer and to the manager without the delegation', async () => {
     expect((await call('hb', '/remittances/draft')).status).toBe(403);
     openAs('hb', '/facturation/reversements');
