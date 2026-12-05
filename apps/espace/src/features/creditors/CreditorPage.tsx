@@ -1,9 +1,11 @@
 import {
+  canAccessBilling,
   companyName,
   creditorDetail,
   formatCents,
   formatDate,
   fullName,
+  monthlyReports,
   sirenText,
   todayInParis,
   type CaseStatus,
@@ -17,6 +19,7 @@ import { EmailLink } from '../../app/EmailLink';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
+import { useStatementPdf } from '../billing/billingPdf';
 import { AgreementCard } from './AgreementCard';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
@@ -45,6 +48,7 @@ export function CreditorPage() {
   const [tab, setTab] = useTabParam(SLUGS, 'portfolio');
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const scope = useCreditorScope();
+  const report = useStatementPdf();
   const { data, isPending, error, refetch } = useApi(creditorDetail, `/creditors/${id}`);
   if (isPending)
     return (
@@ -62,6 +66,7 @@ export function CreditorPage() {
   const isOpen = (debtor: string, index: number) => open[debtor] ?? index === 0;
   const allOpen = data.portfolio.every((debtor, index) => isOpen(debtor.id, index));
   const year = todayInParis().slice(0, 4);
+  const lastMonth = monthlyReports(todayInParis(), 1, null)[0]!;
   const amicableFee = data.mandateTerms.find((term) => term.label === 'Honoraires amiable')?.value;
   const hasPayouts = data.payouts.length > 0 || data.nextPayout.net > 0;
   const { contact } = data;
@@ -89,7 +94,16 @@ export function CreditorPage() {
             {user.role === 'DIRECTOR' && (
               <Bouton variant="secondary" icon="upload" label="Importer des factures (CSV)" href={`/debiteurs/import?creancier=${data.id}`} />
             )}
-            <Bouton variant="secondary" label="Rapport créancier" soon />
+            {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
+            {canAccessBilling(user) && (
+              <Bouton
+                variant="secondary"
+                label="Rapport créancier"
+                ariaLabel={`Rapport créancier de ${lastMonth.name.replace('Rapport mensuel – ', '')} (PDF)`}
+                loading={report.pending === data.id}
+                onPress={() => void report.fetchStatement(data.id, data.id, { from: lastMonth.from, to: lastMonth.to })}
+              />
+            )}
             {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${data.id}/modifier`} />}
             {canChange && <Bouton label="+ Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
