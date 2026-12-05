@@ -174,6 +174,35 @@ it('shows the transfer and cheque instructions, without any payment form', async
   expect(screen.getByText('[ORDRE DES CHÈQUES]')).toBeVisible();
   expect(document.querySelectorAll('main input, main form')).toHaveLength(0);
 });
+it('offers the RIB in PDF once the bank details are typed, and says when it is still being prepared (question 273)', async () => {
+  const first = open('/acces-limite');
+  expect(await screen.findByRole('button', { name: 'Télécharger le RIB (PDF)' })).toBeDisabled();
+  first.unmount();
+  expect((await fetch('/api/debtor/limited/rib/file')).status).toBe(409);
+  server.use(
+    http.get('/api/debtor/limited/payment', () =>
+      HttpResponse.json({
+        beneficiary: 'LEGAREC – compte dédié',
+        iban: 'FR7630006000011234567890189',
+        bic: 'AGRIFRPP',
+        reference: null,
+        chequeOrder: 'LEGAREC',
+        chequeAddress: '10 rue de la Paix, 75002 Paris',
+      }),
+    ),
+    http.get('/api/debtor/limited/rib/file', () => HttpResponse.json({ code: 'NOT_READY' }, { status: 409 })),
+  );
+  try {
+    open('/acces-limite');
+    await screen.findByText('FR76 3000 6000 0112 3456 7890 189');
+    const ready = screen.getByRole('button', { name: 'Télécharger le RIB (PDF)' });
+    expect(ready).toBeEnabled();
+    await userEvent.click(ready);
+    expect(await screen.findByText(/Le RIB est en cours de préparation/u)).toBeVisible();
+  } finally {
+    server.resetHandlers();
+  }
+});
 it('sends a message with an acknowledgment, as plain text', async () => {
   open('/espace/messages', 'durand');
   await userEvent.type(await screen.findByLabelText('Votre message'), '<b>Bonjour</b>');

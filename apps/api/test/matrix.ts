@@ -1323,6 +1323,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /debtor/links/:token': { path: () => `/debtor/links/${randomBytes(9).toString('base64url')}`, expect: everyone(404) },
   'POST /debtor/code-by-sms': { body: () => ({ kind: 'SIREN', value: unknownSiren() }), expect: everyone(200) },
   'GET /debtor/limited/payment': { expect: everyone(200) },
+  // The values of the test set are between brackets: no RIB, for anyone (question 273).
+  'GET /debtor/limited/rib/file': { expect: everyone(409) },
   'POST /debtor/limited/messages': {
     body: () => ({ name: 'Jean Martin', email: '', reference: '', text: 'Bonjour', attachments: [] }),
     expect: everyone(204),

@@ -1,4 +1,5 @@
 import { bicText, ibanText, isPlaceholder, type PaymentInfo } from '@legarec/contracts';
+import { ApiError, download, saveFile } from '@legarec/platform';
 import { Bouton, Onglets, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Debtor.module.css';
@@ -15,6 +16,27 @@ export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
     toast({ message });
   };
   const reference = payment.reference ?? 'Référence imprimée sur votre courrier';
+  // The RIB of the dedicated account, the same for everyone (question 273): nothing while a value is between brackets.
+  const ribReady = ![payment.beneficiary, payment.iban, payment.bic].some(isPlaceholder);
+  const [fetching, setFetching] = useState(false);
+  const fetchRib = async () => {
+    setFetching(true);
+    try {
+      const { blob, name } = await download('/debtor/limited/rib/file');
+      saveFile(blob, name);
+    } catch (error) {
+      const code = error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
+      toast({
+        message:
+          code === 'NOT_READY'
+            ? 'Le RIB est en cours de préparation. Réessayez dans quelques minutes, ou recopiez les coordonnées ci-dessus.'
+            : 'Le RIB n’a pas pu être téléchargé. Recopiez les coordonnées ci-dessus, ou réessayez dans un instant.',
+        tone: 'danger',
+      });
+    } finally {
+      setFetching(false);
+    }
+  };
   return (
     <>
       <Onglets
@@ -50,7 +72,15 @@ export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
             {payment.reference && (
               <Bouton variant="secondary" size="sm" icon="copy" label="Copier la référence" onPress={() => void copy(reference, 'Référence copiée.')} />
             )}
-            <Bouton variant="secondary" size="sm" icon="download" label="Télécharger le RIB (PDF)" soon />
+            <Bouton
+              variant="secondary"
+              size="sm"
+              icon="download"
+              label="Télécharger le RIB (PDF)"
+              disabled={!ribReady}
+              loading={fetching}
+              onPress={() => void fetchRib()}
+            />
           </div>
           <p className={css.hint}>Le dossier est mis à jour dès réception du virement (1 à 2 jours ouvrés).</p>
         </>

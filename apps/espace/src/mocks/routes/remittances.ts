@@ -1,4 +1,4 @@
-import { canAccessBilling, staffStatementBody, type RemittanceClawback, type RemittanceLine, type RemittanceRow } from '@legarec/contracts';
+import { canAccessBilling, monthlyReportName, staffStatementBody, type RemittanceClawback, type RemittanceLine, type RemittanceRow } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
@@ -162,7 +162,12 @@ export const remittanceHandlers = [
       if (!asked || asked.id !== params.id) return notFound();
       statements.delete(session.userId);
       audit(session, asked.batchId ? 'Relevé de reversement téléchargé' : 'Relevé PDF d’un créancier téléchargé', 'ADMINISTRATIVE');
-      const name = asked.batchId ? `releve-reversement-${asked.to}.pdf` : `releve-${asked.from}-au-${asked.to}.pdf`;
+      // Named as the API names it: a whole month is the monthly report of the creditor.
+      const name = asked.batchId
+        ? `releve-reversement-${asked.to}.pdf`
+        : monthlyReportName(asked.from, asked.to)
+          ? `rapport-mensuel-${asked.from.slice(0, 7)}.pdf`
+          : `releve-${asked.from}-au-${asked.to}.pdf`;
       return new HttpResponse('%PDF-1.4\n%%EOF\n', {
         headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}"` },
       });

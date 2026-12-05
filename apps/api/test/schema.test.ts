@@ -416,6 +416,10 @@ describe('rights of the roles inside', () => {
       'billing_pdfs UPDATE (failure, pdf, status)',
       'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
+      // The RIB of the payment space, written again when its values change (question 273).
+      'firm_ribs DELETE (*)',
+      'firm_ribs INSERT (pdf, values_sha256)',
+      'firm_ribs SELECT (values_sha256)',
       'report_pdfs SELECT (creditor_id, id, period, requested_by, status)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
@@ -625,6 +629,8 @@ describe('rights of the roles inside', () => {
       'billing_documents INSERT (*)',
       'billing_documents SELECT (*)',
       'billing_lines INSERT (*)',
+      // The RIB of the payment space, served by `app.firm_rib` (question 273).
+      'firm_ribs SELECT (pdf, values_sha256)',
       'billing_lines SELECT (*)',
       'remittance_batches INSERT (*)',
       'remittance_batches SELECT (*)',
@@ -944,7 +950,7 @@ describe('rights on the functions', () => {
     ...['own_access_code', 'debtor_upload', 'debtor_message'].map((name) => [name, ['debtor']] as [string, string[]]),
     ['read_portal_messages', ['debtor', 'staff']],
     ['staff_message', ['staff']],
-    ...['debtor_link', 'ask_code_by_sms', 'firm_payment_settings', 'limited_message'].map((name) => [name, ['auth']] as [string, string[]]),
+    ...['debtor_link', 'ask_code_by_sms', 'firm_payment_settings', 'limited_message', 'firm_rib'].map((name) => [name, ['auth']] as [string, string[]]),
     ...['gdpr_request', 'gdpr_keeper', 'gdpr_registry', 'gdpr_answer', 'gdpr_export', 'gdpr_erasure', 'gdpr_erase'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -1078,7 +1084,7 @@ describe('rights on the functions', () => {
       'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
-      'debtor_link ask_code_by_sms firm_payment_settings limited_message',
+      'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
       'note_ai_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',

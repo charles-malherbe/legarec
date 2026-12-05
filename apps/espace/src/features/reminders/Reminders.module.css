@@ -12,15 +12,13 @@
   --fc-classic-strong: var(--surface-3);
   overflow-x: auto;
 }
-/* Names of the days as in the mockup: small, grey and in capitals. */
+/* Names of the days: small and grey, written as words, never in capitals (05/12/2026). */
 .dayHeader {
   padding: var(--sp-2h) var(--sp-3);
   color: var(--text-2);
   font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
 }
 .event {
   display: block;

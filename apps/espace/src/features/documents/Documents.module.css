@@ -232,8 +232,6 @@
   color: var(--text-2);
 }
 .registered {
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .payment {
   padding: var(--sp-2) var(--sp-2h);
