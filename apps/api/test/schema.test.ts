@@ -468,6 +468,9 @@ describe('rights of the roles inside', () => {
       'idempotency_keys DELETE (*)',
       'invoice_drafts DELETE (*)',
       'invoice_drafts SELECT (id, updated_at)',
+      // Quotes and contracts: drafts after 30 days, a quote not accepted after 3 years, the others after 10 (question 299).
+      'commercial_documents DELETE (*)',
+      'commercial_documents SELECT (decision, id, issued_on, kind, number, updated_at)',
       'idempotency_keys SELECT (created_at)',
       'notifications DELETE (*)',
       'notifications SELECT (created_at)',
@@ -639,6 +642,11 @@ describe('rights of the roles inside', () => {
       'invoice_drafts UPDATE (creditor_id, lines, template_id, updated_at)',
       'invoice_settlements INSERT (*)',
       'invoice_settlements SELECT (*)',
+      // Quotes and contracts (question 299): the drafts of their author, the answer of the client noted once.
+      'commercial_documents DELETE (*)',
+      'commercial_documents INSERT (*)',
+      'commercial_documents SELECT (*)',
+      'commercial_documents UPDATE (creditor_id, decided_by, decided_for_id, decided_on, decision, lines, prospect, template_id, terms, updated_at)',
       // The registry of the RGPD: its functions only.
       'gdpr_requests INSERT (*)',
       'gdpr_requests SELECT (*)',
@@ -684,7 +692,7 @@ describe('rights of the roles inside', () => {
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
       'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
-      'creditor_contacts SELECT (creditor_id, email)',
+      'creditor_contacts SELECT (creditor_id, email, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
@@ -943,6 +951,10 @@ describe('rights on the functions', () => {
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['save_invoice_draft', 'delete_invoice_draft', 'issue_invoice', 'settle_invoice'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['save_commercial_draft', 'delete_billing_draft', 'issue_commercial', 'decide_commercial', 'commercial_overview'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
+    ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
@@ -1062,6 +1074,7 @@ describe('rights on the functions', () => {
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
+      'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(

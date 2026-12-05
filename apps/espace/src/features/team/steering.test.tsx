@@ -283,22 +283,24 @@ describe('billing', () => {
     expect((await call('hb', '/billing')).status).toBe(403);
     expect((await call('dev', '/billing')).status).toBe(403);
   });
-  it('says so when the API creates nothing from a template, and stands without any creditor', async () => {
+  it('says so when the API refuses, and stands without any creditor', async () => {
     const firm = { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]', vat: '[N° TVA]', signer: '' };
     server.use(
       http.get('/api/billing', () => HttpResponse.json({ firm, clients: [], documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
-      http.post('/api/billing', () => HttpResponse.json({ code: 'NOT_AVAILABLE', type: 'INVOICE' }, { status: 409 })),
+      http.post('/api/billing', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })),
     );
     openAs('ad', '/facturation');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Émettre la facture' }));
-    expect(await screen.findByText(/n’est pas encore disponible : aucun document n’a été créé/)).toBeVisible();
+    expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    // A type without a series shows no provisional number.
+    // A type whose next number is not given shows no provisional number; without any creditor, a quote goes to a prospect.
     await userEvent.click(screen.getByRole('button', { name: /^Devis/ }));
     expect(screen.queryByText(/\(provisoire\)/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/^Raison sociale/), 'Atelier Nova');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
-    expect(await screen.findAllByText(/n’est pas encore disponible/)).not.toHaveLength(0);
+    expect(await screen.findByText(/Le devis a changé depuis l’affichage/)).toBeVisible();
   });
 });
 

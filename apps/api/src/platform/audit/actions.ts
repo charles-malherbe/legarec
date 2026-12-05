@@ -143,6 +143,13 @@ export const AUDIT_ACTIONS = {
   INVOICE_SETTLED: 'Facture marquée réglée',
   INVOICE_DRAFT_SAVED: 'Brouillon de facture enregistré',
   INVOICE_DRAFT_DELETED: 'Brouillon de facture supprimé',
+  // Quotes and contracts, the answer of the client noted by hand (question 299)
+  COMMERCIAL_DRAFT_SAVED: 'Brouillon de devis ou de contrat enregistré',
+  COMMERCIAL_DRAFT_DELETED: 'Brouillon de devis ou de contrat supprimé',
+  QUOTE_ISSUED: 'Devis émis',
+  QUOTE_DECIDED: 'Réponse au devis notée',
+  CONTRACT_ISSUED: 'Contrat émis',
+  CONTRACT_SIGNED: 'Contrat marqué signé',
   // Registry of the RGPD
   GDPR_REQUEST_ADDED: 'Demande RGPD enregistrée',
   GDPR_REQUEST_ANSWERED: 'Demande RGPD traitée',

@@ -1472,6 +1472,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/billing/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BillingController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/billing/{id}/settlement": {
         parameters: {
             query?: never;
@@ -6651,18 +6667,34 @@ export interface operations {
                             dueOn?: string | null;
                             left?: number;
                             settleable?: boolean;
+                            /** Format: date */
+                            validUntil?: string | null;
+                            decidable?: boolean;
                         }[];
                         drafts?: {
                             id: string;
+                            /** @enum {string} */
+                            type?: "INVOICE" | "QUOTE" | "CONTRACT";
                             templateId: string;
-                            clientId: string;
+                            clientId: string | null;
                             client: string;
+                            prospect?: {
+                                name: string;
+                                address: string;
+                                siren: string | null;
+                                signer: string;
+                            } | null;
                             lines: {
                                 label: string;
                                 quantity: number;
                                 unitPrice: number;
                             }[];
-                            amount: number;
+                            terms?: {
+                                id: string;
+                                label: string;
+                                value: string;
+                            }[];
+                            amount: number | null;
                             updatedAt: string;
                         }[];
                         nextNumbers: {
@@ -6700,7 +6732,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description NOT_AVAILABLE, COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED */
+            /** @description COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6719,6 +6751,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BillingController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

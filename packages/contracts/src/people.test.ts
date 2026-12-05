@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { bicText, companyName, emailText, firstNameCase, fullName, ibanText, lastNameCase, personName, phoneText, sirenText, siretText, softCapitals } from './people';
+import {
+  bicText,
+  companyName,
+  emailText,
+  firstNameCase,
+  fullName,
+  ibanText,
+  lastNameCase,
+  personName,
+  phoneText,
+  sirenText,
+  siretText,
+  softCapitals,
+} from './people';
 
 describe('how people, companies and identifiers are shown', () => {
   it('writes a first name with a capital, the family name in capitals', () => {

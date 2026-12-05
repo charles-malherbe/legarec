@@ -45,9 +45,9 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
   QUOTE: {
     label: 'Devis',
     hint: 'Prospects et nouveaux mandats',
-    issue: 'Envoyer le devis',
-    legal:
-      'Devis valable 30 jours. Bon pour accord : signature électronique ou retour du devis signé. Les frais de procédure réels sont refacturés sur justificatif.',
+    issue: 'Émettre le devis',
+    // No electronic signature (question 299): the quote comes back signed, and its answer is noted by hand.
+    legal: 'Devis valable 30 jours. Bon pour accord : retour du devis daté et signé. Les frais de procédure réels sont refacturés sur justificatif.',
     templates: [
       {
         id: 'amiable',
@@ -72,7 +72,7 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
   CONTRACT: {
     label: 'Contrat',
     hint: 'Convention, avenant, mandat',
-    issue: 'Envoyer pour signature',
+    issue: 'Émettre le contrat',
     legal:
       'Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.',
     templates: [
