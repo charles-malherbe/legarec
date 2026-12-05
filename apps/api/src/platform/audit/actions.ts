@@ -111,6 +111,7 @@ export const AUDIT_ACTIONS = {
   SECRET_KEPT: 'Révocation refusée : {secret}',
   // OVH mailboxes (lot R): the address is read from the mailbox, never written here.
   MAILBOX_CREATED: 'Boîte e-mail créée',
+  MAILBOX_FOUND: 'Boîte e-mail trouvée chez OVH',
   MAILBOX_REQUEST_REFUSED: 'Demande de boîte e-mail refusée',
   MAILBOX_PASSWORD_CHANGED: 'Mot de passe d’une boîte e-mail changé',
   MAILBOX_REDIRECTION_ADDED: 'Redirection d’une boîte e-mail créée',

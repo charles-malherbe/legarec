@@ -1725,6 +1725,10 @@ export const ARTICLES: Article[] = [
             kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur.',
           },
+          {
+            kind: 'p',
+            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment.',
+          },
         ],
       },
     ],

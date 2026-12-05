@@ -1,4 +1,5 @@
 import type { Transaction } from '../../platform/database/database';
+import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { keysIn } from '../vault/internal-keys';
@@ -7,13 +8,64 @@ import { Keyring } from '../../platform/crypto/keyring';
 import { passwordBinding } from './mailbox-password';
 import { OvhMailClient, OvhRefused, type JsonClient, type MailApi } from './ovh';
 
-interface Parts {
+export interface MailboxParts {
   vault: Vault;
   /** `OVH_ENV=production`, said in so many words: the real mailboxes, with the keys of the vault. */
   real: boolean;
   /** OVH as the tests and development see it. */
   simulated: MailApi;
   client: JsonClient;
+}
+
+/** OVH, with the keys of the vault read by the worker; simulated unless `OVH_ENV=production`. */
+async function mailApiOf(asApplication: Run, { vault, real, simulated, client }: MailboxParts): Promise<MailApi> {
+  if (!real) return simulated;
+  const rows = await asApplication((tx) => tx.$queryRaw<{ name: string; id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.ovh_mail_keys()`);
+  const value = (name: string) => {
+    const row = rows.find((item) => item.name === name);
+    return row ? vault.open(row.id, row.value_cipher) : null;
+  };
+  const [appKey, appSecret, consumerKey] = ['OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY'].map(value);
+  // Nothing has left: it waits for the keys.
+  if (!appKey || !appSecret || !consumerKey) throw new TryLater('NO_KEY');
+  return new OvhMailClient(client, { appKey, appSecret, consumerKey });
+}
+
+/**
+ * The mailboxes as OVH has them, every night (question 239): size and space used of each, and those made outside the
+ * application written in, with no password known. Nothing leaves but reads of OVH; never a deletion here.
+ */
+export async function censusMailboxes(asWorker: Run, parts: MailboxParts & { logger: AppLogger }): Promise<{ seen: number; found: number }> {
+  try {
+    const api = await mailApiOf(asWorker, parts);
+    const accounts = await api.listAccounts();
+    let found = 0;
+    for (const account of accounts) {
+      const [row] = await asWorker(
+        (tx) =>
+          tx.$queryRaw<{ added: boolean }[]>`SELECT app.record_ovh_mailbox(${account.local}, ${account.sizeMb}::integer, ${account.usedMb}::integer) AS added`,
+      );
+      if (row?.added) found += 1;
+    }
+    if (found) parts.logger.info({ count: found }, 'mailboxes found at ovh');
+    return { seen: accounts.length, found };
+  } catch (error) {
+    parts.logger.warn(
+      { errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'CENSUS_FAILED' },
+      'mailboxes not read at ovh',
+    );
+    return { seen: 0, found: 0 };
+  }
+}
+
+/** Once per collaborator, whichever task comes first: the key of the task makes the second a no-op. */
+async function inviteHolder(asAuthor: Run, holder: string | null): Promise<void> {
+  if (!holder) return;
+  await asAuthor(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: holder }, select: { status: true } });
+    if (user?.status === 'INVITED')
+      await tx.$queryRaw`SELECT app.enqueue('email', 'invitation', ${JSON.stringify({ userId: holder })}::jsonb, ${`mailbox-invitation:${holder}`}, NULL::timestamptz)`;
+  });
 }
 
 /** Whoever asked still holds Paramètres techniques. */
@@ -33,19 +85,8 @@ const codeOf = (error: unknown) => (error instanceof OvhRefused ? error.code : '
  * What the screen of the mailboxes asked, done at OVH. A task carries an identifier only: the address, the password and the
  * text are read again here, with the rights of the application once the author's are checked.
  */
-export function mailboxJobs({ vault, real, simulated, client }: Parts): Record<string, JobDefinition> {
-  const ovh = async (asApplication: Run): Promise<MailApi> => {
-    if (!real) return simulated;
-    const rows = await asApplication((tx) => tx.$queryRaw<{ name: string; id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.ovh_mail_keys()`);
-    const value = (name: string) => {
-      const row = rows.find((item) => item.name === name);
-      return row ? vault.open(row.id, row.value_cipher) : null;
-    };
-    const [appKey, appSecret, consumerKey] = ['OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY'].map(value);
-    // Nothing has left: it waits for the keys.
-    if (!appKey || !appSecret || !consumerKey) throw new TryLater('NO_KEY');
-    return new OvhMailClient(client, { appKey, appSecret, consumerKey });
-  };
+export function mailboxJobs({ vault, real, simulated, client }: MailboxParts): Record<string, JobDefinition> {
+  const ovh = (asApplication: Run) => mailApiOf(asApplication, { vault, real, simulated, client });
   const password = async (asApplication: Run, mailboxId: string, cipher: Uint8Array) =>
     asApplication(async (tx) => {
       const [current, ...previous] = await keysIn(tx, vault, 'MAILBOX_SECRETS_KEY');
@@ -78,24 +119,18 @@ export function mailboxJobs({ vault, real, simulated, client }: Parts): Record<s
         }
         await asApplication((tx) => tx.mailbox.updateMany({ where: { id: mailboxId }, data: { ovhState: 'DONE' } }));
         // A collaborator is invited once their mailbox exists (lot K), by whoever created it, if they are still invited.
-        const holder = box.holderId;
-        if (holder)
-          await asAuthor(async (tx) => {
-            const user = await tx.user.findUnique({ where: { id: holder }, select: { status: true } });
-            if (user?.status === 'INVITED')
-              await tx.$queryRaw`SELECT app.enqueue('email', 'invitation', ${JSON.stringify({ userId: holder })}::jsonb, ${`mailbox-invitation:${holder}`}, NULL::timestamptz)`;
-          });
+        await inviteHolder(asAuthor, box.holderId);
       },
     },
     // The password of the line, read when it runs: asked again, the same is set again.
     'mailbox-password': {
       from: ['STAFF'],
       repeatable: true,
-      run: async ({ payload, authorize }) => {
+      run: async ({ payload, authorize, asAuthor }) => {
         const mailboxId = id(payload.mailboxId);
         const asApplication = await authorize(inCharge);
         const box = await asApplication((tx) =>
-          tx.mailbox.findUnique({ where: { id: mailboxId }, select: { address: true, passwordCipher: true, ovhState: true, protected: true } }),
+          tx.mailbox.findUnique({ where: { id: mailboxId }, select: { address: true, passwordCipher: true, ovhState: true, protected: true, holderId: true } }),
         );
         if (!box?.passwordCipher || box.protected || box.ovhState !== 'PENDING') return;
         const api = await ovh(asApplication);
@@ -111,6 +146,8 @@ export function mailboxJobs({ vault, real, simulated, client }: Parts): Record<s
         }
         // A password drawn again meanwhile waits for its own task.
         await asApplication((tx) => tx.mailbox.updateMany({ where: { id: mailboxId, passwordCipher: box.passwordCipher }, data: { ovhState: 'DONE' } }));
+        // A mailbox found at OVH (question 239) invites nobody: its holder, still invited, is once it has a password.
+        await inviteHolder(asAuthor, box.holderId);
       },
     },
     // Added, changed or removed, as the line says now. Not twice: an addition would be made twice at OVH.
