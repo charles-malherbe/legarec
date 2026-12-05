@@ -170,6 +170,22 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'support',
+        title: 'Contacter le support',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Aide](/aide#contact), carte « Contacter le support » ; si une recherche ne trouve aucun article, « Contactez le support » y mène avec votre recherche en début de message.',
+              'Choisissez le sujet et décrivez votre question (10 à 5 000 caractères), sans nom de débiteur ni référence de dossier.',
+              '« Envoyer la demande » montre un récapitulatif (sujet, début du message, adresse de réponse) avant l’envoi.',
+              'La demande reçoit un numéro et part au Développeur, avec votre nom et votre rôle (au Directeur quand c’est le Développeur qui écrit). La réponse arrive à votre adresse e-mail.',
+            ],
+          },
+          { kind: 'p', text: 'Au plus 10 demandes par heure et par personne ; au-delà, écrivez à support@legarec.fr.' },
+        ],
+      },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     updated: UPDATED,
