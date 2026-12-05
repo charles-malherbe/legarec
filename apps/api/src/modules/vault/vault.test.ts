@@ -137,14 +137,17 @@ describe('a revocation', () => {
     expect(await actions(id)).toEqual(['SECRET_SAVED', 'SECRET_REVOKE_ASKED', 'SECRET_KEPT', 'SECRET_REVOKE_ASKED', 'SECRET_REVOKED']);
   });
 
-  it('erases the value, and is for good: another one takes its place', async () => {
+  it('deletes the key, for good: it leaves the list and another one takes its place', async () => {
     const id = await saved();
     expect((await call('director', 'POST', `/${id}/revoke`)).status).toBe(204);
-    expect(await cipher(id)).toBeNull();
+    expect(await rows('SELECT id FROM vault_secrets WHERE id = $1', [id])).toEqual([]);
+    expect(await list()).toEqual([]);
     for (const then of ['rotate', 'revoke', 'keep'])
-      expect((await call('director', 'POST', `/${id}/${then}`, then === 'rotate' ? { value: 'x' } : undefined)).status).toBe(409);
+      expect((await call('director', 'POST', `/${id}/${then}`, then === 'rotate' ? { value: 'x' } : undefined)).status).toBe(404);
+    // The audit log keeps who revoked it.
+    expect(await actions(id)).toEqual(['SECRET_SAVED', 'SECRET_REVOKED']);
     expect((await save('director')).status).toBe(204);
-    expect((await list()).map((item) => item.status)).toEqual(['REVOKED', 'VALID']);
+    expect((await list()).map((item) => item.status)).toEqual(['VALID']);
   });
 
   it('is never that of an internal key, whose value nobody types either', async () => {
@@ -237,7 +240,7 @@ describe('PostgreSQL itself', () => {
     expect(await decided()).toMatchObject({ status: 'VALID', decided_by: test.s.director });
     await rows('UPDATE vault_secrets SET decided_by = NULL WHERE id = $1', [id]);
     expect(await answer('director', revoke(id))).toBe('done');
-    expect(await decided()).toMatchObject({ status: 'REVOKED', decided_by: test.s.director });
+    expect(await decided()).toBeUndefined();
   });
 
   it('never takes an internal key for that of a service, nor the other way round', async () => {

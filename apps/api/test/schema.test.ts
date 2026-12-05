@@ -569,6 +569,7 @@ describe('rights of the roles inside', () => {
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
       'users UPDATE (alert_phone, anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       // Written, never read.
+      'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
       'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, size_bytes, storage_key)',
