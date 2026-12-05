@@ -142,7 +142,8 @@ export const remittanceHandlers = [
       const { creditorId, batchId } = parsed.data;
       // With a batch: the remittance of this creditor in it (« Relevé de reversement »).
       const rows = batchId ? (batches.find((batch) => batch.id === batchId)?.rows ?? []) : [...draft, ...batches.flatMap((batch) => batch.rows)];
-      if (!rows.some((item) => item.creditorId === creditorId && (!batchId || item.state === 'READY' || item.state === 'PAID'))) return notFound();
+      // Without a batch, any creditor (the monthly report of its page, question 274), as the API.
+      if (batchId && !rows.some((item) => item.creditorId === creditorId && (item.state === 'READY' || item.state === 'PAID'))) return notFound();
       const made = { id: `releve-${(statementCount += 1)}`, from: parsed.data.from, to: parsed.data.to, batchId };
       statements.set(session.userId, made);
       return HttpResponse.json({ id: made.id });
