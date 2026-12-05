@@ -677,7 +677,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le calendrier montre la semaine ; « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
+              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Responsable, par gestionnaire.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
