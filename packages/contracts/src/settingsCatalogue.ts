@@ -100,7 +100,10 @@ export const firmGroups = (): SettingGroup[] => [
           text('legalForm', 'Forme juridique et capital', '', '[FORME JURIDIQUE ET CAPITAL]'),
           text('rcs', 'Capital et RCS', '', '[CAPITAL ET RCS]'),
           text('publisher', 'Directeur de la publication', '', '[DIRECTEUR DE LA PUBLICATION]'),
-          text('host', 'Hébergeur', 'Nom, adresse, téléphone', '[HÉBERGEUR : nom, adresse, téléphone]'),
+          // Name, address and phone apart (05/12/2026); `host` keeps the value typed before, now the name.
+          text('host', 'Hébergeur', 'Nom ou raison sociale', '[NOM DE L’HÉBERGEUR]'),
+          text('hostAddress', 'Adresse de l’hébergeur', 'Siège social', '[ADRESSE DE L’HÉBERGEUR]'),
+          text('hostPhone', 'Téléphone de l’hébergeur', '', '[TÉLÉPHONE DE L’HÉBERGEUR]'),
           text('lateRate', 'Taux des pénalités de retard', 'Factures du cabinet', '[TAUX DES PÉNALITÉS]'),
         ]),
         block('duties', 'Obligations de l’activité', 'Pièces exigées pour exercer le recouvrement amiable pour le compte d’autrui.', [
@@ -629,6 +632,9 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
     else if (section.id === 'cabinet' && id === 'phone' && !PHONE.test(next)) problems[id] = 'Ce numéro de téléphone n’est pas valide.';
+    // The host may be abroad: any number of 6 to 20 signs, or still between brackets.
+    else if (section.id === 'cabinet' && id === 'hostPhone' && !/^\[.*\]$/u.test(next.trim()) && !/^\+?[\d\s.()-]{6,20}$/u.test(next.trim()))
+      problems[id] = 'Ce numéro de téléphone n’est pas valide.';
     else if (section.id === 'cabinet' && id === 'hours' && (openingParts(next)?.opens ?? '') >= (openingParts(next)?.closes ?? '~'))
       problems[id] = 'L’heure de fermeture doit suivre l’heure d’ouverture.';
     else if (MAY_BE_EMPTY.includes(id) && !GOAL.test(next)) problems[id] = 'Saisissez un nombre entier.';

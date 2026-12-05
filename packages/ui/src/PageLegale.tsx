@@ -17,7 +17,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
         'Legarec, [FORME JURIDIQUE ET CAPITAL], cabinet de recouvrement amiable de créances pour le compte d’autrui. Siège : [ADRESSE DU CABINET]. SIREN : [SIREN]. RCS : [RCS]. TVA intracommunautaire : [N° TVA]. Téléphone : 01 87 88 02 98.',
       ],
       ['Directeur de la publication', '[DIRECTEUR DE LA PUBLICATION].'],
-      ['Hébergeur', '[HÉBERGEUR : nom, adresse, téléphone].'],
+      ['Hébergeur', '[NOM DE L’HÉBERGEUR], [ADRESSE DE L’HÉBERGEUR]. Téléphone : [TÉLÉPHONE DE L’HÉBERGEUR].'],
       [
         'Activité',
         'Legarec exerce une activité de recouvrement amiable (articles L124-1 et R124-1 et suivants du Code des procédures civiles d’exécution). Le cabinet n’est ni commissaire de justice ni avocat et ne prend aucune mesure d’exécution forcée.',
