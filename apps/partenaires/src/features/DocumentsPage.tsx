@@ -1,4 +1,4 @@
-import { formatDate, portalDocuments, portalReports } from '@legarec/contracts';
+import { formatDate, portalAgreement, portalDocuments, portalReports } from '@legarec/contracts';
 import { Badge, Bouton, EtatListe } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
@@ -53,6 +53,41 @@ function MonthlyReports() {
   );
 }
 
+/** « Convention de mandat signée » (question 198): the one the firm put on the page of this creditor. */
+function Agreement() {
+  const { data, error, refetch } = useApi(portalAgreement, '/portal/agreement');
+  const save = useDownload();
+  return (
+    <section className={css.panel} data-flush aria-labelledby="convention-titre">
+      <h2 id="convention-titre">Convention de mandat</h2>
+      {!data ? (
+        <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+      ) : !data.agreement ? (
+        <EtatListe kind="empty" title="Aucune convention" text="Votre convention de mandat signée apparaîtra ici dès que le cabinet l’aura déposée." />
+      ) : (
+        <ul className={css.activity}>
+          <li>
+            <Badge label="PDF" tone="marine" />
+            <span className={css.lines}>
+              <strong>Convention de mandat signée</strong>
+              <small>PDF · {formatDate(data.agreement.on)}</small>
+            </span>
+            <span className={css.when}>
+              <Bouton
+                variant="link"
+                size="sm"
+                label="Télécharger"
+                ariaLabel="Télécharger : Convention de mandat signée"
+                onPress={() => void save('/portal/agreement/file')}
+              />
+            </span>
+          </li>
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function DocumentsPage() {
   const { data, error, refetch } = useApi(portalDocuments, '/portal/documents');
   const save = useDownload();
@@ -61,7 +96,7 @@ export function DocumentsPage() {
       <div className={css.heading}>
         <div>
           <h1>Relevés et rapports</h1>
-          <p>Vos rapports mensuels et les documents que le cabinet partage sur vos dossiers.</p>
+          <p>Vos rapports mensuels, votre convention de mandat et les documents que le cabinet partage sur vos dossiers.</p>
         </div>
       </div>
       <MonthlyReports />
@@ -95,6 +130,7 @@ export function DocumentsPage() {
           </ul>
         )}
       </section>
+      <Agreement />
     </>
   );
 }

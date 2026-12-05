@@ -9,7 +9,14 @@ import { FILE_MAX_BYTES } from './platform/storage/storage';
 import { HOOK_MAX_BYTES } from '@legarec/contracts';
 
 /** Routes whose body is a file. */
-export const UPLOADS = [/^\/staff\/documents\/import$/u, /^\/debtor\/attachments$/u, /^\/partner\/portal\/attachments$/u, /^\/partner\/portal\/imports$/u, /^\/staff\/imports\/creditors\/[^/]+$/u];
+export const UPLOADS = [
+  /^\/staff\/documents\/import$/u,
+  /^\/debtor\/attachments$/u,
+  /^\/partner\/portal\/attachments$/u,
+  /^\/partner\/portal\/imports$/u,
+  /^\/staff\/imports\/creditors\/[^/]+$/u,
+  /^\/staff\/creditors\/[^/]+\/agreement$/u,
+];
 import { NestLogger } from './platform/logging/logger';
 
 /** The HTTP API, ready to listen. The same one is tested, documented and served. */

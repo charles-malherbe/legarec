@@ -262,6 +262,9 @@ describe('rights of the roles inside', () => {
       'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status)',
       'setting_versions SELECT (changed_at, changed_by, id, key, on_behalf_of_id)',
       'settings SELECT (key, on_behalf_of_id, updated_at, updated_by, value, version)',
+      // Signed mandate agreement (question 198): put by the Director and the manager (policies), never changed.
+      'creditor_agreements INSERT (creditor_id, scan_status, sha256, size_bytes, storage_key, uploaded_by)',
+      'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, scanned_at, sha256, size_bytes, storage_key, uploaded_by)',
       'creditor_bank_accounts INSERT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_cipher, iban_masked, id, on_behalf_of_id)',
       'creditor_bank_accounts SELECT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_masked, id, on_behalf_of_id, valid_from, valid_until)',
       'creditor_bank_accounts UPDATE (confirmed_at, confirmed_by, confirmed_with, valid_until)',
@@ -381,6 +384,8 @@ describe('rights of the roles inside', () => {
       'webhook_events SELECT (id, kind, occurred_at, processed_at, provider, provider_event_id, provider_ref, received_at, sending_id, status)',
       'webhook_events UPDATE (processed_at, status)',
       'settings SELECT (key, value)',
+      'creditor_agreements SELECT (creditor_id, id, scan_status, scanned_at, storage_key)',
+      'creditor_agreements UPDATE (scan_status, scanned_at)',
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, phone, title)',
       'creditors SELECT (address, city, created_at, id, legal_name, name, portal_enabled, postal_code, siren, status)',
       'mandates SELECT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, starts_on)',
@@ -547,6 +552,7 @@ describe('rights of the roles inside', () => {
       // Written, never read.
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
       'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
+      'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, size_bytes, storage_key)',
       'creditor_bank_accounts SELECT (confirmed_at, creditor_id, iban_cipher, iban_masked, id, valid_until)',
       'case_contact_events INSERT (actor_id, actor_label, case_id, contact_id, creditor_id, what)',
       'case_contact_events SELECT (contact_id, occurred_at)',
@@ -902,6 +908,7 @@ describe('rights on the functions', () => {
     ['creditor_payouts', ['partner']],
     ['creditor_reporting', ['partner']],
     ['partner_file', ['partner']],
+    ['partner_agreement', ['partner']],
     ['creditor_statement', ['partner', 'staff']],
     ['remittance_statement', ['partner', 'staff']],
     ['batch_remittance', ['staff']],
@@ -936,7 +943,7 @@ describe('rights on the functions', () => {
     // The mailboxes as OVH has them, read every night (question 239).
     ['record_ovh_mailbox', ['worker']],
     // Messages of the team (lot R).
-    ...['queue_staff_email', 'my_mailbox', 'handles_mailbox'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['queue_staff_email', 'my_mailbox', 'handles_mailbox', 'forward_recipients'].map((name) => [name, ['staff']] as [string, string[]]),
     ['collection_mailbox_password', ['worker']],
     ...['queue_staff_sms', 'link_sms', 'queue_case_sms'].map((name) => [name, ['staff']] as [string, string[]]),
     ['ovh_sms_keys', ['worker']],
@@ -1008,7 +1015,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms ovh_sms_keys access_code_sms debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms ovh_sms_keys access_code_sms debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment ask_plan money_case issue_receipt keep_receipt share_document',
@@ -1030,7 +1037,7 @@ describe('rights on the functions', () => {
       'recent_cases note_recent_case',
       'debtor_accept_plan debtor_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
-      'partner_file',
+      'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
@@ -1071,7 +1078,7 @@ describe('database', () => {
 describe('files of the storage', () => {
   // A column that holds a key of the storage: its files are erased by the sweep (src/platform/storage/sweep.ts) unless
   // `app.referenced_files` reads it. A new one is added to this list AND to the function, in a new migration.
-  const HOLDING = ['documents.storage_key'];
+  const HOLDING = ['creditor_agreements.storage_key', 'documents.storage_key'];
   // Columns named like a key that are something else. A new column whose name ends in `key` is put in one list or the other.
   const OTHER_KEYS = ['idempotency_keys.key', 'second_factors.public_key', 'setting_versions.key', 'settings.key', 'task_keys.key', 'task_marks.key'];
   // The whole value, and nothing around it.
@@ -1131,6 +1138,8 @@ describe('files of the storage', () => {
   it('are written by callers that are all known, each one with a row in a column of the list above', () => {
     // A new caller of `Storage.put` keeps its key in a row of HOLDING, or adds its column to HOLDING and to the function.
     expect(calling(/\bstorage\.put\(/u)).toEqual([
+      // creditor_agreements.storage_key, the signed mandate agreement (question 198)
+      'modules/creditors/agreements.ts',
       // documents.storage_key, by app.debtor_upload
       'modules/debtor-access/portal-messages.ts',
       // documents.storage_key
@@ -1148,6 +1157,7 @@ describe('files of the storage', () => {
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
+      'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
       'modules/documents/documents.service.ts',
       'modules/partners/portal.service.ts',

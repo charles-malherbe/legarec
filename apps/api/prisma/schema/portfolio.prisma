@@ -75,6 +75,7 @@ model Creditor {
   contacts     CreditorContact[]
   mandates     Mandate[]
   bankAccounts CreditorBankAccount[]
+  agreements   CreditorAgreement[]
 
   @@map("creditors")
 }
@@ -161,6 +162,24 @@ model CreditorBankAccount {
   creditor Creditor @relation(fields: [creditorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@map("creditor_bank_accounts")
+}
+
+/// Signed mandate agreement (question 198): one row per PDF put, the creditor reads the latest clean one.
+model CreditorAgreement {
+  id         String     @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  creditorId String     @map("creditor_id") @db.Uuid
+  storageKey String     @unique @map("storage_key")
+  sizeBytes  Int        @map("size_bytes")
+  sha256     String
+  scanStatus ScanStatus @default(PENDING) @map("scan_status")
+  scannedAt  DateTime?  @map("scanned_at") @db.Timestamptz(3)
+  uploadedBy String     @map("uploaded_by") @db.Uuid
+  createdAt  DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  creditor Creditor @relation(fields: [creditorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([creditorId, createdAt(sort: Desc)], map: "creditor_agreements_creditor")
+  @@map("creditor_agreements")
 }
 
 /// SIREN unique when present (partial unique index in SQL); never for an individual.

@@ -28,6 +28,7 @@ import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import css from './Emails.module.css';
 import type { DocumentToSend } from '../billing/billingPdf';
+import { ForwardMessage } from './ForwardMessage';
 import { StaffMessageForm } from './StaffMessageForm';
 
 const TONE: Record<EmailThread['category'], Tone> = {
@@ -385,6 +386,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
   const [statement, setStatement] = useState(false);
   /** The answer the cap of contacts stopped (question 241): a message received more than 7 days ago. Nothing has left. */
   const [capped, setCapped] = useState<string | null>(null);
+  const [forwarding, setForwarding] = useState(false);
   const portal = mail.source === 'DEBTOR_PORTAL';
   /** Answered in the space of the debtor; a message written without the access code is answered by e-mail. */
   const inSpace = portal && mail.verified;
@@ -439,7 +441,8 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
     <article aria-labelledby="mail-sujet" className={layout.card}>
       <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)', borderBottom: '1px solid var(--border)' }}>
         <span className={layout.inline}>
-          <Bouton variant="secondary" size="sm" label="Transférer" soon />
+          {/* To a colleague only, an e-mail received: the space of the debtor keeps its messages with the case. */}
+          {canAct && !portal && <Bouton variant="secondary" size="sm" label="Transférer" disabled={forwarding} onPress={() => setForwarding(true)} />}
           {/* The space of the debtor keeps its messages with the case: nothing to archive there. */}
           {canAct && !portal && (
             <Bouton variant="secondary" size="sm" label={mail.archived ? 'Désarchiver' : 'Archiver'} onPress={() => void archive(!mail.archived)} />
@@ -456,6 +459,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
         />
       </div>
       <div className={layout.stack} style={{ padding: 'var(--sp-5)' }}>
+        {forwarding && <ForwardMessage key={mail.id} mail={mail} from={`${sender.name} <${sender.address}>`} onClose={() => setForwarding(false)} />}
         <div className={layout.text}>
           <h2 id="mail-sujet" style={{ margin: 0, fontSize: 'var(--fs-lg)' }}>
             {mail.subject}

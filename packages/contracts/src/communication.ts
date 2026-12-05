@@ -194,6 +194,9 @@ export const automaticEmail = z.object({
   when: z.string(),
   status: z.enum(['DELIVERED', 'OPENED', 'FAILED']),
 });
+/** The colleagues a message may be forwarded to: those who may read its case (or all the team, for one without a case). */
+export const forwardRecipients = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), address: z.string() })) });
+
 export const messageTemplate = z.object({ id: z.string(), use: z.enum(['NEW', 'REPLY', 'BOTH']), name: z.string(), subject: z.string(), text: z.string() });
 export type MessageTemplate = z.infer<typeof messageTemplate>;
 export const mailboxData = z.object({

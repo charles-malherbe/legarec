@@ -8,6 +8,7 @@ import { useApi } from '../../app/data';
 import { ready } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
+import { AgreementCard } from './AgreementCard';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import css from './Creditors.module.css';
@@ -290,6 +291,7 @@ export function CreditorPage() {
                 </dl>
               )}
             </Carte>
+            {tab === 'mandate' && <AgreementCard creditorId={data.id} creditorName={data.name} canChange={canChange} />}
             <Carte title="Reversements au créancier">
               {hasPayouts ? (
                 <div className={layout.stack}>

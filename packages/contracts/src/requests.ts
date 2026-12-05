@@ -202,6 +202,8 @@ export const emailDraftBody = z.object({
 export const archiveBody = z.object({ archived: z.boolean() });
 export const emailCategoryBody = z.object({ category: emailCategory });
 export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false), capOverride: capOverride.optional() });
+/** Forwarded to a colleague who may read the case of the message, with a note of the author's if they wish. */
+export const emailForwardBody = z.object({ to: id, note: z.string().trim().max(2000).optional() });
 export const smsBody = z.object({ text: line(1600), capOverride: capOverride.optional() });
 export const linkBody = z.object({ caseId: id });
 /** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
@@ -279,6 +281,8 @@ export const REQUEST_BODIES = {
     'POST /creditors': newCreditor,
     'PUT /creditors/:id': creditorChanges,
     'POST /creditors/:id/amendments': mandateAmendment,
+    // The signed mandate agreement (question 198): a PDF, its real type checked by the API.
+    'POST /creditors/:id/agreement': fileBody,
     'POST /creditors/:id/bank-accounts': bankAccountChange,
     'POST /creditors/:id/bank-accounts/:accountId/confirm': bankAccountConfirmation,
     'POST /cases': newCase,
@@ -327,6 +331,7 @@ export const REQUEST_BODIES = {
     'PUT /emails/:id/archive': archiveBody,
     'PUT /emails/:id/category': emailCategoryBody,
     'POST /emails/:id/replies': emailReplyBody,
+    'POST /emails/:id/forward': emailForwardBody,
     'POST /sms/:id/messages': smsBody,
     'POST /sms/:id/link': linkBody,
     'POST /sms/:id/stop-lift': smsStopLiftBody,

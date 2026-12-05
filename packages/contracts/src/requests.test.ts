@@ -28,6 +28,7 @@ describe('bodies of the requests', () => {
       ['/cases/demo/reminders', { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'x', message: long }],
       ['/sms/s1/messages', { text: long }],
       ['/emails/e1/replies', { text: long }],
+      ['/emails/e1/forward', { to: 'u1', note: long }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -279,6 +280,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /interest-rates': [{ kind: 'ECB', validFrom: '2026-07-01', rateBp: 215, expected: null }],
     'POST /interest-rates/removal': [{ kind: 'ECB', validFrom: '2026-07-01', expected: 215 }],
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
+    'POST /creditors/:id/agreement': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /documents/compose': [
       { ...letter, template: 'FORMAL_NOTICE', caseIds: ['demo'], filters: null, expected: 1 },
       { ...letter, template: 'FRIENDLY', caseIds: null, filters: { creditor: 'md', age: '31-60' }, expected: 13 },
@@ -293,6 +295,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /emails/:id/archive': [{ archived: true }],
     'PUT /emails/:id/category': [{ category: 'OTHER' }],
     'POST /emails/:id/replies': [{ text: 'Bonjour Monsieur Ferrand,\n\nMerci pour votre message.', statement: false }],
+    'POST /emails/:id/forward': [{ to: 'u-claire', note: 'Peux-tu reprendre ce dossier ?' }, { to: 'u-claire' }],
     'POST /sms/:id/messages': [{ text: 'Legarec : votre règlement est attendu. 01 87 88 02 98. STOP au 36105' }],
     'POST /sms/:id/link': [{ caseId: 'demo' }],
     'POST /sms/:id/stop-lift': [{ debtorAsked: true }],
@@ -416,7 +419,14 @@ const MAY_BE_EMPTY = [
 /** Answers of the browser, fields of a setting, terms of a contract: their content is checked further by the API. */
 const OPEN = ['POST /account/two-factor/webauthn/verify', 'PUT /settings/:scope/:id'];
 /** Their body is a file, not JSON: tested on their own below. */
-const FILES = ['POST /documents/import', 'POST /debtor/attachments', 'POST /portal/attachments', 'POST /portal/imports', 'POST /imports/creditors/:id'];
+const FILES = [
+  'POST /documents/import',
+  'POST /debtor/attachments',
+  'POST /portal/attachments',
+  'POST /portal/imports',
+  'POST /imports/creditors/:id',
+  'POST /creditors/:id/agreement',
+];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)
     .filter(([route]) => !FILES.includes(route))

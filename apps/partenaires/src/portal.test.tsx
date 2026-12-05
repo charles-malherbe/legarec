@@ -38,7 +38,7 @@ it('isolates each creditor in the API', async () => {
   await call('cb', '/portal/imports', {});
   expect((await call('pr', '/portal/imports/i1/confirm', {})).status).toBe(404);
 });
-it('downloads a shared document and the statement of a remittance, under names without anyone in them', async () => {
+it('downloads a shared document, the signed agreement and the statement of a remittance, under names without anyone in them', async () => {
   const saved: string[] = [];
   const click = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
@@ -48,7 +48,11 @@ it('downloads a shared document and the statement of a remittance, under names w
   URL.revokeObjectURL = () => undefined;
   try {
     const view = openAs('cb', '/releves');
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger : Relevé de reversement – 15/11/2026' }));
+    await waitFor(() => expect(saved).toEqual(['document.pdf']));
+    // The signed mandate agreement (question 198), in its own section.
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger : Convention de mandat signée' }));
+    await waitFor(() => expect(saved).toEqual(['document.pdf', 'convention-de-mandat.pdf']));
     expect(screen.getByRole('button', { name: 'Télécharger : Rapport mensuel – novembre 2026' })).toBeDisabled();
     // « Rapports mensuels »: the month before last is always available (on the 5th of the month after it).
     const month = monthlyReports(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }), 5, null)[1]!;
@@ -57,11 +61,14 @@ it('downloads a shared document and the statement of a remittance, under names w
     openAs('cb', '/reversements');
     // From the day after the remittance before it to its own day.
     await userEvent.click(await screen.findByRole('button', { name: 'CSV : relevé du 15 nov. 2026' }));
-    await waitFor(() => expect(saved).toEqual(['document.pdf', `rapport-mensuel-${month.month}.csv`, 'releve-2026-10-16-au-2026-11-15.csv']));
+    await waitFor(() =>
+      expect(saved).toEqual(['document.pdf', 'convention-de-mandat.pdf', `rapport-mensuel-${month.month}.csv`, 'releve-2026-10-16-au-2026-11-15.csv']),
+    );
   } finally {
     HTMLAnchorElement.prototype.click = click;
   }
   expect((await call('pr', '/portal/documents/o1/file')).status).toBe(404);
+  expect((await call('pr', '/portal/agreement/file')).status).toBe(404);
 });
 it('lists its invoices and credit notes, each in PDF under its number alone', async () => {
   const saved: string[] = [];

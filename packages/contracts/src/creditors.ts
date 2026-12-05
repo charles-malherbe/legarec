@@ -173,6 +173,15 @@ export const bankAccountConfirmation = z.object({ confirmedWith: line(120, 'Indi
 
 const mandateVersion = dated.extend({ id: z.string(), state: z.enum(['CURRENT', 'TO_COME', 'ENDED']), hasContract: z.boolean() });
 export type MandateVersion = z.infer<typeof mandateVersion>;
+/**
+ * Signed mandate agreement of a creditor (question 198), on its page: `shown` is what the creditor reads in its portal
+ * (the latest file found clean); `latest` is a newer file not shown yet, waiting for the antivirus or refused by it.
+ */
+export const creditorAgreement = z.object({
+  shown: z.object({ on: z.iso.date(), size: z.string() }).nullable(),
+  latest: z.object({ on: z.iso.date(), status: z.enum(['PENDING', 'INFECTED', 'FAILED']) }).nullable(),
+});
+export type CreditorAgreement = z.infer<typeof creditorAgreement>;
 /** What the screen « Créancier et mandat » needs to change one. */
 export const creditorFile = z.object({
   id: z.string(),

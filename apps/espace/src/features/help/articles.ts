@@ -471,6 +471,28 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
       },
+      {
+        id: 'convention-signee',
+        title: 'Déposer la convention de mandat signée',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans la fiche du créancier, ouvrez l’onglet « Convention et contacts » : la carte « Convention signée » montre la convention déposée, sa taille et sa date de dépôt.',
+              'Déposez le PDF signé (15 Mo au plus), puis « Déposer la convention » ; une fois une convention déposée, « Remplacer la convention ».',
+              'Vérifiez le récapitulatif (créancier, fichier, convention remplacée) et confirmez.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Le fichier est analysé par l’antivirus, puis affiché au créancier dans son espace, rubrique « Relevés et rapports », sous « Convention de mandat ». Pendant l’analyse, la convention précédente reste affichée ; un fichier bloqué par l’antivirus n’est jamais montré. Chaque fichier déposé reste conservé.',
+          },
+          {
+            kind: 'note',
+            text: 'Seuls le Directeur et le Responsable du recouvrement déposent ou remplacent la convention ; le Gestionnaire de créances la consulte et la télécharge. Chaque dépôt et chaque téléchargement est inscrit au journal d’audit.',
+          },
+        ],
+      },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
     updated: UPDATED,
@@ -1103,7 +1125,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin, et cochez « Joindre le relevé de compte » au besoin.',
-              'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message ; « Transférer » le fait suivre.',
+              'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message.',
+              '« Transférer » fait suivre le message à un collègue qui peut lire le dossier : choisissez-le, ajoutez une note si besoin, puis confirmez. Le message part de votre boîte, sans la pièce jointe, et ne sort jamais du cabinet.',
             ],
           },
           {
@@ -1853,7 +1876,7 @@ export const ARTICLES: Article[] = [
               ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
-              ['Relevés et rapports', 'Documents et rapports à télécharger'],
+              ['Relevés et rapports', 'Rapports mensuels, documents partagés sur ses dossiers et convention de mandat signée, à télécharger'],
             ],
           },
           {

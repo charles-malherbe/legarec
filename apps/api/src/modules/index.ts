@@ -18,6 +18,7 @@ import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
 import { CreditorsController } from './creditors/creditors.controller';
+import { CreditorAgreements } from './creditors/agreements';
 import { CreditorsService } from './creditors/creditors.service';
 import { AccessCodes } from './debtor-access/access-codes';
 import { DocumentsController } from './documents/documents.controller';
@@ -142,6 +143,7 @@ export const providers: Provider[] = [
   InternalKeys,
   AccessCodes,
   CreditorsService,
+  CreditorAgreements,
   CasesService,
   ContactsService,
   PaymentLinks,
