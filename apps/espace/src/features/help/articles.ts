@@ -315,7 +315,13 @@ export const ARTICLES: Article[] = [
       {
         id: 'densite',
         title: 'Densité des tableaux',
-        blocks: [{ kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' }],
+        blocks: [
+          { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
+          {
+            kind: 'p',
+            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page.',
+          },
+        ],
       },
       {
         id: 'formats',

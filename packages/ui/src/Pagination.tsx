@@ -1,4 +1,5 @@
 import { UnstyledButton } from '@mantine/core';
+import { useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import css from './Pagination.module.css';
 
@@ -11,6 +12,8 @@ export interface PaginationProps {
   onPage: (page: number) => void;
   onSize: (size: number) => void;
 }
+/** Page sizes offered; the first one is where a list starts. */
+export const PAGE_SIZES = [25, 50, 100] as const;
 const fr = (value: number) => value.toLocaleString('fr-FR');
 
 export function Pagination({ total, page: rawPage, size, unit = 'éléments', label = 'Pagination', onPage, onSize }: PaginationProps) {
@@ -27,7 +30,7 @@ export function Pagination({ total, page: rawPage, size, unit = 'éléments', la
         <label className={css.size}>
           Lignes par page
           <select value={size} onChange={(event) => onSize(Number(event.currentTarget.value))} className={css.select}>
-            {[25, 50, 100].map((n) => (
+            {PAGE_SIZES.map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
@@ -52,4 +55,36 @@ export function Pagination({ total, page: rawPage, size, unit = 'éléments', la
       </div>
     </nav>
   );
+}
+
+/**
+ * Pages of a list the browser holds whole. The bar only appears once the list is longer than the first page size,
+ * so a short list looks as it did. A new `restartOn` (the filters, as text) or `restart()` goes back to the first page.
+ */
+export function usePages<T>(rows: readonly T[], unit: string, label: string, restartOn = ''): { shown: T[]; bar: ReactNode; restart: () => void } {
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState<number>(PAGE_SIZES[0]);
+  const [filters, setFilters] = useState(restartOn);
+  if (filters !== restartOn) {
+    setFilters(restartOn);
+    setPage(1);
+  }
+  const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
+  const shown = rows.slice((current - 1) * size, current * size);
+  const bar =
+    rows.length > PAGE_SIZES[0] ? (
+      <Pagination
+        total={rows.length}
+        page={current}
+        size={size}
+        unit={unit}
+        label={label}
+        onPage={setPage}
+        onSize={(next) => {
+          setSize(next);
+          setPage(1);
+        }}
+      />
+    ) : null;
+  return { shown, bar, restart: () => setPage(1) };
 }
