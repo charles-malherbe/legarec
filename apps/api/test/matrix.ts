@@ -888,11 +888,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: () => `/staff/credit-notes/drafts/${randomUUID()}`,
     expect: only({ director: 404, manager: 404 }),
   },
-  // The Facturation screen: as the credit notes. Nothing is created from a template yet (questions 195 and 196).
+  // The Facturation screen: as the credit notes. An invoice typed by hand for an unknown creditor is nothing (question 298).
   'GET /staff/billing': { expect: only({ director: 200, manager: 200 }) },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
-    expect: only({ director: 409, manager: 409 }),
+    expect: only({ director: 404, manager: 404 }),
+  },
+  'DELETE /staff/billing/drafts/:id': { path: () => `/staff/billing/drafts/${randomUUID()}`, expect: only({ director: 404, manager: 404 }) },
+  'POST /staff/billing/:id/settlement': {
+    path: () => `/staff/billing/${randomUUID()}/settlement`,
+    body: () => ({ paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 }),
+    expect: only({ director: 404, manager: 404 }),
   },
   // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
   'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },

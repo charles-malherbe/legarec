@@ -1021,14 +1021,28 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
               'Choisissez le type, le modèle et le client : l’aperçu se met à jour au fur et à mesure.',
               'Ajoutez des lignes avec « + Ajouter une ligne ».',
-              '« Enregistrer le brouillon », ou « Envoyer ».',
+              '« Enregistrer le brouillon », ou « Émettre la facture ».',
             ],
           },
           {
             kind: 'list',
             items: [
-              'Devis : envoyé par e-mail avec un lien de signature électronique, valable 30 jours.',
-              'Contrat : les deux signataires reçoivent un lien de signature ; il s’applique dès la seconde signature.',
+              'Facture : modèles « Refacturation de frais de procédure » et « Facture forfaitaire ». La « Facture de commission mensuelle » est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
+              'Devis et contrats ne sont pas encore ouverts : la création est refusée, rien n’est enregistré.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'facture',
+        title: 'Brouillon, émission et règlement d’une facture',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Enregistrer le brouillon » : sans numéro, visible de vous seul. Il apparaît en tête de l’onglet Factures, « Brouillon » ; « Reprendre » le rouvre, « Supprimer » l’efface après confirmation. Un brouillon laissé 30 jours sans changement est supprimé.',
+              '« Émettre la facture » demande confirmation avec le client, les totaux et l’échéance : la facture prend le numéro FA- suivant, celui des factures de commission, et l’échéance est à 30 jours. Elle ne se modifie plus : toute correction passe par un avoir. « Envoyer » l’adresse ensuite au créancier depuis votre boîte.',
+              '« Marquer réglée » : quand le créancier a payé, indiquez la date et le mode (chèque ou virement), puis confirmez. Le règlement est noté une seule fois ; la facture passe « Réglée ». Une facture dont l’échéance est passée sans règlement est « En retard ».',
             ],
           },
         ],

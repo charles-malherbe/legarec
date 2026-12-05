@@ -249,6 +249,7 @@ describe('the page of the PDF', () => {
     kind: 'INVOICE',
     number: 'FA-2026-0012',
     issuedOn: '2026-11-15',
+    dueOn: null,
     net: 17_000,
     vat: 3_400,
     gross: 20_400,
@@ -266,6 +267,7 @@ describe('the page of the PDF', () => {
     },
     corrected: null,
     settledOn: '2026-11-15',
+    settledBy: null,
     coversUntil: '2026-11-14',
     lines: [{ label: 'Honoraires de recouvrement', net: 17_000, vat: 3_400, gross: 20_400 }],
   };
@@ -300,5 +302,27 @@ describe('the page of the PDF', () => {
     expect(view.corrected).toEqual({ number: 'FA-2026-0012', issuedOn: '15/11/2026' });
     expect(view.notes).toEqual(['Motif : Erreur de taux', 'Montant déduit de la facture FA-2026-0012.']);
     expect(view.totals.label).toBe('Total de l’avoir TTC');
+  });
+
+  it('prints an invoice typed by hand with its due day, how it was settled, and the firm kept at its issuance', () => {
+    const typed = {
+      ...print,
+      number: 'FA-2026-0013',
+      dueOn: '2026-12-15',
+      coversUntil: null,
+      settledOn: null,
+      snapshot: { firm: { name: 'LEGAREC (ancien nom)' }, client: { ...print.client, legalName: 'Imprimerie ancienne SAS' } },
+      lines: [{ label: 'Frais de greffe (2 × 15,00 €)', net: 3_000, vat: 600, gross: 3_600 }],
+    };
+    const view = billingView(typed, FIRM);
+    expect(view.firm.name).toBe('LEGAREC (ancien nom)');
+    expect(view.client.legalName).toBe('Imprimerie ancienne SAS');
+    expect(view.subject).toBe('');
+    expect(view.notes).toEqual(['Échéance : 15/12/2026.']);
+    expect(view.legal[0]).toMatch(/^Paiement à 30 jours, par virement ou par chèque\. /u);
+    expect(billingView({ ...typed, settledOn: '2026-12-02', settledBy: 'CHEQUE' }, FIRM).notes).toEqual([
+      'Échéance : 15/12/2026.',
+      'Facture réglée le 02/12/2026 par chèque.',
+    ]);
   });
 });

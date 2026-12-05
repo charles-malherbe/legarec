@@ -138,6 +138,11 @@ export const AUDIT_ACTIONS = {
   CREDITOR_AGREEMENT_DOWNLOADED: 'Convention de mandat signée téléchargée',
   CREDIT_NOTE_DRAFT_SAVED: 'Brouillon d’avoir enregistré',
   CREDIT_NOTE_DRAFT_DELETED: 'Brouillon d’avoir supprimé',
+  // Invoices typed by hand (question 298)
+  INVOICE_ISSUED: 'Facture émise',
+  INVOICE_SETTLED: 'Facture marquée réglée',
+  INVOICE_DRAFT_SAVED: 'Brouillon de facture enregistré',
+  INVOICE_DRAFT_DELETED: 'Brouillon de facture supprimé',
   // Registry of the RGPD
   GDPR_REQUEST_ADDED: 'Demande RGPD enregistrée',
   GDPR_REQUEST_ANSWERED: 'Demande RGPD traitée',
