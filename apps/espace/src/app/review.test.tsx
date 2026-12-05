@@ -76,7 +76,7 @@ describe('accounts', () => {
   it('describes the end of a creditor account without any mailbox', async () => {
     openAs('cl', '/parametres/users');
     await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Désactiver Claire Besson' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Désactiver Claire BESSON' }));
     const dialog = await inDialog();
     expect(dialog.queryByText(/boîte OVH/)).toBeNull();
     expect(dialog.getByText(/portail partenaires/)).toBeVisible();

@@ -1,4 +1,13 @@
-import { formatCents, formatDate, PORTAL_STATUS_LABELS, portalDashboard, type PlanApproval, type PortalStatus } from '@legarec/contracts';
+import {
+  firstNameCase,
+  formatCents,
+  formatDate,
+  fullName,
+  PORTAL_STATUS_LABELS,
+  portalDashboard,
+  type PlanApproval,
+  type PortalStatus,
+} from '@legarec/contracts';
 import { Alerte, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
 import { Link } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -22,11 +31,11 @@ export function DashboardPage() {
     <>
       <div className={css.heading}>
         <div>
-          <h1>Bonjour {user.firstName}</h1>
+          <h1>Bonjour {firstNameCase(user.firstName)}</h1>
           <p>Suivi de vos créances confiées à Legarec · année 2026</p>
         </div>
         <span className={css.hint}>
-          Votre gestionnaire : <strong>{user.officer}</strong>
+          Votre gestionnaire : <strong>{fullName(user.officer)}</strong>
         </span>
       </div>
       {!data ? (

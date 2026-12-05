@@ -1,4 +1,4 @@
-import { formatCents, teamData, type Agent } from '@legarec/contracts';
+import { companyName, firstNameCase, formatCents, fullName, siretText, teamData, type Agent } from '@legarec/contracts';
 import { Avatar, Badge, Bouton, Carte, EtatListe, PageHeader, Pagination, Progression, Tableau, Toolbar, type AvatarProps, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -153,7 +153,7 @@ function Activity() {
             value: creditor,
             options: [
               { value: 'all', label: 'Tous les créanciers' },
-              ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: value })),
+              ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
             ],
             onChange: setCreditor,
           },
@@ -194,9 +194,9 @@ function Activity() {
                           setWho(row.id);
                         }}
                       >
-                        <Avatar title={row.name} size={32} />
+                        <Avatar title={fullName(row.name)} size={32} />
                         <span className={layout.text}>
-                          <span className={layout.strong}>{row.name}</span>
+                          <span className={layout.strong}>{fullName(row.name)}</span>
                           <span className={layout.hint}>{row.scope}</span>
                         </span>
                       </button>
@@ -219,7 +219,7 @@ function Activity() {
                             value={row.goal ? (row.calls / row.goal) * 100 : 0}
                             tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
                             size="md"
-                            label={`Appels de ${row.name}`}
+                            label={`Appels de ${fullName(row.name)}`}
                           />
                           <span className={layout.hint}>
                             {row.goal ? `${row.calls.toLocaleString('fr-FR')} / ${row.goal.toLocaleString('fr-FR')}` : 'Absent'}
@@ -248,7 +248,7 @@ function Activity() {
           <aside className={layout.aside} aria-label="Détail du gestionnaire">
             {current && (
               <Carte
-                title={current.name}
+                title={fullName(current.name)}
                 description={`${current.roleLabel} · ${current.scope}`}
                 badge={telephony ? current.status : undefined}
                 badgeTone={PRESENCE[current.presence].tone}
@@ -266,7 +266,7 @@ function Activity() {
                       </div>
                       <div
                         role="img"
-                        aria-label={`Appels par heure de ${current.name}, de 8 h à 18 h : ${current.hours.map((value, index) => `${8 + index} h ${value}`).join(', ')}`}
+                        aria-label={`Appels par heure de ${fullName(current.name)}, de 8 h à 18 h : ${current.hours.map((value, index) => `${8 + index} h ${value}`).join(', ')}`}
                       >
                         <span className={layout.muted}>Appels par heure</span>
                         <div className={css.hours}>
@@ -325,13 +325,13 @@ function Activity() {
       {telephony && (
         <Carte
           title="Appels passés"
-          description={`${calls.length} appel${calls.length > 1 ? 's' : ''} · ${who === 'all' ? 'toute l’équipe' : agents.find((item) => item.id === who)?.name} · aujourd’hui`}
+          description={`${calls.length} appel${calls.length > 1 ? 's' : ''} · ${who === 'all' ? 'toute l’équipe' : fullName(agents.find((item) => item.id === who)?.name)} · aujourd’hui`}
           padding="none"
         >
           <div role="group" aria-label="Gestionnaire affiché" className={layout.chips} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
             {[{ id: 'all', name: 'Tous' }, ...agents.filter((item) => item.calls)].map((item) => (
               <button key={item.id} type="button" className={layout.chip} aria-pressed={who === item.id} onClick={() => setWho(item.id)}>
-                {item.name.split(' ')[0]}
+                {firstNameCase(item.name.split(' ')[0] ?? '')}
               </button>
             ))}
           </div>
@@ -345,7 +345,7 @@ function Activity() {
             state={state}
             columns={[
               { key: 'time', label: 'Heure', value: (row) => row.time },
-              { key: 'agent', label: 'Gestionnaire', value: (row) => row.agent },
+              { key: 'agent', label: 'Gestionnaire', value: (row) => fullName(row.agent) },
               {
                 key: 'debtor',
                 label: 'Débiteur',
@@ -353,13 +353,13 @@ function Activity() {
                   <span className={layout.text}>
                     {row.caseId ? (
                       <Link to={`/debiteurs/${row.caseId}`} className={layout.strong}>
-                        {row.debtor}
+                        {companyName(row.debtor)}
                       </Link>
                     ) : (
-                      <strong className={layout.strong}>{row.debtor}</strong>
+                      <strong className={layout.strong}>{companyName(row.debtor)}</strong>
                     )}
                     <span className={layout.hint}>
-                      {row.creditor} · SIRET {row.siret}
+                      {companyName(row.creditor)} · SIRET {siretText(row.siret)}
                     </span>
                   </span>
                 ),
@@ -377,7 +377,7 @@ function Activity() {
                       size="sm"
                       icon={playing === row.id ? 'pause' : 'play'}
                       label={playing === row.id ? 'Pause' : 'Écouter'}
-                      ariaLabel={`${playing === row.id ? 'Pause' : 'Écouter'} : appel ${row.time}, ${row.debtor}`}
+                      ariaLabel={`${playing === row.id ? 'Pause' : 'Écouter'} : appel ${row.time}, ${companyName(row.debtor)}`}
                       pressed={playing === row.id}
                       onPress={() => setPlaying(playing === row.id ? null : row.id)}
                     />

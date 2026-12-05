@@ -300,6 +300,23 @@ export const ARTICLES: Article[] = [
         title: 'Densité des tableaux',
         blocks: [{ kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' }],
       },
+      {
+        id: 'formats',
+        title: 'Noms, numéros et adresses',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Une personne s’écrit prénom puis NOM : « Marie DUBREUIL », quelle que soit la façon dont elle a été saisie.',
+              'Une société s’affiche sous son nom usuel plutôt que sa raison sociale, jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales).',
+              'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
+              'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
+              'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+            ],
+          },
+          { kind: 'p', text: 'Seul l’affichage change : ce qui a été saisi est conservé tel quel.' },
+        ],
+      },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
     updated: UPDATED,

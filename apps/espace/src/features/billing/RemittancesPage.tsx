@@ -1,4 +1,5 @@
 import {
+  companyName,
   formatCents,
   formatDate,
   REMITTANCE_STATE_LABELS,
@@ -56,7 +57,7 @@ function columns(
     {
       key: 'creditor',
       label: 'Créancier',
-      value: (row: RemittanceRow) => ({ text: row.creditor, sub: `${row.payments} encaissement${row.payments > 1 ? 's' : ''}`, strong: true }),
+      value: (row: RemittanceRow) => ({ text: companyName(row.creditor), sub: `${row.payments} encaissement${row.payments > 1 ? 's' : ''}`, strong: true }),
     },
     { key: 'collected', label: 'Encaissé', align: 'right' as const, value: (row: RemittanceRow) => formatCents(row.collected) },
     {
@@ -93,7 +94,7 @@ function columns(
                   label={detail.open(row) ? 'Masquer' : 'Détail'}
                   variant="secondary"
                   size="sm"
-                  ariaLabel={`${detail.open(row) ? 'Masquer' : 'Détail'} : encaissements de ${row.creditor}`}
+                  ariaLabel={`${detail.open(row) ? 'Masquer' : 'Détail'} : encaissements de ${companyName(row.creditor)}`}
                   expanded={detail.open(row)}
                   onPress={() => detail.onPress(row)}
                 />
@@ -124,7 +125,7 @@ function columns(
                         label="PDF"
                         variant="secondary"
                         size="sm"
-                        ariaLabel={`PDF : relevé de reversement de ${row.creditor}`}
+                        ariaLabel={`PDF : relevé de reversement de ${companyName(row.creditor)}`}
                         loading={statement.pending(row)}
                         onPress={() => statement.onPress(row)}
                       />
@@ -143,7 +144,7 @@ function columns(
                         label="Préparer l’avoir"
                         variant="secondary"
                         size="sm"
-                        ariaLabel={`Préparer l’avoir sur ${row.invoice} (${row.creditor})`}
+                        ariaLabel={`Préparer l’avoir sur ${row.invoice} (${companyName(row.creditor)})`}
                         onPress={() => onCreditNote(row)}
                       />
                     ) : null,
@@ -193,7 +194,7 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
         columns={[
           { key: 'on', label: 'Reçu le', value: (line: RemittanceLine) => (line.on ? formatDate(line.on) : '—') },
           { key: 'case', label: 'Dossier', value: (line: RemittanceLine) => ({ text: line.reference, sub: line.externalReference ?? undefined, mono: true }) },
-          { key: 'debtor', label: 'Débiteur', value: (line: RemittanceLine) => line.debtor ?? 'Débiteur anonymisé' },
+          { key: 'debtor', label: 'Débiteur', value: (line: RemittanceLine) => (line.debtor ? companyName(line.debtor) : 'Débiteur anonymisé') },
           {
             key: 'nature',
             label: 'Nature',
@@ -245,19 +246,22 @@ export function RemittancesPage() {
   const retain = (row: RemittanceRow) =>
     confirm({
       tone: 'danger',
-      title: `Retenir ${row.creditor} de ce lot ?`,
+      title: `Retenir ${companyName(row.creditor)} de ce lot ?`,
       body: 'Ses encaissements passent dans le lot suivant. Le motif est noté au journal d’audit.',
       confirmLabel: 'Retenir le créancier',
       reasonLabel: 'Motif de la retenue',
       reasonPlaceholder: 'Ex. : litige sur le mandat, compte à vérifier…',
       details: [
-        { k: 'Créancier', v: row.creditor },
+        { k: 'Créancier', v: companyName(row.creditor) },
         { k: 'Montant', v: formatCents(row.toPay) },
         { k: 'Lot suivant', v: 'ses encaissements y passent' },
       ],
       onConfirm: (reason) => {
         setRetained((list) => [...list, { creditorId: row.creditorId, reason }]);
-        toast({ message: `${row.creditor} retenu de ce lot.`, undo: () => setRetained((list) => list.filter((item) => item.creditorId !== row.creditorId)) });
+        toast({
+          message: `${companyName(row.creditor)} retenu de ce lot.`,
+          undo: () => setRetained((list) => list.filter((item) => item.creditorId !== row.creditorId)),
+        });
       },
     });
 
@@ -381,7 +385,7 @@ export function RemittancesPage() {
             <Alerte
               key={row.creditorId}
               tone="warning"
-              title={`${row.creditor} : ${REMITTANCE_STATE_LABELS[row.state].toLowerCase()}`}
+              title={`${companyName(row.creditor)} : ${REMITTANCE_STATE_LABELS[row.state].toLowerCase()}`}
               text={
                 row.state === 'NO_ACCOUNT'
                   ? 'Aucun compte de reversement confirmé par téléphone : ses encaissements attendent le lot suivant.'
@@ -424,7 +428,7 @@ export function RemittancesPage() {
           {detailOf && rows.some((row) => row.creditorId === detailOf) && (
             <PaymentsDetail
               path={`/remittances/draft/${detailOf}/lines`}
-              creditor={rows.find((row) => row.creditorId === detailOf)!.creditor}
+              creditor={companyName(rows.find((row) => row.creditorId === detailOf)!.creditor)}
               onClose={() => setDetailOf(null)}
             />
           )}

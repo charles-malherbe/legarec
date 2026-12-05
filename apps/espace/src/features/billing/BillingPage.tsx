@@ -2,10 +2,14 @@ import {
   billingData,
   BILLING_MODEL_OF,
   billingTotals,
+  companyName,
   formatCents,
   formatDate,
   formatLongDate,
+  fullName,
   parseCents,
+  sirenText,
+  softCapitals,
   vatNumber,
   type BillingData,
   type BillingLine,
@@ -14,7 +18,7 @@ import {
   creditNotesData,
   templatesData,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../../app/api';
@@ -42,6 +46,11 @@ const CHOICES: [Kind, string, string][] = [
 
 /** No creditor recorded yet: the preview stays empty rather than failing. */
 const NO_CLIENT: BillingData['clients'][number] = { id: '', name: '', legal: '', siren: '', address: '', signer: '' };
+/** « Claire Besson, directrice financière » → « Claire BESSON, directrice financière »; « Signataire à compléter » as written. */
+const signerText = (signer: string) => {
+  const [name = '', ...rest] = signer.split(', ');
+  return [/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(name.trim()) ? fullName(name) : name, ...rest].join(', ');
+};
 /** The API creates no invoice, quote nor contract from a template yet (questions 195 and 196): said as it is. */
 const NOT_AVAILABLE = 'La création depuis un modèle n’est pas encore disponible : aucun document n’a été créé.';
 const notAvailable = (problem: unknown) => problem instanceof ApiError && (problem.body as { code?: string } | null)?.code === 'NOT_AVAILABLE';
@@ -161,7 +170,7 @@ export function BillingPage() {
               { value: 'all', label: 'Tous les clients' },
               ...[...new Set(tab === 'CREDIT_NOTE' ? credits.map((item) => item.client) : documents.map((item) => item.client))].map((value) => ({
                 value,
-                label: value,
+                label: companyName(value),
               })),
             ],
             onChange: setClient,
@@ -201,7 +210,7 @@ export function BillingPage() {
             state={state}
             columns={[
               { key: 'number', label: 'Numéro', value: (row) => ({ text: row.number, strong: true }) },
-              { key: 'client', label: 'Client', value: (row) => ({ text: row.client, sub: row.idLine }) },
+              { key: 'client', label: 'Client', value: (row) => ({ text: companyName(row.client), sub: row.idLine }) },
               { key: 'subject', label: 'Objet', value: (row) => row.subject },
               { key: 'date', label: 'Date', sortValue: (row) => row.date, value: (row) => formatDate(row.date) },
               {
@@ -346,9 +355,9 @@ function DocumentCreator({
   const number = data.nextNumbers[type] ?? '';
   const term = (id: string) => terms.find((item) => item.id === id)?.value ?? '';
   const subject = contract
-    ? `${template.label} entre Legarec et ${client.legal}`
+    ? `${template.label} entre Legarec et ${softCapitals(client.legal)}`
     : `${template.label}${template.id === 'commission' ? ' · novembre 2026' : ''}`;
-  const idLine = client.siren ? `SIREN ${client.siren} · TVA ${vatNumber(client.siren)}` : 'SIREN à renseigner (9 chiffres)';
+  const idLine = client.siren ? `SIREN ${sirenText(client.siren)} · TVA ${vatNumber(client.siren)}` : 'SIREN à renseigner (9 chiffres)';
   const money = (value: number) => formatCents(value, { decimals: 'always' });
   const update = (index: number, patch: Partial<BillingLine>) => setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
   const save = async (draft: boolean) =>
@@ -368,7 +377,7 @@ function DocumentCreator({
         type === 'INVOICE'
           ? `Émettre la facture ${number} ?`
           : type === 'QUOTE'
-            ? `Envoyer le devis à ${client.name} ?`
+            ? `Envoyer le devis à ${companyName(client.name, client.legal)} ?`
             : 'Envoyer le contrat pour signature ?',
       body:
         type === 'INVOICE'
@@ -380,12 +389,12 @@ function DocumentCreator({
       details: contract
         ? [
             { k: 'Modèle', v: template.label },
-            { k: 'Créancier', v: client.legal },
-            { k: 'Signataires', v: `${client.signer} ; ${data.firm.signer}` },
+            { k: 'Créancier', v: softCapitals(client.legal) },
+            { k: 'Signataires', v: `${signerText(client.signer)} ; ${signerText(data.firm.signer)}` },
             { k: 'Taux', v: term('rate') },
           ]
         : [
-            { k: 'Client', v: client.siren ? `${client.legal} · SIREN ${client.siren}` : client.legal },
+            { k: 'Client', v: client.siren ? `${softCapitals(client.legal)} · SIREN ${sirenText(client.siren)}` : softCapitals(client.legal) },
             { k: 'Objet', v: subject },
             { k: 'Total HT', v: money(totals.net) },
             { k: 'Total TTC', v: money(totals.gross) },
@@ -436,7 +445,7 @@ function DocumentCreator({
             label="3. Client"
             type="select"
             value={clientId}
-            options={data.clients.map((item) => ({ value: item.id, label: item.name }))}
+            options={data.clients.map((item) => ({ value: item.id, label: companyName(item.name, item.legal) }))}
             help={idLine}
             onChange={setClientId}
           />
@@ -528,7 +537,7 @@ function DocumentCreator({
               label="Enregistrer le brouillon"
               onPress={() =>
                 void save(true).then(
-                  () => toast({ message: `${definition.label} enregistré en brouillon pour ${client.name}.` }),
+                  () => toast({ message: `${definition.label} enregistré en brouillon pour ${companyName(client.name, client.legal)}.` }),
                   (problem: unknown) => toast({ message: notAvailable(problem) ? NOT_AVAILABLE : 'L’enregistrement a échoué. Réessayez.', tone: 'danger' }),
                 )
               }
@@ -540,13 +549,13 @@ function DocumentCreator({
           <article aria-label="Aperçu du document" tabIndex={0} className={css.sheet}>
             <header className={css.docHead}>
               <span className={layout.text}>
-                <strong className={css.firm}>{data.firm.name}</strong>
+                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
                 <span>Cabinet de recouvrement de créances</span>
                 <span>
-                  {data.firm.address} · {data.firm.phone}
+                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
                 <span>
-                  SIREN {data.firm.siren} · TVA {data.firm.vat}
+                  SIREN {sirenText(data.firm.siren)} · TVA {data.firm.vat}
                 </span>
               </span>
               <span className={`${layout.text} ${css.right}`}>
@@ -556,7 +565,7 @@ function DocumentCreator({
               </span>
             </header>
             <div className={css.client}>
-              <strong>{client.legal}</strong>
+              <strong>{softCapitals(client.legal)}</strong>
               <span>{client.address}</span>
               <span>{idLine}</span>
             </div>
@@ -627,12 +636,12 @@ function DocumentCreator({
               <div className={layout.between}>
                 <span className={layout.text}>
                   <strong>Pour le créancier</strong>
-                  <span>{client.signer}</span>
+                  <span>{signerText(client.signer)}</span>
                   <span>Signature électronique</span>
                 </span>
                 <span className={layout.text}>
                   <strong>Pour Legarec</strong>
-                  <span>{data.firm.signer}</span>
+                  <span>{signerText(data.firm.signer)}</span>
                   <span>Signature électronique</span>
                 </span>
               </div>

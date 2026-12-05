@@ -1,4 +1,4 @@
-import { GDPR_LABELS, gdprRequestKind, type CaseDetail } from '@legarec/contracts';
+import { companyName, fullName, GDPR_LABELS, gdprRequestKind, type CaseDetail } from '@legarec/contracts';
 import { Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
@@ -15,7 +15,7 @@ export function GdprCard({ data }: { data: CaseDetail }) {
       body: 'La demande est inscrite au registre, avec un délai de réponse d’un mois.',
       confirmLabel: 'Enregistrer la demande',
       details: [
-        { k: 'Débiteur', v: data.name },
+        { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
         { k: 'Demande', v: GDPR_LABELS[kind] },
       ],
       reasonLabel: 'Comment la demande a-t-elle été reçue ?',

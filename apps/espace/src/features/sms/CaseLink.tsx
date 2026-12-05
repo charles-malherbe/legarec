@@ -1,4 +1,4 @@
-import { searchHit, type SmsThread } from '@legarec/contracts';
+import { companyName, searchHit, type SmsThread } from '@legarec/contracts';
 import { Bouton, Champ, useConfirm, useToast } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
@@ -23,16 +23,16 @@ export function CaseLink({ thread, onLinked }: { thread: SmsThread; onLinked: ()
   const debtors = data.filter((hit) => hit.kind === 'DEBTOR');
   const link = (hit: z.infer<typeof searchHit>) =>
     confirm({
-      title: `Rattacher ce numéro à ${hit.title} ?`,
+      title: `Rattacher ce numéro à ${companyName(hit.title)} ?`,
       body: 'Le numéro est ajouté aux coordonnées du débiteur (à vérifier) et la conversation rejoint l’historique du dossier.',
       confirmLabel: 'Rattacher',
       details: [
         { k: 'Numéro', v: thread.phone },
-        { k: 'Dossier', v: `${hit.title} · ${hit.sub}` },
+        { k: 'Dossier', v: `${companyName(hit.title)} · ${hit.sub}` },
       ],
       onConfirm: async () => {
         await change(`/sms/${thread.id}/link`, { body: { caseId: hit.id.replace('d:', '') } });
-        toast({ message: `Conversation rattachée à ${hit.title}.` });
+        toast({ message: `Conversation rattachée à ${companyName(hit.title)}.` });
         onLinked();
       },
     });
@@ -49,10 +49,10 @@ export function CaseLink({ thread, onLinked }: { thread: SmsThread; onLinked: ()
       {debtors.map((hit) => (
         <div key={hit.id} className={layout.between}>
           <span className={layout.text}>
-            <strong>{hit.title}</strong>
+            <strong>{companyName(hit.title)}</strong>
             <span className={layout.hint}>{hit.sub}</span>
           </span>
-          <Bouton variant="secondary" size="sm" label="Rattacher" ariaLabel={`Rattacher à ${hit.title}`} onPress={() => link(hit)} />
+          <Bouton variant="secondary" size="sm" label="Rattacher" ariaLabel={`Rattacher à ${companyName(hit.title)}`} onPress={() => link(hit)} />
         </div>
       ))}
     </div>

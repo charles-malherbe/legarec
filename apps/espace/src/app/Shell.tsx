@@ -1,6 +1,9 @@
 import {
   caseDetail,
+  companyName,
   creditorDetail,
+  fullName,
+  personName,
   firmGroups,
   holdsDelegation,
   technicalGroups,
@@ -337,9 +340,13 @@ export function Shell() {
   const { data: openCreditor } = useApi(creditorDetail, `/creditors/${creditorId}`, { enabled: !!creditorId && user.role !== 'DEVELOPER' });
   const steps =
     creditorId && openCreditor
-      ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: openCreditor.name }]
+      ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]
       : caseId && openCase
-        ? [{ label: 'Créanciers', href: '/creanciers' }, { label: openCase.creditor, href: `/creanciers/${openCase.creditorId}` }, { label: openCase.name }]
+        ? [
+            { label: 'Créanciers', href: '/creanciers' },
+            { label: companyName(openCase.creditor), href: `/creanciers/${openCase.creditorId}` },
+            { label: openCase.isIndividual ? fullName(openCase.name) : companyName(openCase.name) },
+          ]
         : trail;
   const acting = delegationFor(pathname, user);
   const typed = query.trim();
@@ -373,7 +380,7 @@ export function Shell() {
       <div className={css.main}>
         <Topbar
           trail={steps}
-          account={{ name: `${user.firstName} ${user.lastName}`, email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension }}
+          account={{ name: personName(user.firstName, user.lastName), email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension }}
           presence={{ value: presence, onChange: setPresence }}
           search={{
             query,

@@ -1,11 +1,20 @@
-import { creditorDetail, formatCents, formatDate, todayInParis, type CaseStatus, type InvoiceState } from '@legarec/contracts';
-import { toTelHref } from '@legarec/platform';
-import { Badge, Bouton, Carte, EtatListe, Icone, Onglets, Tableau, type Tone } from '@legarec/ui';
+import {
+  companyName,
+  creditorDetail,
+  formatCents,
+  formatDate,
+  fullName,
+  sirenText,
+  todayInParis,
+  type CaseStatus,
+  type InvoiceState,
+} from '@legarec/contracts';
+import { Badge, Bouton, Carte, EtatListe, Icone, LienTelephone, Onglets, Tableau, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
+import { EmailLink } from '../../app/EmailLink';
 import { useApi } from '../../app/data';
-import { ready } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { AgreementCard } from './AgreementCard';
@@ -66,15 +75,15 @@ export function CreditorPage() {
           </span>
           <div className={`${layout.text} ${css.identity}`}>
             <span className={layout.inline}>
-              <h1 className={layout.ficheTitle}>{data.name}</h1>
+              <h1 className={layout.ficheTitle}>{companyName(data.name)}</h1>
               <Badge label={data.statusLabel} tone={data.status === 'ACTIVE' ? 'success' : 'warning'} />
             </span>
             <p className={layout.body}>
-              {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${data.ownerName}`]
+              {[data.sector, `Mandat signé le ${formatDate(data.mandateSince)}`, data.ownerName && `Gestionnaire : ${fullName(data.ownerName)}`]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <p className={`${layout.muted} ${layout.num}`}>{data.siren && `SIREN ${data.siren}`}</p>
+            <p className={`${layout.muted} ${layout.num}`}>{data.siren && `SIREN ${sirenText(data.siren)}`}</p>
           </div>
           <div className={layout.inline}>
             {user.role === 'DIRECTOR' && (
@@ -157,14 +166,14 @@ export function CreditorPage() {
                               type="button"
                               className={css.toggle}
                               aria-expanded={expanded}
-                              aria-label={`Afficher les factures de ${debtor.name}`}
+                              aria-label={`Afficher les factures de ${companyName(debtor.name)}`}
                               onClick={() => setOpen({ ...open, [debtor.id]: !expanded })}
                             >
                               <Icone icon={expanded ? 'chevron-down' : 'chevron-right'} size={16} />
                             </button>
                             <span className={`${layout.text} ${css.name}`}>
                               <Link to={`/debiteurs/${debtor.id}`} className={layout.strong}>
-                                {debtor.name}
+                                {companyName(debtor.name)}
                               </Link>
                               <span className={layout.hint}>{debtor.reference}</span>
                             </span>
@@ -182,7 +191,7 @@ export function CreditorPage() {
                           {expanded && (
                             <div className={css.sub}>
                               <Tableau
-                                caption={`Factures de ${debtor.name}`}
+                                caption={`Factures de ${companyName(debtor.name)}`}
                                 hideCaption
                                 dense
                                 narrowCards="wide"
@@ -261,7 +270,7 @@ export function CreditorPage() {
                     <li key={item.id}>
                       <span aria-hidden className={layout.dot} data-tone={dotTone(item.status)} />
                       <span className={layout.grow}>
-                        <strong>{item.who}</strong> · {item.what}
+                        <strong>{companyName(item.who)}</strong> · {item.what}
                       </span>
                       <span className={layout.hint}>{item.when}</span>
                     </li>
@@ -291,7 +300,7 @@ export function CreditorPage() {
                 </dl>
               )}
             </Carte>
-            {tab === 'mandate' && <AgreementCard creditorId={data.id} creditorName={data.name} canChange={canChange} />}
+            {tab === 'mandate' && <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />}
             <Carte title="Reversements au créancier">
               {hasPayouts ? (
                 <div className={layout.stack}>
@@ -325,24 +334,12 @@ export function CreditorPage() {
                   <>
                     {(contact.name || contact.title) && (
                       <div className={layout.text}>
-                        {contact.name && <strong>{contact.name}</strong>}
+                        {contact.name && <strong>{fullName(contact.name)}</strong>}
                         {contact.title && <span className={layout.muted}>{contact.title}</span>}
                       </div>
                     )}
-                    {contact.phone && (
-                      <a href={toTelHref(contact.phone)} className={layout.link}>
-                        {contact.phone}
-                      </a>
-                    )}
-                    {/* An address is data: it stays plain text, readable, until the e-mails are ready. */}
-                    {contact.email &&
-                      (ready('emails') ? (
-                        <Link to="/e-mails" state={{ to: contact.email }} className={layout.link}>
-                          {contact.email}
-                        </Link>
-                      ) : (
-                        <span>{contact.email}</span>
-                      ))}
+                    {contact.phone && <LienTelephone number={contact.phone} className={layout.link} />}
+                    {contact.email && <EmailLink address={contact.email} className={layout.link} />}
                   </>
                 ) : (
                   <p className={layout.muted}>Aucun interlocuteur enregistré.</p>

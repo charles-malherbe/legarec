@@ -1,3 +1,4 @@
+import { companyName } from '@legarec/contracts';
 import { toTelHref } from '@legarec/platform';
 import { Link } from 'react-router';
 import css from './PiedDePage.module.css';
@@ -18,7 +19,8 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
         {note && <span>{note}</span>}
         <div className={css.row}>
           <span>
-            © {new Date().getFullYear()} Legarec · Cabinet de recouvrement amiable, Paris{mandant ? `, agissant pour le compte de ${mandant}` : ''} ·{' '}
+            © {new Date().getFullYear()} Legarec · Cabinet de recouvrement amiable, Paris{mandant ? `, agissant pour le compte de ${companyName(mandant)}` : ''}{' '}
+            ·{' '}
             <a href={toTelHref('01 87 88 02 98')} aria-label="Appeler Legarec au 01 87 88 02 98" className={css.phone}>
               01 87 88 02 98
             </a>

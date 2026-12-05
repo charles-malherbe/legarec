@@ -1,4 +1,5 @@
 import { Bouton } from './Bouton';
+import { LienEmail, LienTelephone } from './Contact';
 import { PageConnexion } from './PageConnexion';
 import page from './PageConnexion.module.css';
 import css from './PageLegale.module.css';
@@ -84,6 +85,14 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
 
 const CONTACT = 'Legarec, cabinet de recouvrement amiable, Paris · 01 87 88 02 98 · dpo@legarec.fr';
 
+/** The phone number and the e-mail addresses written in the texts become links (05/12/2026). */
+const linked = (text: string) =>
+  text
+    .split(/(01 87 88 02 98|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/u)
+    .map((part, index) =>
+      index % 2 === 0 ? part : part.includes('@') ? <LienEmail key={index} address={part} /> : <LienTelephone key={index} number={part} />,
+    );
+
 /**
  * Public legal pages. `connexion`: inside the frame of the sign-in pages, laid out like « Aide à la connexion » (espace and
  * partenaires); otherwise a page of its own (paiement, whose sign-in has another frame).
@@ -107,10 +116,10 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
       {sections.map(([heading, text]) => (
         <section key={heading} className={css.section}>
           <h2>{heading}</h2>
-          <p>{text}</p>
+          <p>{linked(text)}</p>
         </section>
       ))}
-      <p className={css.contact}>{CONTACT}</p>
+      <p className={css.contact}>{linked(CONTACT)}</p>
     </div>
   );
   if (connexion) return <PageConnexion>{content}</PageConnexion>;

@@ -1,4 +1,4 @@
-import { formatCents, formatDate, LITIGATION_STAGES, litigationData, type LitigationCase } from '@legarec/contracts';
+import { companyName, formatCents, formatDate, fullName, LITIGATION_STAGES, litigationData, type LitigationCase } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Pagination, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -11,6 +11,10 @@ import css from './Litigation.module.css';
 
 const ALL_PARTNERS = 'Tous les intervenants';
 const OUTCOMES = { SETTLED: 'Recouvré', LOST: 'Irrécouvrable' } as const;
+
+/** A private person by « Marie DUBREUIL », a company by its name, never all in capitals. */
+const debtorName = (item: Pick<LitigationCase, 'debtor' | 'identifier'>) =>
+  item.identifier === 'Particulier' ? fullName(item.debtor) : companyName(item.debtor);
 
 /** Court and partner, typed freely by whoever acts on the case; remounted when the file changes. */
 function FollowUp({ item, onSave }: { item: LitigationCase; onSave: (court: string, partnerName: string) => Promise<void> }) {
@@ -74,8 +78,8 @@ export function LitigationPage() {
   });
   const labelOf = (index: number) => LITIGATION_STAGES[index]?.label ?? '';
   const summary = (item: LitigationCase) => [
-    { k: 'Débiteur', v: `${item.debtor} · ${item.identifier}` },
-    { k: 'Créancier', v: item.creditor },
+    { k: 'Débiteur', v: `${debtorName(item)} · ${item.identifier}` },
+    { k: 'Créancier', v: companyName(item.creditor) },
     { k: 'Montant', v: formatCents(item.amount) },
   ];
   const advance = (item: LitigationCase) => {
@@ -83,7 +87,7 @@ export function LitigationPage() {
     if (!next || next.code === 'CLOSED') return;
     confirm({
       title: `Passer à l’étape « ${next.label} » ?`,
-      body: `Cette étape peut engager des frais de procédure et sera visible par ${item.creditor} dans son espace. Elle ne peut pas être annulée.`,
+      body: `Cette étape peut engager des frais de procédure et sera visible par ${companyName(item.creditor)} dans son espace. Elle ne peut pas être annulée.`,
       confirmLabel: 'Confirmer l’étape',
       details: [...summary(item), { k: 'Étape actuelle', v: labelOf(item.stage) }, { k: 'Nouvelle étape', v: next.label }],
       onConfirm: async () => {
@@ -99,8 +103,8 @@ export function LitigationPage() {
       title: 'Clore la procédure ?',
       body:
         outcome === 'SETTLED'
-          ? `Plus rien n’est dû : le dossier est clos comme soldé. ${item.creditor} le verra dans son espace. La clôture ne peut pas être annulée.`
-          : `Il reste ${formatCents(item.balance)} à payer : le dossier est clos comme irrécouvrable. ${item.creditor} le verra dans son espace. La clôture ne peut pas être annulée.`,
+          ? `Plus rien n’est dû : le dossier est clos comme soldé. ${companyName(item.creditor)} le verra dans son espace. La clôture ne peut pas être annulée.`
+          : `Il reste ${formatCents(item.balance)} à payer : le dossier est clos comme irrécouvrable. ${companyName(item.creditor)} le verra dans son espace. La clôture ne peut pas être annulée.`,
       confirmLabel: 'Clore la procédure',
       details: [...summary(item), { k: 'Reste dû', v: formatCents(item.balance) }, { k: 'Issue', v: OUTCOMES[outcome] }],
       onConfirm: async () => {
@@ -118,7 +122,7 @@ export function LitigationPage() {
   const noteConsent = (item: LitigationCase) =>
     confirm({
       title: 'Noter l’accord du créancier ?',
-      body: `Le mandat de ${item.creditor} exige son accord écrit avant toute étape qui engage des frais. Une fois noté, l’accord ne peut plus être retiré ; votre nom et la date sont conservés.`,
+      body: `Le mandat de ${companyName(item.creditor)} exige son accord écrit avant toute étape qui engage des frais. Une fois noté, l’accord ne peut plus être retiré ; votre nom et la date sont conservés.`,
       confirmLabel: 'Noter l’accord',
       details: summary(item),
       check: { label: 'Accord écrit du créancier reçu', required: true },
@@ -213,10 +217,10 @@ export function LitigationPage() {
                       {cards.map((row) => (
                         <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => setSelected(row.id)}>
                           <span className={layout.between}>
-                            <strong>{row.debtor}</strong>
+                            <strong>{debtorName(row)}</strong>
                             <strong className={layout.num}>{formatCents(row.amount)}</strong>
                           </span>
-                          <span className={layout.hint}>{row.creditor}</span>
+                          <span className={layout.hint}>{companyName(row.creditor)}</span>
                           <span>depuis le {formatDate(row.stageSince)}</span>
                           {row.consent === 'WAITING' && (
                             <Badge label="Accord créancier attendu" tone="warning" icon="clock" layout={{ alignSelf: 'flex-start', whiteSpace: 'normal' }} />
@@ -256,9 +260,9 @@ export function LitigationPage() {
                 label: 'Débiteur',
                 render: (row) => (
                   <button type="button" aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => setSelected(row.id)}>
-                    <span className={layout.strong}>{row.debtor}</span>
+                    <span className={layout.strong}>{debtorName(row)}</span>
                     <span className={layout.hint}>
-                      {row.creditor} · {row.identifier}
+                      {companyName(row.creditor)} · {row.identifier}
                     </span>
                   </button>
                 ),
@@ -295,7 +299,7 @@ export function LitigationPage() {
       )}
       {current && data && (
         <Carte
-          title={current.debtor}
+          title={debtorName(current)}
           description={`${labelOf(current.stage)} depuis le ${formatDate(current.stageSince)} · ${current.identifier}`}
           actionLabel="Ouvrir le dossier"
           actionIcon="arrow-right"
@@ -305,7 +309,7 @@ export function LitigationPage() {
             <dl className={css.facts}>
               <div>
                 <dt>Créancier</dt>
-                <dd>{current.creditor}</dd>
+                <dd>{companyName(current.creditor)}</dd>
               </div>
               <div>
                 <dt>Montant</dt>
@@ -350,7 +354,9 @@ export function LitigationPage() {
                 {current.consent === 'WAITING' ? (
                   <Bouton label="Noter l’accord du créancier" onPress={() => noteConsent(current)} />
                 ) : (
-                  LITIGATION_STAGES[current.stage + 1]?.code !== 'CLOSED' && <Bouton label={`Passer à : ${labelOf(current.stage + 1)}`} onPress={() => advance(current)} />
+                  LITIGATION_STAGES[current.stage + 1]?.code !== 'CLOSED' && (
+                    <Bouton label={`Passer à : ${labelOf(current.stage + 1)}`} onPress={() => advance(current)} />
+                  )
                 )}
                 <Bouton variant="secondary" label="Clore la procédure" onPress={() => close(current)} />
               </div>

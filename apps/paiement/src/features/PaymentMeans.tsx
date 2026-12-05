@@ -1,7 +1,10 @@
-import type { PaymentInfo } from '@legarec/contracts';
+import { bicText, ibanText, isPlaceholder, type PaymentInfo } from '@legarec/contracts';
 import { Bouton, Onglets, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Debtor.module.css';
+
+/** A value still in brackets (« [IBAN DU COMPTE DÉDIÉ] ») is shown as configured, never regrouped. */
+const shown = (value: string, format: (value: string) => string) => (isPlaceholder(value) ? value : format(value));
 
 /** Transfer or cheque only: no online payment form anywhere. */
 export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
@@ -31,11 +34,11 @@ export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
             </div>
             <div>
               <dt>IBAN</dt>
-              <dd>{payment.iban}</dd>
+              <dd>{shown(payment.iban, ibanText)}</dd>
             </div>
             <div>
               <dt>BIC</dt>
-              <dd>{payment.bic}</dd>
+              <dd>{shown(payment.bic, bicText)}</dd>
             </div>
             <div>
               <dt>Référence à indiquer (obligatoire)</dt>

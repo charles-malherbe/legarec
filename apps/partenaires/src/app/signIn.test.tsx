@@ -162,7 +162,7 @@ describe('links received by a creditor', () => {
   });
   it('opens the account, whose second factor may wait', async () => {
     open('/activation/demo');
-    expect(await screen.findByText(/Invitation de Camille Laurent · rôle Créancier/)).toBeVisible();
+    expect(await screen.findByText(/Invitation de Camille LAURENT · rôle Créancier/)).toBeVisible();
     await choose(['Mot de passe', 'Confirmer']);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByRole('link', { name: /Plus tard/ })).toHaveAttribute('href', '/connexion');

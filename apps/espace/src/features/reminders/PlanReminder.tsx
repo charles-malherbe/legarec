@@ -1,4 +1,4 @@
-import { newReminder, REMINDER_LABELS, reminderPlanned, reminderTargets } from '@legarec/contracts';
+import { companyName, newReminder, REMINDER_LABELS, reminderPlanned, reminderTargets } from '@legarec/contracts';
 import { Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -58,7 +58,10 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
             type="select"
             value={form.caseId}
             error={errors.caseId}
-            options={[{ value: '', label: 'Choisir…' }, ...data.items.map((item) => ({ value: item.id, label: `${item.name} · ${item.creditor}` }))]}
+            options={[
+              { value: '', label: 'Choisir…' },
+              ...data.items.map((item) => ({ value: item.id, label: `${companyName(item.name)} · ${companyName(item.creditor)}` })),
+            ]}
             onChange={(caseId) => setForm({ ...form, caseId })}
           />
           <Champ

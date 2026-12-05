@@ -1,11 +1,10 @@
 import { Bouton, useShortcut } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { incomingCall as incoming } from '@legarec/contracts';
+import { companyName, fullName, incomingCall as incoming, phoneText } from '@legarec/contracts';
 import { useApi, useChange } from '../../app/data';
 import css from './Calls.module.css';
 import layout from '@legarec/ui/layout.module.css';
-
 
 /** A call from a known number opens the debtor's file as soon as it is answered. */
 export function IncomingCall() {
@@ -40,14 +39,15 @@ export function IncomingCall() {
     <div data-dark role="alertdialog" aria-labelledby="appel-entrant" className={`${css.call} ${css.incoming}`}>
       <div className={layout.text}>
         <span className={css.muted}>Appel entrant · 3CX · file Recouvrement (800)</span>
-        <strong id="appel-entrant">{data.name}</strong>
+        <strong id="appel-entrant">{fullName(data.name)}</strong>
         <span className={css.soft}>
-          {data.company} · {data.phone}
+          {/* The number of a ringing call stays text: it is answered with « Décrocher », not dialled. */}
+          {companyName(data.company)} · {phoneText(data.phone)}
         </span>
       </div>
       <div className={css.box}>
         <span className={css.soft}>
-          Dossier {data.reference} · {data.creditor}
+          Dossier {data.reference} · {companyName(data.creditor)}
         </span>
         <span className={css.muted}>{data.last}</span>
       </div>

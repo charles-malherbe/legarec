@@ -1,6 +1,6 @@
-import { caseDetail, formatCents, formatDate, type CaseDetail } from '@legarec/contracts';
-import { startCall, toTelHref } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
+import { caseDetail, companyName, emailText, formatCents, formatDate, fullName, type CaseDetail } from '@legarec/contracts';
+import { startCall } from '@legarec/platform';
+import { Alerte, Badge, Bouton, Carte, EtatListe, LienTelephone, Onglets, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -21,6 +21,7 @@ import { GdprCard } from './GdprCard';
 import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
 import { ReminderForm } from './ReminderForm';
+import { EmailLink } from '../../app/EmailLink';
 
 type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
 /** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
@@ -34,6 +35,8 @@ const initialsOf = (name: string) =>
     .join('')
     .slice(0, 2)
     .toUpperCase();
+/** A label of the history: a person's name (« Camille Laurent » → « Camille LAURENT »), else as written (« automatique »). */
+const actorText = (label: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(label.trim()) ? fullName(label) : label);
 
 export function CasePage() {
   const { id = '' } = useParams();
@@ -70,6 +73,10 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
+  const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
+  const creditorName = companyName(data.creditor);
+  const officerName = data.officer && fullName(data.officer);
+  const contactName = fullName(data.mainContact.name);
   const initials = initialsOf(data.name);
   const tabs: [Tab, string, number?][] = [
     ['overview', 'Vue d’ensemble'],
@@ -99,7 +106,7 @@ function CaseView({ data }: { data: CaseDetail }) {
         <Alerte
           tone="info"
           title="Lecture seule"
-          text={`Ce dossier est suivi par ${data.officer ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique.`}
+          text={`Ce dossier est suivi par ${officerName ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique.`}
         />
       )}
       <section aria-label="Débiteur" className={layout.card}>
@@ -111,7 +118,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             </span>
             <div className={layout.text}>
               <span className={layout.inline}>
-                <h1 className={layout.ficheTitle}>{data.name}</h1>
+                <h1 className={layout.ficheTitle}>{debtorName}</h1>
                 <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
                 {data.correctable && (
                   <Bouton variant="link" size="xs" label="Corriger le débiteur" onPress={() => setPanel('debtor')} expanded={panel === 'debtor'} />
@@ -120,9 +127,9 @@ function CaseView({ data }: { data: CaseDetail }) {
               <p className={layout.body}>
                 Créancier :{' '}
                 <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
-                  {data.creditor}
+                  {creditorName}
                 </Link>{' '}
-                · {data.reference} · {data.identifier} · Réf. créancier {data.creditorRef} · Gestionnaire : {data.officer ?? 'à attribuer'}
+                · {data.reference} · {data.identifier} · Réf. créancier {data.creditorRef} · Gestionnaire : {officerName ?? 'à attribuer'}
               </p>
             </div>
           </div>
@@ -144,19 +151,22 @@ function CaseView({ data }: { data: CaseDetail }) {
           style={{ paddingBlock: 'var(--sp-3)', borderTop: '1px solid var(--surface-3)', background: 'var(--surface-2)' }}
         >
           <span>
-            <strong>{data.mainContact.name}</strong>{' '}
-            <span className={layout.muted}>· {[data.mainContact.title, 'contact principal'].filter(Boolean).join(', ')}</span>
+            <strong>{contactName}</strong> <span className={layout.muted}>· {[data.mainContact.title, 'contact principal'].filter(Boolean).join(', ')}</span>
           </span>
           {data.contacts.map((contact) => (
             <span key={contact.id} className={layout.inline}>
-              {data.canAct && contact.kind === 'PHONE' ? (
-                <a href={toTelHref(contact.value)} className={layout.link}>
-                  {contact.value}
-                </a>
+              {contact.kind === 'PHONE' ? (
+                <LienTelephone number={contact.value} className={layout.link} />
               ) : data.canAct && ready('emails') ? (
-                <Bouton variant="link" size="sm" label={contact.value} ariaLabel={`Écrire à ${contact.value}`} onPress={() => writeEmail(contact.value)} />
+                <Bouton
+                  variant="link"
+                  size="sm"
+                  label={emailText(contact.value)}
+                  ariaLabel={`Écrire à ${emailText(contact.value)}`}
+                  onPress={() => writeEmail(contact.value)}
+                />
               ) : (
-                <span>{contact.value}</span>
+                <EmailLink address={contact.value} className={layout.link} />
               )}
               <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
             </span>
@@ -164,7 +174,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           {/* Marked as wrong by the application after Resend (question 224): no reminder leaves for it any more. */}
           {data.invalidEmails.map((contact) => (
             <span key={contact.id} className={layout.inline}>
-              <span>{contact.value}</span>
+              <span>{emailText(contact.value)}</span>
               <Statut label="Adresse invalide" tone="danger" />
               <span className={layout.muted}>· {contact.note}</span>
             </span>
@@ -270,8 +280,8 @@ function CaseView({ data }: { data: CaseDetail }) {
                       <span className={layout.muted}>{item.detail}</span>
                       <span className={layout.hint}>
                         {item.date}
-                        {item.actor && ` · ${item.actor}`}
-                        {item.onBehalfOf && ` · pour le compte de ${item.onBehalfOf}`}
+                        {item.actor && ` · ${actorText(item.actor)}`}
+                        {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
                       </span>
                     </span>
                   </li>
@@ -319,7 +329,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                   {initialsOf(data.creditor)}
                 </span>
                 <div className={layout.text}>
-                  <strong>{data.creditor}</strong>
+                  <strong>{creditorName}</strong>
                   <span className={layout.muted}>{data.mandate.sector}</span>
                 </div>
               </div>
@@ -352,7 +362,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               <h2>Ce débiteur doit aussi à un autre créancier</h2>
               <span className={layout.between}>
                 <span>
-                  {claim.creditor} · {claim.invoices} facture{claim.invoices > 1 ? 's' : ''}
+                  {companyName(claim.creditor)} · {claim.invoices} facture{claim.invoices > 1 ? 's' : ''}
                 </span>
                 <strong className={layout.num}>{formatCents(claim.amount)}</strong>
               </span>
@@ -362,17 +372,21 @@ function CaseView({ data }: { data: CaseDetail }) {
           <Carte title="Contact principal">
             <div className={layout.stack}>
               <div className={layout.text}>
-                <strong>{data.mainContact.name}</strong>
+                <strong>{contactName}</strong>
                 <span className={layout.muted}>{data.mainContact.title}</span>
               </div>
               <dl className={layout.stacked}>
                 <div>
                   <dt>Téléphone</dt>
-                  <dd>{data.mainContact.phone}</dd>
+                  <dd>
+                    <LienTelephone number={data.mainContact.phone} />
+                  </dd>
                 </div>
                 <div>
                   <dt>E-mail</dt>
-                  <dd>{data.mainContact.email}</dd>
+                  <dd>
+                    <EmailLink address={data.mainContact.email} />
+                  </dd>
                 </div>
                 <div>
                   <dt>Adresse</dt>
@@ -381,19 +395,8 @@ function CaseView({ data }: { data: CaseDetail }) {
               </dl>
               {data.canAct && (
                 <div className={layout.inline}>
-                  <Bouton
-                    variant="secondary"
-                    label="Appeler"
-                    ariaLabel={`Appeler ${data.mainContact.name}`}
-                    onPress={() => startCall(data.mainContact.phone)}
-                  />
-                  <Bouton
-                    variant="secondary"
-                    label="E-mail"
-                    ariaLabel={`E-mail : ${data.mainContact.name}`}
-                    onPress={() => writeEmail(null)}
-                    soon={soon('emails')}
-                  />
+                  <Bouton variant="secondary" label="Appeler" ariaLabel={`Appeler ${contactName}`} onPress={() => startCall(data.mainContact.phone)} />
+                  <Bouton variant="secondary" label="E-mail" ariaLabel={`E-mail : ${contactName}`} onPress={() => writeEmail(null)} soon={soon('emails')} />
                 </div>
               )}
             </div>

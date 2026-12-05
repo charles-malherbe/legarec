@@ -1,5 +1,5 @@
-import { supportTicket, ticketSent } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, Icone, Statut, useConfirm } from '@legarec/ui';
+import { emailText, supportTicket, ticketSent } from '@legarec/contracts';
+import { Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, Statut, useConfirm } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useChange } from '../../app/data';
@@ -211,7 +211,7 @@ function Support() {
       body: 'La réponse arrive à votre adresse e-mail.',
       details: [
         { k: 'Sujet', v: subject },
-        { k: 'Réponse à', v: user.email },
+        { k: 'Réponse à', v: emailText(user.email) },
       ],
       confirmLabel: 'Envoyer la demande',
       onConfirm: async () => {
@@ -243,9 +243,7 @@ function Support() {
           <Bouton type="submit" full label="Envoyer la demande" />
           <div className={layout.between}>
             <span className={layout.hint}>Ou directement</span>
-            <a className={layout.link} href="mailto:support@legarec.fr">
-              support@legarec.fr
-            </a>
+            <LienEmail address="support@legarec.fr" className={layout.link} />
           </div>
         </form>
       </Carte>

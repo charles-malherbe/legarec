@@ -29,3 +29,9 @@ it('shows nothing without a value', () => {
   );
   expect(container).toBeEmptyDOMElement();
 });
+
+it('does not link a value still between brackets', () => {
+  render(<LienTelephone number="[TÉLÉPHONE DU CABINET]" />);
+  expect(screen.getByText('[TÉLÉPHONE DU CABINET]')).toBeInTheDocument();
+  expect(screen.queryByRole('link')).toBeNull();
+});

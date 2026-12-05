@@ -1,3 +1,4 @@
+import { companyName } from '@legarec/contracts';
 import { findCompany, type CompanyRecord } from '@legarec/platform';
 import { useState } from 'react';
 import { Bouton } from './Bouton';
@@ -44,7 +45,7 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
   return (
     <div role="status" className={css.root} data-ceased={!record.active || undefined}>
       <span className={css.text}>
-        <span className={css.strong}>{record.name}</span>
+        <span className={css.strong}>{companyName(record.name)}</span>
         <span>
           {record.line}, {record.postalCode} {record.city} · TVA {record.vatNumber}
         </span>
@@ -56,7 +57,7 @@ export function FicheSirene({ number, onUse }: FicheSireneProps) {
         variant="secondary"
         size="sm"
         label="Reprendre ces informations"
-        ariaLabel={`Reprendre les informations de ${record.name}`}
+        ariaLabel={`Reprendre les informations de ${companyName(record.name)}`}
         onPress={() => onUse(record)}
       />
     </div>

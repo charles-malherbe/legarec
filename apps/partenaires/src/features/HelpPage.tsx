@@ -1,4 +1,4 @@
-import { Bouton, PageConnexion } from '@legarec/ui';
+import { Bouton, LienEmail, LienTelephone, PageConnexion } from '@legarec/ui';
 import page from '@legarec/ui/PageConnexion.module.css';
 import css from './HelpPage.module.css';
 
@@ -43,8 +43,8 @@ export function HelpPage() {
         <section className={css.section}>
           <h2>Toujours bloqué ?</h2>
           <p>
-            Le cabinet peut vous aider : écrivez à <a href="mailto:recouvrement@legarec.fr">recouvrement@legarec.fr</a> ou appelez le 01 87 88 02 98, du lundi
-            au vendredi, 9 h – 19 h.
+            Le cabinet peut vous aider : écrivez à <LienEmail address="recouvrement@legarec.fr" /> ou appelez le <LienTelephone number="01 87 88 02 98" />, du
+            lundi au vendredi, 9 h – 19 h.
           </p>
         </section>
         <section className={css.section}>

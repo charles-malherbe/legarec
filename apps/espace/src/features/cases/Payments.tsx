@@ -1,4 +1,15 @@
-import { allocatePayment, formatCents, formatDate, newPayment, parseCents, PAYMENT_STATUS_LABELS, type CaseDetail, type Payment } from '@legarec/contracts';
+import {
+  allocatePayment,
+  companyName,
+  formatCents,
+  formatDate,
+  fullName,
+  newPayment,
+  parseCents,
+  PAYMENT_STATUS_LABELS,
+  type CaseDetail,
+  type Payment,
+} from '@legarec/contracts';
 import { Badge, Bouton, Carte, Case, Champ, Onglets, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -53,7 +64,7 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
             : 'La quittance sera générée au rapprochement du virement.',
       confirmLabel: 'Enregistrer le paiement',
       details: [
-        { k: 'Dossier', v: `${data.name} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
         { k: 'Moyen', v: method === 'CHEQUE' ? `Chèque ${chequeNumber} · ${bank}` : `Virement · ${label}` },
         { k: 'Montant', v: formatCents(value) },
         { k: 'Imputation prévue', v: `Intérêts ${formatCents(split.interest)} · principal ${formatCents(split.principal)}` },
@@ -125,7 +136,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
       confirmLabel: bounced ? 'Déclarer impayé' : 'Confirmer',
       reasonLabel: bounced ? 'Motif du rejet' : undefined,
       details: [
-        { k: 'Dossier', v: data.name },
+        { k: 'Dossier', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
         { k: 'Montant', v: formatCents(payment.amount) },
         ...(payment.chequeNumber ? [{ k: 'Chèque', v: payment.chequeNumber }] : []),
       ],

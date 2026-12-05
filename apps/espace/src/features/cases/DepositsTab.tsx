@@ -1,4 +1,14 @@
-import { depositAccepted, depositRefusal, formatCents, formatDate, type DepositItem, type depositsData } from '@legarec/contracts';
+import {
+  companyName,
+  depositAccepted,
+  depositRefusal,
+  emailText,
+  formatCents,
+  formatDate,
+  phoneText,
+  type DepositItem,
+  type depositsData,
+} from '@legarec/contracts';
 import { Bouton, Tableau, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useNavigate } from 'react-router';
@@ -8,6 +18,11 @@ import { useChange } from '../../app/data';
 import { listState } from '../../shared/listState';
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
+/**
+ * The name given, never all in capitals. « Particulier » only says that no SIRET was given (a sole trader may lack one), so
+ * the name is not read as a person's.
+ */
+const debtorName = (row: DepositItem) => companyName(row.debtor);
 
 /**
  * Claims deposited by creditors, waiting for the Director or the manager before they become cases (question 155). What the
@@ -42,10 +57,13 @@ export function DepositsTab({
     onClear: () => undefined,
   });
   const details = (row: DepositItem) => [
-    { k: 'Créancier', v: row.creditor },
-    { k: 'Débiteur (nom donné)', v: `${row.debtor} · ${row.identifier}` },
+    { k: 'Créancier', v: companyName(row.creditor) },
+    { k: 'Débiteur (nom donné)', v: `${debtorName(row)} · ${row.identifier}` },
     { k: 'Adresse', v: row.address || '—' },
-    { k: 'Contacts (non vérifiés)', v: [row.email, ...row.otherEmails, row.phone, ...row.otherPhones].filter(Boolean).join(' · ') || '—' },
+    {
+      k: 'Contacts (non vérifiés)',
+      v: [...[row.email, ...row.otherEmails].map(emailText), ...[row.phone, ...row.otherPhones].map(phoneText)].filter(Boolean).join(' · ') || '—',
+    },
     {
       k: 'Factures',
       v: `${row.invoices.map((line) => `${line.number} (${formatCents(line.amount)}, échue le ${formatDate(line.dueOn)})`).join(', ')} · ${formatCents(row.total)}`,
@@ -108,7 +126,7 @@ export function DepositsTab({
         bordered={false}
         rows={rows}
         rowId={(row) => row.id}
-        rowLabel={(row) => row.debtor}
+        rowLabel={debtorName}
         state={state}
         columns={[
           {
@@ -116,12 +134,12 @@ export function DepositsTab({
             label: 'Débiteur (nom donné)',
             render: (row) => (
               <span className={layout.text}>
-                <strong className={layout.strong}>{row.debtor}</strong>
+                <strong className={layout.strong}>{debtorName(row)}</strong>
                 <span className={layout.hint}>{row.identifier}</span>
               </span>
             ),
           },
-          { key: 'creditor', label: 'Créancier', value: (row) => row.creditor },
+          { key: 'creditor', label: 'Créancier', value: (row) => companyName(row.creditor) },
           {
             key: 'invoices',
             label: 'Factures',
@@ -143,8 +161,8 @@ export function DepositsTab({
             align: 'right',
             render: (row) => (
               <span className={layout.inline}>
-                <Bouton size="sm" label="Ouvrir le dossier" ariaLabel={`Ouvrir le dossier de ${row.debtor}`} onPress={() => open(row)} />
-                <Bouton variant="danger-outline" size="sm" label="Refuser" ariaLabel={`Refuser la créance de ${row.debtor}`} onPress={() => refuse(row)} />
+                <Bouton size="sm" label="Ouvrir le dossier" ariaLabel={`Ouvrir le dossier de ${debtorName(row)}`} onPress={() => open(row)} />
+                <Bouton variant="danger-outline" size="sm" label="Refuser" ariaLabel={`Refuser la créance de ${debtorName(row)}`} onPress={() => refuse(row)} />
               </span>
             ),
           },
