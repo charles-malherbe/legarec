@@ -25,6 +25,7 @@ import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
 import { creditorContactOf } from './creditor-requests';
+import { invalidEmailsOf, reminderExchanges } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
@@ -213,6 +214,7 @@ export class CasesService {
       remindersTotal: 0,
       risk: null,
       contacts: found.contacts.map(({ id: contactId, kind, value, status }) => ({ id: contactId, kind, value, verified: status === 'VERIFIED' })),
+      invalidEmails: await invalidEmailsOf(tx, id),
       mainContact: {
         name: found.contactName ?? 'Aucun interlocuteur',
         title: found.contactTitle ?? '',
@@ -264,6 +266,8 @@ export class CasesService {
           at: message.createdAt,
         })),
         ...(await callExchanges(tx, id, SHOWN)),
+        // The e-mail reminders, with what Resend said of each (question 226).
+        ...(await reminderExchanges(tx, id, SHOWN)),
       ]
         .toSorted((a, b) => b.at.getTime() - a.at.getTime())
         .slice(0, SHOWN)
