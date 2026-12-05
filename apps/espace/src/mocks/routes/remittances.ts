@@ -1,4 +1,4 @@
-import { canAccessBilling, staffStatementBody, type RemittanceLine, type RemittanceRow } from '@legarec/contracts';
+import { canAccessBilling, staffStatementBody, type RemittanceClawback, type RemittanceLine, type RemittanceRow } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
@@ -25,6 +25,7 @@ const row = (
     feesVat,
     feesGross: feesNet + feesVat,
     credits: 0,
+    clawbacks: 0,
     toPay: Math.max(collected - feesNet - feesVat, 0),
     accountId: account ? `compte-${creditorId}` : null,
     account,
@@ -34,7 +35,8 @@ const row = (
 };
 /** Fictitious batch, the creditors of the demonstration (docs/propositions, écran 3). */
 const seed = (): RemittanceRow[] => [
-  row('md', 'Matériaux Delta', 4, 2490200, 203716, 'READY', 'FR76 •••• 4521'),
+  // A cheque of 1 200 € unpaid after the batch paid on 15/11/2026: taken back from this one (question 297).
+  { ...row('md', 'Matériaux Delta', 4, 2490200, 203716, 'READY', 'FR76 •••• 4521'), clawbacks: 120_000, toPay: 2490200 - 203716 - 40743 - 120_000 },
   row('er', 'Énergies Rhône', 17, 4264366, 298506, 'READY', 'FR76 •••• 8830'),
   row('mt', 'Médiatel', 9, 1825000, 167250, 'READY', 'FR76 •••• 1107'),
   row('ta', 'TransAlp Leasing', 5, 1260000, 126000, 'NO_ACCOUNT', null),
@@ -99,6 +101,25 @@ const paidBatch = (): Batch => {
     rows,
   };
 };
+/** The reprise of Matériaux Delta: a cheque remitted with FA-2026-0116, unpaid since (question 297). */
+const seedClawbacks = (): RemittanceClawback[] => [
+  {
+    id: 'reprise-md-1',
+    creditorId: 'md',
+    creditor: 'Matériaux Delta',
+    reference: 'LGR-2026-01218',
+    cheque: '0004512',
+    bouncedOn: '2026-11-18',
+    amount: 120_000,
+    feeNet: 9_600,
+    feeVat: 1_920,
+    remittedOn: '2026-11-15',
+    invoiceId: 'FA-2026-0116',
+    invoice: 'FA-2026-0116',
+    takenOn: null,
+  },
+];
+let clawbacks = seedClawbacks();
 let draft = seed();
 let batches: Batch[] = [paidBatch()];
 /** The statement in PDF asked by each colleague, served once. */
@@ -106,6 +127,7 @@ const statements = new Map<string, { id: string; from: string; to: string; batch
 let statementCount = 0;
 export const resetRemittances = () => {
   statements.clear();
+  clawbacks = seedClawbacks();
   draft = seed();
   batches = [paidBatch()];
 };
@@ -179,6 +201,10 @@ export const remittanceHandlers = [
         ...batches,
       ];
       draft = draft.filter((item) => item.state !== 'READY' || kept.has(item.creditorId));
+      // The reprises of the creditors remitted are taken back by this batch.
+      clawbacks = clawbacks.map((item) =>
+        item.takenOn === null && ready.some((entry) => entry.creditorId === item.creditorId) ? { ...item, takenOn: '2026-11-21' } : item,
+      );
       audit(session, 'Lot de reversements validé', 'ADMINISTRATIVE');
       return HttpResponse.json({ id });
     }),
@@ -186,6 +212,10 @@ export const remittanceHandlers = [
   http.get(
     '/api/remittances',
     guarded(canAccessBilling, () => HttpResponse.json({ items: batches.map(({ rows: _rows, ...batch }) => batch) })),
+  ),
+  http.get(
+    '/api/remittances/clawbacks',
+    guarded(canAccessBilling, () => HttpResponse.json({ items: clawbacks })),
   ),
   http.get(
     '/api/remittances/draft/:creditorId/lines',

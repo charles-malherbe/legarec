@@ -77,9 +77,28 @@ model Remittance {
   bankAccountId String?         @map("bank_account_id") @db.Uuid
   invoiceId     String?         @map("invoice_id") @db.Uuid
   reason        String?
+  clawbackCents BigInt          @default(0) @map("clawback_cents")
 
   @@unique([batchId, creditorId])
   @@map("remittances")
+}
+
+// A cheque unpaid after a remittance gave it: taken back by the next one (lot S, question 297). Written by `app.change_payment`.
+model RemittanceClawback {
+  id           String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  paymentId    String   @unique @map("payment_id") @db.Uuid
+  caseId       String   @map("case_id") @db.Uuid
+  creditorId   String   @map("creditor_id") @db.Uuid
+  amountCents  BigInt   @map("amount_cents")
+  remittedId   String   @map("remitted_id") @db.Uuid
+  remittanceId String?  @map("remittance_id") @db.Uuid
+  createdBy    String   @map("created_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  createdAt    DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([remittedId], map: "remittance_clawbacks_remitted")
+  @@index([remittanceId], map: "remittance_clawbacks_taken")
+  @@map("remittance_clawbacks")
 }
 
 model RemittanceLine {

@@ -516,7 +516,8 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Encaissé', 'Paiements définitifs : chèques encaissés et virements rapprochés depuis le dernier lot'],
               ['Commission', 'Calculée par l’application selon le mandat du créancier, non modifiable à la main'],
-              ['Net reversé', 'Encaissé moins la commission : le montant viré au créancier'],
+              ['Reprises', 'Chèques revenus impayés après un reversement précédent, repris sur celui-ci'],
+              ['Net reversé', 'Encaissé moins la commission et les reprises, plus les avoirs rendus : le montant viré au créancier'],
             ],
           },
           {
@@ -900,6 +901,10 @@ export const ARTICLES: Article[] = [
               ['Encaissé (chèque)', 'Le paiement devient définitif et la quittance est générée'],
               ['Rapprocher (virement)', 'Le virement est rapproché du dossier : la quittance est générée immédiatement'],
               ['Impayé (chèque)', 'Avec un motif de rejet : le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend'],
+              [
+                'Impayé (chèque déjà encaissé)',
+                'Le chèque revient de la banque : même effet, sa quittance ne vaut plus, et s’il a déjà été reversé au créancier, il est repris sur son prochain reversement',
+              ],
             ],
           },
           {
@@ -1053,7 +1058,21 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans « Virements à faire » ou « Versés », « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture de commission de ce reversement, motif prérempli (« Correction du reversement du… »). Rien n’est écrit avant « Enregistrer le brouillon » ou « Émettre l’avoir », qui demande confirmation avec le récapitulatif. Les reprises (chèque impayé après reversement) n’existent pas pour l’instant.',
+            text: 'Dans « Virements à faire » ou « Versés », « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture de commission de ce reversement, motif prérempli (« Correction du reversement du… »). Rien n’est écrit avant « Enregistrer le brouillon » ou « Émettre l’avoir », qui demande confirmation avec le récapitulatif.',
+          },
+        ],
+      },
+      {
+        id: 'reprises',
+        title: 'Reprises : chèque impayé après reversement',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un chèque déjà encaissé peut revenir impayé de la banque : le gestionnaire le déclare « Impayé » dans le dossier. S’il a déjà été reversé, son montant est repris sur le prochain reversement du créancier : colonne « À verser » (« après … de reprise ») du lot à valider et ligne « Reprises » de la confirmation. Si rien ne le couvre encore, le créancier est « Sous le seuil » et la reprise attend le lot suivant.',
+          },
+          {
+            kind: 'p',
+            text: 'La carte « Reprises », sous le lot à valider, liste chaque chèque concerné : dossier, date de l’impayé, date du reversement, montant repris et commission facturée dessus. Cette commission se corrige par un avoir : « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture du reversement, motif et montant hors taxes de la commission préremplis, suite « Prochain reversement ». Rien n’est écrit avant l’émission confirmée.',
           },
         ],
       },

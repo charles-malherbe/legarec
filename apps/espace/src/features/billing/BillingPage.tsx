@@ -47,7 +47,7 @@ const NOT_AVAILABLE = 'La création depuis un modèle n’est pas encore disponi
 const notAvailable = (problem: unknown) => problem instanceof ApiError && (problem.body as { code?: string } | null)?.code === 'NOT_AVAILABLE';
 
 type Copy = { client: string; subject: string; amount: number | null };
-type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; reason?: string; draft?: CreditNoteDraft };
+type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; reason?: string; commission?: number; draft?: CreditNoteDraft };
 
 export function BillingPage() {
   const toast = useToast();
@@ -74,7 +74,7 @@ export function BillingPage() {
   const [client, setClient] = useState('all');
   const [status, setStatus] = useState('all');
   const [seed, setSeed] = useState<Seed>(
-    prefill ? { key: 0, type: 'CREDIT_NOTE', invoice: prefill.invoice, reason: prefill.reason } : { key: 0, type: 'INVOICE' },
+    prefill ? { key: 0, type: 'CREDIT_NOTE', invoice: prefill.invoice, reason: prefill.reason, commission: prefill.commission } : { key: 0, type: 'INVOICE' },
   );
   const credits = creditNoteRows(useApi(creditNotesData, '/credit-notes').data);
   const documents = data?.documents ?? [];
@@ -296,7 +296,17 @@ function Creator({
     </fieldset>
   );
   if (type === 'CREDIT_NOTE')
-    return <CreditNoteCreator typePicker={picker} invoiceNumber={seed.invoice} reason={seed.reason} draft={seed.draft} onClose={onClose} onIssued={onIssued} />;
+    return (
+      <CreditNoteCreator
+        typePicker={picker}
+        invoiceNumber={seed.invoice}
+        reason={seed.reason}
+        commission={seed.commission}
+        draft={seed.draft}
+        onClose={onClose}
+        onIssued={onIssued}
+      />
+    );
   return (
     <DocumentCreator
       key={type}
