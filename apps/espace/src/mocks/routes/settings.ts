@@ -375,7 +375,9 @@ export const settingsHandlers = [
       }[item.status];
       if (!next) return notFound();
       if (!allowed.includes(String(params.action))) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      secrets = secrets.map((entry) => (entry === item ? { ...entry, ...next } : entry));
+      // Revoked by the Director, the key is deleted: it leaves the list.
+      secrets =
+        next.status === 'REVOKED' ? secrets.filter((entry) => entry !== item) : secrets.map((entry) => (entry === item ? { ...entry, ...next } : entry));
       audit(
         session,
         `Secret ${item.name} : ${{ rotate: 'renouvelé', revoke: director ? 'révoqué' : 'révocation demandée', keep: 'révocation refusée' }[String(params.action)]}`,

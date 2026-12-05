@@ -41,7 +41,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
     confirm({
       tone: 'danger',
       title: `Révoquer ${item.name} ?`,
-      body: `${director ? '' : 'La révocation attend l’accord du Directeur. '}Le service ${item.service} cessera immédiatement de fonctionner jusqu’à l’ajout d’une nouvelle clé. Cette action est irréversible.`,
+      body: `${director ? '' : 'La révocation attend l’accord du Directeur. '}Le service ${item.service} cessera immédiatement de fonctionner jusqu’à l’ajout d’une nouvelle clé. ${director ? 'La clé est supprimée de la liste ; ' : 'Une fois révoquée, la clé sera supprimée de la liste ; '}le journal d’audit garde la trace de la révocation. Cette action est irréversible.`,
       details: [
         { k: 'Secret', v: item.name },
         { k: 'Service', v: item.service },
@@ -50,7 +50,7 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
       confirmLabel: director ? 'Révoquer définitivement' : 'Demander la révocation',
       onConfirm: async () => {
         await change(`/secrets/${item.id}/revoke`);
-        toast({ message: director ? `${item.name} révoqué.` : 'Révocation soumise au Directeur.' });
+        toast({ message: director ? `${item.name} révoqué et supprimé.` : 'Révocation soumise au Directeur.' });
       },
     });
   const renew = () => {

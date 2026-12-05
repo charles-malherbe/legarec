@@ -82,7 +82,8 @@ describe('delegations and audit', () => {
     await call('dev', '/secrets/k-resend/revoke', {});
     expect(await text('dev', '/secrets')).toContain('REVOKE_PENDING');
     await call('ad', '/secrets/k-resend/revoke', {});
-    expect(await text('dev', '/secrets')).toContain('"REVOKED"');
+    // Revoked by the Director, the key is deleted.
+    expect(await text('dev', '/secrets')).not.toContain('k-resend');
   });
   it('never lets the shared mailbox answer', async () => {
     expect((await call('dev', '/mailboxes/b1/auto-reply', { text: 'x', until: null }, 'PUT')).status).toBe(403);
