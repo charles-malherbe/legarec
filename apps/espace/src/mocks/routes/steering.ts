@@ -409,7 +409,7 @@ const doc = (
   duration: string | null,
   status: string,
   tone: BillingData['documents'][number]['tone'],
-  manual?: { dueOn?: string; left?: number; settleable?: boolean; validUntil?: string | null; decidable?: boolean; idLine?: string },
+  manual?: { dueOn?: string; left?: number; settleable?: boolean; validUntil?: string | null; decidable?: boolean; idLine?: string; toProspect?: boolean },
 ): BillingData['documents'][number] => ({
   id: number,
   type,
@@ -438,11 +438,13 @@ const seedDocuments = () => [
   // Quotes and contracts (question 299): the answer of the client noted by hand.
   doc('DE-2026-0042', 'QUOTE', 'Boulangeries Rivaud', '', 'Recouvrement amiable', '2026-11-18', 1224000, null, 'En attente', 'warning', {
     idLine: 'Prospect',
+    toProspect: true,
     validUntil: '2026-12-18',
     decidable: true,
   }),
   doc('DE-2026-0041', 'QUOTE', 'Cliniques Saône', '', 'Audit de portefeuille', '2026-11-12', 144000, null, 'Accepté', 'success', {
     idLine: 'Prospect',
+    toProspect: true,
     validUntil: '2026-12-12',
     decidable: false,
   }),
@@ -452,6 +454,7 @@ const seedDocuments = () => [
   }),
   doc('DE-2026-0039', 'QUOTE', 'Atelier Nova', '', 'Recouvrement amiable', '2026-10-21', 480000, null, 'Refusé', 'neutral', {
     idLine: 'Prospect',
+    toProspect: true,
     validUntil: '2026-11-20',
     decidable: false,
   }),

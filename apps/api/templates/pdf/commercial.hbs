@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{document.title}} n° {{document.number}}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #1d2433; line-height: 1.45; }
+  p { margin: 0 0 3mm; }
+  h1 { font-size: 17pt; margin: 0 0 2mm; color: #14284b; }
+  .firm { font-size: 9pt; color: #555555; margin-bottom: 8mm; }
+  .head { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 8mm; }
+  .client { width: 80mm; border: 0.3mm solid #d8dce5; padding: 3mm 4mm; }
+  .client .label, .meta .label { font-size: 8.5pt; color: #555555; }
+  table { width: 100%; border-collapse: collapse; margin: 4mm 0 6mm; }
+  th, td { text-align: left; padding: 2mm 1mm; border-bottom: 0.3mm solid #d8dce5; vertical-align: top; }
+  th { font-size: 9pt; color: #555555; font-weight: normal; }
+  .amount { text-align: right; white-space: nowrap; }
+  .totals { width: 80mm; margin-left: auto; }
+  .totals td { border-bottom: none; padding: 1mm; }
+  .totals .total td { font-weight: bold; border-top: 0.3mm solid #1d2433; padding-top: 2mm; }
+  ol { padding-left: 5mm; }
+  li { margin-bottom: 2mm; }
+  .signatures { display: flex; justify-content: space-between; gap: 10mm; margin-top: 10mm; }
+  .signatures div { width: 80mm; min-height: 30mm; border: 0.3mm solid #d8dce5; padding: 3mm 4mm; }
+  .signatures .label { font-size: 8.5pt; color: #555555; }
+  .note { margin-top: 4mm; }
+  .legal { font-size: 8.5pt; color: #555555; margin-top: 10mm; border-top: 0.3mm solid #d8dce5; padding-top: 3mm; }
+  .legal p { margin: 0 0 2mm; }
+</style>
+</head>
+<body>
+  <div class="firm">
+    <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
+    {{firm.address}} · {{firm.phone}}<br>
+    SIREN {{firm.siren}} · TVA intracommunautaire {{firm.vat}}
+  </div>
+  <div class="head">
+    <div class="meta">
+      <h1>{{document.title}} n° {{document.number}}</h1>
+      <p><span class="label">Date d’émission</span><br>{{document.issuedOn}}</p>
+      {{#if quote}}<p><span class="label">Valable jusqu’au</span><br>{{document.validUntil}}</p>{{/if}}
+    </div>
+    <div class="client">
+      <span class="label">{{#if quote}}Client{{else}}Créancier{{/if}}</span><br>
+      <strong>{{client.legalName}}</strong><br>
+      {{#each client.address}}{{this}}<br>{{/each}}
+      {{#if client.siren}}SIREN {{client.siren}}<br>{{/if}}
+      {{#if client.vatNumber}}TVA intracommunautaire {{client.vatNumber}}{{/if}}
+    </div>
+  </div>
+  <p><strong>Objet : {{subject}}</strong></p>
+  {{#if quote}}
+  <table>
+    <thead>
+      <tr><th>Désignation</th><th class="amount">Montant HT</th><th class="amount">TVA</th><th class="amount">Montant TTC</th></tr>
+    </thead>
+    <tbody>
+      {{#each lines}}<tr><td>{{label}}</td><td class="amount">{{net}}</td><td class="amount">{{vat}}</td><td class="amount">{{gross}}</td></tr>{{/each}}
+    </tbody>
+  </table>
+  <table class="totals">
+    <tr><td>Total HT</td><td class="amount">{{totals.net}}</td></tr>
+    <tr><td>TVA 20 %</td><td class="amount">{{totals.vat}}</td></tr>
+    <tr class="total"><td>Total TTC</td><td class="amount">{{totals.gross}}</td></tr>
+  </table>
+  {{else}}
+  <ol>
+    {{#each articles}}<li><strong>{{title}}.</strong> {{text}}</li>{{/each}}
+  </ol>
+  {{/if}}
+  {{#each notes}}<p class="note">{{this}}</p>{{/each}}
+  <div class="signatures">
+    <div>
+      <span class="label">{{#if quote}}Bon pour accord, pour le client{{else}}Pour le créancier{{/if}}</span><br>
+      {{#if client.signer}}{{client.signer}}<br>{{/if}}
+      <span class="label">Date et signature</span>
+    </div>
+    <div>
+      <span class="label">Pour {{firm.name}}</span><br>
+      <span class="label">Date et signature</span>
+    </div>
+  </div>
+  <div class="legal">
+    {{#each legal}}<p>{{this}}</p>{{/each}}
+  </div>
+</body>
+</html>

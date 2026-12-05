@@ -130,7 +130,7 @@ export const AUDIT_ACTIONS = {
   REMITTANCE_RETAINED: 'Créancier retenu du lot de reversements',
   REMITTANCES_PAID: 'Reversements marqués comme versés',
   CREDIT_NOTE_ISSUED: 'Avoir émis',
-  BILLING_PDF_DOWNLOADED: 'PDF d’une facture ou d’un avoir téléchargé',
+  BILLING_PDF_DOWNLOADED: 'PDF d’un document de la facturation téléchargé',
   STATEMENT_PDF_DOWNLOADED: 'Relevé PDF d’un créancier téléchargé',
   REMITTANCE_STATEMENT_DOWNLOADED: 'Relevé de reversement téléchargé',
   // Signed mandate agreement (question 198)

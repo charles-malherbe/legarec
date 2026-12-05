@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { actsOn, caseOfEmail, contactsOf, readable } from './cases';
-import { BILLING_CONTACTS, isBillingDocument } from './creditNotes';
+import { BILLING_CONTACTS, isBillingDocument, PROSPECT_QUOTES } from './creditNotes';
 import type { Session } from '@legarec/contracts';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -530,11 +530,11 @@ export const messageHandlers = [
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { caseId, to, statement, capOverride, documentId } = parsed.data;
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
-      // An invoice or a credit note: outside any case, by those who read the billing, to a contact of its creditor (V3).
+      // A document of the billing (a quote to a prospect aside: no creditor): outside any case, by those who read the billing, to a contact of its creditor (V3).
       if (documentId) {
         if (caseId || statement) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
         if (!canAccessBilling(session)) return forbidden();
-        if (!isBillingDocument(documentId)) return notFound();
+        if (!isBillingDocument(documentId) || PROSPECT_QUOTES.has(documentId)) return notFound();
         if (!BILLING_CONTACTS.some((item) => item.email === to.toLowerCase())) return HttpResponse.json({ code: 'NOT_A_CONTACT' }, { status: 422 });
       }
       if (caseId && !actsOn(session, caseId)) return forbidden();

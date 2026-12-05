@@ -30,6 +30,7 @@ import type { StaffActor } from '../cases/cases.service';
 import { SettingValues } from '../settings/values';
 import { firmToIssue } from './firm';
 import { askBillingPdf, BILLING_PDFS, billingFileName, readBillingPrint, takeBillingPdf } from './billing-pdf.jobs';
+import { commercialFileName, readCommercialPrint } from './commercial-pdf';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -204,6 +205,7 @@ export class BillingController {
               tone,
               validUntil: offer.validUntil,
               decidable,
+              toProspect: prospect,
             };
           }),
         ),
@@ -394,7 +396,7 @@ export class BillingController {
   @ApiOkResponse({ standardSchema: billingPdfAsked })
   async askPdf(@Param('id') id: string): Promise<{ id: string }> {
     await this.limits.take(BILLING_PDFS, (currentActor() as StaffActor).userId);
-    return askBillingPdf(this.database.tx, this.outbox, id);
+    return askBillingPdf(this.database.tx, this.outbox, id, true);
   }
 
   /** « Envoyer » an invoice or a credit note (V3): the contacts of its creditor, the main one first, and the name of its file. */
@@ -402,7 +404,12 @@ export class BillingController {
   @ApiOkResponse({ standardSchema: billingRecipients })
   async recipients(@Param('id') id: string): Promise<BillingRecipients> {
     const { tx } = this.database;
-    const print = await readBillingPrint(tx, id);
+    // A quote or a contract (question 300): to its creditor; a quote to a prospect has no contact here.
+    const offer = await readCommercialPrint(tx, id);
+    if (offer && !offer.creditorId) return { number: offer.number, fileName: commercialFileName(offer), contacts: [] };
+    const print = offer
+      ? { number: offer.number, fileName: commercialFileName(offer) }
+      : await readBillingPrint(tx, id).then((read) => ({ number: read.number, fileName: billingFileName(read) }));
     const [{ creditor }] = (await tx.$queryRaw<{ creditor: string }[]>`SELECT app.billing_creditor(${id}::uuid) AS creditor`) as [{ creditor: string }];
     const contacts = await tx.creditorContact.findMany({
       where: { creditorId: creditor },
@@ -411,7 +418,7 @@ export class BillingController {
     });
     return {
       number: print.number,
-      fileName: billingFileName(print),
+      fileName: print.fileName,
       contacts: contacts.map((item) => ({ name: item.name, email: item.email, main: item.isMain })),
     };
   }
@@ -424,8 +431,8 @@ export class BillingController {
     // Who reads first, as PostgreSQL knows it: a delegation claimed and not held learns nothing, not even that a file exists.
     const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
     if (!allowed) throw forbidden();
-    const { bytes, name, documentId } = await takeBillingPdf(tx, id);
-    await this.audit.log({ action: 'BILLING_PDF_DOWNLOADED', entity: { type: 'billing_document', id: documentId } });
+    const { bytes, name, documentId, commercial } = await takeBillingPdf(tx, id, true);
+    await this.audit.log({ action: 'BILLING_PDF_DOWNLOADED', entity: { type: commercial ? 'commercial_document' : 'billing_document', id: documentId } });
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 }

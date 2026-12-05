@@ -1059,7 +1059,7 @@ export const ARTICLES: Article[] = [
               '« Émettre le devis » demande confirmation avec le client, les totaux et la date de fin de validité : le devis prend le numéro DE- suivant et vaut 30 jours. « Émettre le contrat » demande confirmation avec le créancier, les signataires, le taux et la durée : il prend le numéro CT- suivant. Un document émis ne se modifie plus.',
               'Il n’y a pas de signature électronique : le client retourne le devis daté et signé, le contrat est signé sur papier par les deux signataires. Notez ensuite sa réponse depuis la liste : « Marquer accepté » ou « Marquer refusé » pour un devis (un devis expiré ne peut plus qu’être refusé), « Marquer signé » avec la date de la seconde signature pour un contrat. La réponse est confirmée et notée une seule fois.',
               'Statuts : devis « En attente », « Expiré », « Accepté », « Refusé » ; contrat « En attente de signature », « Signé », et pour un contrat non reconductible « À renouveler » pendant le préavis, puis « Terminé ». L’en-tête compte les devis en attente et les contrats actifs, à renouveler et à signer.',
-              'Le PDF et l’envoi d’un devis ou d’un contrat ne sont pas encore disponibles : les boutons « PDF » et « Envoyer » restent inactifs sur ces lignes.',
+              '« PDF » télécharge le devis ou le contrat émis, avec les cases « Date et signature » à remplir. « Envoyer » ouvre un message de votre boîte vers un contact du créancier, le PDF joint au départ. Un devis à un prospect n’a pas de contact : « Envoyer » reste inactif, téléchargez son PDF et adressez-le vous-même.',
             ],
           },
         ],
