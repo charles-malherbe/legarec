@@ -1469,7 +1469,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés (Aujourd’hui, 7 jours, 30 jours), les points d’attention et les objectifs. Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes.',
+            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes.',
           },
         ],
       },

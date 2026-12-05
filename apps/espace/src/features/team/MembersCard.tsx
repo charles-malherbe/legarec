@@ -335,10 +335,16 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
   const partner = role === 'CREDITOR';
   const [taken, setTaken] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState(false);
-  const valid =
-    firstName.trim() &&
-    lastName.trim() &&
-    (partner ? creditorId && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim()) : /^[^\s@]+@legarec\.fr$/i.test(email.trim()));
+  const [touched, setTouched] = useState(false);
+  const goodEmail = partner ? /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim()) : /^[^\s@]+@legarec\.fr$/i.test(email.trim());
+  // Said once the field is left, rather than a button greyed without a word.
+  const emailError =
+    touched && email.trim() && !goodEmail
+      ? partner
+        ? 'Adresse e-mail invalide (nom@entreprise.fr).'
+        : 'Adresse @legarec.fr attendue (initiales@legarec.fr).'
+      : undefined;
+  const valid = firstName.trim() && lastName.trim() && goodEmail && (!partner || creditorId);
   const submit = () =>
     confirm({
       title: 'Envoyer cette invitation ?',
@@ -387,6 +393,8 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
               ? 'Adresse de l’interlocuteur chez le créancier.'
               : 'Adresse @legarec.fr. Initiales en double : ajoutez la deuxième lettre du nom (cla@). La boîte est demandée au Développeur.'
           }
+          error={emailError}
+          onBlur={() => setTouched(true)}
           onChange={setEmail}
         />
         <Champ
