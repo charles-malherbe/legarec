@@ -127,8 +127,10 @@ describe('templates', () => {
     expect((await call('manager', 'POST', `/${id}/import`, { source, fileName: 'appel.html' })).status).toBe(204);
     expect((await detail('manager', id)).pending).toMatchObject({ accepted: true });
     expect((await call('manager', 'POST', `/${id}/submit`, { acknowledged: true })).status).toBe(204);
-    // Removed: the catalogue's never, the firm's by the Director or the manager; the version that waited is cancelled.
+    // Removed: by whoever validates templates; a template of the reminders or a mandatory one never.
     expect((await call('director', 'DELETE', '/amiable')).status).toBe(409);
+    expect((await call('director', 'DELETE', '/amiable')).body).toEqual({ code: 'TEMPLATE_AUTOMATED' });
+    expect((await call('director', 'DELETE', '/fac-com')).body).toEqual({ code: 'TEMPLATE_REQUIRED' });
     expect((await call('officerA', 'DELETE', `/${id}`)).status).toBe(403);
     expect((await call('manager', 'DELETE', `/${id}`)).status).toBe(204);
     expect((await call('manager', 'DELETE', `/${id}`)).status).toBe(404);
@@ -142,29 +144,48 @@ describe('templates', () => {
     // Its name is free again.
     expect((await call('director', 'POST', '', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
-  it('hides a template of billing and shows it again, never the commission invoice (03/12/2026)', async () => {
+  it('hides any template but those a mandatory sending needs, and shows it again (05/12/2026)', async () => {
     const item = async (id: string) => templatesData.parse((await call('officerA', 'GET', '')).body).items.find((entry) => entry.id === id);
-    expect(await item('fac-forfait')).toMatchObject({ category: 'BILLING', hideable: true, hidden: false });
-    expect(await item('fac-com')).toMatchObject({ hideable: false, hidden: false });
-    expect(await item('amiable')).toMatchObject({ hideable: false });
-    // The Director or the manager; the monthly commission and the templates of recovery never.
+    expect(await item('fac-forfait')).toMatchObject({ category: 'BILLING', hideable: true, hidden: false, removable: true, kept: null });
+    expect(await item('fac-com')).toMatchObject({ hideable: false, hidden: false, removable: false });
+    expect((await item('demeure'))?.kept).toContain('Indispensable');
+    expect(await item('amiable')).toMatchObject({ hideable: true, removable: false });
+    expect((await item('amiable'))?.kept).toContain('relances automatiques');
+    // Whoever validates templates; the monthly commission and the formal notice never.
     expect((await call('officerA', 'POST', '/fac-forfait/hide')).status).toBe(403);
-    expect((await call('director', 'POST', '/fac-com/hide')).status).toBe(409);
-    expect((await call('director', 'POST', '/amiable/hide')).status).toBe(409);
+    expect((await call('director', 'POST', '/fac-com/hide')).body).toEqual({ code: 'TEMPLATE_REQUIRED' });
+    expect((await call('director', 'POST', '/demeure/hide')).status).toBe(409);
     expect((await call('director', 'POST', '/inconnu/hide')).status).toBe(404);
     expect((await call('manager', 'POST', '/fac-forfait/hide')).status).toBe(204);
     expect((await call('manager', 'POST', '/fac-forfait/hide')).status).toBe(409);
+    expect((await call('director', 'POST', '/amiable/hide')).status).toBe(204);
     expect(await item('fac-forfait')).toMatchObject({ hidden: true });
     expect((await detail('officerA', 'fac-forfait')).hidden).toBe(true);
     // Shown again: as it was, and said in the audit log.
     expect((await call('director', 'POST', '/fac-forfait/show')).status).toBe(204);
     expect((await call('director', 'POST', '/fac-forfait/show')).status).toBe(409);
+    expect((await call('director', 'POST', '/amiable/show')).status).toBe(204);
     expect(await item('fac-forfait')).toMatchObject({ hidden: false });
     expect(await rows("SELECT action FROM audit_log WHERE action IN ('TEMPLATE_HIDDEN', 'TEMPLATE_SHOWN') ORDER BY occurred_at")).toEqual([
       { action: 'TEMPLATE_HIDDEN' },
+      { action: 'TEMPLATE_HIDDEN' },
+      { action: 'TEMPLATE_SHOWN' },
       { action: 'TEMPLATE_SHOWN' },
     ]);
     // PostgreSQL holds the list too, whoever writes.
     await expect(rows("INSERT INTO hidden_templates (code, hidden_by) VALUES ('fac-com', $1)", [test.s.manager])).rejects.toThrow(/check/u);
+  });
+
+  it('removes a template of the catalogue used by hand only, logically, with its versions kept (05/12/2026)', async () => {
+    const ids = async () => templatesData.parse((await call('officerA', 'GET', '')).body).items.map((entry) => entry.id);
+    expect((await call('officerA', 'DELETE', '/dev-amiable')).status).toBe(403);
+    expect((await call('director', 'DELETE', '/dev-amiable')).status).toBe(204);
+    expect(await ids()).not.toContain('dev-amiable');
+    expect((await call('officerA', 'GET', '/dev-amiable')).status).toBe(404);
+    expect((await call('director', 'DELETE', '/dev-amiable')).status).toBe(404);
+    expect((await call('director', 'POST', '/dev-amiable/hide')).status).toBe(404);
+    // Said in the audit log without content: neither name nor text.
+    expect(await rows("SELECT DISTINCT params FROM audit_log WHERE action = 'TEMPLATE_REMOVED'")).toEqual([{ params: {} }]);
+    await expect(rows("INSERT INTO removed_templates (code, removed_by) VALUES ('amiable', $1)", [test.s.manager])).rejects.toThrow(/check/u);
   });
 });

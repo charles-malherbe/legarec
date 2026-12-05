@@ -1247,8 +1247,8 @@ export const ARTICLES: Article[] = [
     slug: 'modeles-de-documents',
     category: 'documents',
     title: 'Modifier un modèle de document',
-    summary: 'Courriers, e-mails, SMS, factures et contrats : modifier, faire valider, publier.',
-    audience: 'Tous pour proposer ; Directeur (ou délégation administrative) pour valider',
+    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider, masquer ou supprimer.',
+    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
       { label: 'Champs de fusion', href: '/parametres/champs-de-fusion' },
@@ -1271,6 +1271,25 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai à votre adresse.',
+          },
+        ],
+      },
+      {
+        id: 'actions',
+        title: 'Afficher, masquer ou supprimer un modèle',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
+              '« Modifier » ouvre la page du modèle : import, validation et versions.',
+              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques continuent de l’utiliser. « Annuler » dans le message, ou « Réafficher » plus tard.',
+              '« Supprimer » demande une confirmation. Le modèle disparaît de la liste ; l’historique et les documents déjà générés restent intacts.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Un modèle utilisé par les relances automatiques ou un scénario ne se supprime pas : masquez-le. La facture de commission mensuelle et la mise en demeure, indispensables à un envoi obligatoire, ne se masquent ni ne se suppriment. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },

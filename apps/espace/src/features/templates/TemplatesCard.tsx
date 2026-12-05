@@ -1,12 +1,15 @@
-import { CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templatesData } from '@legarec/contracts';
+import { administersOffice, CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import type { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import css from '../settings/Settings.module.css';
+import { TemplateReadOnly } from './TemplatePage';
+import templates from './Templates.module.css';
 
 const TONES: Record<string, Tone> = {
   'E-mail': 'info',
@@ -21,7 +24,16 @@ const TABS = [
   ['all', 'Tous'],
   ['COLLECTION', 'Recouvrement'],
   ['BILLING', 'Facturation'],
+  ['HIDDEN', 'Masqués'],
 ] as const;
+type Item = z.infer<typeof templatesData>['items'][number];
+/** The reason the API gives for a template it keeps, else the message of a state changed meanwhile. */
+const refusal = (error: unknown, item: Item) =>
+  error instanceof ApiError &&
+  error.status === 409 &&
+  ['TEMPLATE_REQUIRED', 'TEMPLATE_AUTOMATED'].includes((error.body as { code?: string } | null)?.code ?? '')
+    ? (item.kept ?? 'Ce modèle est conservé.')
+    : 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.';
 
 export function TemplatesCard() {
   const user = useCurrentUser();
@@ -31,41 +43,61 @@ export function TemplatesCard() {
   const { data, error, refetch } = useApi(templatesData, '/templates');
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
   const [adding, setAdding] = useState(false);
-  // Who imports a file adds and removes a template too: the Director and the manager (the API checks it again).
+  const [shown, setShown] = useState<string | null>(null);
+  // Who imports a file adds a template: the Director and the manager (the API checks it again).
   const edits = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  // Hide and remove take the rights of the validation of templates (05/12/2026): the Director or the administrative delegate.
+  const validates = administersOffice(user);
   if (!data)
     return (
       <div className={layout.card}>
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       </div>
     );
-  const items = data.items.filter((item) => tab === 'all' || item.category === tab);
-  const remove = (item: (typeof data.items)[number]) =>
+  const items = data.items.filter((item) => tab === 'all' || (tab === 'HIDDEN' ? item.hidden : item.category === tab));
+  const remove = (item: Item) => {
+    if (!item.removable) {
+      toast({ message: item.kept ?? 'Ce modèle ne se supprime pas.', tone: 'danger' });
+      return;
+    }
     confirm({
       tone: 'danger',
       title: `Supprimer le modèle « ${item.name} » ?`,
-      body: 'Il disparaît de la liste et ne peut plus être utilisé. Ses versions restent conservées dans l’historique ; une version en attente de validation est annulée.',
+      body: 'Il disparaît de la liste et n’est plus proposé à l’envoi ni à la génération. Les documents déjà générés et l’historique restent intacts, ses versions sont conservées ; une version en attente de validation est annulée.',
       confirmLabel: 'Supprimer le modèle',
       details: [
         { k: 'Modèle', v: item.name },
         { k: 'Canal', v: item.channel },
+        { k: 'Catégorie', v: item.category === 'BILLING' ? 'Facturation' : 'Recouvrement' },
+        { k: 'Documents déjà générés', v: 'Conservés' },
       ],
       onConfirm: async () => {
-        await change(`/templates/${item.id}`, { method: 'DELETE' });
-        toast({ message: 'Modèle supprimé.' });
+        try {
+          await change(`/templates/${item.id}`, { method: 'DELETE' });
+          toast({ message: 'Modèle supprimé.' });
+        } catch (failure) {
+          toast({ message: refusal(failure, item), tone: 'danger' });
+        }
       },
     });
-  // A template of billing, hidden or shown again at once (03/12/2026): reversible, so a message with « Annuler ».
-  const toggle = async (item: (typeof data.items)[number], hide: boolean) => {
+  };
+  // Hidden or shown again at once: reversible, so a message with « Annuler » (03/12 and 05/12/2026).
+  const toggle = async (item: Item, hide: boolean) => {
+    if (hide && !item.hideable) {
+      toast({ message: item.kept ?? 'Ce modèle ne se masque pas.', tone: 'danger' });
+      return;
+    }
     const path = (to: boolean) => `/templates/${item.id}/${to ? 'hide' : 'show'}`;
     try {
       await change(path(hide), { method: 'POST' });
       toast({
-        message: hide ? `« ${item.name} » est masqué : il n’est plus proposé dans Facturation.` : `« ${item.name} » est de nouveau proposé dans Facturation.`,
+        message: hide
+          ? `« ${item.name} » est masqué : il n’est plus proposé à l’envoi ni à la génération.`
+          : `« ${item.name} » est de nouveau proposé à l’envoi et à la génération.`,
         undo: () => void change(path(!hide), { method: 'POST' }),
       });
-    } catch {
-      toast({ message: 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.', tone: 'danger' });
+    } catch (failure) {
+      toast({ message: refusal(failure, item), tone: 'danger' });
     }
   };
   return (
@@ -80,37 +112,86 @@ export function TemplatesCard() {
       <div className={css.pad}>
         <Onglets label="Catégorie de modèles" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
       </div>
-      <ul className={layout.list}>
-        {items.map((item) => (
-          <li key={item.id} data-hidden={item.hidden || undefined}>
-            <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
-            <span className={`${layout.text} ${layout.grow}`}>
+      {items.length === 0 ? (
+        <EtatListe kind="empty" title="Aucun modèle masqué" text="Un modèle masqué reste ici, avec ses versions, jusqu’à ce qu’il soit réaffiché." />
+      ) : (
+        <ul className={layout.list}>
+          {items.map((item) => (
+            <li key={item.id} data-hidden={item.hidden || undefined} className={templates.row}>
+              <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
+              <span className={`${layout.text} ${layout.grow}`}>
+                <span className={layout.inline}>
+                  <span className={layout.strong}>{item.name}</span>
+                  {item.hidden && <Badge label="Masqué" tone="neutral" />}
+                </span>
+                <span className={layout.hint}>
+                  Modifié le {item.date} · utilisé {item.uses.toLocaleString('fr-FR')} fois ce mois
+                </span>
+              </span>
               <span className={layout.inline}>
-                <span className={layout.strong}>{item.name}</span>
-                {item.hidden && <Badge label="Masqué" tone="neutral" />}
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  icon="eye"
+                  label="Afficher"
+                  ariaLabel={`Afficher : ${item.name}`}
+                  expanded={shown === item.id}
+                  controls={`apercu-${item.id}`}
+                  onPress={() => setShown(shown === item.id ? null : item.id)}
+                />
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  icon="edit"
+                  label={edits || validates ? 'Modifier' : 'Ouvrir'}
+                  ariaLabel={`${edits || validates ? 'Modifier' : 'Ouvrir'} : ${item.name}`}
+                  href={`/parametres/modeles/${item.id}`}
+                />
+                {validates && (
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    icon={item.hidden ? 'eye' : 'eye-off'}
+                    label={item.hidden ? 'Réafficher' : 'Masquer'}
+                    ariaLabel={`${item.hidden ? 'Réafficher' : 'Masquer'} : ${item.name}`}
+                    onPress={() => void toggle(item, !item.hidden)}
+                  />
+                )}
+                {validates && (
+                  <Bouton
+                    variant="danger-outline"
+                    size="sm"
+                    icon="trash"
+                    label="Supprimer"
+                    ariaLabel={`Supprimer : ${item.name}`}
+                    onPress={() => remove(item)}
+                  />
+                )}
               </span>
-              <span className={layout.hint}>
-                Modifié le {item.date} · utilisé {item.uses.toLocaleString('fr-FR')} fois ce mois
-              </span>
-            </span>
-            <Bouton variant="secondary" size="sm" label="Ouvrir" ariaLabel={`Ouvrir : ${item.name}`} href={`/parametres/modeles/${item.id}`} />
-            {edits && item.hideable && (
-              <Bouton
-                variant="secondary"
-                size="sm"
-                icon={item.hidden ? 'eye' : 'eye-off'}
-                label={item.hidden ? 'Réafficher' : 'Masquer'}
-                ariaLabel={`${item.hidden ? 'Réafficher' : 'Masquer'} : ${item.name}`}
-                onPress={() => void toggle(item, !item.hidden)}
-              />
-            )}
-            {edits && item.custom && (
-              <Bouton variant="danger-outline" size="sm" icon="trash" label="Supprimer" ariaLabel={`Supprimer : ${item.name}`} onPress={() => remove(item)} />
-            )}
-          </li>
-        ))}
-      </ul>
+              {shown === item.id && <Apercu id={item.id} />}
+            </li>
+          ))}
+        </ul>
+      )}
     </Carte>
+  );
+}
+
+/** « Afficher »: the template in read only, with the merge fields of an example, never a real case. */
+function Apercu({ id }: { id: string }) {
+  const { data, error, refetch } = useApi(templateDetail, `/templates/${encodeURIComponent(id)}`);
+  return (
+    <section id={`apercu-${id}`} aria-label="Aperçu en lecture seule" className={`${layout.stack} ${templates.apercu}`}>
+      {data ? (
+        <>
+          <span className={layout.hint}>Lecture seule, avec les valeurs d’exemple de « {data.samples[0]?.label ?? 'l’aperçu'} ».</span>
+          {data.kept && <span className={layout.hint}>{data.kept}</span>}
+          <TemplateReadOnly item={data} />
+        </>
+      ) : (
+        <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+      )}
+    </section>
   );
 }
 

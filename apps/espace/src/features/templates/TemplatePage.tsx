@@ -450,6 +450,15 @@ function Template({ item }: { item: TemplateDetail }) {
   );
 }
 
+/** Read only, with the merge fields of the first example: the « Afficher » of Paramètres › Modèles (05/12/2026). */
+export function TemplateReadOnly({ item }: { item: TemplateDetail }) {
+  return (
+    <div className={css.paper}>
+      <Preview item={item} values={item.samples[0]?.values ?? {}} highlight={false} kind={family(item)} />
+    </div>
+  );
+}
+
 function Preview({ item, values, highlight, kind }: { item: TemplateDetail; values: Record<string, string>; highlight: boolean; kind: keyof typeof LEGAL }) {
   const fill = (text: string) =>
     text.split(/(\{[^{}\s]+\})/).map((part, index) => {

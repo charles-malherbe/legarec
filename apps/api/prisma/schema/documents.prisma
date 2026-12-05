@@ -259,7 +259,7 @@ model ClaimDeposit {
   @@map("claim_deposits")
 }
 
-/// Templates of billing hidden by the firm; written by `app.hide_template` only.
+/// Templates hidden by the firm (03/12 and 05/12/2026); written by `app.hide_template` only.
 model HiddenTemplate {
   code         String   @id
   hiddenBy     String   @map("hidden_by") @db.Uuid
@@ -267,6 +267,16 @@ model HiddenTemplate {
   hiddenAt     DateTime @default(dbgenerated("now()")) @map("hidden_at") @db.Timestamptz(3)
 
   @@map("hidden_templates")
+}
+
+/// Templates of the catalogue removed by the firm (05/12/2026): those used by hand only; versions and documents kept.
+model RemovedTemplate {
+  code         String   @id
+  removedBy    String   @map("removed_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  removedAt    DateTime @default(dbgenerated("now()")) @map("removed_at") @db.Timestamptz(3)
+
+  @@map("removed_templates")
 }
 
 /// The PDF of a template asked by a colleague (Télécharger l'aperçu), written by the worker from an example of the preview.
