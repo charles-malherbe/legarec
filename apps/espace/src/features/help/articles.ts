@@ -1720,6 +1720,10 @@ export const ARTICLES: Article[] = [
             text: '« Rechercher un paramètre » trouve un réglage par son nom. Un rôle sans droit de modification voit la section en lecture seule.',
           },
           {
+            kind: 'p',
+            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ».',
+          },
+          {
             kind: 'note',
             text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées.',
           },
