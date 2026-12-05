@@ -10,7 +10,7 @@ import {
   type CaseDetail,
   type Payment,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Case, Champ, Onglets, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Carte, Case, Champ, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useChange } from '../../app/data';
@@ -125,6 +125,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const pages = usePages(data.payments, 'paiements', 'Pagination des paiements', data.id);
   const settle = (payment: Payment, status: 'CASHED' | 'BOUNCED' | 'RECONCILED') => {
     const bounced = status === 'BOUNCED';
     confirm({
@@ -157,7 +158,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
         caption="Paiements"
         hideCaption
         bordered={false}
-        rows={data.payments}
+        rows={pages.shown}
         rowId={(row) => row.id}
         emptyTitle="Aucun paiement enregistré"
         columns={[
@@ -203,6 +204,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
           },
         ]}
       />
+      {pages.bar}
     </Carte>
   );
 }

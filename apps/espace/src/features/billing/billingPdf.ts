@@ -51,6 +51,14 @@ export function useBillingPdf() {
   return { fetchPdf, pending };
 }
 
+/** « Générer le PDF » of Rapports (question 272): the period and the creditor of the screen, under a neutral name. */
+export function useReportPdf() {
+  const { prepare, pending } = usePreparedPdf();
+  const fetchReport = (creditor: string, period: 'month' | 'quarter' | 'year') =>
+    prepare('report', statementPdfAsked, '/reports/pdf', { creditor, period }, (id) => `/reports/pdfs/${id}/file`);
+  return { fetchReport, pending: pending === 'report' };
+}
+
 /** « Relevé » of a creditor for a period, in PDF, under the name of its period. */
 export function useStatementPdf() {
   const { prepare, pending } = usePreparedPdf();

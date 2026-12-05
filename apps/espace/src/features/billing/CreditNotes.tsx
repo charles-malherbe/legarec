@@ -18,7 +18,7 @@ import {
   type CreditNoteScope,
   type CreditNotesData,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -583,6 +583,7 @@ export function CreditNotesList({
         ? matches(query, row.draft.invoice, row.client)
         : matches(query, row.item.number, row.client, row.item.invoice, row.item.client.siren ?? '')),
   );
+  const pages = usePages(rows, 'avoirs', 'Pagination des avoirs', [client, status, query].join('|'));
   const state = listState({
     pending: isPending,
     error,
@@ -616,7 +617,7 @@ export function CreditNotesList({
         hideCaption
         tight
         bordered={false}
-        rows={rows}
+        rows={pages.shown}
         rowId={(row) => row.id}
         state={state}
         columns={[
@@ -700,6 +701,7 @@ export function CreditNotesList({
           },
         ]}
       />
+      {pages.bar}
     </Carte>
   );
 }

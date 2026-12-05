@@ -1,6 +1,6 @@
 import { companyName, formatCents, PORTAL_STATUS_LABELS, portalCases, portalStatus, type PortalCase, type PortalStatus } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Badge, Bouton, EtatListe, Tableau, type Tone } from '@legarec/ui';
+import { Badge, Bouton, EtatListe, Tableau, usePages, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -24,7 +24,12 @@ export function CasesPage() {
   const filter = parsed.success ? parsed.data : null;
   const [selected, setSelected] = useState<string | null>(null);
   const items = data?.items.filter((item) => !filter || item.status === filter) ?? [];
-  const current = items.find((item) => item.id === selected) ?? items[0];
+  const pages = usePages(items, 'dossiers', 'Pagination des dossiers');
+  const current = pages.shown.find((item) => item.id === selected) ?? pages.shown[0];
+  const pick = (next: Record<string, string>) => {
+    pages.restart();
+    setParams(next);
+  };
   const all = Object.values(data?.counts ?? {}).reduce((sum, count) => sum + count, 0);
   return (
     <>
@@ -47,18 +52,18 @@ export function CasesPage() {
       ) : (
         <>
           <div role="group" aria-label="Filtrer par statut" className={css.chips}>
-            <button type="button" aria-pressed={!filter} onClick={() => setParams({})}>
+            <button type="button" aria-pressed={!filter} onClick={() => pick({})}>
               Tous <span>{all}</span>
             </button>
             {portalStatus.options.map((status) => (
-              <button key={status} type="button" aria-pressed={filter === status} onClick={() => setParams({ statut: status })}>
+              <button key={status} type="button" aria-pressed={filter === status} onClick={() => pick({ statut: status })}>
                 {PORTAL_STATUS_LABELS[status]} <span>{data.counts[status] ?? 0}</span>
               </button>
             ))}
           </div>
           {!current ? (
             <div className={css.panel}>
-              <EtatListe kind="noresult" actionLabel="Voir tous les dossiers" onAction={() => setParams({})} />
+              <EtatListe kind="noresult" actionLabel="Voir tous les dossiers" onAction={() => pick({})} />
             </div>
           ) : (
             <div className={css.split}>
@@ -67,7 +72,7 @@ export function CasesPage() {
                   caption="Liste des dossiers"
                   hideCaption
                   bordered={false}
-                  rows={items}
+                  rows={pages.shown}
                   rowId={(row) => row.id}
                   activeRowId={current.id}
                   columns={[
@@ -87,6 +92,7 @@ export function CasesPage() {
                     { key: 'last', label: 'Dernière action', render: (row) => row.last },
                   ]}
                 />
+                {pages.bar}
               </section>
               <aside aria-label="Détail du dossier" className={css.panel}>
                 <div>

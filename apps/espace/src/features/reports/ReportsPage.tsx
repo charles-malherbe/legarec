@@ -8,6 +8,7 @@ import { useCreditorScope } from '../../app/creditorScope';
 import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useExport } from '../../app/exportFile';
+import { useReportPdf } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
 import { z } from 'zod';
 
@@ -28,6 +29,7 @@ export function ReportsPage() {
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('year');
   const current = data?.periods[period];
   const { exporting, exportFile } = useExport();
+  const report = useReportPdf();
   /** The scheduled report being written: `new`, one of the list, or none. */
   const [editing, setEditing] = useState<string | null>(null);
   const bars = current?.bars.filter((item) => item.entrusted > 0) ?? [];
@@ -54,7 +56,7 @@ export function ReportsPage() {
         }))}
         actions={[
           { label: 'Exporter Excel', loading: exporting, onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}`) },
-          { label: 'Générer le PDF', primary: true, kbd: 'N', disabled: true },
+          { label: 'Générer le PDF', primary: true, kbd: 'N', loading: report.pending, onPress: () => void report.fetchReport(scope.id, period) },
         ]}
       />
       <Toolbar
