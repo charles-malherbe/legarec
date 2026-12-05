@@ -617,6 +617,19 @@ describe('search', () => {
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Dossiers récents' })).toBeNull());
     expect(await screen.findByRole('group', { name: 'Débiteurs' })).toBeVisible();
   });
+  it('finds pages, settings sections and help articles without accents nor capitals (05/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'echeancier');
+    expect(await within(await screen.findByRole('group', { name: 'Pages' })).findByRole('option', { name: /Échéanciers/ })).toBeVisible();
+    expect(await screen.findByRole('group', { name: 'Aide' })).toBeVisible();
+    await userEvent.clear(screen.getByPlaceholderText('Débiteur, SIRET, SIREN, facture…'));
+    await userEvent.type(screen.getByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'plafonds contacts');
+    await userEvent.click(await within(await screen.findByRole('group', { name: 'Paramètres' })).findByRole('option', { name: /Relances/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: /Relances/ })).toBeVisible();
+  });
   it('opens the case of an invoice found on its invoices', async () => {
     setAccount('cl');
     // As the API answers: the simulation finds no invoice.
