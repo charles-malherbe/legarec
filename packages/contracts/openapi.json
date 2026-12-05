@@ -3464,6 +3464,50 @@
         }
       }
     },
+    "/staff/members/{id}/invitation-link": {
+      "post": {
+        "operationId": "MembersController_handOverInvitation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
     "/staff/members/{id}/disable": {
       "post": {
         "operationId": "MembersController_disable",

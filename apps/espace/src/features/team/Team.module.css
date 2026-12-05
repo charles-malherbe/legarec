@@ -119,3 +119,8 @@ button.figure[aria-pressed='true'] {
   justify-content: space-between;
   gap: var(--sp-1) var(--sp-3);
 }
+/* Activation link handed over in person (05/12/2026): read and copied, never cut. */
+.handedLink {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
