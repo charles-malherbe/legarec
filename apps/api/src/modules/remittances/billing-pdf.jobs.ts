@@ -66,11 +66,12 @@ const FOLLOW_UPS = {
 /** The data of the template `billing.hbs`: a credit note prints the firm and the client as they were at its issuance. */
 export function billingView(print: BillingPrint, current: Firm) {
   const credit = print.kind === 'CREDIT_NOTE';
-  // A credit note, and an invoice typed by hand, keep the firm and the client as they were at the issuance.
   const byHand = !credit && print.dueOn !== null;
-  const kept = credit || byHand ? (print.snapshot?.firm ?? {}) : {};
+  // The firm and the client as they were at the issuance, when kept (question 249): every document since then; an invoice
+  // of commission validated before, or while the firm was incomplete, prints those of the day.
+  const kept = print.snapshot?.firm ?? {};
   const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm;
-  const client = (credit || byHand ? print.snapshot?.client : undefined) ?? print.client;
+  const client = print.snapshot?.client ?? print.client;
   const notes: string[] = [];
   if (credit) {
     if (print.reason) notes.push(`Motif : ${print.reason}`);
