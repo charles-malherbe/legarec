@@ -130,7 +130,6 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   const report = (text: string, start: string, bars: [label: string, start: string, end: string][], more: Kpi[] = []): Report => {
     const recovered = between(data.payments, start, today);
     const entrusted = between(data.entrusted, start, today);
-    const settled = between(data.settled, start, today);
     return {
       text: `${text} (${upTo})`,
       kpis: [
@@ -141,12 +140,6 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
           'Taux de recouvrement',
           totals.entrusted ? `${percent(totals.recovered, totals.entrusted)} %` : '—',
           `${plural(totals.invoicesSettled, 'facture soldée', 'factures soldées')} sur ${totals.invoices.toLocaleString('fr-FR')}`,
-        ),
-        kpi(
-          // From the opening of a case to its settlement.
-          'Délai moyen de recouvrement',
-          settled.count ? `${Math.round(settled.amount / settled.count)} j` : '—',
-          settled.count ? `sur ${plural(settled.count, 'dossier réglé', 'dossiers réglés')}` : 'aucun dossier réglé',
         ),
         ...more,
       ],

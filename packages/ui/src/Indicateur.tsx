@@ -1,3 +1,4 @@
+import { wholeEuros } from '@legarec/contracts';
 import { Progression, type ProgressionProps } from './Progression';
 import css from './Indicateur.module.css';
 import type { LayoutProps } from './types';
@@ -35,14 +36,14 @@ export function Indicateur({
       {loading ? (
         <span data-skeleton className={css.skeleton} />
       ) : (
-        <span title={value} className={css.value} data-tone={tone} data-size={size}>
-          {value}
+        <span title={wholeEuros(value)} className={css.value} data-tone={tone} data-size={size}>
+          {wholeEuros(value)}
         </span>
       )}
       {bar !== undefined && <Progression value={bar} tone={barTone} label={label} />}
       {sub && (
         <span className={css.sub} data-tone={subTone}>
-          {sub}
+          {wholeEuros(sub)}
         </span>
       )}
     </div>
