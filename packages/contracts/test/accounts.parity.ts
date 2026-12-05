@@ -838,10 +838,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates', body: { name: 'Relance après appel', kind: 'LETTER' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
   { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('CONFLICT') },
+  { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('TEMPLATE_AUTOMATED') },
   { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'POST /templates/fac-com/hide', status: 409, answer: code('CONFLICT') },
-  { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CONFLICT') },
+  { as: 'director', request: 'POST /templates/fac-com/hide', status: 409, answer: code('TEMPLATE_REQUIRED') },
+  { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CHANGED') },
   // « M’envoyer un test » (question 210): whoever imports templates, an e-mail only; texts wait for lot R.
   { as: 'officer', request: 'POST /templates/relance-email-1/test', status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates/inconnu/preview', body: { sample: 'bp' }, status: 404, answer: code('NOT_FOUND') },

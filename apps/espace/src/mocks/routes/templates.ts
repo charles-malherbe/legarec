@@ -147,7 +147,8 @@ export const templateHandlers = [
       `/api/templates/:id/${action}`,
       onTemplate(validates, (item, session) => {
         if (!isHideableTemplate(item.id)) return HttpResponse.json({ code: 'TEMPLATE_REQUIRED' }, { status: 409 });
-        if (hidden.has(item.id) === (action === 'hide')) return HttpResponse.json({ code: 'CONFLICT' }, { status: 409 });
+        // Already so: PostgreSQL says the state changed since the screen read it.
+        if (hidden.has(item.id) === (action === 'hide')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
         if (action === 'hide') hidden.add(item.id);
         else hidden.delete(item.id);
         audit(session, action === 'hide' ? 'Modèle masqué' : 'Modèle réaffiché');
