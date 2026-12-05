@@ -257,7 +257,16 @@ describe('firm identity', () => {
     expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de 5 000 €');
     expect(screen.getByLabelText('Capital et RCS')).toHaveValue('RCS Amiens 512 384 920');
     expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
-    expect(screen.getByLabelText('Hébergeur')).toHaveValue('[HÉBERGEUR : nom, adresse, téléphone]');
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('');
+  });
+  it('finds the host by its name, and fills its address; its phone apart (05/12/2026)', async () => {
+    openAs('ad', '/parametres/cabinet');
+    await userEvent.type(await screen.findByLabelText('Hébergeur'), 'ovh');
+    await userEvent.click(await screen.findByRole('option', { name: /OVH/ }));
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('OVH');
+    expect(screen.getAllByLabelText('Numéro et voie').map((input) => (input as HTMLInputElement).value)).toContain('2 Rue Kellermann');
+    await userEvent.type(screen.getByLabelText('Téléphone de l’hébergeur'), '1007');
+    expect(screen.getByLabelText('Téléphone de l’hébergeur')).toHaveValue('1007');
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
     openAs('ad', '/parametres/cabinet');
@@ -275,7 +284,7 @@ describe('firm identity', () => {
     expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
     expect(screen.getByLabelText('Titulaire du compte')).toHaveValue('BATIPLUS');
     expect(screen.getByLabelText('Ordre des chèques')).toHaveValue('BATIPLUS');
-    expect(screen.getByLabelText('Hébergeur')).toHaveValue('[HÉBERGEUR : nom, adresse, téléphone]');
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('');
     // The IBAN is grouped by 4, checked, and read as a RIB.
     await userEvent.type(screen.getByLabelText('IBAN du compte dédié'), 'fr7630006000011234567890189');
     expect(screen.getByLabelText('IBAN du compte dédié')).toHaveValue('FR76 3000 6000 0112 3456 7890 189');
