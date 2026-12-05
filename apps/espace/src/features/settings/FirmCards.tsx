@@ -13,7 +13,9 @@ import {
   type OpeningHours,
   type SettingsSection,
 } from '@legarec/contracts';
-import { vatNumberOf } from '@legarec/platform';
+import { searchCompanies, vatNumberOf, type CompanyHit } from '@legarec/platform';
+import { useDebouncedValue } from '@mantine/hooks';
+import { useEffect, useState } from 'react';
 import { Badge, Bouton, Carte, Champ, ChampAdresse, FicheSirene, Reglage } from '@legarec/ui';
 import css from './Settings.module.css';
 
@@ -62,13 +64,31 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
     switch (field.id) {
       case 'address':
       case 'chequeAddress':
+      case 'hostAddress':
         return (
           <Reglage {...common} kind="custom" wide>
             <ChampAdresse label="Numéro et voie" value={addressParts(current)} disabled={disabled} onChange={(next) => onChange(field.id, addressLine(next))} />
             {problems[field.id] && <p className={css.fieldError}>{problems[field.id]}</p>}
           </Reglage>
         );
+      case 'host':
+        return (
+          <Reglage {...common} kind="custom" wide>
+            <HostName
+              label={field.label}
+              value={shown(current)}
+              error={problems[field.id]}
+              disabled={disabled}
+              onChange={(next) => onChange(field.id, next)}
+              onPick={(hit) => {
+                onChange(field.id, hit.name);
+                onChange('hostAddress', addressLine({ address: hit.line, postalCode: hit.postalCode, city: hit.city }));
+              }}
+            />
+          </Reglage>
+        );
       case 'phone':
+      case 'hostPhone':
         return (
           <Reglage {...common} kind="custom" wide>
             <Champ
@@ -77,7 +97,7 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
               type="tel"
               inputMode="tel"
               autocomplete="tel"
-              value={current}
+              value={field.id === 'hostPhone' ? shown(current) : current}
               error={problems[field.id]}
               disabled={disabled}
               onChange={(next) => onChange(field.id, next)}
@@ -280,6 +300,64 @@ function LegalFromSiren({
         }}
       />
     </div>
+  );
+}
+
+/**
+ * The name of the host of the site (05/12/2026): typed, with the companies of the Sirene register of that name proposed;
+ * choosing one also gives the address of its head office, to be checked.
+ */
+function HostName({
+  label,
+  value,
+  error,
+  disabled,
+  onChange,
+  onPick,
+}: {
+  label: string;
+  value: string;
+  error?: string;
+  disabled: boolean;
+  onChange: (next: string) => void;
+  onPick: (hit: CompanyHit) => void;
+}) {
+  const [typed, setTyped] = useState(false);
+  const [query] = useDebouncedValue(typed ? value : '', 300);
+  const [answer, setAnswer] = useState<{ query: string; hits: CompanyHit[] }>({ query: '', hits: [] });
+  useEffect(() => {
+    const stop = new AbortController();
+    if (query.trim().length >= 3)
+      void searchCompanies(query, stop.signal).then((hits) => {
+        if (!stop.signal.aborted) setAnswer({ query, hits });
+      });
+    return () => stop.abort();
+  }, [query]);
+  const hits = answer.query === query ? answer.hits : [];
+  return (
+    <Champ
+      label={label}
+      hideLabel
+      value={value}
+      error={error}
+      disabled={disabled}
+      placeholder="OVH, Scaleway, o2switch…"
+      help="Le répertoire Sirene propose les entreprises de ce nom ; en choisir une remplit aussi l’adresse de son siège."
+      suggestions={{
+        label: 'Entreprises du répertoire Sirene',
+        items: hits.map((hit) => ({ value: hit.siren, label: hit.name, hint: [hit.postalCode, hit.city].filter(Boolean).join(' ') })),
+        onPick: (siren) => {
+          const hit = hits.find((item) => item.siren === siren);
+          if (!hit) return;
+          setTyped(false);
+          onPick(hit);
+        },
+      }}
+      onChange={(next) => {
+        setTyped(true);
+        onChange(next);
+      }}
+    />
   );
 }
 
