@@ -271,8 +271,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Cliquez sur le bouton « Aa » en haut de l’écran. Il est présent à toutes les largeurs, dans l’espace, sur les pages de connexion et dans les espaces créancier et débiteur.',
-              'Le panneau « Affichage » s’ouvre, avec « Mode malvoyant » en tête.',
-              'Chaque changement s’applique tout de suite. Fermez le panneau avec Échap.',
+              'La fenêtre « Affichage » s’ouvre au milieu de l’écran, avec « Mode malvoyant » en tête. La page reste visible derrière un voile léger.',
+              'Chaque changement s’applique tout de suite. Tab reste dans la fenêtre ; fermez-la avec Échap, « Fermer » ou un clic à côté.',
             ],
           },
           {

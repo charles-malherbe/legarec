@@ -5,14 +5,21 @@
 .aa {
   font-weight: 700;
 }
-/* Drawn at the level of the page (portal), above the bars of the shell (600) and its drawer (500); its place is
-   computed from « Aa » (PanneauAffichage.tsx) so that it stays whole in the window. */
-.panel {
+/* A pop-up in the middle of the window (05/12/2026), at the level of the page (portal), above the bars of the shell (600)
+   and its drawer (500). The veil is light: the page behind still shows each choice at once. */
+.veil {
   position: fixed;
+  inset: 0;
   z-index: 650;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-3);
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+.panel {
   box-sizing: border-box;
-  width: min(23rem, calc(100vw - 2 * var(--sp-3)));
-  max-height: min(80vh, 46rem);
+  width: min(26rem, 100%);
+  max-height: min(calc(100dvh - 2 * var(--sp-3)), 46rem);
   overflow: auto;
   overscroll-behavior: contain;
   padding: var(--sp-4);
@@ -22,16 +29,6 @@
   color: var(--text);
   box-shadow: var(--shadow-lg);
   text-align: start;
-}
-/* On a phone, the whole width and nearly the whole height of the window, whatever the place of « Aa ». */
-@media (max-width: 639px) {
-  .panel {
-    top: var(--sp-3);
-    right: var(--sp-3);
-    left: var(--sp-3);
-    width: auto;
-    max-height: calc(100dvh - 2 * var(--sp-3));
-  }
 }
 .head {
   display: flex;
