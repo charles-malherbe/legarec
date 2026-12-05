@@ -161,6 +161,7 @@ export const AUDIT_ACTIONS = {
   DASHBOARD_EXPORTED: 'Export CSV du tableau de bord',
   CASES_EXPORTED: 'Export CSV des débiteurs : {count} dossiers',
   REPORTS_EXPORTED: 'Export CSV des rapports',
+  REPORT_PDF_DOWNLOADED: 'PDF des rapports téléchargé',
   SCHEDULED_REPORT_ADDED: 'Rapport programmé créé : {count} destinataires',
   SCHEDULED_REPORT_CHANGED: 'Rapport programmé modifié : {count} destinataires',
   SCHEDULED_REPORT_SWITCHED: 'Rapport programmé activé ou suspendu',
