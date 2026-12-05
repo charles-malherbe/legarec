@@ -3,6 +3,9 @@ import Handlebars from 'handlebars';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
+import { conflict, notFound } from '../../platform/errors/api-error';
+import type { RateLimit } from '../../platform/limits/rate-limits';
+import type { Outbox } from '../../platform/queue/outbox';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
@@ -97,6 +100,32 @@ export function billingView(print: BillingPrint, current: Firm) {
   };
 }
 
+/** Chromium writes each one: a few dozen an hour for an account, never hundreds. */
+export const BILLING_PDFS: RateLimit = { name: 'billing-pdfs', max: 60, seconds: 3_600 };
+
+/**
+ * Asks the worker for the PDF of an invoice or a credit note: PostgreSQL checks who reads it (the billing for the team, its
+ * own documents for a creditor), then that it exists (404); one's former requests are removed, one at most each.
+ */
+export async function askBillingPdf(tx: Transaction, outbox: Outbox, id: string): Promise<{ id: string }> {
+  const print = await readBillingPrint(tx, id);
+  const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
+  await tx.billingPdf.deleteMany({ where: { requestedBy: me!.id } });
+  const made = await tx.billingPdf.create({ data: { requestedBy: me!.id, documentId: print.id }, select: { id: true } });
+  await outbox.add({ queue: 'pdf', name: 'billing-pdf', payload: { request: made.id } });
+  return made;
+}
+
+/** The PDF once written, its own requests only; 409 while the worker writes it. The document read again: a right withdrawn since reads nothing. */
+export async function takeBillingPdf(tx: Transaction, id: string): Promise<{ bytes: Buffer; name: string; documentId: string }> {
+  const row = await tx.billingPdf.findUnique({ where: { id }, select: { documentId: true, status: true, failure: true, pdf: true } });
+  if (!row) throw notFound();
+  if (row.status === 'PENDING') throw conflict('NOT_READY');
+  if (row.status === 'FAILED' || !row.pdf) throw conflict(row.failure ?? 'NOT_AVAILABLE');
+  const print = await readBillingPrint(tx, row.documentId);
+  return { bytes: Buffer.from(row.pdf), name: billingFileName(print), documentId: print.id };
+}
+
 /** The name of its file: its number only, never anyone's name. */
 export const billingFileName = (print: Pick<BillingPrint, 'kind' | 'number'>) => `${print.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'}-${print.number}.pdf`;
 
@@ -130,21 +159,23 @@ export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<stri
   const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
   return {
     'billing-pdf': {
-      from: ['STAFF'],
+      // The team in Facturation, or a creditor for its own documents in its space (lot S).
+      from: ['STAFF', 'CREDITOR'],
       // Writes nothing outside: written again, the same PDF.
       repeatable: true,
       run: async ({ payload, asAuthor, authorize }) => {
         const id = String(payload.request);
         // Asked by its author, who still reads it (their own rows only): then the worker writes it.
         const asApplication = await authorize(async (tx) => (await tx.billingPdf.count({ where: { id } })) === 1);
-        const facts = await asAuthor(async (tx) => {
+        const print = await asAuthor(async (tx) => {
           const row = await tx.billingPdf.findUnique({ where: { id }, select: { documentId: true, status: true } });
           if (!row || row.status !== 'PENDING') return null;
-          const settings = await SettingValues.read(tx);
-          const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
-          return { print: await readBillingPrint(tx, row.documentId), firm };
+          return readBillingPrint(tx, row.documentId);
         });
-        if (!facts) return;
+        if (!print) return;
+        // A creditor reads no setting: the firm, as on its statements, is read by the application once the PDF is allowed.
+        const settings = await asApplication((tx) => SettingValues.read(tx));
+        const facts = { print, firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>
             tx.billingPdf.updateMany({

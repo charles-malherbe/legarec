@@ -1,4 +1,4 @@
-import { formatCents, portalPayouts, statementPeriod } from '@legarec/contracts';
+import { formatCents, formatDate, portalBilling, portalPayouts, statementPeriod } from '@legarec/contracts';
 import { Bouton, EtatListe, Tableau } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
@@ -7,6 +7,7 @@ export function PayoutsPage() {
   const { data, error, refetch } = useApi(portalPayouts, '/portal/payouts');
   const save = useDownload();
   const { prepare, pending } = usePreparedPdf();
+  const billing = useApi(portalBilling, '/portal/billing');
   const periodOf = (id: string) => {
     const items = data?.items ?? [];
     return statementPeriod(
@@ -87,11 +88,61 @@ export function PayoutsPage() {
                           ariaLabel={`PDF : relevé de reversement du ${row.date}`}
                           loading={pending === row.id}
                           onPress={() =>
-                            void prepare(row.id, '/portal/statement/pdf', { ...periodOf(row.id), remittanceId: row.id }, (id) => `/portal/statement/pdfs/${id}/file`)
+                            void prepare(
+                              row.id,
+                              '/portal/statement/pdf',
+                              { ...periodOf(row.id), remittanceId: row.id },
+                              (id) => `/portal/statement/pdfs/${id}/file`,
+                            )
                           }
                         />
                         <Bouton variant="link" size="sm" label="CSV" ariaLabel={`CSV : relevé du ${row.date}`} onPress={() => void save(statementOf(row.id))} />
                       </span>
+                    ),
+                  },
+                ]}
+              />
+            )}
+          </section>
+          <section aria-labelledby="factures-et-avoirs" className={css.panel} data-flush>
+            <h2 id="factures-et-avoirs">Factures et avoirs</h2>
+            {!billing.data ? (
+              <EtatListe kind={billing.error ? 'error' : 'loading'} onAction={() => void billing.refetch()} />
+            ) : billing.data.items.length === 0 ? (
+              <EtatListe kind="empty" title="Aucune facture" text="Les factures de commission émises à chaque reversement apparaîtront ici." />
+            ) : (
+              <Tableau
+                caption="Factures et avoirs"
+                hideCaption
+                bordered={false}
+                rows={billing.data.items}
+                rowId={(row) => row.id}
+                columns={[
+                  {
+                    key: 'number',
+                    label: 'Numéro',
+                    render: (row) => (
+                      <span className={css.pick}>
+                        {row.number}
+                        <small>{row.kind === 'CREDIT_NOTE' ? `Avoir sur ${row.corrects ?? 'une facture'}` : 'Facture de commission'}</small>
+                      </span>
+                    ),
+                  },
+                  { key: 'date', label: 'Date', render: (row) => formatDate(row.issuedOn) },
+                  { key: 'net', label: 'Montant HT', align: 'right', render: (row) => formatCents(row.net, { decimals: 'always' }) },
+                  { key: 'gross', label: 'Montant TTC', align: 'right', render: (row) => formatCents(row.gross, { decimals: 'always' }) },
+                  {
+                    key: 'pdf',
+                    label: 'Document',
+                    render: (row) => (
+                      <Bouton
+                        variant="link"
+                        size="sm"
+                        label="PDF"
+                        ariaLabel={`PDF : ${row.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'} ${row.number}`}
+                        loading={pending === row.id}
+                        onPress={() => void prepare(row.id, `/portal/billing/${row.id}/pdf`, undefined, (id) => `/portal/billing/pdfs/${id}/file`)}
+                      />
                     ),
                   },
                 ]}

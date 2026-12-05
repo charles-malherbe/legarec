@@ -6,14 +6,19 @@ import {
   statementPeriod,
   remittanceBatches,
   remittanceDraft,
+  REMITTANCE_METHOD_LABELS,
+  remittanceLines,
+  type RemittanceLine,
   type RemittanceRow,
   type RemittanceState,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, PageHeader, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import { useStatementPdf } from './billingPdf';
+import type { CreditNotePrefill } from './CreditNotes';
 import css from './Remittances.module.css';
 
 const TONES: Record<RemittanceState, Tone> = {
@@ -38,8 +43,15 @@ const TABS = [
 type Tab = (typeof TABS)[number][0];
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 
+const isMade = (row: RemittanceRow) => row.state === 'READY' || row.state === 'PAID';
+
 /** The columns of a batch, the same whether it waits or was validated: nothing is typed by hand. */
-function columns(onRetain?: (row: RemittanceRow) => void, statement?: { onPress: (row: RemittanceRow) => void; pending: (row: RemittanceRow) => boolean }) {
+function columns(
+  onRetain?: (row: RemittanceRow) => void,
+  statement?: { onPress: (row: RemittanceRow) => void; pending: (row: RemittanceRow) => boolean },
+  detail?: { onPress: (row: RemittanceRow) => void; open: (row: RemittanceRow) => boolean; when: (row: RemittanceRow) => boolean },
+  onCreditNote?: (row: RemittanceRow) => void,
+) {
   return [
     {
       key: 'creditor',
@@ -70,6 +82,25 @@ function columns(onRetain?: (row: RemittanceRow) => void, statement?: { onPress:
       label: 'Contrôle',
       render: (row: RemittanceRow) => <Badge label={REMITTANCE_STATE_LABELS[row.state]} tone={TONES[row.state]} />,
     },
+    ...(detail
+      ? [
+          {
+            key: 'detail',
+            label: 'Encaissements',
+            render: (row: RemittanceRow) =>
+              detail.when(row) && row.payments > 0 ? (
+                <Bouton
+                  label={detail.open(row) ? 'Masquer' : 'Détail'}
+                  variant="secondary"
+                  size="sm"
+                  ariaLabel={`${detail.open(row) ? 'Masquer' : 'Détail'} : encaissements de ${row.creditor}`}
+                  expanded={detail.open(row)}
+                  onPress={() => detail.onPress(row)}
+                />
+              ) : null,
+          },
+        ]
+      : []),
     ...(onRetain
       ? [
           {
@@ -88,7 +119,7 @@ function columns(onRetain?: (row: RemittanceRow) => void, statement?: { onPress:
                   key: 'statement',
                   label: 'Relevé',
                   render: (row: RemittanceRow) =>
-                    row.state === 'READY' || row.state === 'PAID' ? (
+                    isMade(row) ? (
                       <Bouton
                         label="PDF"
                         variant="secondary"
@@ -101,8 +132,91 @@ function columns(onRetain?: (row: RemittanceRow) => void, statement?: { onPress:
                 },
               ]
             : []),
+          ...(onCreditNote
+            ? [
+                {
+                  key: 'creditNote',
+                  label: 'Avoir',
+                  render: (row: RemittanceRow) =>
+                    isMade(row) && row.invoice ? (
+                      <Bouton
+                        label="Préparer l’avoir"
+                        variant="secondary"
+                        size="sm"
+                        ariaLabel={`Préparer l’avoir sur ${row.invoice} (${row.creditor})`}
+                        onPress={() => onCreditNote(row)}
+                      />
+                    ) : null,
+                },
+              ]
+            : []),
         ]),
   ];
+}
+
+/**
+ * « Détail des encaissements » of a row: each payment behind it, and the opening fee of a case taken once (question 156).
+ * In the batch to validate, the tax is that of the invoice, computed at the validation: before tax only.
+ */
+function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: string; onClose: () => void }) {
+  const { data, isPending, error, refetch } = useApi(remittanceLines, path);
+  const lines = data?.lines ?? [];
+  const withVat = lines.some((line) => line.feeVat !== null);
+  return (
+    <Carte
+      title={`Encaissements de ${creditor}`}
+      description={
+        data
+          ? `${lines.filter((line) => line.kind === 'PAYMENT').length} encaissements · ${formatCents(lines.reduce((sum, line) => sum + line.amount, 0))}`
+          : ' '
+      }
+      actionLabel="Fermer"
+      onAction={onClose}
+      padding="none"
+    >
+      <Tableau
+        caption={`Encaissements de ${creditor}`}
+        hideCaption
+        dense
+        tight
+        rows={lines.map((line, index) => ({ ...line, key: `${index}` }))}
+        rowId={(line) => line.key}
+        state={
+          error
+            ? { kind: 'error', onAction: () => void refetch() }
+            : isPending
+              ? { kind: 'loading' }
+              : lines.length
+                ? undefined
+                : { kind: 'empty', title: 'Aucun encaissement', text: 'Rien n’est plus à reverser à ce créancier pour ce lot.' }
+        }
+        columns={[
+          { key: 'on', label: 'Reçu le', value: (line: RemittanceLine) => (line.on ? formatDate(line.on) : '—') },
+          { key: 'case', label: 'Dossier', value: (line: RemittanceLine) => ({ text: line.reference, sub: line.externalReference ?? undefined, mono: true }) },
+          { key: 'debtor', label: 'Débiteur', value: (line: RemittanceLine) => line.debtor ?? 'Débiteur anonymisé' },
+          {
+            key: 'nature',
+            label: 'Nature',
+            value: (line: RemittanceLine) =>
+              line.kind === 'OPENING_FEE' ? 'Frais d’ouverture' : `Encaissement${line.method ? ` · ${REMITTANCE_METHOD_LABELS[line.method]}` : ''}`,
+          },
+          {
+            key: 'amount',
+            label: 'Montant',
+            align: 'right' as const,
+            value: (line: RemittanceLine) => (line.kind === 'OPENING_FEE' ? '—' : formatCents(line.amount)),
+          },
+          {
+            key: 'fee',
+            label: withVat ? 'Honoraires TTC' : 'Honoraires HT',
+            align: 'right' as const,
+            value: (line: RemittanceLine) =>
+              line.feeVat === null ? formatCents(line.feeNet) : { text: formatCents(line.feeNet + line.feeVat), sub: `${formatCents(line.feeNet)} HT` },
+          },
+        ]}
+      />
+    </Carte>
+  );
 }
 
 /** Validation des reversements (docs/propositions, écran 3): the Director, or the manager acting for them. */
@@ -112,6 +226,7 @@ export function RemittancesPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('draft');
   const [retained, setRetained] = useState<{ creditorId: string; reason: string }[]>([]);
+  const [detailOf, setDetailOf] = useState<string | null>(null);
   const draft = useApi(remittanceDraft, '/remittances/draft');
   const batches = useApi(remittanceBatches, '/remittances');
   const data = draft.data;
@@ -201,15 +316,34 @@ export function RemittancesPage() {
         statsLabel="Lot à valider"
         stats={[
           { label: 'À verser', value: data ? formatCents(total, { decimals: 'never' }) : '', sub: `${ready.length} virement${ready.length > 1 ? 's' : ''}` },
-          { label: 'Encaissé', value: data ? formatCents(sum((row) => row.collected), { decimals: 'never' }) : '', sub: `${sum((row) => row.payments)} encaissements` },
+          {
+            label: 'Encaissé',
+            value: data
+              ? formatCents(
+                  sum((row) => row.collected),
+                  { decimals: 'never' },
+                )
+              : '',
+            sub: `${sum((row) => row.payments)} encaissements`,
+          },
           {
             label: 'Honoraires TTC',
-            value: data ? formatCents(sum((row) => row.feesGross), { decimals: 'never' }) : '',
+            value: data
+              ? formatCents(
+                  sum((row) => row.feesGross),
+                  { decimals: 'never' },
+                )
+              : '',
             sub: `${ready.filter((row) => row.feesGross > 0).length} factures de commission`,
           },
           {
             label: 'Reporté',
-            value: data ? formatCents(deferred.reduce((all, row) => all + row.collected, 0), { decimals: 'never' }) : '',
+            value: data
+              ? formatCents(
+                  deferred.reduce((all, row) => all + row.collected, 0),
+                  { decimals: 'never' },
+                )
+              : '',
             sub: `${deferred.length} créancier${deferred.length > 1 ? 's' : ''} sous le seuil`,
             tone: deferred.length ? 'warning' : undefined,
           },
@@ -261,7 +395,11 @@ export function RemittancesPage() {
             <Tableau
               caption="Reversements du lot à valider"
               hideCaption
-              columns={columns(retain)}
+              columns={columns(retain, undefined, {
+                onPress: (row) => setDetailOf(detailOf === row.creditorId ? null : row.creditorId),
+                open: (row) => detailOf === row.creditorId,
+                when: () => true,
+              })}
               rows={rows}
               rowId={(row) => row.creditorId}
               dense
@@ -283,6 +421,13 @@ export function RemittancesPage() {
               Seuls comptent les chèques encaissés et les virements rapprochés. Honoraires retenus TVA comprise ; frais refacturés jamais déduits.
             </p>
           </Carte>
+          {detailOf && rows.some((row) => row.creditorId === detailOf) && (
+            <PaymentsDetail
+              path={`/remittances/draft/${detailOf}/lines`}
+              creditor={rows.find((row) => row.creditorId === detailOf)!.creditor}
+              onClose={() => setDetailOf(null)}
+            />
+          )}
         </>
       )}
       {tab !== 'draft' && (
@@ -335,28 +480,57 @@ function Batches({
 function BatchCard({ id, period, onPaid }: { id: string; period: { from: string; to: string }; onPaid?: () => void }) {
   const { data, isPending, error, refetch } = useApi(remittanceBatch, `/remittances/${id}`);
   const { fetchStatement, pending } = useStatementPdf();
+  const navigate = useNavigate();
+  const [detailOf, setDetailOf] = useState<string | null>(null);
   if (!data) return <EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />;
   return (
-    <Carte
-      title={`Lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
-      badge={data.status === 'PAID' ? `Versé le ${formatDate(data.paidOn ?? '')}` : 'Virements à faire'}
-      badgeTone={data.status === 'PAID' ? 'success' : 'warning'}
-      description={`Paiements jusqu’au ${formatDate(data.until)} · validé par ${data.validatedBy} · ${formatCents(data.total)} en ${data.transfers} virement${data.transfers > 1 ? 's' : ''}`}
-      padding="none"
-      footer={onPaid ? <Bouton label="Marquer comme versés" variant="primary" onPress={onPaid} /> : undefined}
-    >
-      <Tableau
-        caption={`Reversements du lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
-        columns={columns(undefined, {
-          // « Relevé de reversement »: the lines of this creditor's remittance in the batch, then its period (lot P).
-          onPress: (row) => void fetchStatement(row.creditorId, row.creditorId, { ...period, batchId: id }),
-          pending: (row) => pending === row.creditorId,
-        })}
-        rows={data.rows}
-        rowId={(row) => row.creditorId}
-        dense
-        tight
-      />
-    </Carte>
+    <>
+      <Carte
+        title={`Lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
+        badge={data.status === 'PAID' ? `Versé le ${formatDate(data.paidOn ?? '')}` : 'Virements à faire'}
+        badgeTone={data.status === 'PAID' ? 'success' : 'warning'}
+        description={`Paiements jusqu’au ${formatDate(data.until)} · validé par ${data.validatedBy} · ${formatCents(data.total)} en ${data.transfers} virement${data.transfers > 1 ? 's' : ''}`}
+        padding="none"
+        footer={onPaid ? <Bouton label="Marquer comme versés" variant="primary" onPress={onPaid} /> : undefined}
+      >
+        <Tableau
+          caption={`Reversements du lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
+          columns={columns(
+            undefined,
+            {
+              // « Relevé de reversement »: the lines of this creditor's remittance in the batch, then its period (lot P).
+              onPress: (row) => void fetchStatement(row.creditorId, row.creditorId, { ...period, batchId: id }),
+              pending: (row) => pending === row.creditorId,
+            },
+            {
+              onPress: (row) => setDetailOf(detailOf === row.creditorId ? null : row.creditorId),
+              open: (row) => detailOf === row.creditorId,
+              when: isMade,
+            },
+            // « Préparer l'avoir »: the credit note on the invoice of this remittance, opened in Facturation, nothing written yet.
+            (row) =>
+              void navigate('/facturation', {
+                state: {
+                  creditNote: {
+                    invoice: row.invoice!,
+                    reason: `Correction du reversement du ${formatDate(dayOfBatch(data))} (paiements jusqu’au ${formatDate(data.until)})`,
+                  } satisfies CreditNotePrefill,
+                },
+              }),
+          )}
+          rows={data.rows}
+          rowId={(row) => row.creditorId}
+          dense
+          tight
+        />
+      </Carte>
+      {detailOf && data.rows.some((row) => row.creditorId === detailOf) && (
+        <PaymentsDetail
+          path={`/remittances/${id}/lines/${detailOf}`}
+          creditor={data.rows.find((row) => row.creditorId === detailOf)!.creditor}
+          onClose={() => setDetailOf(null)}
+        />
+      )}
+    </>
   );
 }

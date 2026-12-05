@@ -70,6 +70,28 @@ it('downloads a shared document, the signed agreement and the statement of a rem
   expect((await call('pr', '/portal/documents/o1/file')).status).toBe(404);
   expect((await call('pr', '/portal/agreement/file')).status).toBe(404);
 });
+it('lists its invoices and credit notes, each in PDF under its number alone', async () => {
+  const saved: string[] = [];
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  };
+  URL.createObjectURL = () => 'blob:demo';
+  URL.revokeObjectURL = () => undefined;
+  try {
+    openAs('cb', '/reversements');
+    const section = within(await screen.findByRole('region', { name: 'Factures et avoirs' }));
+    expect(await section.findByText('Avoir sur FA-2026-0097')).toBeVisible();
+    await userEvent.click(section.getByRole('button', { name: 'PDF : avoir AV-2026-0003' }));
+    await userEvent.click(section.getByRole('button', { name: 'PDF : facture FA-2026-0118' }));
+    await waitFor(() => expect(saved).toEqual(['avoir-AV-2026-0003.pdf', 'facture-FA-2026-0118.pdf']));
+  } finally {
+    HTMLAnchorElement.prototype.click = click;
+  }
+  // Another creditor's: nothing, not even that it exists.
+  expect(await (await call('pr', '/portal/billing')).json()).toEqual({ items: [] });
+  expect((await call('pr', '/portal/billing/fa3/pdf', {})).status).toBe(404);
+});
 it('asks for the agreement on a long plan', async () => {
   openAs('cb');
   await userEvent.click(await screen.findByRole('button', { name: 'Accepter : Bâtiplus SAS' }));

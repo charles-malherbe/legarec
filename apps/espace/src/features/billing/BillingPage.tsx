@@ -15,7 +15,8 @@ import {
   templatesData,
 } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -24,7 +25,7 @@ import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
 import { CONTRACT_TERMS, TYPES } from './templates';
 import { useBillingPdf, useSendDocument } from './billingPdf';
-import { CreditNoteCreator, creditNoteRows, CreditNotesList } from './CreditNotes';
+import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList } from './CreditNotes';
 
 const TABS: [BillingType, string][] = [
   ['INVOICE', 'Factures'],
@@ -46,7 +47,7 @@ const NOT_AVAILABLE = 'La création depuis un modèle n’est pas encore disponi
 const notAvailable = (problem: unknown) => problem instanceof ApiError && (problem.body as { code?: string } | null)?.code === 'NOT_AVAILABLE';
 
 type Copy = { client: string; subject: string; amount: number | null };
-type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; draft?: CreditNoteDraft };
+type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; reason?: string; draft?: CreditNoteDraft };
 
 export function BillingPage() {
   const toast = useToast();
@@ -59,12 +60,22 @@ export function BillingPage() {
   const hiddenModels = new Set(
     listed ? Object.entries(BILLING_MODEL_OF).flatMap(([id, model]) => (listed.some((item) => item.id === id && !item.hidden) ? [] : [model])) : [],
   );
+  // « Préparer l'avoir » from Facturation › Reversements: the credit note opens on the invoice of that remittance.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [prefill] = useState(() => creditNotePrefill(location.state));
+  useEffect(() => {
+    // Read once: going back or reloading the page does not prepare it again.
+    if (prefill) void navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [prefill, navigate, location.pathname, location.search]);
   const [creating, setCreating] = useState(true);
-  const [tab, setTab] = useState<Kind>('INVOICE');
+  const [tab, setTab] = useState<Kind>(prefill ? 'CREDIT_NOTE' : 'INVOICE');
   const [query, setQuery] = useState('');
   const [client, setClient] = useState('all');
   const [status, setStatus] = useState('all');
-  const [seed, setSeed] = useState<Seed>({ key: 0, type: 'INVOICE' });
+  const [seed, setSeed] = useState<Seed>(
+    prefill ? { key: 0, type: 'CREDIT_NOTE', invoice: prefill.invoice, reason: prefill.reason } : { key: 0, type: 'INVOICE' },
+  );
   const credits = creditNoteRows(useApi(creditNotesData, '/credit-notes').data);
   const documents = data?.documents ?? [];
   const open = (next: Omit<Seed, 'key'>) => {
@@ -285,7 +296,7 @@ function Creator({
     </fieldset>
   );
   if (type === 'CREDIT_NOTE')
-    return <CreditNoteCreator typePicker={picker} invoiceNumber={seed.invoice} draft={seed.draft} onClose={onClose} onIssued={onIssued} />;
+    return <CreditNoteCreator typePicker={picker} invoiceNumber={seed.invoice} reason={seed.reason} draft={seed.draft} onClose={onClose} onIssued={onIssued} />;
   return (
     <DocumentCreator
       key={type}

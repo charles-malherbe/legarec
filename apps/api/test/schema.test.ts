@@ -195,6 +195,10 @@ describe('rights of the roles that face the outside', () => {
       'statement_pdfs DELETE (*)',
       'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
       'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
+      // The PDF of its own invoices and credit notes (lot S), written by the worker.
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs INSERT (document_id, requested_by)',
+      'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
     ],
     legarec_debtor: [
       'cases SELECT (closed_on, creditor_id, debtor_id, formal_notice_on, id, mandate_id, opened_on, reference, status)',
@@ -908,8 +912,13 @@ describe('rights on the functions', () => {
     ['creditor_statement', ['partner', 'staff']],
     ['remittance_statement', ['partner', 'staff']],
     ['batch_remittance', ['staff']],
+    // Lot S: the lines of a creditor in the next batch; its own invoices and credit notes in its space.
+    ['remittance_draft_lines', ['staff']],
+    ['partner_document', ['partner']],
+    ['partner_billing', ['partner']],
+    ['billing_print', ['partner', 'staff']],
     ['report_fees', ['staff']],
-    ...['billing_overview', 'billing_print', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
+    ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
@@ -1029,6 +1038,7 @@ describe('rights on the functions', () => {
       'debtor_accept_plan debtor_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
+      'remittance_draft_lines partner_document partner_billing',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(

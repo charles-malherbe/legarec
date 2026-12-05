@@ -52,6 +52,8 @@ import {
   portalDocuments,
   portalReports,
   portalPayouts,
+  portalBilling,
+  remittanceLines,
   statementPdfAsked,
   templatesData,
   templateDetail,
@@ -415,6 +417,11 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('FORBIDDEN'),
   },
   { as: 'manager', request: `GET /remittances/statements/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
+  ...each(['director', 'manager'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 200, answer: remittanceLines })),
+  ...each(['developer', 'officer'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 403, answer: code('FORBIDDEN') })),
+  { as: 'director', request: `GET /remittances/${UNKNOWN}/lines/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `GET /remittances/${UNKNOWN}/lines/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
   ...each(['developer', 'officer'], () => ({ request: 'GET /billing', status: 403, answer: code('FORBIDDEN') })),
   ...each(['developer', 'officer'], () => ({
     request: 'POST /billing',
@@ -906,6 +913,11 @@ export const PARTNER_PARITY: Parity[] = [
   { as: 'partner', request: 'POST /portal/statement/pdf', body: { from: '2026-11-16', to: '2026-12-15' }, status: 200, answer: statementPdfAsked },
   { as: 'partner', request: 'POST /portal/statement/pdf', body: { from: '2025-01-01', to: '2026-12-15' }, status: 422 },
   { as: 'partner', request: `GET /portal/statement/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // « Factures et avoirs » (lot S): its own documents; an unknown one, or a request of nobody, is nothing.
+  { as: 'partner', request: 'GET /portal/billing', status: 200, answer: portalBilling },
+  { as: 'nobody', request: 'GET /portal/billing', status: 401, answer: code('UNAUTHORIZED') },
+  { as: 'partner', request: `POST /portal/billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'partner', request: `GET /portal/billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   { as: 'partner', request: 'GET /portal/cases', status: 200, answer: portalCases },
   { as: 'partner', request: `GET /portal/cases/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   { as: 'nobody', request: 'GET /portal/cases', status: 401, answer: code('UNAUTHORIZED') },

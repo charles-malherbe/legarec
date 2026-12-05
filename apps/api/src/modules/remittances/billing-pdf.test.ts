@@ -1,4 +1,4 @@
-import { billingPdfAsked } from '@legarec/contracts';
+import { billingPdfAsked, portalBilling } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -35,11 +35,13 @@ const FIRM = {
 };
 
 /** An invoice of the firm with one line, and a credit note on it, as the remittances and `app.issue_credit_note` write them. */
-const documents = async () => {
-  const [creditor] = await rows<{ id: string }>(
-    "INSERT INTO creditors (name, legal_name, address, postal_code, city, siren) VALUES ('Imprimerie Facture', 'Imprimerie Facture SAS', '3 quai Rambaud', '69002', 'Lyon', $1) RETURNING id",
-    [String(401_990_000 + number)],
-  );
+const documents = async (owner?: string) => {
+  const [creditor] = owner
+    ? [{ id: owner }]
+    : await rows<{ id: string }>(
+        "INSERT INTO creditors (name, legal_name, address, postal_code, city, siren) VALUES ('Imprimerie Facture', 'Imprimerie Facture SAS', '3 quai Rambaud', '69002', 'Lyon', $1) RETURNING id",
+        [String(401_990_000 + number)],
+      );
   const invoice = randomUUID();
   const credit = randomUUID();
   const year = new Date().getFullYear();
@@ -48,9 +50,10 @@ const documents = async () => {
      VALUES ($1, 'INVOICE', $2, $3, '2026-11-15', 17000, 3400, 20400, $4)`,
     [invoice, `FA-${year}-${(number += 1)}`, creditor!.id, test.s.director],
   );
-  await rows("INSERT INTO billing_lines (document_id, label, net_cents, vat_cents, gross_cents) VALUES ($1, 'Honoraires de recouvrement', 17000, 3400, 20400)", [
-    invoice,
-  ]);
+  await rows(
+    "INSERT INTO billing_lines (document_id, label, net_cents, vat_cents, gross_cents) VALUES ($1, 'Honoraires de recouvrement', 17000, 3400, 20400)",
+    [invoice],
+  );
   await rows(
     `INSERT INTO billing_documents (id, kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, corrected_id, reason, scope, follow_up, snapshot, created_by)
      VALUES ($1, 'CREDIT_NOTE', $2, $3, '2026-11-20', 1000, 200, 1200, $4, 'Erreur de taux', 'PARTIAL', 'DEDUCTED', $5, $6)`,
@@ -112,9 +115,9 @@ describe('« PDF » of an invoice or a credit note', () => {
           .subarray(0, 5)
           .toString(),
       ).toBe('%PDF-');
-      expect(
-        await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'BILLING_PDF_DOWNLOADED' AND entity_id = $1", [document]),
-      ).toEqual([{ actor_id: test.s.manager, on_behalf_of_id: test.s.director }]);
+      expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'BILLING_PDF_DOWNLOADED' AND entity_id = $1", [document])).toEqual([
+        { actor_id: test.s.manager, on_behalf_of_id: test.s.director },
+      ]);
     }
   });
 
@@ -125,6 +128,55 @@ describe('« PDF » of an invoice or a credit note', () => {
       await expect(database.run(director, (tx) => tx.$executeRaw`UPDATE billing_pdfs SET status = 'READY', pdf = '\\x00'::bytea`)).rejects.toThrow(
         /permission denied/u,
       );
+    } finally {
+      await database.close();
+    }
+  });
+});
+
+describe('« Factures et avoirs » of the portal (lot S)', () => {
+  const portal = (as: string, method: string, path: string) =>
+    test.call(method, `/partner/portal${path}`, { as, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
+
+  it('lists its own invoices and credit notes alone, each in PDF for itself alone, its download audited', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { invoice, credit } = await documents(test.s.creditorA);
+    const listed = async (as: string) => portalBilling.parse((await portal(as, 'GET', '/billing')).body).items.map((item) => item.id);
+    expect(await listed('partnerA')).toEqual(expect.arrayContaining([invoice, credit]));
+    const items = portalBilling.parse((await portal('partnerA', 'GET', '/billing')).body).items;
+    expect(items.find((item) => item.id === credit)).toMatchObject({ kind: 'CREDIT_NOTE', gross: 1_200, corrects: expect.stringMatching(/^FA-/u) });
+    // Another creditor reads nothing of it, not even that it exists.
+    expect(await listed('partnerB')).not.toContain(invoice);
+    expect((await portal('partnerB', 'POST', `/billing/${invoice}/pdf`)).status).toBe(404);
+    const answer = await portal('partnerA', 'POST', `/billing/${credit}/pdf`);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const id = billingPdfAsked.parse(answer.body).id;
+    expect((await portal('partnerA', 'GET', `/billing/pdfs/${id}/file`)).status).toBe(409);
+    await worker.run();
+    // Read by whoever asked alone: neither the other creditor nor the team.
+    expect((await portal('partnerB', 'GET', `/billing/pdfs/${id}/file`)).status).toBe(404);
+    expect((await file('director', id)).status).toBe(404);
+    const pdf = await portal('partnerA', 'GET', `/billing/pdfs/${id}/file`);
+    expect(pdf.status, JSON.stringify(pdf.status === 200 ? '' : pdf.body)).toBe(200);
+    expect(pdf.headers.get('content-disposition')).toMatch(/^attachment; filename="avoir-AV-\d{4}-\d+\.pdf"$/u);
+    expect(
+      Buffer.from(pdf.body as Uint8Array)
+        .subarray(0, 5)
+        .toString(),
+    ).toBe('%PDF-');
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'BILLING_PDF_DOWNLOADED' AND entity_id = $1", [credit])).toEqual([
+      { actor_id: test.s.partnerA },
+    ]);
+  });
+
+  it('cannot be asked by a creditor for a document of another, even by writing the row itself', async () => {
+    const { invoice } = await documents();
+    const database = new Database(test.database.url('app'));
+    const partner = { kind: 'partner', userId: test.s.partnerA, creditorId: test.s.creditorA } as const;
+    try {
+      await expect(
+        database.run(partner, (tx) => tx.$executeRaw`INSERT INTO billing_pdfs (requested_by, document_id) VALUES (${test.s.partnerA}::uuid, ${invoice}::uuid)`),
+      ).rejects.toThrow(/row-level security/u);
     } finally {
       await database.close();
     }
@@ -142,7 +194,9 @@ describe('« Envoyer » an invoice or a credit note to its creditor (V3)', () =>
   it('goes from the mailbox of its author to a contact of the creditor alone, with its PDF under a neutral name', async () => {
     for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
     const { invoice, credit, creditor } = await documents();
-    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Service comptable', 'compta@imprimerie.example', true)", [creditor]);
+    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Service comptable', 'compta@imprimerie.example', true)", [
+      creditor,
+    ]);
     // The Director has their mailbox at OVH, made from the screen.
     await rows("UPDATE users SET email = 'direction@legarec.fr' WHERE id = $1", [test.s.director]);
     const made = await test.call('POST', '/staff/mailboxes', {
@@ -201,7 +255,15 @@ describe('the page of the PDF', () => {
     reason: null,
     followUp: null,
     snapshot: null,
-    client: { name: 'Imprimerie', legalName: 'Imprimerie SAS', address: '3 quai Rambaud', postalCode: '69002', city: 'Lyon', siren: '401999001', vatNumber: null },
+    client: {
+      name: 'Imprimerie',
+      legalName: 'Imprimerie SAS',
+      address: '3 quai Rambaud',
+      postalCode: '69002',
+      city: 'Lyon',
+      siren: '401999001',
+      vatNumber: null,
+    },
     corrected: null,
     settledOn: '2026-11-15',
     coversUntil: '2026-11-14',

@@ -1296,6 +1296,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/remittances/draft/{creditorId}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemittancesController_draftLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/remittances": {
         parameters: {
             query?: never;
@@ -1320,6 +1336,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["RemittancesController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/remittances/{id}/lines/{creditorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemittancesController_lines"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3496,6 +3528,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["PortalController_statementPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/portal/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalController_billing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/portal/billing/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalController_askBillingPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/portal/billing/pdfs/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalController_billingPdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6061,6 +6141,41 @@ export interface operations {
             };
         };
     };
+    RemittancesController_draftLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        creditorId: string;
+                        lines: {
+                            /** @enum {string} */
+                            kind: "PAYMENT" | "OPENING_FEE";
+                            /** Format: date */
+                            on: string | null;
+                            reference: string;
+                            externalReference: string | null;
+                            debtor: string | null;
+                            /** @enum {string|null} */
+                            method: "TRANSFER" | "CHEQUE" | null;
+                            amount: number;
+                            feeNet: number;
+                            feeVat: number | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     RemittancesController_list: {
         parameters: {
             query?: never;
@@ -6157,6 +6272,41 @@ export interface operations {
                             account: string | null;
                             invoice: string | null;
                             reason: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    RemittancesController_lines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        creditorId: string;
+                        lines: {
+                            /** @enum {string} */
+                            kind: "PAYMENT" | "OPENING_FEE";
+                            /** Format: date */
+                            on: string | null;
+                            reference: string;
+                            externalReference: string | null;
+                            debtor: string | null;
+                            /** @enum {string|null} */
+                            method: "TRANSFER" | "CHEQUE" | null;
+                            amount: number;
+                            feeNet: number;
+                            feeVat: number | null;
                         }[];
                     };
                 };
@@ -10581,6 +10731,77 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Le relevé de la période, en PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PortalController_billing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** @enum {string} */
+                            kind: "INVOICE" | "CREDIT_NOTE";
+                            number: string;
+                            /** Format: date */
+                            issuedOn: string;
+                            net: number;
+                            vat: number;
+                            gross: number;
+                            corrects: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PortalController_askBillingPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    PortalController_billingPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La facture ou l’avoir en PDF. */
             200: {
                 headers: {
                     [name: string]: unknown;
