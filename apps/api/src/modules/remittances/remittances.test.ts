@@ -211,6 +211,16 @@ describe('a batch of remittances', () => {
     });
     expect(done.status, JSON.stringify(done.body)).toBe(200);
     const batch = (done.body as { id: string }).id;
+    // Its invoice keeps the client of the day (question 249), and the firm when none of its values is missing.
+    const kept = await rows<{ name: string; snapshot: { firm?: Record<string, string>; client: { name: string; legalName: string } } }>(
+      'SELECT c.name, d.snapshot FROM remittances r JOIN billing_documents d ON d.id = r.invoice_id JOIN creditors c ON c.id = r.creditor_id WHERE r.batch_id = $1',
+      [batch],
+    );
+    expect(kept.length).toBeGreaterThan(0);
+    for (const { name, snapshot } of kept) {
+      expect(snapshot.client).toMatchObject({ name, legalName: name });
+      for (const value of Object.values(snapshot.firm ?? {})) expect(value).not.toMatch(PLACEHOLDER);
+    }
     const taken = await lines(`/remittances/${batch}/lines/${detailed.creditor}`);
     expect(facts(taken)).toEqual(facts(waiting));
     expect(await lines(`/remittances/draft/${detailed.creditor}/lines`)).toEqual([]);
