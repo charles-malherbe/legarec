@@ -1514,11 +1514,15 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil : nom, fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Modifier mon profil », puis Mon profil, Sécurité et connexion, Préférences de notification, Préférences d’affichage et Paramètres du cabinet.',
           },
         ],
       },
