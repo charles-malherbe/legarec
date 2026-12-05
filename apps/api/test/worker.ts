@@ -21,6 +21,7 @@ import { planJobs } from '../src/modules/payments/plans.jobs';
 import { receiptJobs } from '../src/modules/payments/receipts.jobs';
 import { templatePreviewJobs } from '../src/modules/templates/template-preview.jobs';
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
+import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
 import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/letter-events.jobs';
@@ -189,6 +190,17 @@ export function startMailWorker(
         real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message, attachment) => Promise.resolve(void scheduledReports.push({ message, attachment })),
+      }),
+      ...remittanceMailJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'remittance-invoice' }, work),
+        vault,
+        emails,
+        resend,
+        partnerPortal: test.config.PARTNER_PORTAL_URL,
+        production,
+        real,
+        devRecipients: DEV_RECIPIENTS,
+        simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
     },
     reminders: {

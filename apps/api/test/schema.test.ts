@@ -914,6 +914,9 @@ describe('rights on the functions', () => {
     ['batch_remittance', ['staff']],
     // Lot S: the lines of a creditor in the next batch; its own invoices and credit notes in its space.
     ['remittance_draft_lines', ['staff']],
+    // « Reversement et facture » once a batch is paid: whom to tell, and what to tell them.
+    ['remittance_recipients', ['staff']],
+    ['remittance_mail', ['staff']],
     ['partner_document', ['partner']],
     ['partner_billing', ['partner']],
     ['billing_print', ['partner', 'staff']],
@@ -1038,7 +1041,7 @@ describe('rights on the functions', () => {
       'debtor_accept_plan debtor_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
-      'remittance_draft_lines partner_document partner_billing',
+      'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(

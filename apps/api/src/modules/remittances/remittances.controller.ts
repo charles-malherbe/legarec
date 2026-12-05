@@ -194,6 +194,12 @@ export class RemittancesController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async paid(@Param('id') id: string, @Body({ schema: bodies['POST /remittances/:id/paid'] }) body: In<'POST /remittances/:id/paid'>) {
-    await this.database.tx.$executeRaw`SELECT app.mark_remittances_paid(${id}::uuid, ${body.paidOn}::date, ${body.expectedTotal}::bigint)`;
+    const { tx } = this.database;
+    await tx.$executeRaw`SELECT app.mark_remittances_paid(${id}::uuid, ${body.paidOn}::date, ${body.expectedTotal}::bigint)`;
+    // « Reversement et facture » to each account of each creditor paid (lot S): queued with the request, sent by the worker.
+    const recipients = await tx.$queryRaw<{ remittance_id: string; user_id: string }[]>`SELECT * FROM app.remittance_recipients(${id}::uuid)`;
+    // No key of its own: a batch is marked paid once (409 after), and the request itself is idempotent.
+    for (const item of recipients)
+      await this.outbox.add({ queue: 'email', name: 'remittance-invoice', payload: { remittance: item.remittance_id, recipient: item.user_id } });
   }
 }
