@@ -19,9 +19,9 @@ const PRESENCE: Record<Agent['presence'], { avatar: AvatarProps['presence']; ton
 };
 const today = () => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date());
 const PERIODS = [
-  ['day', 'Aujourd’hui', ''],
-  ['week', '7 jours', '7 derniers jours'],
-  ['month', '30 jours', '30 derniers jours'],
+  ['day', 'Aujourd’hui', '', 'aujourd’hui'],
+  ['week', '7 jours', '7 derniers jours', 'sur 7 jours'],
+  ['month', '30 jours', '30 derniers jours', 'sur 30 jours'],
 ] as const;
 
 const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 'Encaissé', 'Durée moyenne'];
@@ -44,7 +44,7 @@ function Activity() {
   const { data, isPending, error, refetch } = useApi(teamData, `/team?period=${period}`);
   const { exporting, exportFile } = useExport();
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState('cl');
+  const [selected, setSelected] = useState('');
   const [who, setWho] = useState('all');
   const [creditor, setCreditor] = useState('all');
   const [playing, setPlaying] = useState<string | null>(null);
@@ -137,7 +137,7 @@ function Activity() {
         }
         actions={[
           { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
-          { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres' },
+          { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
         ]}
       />
       <Toolbar
@@ -237,9 +237,9 @@ function Activity() {
                     key: 'promises',
                     label: 'Promesses',
                     align: 'right',
-                    value: (row) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount)}` : '—'),
+                    value: (row) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—'),
                   },
-                  { key: 'cashed', label: 'Encaissé', align: 'right', value: (row) => (row.cashed ? formatCents(row.cashed) : '—') },
+                  { key: 'cashed', label: 'Encaissé', align: 'right', value: (row) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—') },
                   { key: 'average', label: 'Durée moy.', align: 'right', value: (row) => row.average },
                 ]}
               />
@@ -325,7 +325,7 @@ function Activity() {
       {telephony && (
         <Carte
           title="Appels passés"
-          description={`${calls.length} appel${calls.length > 1 ? 's' : ''} · ${who === 'all' ? 'toute l’équipe' : agents.find((item) => item.id === who)?.name} · aujourd’hui`}
+          description={`${calls.length} appel${calls.length > 1 ? 's' : ''} · ${who === 'all' ? 'toute l’équipe' : agents.find((item) => item.id === who)?.name} · ${PERIODS.find(([id]) => id === period)?.[3]}`}
           padding="none"
         >
           <div role="group" aria-label="Gestionnaire affiché" className={layout.chips} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
