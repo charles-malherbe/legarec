@@ -1,5 +1,5 @@
 import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText } from '@legarec/contracts';
-import { Badge, EtatListe, PageHeader, Progression, Toolbar } from '@legarec/ui';
+import { Badge, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -27,6 +27,7 @@ export function CreditorsPage() {
   const rows = data
     .filter((item) => matches(query, item.name, item.sector, item.siren))
     .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
+  const pages = usePages(rows, 'créanciers', 'Pagination des créanciers', [query, sort].join('|'));
   const state = listState({
     pending: isPending,
     error,
@@ -113,7 +114,7 @@ export function CreditorsPage() {
         </div>
       ) : (
         <section aria-label="Liste des créanciers" className={layout.grid}>
-          {rows.map((item) => (
+          {pages.shown.map((item) => (
             <article key={item.id} className={css.card}>
               <div className={css.head}>
                 <span aria-hidden className={layout.initials} data-dark>
@@ -162,6 +163,7 @@ export function CreditorsPage() {
           ))}
         </section>
       )}
+      {!state && pages.bar}
     </>
   );
 }
