@@ -19,6 +19,7 @@ import type { z } from 'zod';
 import { AnyStaff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { requireProof } from '../../platform/access/proof';
 import { auditSentence } from '../../platform/audit/actions';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
 import { Database } from '../../platform/database/database';
@@ -47,6 +48,7 @@ export class SettingsController {
     @Inject(Database) private readonly database: Database,
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   @Get(':scope')
@@ -91,7 +93,11 @@ export class SettingsController {
           locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isFirmIdentity(id, field.id)),
         })),
       })),
-      tables: await Promise.all((item.tables ?? []).map((table) => (keys && table.id === 'tools' ? withIntegrationStates(table, keys) : this.table(table)))),
+      tables: await Promise.all(
+        (item.tables ?? []).map((table) =>
+          keys && table.id === 'tools' ? withIntegrationStates(table, keys, this.config.MYSENDINGBOX_ENV) : this.table(table),
+        ),
+      ),
       notes: item.notes ?? [],
     };
   }
@@ -196,7 +202,7 @@ export class SettingsController {
         ...(missing ? { cabinet: { status: missing === 1 ? '1 valeur à compléter' : `${missing} valeurs à compléter`, statusTone: 'warning' as const } } : {}),
       };
     }
-    const { active } = integrationStates(await this.serviceKeys());
+    const { active } = integrationStates(await this.serviceKeys(), this.config.MYSENDINGBOX_ENV);
     const integrations = {
       status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
       statusTone: active ? ('success' as const) : ('warning' as const),
