@@ -22,6 +22,17 @@ export function formatCents(value: Cents, options: { decimals?: 'auto' | 'always
   return (round ? euroRound : euro).format(value / 100);
 }
 
+/**
+ * The amounts of a key figure without their cents (05/12/2026): « 1 250,50 € » becomes « 1 251 € », wherever it is in the
+ * text; the rest is left as it is. For the statistics of every page, whatever wrote them.
+ */
+export function wholeEuros(text: string): string {
+  return text.replace(/(-?\d{1,3}(?:[\s\u00a0\u202f]\d{3})*|-?\d+),(\d{1,2})([\s\u00a0\u202f]*)€/gu, (_, units: string, decimals: string, space: string) => {
+    const value = Math.round(Number(`${units.replace(/[\s\u00a0\u202f]/gu, '')}.${decimals}`));
+    return `${euroRound.format(value).replace(/[\s\u00a0\u202f]*€$/u, '')}${space || '\u00a0'}€`;
+  });
+}
+
 /** Parses a French amount typed by a user (`1 250,50`, `1250.5 €`). Returns null when invalid. */
 export function parseCents(input: string): Cents | null {
   const clean = input.replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.');
