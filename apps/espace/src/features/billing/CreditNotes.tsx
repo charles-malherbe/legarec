@@ -51,16 +51,32 @@ export function creditNoteStatus(item: CreditNoteRow): { label: string; tone: To
     : { label: 'Au prochain reversement', tone: 'warning' };
 }
 
+/**
+ * « Préparer l'avoir » from a row of Facturation › Reversements: the invoice of that remittance and a reason naming it,
+ * carried by the navigation (never the address). Nothing is written before « Enregistrer le brouillon » or the issuance.
+ */
+export interface CreditNotePrefill {
+  invoice: string;
+  reason: string;
+}
+export const creditNotePrefill = (state: unknown): CreditNotePrefill | null => {
+  const wanted = (state as { creditNote?: Partial<CreditNotePrefill> } | null)?.creditNote;
+  return typeof wanted?.invoice === 'string' && typeof wanted.reason === 'string' ? { invoice: wanted.invoice, reason: wanted.reason } : null;
+};
+
 /** « + Créer depuis un modèle » › Avoir (docs/propositions, écran 4): corrects an invoice already issued. */
 export function CreditNoteCreator({
   typePicker,
   invoiceNumber,
+  reason,
   draft,
   onClose,
   onIssued,
 }: {
   typePicker: ReactNode;
   invoiceNumber?: string;
+  /** The reason a credit note prepared from a remittance opens with. */
+  reason?: string;
   draft?: CreditNoteDraft;
   onClose: () => void;
   onIssued: () => void;
@@ -121,6 +137,7 @@ export function CreditNoteCreator({
       typePicker={typePicker}
       initialId={initial}
       draft={asked && !picked ? draft : undefined}
+      reason={draft ? undefined : reason}
       onClose={onClose}
       onIssued={onIssued}
       onReload={() => void refetch()}
@@ -133,6 +150,7 @@ function Form({
   typePicker,
   initialId,
   draft,
+  reason: initialReason,
   onClose,
   onIssued,
   onReload,
@@ -141,6 +159,7 @@ function Form({
   typePicker: ReactNode;
   initialId: string;
   draft?: CreditNoteDraft;
+  reason?: string;
   onClose: () => void;
   onIssued: () => void;
   onReload: () => void;
@@ -155,7 +174,7 @@ function Form({
   const settled = invoice.settledOn !== null;
   const [scope, setScope] = useState<CreditNoteScope>(draft?.scope ?? 'PARTIAL');
   const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries((draft?.lines ?? []).map((item) => [item.lineId, typed(item.net)])));
-  const [reason, setReason] = useState(draft?.reason ?? '');
+  const [reason, setReason] = useState(draft?.reason ?? initialReason ?? '');
   const [chosen, setChosen] = useState<CreditNoteFollowUp | null>(draft?.followUp ?? null);
   // A draft belongs to its invoice: another invoice chosen, and it is a new draft.
   const [saved, setSaved] = useState(draft ? { id: draft.id, invoiceId: draft.invoiceId } : null);

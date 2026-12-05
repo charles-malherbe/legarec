@@ -59,3 +59,24 @@ export const remittanceBatch = z.object({
   rows: z.array(remittanceRow),
 });
 export const remittanceBatches = z.object({ items: z.array(remittanceBatch.omit({ rows: true })) });
+
+/**
+ * « Détail des encaissements » of a creditor in a batch (lot S): each payment behind its row, and each opening fee taken
+ * once (question 156). `debtor` null: a case anonymized. `feeVat` null in the batch to validate: the tax is that of the
+ * invoice, computed at the validation.
+ */
+export const remittanceLine = z.object({
+  kind: z.enum(['PAYMENT', 'OPENING_FEE']),
+  /** Day the payment was received; null for an opening fee. */
+  on: z.iso.date().nullable(),
+  reference: z.string(),
+  externalReference: z.string().nullable(),
+  debtor: z.string().nullable(),
+  method: z.enum(['TRANSFER', 'CHEQUE']).nullable(),
+  amount: cents,
+  feeNet: cents,
+  feeVat: cents.nullable(),
+});
+export type RemittanceLine = z.infer<typeof remittanceLine>;
+export const remittanceLines = z.object({ creditorId: z.string(), lines: z.array(remittanceLine) });
+export const REMITTANCE_METHOD_LABELS = { TRANSFER: 'Virement', CHEQUE: 'Chèque' } as const;

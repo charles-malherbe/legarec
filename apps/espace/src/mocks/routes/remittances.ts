@@ -1,4 +1,4 @@
-import { canAccessBilling, staffStatementBody, type RemittanceRow } from '@legarec/contracts';
+import { canAccessBilling, staffStatementBody, type RemittanceLine, type RemittanceRow } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
@@ -40,6 +40,36 @@ const seed = (): RemittanceRow[] => [
   row('ta', 'TransAlp Leasing', 5, 1260000, 126000, 'NO_ACCOUNT', null),
   row('ch', 'Crédit Horizon', 1, 9400, 1128, 'BELOW_MINIMUM', 'FR76 •••• 2093'),
 ];
+/** Debtors of the demonstration (maquette/donnees-demo/Dossiers.json). */
+const DEBTORS = [
+  'Bâtiplus SAS',
+  'Groupe Hélio',
+  'Garage Valmont',
+  'Nordis Logistique',
+  'Atelier Mistral',
+  'Cabinet Orsay',
+  'Fromagerie Durand',
+  'Imprimerie Castel',
+];
+/** « Détail des encaissements »: as many payments as the row counts, adding up to its amounts (the API reads them in SQL). */
+const linesOf = (row: RemittanceRow, validated: boolean): RemittanceLine[] => {
+  const seedOf = [...row.creditorId].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+  return Array.from({ length: row.payments }, (_item, index) => {
+    const last = index === row.payments - 1;
+    const share = (total: number) => (last ? total - Math.floor(total / row.payments) * (row.payments - 1) : Math.floor(total / row.payments));
+    return {
+      kind: 'PAYMENT' as const,
+      on: `2026-11-${String(2 + ((seedOf + index * 3) % 17)).padStart(2, '0')}`,
+      reference: `LGR-2026-${String(1000 + ((seedOf * 7 + index * 13) % 900)).padStart(5, '0')}`,
+      externalReference: null,
+      debtor: DEBTORS[(seedOf + index) % DEBTORS.length]!,
+      method: index % 3 === 2 ? ('CHEQUE' as const) : ('TRANSFER' as const),
+      amount: share(row.collected),
+      feeNet: share(row.feesNet),
+      feeVat: validated ? share(row.feesVat) : null,
+    };
+  }).sort((a, b) => (a.on ?? '').localeCompare(b.on ?? ''));
+};
 interface Batch {
   id: string;
   until: string;
@@ -51,15 +81,33 @@ interface Batch {
   paidOn: string | null;
   rows: RemittanceRow[];
 }
+/** The batch paid on 15/11/2026, whose invoices FA-2026-0116 and 0117 are those of the Facturation screen (mocks/routes/creditNotes.ts). */
+const paidBatch = (): Batch => {
+  const rows = [
+    { ...row('er', 'Énergies Rhône', 17, 10_105_500, 820_440, 'PAID', 'FR76 •••• 8830'), invoice: 'FA-2026-0117' },
+    { ...row('md', 'Matériaux Delta', 12, 5_459_000, 442_720, 'PAID', 'FR76 •••• 4521'), invoice: 'FA-2026-0116' },
+  ];
+  return {
+    id: 'lot-2026-11-02',
+    until: '2026-11-01',
+    status: 'PAID',
+    total: rows.reduce((sum, item) => sum + item.toPay, 0),
+    transfers: rows.length,
+    validatedAt: '2026-11-02T09:00:00.000Z',
+    validatedBy: 'Camille Laurent',
+    paidOn: '2026-11-15',
+    rows,
+  };
+};
 let draft = seed();
-let batches: Batch[] = [];
+let batches: Batch[] = [paidBatch()];
 /** The statement in PDF asked by each colleague, served once. */
 const statements = new Map<string, { id: string; from: string; to: string; batchId?: string }>();
 let statementCount = 0;
 export const resetRemittances = () => {
   statements.clear();
   draft = seed();
-  batches = [];
+  batches = [paidBatch()];
 };
 
 export const remittanceHandlers = [
@@ -138,6 +186,22 @@ export const remittanceHandlers = [
   http.get(
     '/api/remittances',
     guarded(canAccessBilling, () => HttpResponse.json({ items: batches.map(({ rows: _rows, ...batch }) => batch) })),
+  ),
+  http.get(
+    '/api/remittances/draft/:creditorId/lines',
+    guarded<Info>(canAccessBilling, ({ params }) => {
+      const found = draft.find((item) => item.creditorId === params.creditorId);
+      return HttpResponse.json({ creditorId: params.creditorId, lines: found ? linesOf(found, false) : [] });
+    }),
+  ),
+  http.get(
+    '/api/remittances/:id/lines/:creditorId',
+    guarded<Info>(canAccessBilling, ({ params }) => {
+      const found = batches
+        .find((item) => item.id === params.id)
+        ?.rows.find((item) => item.creditorId === params.creditorId && (item.state === 'READY' || item.state === 'PAID'));
+      return found ? HttpResponse.json({ creditorId: params.creditorId, lines: linesOf(found, true) }) : notFound();
+    }),
   ),
   http.get(
     '/api/remittances/:id',

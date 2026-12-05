@@ -149,7 +149,16 @@ let imports: Owned<ImportReport>[] = [];
 /** The last statement in PDF asked, served once. */
 let statementAsked: { id: string; from: string; to: string; remittanceId?: string } | null = null;
 let statementCount = 0;
+/** « Factures et avoirs »: those of the first creditor only; the second one proves the isolation. */
+const BILLING = [
+  { id: 'fa3', kind: 'INVOICE', number: 'FA-2026-0118', issuedOn: '2026-11-15', net: 278417, vat: 55683, gross: 334100, corrects: null },
+  { id: 'av1', kind: 'CREDIT_NOTE', number: 'AV-2026-0003', issuedOn: '2026-10-28', net: 10000, vat: 2000, gross: 12000, corrects: 'FA-2026-0097' },
+  { id: 'fa2', kind: 'INVOICE', number: 'FA-2026-0097', issuedOn: '2026-10-15', net: 298917, vat: 59783, gross: 358700, corrects: null },
+  { id: 'fa1', kind: 'INVOICE', number: 'FA-2026-0074', issuedOn: '2026-09-15', net: 205833, vat: 41167, gross: 247000, corrects: null },
+] as const;
+let billingAsked: { id: string; document: (typeof BILLING)[number] } | null = null;
 export const resetPortal = () => {
+  billingAsked = null;
   cases = seedCases();
   plans = seedPlans();
   imports = [];
@@ -433,6 +442,31 @@ export const handlers = [
               ? `attachment; filename="rapport-mensuel-${asked.from.slice(0, 7)}.pdf"`
               : `attachment; filename="releve-${asked.from}-au-${asked.to}.pdf"`,
         },
+      });
+    }),
+  ),
+  // « Factures et avoirs »: its own; the PDF asked, then written at once here (the API has the worker write it).
+  http.get(
+    '/api/portal/billing',
+    owned((creditorId) => HttpResponse.json({ items: creditorId === 'md' ? BILLING : [] })),
+  ),
+  http.post(
+    '/api/portal/billing/:id/pdf',
+    owned((creditorId, { params }) => {
+      const document = creditorId === 'md' ? BILLING.find((item) => item.id === params.id) : undefined;
+      if (!document) return notFound();
+      billingAsked = { id: `facture-${(statementCount += 1)}`, document };
+      return HttpResponse.json({ id: billingAsked.id });
+    }),
+  ),
+  http.get(
+    '/api/portal/billing/pdfs/:id/file',
+    owned((_creditorId, { params }) => {
+      const asked = billingAsked;
+      if (!asked || asked.id !== params.id) return notFound();
+      const name = `${asked.document.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'}-${asked.document.number}.pdf`;
+      return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}"` },
       });
     }),
   ),

@@ -123,6 +123,26 @@ export const portalPayouts = z.object({
   year: z.object({ paid: cents, recovered: cents, fees: cents }),
   items: z.array(z.object({ id: z.string(), date: z.string(), on: z.iso.date(), count: z.number().int(), collected: cents, fee: cents, net: cents })),
 });
+/**
+ * « Factures et avoirs » of the portal (lot S): the invoices of the commission and the credit notes the firm addressed to
+ * this creditor, the latest first; each one in PDF, written by the worker as in Facturation.
+ */
+export const portalBilling = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['INVOICE', 'CREDIT_NOTE']),
+      number: z.string(),
+      issuedOn: z.iso.date(),
+      net: cents,
+      vat: cents,
+      gross: cents,
+      /** The invoice a credit note corrects. */
+      corrects: z.string().nullable(),
+    }),
+  ),
+});
+export type PortalBilling = z.infer<typeof portalBilling>;
 /** Longest period of a statement: a year, a leap day included. */
 export const STATEMENT_MAX_DAYS = 366;
 const withinAYear = ({ from, to }: { from: string; to: string }) => from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < STATEMENT_MAX_DAYS;

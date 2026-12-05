@@ -1,4 +1,4 @@
-import { portalPayouts, remittanceBatch, remittanceDraft } from '@legarec/contracts';
+import { portalPayouts, remittanceBatch, remittanceDraft, remittanceLines } from '@legarec/contracts';
 import { nextPayoutDay } from '../partners/payouts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -162,6 +162,54 @@ describe('a batch of remittances', () => {
     expect(nextPayoutDay('Bimensuelle, le 1er et le 15', '2026-11-20')).toBe('2026-12-01');
     expect(nextPayoutDay('Hebdomadaire, le lundi', '2026-11-26')).toBe('2026-11-30');
     expect(nextPayoutDay('Mensuelle, le 15', '2026-12-20')).toBe('2027-01-15');
+  });
+
+  it('details the payments behind a row, in the batch to validate and once validated', async () => {
+    const detailed = await creditorWith('Détail Delta');
+    const id = await paidCase(detailed, [100_000, 50_000]);
+    const [{ reference: ref }] = (await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [id])) as [{ reference: string }];
+    const lines = async (path: string) => {
+      const answer = await call('manager', 'GET', path);
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return remittanceLines.parse(answer.body).lines;
+    };
+    const waiting = await lines(`/remittances/draft/${detailed.creditor}/lines`);
+    // Two cheques and the opening fee of their case, once: what the row counts.
+    const facts = (list: typeof waiting) => list.map((line) => JSON.stringify([line.kind, line.amount, line.feeNet, line.reference, line.method])).sort();
+    expect(facts(waiting)).toEqual(
+      [
+        ['OPENING_FEE', 0, 5_000, ref, null],
+        ['PAYMENT', 100_000, 8_000, ref, 'CHEQUE'],
+        ['PAYMENT', 50_000, 4_000, ref, 'CHEQUE'],
+      ]
+        .map((item) => JSON.stringify(item))
+        .sort(),
+    );
+    // The opening fee first: it has no day.
+    expect(waiting[0]!.kind).toBe('OPENING_FEE');
+    expect(waiting.find((line) => line.kind === 'PAYMENT')).toMatchObject({ on: '2026-11-02', debtor: 'Débiteur', feeVat: null });
+    const row = (await draft()).rows.find((item) => item.creditorId === detailed.creditor)!;
+    expect(waiting.reduce((sum, line) => sum + line.amount, 0)).toBe(row.collected);
+    expect(waiting.reduce((sum, line) => sum + line.feeNet, 0)).toBe(row.feesNet);
+    // As the remittances: never the officer, nor the manager without the delegation.
+    expect((await call('officerA', 'GET', `/remittances/draft/${detailed.creditor}/lines`)).status).toBe(403);
+    expect((await call('managerAlone', 'GET', `/remittances/draft/${detailed.creditor}/lines`)).status).toBe(403);
+
+    const shown = await draft();
+    const ready = shown.rows.filter((item) => item.state === 'READY');
+    const done = await call('director', 'POST', '/remittances', {
+      until: shown.until,
+      expected: ready.map((item) => ({ creditorId: item.creditorId, toPay: item.toPay, accountId: item.accountId! })),
+      retained: [],
+    });
+    expect(done.status, JSON.stringify(done.body)).toBe(200);
+    const batch = (done.body as { id: string }).id;
+    const taken = await lines(`/remittances/${batch}/lines/${detailed.creditor}`);
+    expect(facts(taken)).toEqual(facts(waiting));
+    expect(await lines(`/remittances/draft/${detailed.creditor}/lines`)).toEqual([]);
+    // A creditor not in this batch: nothing.
+    expect((await call('director', 'GET', `/remittances/${batch}/lines/${test.s.creditorB}`)).status).toBe(404);
+    expect((await call('officerA', 'GET', `/remittances/${batch}/lines/${detailed.creditor}`)).status).toBe(403);
   });
 
   it('is for the Director and the manager acting for them only', async () => {
