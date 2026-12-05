@@ -1,6 +1,7 @@
 import {
   importDone,
   importReport,
+  portalAgreement,
   portalCase,
   portalCases,
   portalDashboard,
@@ -23,6 +24,7 @@ import { Outbox } from '../../platform/queue/outbox';
 import { uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Database } from '../../platform/database/database';
+import { AGREEMENT_FILE_NAME, CreditorAgreements } from '../creditors/agreements';
 import { ClaimImports } from './imports';
 import { payouts } from './payouts';
 import { PortalService } from './portal.service';
@@ -44,6 +46,7 @@ export class PortalController {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(CreditorAgreements) private readonly agreements: CreditorAgreements,
   ) {}
 
   @Get('dashboard')
@@ -75,6 +78,23 @@ export class PortalController {
   @ApiOkResponse({ standardSchema: portalReports })
   reports() {
     return reports(this.database.tx);
+  }
+
+  /** « Convention de mandat signée » (question 198): the latest one the firm put, once found clean. */
+  @Get('agreement')
+  @Partner()
+  @ApiOkResponse({ standardSchema: portalAgreement })
+  agreement() {
+    return this.agreements.partnerView();
+  }
+
+  @Get('agreement/file')
+  @Partner()
+  @ApiOkResponse({ description: 'La convention signée, sous un nom neutre.' })
+  async agreementFile() {
+    const actor = currentActor() as { creditorId: string };
+    const bytes = await this.agreements.partnerFile(actor.creditorId);
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${AGREEMENT_FILE_NAME}"`, length: bytes.byteLength });
   }
 
   /** A shared document, under a neutral name (question 199). */

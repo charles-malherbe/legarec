@@ -207,6 +207,9 @@ export function monthlyReports(today: string, day: number | null, since: string 
   }
   return items;
 }
+/** « Convention de mandat signée » (question 198): the latest one the firm put, once found clean; null before. */
+export const portalAgreement = z.object({ agreement: z.object({ on: z.iso.date(), size: z.string() }).nullable() });
+export type PortalAgreement = z.infer<typeof portalAgreement>;
 export const portalDocuments = z.object({
   items: z.array(z.object({ id: z.string(), name: z.string(), meta: z.string(), extension: z.string(), available: z.boolean() })),
 });
