@@ -1,11 +1,22 @@
-import { creditorChoices, creditorCreated, creditorDetail, creditorFile, creditorListItem, creditorFigures, REQUEST_BODIES, revealedIban } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import {
+  creditorAgreement,
+  creditorChoices,
+  creditorCreated,
+  creditorDetail,
+  creditorFile,
+  creditorListItem,
+  creditorFigures,
+  REQUEST_BODIES,
+  revealedIban,
+} from '@legarec/contracts';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { Staff, StaffOrDelegate } from '../../platform/access/access';
 import { RequiresProof } from '../../platform/access/proof';
-import { currentActor } from '../../platform/http/context';
+import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits, OneTimeAnswer } from '../../platform/http/transaction.interceptor';
+import { AGREEMENT_FILE_NAME, CreditorAgreements } from './agreements';
 import { CreditorsService, type StaffActor } from './creditors.service';
 
 const bodies = REQUEST_BODIES.staff;
@@ -14,7 +25,10 @@ const me = () => currentActor() as StaffActor;
 @ApiTags('creditors')
 @Controller('staff/creditors')
 export class CreditorsController {
-  constructor(@Inject(CreditorsService) private readonly creditors: CreditorsService) {}
+  constructor(
+    @Inject(CreditorsService) private readonly creditors: CreditorsService,
+    @Inject(CreditorAgreements) private readonly agreements: CreditorAgreements,
+  ) {}
 
   @Get()
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
@@ -76,6 +90,32 @@ export class CreditorsController {
   @ApiNoContentResponse()
   amend(@Param('id') id: string, @Body({ schema: bodies['POST /creditors/:id/amendments'] }) body: z.infer<(typeof bodies)['POST /creditors/:id/amendments']>) {
     return this.creditors.amend(me(), id, body);
+  }
+
+  /** Signed mandate agreement (question 198): what the creditor reads, and a newer file not shown yet. */
+  @Get(':id/agreement')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ApiOkResponse({ standardSchema: creditorAgreement })
+  agreement(@Param('id') id: string) {
+    return this.agreements.view(id);
+  }
+
+  @Get(':id/agreement/file')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ApiOkResponse({ description: 'La convention signée, sous un nom neutre.' })
+  async agreementFile(@Param('id') id: string) {
+    const bytes = await this.agreements.staffFile(id);
+    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${AGREEMENT_FILE_NAME}"`, length: bytes.byteLength });
+  }
+
+  /** The body is the PDF alone, without its name; it replaces the former one once ClamAV finds it clean. */
+  @Post(':id/agreement')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  putAgreement(@Param('id') id: string, @Body({ schema: bodies['POST /creditors/:id/agreement'] }) bytes: Uint8Array) {
+    return this.agreements.upload(id, bytes, uploadedType());
   }
 
   @RequiresProof()

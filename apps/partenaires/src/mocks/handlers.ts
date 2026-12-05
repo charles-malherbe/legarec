@@ -1,5 +1,15 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalStatus } from '@legarec/contracts';
-import { acceptsBody, loginRequest, monthlyReportName, monthlyReports, newClaim, partnerPreferences, portalStatementPdfBody, portalStatementQuery, STANDARD_DISPLAY } from '@legarec/contracts';
+import {
+  acceptsBody,
+  loginRequest,
+  monthlyReportName,
+  monthlyReports,
+  newClaim,
+  partnerPreferences,
+  portalStatementPdfBody,
+  portalStatementQuery,
+  STANDARD_DISPLAY,
+} from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
@@ -360,7 +370,6 @@ export const handlers = [
                 ['Rapport mensuel – octobre 2026', 'PDF · 340 Ko', 'PDF'],
                 ['Relevé de reversement – 15/10/2026', 'PDF · 196 Ko', 'PDF'],
                 ['Détail des dossiers au 21/11/2026', 'Excel · généré à la demande', 'XLSX'],
-                ['Convention de mandat signée', 'PDF · 12/03/2024', 'PDF'],
               ].map(([name, meta, extension], index) => ({ id: `o${index}`, name, meta, extension, available: index > 0 }))
             : [],
       }),
@@ -371,9 +380,23 @@ export const handlers = [
     '/api/portal/documents/:id/file',
     owned((creditorId, { params }) => {
       const index = /^o(\d)$/u.exec(String(params.id))?.[1];
-      if (creditorId !== 'md' || !index || Number(index) === 0 || Number(index) > 5) return notFound();
+      if (creditorId !== 'md' || !index || Number(index) === 0 || Number(index) > 4) return notFound();
       return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
         headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
+      });
+    }),
+  ),
+  // « Convention de mandat signée » (question 198): the one the firm put on the page of the creditor, once found clean.
+  http.get(
+    '/api/portal/agreement',
+    owned((creditorId) => HttpResponse.json({ agreement: creditorId === 'md' ? { on: '2024-03-12', size: '412 Ko' } : null })),
+  ),
+  http.get(
+    '/api/portal/agreement/file',
+    owned((creditorId) => {
+      if (creditorId !== 'md') return notFound();
+      return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="convention-de-mandat.pdf"' },
       });
     }),
   ),
@@ -402,7 +425,9 @@ export const handlers = [
       if (!asked || asked.id !== params.id) return notFound();
       statementAsked = null;
       return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
-        headers: { 'content-type': 'application/pdf', 'content-disposition': asked.remittanceId
+        headers: {
+          'content-type': 'application/pdf',
+          'content-disposition': asked.remittanceId
             ? `attachment; filename="releve-reversement-${asked.to}.pdf"`
             : monthlyReportName(asked.from, asked.to)
               ? `attachment; filename="rapport-mensuel-${asked.from.slice(0, 7)}.pdf"`

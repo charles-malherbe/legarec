@@ -1,6 +1,7 @@
 import {
   isValidSiren,
   type bankAccountChange,
+  type CreditorAgreement,
   type CreditorDetail,
   type CreditorFile,
   type creditorChanges,
@@ -19,6 +20,21 @@ import { mayRead } from '../visibility';
 import { OFFICERS, readable } from './cases';
 import { creditorFacts } from './creditorFacts';
 import { administers } from './steering';
+
+/** Signed agreements (question 198): Matériaux Delta has one, signed when its mandate started. */
+const firstAgreements = () => new Map<string, CreditorAgreement>([['md', { shown: { on: '2024-03-12', size: '412 Ko' }, latest: null }]]);
+let agreements = firstAgreements();
+const pendingSince = new Map<string, number>();
+/** The antivirus of the simulation: a file put is found clean two seconds later. */
+const agreementOf = (id: string): CreditorAgreement => {
+  const found = agreements.get(id) ?? { shown: null, latest: null };
+  if (found.latest?.status === 'PENDING' && Date.now() - (pendingSince.get(id) ?? 0) >= 2_000) {
+    const clean = { shown: { on: found.latest.on, size: '386 Ko' }, latest: null };
+    agreements.set(id, clean);
+    return clean;
+  }
+  return found;
+};
 
 export const CREDITORS: CreditorListItem[] = [
   {
@@ -290,6 +306,8 @@ let files = new Map<string, Stored>();
 export const resetCreditors = () => {
   added = [];
   files = new Map();
+  agreements = firstAgreements();
+  pendingSince.clear();
 };
 const listed = () => [...CREDITORS, ...added];
 const fileOf = (id: unknown): Stored | null => {
@@ -500,6 +518,39 @@ export const creditorHandlers = [
         meanFeeBp: fees.length ? Math.round(fees.reduce((total, fee) => total + fee, 0) / fees.length) : null,
       };
       return HttpResponse.json(figures);
+    }),
+  ),
+  // Signed mandate agreement (question 198), as the API: read with the creditor, put by the Director and the manager.
+  http.get(
+    '/api/creditors/:id/agreement',
+    guarded(staffWithCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
+      const id = String(params.id);
+      if (!listed().some((creditor) => creditor.id === id) || !canSeeCreditor(session, id)) return notFound();
+      return HttpResponse.json(agreementOf(id));
+    }),
+  ),
+  http.get(
+    '/api/creditors/:id/agreement/file',
+    guarded(staffWithCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
+      const id = String(params.id);
+      if (!listed().some((creditor) => creditor.id === id) || !canSeeCreditor(session, id) || !agreementOf(id).shown) return notFound();
+      audit(session, 'Convention de mandat signée téléchargée');
+      return new HttpResponse('%PDF-1.4\n%%EOF\n', {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="convention-de-mandat.pdf"' },
+      });
+    }),
+  ),
+  http.post(
+    '/api/creditors/:id/agreement',
+    guarded(manages, ({ params, request }: { request: Request; params: Record<string, unknown> }, session) => {
+      const id = String(params.id);
+      if (!listed().some((creditor) => creditor.id === id)) return notFound();
+      if ((request.headers.get('content-type') ?? '').split(';')[0]!.trim() !== 'application/pdf')
+        return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
+      agreements.set(id, { ...agreementOf(id), latest: { on: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }), status: 'PENDING' } });
+      pendingSince.set(id, Date.now());
+      audit(session, 'Convention de mandat signée déposée');
+      return done();
     }),
   ),
   http.get(

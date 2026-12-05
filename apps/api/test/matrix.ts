@@ -246,6 +246,15 @@ const partnerDocument = async (test: TestApp) => {
   );
   return `/partner/portal/documents/${rows[0]!.id}/file`;
 };
+/** A signed mandate agreement of creditor A, really written and found clean (question 198). */
+const cleanAgreement = async (test: TestApp) => {
+  const stored = await storageFor(test.config).put(Buffer.from(PDF()));
+  await test.database.admin.query(
+    `INSERT INTO creditor_agreements (creditor_id, storage_key, size_bytes, sha256, uploaded_by, scan_status, scanned_at)
+     VALUES ($1, $2, $3, $4, $5, 'CLEAN', now())`,
+    [test.s.creditorA, stored.key, stored.size, stored.sha256, test.s.director],
+  );
+};
 const PLAN_FINGERPRINT = 'a'.repeat(64);
 /** A plan proposed to debtor A, its PDF written: the plans left open on the case before are cancelled. */
 const debtorPlan = async (test: TestApp, then: string) => {
@@ -641,6 +650,23 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/creditors/figures': { expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 200, liar: 200 }) },
   'GET /staff/creditors/choices': { expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 200 }) },
   'GET /staff/creditors/:id/file': { path: creditor('/file'), expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
+  // Signed mandate agreement (question 198): read with the creditor, put by the Director and the manager.
+  'GET /staff/creditors/:id/agreement': {
+    path: (test) => `/staff/creditors/${test.s.creditorA}/agreement`,
+    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 404, liar: 200 }),
+  },
+  'GET /staff/creditors/:id/agreement/file': {
+    path: async (test) => {
+      await cleanAgreement(test);
+      return `/staff/creditors/${test.s.creditorA}/agreement/file`;
+    },
+    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 404, liar: 200 }),
+  },
+  'POST /staff/creditors/:id/agreement': {
+    path: creditor('/agreement'),
+    file: PDF,
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 404 }),
+  },
   'POST /staff/creditors': {
     path: async (test) => {
       await test.database.admin.query("DELETE FROM mandates USING creditors c WHERE c.id = creditor_id AND c.siren = '732829320'");
@@ -1212,6 +1238,15 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/payouts': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/documents': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  'GET /partner/portal/agreement': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  // Creditor B has none: its own, never that of A.
+  'GET /partner/portal/agreement/file': {
+    path: async (test) => {
+      await cleanAgreement(test);
+      return '/partner/portal/agreement/file';
+    },
+    expect: only({ partnerA: 200, partnerB: 404 }),
+  },
   'GET /partner/portal/reports': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/documents/:id/file': { path: partnerDocument, expect: only({ partnerA: 200, partnerB: 404 }) },
   'GET /partner/portal/statement': { path: () => '/partner/portal/statement?from=2026-01-01&to=2026-12-31', expect: only({ partnerA: 200, partnerB: 200 }) },

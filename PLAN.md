@@ -212,7 +212,7 @@ Les 161 routes simulées se répartissent ainsi :
 - [x] Relevé de reversement en PDF (`lot/p-portail`, question 258) : le reversement ligne par ligne (commission HT, TVA, facture, avoirs rendus) puis le relevé de sa période ; portail (Reversements) et espace (Facturation › Reversements), `app.remittance_statement`, `releve-reversement-AAAA-MM-JJ.pdf`, `REMITTANCE_STATEMENT_DOWNLOADED`
 - [x] Rapports mensuels (`lot/p-rapports`, question 259) : « Rapports mensuels » de « Relevés et rapports », 12 derniers mois en PDF ou CSV, disponibles le jour de reporting du mandat (`GET /partner/portal/reports`, `app.creditor_reporting`) ; pas d'envoi par e-mail (données de débiteurs, aucun texte validé)
 - [x] Portail sans messagerie (question 162) : onglet « Messages », sa page, ses routes simulées et le badge déjà retirés, aide qui renvoie à recouvrement@ et au téléphone
-- [ ] Convention de mandat signée (question 198) : PDF déposé sur la fiche créancier par le cabinet, affiché dans son espace
+- [x] Convention de mandat signée (question 198, `feat/convention-mandat`) : PDF déposé ou remplacé sur la fiche créancier par le Directeur ou le Responsable (confirmation, type réel, ClamAV, table `creditor_agreements`), affiché et téléchargeable dans « Relevés et rapports » du portail ; audit du dépôt et des téléchargements (question 291)
 - [ ] Avis mensuel par e-mail « rapport disponible » (question 259), si le cabinet en valide le texte
 
 ## Lot R — Messagerie (état au 04/12/2026)

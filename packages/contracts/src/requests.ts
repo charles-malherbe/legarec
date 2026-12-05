@@ -279,6 +279,8 @@ export const REQUEST_BODIES = {
     'POST /creditors': newCreditor,
     'PUT /creditors/:id': creditorChanges,
     'POST /creditors/:id/amendments': mandateAmendment,
+    // The signed mandate agreement (question 198): a PDF, its real type checked by the API.
+    'POST /creditors/:id/agreement': fileBody,
     'POST /creditors/:id/bank-accounts': bankAccountChange,
     'POST /creditors/:id/bank-accounts/:accountId/confirm': bankAccountConfirmation,
     'POST /cases': newCase,
