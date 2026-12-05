@@ -777,6 +777,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Merci.', statement: false }),
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
+  'GET /staff/emails/:id/forward-recipients': {
+    path: conversation('/forward-recipients'),
+    expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
+  },
+  // To no one of the list: refused before anything is queued.
+  'POST /staff/emails/:id/forward': {
+    path: conversation('/forward'),
+    body: () => ({ to: randomUUID() }),
+    expect: withCases(404, { director: 403, manager: 422, managerAlone: 422 }),
+  },
   'GET /staff/sms': { expect: withCases(200) },
   'POST /staff/sms/:id/read': { path: smsConversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
   'POST /staff/sms/:id/messages': {

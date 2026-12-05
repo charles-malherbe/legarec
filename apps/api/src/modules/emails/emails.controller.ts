@@ -1,4 +1,4 @@
-import { mailboxData, REQUEST_BODIES, ROLE_LABELS, type EmailThread, type Role } from '@legarec/contracts';
+import { forwardRecipients, mailboxData, REQUEST_BODIES, ROLE_LABELS, type EmailThread, type Role } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -105,6 +105,12 @@ const PORTAL_SUBJECTS: Record<string, string> = {
 const PAYMENT_PROOFS = new Set(['TRANSFER_PROOF', 'CHEQUE_COPY']);
 /** The subject of an answer to a message written without the access code: nothing of a case. */
 const UNVERIFIED_ANSWER = 'Votre message à Legarec';
+/** A colleague a message may be forwarded to (`app.forward_recipients`). */
+interface Colleague {
+  id: string;
+  name: string;
+  address: string;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** The longest answer the space of the debtor takes (`portalMessageBody`). */
 const PORTAL_TEXT = 5000;
@@ -398,6 +404,61 @@ export class EmailsController {
     const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
     await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride, body.statement);
     await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
+  }
+
+  @Get(':id/forward-recipients')
+  @ApiOkResponse({ standardSchema: forwardRecipients })
+  async forwardRecipients(@Param('id') id: string): Promise<z.infer<typeof forwardRecipients>> {
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    return { items: await this.colleagues(id) };
+  }
+
+  /**
+   * « Transférer »: the last message received in the conversation, as the page shows it, forwarded from the author's own
+   * mailbox to a colleague who may read its case, with the author's note above it. Never outside the firm (a colleague of
+   * `app.forward_recipients` only), never to the debtor: no cap of contacts, the quota of the mailbox counts. The
+   * attachment is not forwarded: it stays in Legarec.
+   */
+  @Post(':id/forward')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async forward(@Param('id') id: string, @Body({ schema: bodies['POST /emails/:id/forward'] }) body: In<'POST /emails/:id/forward'>) {
+    const { tx } = this.database;
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    const colleague = (await this.colleagues(id)).find((item) => item.id === body.to);
+    if (!colleague) throw new ApiError(422, 'NOT_A_COLLEAGUE');
+    const [conversation] = await tx.$queryRaw<{ counterpart: string; counterpart_name: string }[]>`
+      SELECT counterpart::text, counterpart_name FROM conversations WHERE id = ${id}::uuid`;
+    const last = await tx.exchange.findFirst({
+      where: { conversationId: id, direction: 'IN' },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      select: { subject: true, text: true, attachmentName: true, occurredAt: true },
+    });
+    if (!last || !conversation) throw notFound();
+    const subject = last.subject || thread.subject;
+    const found = thread.caseId ? (await this.cases([thread.caseId])).get(thread.caseId) : undefined;
+    const sender = conversation.counterpart_name ? `${conversation.counterpart_name} <${conversation.counterpart}>` : conversation.counterpart;
+    const text = [
+      ...(body.note ? [body.note, ''] : []),
+      '---------- Message transféré ----------',
+      `De : ${sender}`,
+      `Date : ${fullDate.format(last.occurredAt)}`,
+      `Objet : ${subject}`,
+      ...(found ? [`Dossier : ${found.debtor} · ${found.reference}`] : []),
+      ...(last.attachmentName ? [`Pièce jointe non transférée : ${last.attachmentName}, à ouvrir dans Legarec`] : []),
+      '',
+      last.text,
+    ].join('\n');
+    await this.queue(null, colleague.address, `Tr: ${subject}`.slice(0, 300), text, null);
+    if (thread.caseId)
+      await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'EMAIL_FORWARDED', 'E-mail transféré', ${`À ${colleague.name} · Objet : ${subject}`.slice(0, 300)}, 'info'::event_tone, false)`;
+  }
+
+  private async colleagues(id: string): Promise<Colleague[]> {
+    return this.database.tx.$queryRaw<Colleague[]>`SELECT id::text, name, address FROM app.forward_recipients(${id}::uuid)`;
   }
 
   /**

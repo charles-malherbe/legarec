@@ -426,6 +426,38 @@ describe('the messages of a collaborator', () => {
     });
   });
 
+  it('are forwarded to a colleague who may read their case, never to anyone else', async () => {
+    await rows("UPDATE users SET email = 'resp@legarec.fr' WHERE id = $1", [test.s.manager]);
+    await rows("UPDATE users SET email = 'direction@legarec.fr' WHERE id = $1", [test.s.director]);
+    await rows("UPDATE users SET email = 'basile@legarec.fr' WHERE id = $1", [test.s.officerB]);
+    await rows("UPDATE users SET email = 'dev@legarec.fr' WHERE id = $1", [test.s.developer]);
+    arrive('alba@legarec.fr', DEBTOR, { subject: 'Litige facture', text: 'Je conteste la facture 12.', attachmentName: 'contestation.pdf' });
+    await read();
+    const thread = (await inbox()).threads.find((item) => item.subject === 'Litige facture')!;
+    // The Director and the manager read the cases of a claims officer; another claims officer, the Developer and oneself do not.
+    const listed = await call('officerA', 'GET', `/${thread.id}/forward-recipients`);
+    expect(listed.status).toBe(200);
+    const items = (listed.body as { items: { id: string; address: string }[] }).items;
+    expect(items.map((item) => item.address).sort()).toEqual(['direction@legarec.fr', 'resp@legarec.fr']);
+    expect((await call('officerB', 'GET', `/${thread.id}/forward-recipients`)).status).toBe(404);
+    const manager = items.find((item) => item.address === 'resp@legarec.fr')!;
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { to: test.s.officerB })).body).toMatchObject({ code: 'NOT_A_COLLEAGUE' });
+    expect((await call('director', 'POST', `/${thread.id}/forward`, { to: manager.id })).status).toBe(403);
+    const before = worker.mailServer.sent.length;
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { to: manager.id, note: 'Peux-tu reprendre ce litige ?' })).status).toBe(204);
+    await worker.run();
+    expect(worker.mailServer.sent.length).toBe(before + 1);
+    const sent = worker.mailServer.sent.at(-1)!;
+    expect(sent.address).toBe('alba@legarec.fr');
+    expect(sent.mail).toMatchObject({ to: 'resp@legarec.fr', subject: 'Tr: Litige facture' });
+    for (const part of ['Peux-tu reprendre ce litige ?', 'Message transféré', 'Je conteste la facture 12.', 'Débiteur UN · LGR-2026-00001', 'contestation.pdf'])
+      expect(sent.mail.html, part).toContain(part);
+    expect(sent.mail.attachments ?? []).toEqual([]);
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'EMAIL_FORWARDED'", [test.s.cases.ofA])).toEqual([
+      { title: 'E-mail transféré', detail: 'À Remi Test · Objet : Litige facture' },
+    ]);
+  });
+
   it('go with their case when it is anonymized', async () => {
     const [{ count: before }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM conversations WHERE case_id = $1', [test.s.cases.ofA])) as [
       { count: number },

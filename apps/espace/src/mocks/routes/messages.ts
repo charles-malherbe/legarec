@@ -1,5 +1,6 @@
 import { canAccessBilling, outgoingMessage, ROLE_LABELS, type EmailDraft, type EmailThread, type MessageTemplate, type SmsThread } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
+import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { actsOn, caseOfEmail, contactsOf, readable } from './cases';
 import { BILLING_CONTACTS, isBillingDocument } from './creditNotes';
@@ -396,6 +397,11 @@ const onMail = (resolve: (item: EmailThread, info: Info, session: Session) => Re
     if (!item) return notFound();
     return (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId)) ? resolve(item, info, session) : forbidden();
   });
+/** As `app.forward_recipients`: the colleagues who read the case of the message, never the Developer nor oneself. */
+const forwardTargets = (item: EmailThread, session: Session) =>
+  ACCOUNTS.filter((account) => account.userId !== session.userId && account.role !== 'DEVELOPER' && (!item.caseId || ids(account).has(item.caseId))).map(
+    (account) => ({ id: account.userId, name: `${account.firstName} ${account.lastName}`, address: account.email }),
+  );
 const onSms = (resolve: (item: SmsThread, info: Info, session: Session) => Response | Promise<Response>, answer = false) =>
   guarded<Info>(staffWithCases, (info, session) => {
     const item = sms.find((entry) => entry.id === info.params.id);
@@ -586,6 +592,21 @@ export const messageHandlers = [
         ...item.replies.filter((entry) => entry.status === 'SENT'),
         { id: `r${item.replies.length}`, text, status: failed ? 'FAILED' : 'SENT', when: 'à l’instant' },
       ];
+      return done();
+    }, true),
+  ),
+  http.get(
+    '/api/emails/:id/forward-recipients',
+    onMail((item, _info, session) => (item.source === 'EMAIL' ? HttpResponse.json({ items: forwardTargets(item, session) }) : notFound()), true),
+  ),
+  http.post(
+    '/api/emails/:id/forward',
+    onMail(async (item, { request }, session) => {
+      if (item.source !== 'EMAIL') return notFound();
+      const { to } = (await request.json()) as { to: string };
+      if (!forwardTargets(item, session).some((target) => target.id === to)) return HttpResponse.json({ code: 'NOT_A_COLLEAGUE' }, { status: 422 });
+      if (mailState.sentThisHour >= 180) return HttpResponse.json({ code: 'QUOTA' }, { status: 429 });
+      mailState.sentThisHour += 1;
       return done();
     }, true),
   ),
