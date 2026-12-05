@@ -4,9 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { Vault } from '../vault/vault';
+import { Keyring } from '../../platform/crypto/keyring';
+import { Database } from '../../platform/database/database';
 import { createLogger } from '../../platform/logging/logger';
+import { keysIn } from '../vault/internal-keys';
+import { passwordBinding } from './mailbox-password';
 import { drawMailboxPassword } from './mailboxes.controller';
-import { censusMailboxes } from './mailboxes.jobs';
+import { censusMailboxes, resealMailboxPasswords } from './mailboxes.jobs';
 import { OVH_ENDPOINT, OvhMailClient, OvhRefused, ovhSignature, type JsonClient } from './ovh';
 
 let test: TestApp;
@@ -254,6 +258,59 @@ describe('the mailboxes read at OVH every night (question 239)', () => {
     await census();
     expect(await boxOf(`${name}@legarec.fr`)).toMatchObject({ connection: 'PASSWORD_NEEDED' });
     expect(await rows('SELECT password_cipher FROM mailboxes WHERE address = $1', [`${name}@legarec.fr`])).toEqual([{ password_cipher: null }]);
+  });
+});
+
+describe('the key of the passwords of the mailboxes', () => {
+  const keys = async () => {
+    const database = new Database(test.database.url('jobs'));
+    try {
+      return await database.run({ kind: 'worker', job: 'test' }, (tx) => keysIn(tx, new Vault(test.config), 'MAILBOX_SECRETS_KEY'));
+    } finally {
+      await database.close();
+    }
+  };
+  const cipherOf = async (id: string) =>
+    (await rows<{ password_cipher: Buffer }>('SELECT password_cipher FROM mailboxes WHERE id = $1', [id]))[0]!.password_cipher;
+
+  it('is renewed from Secrets, and the passwords are encrypted again under the new one', async () => {
+    const name = local();
+    const { password } = issuedPassword.parse((await create('director', { local: name })).body);
+    await worker.run();
+    const box = await boxOf(`${name}@legarec.fr`);
+    const before = await cipherOf(box.id);
+    const [secret] = await rows<{ id: string }>("SELECT id FROM vault_secrets WHERE name = 'MAILBOX_SECRETS_KEY'");
+    expect(
+      (await test.call('POST', `/staff/secrets/${secret!.id}/rotate`, { as: 'manager', body: {}, headers: { 'idempotency-key': randomUUID() } })).status,
+    ).toBe(403);
+    expect(
+      (await test.call('POST', `/staff/secrets/${secret!.id}/rotate`, { as: 'developer', body: {}, headers: { 'idempotency-key': randomUUID() } })).status,
+    ).toBe(204);
+    const [current, previous] = await keys();
+    // Still opened with the former key, until the worker has encrypted it again.
+    expect(new Keyring(previous!).decrypt(await cipherOf(box.id), passwordBinding(box.id)).toString()).toBe(password);
+    await worker.run();
+    const after = await cipherOf(box.id);
+    expect(after).not.toEqual(before);
+    expect(new Keyring(current!).isOutdated(after)).toBe(false);
+    expect(new Keyring(current!).decrypt(after, passwordBinding(box.id)).toString()).toBe(password);
+    expect((await boxOf(box.address)).connection).toBe('OK');
+    expect(await rows("SELECT failure FROM outbox WHERE name = 'reseal-mailbox-passwords' AND done_at IS NULL")).toEqual([]);
+    expect(JSON.stringify(await rows('SELECT * FROM audit_log')) + test.logs.join('')).not.toContain(password);
+  });
+
+  it('leaves a password no key opens as it is, and says so', async () => {
+    const name = local();
+    await create('director', { local: name });
+    await worker.run();
+    const box = await boxOf(`${name}@legarec.fr`);
+    // Encrypted under a key the vault never had: none opens it.
+    const stray = new Uint8Array(new Keyring(randomBytes(32)).encrypt(Buffer.from('perdu'), passwordBinding(box.id)));
+    await rows('UPDATE mailboxes SET password_cipher = $2 WHERE id = $1', [box.id, Buffer.from(stray)]);
+    const counts = await resealMailboxPasswords(worker.asWorker, new Vault(test.config));
+    expect(counts.unreadable).toBeGreaterThanOrEqual(1);
+    expect(Buffer.from(await cipherOf(box.id))).toEqual(Buffer.from(stray));
+    await rows('UPDATE mailboxes SET password_cipher = NULL, password_changed_at = NULL WHERE id = $1', [box.id]);
   });
 });
 

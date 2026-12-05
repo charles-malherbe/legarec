@@ -94,6 +94,7 @@ export class SecretsController {
     else {
       await this.keys.renew(name as InternalSecret);
       if (name === 'ACCESS_CODE_KEY') await this.outbox.add({ queue: 'maintenance', name: 'reseal-access-codes', payload: {} });
+      if (name === 'MAILBOX_SECRETS_KEY') await this.outbox.add({ queue: 'maintenance', name: 'reseal-mailbox-passwords', payload: {} });
     }
     await this.audit.log({ action: 'SECRET_RENEWED', entity: { type: 'secret', id }, params: { secret: name } });
   }
