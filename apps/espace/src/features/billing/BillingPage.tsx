@@ -2,19 +2,28 @@ import {
   billingData,
   BILLING_MODEL_OF,
   billingTotals,
+  companyName,
   formatCents,
   formatDate,
   formatLongDate,
+  fullName,
   parseCents,
+  sirenText,
+  softCapitals,
   vatNumber,
   type BillingData,
+  type BillingDraft,
   type BillingLine,
+  billingSaved,
+  MANUAL_INVOICE_TEMPLATES,
+  readContractTerms,
+  todayInParis,
   type BillingType,
   type CreditNoteDraft,
   creditNotesData,
   templatesData,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../../app/api';
@@ -25,7 +34,7 @@ import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
 import { CONTRACT_TERMS, TYPES } from './templates';
 import { useBillingPdf, useSendDocument } from './billingPdf';
-import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList } from './CreditNotes';
+import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList, FIRM_LABELS } from './CreditNotes';
 
 const TABS: [BillingType, string][] = [
   ['INVOICE', 'Factures'],
@@ -42,12 +51,72 @@ const CHOICES: [Kind, string, string][] = [
 
 /** No creditor recorded yet: the preview stays empty rather than failing. */
 const NO_CLIENT: BillingData['clients'][number] = { id: '', name: '', legal: '', siren: '', address: '', signer: '' };
-/** The API creates no invoice, quote nor contract from a template yet (questions 195 and 196): said as it is. */
-const NOT_AVAILABLE = 'La création depuis un modèle n’est pas encore disponible : aucun document n’a été créé.';
-const notAvailable = (problem: unknown) => problem instanceof ApiError && (problem.body as { code?: string } | null)?.code === 'NOT_AVAILABLE';
+/** « Claire Besson, directrice financière » → « Claire BESSON, directrice financière »; « Signataire à compléter » as written. */
+const signerText = (signer: string) => {
+  const [name = '', ...rest] = signer.split(', ');
+  return [/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(name.trim()) ? fullName(name) : name, ...rest].join(', ');
+};
+const problemOf = (problem: unknown) => (problem instanceof ApiError ? (problem.body as { code?: string; missing?: string[] } | null) : null);
+/** How each type is named in a sentence: « la facture … émise », « le devis … émis ». */
+const NAMED: Record<BillingType, { the: string; none: string }> = {
+  INVOICE: { the: 'La facture a changé', none: 'Aucune facture n’a été émise' },
+  QUOTE: { the: 'Le devis a changé', none: 'Aucun devis n’a été émis' },
+  CONTRACT: { the: 'Le contrat a changé', none: 'Aucun contrat n’a été émis' },
+};
+/** What a refusal of the API says, once nothing was numbered; null when it is not one of these. */
+function refusalOf(problem: unknown, type: BillingType = 'INVOICE'): string | null {
+  const body = problemOf(problem);
+  switch (body?.code) {
+    case 'COMMISSION_BY_REMITTANCE':
+      return 'La facture de commission est émise par le reversement : aucune facture n’a été créée.';
+    case 'FIRM_INCOMPLETE':
+      return `Identité du cabinet incomplète (${(body.missing ?? []).map((item) => FIRM_LABELS[item] ?? item).join(', ')}) : à saisir dans Paramètres › Cabinet. ${NAMED[type].none}.`;
+    case 'CHANGED':
+      return type === 'INVOICE'
+        ? 'La facture a changé depuis l’affichage : rien n’a été fait. Vérifiez-la, puis recommencez.'
+        : `${NAMED[type].the} depuis l’affichage, ou sa réponse est déjà notée : rien n’a été fait. Vérifiez-le, puis recommencez.`;
+    case 'NOT_FOUND':
+      return 'Ce brouillon ou ce client n’existe plus : rien n’a été fait.';
+    case 'INVALID':
+      return type === 'CONTRACT'
+        ? 'Une condition du contrat est incomplète ou mal saisie (date d’effet, durée, préavis, taux, frais) : rien n’a été fait.'
+        : 'Une valeur est incomplète ou mal saisie : rien n’a été fait.';
+    default:
+      return null;
+  }
+}
+const money = (value: number) => formatCents(value, { decimals: 'always' });
+/** Day `days` after an ISO day, as an ISO day. */
+const daysAfter = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const issuable = (templateId: string) => (MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(templateId);
+/** The client chosen in the select when the quote is for someone who is not a creditor yet. */
+const PROSPECT = 'prospect';
+const EMPTY_PROSPECT = { name: '', address: '', siren: '', signer: '' };
+/** The answer the row offers to note (question 299). */
+type Answer = 'ACCEPTED' | 'REFUSED' | 'SIGNED';
+const ANSWERS: Record<Answer, { label: string; day: string; status: string }> = {
+  ACCEPTED: { label: 'Marquer accepté', day: 'Accepté le', status: 'Accepté' },
+  REFUSED: { label: 'Marquer refusé', day: 'Refusé le', status: 'Refusé' },
+  SIGNED: { label: 'Marquer signé', day: 'Date de la seconde signature', status: 'Signé' },
+};
+/** « brouillon de facture », « de devis », « de contrat ». */
+const draftOf = (type: BillingType) => `de ${TYPES[type].label.toLowerCase()}`;
+/** Typed amount, as the field shows it: « 1 200,50 ». */
+const typedAmount = (cents: number) => formatCents(cents, { decimals: 'always' }).replace(/\s?€$/u, '');
 
 type Copy = { client: string; subject: string; amount: number | null };
-type Seed = { key: number; type: Kind; copy?: Copy; invoice?: string; reason?: string; draft?: CreditNoteDraft };
+type Seed = {
+  key: number;
+  type: Kind;
+  copy?: Copy;
+  invoice?: string;
+  reason?: string;
+  commission?: number;
+  draft?: CreditNoteDraft;
+  /** A draft of invoice, quote or contract, taken up again (questions 298 and 299). */
+  resume?: BillingDraft;
+};
+type Row = BillingData['documents'][number] & { draft?: BillingDraft };
 
 export function BillingPage() {
   const toast = useToast();
@@ -74,10 +143,44 @@ export function BillingPage() {
   const [client, setClient] = useState('all');
   const [status, setStatus] = useState('all');
   const [seed, setSeed] = useState<Seed>(
-    prefill ? { key: 0, type: 'CREDIT_NOTE', invoice: prefill.invoice, reason: prefill.reason } : { key: 0, type: 'INVOICE' },
+    prefill ? { key: 0, type: 'CREDIT_NOTE', invoice: prefill.invoice, reason: prefill.reason, commission: prefill.commission } : { key: 0, type: 'INVOICE' },
   );
   const credits = creditNoteRows(useApi(creditNotesData, '/credit-notes').data);
-  const documents = data?.documents ?? [];
+  const change = useChange();
+  const confirm = useConfirm();
+  const [settling, setSettling] = useState<Row | null>(null);
+  const [deciding, setDeciding] = useState<{ row: Row; answer: Answer } | null>(null);
+  // The drafts are the caller's own: listed first, without a number.
+  const drafts: Row[] = (data?.drafts ?? []).map((draft) => {
+    const type = draft.type ?? 'INVOICE';
+    return {
+      id: draft.id,
+      type,
+      number: 'Brouillon',
+      client: draft.client,
+      idLine: 'sans numéro, visible de vous seul',
+      subject: TYPES[type].templates.find((item) => item.id === draft.templateId)?.label ?? '',
+      date: draft.updatedAt.slice(0, 10),
+      amount: draft.amount,
+      duration: null,
+      status: 'Brouillon',
+      tone: 'neutral',
+      draft,
+    };
+  });
+  const documents: Row[] = [...drafts, ...(data?.documents ?? [])];
+  const removeDraft = (draft: BillingDraft) =>
+    confirm({
+      tone: 'danger',
+      title: `Supprimer ce brouillon ${draftOf(draft.type ?? 'INVOICE')} ?`,
+      body: 'Le brouillon n’a pas de numéro : rien n’est émis ni envoyé.',
+      confirmLabel: 'Supprimer le brouillon',
+      details: [{ k: 'Client', v: draft.client }, ...(draft.amount === null ? [] : [{ k: 'Montant TTC', v: money(draft.amount) }])],
+      onConfirm: async () => {
+        await change(`/billing/drafts/${draft.id}`, { method: 'DELETE' });
+        toast({ message: 'Brouillon supprimé.' });
+      },
+    });
   const open = (next: Omit<Seed, 'key'>) => {
     setSeed({ ...next, key: seed.key + 1 });
     setCreating(true);
@@ -138,6 +241,8 @@ export function BillingPage() {
           }}
         />
       )}
+      {settling && <Settlement key={settling.id} row={settling} onClose={() => setSettling(null)} />}
+      {deciding && <Decision key={`${deciding.row.id}-${deciding.answer}`} row={deciding.row} answer={deciding.answer} onClose={() => setDeciding(null)} />}
       <Toolbar
         label="Filtrer les documents"
         tabsLabel="Type de document"
@@ -161,7 +266,7 @@ export function BillingPage() {
               { value: 'all', label: 'Tous les clients' },
               ...[...new Set(tab === 'CREDIT_NOTE' ? credits.map((item) => item.client) : documents.map((item) => item.client))].map((value) => ({
                 value,
-                label: value,
+                label: companyName(value),
               })),
             ],
             onChange: setClient,
@@ -201,7 +306,7 @@ export function BillingPage() {
             state={state}
             columns={[
               { key: 'number', label: 'Numéro', value: (row) => ({ text: row.number, strong: true }) },
-              { key: 'client', label: 'Client', value: (row) => ({ text: row.client, sub: row.idLine }) },
+              { key: 'client', label: 'Client', value: (row) => ({ text: companyName(row.client), sub: row.idLine }) },
               { key: 'subject', label: 'Objet', value: (row) => row.subject },
               { key: 'date', label: 'Date', sortValue: (row) => row.date, value: (row) => formatDate(row.date) },
               {
@@ -214,50 +319,95 @@ export function BillingPage() {
               {
                 key: 'actions',
                 label: 'Actions',
-                render: (row) => (
-                  <span className={css.actions}>
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      label="PDF"
-                      ariaLabel={`PDF ${row.number}`}
-                      // Invoices only: quotes and contracts have no table yet (questions 195 and 196).
-                      disabled={row.type !== 'INVOICE' || row.status === 'Brouillon'}
-                      loading={pending === row.id}
-                      onPress={() => void fetchPdf(row.id)}
-                    />
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      label="Envoyer"
-                      icon="send"
-                      ariaLabel={`Envoyer ${row.number} au créancier`}
-                      disabled={row.type !== 'INVOICE' || row.status === 'Brouillon'}
-                      loading={sending.pending === row.id}
-                      onPress={() => void sending.send(row.id, 'INVOICE')}
-                    />
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      label="Dupliquer"
-                      ariaLabel={`Dupliquer ${row.number}`}
-                      onPress={() => {
-                        open({ type: row.type, copy: { client: row.client, subject: row.subject, amount: row.amount } });
-                        toast({ message: `Copie de ${row.number} ouverte dans le créateur.` });
-                      }}
-                    />
-                    {row.type === 'INVOICE' && row.status !== 'Brouillon' && (
+                render: (row) =>
+                  row.draft ? (
+                    <span className={css.actions}>
                       <Bouton
                         variant="secondary"
                         size="sm"
-                        label="Avoir"
-                        ariaLabel={`Avoir sur ${row.number}`}
-                        disabled={row.status === 'Annulée par avoir'}
-                        onPress={() => open({ type: 'CREDIT_NOTE', invoice: row.number })}
+                        label="Reprendre"
+                        ariaLabel={`Reprendre le brouillon ${draftOf(row.type)} pour ${row.client}`}
+                        onPress={() => open({ type: row.type, resume: row.draft })}
                       />
-                    )}
-                  </span>
-                ),
+                      <Bouton
+                        variant="secondary"
+                        size="sm"
+                        label="Supprimer"
+                        ariaLabel={`Supprimer le brouillon ${draftOf(row.type)} pour ${row.client}`}
+                        onPress={() => removeDraft(row.draft!)}
+                      />
+                    </span>
+                  ) : (
+                    <span className={css.actions}>
+                      <Bouton
+                        variant="secondary"
+                        size="sm"
+                        label="PDF"
+                        ariaLabel={`PDF ${row.number}`}
+                        disabled={row.status === 'Brouillon'}
+                        loading={pending === row.id}
+                        onPress={() => void fetchPdf(row.id)}
+                      />
+                      <Bouton
+                        variant="secondary"
+                        size="sm"
+                        label="Envoyer"
+                        icon="send"
+                        ariaLabel={`Envoyer ${row.number} au créancier`}
+                        // A quote to a prospect has no contact: its PDF only (question 300).
+                        disabled={row.status === 'Brouillon' || row.toProspect === true}
+                        loading={sending.pending === row.id}
+                        onPress={() => void sending.send(row.id, row.type)}
+                      />
+                      <Bouton
+                        variant="secondary"
+                        size="sm"
+                        label="Dupliquer"
+                        ariaLabel={`Dupliquer ${row.number}`}
+                        onPress={() => {
+                          open({ type: row.type, copy: { client: row.client, subject: row.subject, amount: row.amount } });
+                          toast({ message: `Copie de ${row.number} ouverte dans le créateur.` });
+                        }}
+                      />
+                      {row.type === 'INVOICE' && row.status !== 'Brouillon' && (
+                        <Bouton
+                          variant="secondary"
+                          size="sm"
+                          label="Avoir"
+                          ariaLabel={`Avoir sur ${row.number}`}
+                          disabled={row.status === 'Annulée par avoir'}
+                          onPress={() => open({ type: 'CREDIT_NOTE', invoice: row.number })}
+                        />
+                      )}
+                      {row.decidable &&
+                        (row.type === 'CONTRACT'
+                          ? (['SIGNED'] as const)
+                          : row.status === 'Expiré'
+                            ? (['REFUSED'] as const)
+                            : (['ACCEPTED', 'REFUSED'] as const)
+                        ).map((answer) => (
+                          <Bouton
+                            key={answer}
+                            variant="secondary"
+                            size="sm"
+                            label={ANSWERS[answer].label}
+                            ariaLabel={`${ANSWERS[answer].label} ${row.number}`}
+                            expanded={deciding?.row.id === row.id && deciding.answer === answer}
+                            onPress={() => setDeciding({ row, answer })}
+                          />
+                        ))}
+                      {row.settleable && (
+                        <Bouton
+                          variant="secondary"
+                          size="sm"
+                          label="Marquer réglée"
+                          ariaLabel={`Marquer réglée ${row.number}`}
+                          expanded={settling?.id === row.id}
+                          onPress={() => setSettling(row)}
+                        />
+                      )}
+                    </span>
+                  ),
               },
             ]}
           />
@@ -296,13 +446,24 @@ function Creator({
     </fieldset>
   );
   if (type === 'CREDIT_NOTE')
-    return <CreditNoteCreator typePicker={picker} invoiceNumber={seed.invoice} reason={seed.reason} draft={seed.draft} onClose={onClose} onIssued={onIssued} />;
+    return (
+      <CreditNoteCreator
+        typePicker={picker}
+        invoiceNumber={seed.invoice}
+        reason={seed.reason}
+        commission={seed.commission}
+        draft={seed.draft}
+        onClose={onClose}
+        onIssued={onIssued}
+      />
+    );
   return (
     <DocumentCreator
       key={type}
       data={data}
       type={type}
       copy={type === seed.type ? seed.copy : undefined}
+      resume={type === seed.type ? seed.resume : undefined}
       hiddenModels={hiddenModels}
       picker={picker}
       onClose={onClose}
@@ -314,6 +475,7 @@ function DocumentCreator({
   data,
   type,
   copy,
+  resume,
   hiddenModels,
   picker,
   onClose,
@@ -321,6 +483,7 @@ function DocumentCreator({
   data: BillingData;
   type: BillingType;
   copy?: Copy;
+  resume?: BillingDraft;
   hiddenModels: Set<string>;
   picker: React.ReactNode;
   onClose: () => void;
@@ -331,74 +494,118 @@ function DocumentCreator({
   const definition = TYPES[type];
   // A model hidden in Paramètres › Modèles is not offered; each type keeps at least one (the commission invoice is never hidden).
   const models = definition.templates.filter((item) => !hiddenModels.has(`${type}:${item.id}`));
-  const [templateId, setTemplateId] = useState(models[0]!.id);
-  const [clientId, setClientId] = useState((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? '');
-  const template = models.find((item) => item.id === templateId) ?? models[0]!;
-  const [lines, setLines] = useState<BillingLine[]>(
-    // The list only holds the total with VAT: the copy starts from the amount before VAT.
-    copy?.amount ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', ',') }] : template.lines,
+  // An invoice typed by hand starts from a template that may be issued here: the commission comes from the remittances.
+  const [templateId, setTemplateId] = useState(
+    resume?.templateId ?? (type === 'INVOICE' ? (models.find((item) => issuable(item.id)) ?? models[0]!).id : models[0]!.id),
   );
-  const [terms, setTerms] = useState(CONTRACT_TERMS);
-  const client = data.clients.find((item) => item.id === clientId) ?? data.clients[0] ?? NO_CLIENT;
+  const quote = type === 'QUOTE';
+  // A quote may go to someone who is not a creditor yet (question 299): typed here, kept with it.
+  const [clientId, setClientId] = useState(
+    resume ? (resume.clientId ?? PROSPECT) : ((data.clients.find((item) => item.name === copy?.client) ?? data.clients[0])?.id ?? (quote ? PROSPECT : '')),
+  );
+  const [prospect, setProspect] = useState(resume?.prospect ? { ...resume.prospect, siren: resume.prospect.siren ?? '' } : EMPTY_PROSPECT);
+  const toProspect = quote && clientId === PROSPECT;
+  const prospectSiren = prospect.siren.replace(/\s/gu, '');
+  const prospectWrong = toProspect && prospectSiren !== '' && !/^\d{9}$/u.test(prospectSiren) ? 'Le SIREN compte 9 chiffres.' : undefined;
+  const template = models.find((item) => item.id === templateId) ?? TYPES[type].templates.find((item) => item.id === templateId) ?? models[0]!;
+  const [lines, setLines] = useState<BillingLine[]>(
+    resume
+      ? resume.lines.map((line) => ({ label: line.label, quantity: String(line.quantity).replace('.', ','), unitPrice: typedAmount(line.unitPrice) }))
+      : // The list only holds the total with VAT: the copy starts from the amount before VAT.
+        copy?.amount
+        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', ',') }]
+        : template.lines,
+  );
+  const [draftId, setDraftId] = useState<string | null>(resume?.id ?? null);
+  // The commission invoice is the remittance's (R1): shown as a model, never issued from here.
+  const byRemittance = type === 'INVOICE' && !issuable(template.id);
+  const dueOn = daysAfter(todayInParis(), 30);
+  const [terms, setTerms] = useState(resume?.terms?.length ? resume.terms : CONTRACT_TERMS);
+  const client = toProspect
+    ? {
+        id: '',
+        name: prospect.name || 'Prospect',
+        legal: prospect.name || 'Prospect à renseigner',
+        siren: /^\d{9}$/u.test(prospectSiren) ? prospectSiren.replace(/(\d{3})(?=\d)/gu, '$1 ') : '',
+        address: prospect.address,
+        signer: prospect.signer,
+      }
+    : (data.clients.find((item) => item.id === clientId) ?? data.clients[0] ?? NO_CLIENT);
   const contract = type === 'CONTRACT';
   const parsed = lines.map((line) => ({ quantity: Number(line.quantity.replace(',', '.')) || 0, unitPrice: parseCents(line.unitPrice) ?? 0 }));
   const totals = billingTotals(parsed);
   const number = data.nextNumbers[type] ?? '';
   const term = (id: string) => terms.find((item) => item.id === id)?.value ?? '';
   const subject = contract
-    ? `${template.label} entre Legarec et ${client.legal}`
+    ? `${template.label} entre Legarec et ${softCapitals(client.legal)}`
     : `${template.label}${template.id === 'commission' ? ' · novembre 2026' : ''}`;
-  const idLine = client.siren ? `SIREN ${client.siren} · TVA ${vatNumber(client.siren)}` : 'SIREN à renseigner (9 chiffres)';
-  const money = (value: number) => formatCents(value, { decimals: 'always' });
+  const dates = contract ? readContractTerms(terms) : null;
+  const validUntil = daysAfter(todayInParis(), 30);
+  const idLine = client.siren ? `SIREN ${sirenText(client.siren)} · TVA ${vatNumber(client.siren)}` : 'SIREN à renseigner (9 chiffres)';
   const update = (index: number, patch: Partial<BillingLine>) => setLines(lines.map((line, position) => (position === index ? { ...line, ...patch } : line)));
-  const save = async (draft: boolean) =>
-    change('/billing', {
+  const save = async (draft: boolean) => {
+    const saved = await change('/billing', {
       body: {
         type,
         templateId: template.id,
-        clientId,
+        clientId: toProspect ? null : clientId,
+        ...(toProspect
+          ? { prospect: { name: prospect.name.trim(), address: prospect.address.trim(), siren: prospectSiren || null, signer: prospect.signer.trim() } }
+          : {}),
         lines: contract ? [] : parsed.map((line, index) => ({ ...line, label: lines[index]?.label ?? '' })),
         terms: contract ? terms : [],
         draft,
+        draftId,
+        ...(draft || contract ? {} : { expectedGross: totals.gross }),
       },
+      schema: billingSaved,
     });
+    // Saved again, the same draft is replaced, never doubled.
+    if (draft) setDraftId(saved.id);
+    return saved;
+  };
   const issue = () =>
     confirm({
       title:
         type === 'INVOICE'
           ? `Émettre la facture ${number} ?`
           : type === 'QUOTE'
-            ? `Envoyer le devis à ${client.name} ?`
-            : 'Envoyer le contrat pour signature ?',
+            ? `Émettre le devis ${number} pour ${companyName(client.name, client.legal)} ?`
+            : `Émettre le contrat ${number} ?`,
       body:
         type === 'INVOICE'
-          ? 'Le numéro devient définitif et la facture ne peut plus être modifiée : toute correction passera par un avoir. Elle est envoyée par e-mail (Resend) et ajoutée à l’espace du créancier.'
+          ? `Le numéro devient définitif et la facture ne peut plus être modifiée : toute correction passera par un avoir. Échéance au ${formatDate(dueOn)} ; vous l’envoyez ensuite depuis la liste, avec « Envoyer ».`
           : type === 'QUOTE'
-            ? 'Le devis est envoyé par e-mail avec un lien de signature électronique, valable 30 jours.'
-            : 'Les deux signataires reçoivent un lien de signature électronique. Le contrat s’applique dès la seconde signature.',
+            ? `Le numéro devient définitif et le devis ne peut plus être modifié. Valable 30 jours, jusqu’au ${formatDate(validUntil)} : le client le retourne daté et signé, et vous notez sa réponse depuis la liste (« Marquer accepté » ou « Marquer refusé »).`
+            : 'Le numéro devient définitif et le contrat ne peut plus être modifié. Il est signé sur papier par les deux signataires ; vous notez ensuite la date de la seconde signature depuis la liste (« Marquer signé »).',
       confirmLabel: definition.issue,
       details: contract
         ? [
             { k: 'Modèle', v: template.label },
-            { k: 'Créancier', v: client.legal },
-            { k: 'Signataires', v: `${client.signer} ; ${data.firm.signer}` },
+            { k: 'Créancier', v: softCapitals(client.legal) },
+            { k: 'Signataires', v: [client.signer, data.firm.signer].filter(Boolean).map(signerText).join(' ; ') },
             { k: 'Taux', v: term('rate') },
+            { k: 'Durée', v: `${term('term')}, à compter du ${term('start')}` },
           ]
         : [
-            { k: 'Client', v: client.siren ? `${client.legal} · SIREN ${client.siren}` : client.legal },
+            { k: 'Client', v: client.siren ? `${softCapitals(client.legal)} · SIREN ${sirenText(client.siren)}` : softCapitals(client.legal) },
             { k: 'Objet', v: subject },
             { k: 'Total HT', v: money(totals.net) },
             { k: 'Total TTC', v: money(totals.gross) },
+            ...(type === 'INVOICE' ? [{ k: 'Échéance', v: formatDate(dueOn) }] : []),
+            ...(quote ? [{ k: 'Valable jusqu’au', v: formatDate(validUntil) }] : []),
           ],
       onConfirm: async () => {
+        let made: { number: string | null };
         try {
-          await save(false);
+          made = await save(false);
         } catch (problem) {
-          if (!notAvailable(problem)) throw problem;
-          toast({ message: NOT_AVAILABLE, tone: 'danger' });
+          const refusal = refusalOf(problem, type);
+          if (!refusal) throw problem;
+          toast({ message: refusal, tone: 'danger' });
           return;
         }
-        toast({ message: type === 'INVOICE' ? `Facture ${number} émise.` : 'Document envoyé.' });
+        toast({ message: `${definition.label} ${made.number ?? number} ${type === 'INVOICE' ? 'émise' : 'émis'}.` });
         onClose();
       },
     });
@@ -436,10 +643,36 @@ function DocumentCreator({
             label="3. Client"
             type="select"
             value={clientId}
-            options={data.clients.map((item) => ({ value: item.id, label: item.name }))}
-            help={idLine}
+            options={[
+              ...data.clients.map((item) => ({ value: item.id, label: companyName(item.name, item.legal) })),
+              ...(quote ? [{ value: PROSPECT, label: 'Nouveau prospect…' }] : []),
+            ]}
+            help={toProspect ? 'Prospect : ses coordonnées sont gardées avec le devis.' : idLine}
             onChange={setClientId}
           />
+          {toProspect && (
+            <fieldset className={css.fieldset}>
+              <legend>Prospect</legend>
+              <Champ label="Raison sociale" required maxLength={200} value={prospect.name} onChange={(name) => setProspect({ ...prospect, name })} />
+              <Champ label="Adresse" maxLength={300} value={prospect.address} onChange={(address) => setProspect({ ...prospect, address })} />
+              <Champ
+                label="SIREN"
+                inputMode="numeric"
+                maxLength={11}
+                help="9 chiffres, si vous le connaissez"
+                error={prospectWrong}
+                value={prospect.siren}
+                onChange={(siren) => setProspect({ ...prospect, siren: siren.replace(/[^\d\s]/gu, '') })}
+              />
+              <Champ
+                label="Signataire"
+                maxLength={200}
+                help="Nom et fonction"
+                value={prospect.signer}
+                onChange={(signer) => setProspect({ ...prospect, signer })}
+              />
+            </fieldset>
+          )}
           {contract ? (
             <fieldset className={css.fieldset}>
               <legend>4. Conditions</legend>
@@ -522,31 +755,53 @@ function DocumentCreator({
               </div>
             </fieldset>
           )}
+          {byRemittance && (
+            <Alerte
+              tone="info"
+              title="Émise par le reversement"
+              text="La facture de commission est émise à la validation du lot de reversements, et déduite des sommes reversées : choisissez un autre modèle pour une facture saisie à la main."
+              actionLabel="Ouvrir les reversements"
+              actionHref="/facturation/reversements"
+            />
+          )}
           <div className={layout.end}>
             <Bouton
               variant="secondary"
               label="Enregistrer le brouillon"
+              disabled={byRemittance || (toProspect && (!prospect.name.trim() || Boolean(prospectWrong)))}
               onPress={() =>
                 void save(true).then(
-                  () => toast({ message: `${definition.label} enregistré en brouillon pour ${client.name}.` }),
-                  (problem: unknown) => toast({ message: notAvailable(problem) ? NOT_AVAILABLE : 'L’enregistrement a échoué. Réessayez.', tone: 'danger' }),
+                  () =>
+                    toast({
+                      message: `Brouillon ${draftOf(type)} enregistré pour ${companyName(client.name, client.legal)} : sans numéro, visible de vous seul.`,
+                    }),
+                  (problem: unknown) => toast({ message: refusalOf(problem, type) ?? 'L’enregistrement a échoué. Réessayez.', tone: 'danger' }),
                 )
               }
             />
-            <Bouton label={definition.issue} disabled={!contract && (lines.length === 0 || totals.net <= 0)} onPress={issue} />
+            <Bouton
+              label={definition.issue}
+              disabled={
+                byRemittance ||
+                (!contract && (lines.length === 0 || totals.net <= 0)) ||
+                (contract && (!clientId || !dates)) ||
+                (toProspect && (!prospect.name.trim() || Boolean(prospectWrong)))
+              }
+              onPress={issue}
+            />
           </div>
         </div>
         <div className={css.paper}>
           <article aria-label="Aperçu du document" tabIndex={0} className={css.sheet}>
             <header className={css.docHead}>
               <span className={layout.text}>
-                <strong className={css.firm}>{data.firm.name}</strong>
+                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
                 <span>Cabinet de recouvrement de créances</span>
                 <span>
-                  {data.firm.address} · {data.firm.phone}
+                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
                 <span>
-                  SIREN {data.firm.siren} · TVA {data.firm.vat}
+                  SIREN {sirenText(data.firm.siren)} · TVA {data.firm.vat}
                 </span>
               </span>
               <span className={`${layout.text} ${css.right}`}>
@@ -556,7 +811,7 @@ function DocumentCreator({
               </span>
             </header>
             <div className={css.client}>
-              <strong>{client.legal}</strong>
+              <strong>{softCapitals(client.legal)}</strong>
               <span>{client.address}</span>
               <span>{idLine}</span>
             </div>
@@ -627,19 +882,141 @@ function DocumentCreator({
               <div className={layout.between}>
                 <span className={layout.text}>
                   <strong>Pour le créancier</strong>
-                  <span>{client.signer}</span>
-                  <span>Signature électronique</span>
+                  <span>{signerText(client.signer)}</span>
+                  <span>Date et signature</span>
                 </span>
                 <span className={layout.text}>
                   <strong>Pour Legarec</strong>
-                  <span>{data.firm.signer}</span>
-                  <span>Signature électronique</span>
+                  <span>{signerText(data.firm.signer)}</span>
+                  <span>Date et signature</span>
                 </span>
               </div>
             )}
             <p className={css.legal}>{definition.legal}</p>
           </article>
         </div>
+      </div>
+    </Carte>
+  );
+}
+
+/** « Marquer réglée » an invoice typed by hand (question 298): the day and the way, noted once, for what is still due. */
+function Settlement({ row, onClose }: { row: Row; onClose: () => void }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const today = todayInParis();
+  const [paidOn, setPaidOn] = useState(today);
+  const [method, setMethod] = useState<'CHEQUE' | 'TRANSFER'>('TRANSFER');
+  const left = row.left ?? 0;
+  const wrong =
+    paidOn > today ? 'Le règlement ne peut pas être daté après aujourd’hui.' : paidOn < row.date ? 'Le règlement ne peut pas précéder la facture.' : undefined;
+  const settle = () =>
+    confirm({
+      title: `Marquer la facture ${row.number} réglée ?`,
+      body: 'Le règlement est noté une seule fois et ne se modifie plus. Le statut de la facture passe à « Réglée ».',
+      confirmLabel: 'Marquer réglée',
+      details: [
+        { k: 'Client', v: row.client },
+        { k: 'Montant réglé', v: money(left) },
+        { k: 'Réglée le', v: formatDate(paidOn) },
+        { k: 'Mode', v: method === 'CHEQUE' ? 'Chèque' : 'Virement' },
+      ],
+      onConfirm: async () => {
+        try {
+          await change(`/billing/${row.id}/settlement`, { body: { paidOn, method, expectedLeft: left } });
+        } catch (problem) {
+          const refusal = refusalOf(problem);
+          if (!refusal) throw problem;
+          toast({ message: refusal, tone: 'danger' });
+          return;
+        }
+        toast({ message: `Facture ${row.number} marquée réglée.` });
+        onClose();
+      },
+    });
+  return (
+    <Carte
+      title={`Marquer réglée : ${row.number}`}
+      description={`${row.client} · reste dû ${money(left)} · chèque ou virement, noté à la main`}
+      actionLabel="Fermer"
+      onAction={onClose}
+    >
+      <div className={layout.form}>
+        <Champ label="Réglée le" type="date" value={paidOn} error={wrong} onChange={setPaidOn} />
+        <Champ
+          label="Mode de règlement"
+          type="select"
+          value={method}
+          options={[
+            { value: 'TRANSFER', label: 'Virement' },
+            { value: 'CHEQUE', label: 'Chèque' },
+          ]}
+          onChange={(value) => setMethod(value === 'CHEQUE' ? 'CHEQUE' : 'TRANSFER')}
+        />
+      </div>
+      <div className={layout.end}>
+        <Bouton label="Marquer réglée" disabled={!paidOn || Boolean(wrong)} onPress={settle} />
+      </div>
+    </Carte>
+  );
+}
+
+/**
+ * The answer of the client, noted by hand once (question 299; no electronic signature): a quote accepted within its
+ * validity, or refused; a contract signed, the day of its second signature.
+ */
+function Decision({ row, answer, onClose }: { row: Row; answer: Answer; onClose: () => void }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const today = todayInParis();
+  const [day, setDay] = useState(today);
+  const named = row.type === 'CONTRACT' ? `le contrat ${row.number}` : `le devis ${row.number}`;
+  const wrong =
+    day > today
+      ? 'La date ne peut pas être après aujourd’hui.'
+      : day < row.date
+        ? `La date ne peut pas précéder ${row.type === 'CONTRACT' ? 'le contrat' : 'le devis'}.`
+        : answer === 'ACCEPTED' && row.validUntil && day > row.validUntil
+          ? `Le devis n’était plus valable après le ${formatDate(row.validUntil)}.`
+          : undefined;
+  const decide = () =>
+    confirm({
+      title: `${ANSWERS[answer].label} ${named} ?`,
+      body: `La réponse est notée une seule fois et ne se modifie plus. Le statut passe à « ${ANSWERS[answer].status} ».`,
+      confirmLabel: ANSWERS[answer].label,
+      details: [
+        { k: 'Client', v: companyName(row.client) },
+        { k: 'Objet', v: row.subject },
+        ...(row.amount === null ? [] : [{ k: 'Montant TTC', v: money(row.amount) }]),
+        { k: ANSWERS[answer].day, v: formatDate(day) },
+      ],
+      onConfirm: async () => {
+        try {
+          await change(`/billing/${row.id}/decision`, { body: { decision: answer, decidedOn: day } });
+        } catch (problem) {
+          const refusal = refusalOf(problem, row.type);
+          if (!refusal) throw problem;
+          toast({ message: refusal, tone: 'danger' });
+          return;
+        }
+        toast({ message: `${row.type === 'CONTRACT' ? 'Contrat' : 'Devis'} ${row.number} marqué ${ANSWERS[answer].status.toLowerCase()}.` });
+        onClose();
+      },
+    });
+  return (
+    <Carte
+      title={`${ANSWERS[answer].label} : ${row.number}`}
+      description={`${companyName(row.client)} · ${row.subject} · noté à la main, sans signature électronique`}
+      actionLabel="Fermer"
+      onAction={onClose}
+    >
+      <div className={layout.form}>
+        <Champ label={ANSWERS[answer].day} type="date" value={day} error={wrong} onChange={setDay} />
+      </div>
+      <div className={layout.end}>
+        <Bouton label={ANSWERS[answer].label} disabled={!day || Boolean(wrong)} onPress={decide} />
       </div>
     </Carte>
   );

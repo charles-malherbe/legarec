@@ -243,12 +243,102 @@ describe('« Envoyer » an invoice or a credit note to its creditor (V3)', () =>
   });
 });
 
+describe('« PDF » and « Envoyer » of a quote or a contract (question 300)', () => {
+  const issue = async (body: Record<string, unknown>) => {
+    const made = await test.call('POST', '/staff/billing', {
+      as: 'director',
+      body: { lines: [], terms: [], draft: false, ...body },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+    expect(made.status, JSON.stringify(made.body)).toBe(200);
+    return made.body as { id: string; number: string };
+  };
+  const terms = [
+    { id: 'rate', label: 'Taux de commission', value: '8 % HT' },
+    { id: 'fee', label: 'Frais d’ouverture par dossier', value: '15 € HT' },
+    { id: 'start', label: 'Date d’effet', value: '01/01/2027' },
+    { id: 'term', label: 'Durée', value: '12 mois, reconductible' },
+    { id: 'notice', label: 'Préavis de résiliation', value: '3 mois' },
+    { id: 'plan', label: 'Échéancier sans accord du créancier', value: 'jusqu’à 6 mois' },
+  ];
+  const send = (body: Record<string, unknown>) =>
+    test.call('POST', '/staff/emails/messages', {
+      as: 'director',
+      body: { subject: 'Notre proposition', paragraphs: ['Bonjour,', 'Veuillez trouver notre proposition.'], caseId: null, statement: false, ...body },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+
+  it('writes their PDF for whoever asked, and sends them to a contact of the creditor; a prospect gets the PDF alone', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { creditor } = await documents();
+    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Direction', 'direction@client.example', true)", [creditor]);
+    const quote = await issue({
+      type: 'QUOTE',
+      templateId: 'amiable',
+      clientId: creditor,
+      lines: [{ label: 'Frais d’ouverture de dossier', quantity: 10, unitPrice: 1_500 }],
+      expectedGross: 18_000,
+    });
+    const contract = await issue({ type: 'CONTRACT', templateId: 'convention', clientId: creditor, terms });
+    const prospect = await issue({
+      type: 'QUOTE',
+      templateId: 'audit',
+      clientId: null,
+      prospect: { name: 'Cliniques Saône', address: '1 quai Saint-Antoine, 69002 Lyon', siren: null, signer: '' },
+      lines: [{ label: 'Audit de portefeuille', quantity: 1, unitPrice: 120_000 }],
+      expectedGross: 144_000,
+    });
+    for (const [document, name] of [
+      [quote.id, `devis-${quote.number}.pdf`],
+      [contract.id, `contrat-${contract.number}.pdf`],
+      [prospect.id, `devis-${prospect.number}.pdf`],
+    ] as const) {
+      expect((await ask('officerA', document)).status).toBe(403);
+      const id = await asked('manager', document);
+      await worker.run();
+      const answer = await file('manager', id);
+      expect(answer.status, JSON.stringify(answer.status === 200 ? '' : answer.body)).toBe(200);
+      expect(answer.headers.get('content-disposition')).toBe(`attachment; filename="${name}"`);
+      expect(
+        Buffer.from(answer.body as Uint8Array)
+          .subarray(0, 5)
+          .toString(),
+      ).toBe('%PDF-');
+      expect(await rows("SELECT entity_type FROM audit_log WHERE action = 'BILLING_PDF_DOWNLOADED' AND entity_id = $1", [document])).toEqual([
+        { entity_type: 'commercial_document' },
+      ]);
+    }
+    // A creditor never reaches them through its own portal.
+    expect((await test.call('POST', `/partner/portal/billing/${quote.id}/pdf`, { as: 'partnerA', headers: { 'idempotency-key': randomUUID() } })).status).toBe(
+      404,
+    );
+
+    expect((await test.call('GET', `/staff/billing/${contract.id}/recipients`, { as: 'director' })).body).toEqual({
+      number: contract.number,
+      fileName: `contrat-${contract.number}.pdf`,
+      contacts: [{ name: 'Direction', email: 'direction@client.example', main: true }],
+    });
+    expect((await test.call('GET', `/staff/billing/${prospect.id}/recipients`, { as: 'director' })).body).toMatchObject({ contacts: [] });
+    expect((await send({ to: 'direction@client.example', documentId: prospect.id })).status).toBe(404);
+    expect((await send({ to: 'tiers@exemple.test', documentId: quote.id })).body).toMatchObject({ code: 'NOT_A_CONTACT' });
+    expect((await send({ to: 'direction@client.example', documentId: quote.id })).status).toBe(204);
+    expect((await send({ to: 'direction@client.example', subject: 'Notre convention', documentId: contract.id })).status).toBe(204);
+    await worker.run();
+    const sent = worker.mailServer.sent.slice(-2);
+    expect(sent.map((item) => [item.mail.to, item.mail.attachments?.map((one) => one.filename)])).toEqual([
+      ['direction@client.example', [`devis-${quote.number}.pdf`]],
+      ['direction@client.example', [`contrat-${contract.number}.pdf`]],
+    ]);
+  });
+});
+
 describe('the page of the PDF', () => {
   const print: BillingPrint = {
     id: 'x',
     kind: 'INVOICE',
     number: 'FA-2026-0012',
     issuedOn: '2026-11-15',
+    dueOn: null,
     net: 17_000,
     vat: 3_400,
     gross: 20_400,
@@ -266,6 +356,7 @@ describe('the page of the PDF', () => {
     },
     corrected: null,
     settledOn: '2026-11-15',
+    settledBy: null,
     coversUntil: '2026-11-14',
     lines: [{ label: 'Honoraires de recouvrement', net: 17_000, vat: 3_400, gross: 20_400 }],
   };
@@ -300,5 +391,27 @@ describe('the page of the PDF', () => {
     expect(view.corrected).toEqual({ number: 'FA-2026-0012', issuedOn: '15/11/2026' });
     expect(view.notes).toEqual(['Motif : Erreur de taux', 'Montant déduit de la facture FA-2026-0012.']);
     expect(view.totals.label).toBe('Total de l’avoir TTC');
+  });
+
+  it('prints an invoice typed by hand with its due day, how it was settled, and the firm kept at its issuance', () => {
+    const typed = {
+      ...print,
+      number: 'FA-2026-0013',
+      dueOn: '2026-12-15',
+      coversUntil: null,
+      settledOn: null,
+      snapshot: { firm: { name: 'LEGAREC (ancien nom)' }, client: { ...print.client, legalName: 'Imprimerie ancienne SAS' } },
+      lines: [{ label: 'Frais de greffe (2 × 15,00 €)', net: 3_000, vat: 600, gross: 3_600 }],
+    };
+    const view = billingView(typed, FIRM);
+    expect(view.firm.name).toBe('LEGAREC (ancien nom)');
+    expect(view.client.legalName).toBe('Imprimerie ancienne SAS');
+    expect(view.subject).toBe('');
+    expect(view.notes).toEqual(['Échéance : 15/12/2026.']);
+    expect(view.legal[0]).toMatch(/^Paiement à 30 jours, par virement ou par chèque\. /u);
+    expect(billingView({ ...typed, settledOn: '2026-12-02', settledBy: 'CHEQUE' }, FIRM).notes).toEqual([
+      'Échéance : 15/12/2026.',
+      'Facture réglée le 02/12/2026 par chèque.',
+    ]);
   });
 });

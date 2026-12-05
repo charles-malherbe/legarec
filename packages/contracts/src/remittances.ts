@@ -30,6 +30,8 @@ export const remittanceRow = z.object({
   feesGross: cents,
   /** Credit notes given back with this remittance (question 69, V2), included in `toPay`. */
   credits: cents,
+  /** Cheques unpaid after a previous remittance, taken back from this one (question 297), deducted in `toPay`. */
+  clawbacks: cents,
   toPay: cents,
   /** The confirmed account the transfer goes to, sent back at the validation; masked, the whole IBAN shown on request (C3). */
   accountId: z.string().nullable(),
@@ -79,4 +81,26 @@ export const remittanceLine = z.object({
 });
 export type RemittanceLine = z.infer<typeof remittanceLine>;
 export const remittanceLines = z.object({ creditorId: z.string(), lines: z.array(remittanceLine) });
+/**
+ * « Reprises » (lot S, question 297): a cheque declared unpaid after a remittance gave it. Taken back from the next
+ * remittance of its creditor (`takenOn` null: still waiting); its commission, billed on `invoice`, is corrected by a credit
+ * note (R6), prepared from here. `feeNet` and `feeVat`: what the invoice billed on this cheque.
+ */
+export const remittanceClawback = z.object({
+  id: z.string(),
+  creditorId: z.string(),
+  creditor: z.string(),
+  reference: z.string(),
+  cheque: z.string().nullable(),
+  bouncedOn: z.iso.date(),
+  amount: cents,
+  feeNet: cents,
+  feeVat: cents,
+  remittedOn: z.iso.date(),
+  invoiceId: z.string().nullable(),
+  invoice: z.string().nullable(),
+  takenOn: z.iso.date().nullable(),
+});
+export type RemittanceClawback = z.infer<typeof remittanceClawback>;
+export const remittanceClawbacks = z.object({ items: z.array(remittanceClawback) });
 export const REMITTANCE_METHOD_LABELS = { TRANSFER: 'Virement', CHEQUE: 'Chèque' } as const;

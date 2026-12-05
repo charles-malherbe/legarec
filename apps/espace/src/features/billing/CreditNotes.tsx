@@ -1,4 +1,5 @@
 import {
+  companyName,
   CREDIT_NOTE_FOLLOW_UP_LABELS,
   creditedVat,
   creditNotesData,
@@ -6,7 +7,10 @@ import {
   formatDate,
   formatLongDate,
   formatSiren,
+  fullName,
   parseCents,
+  sirenText,
+  softCapitals,
   type CorrectableInvoice,
   type CreditNoteDraft,
   type CreditNoteFollowUp,
@@ -14,7 +18,7 @@ import {
   type CreditNoteScope,
   type CreditNotesData,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -33,7 +37,7 @@ const sirenLine = (client: CorrectableInvoice['client']) =>
   client.siren ? `SIREN ${formatSiren(client.siren)}${client.vatNumber ? ` · TVA ${client.vatNumber}` : ''}` : 'SIREN à renseigner';
 type Failure = { kind: 'firm'; missing: string[] } | { kind: 'changed' } | { kind: 'debtor' } | { kind: 'error' };
 /** A field of the firm left empty, as Paramètres › Cabinet names it. */
-const FIRM_LABELS: Record<string, string> = {
+export const FIRM_LABELS: Record<string, string> = {
   name: 'Nom du cabinet',
   address: 'Adresse',
   phone: 'Téléphone',
@@ -58,17 +62,25 @@ export function creditNoteStatus(item: CreditNoteRow): { label: string; tone: To
 export interface CreditNotePrefill {
   invoice: string;
   reason: string;
+  /** A reprise (question 297): the commission billed on the cheque, before tax, typed on the line of the commission. */
+  commission?: number;
 }
 export const creditNotePrefill = (state: unknown): CreditNotePrefill | null => {
   const wanted = (state as { creditNote?: Partial<CreditNotePrefill> } | null)?.creditNote;
-  return typeof wanted?.invoice === 'string' && typeof wanted.reason === 'string' ? { invoice: wanted.invoice, reason: wanted.reason } : null;
+  if (typeof wanted?.invoice !== 'string' || typeof wanted.reason !== 'string') return null;
+  const commission = typeof wanted.commission === 'number' && Number.isInteger(wanted.commission) && wanted.commission > 0 ? wanted.commission : undefined;
+  return { invoice: wanted.invoice, reason: wanted.reason, ...(commission ? { commission } : {}) };
 };
+/** The line of an invoice that bills the commission: « Honoraires de recouvrement » for a remittance, the first otherwise. */
+const commissionLine = <T extends { label: string }>(lines: readonly T[]) =>
+  lines.find((line) => line.label.startsWith('Honoraires de recouvrement')) ?? lines.find((line) => line.label.startsWith('Commission')) ?? lines[0];
 
 /** « + Créer depuis un modèle » › Avoir (docs/propositions, écran 4): corrects an invoice already issued. */
 export function CreditNoteCreator({
   typePicker,
   invoiceNumber,
   reason,
+  commission,
   draft,
   onClose,
   onIssued,
@@ -77,6 +89,8 @@ export function CreditNoteCreator({
   invoiceNumber?: string;
   /** The reason a credit note prepared from a remittance opens with. */
   reason?: string;
+  /** Prepared from a reprise: the commission to credit, before tax. */
+  commission?: number;
   draft?: CreditNoteDraft;
   onClose: () => void;
   onIssued: () => void;
@@ -124,7 +138,10 @@ export function CreditNoteCreator({
           value=""
           options={[
             { value: '', label: 'Choisir une facture' },
-            ...data.invoices.map((item) => ({ value: item.id, label: `${item.number} · ${item.client.name} · ${money(item.left)} TTC` })),
+            ...data.invoices.map((item) => ({
+              value: item.id,
+              label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
+            })),
           ]}
           onChange={(value) => setPicked(value || null)}
         />
@@ -138,6 +155,7 @@ export function CreditNoteCreator({
       initialId={initial}
       draft={asked && !picked ? draft : undefined}
       reason={draft ? undefined : reason}
+      commission={draft || picked ? undefined : commission}
       onClose={onClose}
       onIssued={onIssued}
       onReload={() => void refetch()}
@@ -151,6 +169,7 @@ function Form({
   initialId,
   draft,
   reason: initialReason,
+  commission,
   onClose,
   onIssued,
   onReload,
@@ -160,6 +179,7 @@ function Form({
   initialId: string;
   draft?: CreditNoteDraft;
   reason?: string;
+  commission?: number;
   onClose: () => void;
   onIssued: () => void;
   onReload: () => void;
@@ -173,7 +193,11 @@ function Form({
   const invoice = data.invoices.find((item) => item.id === invoiceId) ?? first;
   const settled = invoice.settledOn !== null;
   const [scope, setScope] = useState<CreditNoteScope>(draft?.scope ?? 'PARTIAL');
-  const [amounts, setAmounts] = useState<Record<string, string>>(() => Object.fromEntries((draft?.lines ?? []).map((item) => [item.lineId, typed(item.net)])));
+  const [amounts, setAmounts] = useState<Record<string, string>>(() => {
+    if (draft) return Object.fromEntries(draft.lines.map((item) => [item.lineId, typed(item.net)]));
+    const line = commission ? commissionLine(first.lines) : undefined;
+    return line && commission ? { [line.id]: typed(commission) } : {};
+  });
   const [reason, setReason] = useState(draft?.reason ?? initialReason ?? '');
   const [chosen, setChosen] = useState<CreditNoteFollowUp | null>(draft?.followUp ?? null);
   // A draft belongs to its invoice: another invoice chosen, and it is a new draft.
@@ -239,13 +263,13 @@ function Form({
       details: [
         { k: 'Numéro', v: `${data.nextNumber} (numéro provisoire)` },
         { k: 'Facture corrigée', v: `${invoice.number} du ${formatDate(invoice.issuedOn)}` },
-        { k: 'Client', v: `${invoice.client.legalName}${invoice.client.siren ? ` · SIREN ${formatSiren(invoice.client.siren)}` : ''}` },
+        { k: 'Client', v: `${softCapitals(invoice.client.legalName)}${invoice.client.siren ? ` · SIREN ${formatSiren(invoice.client.siren)}` : ''}` },
         { k: 'Motif', v: reason.trim() },
         { k: 'Total HT', v: money(net) },
         { k: 'TVA 20 %', v: money(vat) },
         { k: 'Total TTC', v: money(gross) },
         { k: 'Suite', v: sequel },
-        ...(user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${user.directorName}, Directeur` }]),
+        ...(user.role === 'DIRECTOR' ? [] : [{ k: 'Pour le compte de', v: `${fullName(user.directorName)}, Directeur` }]),
       ],
       onConfirm: async () => {
         try {
@@ -292,7 +316,10 @@ function Form({
             label="2. Facture à corriger"
             type="select"
             value={invoice.id}
-            options={data.invoices.map((item) => ({ value: item.id, label: `${item.number} · ${item.client.name} · ${money(item.left)} TTC` }))}
+            options={data.invoices.map((item) => ({
+              value: item.id,
+              label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
+            }))}
             help={`Émise le ${formatDate(invoice.issuedOn)} · ${settled ? `déduite du reversement du ${formatDate(invoice.settledOn!)}` : 'non réglée'} · ${
               invoice.credited ? `${invoice.credited} avoir${invoice.credited > 1 ? 's' : ''} à ce jour` : 'aucun avoir à ce jour'
             }`}
@@ -446,13 +473,13 @@ function Form({
           <article aria-label="Aperçu de l’avoir" tabIndex={0} className={css.sheet}>
             <header className={css.docHead}>
               <span className={layout.text}>
-                <strong className={css.firm}>{data.firm.name}</strong>
+                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
                 <span>Cabinet de recouvrement de créances</span>
                 <span>
-                  {data.firm.address} · {data.firm.phone}
+                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
                 <span>
-                  SIREN {data.firm.siren} · TVA {data.firm.vat}
+                  SIREN {sirenText(data.firm.siren)} · TVA {data.firm.vat}
                 </span>
               </span>
               <span className={`${layout.text} ${css.right}`}>
@@ -462,7 +489,7 @@ function Form({
               </span>
             </header>
             <div className={css.client}>
-              <strong>{invoice.client.legalName}</strong>
+              <strong>{softCapitals(invoice.client.legalName)}</strong>
               <span>{invoice.client.address}</span>
               <span>{sirenLine(invoice.client)}</span>
             </div>
@@ -575,7 +602,7 @@ export function CreditNotesList({
       confirmLabel: 'Supprimer le brouillon',
       details: [
         { k: 'Facture', v: draft.invoice },
-        { k: 'Client', v: draft.client },
+        { k: 'Client', v: companyName(draft.client) },
       ],
       onConfirm: async () => {
         await change(`/credit-notes/drafts/${draft.id}`, { method: 'DELETE' });
@@ -598,7 +625,7 @@ export function CreditNotesList({
             key: 'client',
             label: 'Client',
             value: (row) => ({
-              text: row.client,
+              text: companyName(row.client),
               sub: row.kind === 'issued' && row.item.client.siren ? `SIREN ${formatSiren(row.item.client.siren)}` : undefined,
             }),
           },

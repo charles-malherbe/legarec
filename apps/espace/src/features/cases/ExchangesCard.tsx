@@ -1,4 +1,4 @@
-import { DELIVERY_LABELS, type CaseDetail, type Exchange } from '@legarec/contracts';
+import { companyName, DELIVERY_LABELS, fullName, type CaseDetail, type Exchange } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -51,7 +51,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
       body: 'Elle apparaît dans son espace débiteur ; un e-mail l’avertit sans reprendre le contenu.',
       confirmLabel: 'Envoyer la réponse',
       details: [
-        { k: 'Débiteur', v: data.name },
+        { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
         { k: 'Message', v: reply.slice(0, 120) },
       ],
       onConfirm: async () => {

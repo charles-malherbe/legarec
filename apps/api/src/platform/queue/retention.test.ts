@@ -274,14 +274,22 @@ describe('what tonight’s lots keep', () => {
         `INSERT INTO credit_note_drafts (invoice_id, scope, lines, reason, created_by, updated_at) VALUES ($1, 'TOTAL', '[]', '', $2, now() - interval '${age}')`,
         [invoice!.id, s.director],
       );
+    // And drafts of invoices typed by hand.
+    for (const age of ['31 days', '29 days'])
+      await rows(
+        `INSERT INTO invoice_drafts (template_id, creditor_id, lines, created_by, updated_at) VALUES ('frais', $1, '[]', $2, now() - interval '${age}')`,
+        [creditor!.id, s.director],
+      );
     expect(await purge(jobs, logger, storage)).toMatchObject({
       'limited-messages': 1,
       'gdpr-requests': 1,
       'task-marks': 1,
       'claim-imports': 0,
       'credit-note-drafts': 1,
+      'invoice-drafts': 1,
     });
     expect(await rows('SELECT count(*)::int AS n FROM credit_note_drafts')).toEqual([{ n: 1 }]);
+    expect(await rows('SELECT count(*)::int AS n FROM invoice_drafts')).toEqual([{ n: 1 }]);
     expect(await rows('SELECT status::text FROM gdpr_requests WHERE case_id = $1 ORDER BY status', [made!.id])).toEqual([
       { status: 'ANSWERED' },
       { status: 'OPEN' },
@@ -412,7 +420,16 @@ describe('cases closed for more than five years', () => {
         anonymized: true,
       },
     ]);
-    for (const table of ['case_contacts', 'case_contact_events', 'portal_messages', 'planned_reminders', 'sendings', 'calls', 'debtor_links', 'litigation_files'])
+    for (const table of [
+      'case_contacts',
+      'case_contact_events',
+      'portal_messages',
+      'planned_reminders',
+      'sendings',
+      'calls',
+      'debtor_links',
+      'litigation_files',
+    ])
       expect(await count(table, old), table).toBe(0);
     // The history stays without names (question 169): what was typed goes, a title naming the person to reach is replaced,
     // who of the team acted stays (question 132).

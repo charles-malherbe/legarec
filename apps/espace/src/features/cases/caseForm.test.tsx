@@ -75,7 +75,7 @@ describe('a case', () => {
     await choose('Gestionnaire', 'hb');
     await press('Ouvrir le dossier');
     const box = await dialog();
-    for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007', '2', 'Marie Dubreuil, Directeur']) expect(box.getByText(text)).toBeVisible();
+    for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007', '2', 'Marie DUBREUIL, Directeur']) expect(box.getByText(text)).toBeVisible();
     expect(box.getByText(/^1.350,50.€$/u)).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Ouvrir le dossier' }));
     expect(await screen.findByText(/^Dossier LGR-2026-\d+ ouvert\.$/u)).toBeVisible();
@@ -230,9 +230,9 @@ describe('the public registers', () => {
     await screen.findByText('Honoraires amiable');
     await type('SIRET ou SIREN', '512 384 920');
     await press('Chercher dans le répertoire Sirene');
-    expect(await screen.findByText('BATIPLUS')).toBeVisible();
+    expect(await screen.findByText('Batiplus')).toBeVisible();
     expect(screen.getByLabelText(/^Raison sociale(?! confirmée)/)).toHaveValue('');
-    await press('Reprendre les informations de BATIPLUS');
+    await press('Reprendre les informations de Batiplus');
     expect(screen.getByLabelText(/^Raison sociale(?! confirmée)/)).toHaveValue('BATIPLUS');
     expect(screen.getByLabelText(/^Forme juridique/)).toHaveValue('5710');
     expect(screen.getByLabelText(/^Adresse/)).toHaveValue('8 Boulevard du Port');

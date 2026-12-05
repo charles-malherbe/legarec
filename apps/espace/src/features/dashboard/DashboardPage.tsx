@@ -1,4 +1,15 @@
-import { dashboard as dashboardSchema, formatCents, shellData, type CaseStatus, type Dashboard } from '@legarec/contracts';
+import {
+  companyName,
+  dashboard as dashboardSchema,
+  firstNameCase,
+  formatCents,
+  fullName,
+  shellData,
+  sirenText,
+  siretText,
+  type CaseStatus,
+  type Dashboard,
+} from '@legarec/contracts';
 import {
   Alerte,
   Avatar,
@@ -78,7 +89,7 @@ export function DashboardPage() {
     await setDone(id, done);
     toast({ message: done ? 'Priorité marquée comme faite.' : 'Priorité à refaire.', undo: () => void setDone(id, !done) });
   };
-  const creditorName = shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Tous les créanciers';
+  const creditorName = companyName(shell?.creditors.find((item) => item.id === scope.id)?.name) || 'Tous les créanciers';
   const scopeText = scope.id === 'all' ? 'tous les créanciers' : creditorName;
   const date = data ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'Europe/Paris' }).format(new Date(data.date)) : '';
   const current = data?.periods[period];
@@ -88,7 +99,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title={`Bonjour ${user.firstName}`}
+        title={`Bonjour ${firstNameCase(user.firstName)}`}
         loading={isPending}
         description={data ? `${date.charAt(0).toUpperCase()}${date.slice(1)} · ${portfolio} · voici l'essentiel avant votre session d'appels` : ' '}
         statsLabel="Indicateurs clés"
@@ -117,8 +128,6 @@ export function DashboardPage() {
             value: data ? `${data.invoicesRecovered.toLocaleString('fr-FR')} / ${data.invoicesEntrusted.toLocaleString('fr-FR')}` : '',
             sub: data ? `${data.invoicesEntrusted ? Math.round((data.invoicesRecovered / data.invoicesEntrusted) * 100) : 0} % des factures confiées` : ' ',
           },
-          // From the opening of a case to its settlement (03/12/2026: « DSO moyen » named a measure of the creditor).
-          { label: 'Délai moyen de recouvrement', value: data ? `${data.dsoDays} jours` : '', sub: data?.dsoSub ?? ' ' },
         ]}
         actions={[
           { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
@@ -268,10 +277,10 @@ export function DashboardPage() {
                     render: (row) => (
                       <span className={css.text}>
                         <Link to={`/creanciers/${row.id}`} className={css.strong}>
-                          {row.name}
+                          {companyName(row.name)}
                         </Link>
                         <span className={css.hint}>
-                          SIREN {row.siren} · {row.sector}
+                          SIREN {sirenText(row.siren)} · {row.sector}
                         </span>
                       </span>
                     ),
@@ -284,7 +293,7 @@ export function DashboardPage() {
                     key: 'rate',
                     label: 'Taux',
                     width: '180px',
-                    render: (row) => <Progression value={row.rate} tone="marine" size="md" showValue label={`Taux de ${row.name}`} />,
+                    render: (row) => <Progression value={row.rate} tone="marine" size="md" showValue label={`Taux de ${companyName(row.name)}`} />,
                   },
                 ]}
               />
@@ -300,9 +309,9 @@ export function DashboardPage() {
                     <li key={item.id}>
                       <Link to={`/debiteurs/${item.id}`} className={css.debtor}>
                         <span className={css.text}>
-                          <span className={css.strong}>{item.name}</span>
+                          <span className={css.strong}>{companyName(item.name)}</span>
                           <span className={css.meta}>
-                            {item.creditor} · SIRET {item.siret}
+                            {companyName(item.creditor)} · SIRET {siretText(item.siret)}
                           </span>
                         </span>
                         <span className={css.amount}>
@@ -323,16 +332,16 @@ export function DashboardPage() {
                   <ul className={css.team}>
                     {data.team.map((item) => (
                       <li key={item.id}>
-                        <Avatar title={item.name} size={32} presence={PRESENCE[item.presence]} />
+                        <Avatar title={fullName(item.name)} size={32} presence={PRESENCE[item.presence]} />
                         <span className={css.text}>
                           <span className={css.teamRow}>
-                            <span>{item.name}</span>
+                            <span>{fullName(item.name)}</span>
                             <span className={css.hint}>{item.calls === null ? 'En congé' : `${item.calls} / ${item.target}`}</span>
                           </span>
                           <Progression
                             value={item.calls === null ? 0 : (item.calls / item.target) * 100}
                             tone={item.calls !== null && item.calls / item.target >= 0.75 ? 'success' : 'or'}
-                            label={`Appels de ${item.name}`}
+                            label={`Appels de ${fullName(item.name)}`}
                           />
                         </span>
                       </li>
@@ -398,7 +407,7 @@ function TechnicalHome({ firstName }: { firstName: string }) {
   return (
     <>
       <PageHeader
-        title={`Bonjour ${firstName}`}
+        title={`Bonjour ${firstNameCase(firstName)}`}
         description="Administration technique et support des collaborateurs"
         actions={[{ label: 'Paramètres techniques', primary: true, href: '/parametres/techniques' }]}
       />

@@ -8,6 +8,16 @@ import {
   ROLE_LABELS,
   type Agent,
   type BillingData,
+  type BillingDraft,
+  billingTotals,
+  COMMERCIAL_SUBJECTS,
+  commercialStatus,
+  type CommercialRead,
+  CONTRACT_TEMPLATES,
+  MANUAL_INVOICE_TEMPLATES,
+  QUOTE_TEMPLATES,
+  readContractTerms,
+  todayInParis,
   type Member,
   type NotificationItem,
   type Role,
@@ -24,6 +34,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { correctedStatus } from './creditNotes';
+import { firmText } from './settings';
 import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { addMailboxRequest, closeMailboxRequestOf } from '../mailboxRequests';
@@ -154,7 +165,6 @@ const PERIODS = {
       k('Recouvré', '186 420 €', '▲ 12,4 % vs octobre'),
       k('Nouvelles créances confiées', '214 300 €', '96 factures', 'neutral'),
       k('Taux de recouvrement', '58 %', '▲ 2 pts'),
-      k('Délai moyen de recouvrement', '47 j', '▼ 3 j'),
       k('Honoraires', '15 880 €', '▲ 9 %'),
     ],
     bars: bars([
@@ -170,7 +180,6 @@ const PERIODS = {
       k('Recouvré', '352 400 €', '▲ 6,8 % vs T3'),
       k('Nouvelles créances confiées', '442 300 €', '204 factures', 'neutral'),
       k('Taux de recouvrement', '56 %', '▲ 1 pt'),
-      k('Délai moyen de recouvrement', '48 j', '▼ 2 j'),
       k('Honoraires', '29 960 €', '▲ 5 %'),
     ],
     bars: bars([
@@ -185,7 +194,6 @@ const PERIODS = {
       k('Recouvré', '1 578 000 €', '▲ 18 % vs 2025'),
       k('Nouvelles créances confiées', '2,18 M€', '1 108 factures', 'neutral'),
       k('Taux de recouvrement', '55 %', '▲ 4 pts'),
-      k('Délai moyen de recouvrement', '47 j', '▼ 6 j'),
       k('Irrécouvrable', '38 200 €', '▲ 2 dossiers', 'bad'),
     ],
     bars: bars([
@@ -401,28 +409,69 @@ const doc = (
   duration: string | null,
   status: string,
   tone: BillingData['documents'][number]['tone'],
-) => ({ id: number, type, number, client, idLine: siren ? `SIREN ${siren}` : 'SIREN à renseigner', subject, date, amount, duration, status, tone });
+  manual?: { dueOn?: string; left?: number; settleable?: boolean; validUntil?: string | null; decidable?: boolean; idLine?: string; toProspect?: boolean },
+): BillingData['documents'][number] => ({
+  id: number,
+  type,
+  number,
+  client,
+  idLine: siren ? `SIREN ${siren}` : 'SIREN à renseigner',
+  subject,
+  date,
+  amount,
+  duration,
+  status,
+  tone,
+  ...manual,
+});
 const seedDocuments = () => [
   doc('FA-2026-0117', 'INVOICE', 'Énergies Rhône', '626 018 154', 'Commission octobre 2026', '2026-11-02', 984528, null, 'Payée', 'success'),
   doc('FA-2026-0116', 'INVOICE', 'Matériaux Delta', '401 228 975', 'Commission octobre 2026', '2026-11-02', 531264, null, 'Déduite du reversement', 'success'),
   doc('FA-2026-0115', 'INVOICE', 'Médiatel', '183 016 617', 'Commission octobre 2026', '2026-11-02', 390240, null, 'Envoyée', 'marine'),
-  doc('FA-2026-0114', 'INVOICE', 'TransAlp Leasing', '418 609 137', 'Refacturation de frais de procédure', '2026-10-28', 128400, null, 'En retard', 'danger'),
+  // Typed by hand (question 298): due 30 days after, settled by hand.
+  doc('FA-2026-0114', 'INVOICE', 'TransAlp Leasing', '418 609 137', 'Refacturation de frais de procédure', '2026-10-28', 128400, null, 'En retard', 'danger', {
+    dueOn: '2026-11-27',
+    left: 128400,
+    settleable: true,
+  }),
   doc('FA-2026-0113', 'INVOICE', 'Crédit Horizon', '199 603 085', 'Commission septembre 2026', '2026-10-02', 219600, null, 'En retard', 'danger'),
-  doc('DE-2026-0042', 'QUOTE', 'Prospect', '', 'Recouvrement amiable · Boulangeries Rivaud', '2026-11-18', 1224000, null, 'En attente', 'warning'),
-  doc('DE-2026-0041', 'QUOTE', 'Prospect', '', 'Audit de portefeuille · Cliniques Saône', '2026-11-12', 144000, null, 'Accepté', 'success'),
-  doc('DE-2026-0040', 'QUOTE', 'TransAlp Leasing', '418 609 137', 'Recouvrement judiciaire', '2026-11-05', 63600, null, 'En attente', 'warning'),
-  doc('DE-2026-0039', 'QUOTE', 'Prospect', '', 'Recouvrement amiable · Atelier Nova', '2026-10-21', 480000, null, 'Refusé', 'neutral'),
+  // Quotes and contracts (question 299): the answer of the client noted by hand.
+  doc('DE-2026-0042', 'QUOTE', 'Boulangeries Rivaud', '', 'Recouvrement amiable', '2026-11-18', 1224000, null, 'En attente', 'warning', {
+    idLine: 'Prospect',
+    toProspect: true,
+    validUntil: '2026-12-18',
+    decidable: true,
+  }),
+  doc('DE-2026-0041', 'QUOTE', 'Cliniques Saône', '', 'Audit de portefeuille', '2026-11-12', 144000, null, 'Accepté', 'success', {
+    idLine: 'Prospect',
+    toProspect: true,
+    validUntil: '2026-12-12',
+    decidable: false,
+  }),
+  doc('DE-2026-0040', 'QUOTE', 'TransAlp Leasing', '418 609 137', 'Recouvrement judiciaire', '2026-11-05', 63600, null, 'En attente', 'warning', {
+    validUntil: '2026-12-05',
+    decidable: true,
+  }),
+  doc('DE-2026-0039', 'QUOTE', 'Atelier Nova', '', 'Recouvrement amiable', '2026-10-21', 480000, null, 'Refusé', 'neutral', {
+    idLine: 'Prospect',
+    toProspect: true,
+    validUntil: '2026-11-20',
+    decidable: false,
+  }),
   doc(
     'CT-2026-0009',
     'CONTRACT',
     'TransAlp Leasing',
     '418 609 137',
-    'Avenant tarifaire · taux 7,5 %',
+    'Avenant tarifaire',
     '2026-11-16',
     null,
-    '12 mois',
+    '12 mois, reconductible',
     'En attente de signature',
     'warning',
+    {
+      decidable: true,
+    },
   ),
   doc(
     'CT-2026-0008',
@@ -432,15 +481,137 @@ const seedDocuments = () => [
     'Convention de recouvrement amiable',
     '2026-01-01',
     null,
-    'jusqu’au 31/12/2026',
+    '12 mois, jusqu’au 31/12/2026',
     'À renouveler',
     'danger',
+    { decidable: false },
   ),
-  doc('CT-2026-0007', 'CONTRACT', 'Énergies Rhône', '626 018 154', 'Convention de recouvrement amiable', '2026-02-15', null, '12 mois', 'Signée', 'success'),
-  doc('CT-2026-0006', 'CONTRACT', 'Médiatel', '183 016 617', 'Convention de recouvrement amiable', '2026-03-01', null, '12 mois', 'Signée', 'success'),
-  doc('CT-2026-0005', 'CONTRACT', 'Crédit Horizon', '199 603 085', 'Convention et mandat judiciaire', '2026-04-10', null, '24 mois', 'Signée', 'success'),
+  doc(
+    'CT-2026-0007',
+    'CONTRACT',
+    'Énergies Rhône',
+    '626 018 154',
+    'Convention de recouvrement amiable',
+    '2026-02-15',
+    null,
+    '12 mois, reconductible',
+    'Signé',
+    'success',
+    {
+      decidable: false,
+    },
+  ),
+  doc(
+    'CT-2026-0006',
+    'CONTRACT',
+    'Médiatel',
+    '183 016 617',
+    'Convention de recouvrement amiable',
+    '2026-03-01',
+    null,
+    '12 mois, reconductible',
+    'Signé',
+    'success',
+    {
+      decidable: false,
+    },
+  ),
+  doc(
+    'CT-2026-0005',
+    'CONTRACT',
+    'Crédit Horizon',
+    '199 603 085',
+    'Mandat de recouvrement judiciaire',
+    '2026-04-10',
+    null,
+    '24 mois, reconductible',
+    'Signé',
+    'success',
+    {
+      decidable: false,
+    },
+  ),
 ];
 let documents = seedDocuments();
+/** Drafts of invoice typed by hand: their author's alone (question 298). */
+let billingDrafts: BillingDraft[] = [];
+let nextInvoice = 118;
+let nextQuote = 43;
+let nextContract = 10;
+/** A quote or a contract (question 299): a draft of its author, or issued in its own series, as the API. */
+function offer(body: {
+  type: 'INVOICE' | 'QUOTE' | 'CONTRACT';
+  templateId: string;
+  clientId: string | null;
+  prospect?: { name: string; address: string; siren: string | null; signer: string };
+  lines: { label: string; quantity: number; unitPrice: number }[];
+  terms: { id: string; label: string; value: string }[];
+  draft: boolean;
+  draftId?: string | null;
+  expectedGross?: number;
+}) {
+  const quote = body.type === 'QUOTE';
+  const templates: readonly string[] = quote ? QUOTE_TEMPLATES : CONTRACT_TEMPLATES;
+  const prospect = body.prospect ?? null;
+  if (!templates.includes(body.templateId) || (body.clientId === null) === (prospect === null) || (!quote && !body.clientId))
+    return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+  const client = body.clientId ? CLIENTS.find((item) => item.id === body.clientId) : null;
+  if (body.clientId && !client) return notFound();
+  const totals = billingTotals(body.lines);
+  const name = client?.name ?? prospect?.name ?? '';
+  if (body.draft) {
+    const id = body.draftId ?? `brouillon-${billingDrafts.length + 1}`;
+    if (body.draftId && !billingDrafts.some((item) => item.id === body.draftId && item.type === body.type)) return notFound();
+    const saved: BillingDraft = {
+      id,
+      type: body.type,
+      templateId: body.templateId,
+      clientId: body.clientId,
+      client: name,
+      prospect,
+      lines: quote ? body.lines : [],
+      terms: quote ? [] : body.terms,
+      amount: quote ? totals.gross : null,
+      updatedAt: new Date().toISOString(),
+    };
+    billingDrafts = [saved, ...billingDrafts.filter((item) => item.id !== id)];
+    return HttpResponse.json({ id, number: null });
+  }
+  const dates = quote ? null : readContractTerms(body.terms);
+  if (!quote && !dates) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+  const missing = ['name', 'address', 'phone', 'siren', 'vat', 'rcs'].flatMap((field) => {
+    const value = firmText(field);
+    return !value.trim() ? [field] : (value.match(/\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/u) ?? []).slice(0, 1);
+  });
+  if (missing.length) return HttpResponse.json({ code: 'FIRM_INCOMPLETE', missing }, { status: 409 });
+  if ((quote && (body.expectedGross !== totals.gross || totals.net <= 0)) || (body.draftId && !billingDrafts.some((item) => item.id === body.draftId)))
+    return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+  const today = todayInParis();
+  const number = quote ? `DE-2026-${String(nextQuote++).padStart(4, '0')}` : `CT-2026-${String(nextContract++).padStart(4, '0')}`;
+  const validUntil = quote ? new Date(Date.parse(`${today}T12:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10) : null;
+  const read: CommercialRead = {
+    kind: quote ? 'QUOTE' : 'CONTRACT',
+    validUntil,
+    startsOn: dates?.startsOn ?? null,
+    termMonths: dates?.termMonths ?? null,
+    renewable: dates?.renewable ?? null,
+    noticeMonths: dates?.noticeMonths ?? null,
+    decision: null,
+  };
+  const { status, tone, duration, decidable } = commercialStatus(read, today);
+  billingDrafts = billingDrafts.filter((item) => item.id !== body.draftId);
+  documents = [
+    doc(number, read.kind, name, client?.siren ?? '', COMMERCIAL_SUBJECTS[body.templateId] ?? '', today, quote ? totals.gross : null, duration, status, tone, {
+      validUntil,
+      decidable,
+      ...(prospect
+        ? { idLine: ['Prospect', prospect.siren ? `SIREN ${prospect.siren.replace(/(\d{3})(?=\d)/gu, '$1 ')}` : ''].filter(Boolean).join(' · ') }
+        : {}),
+    }),
+    ...documents,
+  ];
+  return HttpResponse.json({ id: number, number });
+}
 /** What the sign-in knows of an account. */
 export const memberOf = (email: string) => members.find((item) => item.email === email && item.status === 'ACTIVE');
 /** Accounts that may hold cases: active, and with a role that handles them. */
@@ -450,6 +621,10 @@ export const resetSteering = () => {
   notifications = seedNotifications();
   members = seedMembers();
   documents = seedDocuments();
+  billingDrafts = [];
+  nextInvoice = 118;
+  nextQuote = 43;
+  nextContract = 10;
   scheduled = seedScheduled();
 };
 const CLIENTS = [
@@ -458,7 +633,6 @@ const CLIENTS = [
   ['mt', 'Médiatel', 'Médiatel SAS', '183 016 617', '41 avenue Jean Jaurès, 69007 Lyon', 'Inès Carpentier, responsable crédit client'],
   ['tl', 'TransAlp Leasing', 'TransAlp Leasing SAS', '418 609 137', '3 place Grenette, 38000 Grenoble', 'Bruno Vial, directeur des risques'],
   ['ch', 'Crédit Horizon', 'Crédit Horizon SA', '199 603 085', '22 cours Lafayette, 69003 Lyon', 'Nathalie Roy, responsable contentieux'],
-  ['px', 'Nouveau prospect…', 'Prospect à renseigner', '', 'Adresse à compléter', 'Signataire à compléter'],
 ].map(([id, name, legal, siren, address, signer]) => ({
   id: id ?? '',
   name: name ?? '',
@@ -793,37 +967,120 @@ export const steeringHandlers = [
           const corrected = item.type === 'INVOICE' ? correctedStatus(item.number) : null;
           return corrected ? { ...item, status: corrected, tone: corrected === 'Avoir partiel' ? ('warning' as const) : ('neutral' as const) } : item;
         }),
-        nextNumbers: { INVOICE: 'FA-2026-0118', QUOTE: 'DE-2026-0043', CONTRACT: 'CT-2026-0010' },
+        drafts: billingDrafts,
+        nextNumbers: {
+          INVOICE: `FA-2026-${String(nextInvoice).padStart(4, '0')}`,
+          QUOTE: `DE-2026-${String(nextQuote).padStart(4, '0')}`,
+          CONTRACT: `CT-2026-${String(nextContract).padStart(4, '0')}`,
+        },
         stats: [
           { label: 'Facturé en 2026', value: '131 860 € HT', sub: 'commissions et frais refacturés' },
           { label: 'Facturé en novembre', value: '15 627 € HT', sub: '5 factures de commission' },
           { label: 'À encaisser', value: '3 480 €', sub: '2 factures en retard', tone: 'danger' },
-          { label: 'Devis en attente', value: '2 · 12 876 €', sub: 'relance automatique à J+7', tone: 'warning' },
+          { label: 'Devis en attente', value: '2 · 12 876 €', sub: 'réponse du client à noter', tone: 'warning' },
           { label: 'Contrats', value: '5 actifs', sub: '1 à renouveler, 1 à signer' },
         ],
       }),
     ),
   ),
+  // « Créer depuis un modèle › Facture » (question 298): a draft without a number, or the invoice issued, due in 30 days.
   http.post(
     '/api/billing',
     guarded<Info>(canAccessBilling, async ({ request }) => {
-      const body = (await request.json()) as { type: 'INVOICE' | 'QUOTE' | 'CONTRACT'; clientId: string; draft: boolean };
-      const client = CLIENTS.find((item) => item.id === body.clientId);
+      const body = (await request.json()) as {
+        type: 'INVOICE' | 'QUOTE' | 'CONTRACT';
+        templateId: string;
+        clientId: string | null;
+        prospect?: { name: string; address: string; siren: string | null; signer: string };
+        lines: { label: string; quantity: number; unitPrice: number }[];
+        terms: { id: string; label: string; value: string }[];
+        draft: boolean;
+        draftId?: string | null;
+        expectedGross?: number;
+      };
+      if (body.type !== 'INVOICE') return offer(body);
+      if (!(MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(body.templateId))
+        return HttpResponse.json({ code: 'COMMISSION_BY_REMITTANCE' }, { status: 409 });
+      const client = CLIENTS.find((item) => item.id === body.clientId && item.siren);
+      if (!client) return notFound();
+      const totals = billingTotals(body.lines);
+      if (!body.draft) {
+        // As the API: the identity of the firm is kept with the invoice, never a value between brackets.
+        const missing = ['name', 'address', 'phone', 'siren', 'vat', 'rcs'].flatMap((field) => {
+          const value = firmText(field);
+          return !value.trim() ? [field] : (value.match(/\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/u) ?? []).slice(0, 1);
+        });
+        if (missing.length) return HttpResponse.json({ code: 'FIRM_INCOMPLETE', missing }, { status: 409 });
+      }
+      if (body.draft) {
+        const id = body.draftId ?? `brouillon-${billingDrafts.length + 1}`;
+        if (body.draftId && !billingDrafts.some((item) => item.id === body.draftId)) return notFound();
+        const saved = {
+          id,
+          templateId: body.templateId,
+          clientId: client.id,
+          client: client.name,
+          lines: body.lines,
+          amount: totals.gross,
+          updatedAt: new Date().toISOString(),
+        };
+        billingDrafts = [saved, ...billingDrafts.filter((item) => item.id !== id)];
+        return HttpResponse.json({ id, number: null });
+      }
+      if (body.expectedGross !== totals.gross || (body.draftId && !billingDrafts.some((item) => item.id === body.draftId)) || totals.net <= 0)
+        return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const today = todayInParis();
+      const number = `FA-2026-${String(nextInvoice++).padStart(4, '0')}`;
+      const dueOn = new Date(Date.parse(`${today}T12:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+      billingDrafts = billingDrafts.filter((item) => item.id !== body.draftId);
       documents = [
-        doc(
-          `${{ INVOICE: 'FA-2026-0118', QUOTE: 'DE-2026-0043', CONTRACT: 'CT-2026-0010' }[body.type]}${body.draft ? ' (brouillon)' : ''}`,
-          body.type,
-          client?.name ?? '',
-          client?.siren ?? '',
-          'Créé depuis un modèle',
-          '2026-11-21',
-          body.type === 'CONTRACT' ? null : 602328,
-          body.type === 'CONTRACT' ? '12 mois' : null,
-          body.draft ? 'Brouillon' : 'Envoyé',
-          body.draft ? 'neutral' : 'marine',
-        ),
+        doc(number, 'INVOICE', client.name, client.siren, body.lines.map((line) => line.label).join(' · '), today, totals.gross, null, 'Émise', 'marine', {
+          dueOn,
+          left: totals.gross,
+          settleable: true,
+        }),
         ...documents,
       ];
+      return HttpResponse.json({ id: number, number });
+    }),
+  ),
+  http.delete(
+    '/api/billing/drafts/:id',
+    guarded<Info>(canAccessBilling, ({ params }) => {
+      if (!billingDrafts.some((item) => item.id === params.id)) return notFound();
+      billingDrafts = billingDrafts.filter((item) => item.id !== params.id);
+      return done();
+    }),
+  ),
+  // The answer of the client to a quote or a contract, noted once (question 299).
+  http.post(
+    '/api/billing/:id/decision',
+    guarded<Info>(canAccessBilling, async ({ params, request }) => {
+      const body = (await request.json()) as { decision: 'ACCEPTED' | 'REFUSED' | 'SIGNED'; decidedOn: string };
+      const item = documents.find((entry) => entry.id === params.id && entry.type !== 'INVOICE');
+      if (!item) return notFound();
+      const wrong =
+        body.decidedOn < item.date ||
+        body.decidedOn > todayInParis() ||
+        (item.type === 'QUOTE' ? body.decision === 'SIGNED' : body.decision !== 'SIGNED') ||
+        (body.decision === 'ACCEPTED' && item.validUntil != null && body.decidedOn > item.validUntil);
+      if (wrong) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (!item.decidable) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const status = body.decision === 'ACCEPTED' ? 'Accepté' : body.decision === 'REFUSED' ? 'Refusé' : 'Signé';
+      const tone = body.decision === 'REFUSED' ? ('neutral' as const) : ('success' as const);
+      documents = documents.map((entry) => (entry === item ? { ...entry, status, tone, decidable: false } : entry));
+      return done();
+    }),
+  ),
+  // « Marquer réglée »: once, for what is still due as shown.
+  http.post(
+    '/api/billing/:id/settlement',
+    guarded<Info>(canAccessBilling, async ({ params, request }) => {
+      const body = (await request.json()) as { paidOn: string; method: 'CHEQUE' | 'TRANSFER'; expectedLeft: number };
+      const item = documents.find((entry) => entry.id === params.id && entry.type === 'INVOICE');
+      if (!item) return notFound();
+      if (!item.settleable || item.left !== body.expectedLeft) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      documents = documents.map((entry) => (entry === item ? { ...entry, status: 'Réglée', tone: 'success' as const, settleable: false } : entry));
       return done();
     }),
   ),

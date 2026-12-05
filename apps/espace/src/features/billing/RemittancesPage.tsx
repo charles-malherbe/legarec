@@ -1,13 +1,16 @@
 import {
+  companyName,
   formatCents,
   formatDate,
   REMITTANCE_STATE_LABELS,
   remittanceBatch,
   statementPeriod,
   remittanceBatches,
+  remittanceClawbacks,
   remittanceDraft,
   REMITTANCE_METHOD_LABELS,
   remittanceLines,
+  type RemittanceClawback,
   type RemittanceLine,
   type RemittanceRow,
   type RemittanceState,
@@ -56,7 +59,7 @@ function columns(
     {
       key: 'creditor',
       label: 'Créancier',
-      value: (row: RemittanceRow) => ({ text: row.creditor, sub: `${row.payments} encaissement${row.payments > 1 ? 's' : ''}`, strong: true }),
+      value: (row: RemittanceRow) => ({ text: companyName(row.creditor), sub: `${row.payments} encaissement${row.payments > 1 ? 's' : ''}`, strong: true }),
     },
     { key: 'collected', label: 'Encaissé', align: 'right' as const, value: (row: RemittanceRow) => formatCents(row.collected) },
     {
@@ -71,8 +74,11 @@ function columns(
       align: 'right' as const,
       value: (row: RemittanceRow) => ({
         text: row.state === 'BELOW_MINIMUM' ? 'reporté' : formatCents(row.toPay),
-        // A credit note given back with this remittance (question 69, V2).
-        sub: row.credits ? `dont ${formatCents(row.credits)} d’avoir` : undefined,
+        // A credit note given back with this remittance (question 69, V2), a cheque unpaid taken back (question 297).
+        sub:
+          [row.credits ? `dont ${formatCents(row.credits)} d’avoir` : '', row.clawbacks ? `après ${formatCents(row.clawbacks)} de reprise` : '']
+            .filter(Boolean)
+            .join(' · ') || undefined,
         strong: true,
       }),
     },
@@ -93,7 +99,7 @@ function columns(
                   label={detail.open(row) ? 'Masquer' : 'Détail'}
                   variant="secondary"
                   size="sm"
-                  ariaLabel={`${detail.open(row) ? 'Masquer' : 'Détail'} : encaissements de ${row.creditor}`}
+                  ariaLabel={`${detail.open(row) ? 'Masquer' : 'Détail'} : encaissements de ${companyName(row.creditor)}`}
                   expanded={detail.open(row)}
                   onPress={() => detail.onPress(row)}
                 />
@@ -124,7 +130,7 @@ function columns(
                         label="PDF"
                         variant="secondary"
                         size="sm"
-                        ariaLabel={`PDF : relevé de reversement de ${row.creditor}`}
+                        ariaLabel={`PDF : relevé de reversement de ${companyName(row.creditor)}`}
                         loading={statement.pending(row)}
                         onPress={() => statement.onPress(row)}
                       />
@@ -143,7 +149,7 @@ function columns(
                         label="Préparer l’avoir"
                         variant="secondary"
                         size="sm"
-                        ariaLabel={`Préparer l’avoir sur ${row.invoice} (${row.creditor})`}
+                        ariaLabel={`Préparer l’avoir sur ${row.invoice} (${companyName(row.creditor)})`}
                         onPress={() => onCreditNote(row)}
                       />
                     ) : null,
@@ -193,7 +199,7 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
         columns={[
           { key: 'on', label: 'Reçu le', value: (line: RemittanceLine) => (line.on ? formatDate(line.on) : '—') },
           { key: 'case', label: 'Dossier', value: (line: RemittanceLine) => ({ text: line.reference, sub: line.externalReference ?? undefined, mono: true }) },
-          { key: 'debtor', label: 'Débiteur', value: (line: RemittanceLine) => line.debtor ?? 'Débiteur anonymisé' },
+          { key: 'debtor', label: 'Débiteur', value: (line: RemittanceLine) => (line.debtor ? companyName(line.debtor) : 'Débiteur anonymisé') },
           {
             key: 'nature',
             label: 'Nature',
@@ -212,6 +218,103 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
             align: 'right' as const,
             value: (line: RemittanceLine) =>
               line.feeVat === null ? formatCents(line.feeNet) : { text: formatCents(line.feeNet + line.feeVat), sub: `${formatCents(line.feeNet)} HT` },
+          },
+        ]}
+      />
+    </Carte>
+  );
+}
+
+/**
+ * « Reprises » (question 297): each cheque declared unpaid after a remittance gave it, taken back from the next remittance
+ * of its creditor; its commission, already invoiced, is corrected by a credit note (R6), prepared here and issued in
+ * Facturation. Shown only when there is one.
+ */
+function Clawbacks() {
+  const navigate = useNavigate();
+  const { data, error, refetch } = useApi(remittanceClawbacks, '/remittances/clawbacks');
+  if (error)
+    return (
+      <Alerte
+        tone="danger"
+        title="Reprises indisponibles"
+        text="La liste des chèques impayés après reversement n’a pas pu être lue."
+        actionLabel="Réessayer"
+        onAction={() => void refetch()}
+      />
+    );
+  const items = data?.items ?? [];
+  if (!items.length) return null;
+  const waiting = items.filter((item) => item.takenOn === null);
+  return (
+    <Carte
+      title="Reprises"
+      badge={waiting.length ? `${waiting.length} à reprendre` : undefined}
+      badgeTone="warning"
+      description="Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir."
+      padding="none"
+    >
+      <Tableau
+        caption="Reprises sur les reversements"
+        hideCaption
+        dense
+        tight
+        rows={items}
+        rowId={(item) => item.id}
+        columns={[
+          { key: 'creditor', label: 'Créancier', value: (item: RemittanceClawback) => ({ text: item.creditor, strong: true }) },
+          {
+            key: 'case',
+            label: 'Dossier',
+            value: (item: RemittanceClawback) => ({ text: item.reference, sub: item.cheque ? `Chèque ${item.cheque}` : undefined, mono: true }),
+          },
+          { key: 'bounced', label: 'Impayé le', value: (item: RemittanceClawback) => formatDate(item.bouncedOn) },
+          { key: 'remitted', label: 'Reversé le', value: (item: RemittanceClawback) => formatDate(item.remittedOn) },
+          {
+            key: 'amount',
+            label: 'Repris',
+            align: 'right' as const,
+            value: (item: RemittanceClawback) => ({ text: `− ${formatCents(item.amount)}`, strong: true }),
+          },
+          {
+            key: 'fee',
+            label: 'Commission facturée',
+            align: 'right' as const,
+            value: (item: RemittanceClawback) => ({
+              text: formatCents(item.feeNet + item.feeVat),
+              sub: `${formatCents(item.feeNet)} HT · ${item.invoice ?? '—'}`,
+            }),
+          },
+          {
+            key: 'state',
+            label: 'Suite',
+            render: (item: RemittanceClawback) =>
+              item.takenOn ? <Badge label={`Repris le ${formatDate(item.takenOn)}`} tone="neutral" /> : <Badge label="À reprendre" tone="warning" />,
+          },
+          {
+            key: 'creditNote',
+            label: 'Avoir',
+            render: (item: RemittanceClawback) =>
+              item.invoice && item.feeNet > 0 ? (
+                <Bouton
+                  label="Préparer l’avoir"
+                  variant="secondary"
+                  size="sm"
+                  ariaLabel={`Préparer l’avoir sur ${item.invoice} : chèque impayé du dossier ${item.reference}`}
+                  // The credit note of the commission on this cheque, opened in Facturation; nothing written yet (R6).
+                  onPress={() =>
+                    void navigate('/facturation', {
+                      state: {
+                        creditNote: {
+                          invoice: item.invoice!,
+                          reason: `Chèque impayé${item.cheque ? ` n° ${item.cheque}` : ''} du dossier ${item.reference}, reversé le ${formatDate(item.remittedOn)}`,
+                          commission: item.feeNet,
+                        } satisfies CreditNotePrefill,
+                      },
+                    })
+                  }
+                />
+              ) : null,
           },
         ]}
       />
@@ -245,19 +348,22 @@ export function RemittancesPage() {
   const retain = (row: RemittanceRow) =>
     confirm({
       tone: 'danger',
-      title: `Retenir ${row.creditor} de ce lot ?`,
+      title: `Retenir ${companyName(row.creditor)} de ce lot ?`,
       body: 'Ses encaissements passent dans le lot suivant. Le motif est noté au journal d’audit.',
       confirmLabel: 'Retenir le créancier',
       reasonLabel: 'Motif de la retenue',
       reasonPlaceholder: 'Ex. : litige sur le mandat, compte à vérifier…',
       details: [
-        { k: 'Créancier', v: row.creditor },
+        { k: 'Créancier', v: companyName(row.creditor) },
         { k: 'Montant', v: formatCents(row.toPay) },
         { k: 'Lot suivant', v: 'ses encaissements y passent' },
       ],
       onConfirm: (reason) => {
         setRetained((list) => [...list, { creditorId: row.creditorId, reason }]);
-        toast({ message: `${row.creditor} retenu de ce lot.`, undo: () => setRetained((list) => list.filter((item) => item.creditorId !== row.creditorId)) });
+        toast({
+          message: `${companyName(row.creditor)} retenu de ce lot.`,
+          undo: () => setRetained((list) => list.filter((item) => item.creditorId !== row.creditorId)),
+        });
       },
     });
 
@@ -272,6 +378,7 @@ export function RemittancesPage() {
         { k: 'Créanciers versés', v: String(ready.length) },
         { k: 'Encaissé', v: formatCents(sum((row) => row.collected)) },
         { k: 'Honoraires TTC', v: formatCents(sum((row) => row.feesGross)) },
+        ...(sum((row) => row.clawbacks) ? [{ k: 'Reprises', v: formatCents(sum((row) => row.clawbacks)) }] : []),
         { k: 'À verser', v: formatCents(total) },
         ...(retained.length ? [{ k: 'Retenus', v: String(retained.length) }] : []),
       ],
@@ -381,7 +488,7 @@ export function RemittancesPage() {
             <Alerte
               key={row.creditorId}
               tone="warning"
-              title={`${row.creditor} : ${REMITTANCE_STATE_LABELS[row.state].toLowerCase()}`}
+              title={`${companyName(row.creditor)} : ${REMITTANCE_STATE_LABELS[row.state].toLowerCase()}`}
               text={
                 row.state === 'NO_ACCOUNT'
                   ? 'Aucun compte de reversement confirmé par téléphone : ses encaissements attendent le lot suivant.'
@@ -424,10 +531,11 @@ export function RemittancesPage() {
           {detailOf && rows.some((row) => row.creditorId === detailOf) && (
             <PaymentsDetail
               path={`/remittances/draft/${detailOf}/lines`}
-              creditor={rows.find((row) => row.creditorId === detailOf)!.creditor}
+              creditor={companyName(rows.find((row) => row.creditorId === detailOf)!.creditor)}
               onClose={() => setDetailOf(null)}
             />
           )}
+          <Clawbacks />
         </>
       )}
       {tab !== 'draft' && (

@@ -336,7 +336,7 @@ describe('links received by e-mail', () => {
       ),
     );
     open('/activation/jeton');
-    expect(await screen.findByText(/Invitation de Marie Dubreuil · rôle Développeur/)).toBeVisible();
+    expect(await screen.findByText(/Invitation de Marie DUBREUIL · rôle Développeur/)).toBeVisible();
     await choose('Un-mot-de-passe-9', ['Mot de passe', 'Confirmer']);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByLabelText(/Code à 6 chiffres/)).toBeVisible();
@@ -557,11 +557,11 @@ describe('tabs in the address', () => {
     first.unmount();
     openWithAddress(address);
     expect(await screen.findByRole('tab', { name: 'Préférences' })).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(screen.getByRole('tab', { name: 'Notifications' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Profil' }));
     expect(address).toBe('/compte');
   });
   it.each([
-    ['/compte?onglet=inconnu', 'Notifications'],
+    ['/compte?onglet=inconnu', 'Profil'],
     ['/debiteurs/demo?onglet=historique', /^Historique/],
     ['/creanciers/md?onglet=convention', 'Convention et contacts'],
     ['/debiteurs?onglet=en-retard', /^En retard/],
@@ -617,6 +617,19 @@ describe('search', () => {
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Dossiers récents' })).toBeNull());
     expect(await screen.findByRole('group', { name: 'Débiteurs' })).toBeVisible();
   });
+  it('finds pages, settings sections and help articles without accents nor capitals (05/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'echeancier');
+    expect(await within(await screen.findByRole('group', { name: 'Pages' })).findByRole('option', { name: /Échéanciers/ })).toBeVisible();
+    expect(await screen.findByRole('group', { name: 'Aide' })).toBeVisible();
+    await userEvent.clear(screen.getByPlaceholderText('Débiteur, SIRET, SIREN, facture…'));
+    await userEvent.type(screen.getByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'plafonds contacts');
+    await userEvent.click(await within(await screen.findByRole('group', { name: 'Paramètres' })).findByRole('option', { name: /Relances/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: /Relances/ })).toBeVisible();
+  });
   it('opens the case of an invoice found on its invoices', async () => {
     setAccount('cl');
     // As the API answers: the simulation finds no invoice.
@@ -641,4 +654,28 @@ it('restricts technical settings and billing by role', () => {
 });
 it('checks password rules', () => {
   expect(passwordRules('cl@legarec.fr', 'court', 'court').map(([, ok]) => ok)).toEqual([false, true, true]);
+});
+
+describe('my account', () => {
+  it.each(['cl', 'ad'])('changes my first and last names, everywhere they show (%s, 05/12/2026)', async (account) => {
+    setAccount(account);
+    open('/compte?onglet=profil');
+    const first = await screen.findByLabelText('Prénom', {}, { timeout: 5000 });
+    await userEvent.clear(first);
+    await userEvent.type(first, 'Léa');
+    await userEvent.clear(screen.getByLabelText('Nom'));
+    await userEvent.type(screen.getByLabelText('Nom'), 'Martin');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Profil enregistré.')).toBeVisible();
+    expect(screen.getByLabelText('Prénom')).toHaveValue('Léa');
+    expect(await screen.findAllByText(/Léa Martin/)).not.toHaveLength(0);
+  });
+  it('opens on my profile, and from the menu of the account on any tab (05/12/2026)', async () => {
+    setAccount('cl');
+    open('/compte?onglet=notifications');
+    await screen.findByRole('tab', { name: 'Notifications', selected: true }, { timeout: 5000 });
+    await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
+    await userEvent.click(screen.getByRole('link', { name: /Mon profil/ }));
+    expect(await screen.findByLabelText('Prénom')).toBeVisible();
+  });
 });

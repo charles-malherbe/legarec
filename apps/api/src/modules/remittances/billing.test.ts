@@ -1,4 +1,4 @@
-import { billingData, formatCents, remittanceDraft } from '@legarec/contracts';
+import { billingData, formatCents, monthsAfter, remittanceDraft } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -21,9 +21,11 @@ const read = async (as = 'director') => {
 };
 const year = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4);
 const written = async () =>
-  (await rows<{ documents: string; numbers: string }>(
-    "SELECT (SELECT count(*) FROM billing_documents) AS documents, (SELECT coalesce(sum(last_value), 0) FROM number_sequences WHERE kind <> 'CASE') AS numbers",
-  ))[0]!;
+  (
+    await rows<{ documents: string; numbers: string }>(
+      "SELECT (SELECT count(*) FROM billing_documents) AS documents, (SELECT coalesce(sum(last_value), 0) FROM number_sequences WHERE kind <> 'CASE') AS numbers",
+    )
+  )[0]!;
 
 /** A creditor at 8 %, with an opening fee of 50 € and a confirmed account. */
 const creditorWith = async (name: string) => {
@@ -58,7 +60,14 @@ const remitted = async (name: string) => {
     "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'F-1', '2026-06-01', '2026-07-01', 150000, 150000)",
     [opened!.id, made.creditor],
   );
-  const cheque = { method: 'CHEQUE', amount: 150_000, chequeNumber: String((chequeNumber += 1)), bank: 'Banque Rhône', receivedOn: '2026-11-02', depositedOn: null };
+  const cheque = {
+    method: 'CHEQUE',
+    amount: 150_000,
+    chequeNumber: String((chequeNumber += 1)),
+    bank: 'Banque Rhône',
+    receivedOn: '2026-11-02',
+    depositedOn: null,
+  };
   expect((await call('officerA', 'POST', `/cases/${opened!.id}/payments`, cheque)).status).toBe(204);
   for (const { id, version } of await rows<{ id: string; version: number }>('SELECT id, version FROM payments WHERE case_id = $1', [opened!.id]))
     expect((await call('officerA', 'PUT', `/cases/${opened!.id}/payments/${id}`, { status: 'CASHED', version })).status).toBe(204);
@@ -108,7 +117,14 @@ afterAll(() => test.stop());
 describe('the billing of the firm', () => {
   it('is read by the Director and by the manager acting for them, and by nobody else', async () => {
     for (const as of ['director', 'manager']) expect((await call(as, 'GET', '/billing')).status, as).toBe(200);
-    const body = { type: 'INVOICE', templateId: 'forfait', clientId: test.s.creditorA, lines: [{ label: 'Forfait', quantity: 1, unitPrice: 45_000 }], terms: [], draft: false };
+    const body = {
+      type: 'INVOICE',
+      templateId: 'forfait',
+      clientId: test.s.creditorA,
+      lines: [{ label: 'Forfait', quantity: 1, unitPrice: 45_000 }],
+      terms: [],
+      draft: false,
+    };
     for (const as of ['officerA', 'officerB', 'developer']) {
       expect(await call(as, 'GET', '/billing'), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
       expect(await call(as, 'POST', '/billing', body), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
@@ -120,9 +136,16 @@ describe('the billing of the firm', () => {
   it('shows nothing that does not exist: no invoice yet, no quote, no contract, and the number the first invoice would take', async () => {
     const data = await read();
     expect(data.documents).toEqual([]);
-    expect(data.nextNumbers).toEqual({ INVOICE: `FA-${year()}-0001` });
-    expect(data.stats.map((item) => item.value)).toEqual([`${formatCents(0)} HT`, `${formatCents(0)} HT`, formatCents(0)]);
-    expect(data.stats.map((item) => item.label)).toEqual([`Facturé en ${year()}`, expect.stringMatching(/^Facturé en \p{L}+$/u), 'À encaisser']);
+    expect(data.nextNumbers).toEqual({ INVOICE: `FA-${year()}-0001`, QUOTE: `DE-${year()}-0001`, CONTRACT: `CT-${year()}-0001` });
+    expect(data.stats.map((item) => item.value)).toEqual([`${formatCents(0)} HT`, `${formatCents(0)} HT`, formatCents(0), `0 · ${formatCents(0)}`, '0 actif']);
+    expect(data.stats.map((item) => item.label)).toEqual([
+      `Facturé en ${year()}`,
+      expect.stringMatching(/^Facturé en \p{L}+$/u),
+      'À encaisser',
+      'Devis en attente',
+      'Contrats',
+    ]);
+    expect(data.stats[4]!.sub).toBe('0 à renouveler, 0 à signer');
     // The clients are the creditors in activity, as they are recorded.
     expect(data.clients.map((item) => item.id)).toEqual(expect.arrayContaining([test.s.creditorA, test.s.creditorB]));
     // The identity of the firm comes from the settings, brackets included.
@@ -131,9 +154,10 @@ describe('the billing of the firm', () => {
 
   it('lists the invoices issued, with the status the remittance and the credit notes give them', async () => {
     const delta = await remitted('Matériaux Delta');
-    await rows("INSERT INTO creditor_contacts (creditor_id, name, title, email, is_main) VALUES ($1, 'Hélène Brun', 'Directrice financière', 'hb@delta.test', true)", [
-      delta.creditor,
-    ]);
+    await rows(
+      "INSERT INTO creditor_contacts (creditor_id, name, title, email, is_main) VALUES ($1, 'Hélène Brun', 'Directrice financière', 'hb@delta.test', true)",
+      [delta.creditor],
+    );
     const issued = await lone(delta.creditor, 100_000);
     const partly = await lone(delta.creditor, 50_000);
     await credit(partly, delta.creditor, 10_000);
@@ -143,7 +167,9 @@ describe('the billing of the firm', () => {
     const data = await read('manager');
     const mine = data.documents.filter((item) => item.client === 'Matériaux Delta');
     expect(mine).toHaveLength(4);
-    expect(mine.every((item) => item.type === 'INVOICE' && item.duration === null && item.idLine === `SIREN ${delta.siren.replace(/(\d{3})(?=\d)/gu, '$1 ')}`)).toBe(true);
+    expect(
+      mine.every((item) => item.type === 'INVOICE' && item.duration === null && item.idLine === `SIREN ${delta.siren.replace(/(\d{3})(?=\d)/gu, '$1 ')}`),
+    ).toBe(true);
     const commission = mine.find((item) => !([issued, partly, cancelled] as string[]).includes(item.id))!;
     // 8 % of 1 500 € and the opening fee of 50 €, with VAT.
     expect(commission).toMatchObject({
@@ -156,7 +182,7 @@ describe('the billing of the firm', () => {
     expect(mine.find((item) => item.id === issued)).toMatchObject({ subject: 'Frais de procédure', amount: 120_000, status: 'Émise', tone: 'marine' });
     expect(mine.find((item) => item.id === partly)).toMatchObject({ status: 'Avoir partiel', tone: 'warning' });
     expect(mine.find((item) => item.id === cancelled)).toMatchObject({ status: 'Annulée par avoir', tone: 'neutral' });
-    expect(data.nextNumbers).toEqual({ INVOICE: `FA-${year()}-0002` });
+    expect(data.nextNumbers.INVOICE).toBe(`FA-${year()}-0002`);
     expect(data.clients.find((item) => item.id === delta.creditor)).toEqual({
       id: delta.creditor,
       name: 'Matériaux Delta',
@@ -171,27 +197,41 @@ describe('the billing of the firm', () => {
     expect(data.stats[2]).toMatchObject({ value: formatCents(120_000 + 48_000), sub: '2 factures non réglées', tone: 'warning' });
   });
 
-  it('creates nothing from a template yet: no number is drawn, nothing is written', async () => {
+  it('creates no commission by hand, and no invoice nor quote while the firm is between brackets: nothing is written', async () => {
     const before = await written();
     const body = { templateId: 'forfait', clientId: test.s.creditorA, lines: [{ label: 'Forfait', quantity: 1, unitPrice: 45_000 }], terms: [], draft: false };
-    for (const type of ['INVOICE', 'QUOTE', 'CONTRACT'])
-      for (const draft of [false, true])
-        for (const as of ['director', 'manager'])
-          expect(await call(as, 'POST', '/billing', { ...body, type, draft }), `${type} ${as}`).toMatchObject({
-            status: 409,
-            body: { code: 'NOT_AVAILABLE', type },
-          });
+    expect(await call('director', 'POST', '/billing', { ...body, type: 'QUOTE', templateId: 'amiable', expectedGross: 54_000 })).toMatchObject({
+      status: 409,
+      body: { code: 'FIRM_INCOMPLETE' },
+    });
+    // The commission is invoiced by its remittance only (question 298).
+    for (const draft of [false, true])
+      expect(await call('director', 'POST', '/billing', { ...body, type: 'INVOICE', templateId: 'commission', draft, expectedGross: 54_000 })).toMatchObject({
+        status: 409,
+        body: { code: 'COMMISSION_BY_REMITTANCE' },
+      });
+    const refused = await call('manager', 'POST', '/billing', { ...body, type: 'INVOICE', expectedGross: 54_000 });
+    expect(refused).toMatchObject({ status: 409, body: { code: 'FIRM_INCOMPLETE' } });
+    expect((refused.body as { missing: string[] }).missing).toEqual(expect.arrayContaining(['[SIREN]', '[N° TVA]']));
     expect((await call('director', 'POST', '/billing', { ...body, type: 'CREDIT_NOTE' })).status).toBe(422);
     expect(await written()).toEqual(before);
   });
 
   it('is refused by PostgreSQL itself, whatever the route let through', async () => {
     const jobs = new Database(test.database.url('jobs'));
-    const staff = (userId: string, role: 'DIRECTOR' | 'COLLECTION_MANAGER' | 'CLAIMS_OFFICER' | 'DEVELOPER', delegations: ('TECHNICAL' | 'ADMINISTRATIVE')[] = []) =>
-      ({ kind: 'staff', userId, role, delegations }) satisfies Actor;
+    const staff = (
+      userId: string,
+      role: 'DIRECTOR' | 'COLLECTION_MANAGER' | 'CLAIMS_OFFICER' | 'DEVELOPER',
+      delegations: ('TECHNICAL' | 'ADMINISTRATIVE')[] = [],
+    ) => ({ kind: 'staff', userId, role, delegations }) satisfies Actor;
     const callers: [string, Database, Actor, string][] = [
       ['director', test.pool, staff(test.s.director, 'DIRECTOR'), 'object'],
-      ['manager acting for the Director', test.pool, { ...staff(test.s.manager, 'COLLECTION_MANAGER', ['ADMINISTRATIVE']), actingFor: 'ADMINISTRATIVE' }, 'object'],
+      [
+        'manager acting for the Director',
+        test.pool,
+        { ...staff(test.s.manager, 'COLLECTION_MANAGER', ['ADMINISTRATIVE']), actingFor: 'ADMINISTRATIVE' },
+        'object',
+      ],
       // The delegation held, but not the one acted under.
       ['manager not acting', test.pool, staff(test.s.manager, 'COLLECTION_MANAGER', ['ADMINISTRATIVE']), '42501'],
       ['manager alone', test.pool, staff(test.s.manager, 'COLLECTION_MANAGER'), '42501'],
@@ -207,6 +247,7 @@ describe('the billing of the firm', () => {
       const readings: [string, (tx: Transaction) => Promise<{ data: unknown }[]>][] = [
         ['billing_overview', (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.billing_overview() AS data`],
         ['credit_notes', (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.credit_notes() AS data`],
+        ['commercial_overview', (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.commercial_overview() AS data`],
       ];
       for (const [name, reading] of readings)
         for (const [who, pool, actor, expected] of callers) {
@@ -218,5 +259,327 @@ describe('the billing of the firm', () => {
     } finally {
       await jobs.close();
     }
+  });
+});
+
+describe('an invoice typed by hand (question 298)', () => {
+  const fillFirm = () =>
+    rows(
+      `INSERT INTO settings (key, value, updated_by) SELECT k, to_jsonb(v), $1 FROM (VALUES ('firm.cabinet.address', '10 rue de la Paix, 75002 Paris'),
+         ('firm.cabinet.siren', '732829007'), ('firm.cabinet.vat', 'FR44732829007'), ('firm.cabinet.rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007')) AS x (k, v)
+       ON CONFLICT (key) DO NOTHING`,
+      [test.s.director],
+    );
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const after = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const lines = [
+    { label: 'Frais de greffe', quantity: 2, unitPrice: 1_501 },
+    { label: 'Signification', quantity: 1, unitPrice: 8_967 },
+  ];
+  // 30,02 + 89,67 = 119,69 € before tax; VAT rounded on the total: 23,94 €.
+  const gross = 11_969 + 2_394;
+  const invoice = (clientId: string, change: Record<string, unknown> = {}) => ({
+    type: 'INVOICE',
+    templateId: 'frais',
+    clientId,
+    lines,
+    terms: [],
+    draft: false,
+    expectedGross: gross,
+    ...change,
+  });
+
+  beforeAll(fillFirm);
+
+  it('is saved as a draft without a number, its author’s alone, then issued from it with the next number', async () => {
+    const { creditor } = await creditorWith('Imprimerie Rivaud');
+    const before = await written();
+    const saved = await call('manager', 'POST', '/billing', invoice(creditor, { draft: true, expectedGross: undefined }));
+    expect(saved).toMatchObject({ status: 200, body: { number: null } });
+    const draftId = (saved.body as { id: string }).id;
+    // Saved again: the same draft, changed.
+    expect(await call('manager', 'POST', '/billing', invoice(creditor, { draft: true, draftId, templateId: 'forfait' }))).toMatchObject({
+      status: 200,
+      body: { id: draftId, number: null },
+    });
+    expect(await written()).toEqual(before);
+    expect((await read('manager')).drafts).toEqual([
+      {
+        id: draftId,
+        templateId: 'forfait',
+        clientId: creditor,
+        client: 'Imprimerie Rivaud',
+        lines,
+        amount: gross,
+        updatedAt: expect.any(String),
+      },
+    ]);
+    // Nobody else sees it, changes it or removes it.
+    expect((await read('director')).drafts).toEqual([]);
+    expect((await call('director', 'POST', '/billing', invoice(creditor, { draft: true, draftId }))).status).toBe(404);
+    expect((await call('director', 'DELETE', `/billing/drafts/${draftId}`)).status).toBe(404);
+    expect((await call('director', 'POST', '/billing', invoice(creditor, { draftId }))).status).toBe(409);
+
+    // A total other than the one confirmed: nothing is numbered.
+    expect(await call('manager', 'POST', '/billing', invoice(creditor, { draftId, expectedGross: gross + 1 }))).toMatchObject({
+      status: 409,
+      body: { code: 'CHANGED' },
+    });
+    expect(await written()).toEqual(before);
+    const next = (await read('manager')).nextNumbers.INVOICE;
+    const issued = await call('manager', 'POST', '/billing', invoice(creditor, { draftId }));
+    expect(issued).toMatchObject({ status: 200, body: { number: next } });
+    const { id } = issued.body as { id: string };
+    // Issued once: the draft is gone, a retry of it is refused.
+    expect((await read('manager')).drafts).toEqual([]);
+    expect((await call('manager', 'POST', '/billing', invoice(creditor, { draftId }))).status).toBe(409);
+
+    const data = await read('director');
+    expect(data.documents.find((item) => item.id === id)).toMatchObject({
+      number: next,
+      client: 'Imprimerie Rivaud',
+      subject: 'Signification · Frais de greffe (2 × 15,01 €)',
+      date: today(),
+      dueOn: after(today(), 30),
+      amount: gross,
+      left: gross,
+      settleable: true,
+      status: 'Émise',
+      tone: 'marine',
+    });
+    // Each line its VAT, the last one taking what the rounding leaves: the total is that of the screen.
+    expect(await rows('SELECT label, net_cents::int AS net, vat_cents::int AS vat FROM billing_lines WHERE document_id = $1 ORDER BY net_cents', [id])).toEqual(
+      [
+        { label: 'Frais de greffe (2 × 15,01 €)', net: 3_002, vat: 600 },
+        { label: 'Signification', net: 8_967, vat: 1_794 },
+      ],
+    );
+    expect(
+      await rows('SELECT snapshot #>> $2 AS firm, snapshot #>> $3 AS client FROM billing_documents WHERE id = $1', [id, '{firm,siren}', '{client,name}']),
+    ).toEqual([{ firm: '732829007', client: 'Imprimerie Rivaud' }]);
+    expect(await rows("SELECT action, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action = 'INVOICE_ISSUED'", [id])).toEqual([
+      { action: 'INVOICE_ISSUED', on_behalf_of_id: test.s.director },
+    ]);
+  });
+
+  it('is marked settled once, for what is due, by cheque or transfer; a commission never is', async () => {
+    const { creditor } = await creditorWith('Cartonnages Vial');
+    const made = await call('director', 'POST', '/billing', invoice(creditor));
+    expect(made.status, JSON.stringify(made.body)).toBe(200);
+    const { id } = made.body as { id: string };
+    const settle = (as: string, change: Record<string, unknown> = {}) =>
+      call(as, 'POST', `/billing/${id}/settlement`, { paidOn: today(), method: 'CHEQUE', expectedLeft: gross, ...change });
+    expect((await settle('officerA')).status).toBe(403);
+    expect(await settle('director', { expectedLeft: gross - 1 })).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    expect(await settle('director', { paidOn: after(today(), 1) })).toMatchObject({ status: 422 });
+    expect(await settle('director', { paidOn: after(today(), -1) })).toMatchObject({ status: 422 });
+    const dueBefore = (await read()).stats[2]!.value;
+    expect((await settle('manager')).status).toBe(204);
+    expect(await settle('director')).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    const data = await read();
+    expect(data.documents.find((item) => item.id === id)).toMatchObject({ status: 'Réglée', tone: 'success', settleable: false });
+    expect(data.stats[2]!.value).not.toBe(dueBefore);
+    expect(await rows('SELECT method::text, amount_cents::int AS amount FROM invoice_settlements WHERE invoice_id = $1', [id])).toEqual([
+      { method: 'CHEQUE', amount: gross },
+    ]);
+    // A commission is settled by its remittance.
+    const commission = data.documents.find((item) => item.status === 'Déduite du reversement')!;
+    expect(commission).toMatchObject({ dueOn: null, settleable: false });
+    expect(
+      await call('director', 'POST', `/billing/${commission.id}/settlement`, { paidOn: today(), method: 'TRANSFER', expectedLeft: commission.amount }),
+    ).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+  });
+
+  it('is late past its due day, and no longer due once cancelled by a credit note', async () => {
+    const { creditor } = await creditorWith('Transports Morel');
+    const cancelled = ((await call('director', 'POST', '/billing', invoice(creditor))).body as { id: string }).id;
+    // Issued 40 days ago, as `app.issue_invoice` writes it: the table is append-only.
+    const [{ id: late }] = (await rows<{ id: string }>(
+      `INSERT INTO billing_documents (kind, number, creditor_id, issued_on, due_on, net_cents, vat_cents, gross_cents, created_by)
+       VALUES ('INVOICE', $1, $2, current_date - 40, current_date - 10, 10000, 2000, 12000, $3) RETURNING id`,
+      [`FA-${year()}-${(manual += 1)}`, creditor, test.s.director],
+    )) as [{ id: string }];
+    await credit(cancelled, creditor, 11_969);
+    const data = await read();
+    expect(data.documents.find((item) => item.id === late)).toMatchObject({ status: 'En retard', tone: 'danger', settleable: true });
+    expect(data.documents.find((item) => item.id === cancelled)).toMatchObject({ status: 'Annulée par avoir', settleable: false, left: 0 });
+    expect(await call('director', 'POST', `/billing/${cancelled}/settlement`, { paidOn: today(), method: 'TRANSFER', expectedLeft: 1 })).toMatchObject({
+      status: 409,
+    });
+  });
+
+  it('is refused to a creditor that left, and a draft is removed by its author', async () => {
+    const { creditor } = await creditorWith('Ateliers Sorel');
+    const saved = await call('director', 'POST', '/billing', invoice(creditor, { draft: true }));
+    const { id } = saved.body as { id: string };
+    expect((await call('director', 'DELETE', `/billing/drafts/${id}`)).status).toBe(204);
+    expect((await call('director', 'DELETE', `/billing/drafts/${id}`)).status).toBe(404);
+    // A total that bills nothing is no invoice.
+    expect(
+      (await call('director', 'POST', '/billing', invoice(creditor, { lines: [{ label: 'Remise', quantity: 1, unitPrice: -100 }], expectedGross: -120 })))
+        .status,
+    ).toBe(422);
+    await rows("UPDATE creditors SET status = 'ENDED' WHERE id = $1", [creditor]);
+    expect((await call('director', 'POST', '/billing', invoice(creditor))).status).toBe(404);
+  });
+});
+
+describe('quotes and contracts, the answer noted by hand (question 299)', () => {
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const after = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const french = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+  const lines = [
+    { label: 'Frais d’ouverture de dossier', quantity: 40, unitPrice: 1_500 },
+    { label: 'Commission estimée', quantity: 1, unitPrice: 960_000 },
+  ];
+  // 600 + 9 600 € before tax, VAT 2 040 €.
+  const gross = 1_020_000 + 204_000;
+  const prospect = { name: 'Boulangeries Rivaud', address: '3 place Bellecour, 69002 Lyon', siren: '512384920', signer: 'Paul Rivaud, gérant' };
+  const quote = (change: Record<string, unknown> = {}) => ({
+    type: 'QUOTE',
+    templateId: 'amiable',
+    clientId: null,
+    prospect,
+    lines,
+    terms: [],
+    draft: false,
+    expectedGross: gross,
+    ...change,
+  });
+  const terms = (start: string, term = '12 mois, reconductible') => [
+    { id: 'rate', label: 'Taux de commission', value: '7,5 % HT' },
+    { id: 'fee', label: 'Frais d’ouverture par dossier', value: '15 € HT' },
+    { id: 'start', label: 'Date d’effet', value: french(start) },
+    { id: 'term', label: 'Durée', value: term },
+    { id: 'notice', label: 'Préavis de résiliation', value: '3 mois' },
+    { id: 'plan', label: 'Échéancier sans accord du créancier', value: 'jusqu’à 6 mois' },
+  ];
+  const contract = (clientId: string | null, change: Record<string, unknown> = {}) => ({
+    type: 'CONTRACT',
+    templateId: 'convention',
+    clientId,
+    lines: [],
+    terms: terms(today()),
+    draft: false,
+    ...change,
+  });
+  const decide = (as: string, id: string, decision: string, decidedOn = today()) => call(as, 'POST', `/billing/${id}/decision`, { decision, decidedOn });
+
+  it('sends a quote to a prospect from a draft its author alone sees, then notes its acceptance once', async () => {
+    const before = await written();
+    const saved = await call('manager', 'POST', '/billing', quote({ draft: true, expectedGross: undefined }));
+    expect(saved).toMatchObject({ status: 200, body: { number: null } });
+    const draftId = (saved.body as { id: string }).id;
+    expect(await written()).toEqual(before);
+    expect((await read('manager')).drafts).toEqual([
+      {
+        id: draftId,
+        type: 'QUOTE',
+        templateId: 'amiable',
+        clientId: null,
+        client: 'Boulangeries Rivaud',
+        prospect,
+        lines,
+        terms: [],
+        amount: gross,
+        updatedAt: expect.any(String),
+      },
+    ]);
+    expect((await read('director')).drafts).toEqual([]);
+    expect((await call('director', 'DELETE', `/billing/drafts/${draftId}`)).status).toBe(404);
+    expect(await call('manager', 'POST', '/billing', quote({ draftId, expectedGross: gross + 1 }))).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    const next = (await read('manager')).nextNumbers.QUOTE;
+    expect(next).toMatch(new RegExp(`^DE-${year()}-\\d{4}$`, 'u'));
+    const issued = await call('manager', 'POST', '/billing', quote({ draftId }));
+    expect(issued).toMatchObject({ status: 200, body: { number: next } });
+    const { id } = issued.body as { id: string };
+    expect((await read('manager')).drafts).toEqual([]);
+    expect((await call('manager', 'POST', '/billing', quote({ draftId }))).status).toBe(409);
+
+    let data = await read();
+    expect(data.documents.find((item) => item.id === id)).toMatchObject({
+      type: 'QUOTE',
+      number: next,
+      client: 'Boulangeries Rivaud',
+      idLine: 'Prospect · SIREN 512 384 920',
+      subject: 'Recouvrement amiable',
+      date: today(),
+      amount: gross,
+      validUntil: after(today(), 30),
+      status: 'En attente',
+      tone: 'warning',
+      decidable: true,
+    });
+    expect(data.stats.find((item) => item.label === 'Devis en attente')).toMatchObject({ tone: 'warning' });
+    // Issued, it never changes, not even by the owner of the table.
+    await expect(rows('UPDATE commercial_documents SET lines = $2 WHERE id = $1', [id, '[]'])).rejects.toThrow(/issued document/u);
+
+    expect((await decide('officerA', id, 'ACCEPTED')).status).toBe(403);
+    expect((await decide('director', id, 'SIGNED')).status).toBe(422);
+    expect((await decide('director', id, 'ACCEPTED', after(today(), 1))).status).toBe(422);
+    expect((await decide('director', id, 'ACCEPTED', after(today(), -1))).status).toBe(422);
+    expect((await decide('director', id, 'ACCEPTED')).status).toBe(204);
+    expect(await decide('manager', id, 'REFUSED')).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    data = await read();
+    expect(data.documents.find((item) => item.id === id)).toMatchObject({ status: 'Accepté', tone: 'success', decidable: false });
+    expect(
+      await rows('SELECT decision, snapshot #>> $2 AS firm, snapshot #>> $3 AS client FROM commercial_documents WHERE id = $1', [
+        id,
+        '{firm,siren}',
+        '{client,signer}',
+      ]),
+    ).toEqual([{ decision: 'ACCEPTED', firm: '732829007', client: 'Paul Rivaud, gérant' }]);
+    expect(await rows('SELECT action, on_behalf_of_id FROM audit_log WHERE entity_id = $1 ORDER BY occurred_at', [id])).toEqual([
+      { action: 'QUOTE_ISSUED', on_behalf_of_id: test.s.director },
+      { action: 'QUOTE_DECIDED', on_behalf_of_id: null },
+    ]);
+  });
+
+  it('sends a contract to a creditor only, its terms read, and notes its signature', async () => {
+    const { creditor } = await creditorWith('Ciments Garel');
+    expect((await call('director', 'POST', '/billing', contract(null, { prospect }))).status).toBe(422);
+    expect((await call('director', 'POST', '/billing', contract(creditor, { terms: terms(today(), 'douze mois') }))).status).toBe(422);
+    const next = (await read()).nextNumbers.CONTRACT;
+    const made = await call('director', 'POST', '/billing', contract(creditor));
+    expect(made).toMatchObject({ status: 200, body: { number: next } });
+    const { id } = made.body as { id: string };
+    expect((await read()).documents.find((item) => item.id === id)).toMatchObject({
+      type: 'CONTRACT',
+      client: 'Ciments Garel',
+      subject: 'Convention de recouvrement amiable',
+      amount: null,
+      duration: '12 mois, reconductible',
+      status: 'En attente de signature',
+      decidable: true,
+    });
+    expect((await decide('director', id, 'ACCEPTED')).status).toBe(422);
+    expect((await decide('manager', id, 'SIGNED')).status).toBe(204);
+    expect((await read()).documents.find((item) => item.id === id)).toMatchObject({ status: 'Signé', tone: 'success', decidable: false });
+
+    // Without renewal, within its notice: to renew.
+    const start = monthsAfter(today(), -11);
+    const ending = await call('director', 'POST', '/billing', contract(creditor, { templateId: 'avenant', terms: terms(start, '12 mois, non reconductible') }));
+    const ended = (ending.body as { id: string }).id;
+    expect((await decide('director', ended, 'SIGNED')).status).toBe(204);
+    const data = await read();
+    const last = after(monthsAfter(start, 12), -1);
+    expect(data.documents.find((item) => item.id === ended)).toMatchObject({
+      status: 'À renouveler',
+      tone: 'danger',
+      duration: `12 mois, jusqu’au ${french(last)}`,
+    });
+    expect(data.stats.find((item) => item.label === 'Contrats')!.sub).toMatch(/^[1-9]\d* à renouveler, /u);
+  });
+
+  it('removes a draft of quote, and refuses a creditor that left', async () => {
+    const { creditor } = await creditorWith('Menuiseries Pons');
+    const saved = await call('director', 'POST', '/billing', quote({ clientId: creditor, prospect: undefined, draft: true }));
+    const { id } = saved.body as { id: string };
+    expect((await call('director', 'DELETE', `/billing/drafts/${id}`)).status).toBe(204);
+    expect((await call('director', 'DELETE', `/billing/drafts/${id}`)).status).toBe(404);
+    // Both a creditor and a prospect: whom is it for?
+    expect((await call('director', 'POST', '/billing', quote({ clientId: creditor }))).status).toBe(422);
+    await rows("UPDATE creditors SET status = 'ENDED' WHERE id = $1", [creditor]);
+    expect((await call('director', 'POST', '/billing', contract(creditor))).status).toBe(404);
   });
 });

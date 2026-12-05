@@ -77,9 +77,28 @@ model Remittance {
   bankAccountId String?         @map("bank_account_id") @db.Uuid
   invoiceId     String?         @map("invoice_id") @db.Uuid
   reason        String?
+  clawbackCents BigInt          @default(0) @map("clawback_cents")
 
   @@unique([batchId, creditorId])
   @@map("remittances")
+}
+
+// A cheque unpaid after a remittance gave it: taken back by the next one (lot S, question 297). Written by `app.change_payment`.
+model RemittanceClawback {
+  id           String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  paymentId    String   @unique @map("payment_id") @db.Uuid
+  caseId       String   @map("case_id") @db.Uuid
+  creditorId   String   @map("creditor_id") @db.Uuid
+  amountCents  BigInt   @map("amount_cents")
+  remittedId   String   @map("remitted_id") @db.Uuid
+  remittanceId String?  @map("remittance_id") @db.Uuid
+  createdBy    String   @map("created_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  createdAt    DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([remittedId], map: "remittance_clawbacks_remitted")
+  @@index([remittanceId], map: "remittance_clawbacks_taken")
+  @@map("remittance_clawbacks")
 }
 
 model RemittanceLine {
@@ -102,6 +121,7 @@ model BillingDocument {
   number       String      @unique
   creditorId   String      @map("creditor_id") @db.Uuid
   issuedOn     DateTime    @map("issued_on") @db.Date
+  dueOn        DateTime?   @map("due_on") @db.Date
   netCents     BigInt      @map("net_cents")
   vatCents     BigInt      @map("vat_cents")
   grossCents   BigInt      @map("gross_cents")
@@ -160,7 +180,9 @@ model CreditNoteDraft {
 model BillingPdf {
   id          String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   requestedBy String   @map("requested_by") @db.Uuid
-  documentId  String   @map("document_id") @db.Uuid
+  documentId  String?  @map("document_id") @db.Uuid
+  // A quote or a contract instead (question 300).
+  commercialId String? @map("commercial_id") @db.Uuid
   status      String   @default(dbgenerated("'PENDING'::text"))
   failure     String?
   pdf         Bytes?
@@ -168,6 +190,7 @@ model BillingPdf {
 
   @@index([requestedBy], map: "billing_pdfs_requested_by")
   @@index([documentId], map: "billing_pdfs_document")
+  @@index([commercialId], map: "billing_pdfs_commercial")
   @@map("billing_pdfs")
 }
 
@@ -188,4 +211,65 @@ model StatementPdf {
   @@index([requestedBy], map: "statement_pdfs_requested_by")
   @@index([creditorId], map: "statement_pdfs_creditor")
   @@map("statement_pdfs")
+}
+
+// Drafts of invoices typed by hand, without a number (question 298): their author's alone, by the `app.*invoice*` functions.
+model InvoiceDraft {
+  id           String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  templateId   String   @map("template_id")
+  creditorId   String   @map("creditor_id") @db.Uuid
+  lines        Json
+  createdBy    String   @map("created_by") @db.Uuid
+  onBehalfOfId String?  @map("on_behalf_of_id") @db.Uuid
+  updatedAt    DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdBy, updatedAt(sort: Desc)], map: "invoice_drafts_author")
+  @@map("invoice_drafts")
+}
+
+// How an invoice typed by hand was settled, once (question 298). Written by `app.settle_invoice`.
+model InvoiceSettlement {
+  invoiceId    String        @id @map("invoice_id") @db.Uuid
+  paidOn       DateTime      @map("paid_on") @db.Date
+  method       PaymentMethod
+  amountCents  BigInt        @map("amount_cents")
+  recordedBy   String        @map("recorded_by") @db.Uuid
+  onBehalfOfId String?       @map("on_behalf_of_id") @db.Uuid
+  createdAt    DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@map("invoice_settlements")
+}
+
+// Quotes and contracts (questions 195, 196 and 299): drafts of their author without a number, then issued (DE-, CT-) and
+// immutable but for the answer of the client, noted by hand once. Written by the `app.*commercial*` functions.
+model CommercialDocument {
+  id           String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  kind         String
+  templateId   String    @map("template_id")
+  number       String?   @unique
+  creditorId   String?   @map("creditor_id") @db.Uuid
+  prospect     Json?
+  lines        Json      @default("[]")
+  terms        Json      @default("[]")
+  startsOn     DateTime? @map("starts_on") @db.Date
+  termMonths   Int?      @map("term_months")
+  renewable    Boolean?
+  noticeMonths Int?      @map("notice_months")
+  netCents     BigInt?   @map("net_cents")
+  vatCents     BigInt?   @map("vat_cents")
+  grossCents   BigInt?   @map("gross_cents")
+  issuedOn     DateTime? @map("issued_on") @db.Date
+  validUntil   DateTime? @map("valid_until") @db.Date
+  snapshot     Json?
+  decision     String?
+  decidedOn    DateTime? @map("decided_on") @db.Date
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedForId String?   @map("decided_for_id") @db.Uuid
+  createdBy    String    @map("created_by") @db.Uuid
+  onBehalfOfId String?   @map("on_behalf_of_id") @db.Uuid
+  updatedAt    DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdBy, updatedAt(sort: Desc)], map: "commercial_documents_author")
+  @@index([kind, issuedOn(sort: Desc)], map: "commercial_documents_issued")
+  @@map("commercial_documents")
 }

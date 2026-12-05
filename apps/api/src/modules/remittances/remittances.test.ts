@@ -1,4 +1,4 @@
-import { firmGroups, portalPayouts, remittanceBatch, remittanceDraft, remittanceLines } from '@legarec/contracts';
+import { firmGroups, portalPayouts, remittanceBatch, remittanceClawbacks, remittanceDraft, remittanceLines } from '@legarec/contracts';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { nextPayoutDay } from '../partners/payouts';
 import { randomUUID } from 'node:crypto';
@@ -271,6 +271,74 @@ describe('a batch of remittances', () => {
     expect(message.html).toMatch(/156,00\s€/u);
     expect(message.html).not.toContain(ref);
     expect(message.html).not.toContain('Débiteur');
+  });
+
+  it('takes back a cheque unpaid after its remittance from the next one, a negative balance waiting for the batch after', async () => {
+    const echo = await creditorWith('Reprise Echo');
+    const bounced = await paidCase(echo, [100_000]);
+    const validateAll = async () => {
+      const shown = await draft();
+      const ready = shown.rows.filter((item) => item.state === 'READY');
+      const done = await call('director', 'POST', '/remittances', {
+        until: shown.until,
+        expected: ready.map((item) => ({ creditorId: item.creditorId, toPay: item.toPay, accountId: item.accountId! })),
+        retained: [],
+      });
+      expect(done.status, JSON.stringify(done.body)).toBe(200);
+      return (done.body as { id: string }).id;
+    };
+    await validateAll();
+    const [cheque] = await rows<{ id: string; version: number }>('SELECT id, version FROM payments WHERE case_id = $1', [bounced]);
+    // Cashed and remitted, then back from the bank unpaid: declared by the officer of the case.
+    const declared = await call('officerA', 'PUT', `/cases/${bounced}/payments/${cheque!.id}`, {
+      status: 'BOUNCED',
+      reason: 'Provision insuffisante',
+      version: cheque!.version,
+    });
+    expect(declared.status, JSON.stringify(declared.body)).toBe(204);
+    // Its receipt no longer stands, and the case says it is taken back.
+    const detail = (await call('officerA', 'GET', `/cases/${bounced}`)).body as { payments: { id: string; status: string; receiptId: string | null }[] };
+    expect(detail.payments.find((item) => item.id === cheque!.id)).toMatchObject({ status: 'BOUNCED', receiptId: null });
+    expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'PAYMENT_BOUNCED'", [bounced])).toEqual([
+      { detail: 'Déjà reversé : repris sur le prochain reversement' },
+    ]);
+    // Listed with the invoice that billed its commission: 8 % of 1 000 €, before tax.
+    const listed = remittanceClawbacks
+      .parse((await call('manager', 'GET', '/remittances/clawbacks')).body)
+      .items.find((item) => item.creditorId === echo.creditor)!;
+    expect(listed).toMatchObject({ creditor: 'Reprise Echo', amount: 100_000, feeNet: 8_000, feeVat: 1_600, takenOn: null, cheque: expect.any(String) });
+    expect(listed.invoice).toMatch(/^FA-\d{4}-\d{4}$/u);
+    // Nothing else to remit: a negative balance, under the threshold, waiting.
+    expect((await draft()).rows.find((item) => item.creditorId === echo.creditor)).toMatchObject({
+      state: 'BELOW_MINIMUM',
+      collected: 0,
+      clawbacks: 100_000,
+      toPay: 0,
+    });
+    // Another cheque covers it: 3 000 € less 8 % and its tax, less the 1 000 € taken back.
+    await paidCase(echo, [300_000]);
+    expect((await draft()).rows.find((item) => item.creditorId === echo.creditor)).toMatchObject({
+      state: 'READY',
+      collected: 300_000,
+      feesGross: 34_800,
+      clawbacks: 100_000,
+      toPay: 165_200,
+    });
+    const next = await validateAll();
+    expect(
+      remittanceBatch.parse((await call('director', 'GET', `/remittances/${next}`)).body).rows.find((item) => item.creditorId === echo.creditor),
+    ).toMatchObject({
+      clawbacks: 100_000,
+      toPay: 165_200,
+    });
+    // Taken back once: listed as such, and gone from the next batch.
+    expect(
+      remittanceClawbacks.parse((await call('director', 'GET', '/remittances/clawbacks')).body).items.find((item) => item.creditorId === echo.creditor)
+        ?.takenOn,
+    ).not.toBeNull();
+    expect((await draft()).rows.find((item) => item.creditorId === echo.creditor)).toBeUndefined();
+    // The officer reads no reprise.
+    expect((await call('officerA', 'GET', '/remittances/clawbacks')).status).toBe(403);
   });
 
   it('is for the Director and the manager acting for them only', async () => {

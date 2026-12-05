@@ -1,4 +1,4 @@
-import { creditorListItem, creditorFigures, formatCents } from '@legarec/contracts';
+import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText } from '@legarec/contracts';
 import { Badge, EtatListe, PageHeader, Progression, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -121,10 +121,10 @@ export function CreditorsPage() {
                 </span>
                 <span className={`${layout.text} ${layout.grow}`}>
                   <Link to={`/creanciers/${item.id}`} className={layout.strong}>
-                    {item.name}
+                    {companyName(item.name)}
                   </Link>
                   {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}
-                  <span className={`${layout.muted} ${layout.num}`}>SIREN {item.siren}</span>
+                  <span className={`${layout.muted} ${layout.num}`}>SIREN {sirenText(item.siren)}</span>
                 </span>
                 <Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />
               </div>
@@ -148,13 +148,13 @@ export function CreditorsPage() {
                   <span className={layout.muted}>Taux de recouvrement</span>
                   <strong className={layout.num}>{item.rate} %</strong>
                 </span>
-                <Progression value={item.rate} tone="marine" size="md" label={`Taux de recouvrement de ${item.name}`} />
+                <Progression value={item.rate} tone="marine" size="md" label={`Taux de recouvrement de ${companyName(item.name)}`} />
               </div>
               <div className={css.foot}>
                 <span className={layout.muted}>
-                  Honoraires {item.fee} · {item.owner}
+                  Honoraires {item.fee} · {fullName(item.owner)}
                 </span>
-                <Link to={`/creanciers/${item.id}`} className={layout.link} aria-label={`Portefeuille → ${item.name}`}>
+                <Link to={`/creanciers/${item.id}`} className={layout.link} aria-label={`Portefeuille → ${companyName(item.name)}`}>
                   Portefeuille →
                 </Link>
               </div>

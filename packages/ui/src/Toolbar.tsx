@@ -1,3 +1,4 @@
+import { companyName } from '@legarec/contracts';
 import { useRef, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
@@ -97,7 +98,7 @@ export function Toolbar({
             title="Périmètre défini par le sélecteur « Créancier actif » du menu latéral"
             data-reset={scope.onReset ? true : undefined}
           >
-            Créancier : <strong>{scope.name}</strong>
+            Créancier : <strong>{companyName(scope.name)}</strong>
             {scope.onReset && <Bouton label="Revenir à tous les créanciers" icon="x" iconOnly variant="ghost" size="xs" onPress={scope.onReset} />}
           </span>
         )}

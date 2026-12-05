@@ -253,18 +253,27 @@ describe('firm identity', () => {
     await userEvent.type(form, 'SARL au capital de 5 000 €');
     await userEvent.type(screen.getByLabelText('Directeur de la publication'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Remplir depuis le SIREN' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre dans les mentions légales : BATIPLUS' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre dans les mentions légales : Batiplus' }));
     expect(screen.getByLabelText('Forme juridique et capital')).toHaveValue('SAS au capital de 5 000 €');
     expect(screen.getByLabelText('Capital et RCS')).toHaveValue('RCS Amiens 512 384 920');
     expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
-    expect(screen.getByLabelText('Hébergeur')).toHaveValue('[HÉBERGEUR : nom, adresse, téléphone]');
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('');
+  });
+  it('finds the host by its name, and fills its address; its phone apart (05/12/2026)', async () => {
+    openAs('ad', '/parametres/cabinet');
+    await userEvent.type(await screen.findByLabelText('Hébergeur'), 'ovh');
+    await userEvent.click(await screen.findByRole('option', { name: /OVH/ }));
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('OVH');
+    expect(screen.getAllByLabelText('Numéro et voie').map((input) => (input as HTMLInputElement).value)).toContain('2 Rue Kellermann');
+    await userEvent.type(screen.getByLabelText('Téléphone de l’hébergeur'), '1007');
+    expect(screen.getByLabelText('Téléphone de l’hébergeur')).toHaveValue('1007');
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
     openAs('ad', '/parametres/cabinet');
     // The SIREN fills the name, the head office and the VAT number from the Sirene register.
     await userEvent.type(await screen.findByLabelText('SIREN'), '512384920');
     await userEvent.click(await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de BATIPLUS' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de Batiplus' }));
     expect(screen.getByLabelText('Raison sociale')).toHaveValue('BATIPLUS');
     expect(screen.getAllByLabelText('Code postal')[0]).toHaveValue('80000');
     expect(screen.getByLabelText('N° de TVA intracommunautaire')).toHaveValue('FR40512384920');
@@ -275,7 +284,7 @@ describe('firm identity', () => {
     expect(screen.getByLabelText('Directeur de la publication')).toHaveValue('Paul Leroux, Président');
     expect(screen.getByLabelText('Titulaire du compte')).toHaveValue('BATIPLUS');
     expect(screen.getByLabelText('Ordre des chèques')).toHaveValue('BATIPLUS');
-    expect(screen.getByLabelText('Hébergeur')).toHaveValue('[HÉBERGEUR : nom, adresse, téléphone]');
+    expect(screen.getByLabelText('Hébergeur')).toHaveValue('');
     // The IBAN is grouped by 4, checked, and read as a RIB.
     await userEvent.type(screen.getByLabelText('IBAN du compte dédié'), 'fr7630006000011234567890189');
     expect(screen.getByLabelText('IBAN du compte dédié')).toHaveValue('FR76 3000 6000 0112 3456 7890 189');
@@ -310,7 +319,7 @@ describe('mailboxes', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
     expect(screen.queryByText(password)).toBeNull();
     expect(await (await call('dev', '/mailboxes')).text()).not.toContain(password);
-    expect(await screen.findByText(/Nora Petit, pour le compte de Marie Dubreuil/)).toBeVisible();
+    expect(await screen.findByText(/Nora PETIT, pour le compte de Marie DUBREUIL/)).toBeVisible();
   });
   it('protects the shared mailbox', async () => {
     openAs('dev', '/parametres/techniques/boites');
@@ -334,7 +343,7 @@ describe('mailboxes', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Créer la boîte ac@legarec.fr' }));
     const dialog = await inDialog();
     expect(dialog.getByText('5 Go')).toBeVisible();
-    expect(dialog.getByText('Camille Laurent')).toBeVisible();
+    expect(dialog.getByText('Camille LAURENT')).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Créer la boîte' }));
     expect((await screen.findByTestId('issued-password')).textContent).toHaveLength(16);
     expect(screen.queryByText('Demandes de boîte')).toBeNull();
@@ -824,14 +833,14 @@ describe('telephony settings', () => {
     const dialog = screen.queryByRole('alertdialog');
     if (dialog) await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer|Confirmer/ }));
     await waitFor(() => expect(screen.queryByText(/Modifications non enregistrées/)).toBeNull());
-    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Hugo Benali' }));
-    const extension = screen.getByLabelText('Poste de Hugo Benali');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Hugo BENALI' }));
+    const extension = screen.getByLabelText('Poste de Hugo BENALI');
     await userEvent.clear(extension);
     await userEvent.type(extension, '7');
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le poste de Hugo Benali' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le poste de Hugo BENALI' }));
     expect(await screen.findByText('De 2 à 6 chiffres, ou vide pour le standard seul.')).toBeVisible();
     await userEvent.type(extension, '05');
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le poste de Hugo Benali' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le poste de Hugo BENALI' }));
     expect(await screen.findByText('Poste 3CX enregistré.')).toBeVisible();
     expect(await axeViolations(document.body)).toEqual([]);
     openAs('cl', '/appels');

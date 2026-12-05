@@ -842,6 +842,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 409, manager: 409 }),
   },
   'GET /staff/remittances': { expect: only({ director: 200, manager: 200 }) },
+  // « Reprises »: as the remittances.
+  'GET /staff/remittances/clawbacks': { expect: only({ director: 200, manager: 200 }) },
   // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
   'GET /staff/remittances/draft/:creditorId/lines': {
     path: () => `/staff/remittances/draft/${randomUUID()}/lines`,
@@ -886,11 +888,23 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: () => `/staff/credit-notes/drafts/${randomUUID()}`,
     expect: only({ director: 404, manager: 404 }),
   },
-  // The Facturation screen: as the credit notes. Nothing is created from a template yet (questions 195 and 196).
+  // The Facturation screen: as the credit notes. An invoice typed by hand for an unknown creditor is nothing (question 298).
   'GET /staff/billing': { expect: only({ director: 200, manager: 200 }) },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
-    expect: only({ director: 409, manager: 409 }),
+    expect: only({ director: 404, manager: 404 }),
+  },
+  'DELETE /staff/billing/drafts/:id': { path: () => `/staff/billing/drafts/${randomUUID()}`, expect: only({ director: 404, manager: 404 }) },
+  'POST /staff/billing/:id/settlement': {
+    path: () => `/staff/billing/${randomUUID()}/settlement`,
+    body: () => ({ paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 }),
+    expect: only({ director: 404, manager: 404 }),
+  },
+  // The answer of the client to a quote or a contract (question 299): as the billing; an unknown document is nothing.
+  'POST /staff/billing/:id/decision': {
+    path: () => `/staff/billing/${randomUUID()}/decision`,
+    body: () => ({ decision: 'ACCEPTED', decidedOn: '2026-12-01' }),
+    expect: only({ director: 404, manager: 404 }),
   },
   // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
   'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },

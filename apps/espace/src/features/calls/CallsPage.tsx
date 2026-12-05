@@ -1,4 +1,4 @@
-import { callsData, formatCents, formatPhone, type CallTarget } from '@legarec/contracts';
+import { callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
 import { openExternal, startCall } from '@legarec/platform';
 import { Alerte, Badge, Bouton, EtatListe, Icone, isShortcutBlocked, Onglets, PageHeader, Progression, Toolbar, useToast } from '@legarec/ui';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
@@ -131,7 +131,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
     const before = state;
     dispatch({ type: 'saved', next: nextIndex });
     toast({
-      message: `Fiche enregistrée pour ${current.debtor} : ${label.toLowerCase()}.`,
+      message: `Fiche enregistrée pour ${companyName(current.debtor)} : ${label.toLowerCase()}.`,
       // A message that left cannot be taken back.
       undo: sent
         ? undefined
@@ -273,11 +273,11 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
                 >
                   <span className={`${layout.text} ${layout.grow}`}>
                     <span className={layout.between}>
-                      <strong>{item.debtor}</strong>
+                      <strong>{companyName(item.debtor)}</strong>
                       <strong className={layout.num}>{formatCents(item.amount)}</strong>
                     </span>
-                    <span className={layout.hint}>SIRET {item.siret}</span>
-                    <span className={layout.link}>{item.creditor}</span>
+                    <span className={layout.hint}>SIRET {siretText(item.siret)}</span>
+                    <span className={layout.link}>{companyName(item.creditor)}</span>
                     <span className={layout.muted}>{item.reason}</span>
                     <span className={layout.between}>
                       <span className={layout.inline}>
@@ -299,7 +299,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
               <div role="status" className={css.box}>
                 <strong>Composition prévisualisée · 3CX</strong>
                 <span>
-                  {current.debtor} · composition dans {state.preview} s{state.previewPaused && ' (en pause)'}
+                  {companyName(current.debtor)} · composition dans {state.preview} s{state.previewPaused && ' (en pause)'}
                 </span>
                 <Progression value={((5 - state.preview) / 5) * 100} label="Temps avant la composition" />
                 <span className={layout.inline}>
@@ -320,12 +320,12 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
                 {current.debtor.slice(0, 2).toUpperCase()}
               </span>
               <span className={layout.text}>
-                <strong className={css.name}>{current.debtor}</strong>
+                <strong className={css.name}>{companyName(current.debtor)}</strong>
                 <span>
-                  {current.contact} · {phone ? formatPhone(phone.value) : 'aucun numéro valide'}
+                  {fullName(current.contact)} · {phone ? phoneText(phone.value) : 'aucun numéro valide'}
                 </span>
                 <span className={css.soft}>
-                  Pour le compte de {current.creditor} · SIRET {current.siret}
+                  Pour le compte de {companyName(current.creditor)} · SIRET {siretText(current.siret)}
                 </span>
                 <span className={css.muted}>
                   Via 3CX · poste {data.extension ?? '—'} · présentation {data.line}
@@ -450,11 +450,11 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
                     key={item.extension}
                     variant="dark"
                     full
-                    label={`${item.name} · poste ${item.extension} · ${item.state}`}
+                    label={`${fullName(item.name)} · poste ${item.extension} · ${item.state}`}
                     disabled={!item.available}
                     title={item.available ? undefined : 'Indisponible dans 3CX'}
                     onPress={() => {
-                      dispatch({ type: 'transfer', to: `${item.name} (poste ${item.extension})`, mode });
+                      dispatch({ type: 'transfer', to: `${fullName(item.name)} (poste ${item.extension})`, mode });
                       setTransferOpen(false);
                     }}
                   />
@@ -502,7 +502,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
                   {[
                     [
                       'Se présenter',
-                      `Au nom de Legarec, pour le compte de ${current.creditor}. Vérifier que l’on parle à ${current.contact} et annoncer l’enregistrement.`,
+                      `Au nom de Legarec, pour le compte de ${companyName(current.creditor)}. Vérifier que l’on parle à ${fullName(current.contact)} et annoncer l’enregistrement.`,
                     ],
                     [
                       'Rappeler la créance',

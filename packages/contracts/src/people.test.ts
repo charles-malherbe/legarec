@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import {
+  bicText,
+  companyName,
+  emailText,
+  firstNameCase,
+  fullName,
+  ibanText,
+  lastNameCase,
+  personName,
+  phoneText,
+  sirenText,
+  siretText,
+  softCapitals,
+} from './people';
+
+describe('how people, companies and identifiers are shown', () => {
+  it('writes a first name with a capital, the family name in capitals', () => {
+    expect(firstNameCase('jean-pierre')).toBe('Jean-Pierre');
+    expect(firstNameCase('ÉLODIE')).toBe('Élodie');
+    expect(firstNameCase("d'artagnan")).toBe("D'Artagnan");
+    expect(lastNameCase('Lefèvre')).toBe('LEFÈVRE');
+    expect(personName('marie', 'Dubreuil')).toBe('Marie DUBREUIL');
+    expect(personName('Marie', null)).toBe('Marie');
+    expect(personName(undefined, 'durand')).toBe('DURAND');
+  });
+
+  it('reads a name typed in one piece', () => {
+    expect(fullName('Marie Dubreuil')).toBe('Marie DUBREUIL');
+    expect(fullName('DUBREUIL Marie')).toBe('Marie DUBREUIL');
+    expect(fullName('jean-pierre de la tour')).toBe('Jean-Pierre De La TOUR');
+    expect(fullName('Marie')).toBe('Marie');
+    expect(fullName('')).toBe('');
+  });
+
+  it('never shows a company all in capitals, and prefers its display name', () => {
+    expect(softCapitals('MATÉRIAUX DELTA SAS')).toBe('Matériaux Delta SAS');
+    expect(softCapitals('SOCIETE DES EAUX DE PARIS')).toBe('Societe des Eaux de Paris');
+    expect(softCapitals('Bâtiplus SAS')).toBe('Bâtiplus SAS');
+    expect(companyName('Bâtiplus', 'BATIPLUS SAS')).toBe('Bâtiplus');
+    expect(companyName('', 'BATIPLUS SAS')).toBe('Batiplus SAS');
+    expect(companyName(null, null)).toBe('');
+  });
+
+  it('writes e-mail addresses in lower case and phone numbers as in France or abroad', () => {
+    expect(emailText(' Marie.Dubreuil@Exemple.FR ')).toBe('marie.dubreuil@exemple.fr');
+    expect(phoneText('0187880298')).toBe('01 87 88 02 98');
+    expect(phoneText('+33187880298')).toBe('01 87 88 02 98');
+    expect(phoneText('+3221234567')).toBe('+32 2 123 45 67');
+    expect(phoneText('')).toBe('');
+  });
+
+  it('groups the SIREN, the SIRET, the IBAN and writes the BIC in capitals', () => {
+    expect(sirenText('512384920')).toBe('512 384 920');
+    expect(siretText('51238492000027')).toBe('512 384 920 00027');
+    expect(siretText('[SIRET]')).toBe('[SIRET]');
+    expect(ibanText('fr7630006000011234567890189')).toBe('FR76 3000 6000 0112 3456 7890 189');
+    expect(bicText('bnpa fr pp xxx')).toBe('BNPAFRPPXXX');
+  });
+});

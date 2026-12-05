@@ -1,5 +1,5 @@
 import type { CaseDetail, LetterTemplate, ReminderChannel } from '@legarec/contracts';
-import { formatCents, formatDate, reminderAmount, SENDING_REFUSALS, sendingRefusal } from '@legarec/contracts';
+import { companyName, emailText, formatCents, formatDate, fullName, phoneText, reminderAmount, SENDING_REFUSALS, sendingRefusal } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -59,10 +59,10 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
     setRecipient(picked === 'SMS' ? phone : picked === 'EMAIL' ? email : address);
   };
   const details = () => [
-    { k: 'Débiteur', v: data.name },
+    { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
     { k: 'Canal', v: labelOf(CHANNELS, channel) },
     { k: 'Modèle', v: labelOf(TEMPLATES, template) },
-    { k: 'Destinataire', v: recipient },
+    { k: 'Destinataire', v: byEmail ? emailText(recipient) : channel === 'SMS' ? phoneText(recipient) : recipient },
     // What the e-mail or the letter of this level announces (question 213). For texts, not open yet, nothing exact to show.
     ...(validated ? [{ k: 'Montant', v: formatCents(reminderAmount(LEVELS[template], data)) }] : []),
     { k: 'Premier courrier', v: data.firstLetter ? `${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}` : 'Cette relance' },
@@ -123,7 +123,13 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
             }}
           />
           {byEmail && addresses.length > 0 ? (
-            <Champ label="Destinataire" type="select" value={recipient} options={addresses} onChange={setRecipient} />
+            <Champ
+              label="Destinataire"
+              type="select"
+              value={recipient}
+              options={addresses.map((address) => ({ value: address, label: emailText(address) }))}
+              onChange={setRecipient}
+            />
           ) : registered ? (
             // The letter leaves for the postal address of the case, as the post reads it: changed on the case only.
             <Champ label="Destinataire" value={recipient} readOnly onChange={setRecipient} />

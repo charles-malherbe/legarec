@@ -4,7 +4,9 @@ import {
   backupCodes,
   delegationsData,
   formatDate,
+  fullName,
   passwordForm,
+  personName,
   profileForm,
   ROLE_LABELS,
   totpSetup,
@@ -69,10 +71,11 @@ const passwordError = (error: unknown) => {
 export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
-  const [tab, setTab] = useTabParam(SLUGS, 'notifications');
+  // The profile first: one comes here to change one's name (05/12/2026).
+  const [tab, setTab] = useTabParam(SLUGS, 'profil');
   return (
     <>
-      <PageHeader title="Mon compte" description={`${user.firstName} ${user.lastName} · ${ROLE_LABELS[user.role]}`} />
+      <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} />
       <Onglets variant="underline" label="Sections du compte" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
       {!data ? (
         <div className={layout.card}>
@@ -135,7 +138,7 @@ function Profile({ data }: { data: AccountData }) {
               void saveNames();
             }}
           >
-            <Avatar title={`${user.firstName} ${user.lastName}`} size={48} />
+            <Avatar title={personName(user.firstName, user.lastName)} size={48} />
             <div className={layout.form}>
               <Champ
                 label="Prénom"
@@ -200,7 +203,7 @@ function Profile({ data }: { data: AccountData }) {
                 label="Remplaçant"
                 type="select"
                 value={absence.substituteId}
-                options={[{ value: '', label: 'Aucun' }, ...data.substitutes.map((item) => ({ value: item.id, label: item.name }))]}
+                options={[{ value: '', label: 'Aucun' }, ...data.substitutes.map((item) => ({ value: item.id, label: fullName(item.name) }))]}
                 onChange={(substituteId) => setAbsence({ ...absence, substituteId })}
               />
               <div className={layout.form}>
@@ -246,19 +249,19 @@ function Delegations() {
       <Reglage
         first
         label="Technique (Développeur)"
-        description={`Développeur : ${data.developer.name}. Paramètres techniques, intégrations, boîtes OVH, support des comptes.`}
+        description={`Développeur : ${fullName(data.developer.name)}. Paramètres techniques, intégrations, boîtes OVH, support des comptes.`}
         checked={data.developer.technical}
         onToggle={(next) => void set('developer/technical', next)}
       />
       <Reglage
         label="Administrative (Développeur)"
-        description={`Développeur : ${data.developer.name}. Comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.`}
+        description={`Développeur : ${fullName(data.developer.name)}. Comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.`}
         checked={data.developer.administrative}
         onToggle={(next) => void set('developer/administrative', next)}
       />
       <Reglage
         label="Administrative (Responsable du recouvrement)"
-        description={`Responsable du recouvrement : ${data.manager.name}. Facturation, reversements, modèles, invitations, paramètres du cabinet.`}
+        description={`Responsable du recouvrement : ${fullName(data.manager.name)}. Facturation, reversements, modèles, invitations, paramètres du cabinet.`}
         checked={data.manager.administrative}
         onToggle={(next) => void set('manager/administrative', next)}
       />

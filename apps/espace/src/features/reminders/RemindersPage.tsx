@@ -1,4 +1,4 @@
-import { agenda as agendaSchema, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
+import { agenda as agendaSchema, companyName, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -138,13 +138,13 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   };
   const send = (item: Reminder) =>
     confirm({
-      title: `Envoyer cette relance à ${item.debtor} ?`,
+      title: `Envoyer cette relance à ${companyName(item.debtor)} ?`,
       body: item.limit ?? 'L’envoi part immédiatement et est ajouté à l’historique du dossier.',
       tone: item.limit ? 'danger' : 'primary',
       confirmLabel: 'Envoyer',
       details: [
-        { k: 'Débiteur', v: item.debtor },
-        { k: 'Créancier', v: item.creditor },
+        { k: 'Débiteur', v: companyName(item.debtor) },
+        { k: 'Créancier', v: companyName(item.creditor) },
         { k: 'Canal', v: REMINDER_LABELS[item.type] },
         { k: 'Objet', v: item.title },
       ],
@@ -160,14 +160,14 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const action = (item: Reminder) =>
     item.type === 'CALL' ? (
       // Without the calls page, « Appeler » says « Bientôt » and leads to its page.
-      <Bouton size="sm" label="Appeler" ariaLabel={`Appeler ${item.debtor}`} href="/appels" soon={soonAt('/appels')} />
+      <Bouton size="sm" label="Appeler" ariaLabel={`Appeler ${companyName(item.debtor)}`} href="/appels" soon={soonAt('/appels')} />
     ) : item.type === 'COURT_DEADLINE' ? (
-      <Bouton size="sm" label="Ouvrir" ariaLabel={`Ouvrir ${item.debtor}`} href="/contentieux" />
+      <Bouton size="sm" label="Ouvrir" ariaLabel={`Ouvrir ${companyName(item.debtor)}`} href="/contentieux" />
     ) : (
       <Bouton
         size="sm"
         label={ctaOf(item)}
-        ariaLabel={`${ctaOf(item)} : ${item.debtor}`}
+        ariaLabel={`${ctaOf(item)} : ${companyName(item.debtor)}`}
         onPress={() => (item.type === 'INSTALLMENT' ? void point(item) : send(item))}
       />
     );
@@ -260,7 +260,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         <Alerte
           tone="warning"
           title={`${limits.length} relance${limits.length > 1 ? 's' : ''} hors des limites de contact`}
-          text={limits.map((item) => `${item.debtor} : ${item.limit}`).join(' · ')}
+          text={limits.map((item) => `${companyName(item.debtor)} : ${item.limit}`).join(' · ')}
           actionLabel="Voir les limites"
           actionHref="/parametres/relances"
         />
@@ -290,7 +290,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
               slotDuration="00:30:00"
               events={visible.map((item) => ({
                 id: item.id,
-                title: hourly(view) || !item.time ? item.debtor : `${item.time} ${item.debtor}`,
+                title: hourly(view) || !item.time ? companyName(item.debtor) : `${item.time} ${companyName(item.debtor)}`,
                 start: hourly(view) && item.time ? `${item.date}T${item.time}` : item.date,
                 allDay: !hourly(view) || !item.time,
                 // Moved like « Reporter » moves it: only one that can still be acted on.
@@ -356,13 +356,13 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
                     <span className={layout.text}>
                       {item.caseId ? (
                         <Link to={`/debiteurs/${item.caseId}`} className={layout.strong}>
-                          {item.debtor}
+                          {companyName(item.debtor)}
                         </Link>
                       ) : (
-                        <strong className={layout.strong}>{item.debtor}</strong>
+                        <strong className={layout.strong}>{companyName(item.debtor)}</strong>
                       )}
                       <span className={layout.muted}>
-                        {item.title} · {item.creditor}
+                        {item.title} · {companyName(item.creditor)}
                       </span>
                     </span>
                     {item.limit && !item.done && <span className={layout.danger}>{item.limit}</span>}
@@ -372,7 +372,13 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
                       </strong>
                       {!item.done && item.canAct && (
                         <span className={layout.inline}>
-                          <Bouton variant="secondary" size="sm" label="Reporter" ariaLabel={`Reporter : ${item.debtor}`} onPress={() => void postpone(item)} />
+                          <Bouton
+                            variant="secondary"
+                            size="sm"
+                            label="Reporter"
+                            ariaLabel={`Reporter : ${companyName(item.debtor)}`}
+                            onPress={() => void postpone(item)}
+                          />
                           {action(item)}
                         </span>
                       )}

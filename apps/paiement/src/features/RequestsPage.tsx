@@ -1,4 +1,4 @@
-import { debtorRequest, DISPUTE_REASONS, formatCents, formatDate, parseCents, type DebtorRequest } from '@legarec/contracts';
+import { companyName, debtorRequest, DISPUTE_REASONS, formatCents, formatDate, parseCents, type DebtorRequest } from '@legarec/contracts';
 import { Alerte, Bouton, Champ, DepotFichiers, Onglets, useConfirm } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import css from '../app/Debtor.module.css';
@@ -162,7 +162,7 @@ function DisputeForm({ onDone }: { onDone: OnDone }) {
     >
       <p>
         Vous estimez ne pas devoir tout ou partie de cette somme ? Expliquez-nous pourquoi et joignez vos justificatifs. Le dossier sera examiné avec{' '}
-        {item.creditor}.
+        {companyName(item.creditor)}.
       </p>
       <Champ label="Motif" type="select" value={reason} options={[...DISPUTE_REASONS]} onChange={setReason} />
       <Champ label="Explication" type="textarea" value={text} error={errors.text} onChange={setText} />

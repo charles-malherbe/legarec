@@ -52,7 +52,7 @@ it('confirms a registered letter and recalls the first letter', async () => {
 });
 it('blocks a reminder without a first letter and hides the indemnity for an individual', async () => {
   openAs('cl', '/documents/rediger');
-  await userEvent.click(await screen.findByRole('button', { name: /Paul Meunier/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/ }));
   expect(screen.getByText(/Aucun premier courrier/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
   expect(screen.queryByRole('switch', { name: /indemnité/ })).toBeNull();

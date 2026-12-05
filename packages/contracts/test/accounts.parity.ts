@@ -53,6 +53,7 @@ import {
   portalReports,
   portalPayouts,
   portalBilling,
+  remittanceClawbacks,
   remittanceLines,
   statementPdfAsked,
   templatesData,
@@ -392,6 +393,52 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: `POST /billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /billing/${UNKNOWN}/pdf`, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `GET /billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // Invoices typed by hand (question 298): a draft of someone else's, or none, and an unknown invoice are nothing.
+  { as: 'director', request: `DELETE /billing/drafts/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `DELETE /billing/drafts/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
+  {
+    as: 'manager',
+    request: `POST /billing/${UNKNOWN}/settlement`,
+    body: { paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'officer',
+    request: `POST /billing/${UNKNOWN}/settlement`,
+    body: { paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'director',
+    request: 'POST /billing',
+    body: { type: 'INVOICE', templateId: 'commission', clientId: UNKNOWN, lines: [], terms: [], draft: true },
+    status: 409,
+    answer: code('COMMISSION_BY_REMITTANCE'),
+  },
+  // Quotes and contracts (question 299): the answer to an unknown document is nothing; a contract needs a creditor.
+  {
+    as: 'manager',
+    request: `POST /billing/${UNKNOWN}/decision`,
+    body: { decision: 'SIGNED', decidedOn: '2026-12-01' },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'officer',
+    request: `POST /billing/${UNKNOWN}/decision`,
+    body: { decision: 'SIGNED', decidedOn: '2026-12-01' },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'director',
+    request: 'POST /billing',
+    body: { type: 'QUOTE', templateId: 'amiable', clientId: UNKNOWN, lines: [], terms: [], draft: true },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
   // « Envoyer » an invoice or a credit note (V3): its recipients for those who read the billing, never another address.
   { as: 'director', request: `GET /billing/${UNKNOWN}/recipients`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `GET /billing/${UNKNOWN}/recipients`, status: 403, answer: code('FORBIDDEN') },
@@ -417,6 +464,9 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('FORBIDDEN'),
   },
   { as: 'manager', request: `GET /remittances/statements/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
+  // « Reprises »: as the remittances.
+  ...each(['director', 'manager'], () => ({ request: 'GET /remittances/clawbacks', status: 200, answer: remittanceClawbacks })),
+  ...each(['developer', 'officer'], () => ({ request: 'GET /remittances/clawbacks', status: 403, answer: code('FORBIDDEN') })),
   // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
   ...each(['director', 'manager'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 200, answer: remittanceLines })),
   ...each(['developer', 'officer'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 403, answer: code('FORBIDDEN') })),

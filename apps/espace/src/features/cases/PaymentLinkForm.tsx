@@ -1,4 +1,14 @@
-import { formatCents, SENDING_REFUSALS, sendingRefusal, type CaseDetail, type PaymentLinkChannel } from '@legarec/contracts';
+import {
+  companyName,
+  emailText,
+  formatCents,
+  fullName,
+  phoneText,
+  SENDING_REFUSALS,
+  sendingRefusal,
+  type CaseDetail,
+  type PaymentLinkChannel,
+} from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -44,9 +54,9 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
   const [capped, setCapped] = useState(false);
   const label = CHANNELS.find((item) => item.value === channel)?.label ?? channel;
   const details = () => [
-    { k: 'Débiteur', v: `${data.name} · ${data.reference}` },
+    { k: 'Débiteur', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
     { k: 'Canal', v: label },
-    { k: 'Destinataire', v: recipient },
+    { k: 'Destinataire', v: channel === 'EMAIL' ? emailText(recipient) : phoneText(recipient) },
     { k: 'Montant dû', v: formatCents(data.amount) },
     { k: 'Contenu', v: 'Adresse de l’espace de paiement et identification (sans le code de paiement)' },
   ];
@@ -89,7 +99,13 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
         <div className={layout.form}>
           <Champ label="Canal" type="select" value={channel} options={CHANNELS} onChange={pickChannel} />
           {choices.length > 0 ? (
-            <Champ label="Destinataire" type="select" value={recipient} options={choices} onChange={setRecipient} />
+            <Champ
+              label="Destinataire"
+              type="select"
+              value={recipient}
+              options={choices.map((value) => ({ value, label: channel === 'EMAIL' ? emailText(value) : phoneText(value) }))}
+              onChange={setRecipient}
+            />
           ) : (
             <Champ label="Destinataire" value="" readOnly onChange={() => undefined} />
           )}

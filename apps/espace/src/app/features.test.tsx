@@ -187,7 +187,9 @@ describe('without the API of these parts', () => {
     ] as const) {
       await userEvent.clear(input);
       await userEvent.type(input, query);
-      expect(await screen.findByRole('option', { name: page })).toHaveTextContent('Page · bientôt disponible');
+      expect(await within(await screen.findByRole('group', { name: 'Pages' })).findByRole('option', { name: page })).toHaveTextContent(
+        'Page · bientôt disponible',
+      );
     }
   });
   it('never asks for an incoming call', async () => {
@@ -244,7 +246,7 @@ describe('without the API of these parts', () => {
     expect(unanswered(seen)).toEqual([]);
     expect(await axeViolations(container)).toEqual([]);
   });
-  it('keeps the sending of the documents and of a template greyed, the reminder of an installment ready, and the creditor address as text', async () => {
+  it('keeps the sending of the documents and of a template greyed, the reminder of an installment ready, and the creditor address as a mailto: link', async () => {
     withoutApi();
     const seen = requests();
     const documents = openAs('cl', '/documents');
@@ -266,7 +268,8 @@ describe('without the API of these parts', () => {
     expect(screen.getByRole('button', { name: 'M’envoyer un test' })).toHaveAccessibleDescription(says('template-tests'));
     template.unmount();
     openAs('cl', '/creanciers/md');
-    expect(await screen.findByText('c.besson@materiauxdelta.example')).not.toHaveAttribute('href');
+    // Every address is a link (05/12/2026): without the mailboxes of the firm, a mailto: one.
+    expect(await screen.findByRole('link', { name: 'c.besson@materiauxdelta.example' })).toHaveAttribute('href', 'mailto:c.besson@materiauxdelta.example');
     expect(unanswered(seen)).toEqual([]);
   });
   it('keeps the mailboxes greyed in the technical settings', async () => {

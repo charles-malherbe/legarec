@@ -1,4 +1,5 @@
 import {
+  companyName,
   COMPOSE_CHANNELS,
   composeChannelOf,
   composeData,
@@ -6,13 +7,16 @@ import {
   formatCents,
   formatDate,
   formatLongDate,
+  fullName,
   L111_8,
   LETTER_TEMPLATES,
   letterAmount,
   letterSchedule,
   letterTemplate,
   letterTotals,
+  personName,
   ROLE_LABELS,
+  sirenText,
   templatesData,
   sendingOutcome,
   skippedText,
@@ -20,7 +24,7 @@ import {
   type LetterRecipient,
   type LetterTemplate,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, LienTelephone, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
@@ -28,6 +32,12 @@ import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Documents.module.css';
+
+/** The debtor as it is shown: a person « Marie DUBREUIL », a company never all in capitals. */
+const debtorName = (recipient: Pick<LetterRecipient, 'name' | 'isIndividual'>) =>
+  recipient.isIndividual ? fullName(recipient.name) : companyName(recipient.name);
+/** « M. Julien Ferrand » → « M. Julien FERRAND »; « Service comptabilité » as written. */
+const contactName = (contact: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(contact.trim()) ? fullName(contact) : contact);
 
 type Data = z.infer<typeof composeData>;
 /** The labels of the list « Envoi », in the order of the mock-up; the API reads their codes. */
@@ -180,13 +190,13 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
         ? `Générer ${batch ? `${count} documents` : 'ce document'} ?`
         : batch
           ? `Générer et envoyer ${count} documents ?`
-          : `Envoyer ce document à ${recipient.name} ?`,
+          : `Envoyer ce document à ${debtorName(recipient)} ?`,
       body: `${channel.startsWith('Lettre recommandée') ? 'Une lettre recommandée ne peut plus être annulée une fois envoyée. Son coût reste à la charge du créancier.' : downloadOnly ? 'Rien n’est envoyé : le document est généré pour téléchargement.' : 'L’envoi part immédiatement.'} Chaque document est ajouté à l’historique du dossier et visible par le créancier.`,
       confirmLabel: downloadOnly ? 'Générer' : batch ? `Envoyer les ${count} documents` : 'Envoyer',
       tone: channel.startsWith('Lettre recommandée') ? 'danger' : 'primary',
       details: [
         { k: 'Modèle', v: definition.label },
-        { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : recipient.name },
+        { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
         ...selection,
         { k: 'Envoi', v: channel },
         ...(excluded > 0 ? [{ k: 'Exclus', v: `${excluded} débiteurs sans premier courrier` }] : []),
@@ -202,7 +212,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
               ? `${batch ? `${outcome.queued} documents générés` : 'Document généré'}, sans envoi.`
               : batch
                 ? `${outcome.queued} documents générés et mis en file d’envoi.`
-                : `Document généré et envoyé à ${recipient.name}.`,
+                : `Document généré et envoyé à ${debtorName(recipient)}.`,
           ),
         );
       },
@@ -214,7 +224,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
       confirmLabel: 'Générer',
       details: [
         { k: 'Modèle', v: definition.label },
-        { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : recipient.name },
+        { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
         ...selection,
         ...(excluded > 0 ? [{ k: 'Exclus', v: `${excluded} débiteurs sans premier courrier` }] : []),
       ],
@@ -304,7 +314,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                       label="Créancier"
                       type="select"
                       value={filters.creditor}
-                      options={[{ value: 'all', label: 'Tous' }, ...batch.creditors.map((item) => ({ value: item.id, label: item.name }))]}
+                      options={[{ value: 'all', label: 'Tous' }, ...batch.creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
                       onChange={filters.setCreditor}
                     />
                     <Champ
@@ -339,9 +349,9 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                     >
                       <span className={css.recipient}>
                         <span className={layout.text}>
-                          <strong>{item.name}</strong>
+                          <strong>{debtorName(item)}</strong>
                           <span className={layout.hint}>
-                            {item.creditor} · {item.invoices.length} facture(s)
+                            {companyName(item.creditor)} · {item.invoices.length} facture(s)
                           </span>
                         </span>
                         <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
@@ -544,7 +554,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
       <>
         <p>
           Sauf erreur de notre part, nous n’avons pas reçu le règlement des factures ci-dessous, d’un montant total de {money(totals.principal)}, dont le
-          recouvrement amiable nous a été confié par notre client <mark>{recipient.creditor}</mark>.
+          recouvrement amiable nous a été confié par notre client <mark>{companyName(recipient.creditor)}</mark>.
         </p>
         <p>
           Il s’agit peut-être d’un simple oubli. Nous vous remercions de procéder au règlement sous <mark>{delay} jours</mark>.
@@ -559,8 +569,8 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
           impayées pour un montant de {money(totals.principal)}.
         </p>
         <p>
-          Nous vous demandons de régler cette somme sous <mark>{delay} jours</mark>. À défaut, notre client <mark>{recipient.creditor}</mark> pourra nous
-          autoriser à engager une procédure judiciaire.
+          Nous vous demandons de régler cette somme sous <mark>{delay} jours</mark>. À défaut, notre client <mark>{companyName(recipient.creditor)}</mark>{' '}
+          pourra nous autoriser à engager une procédure judiciaire.
         </p>
         {indemnity && (
           <p>
@@ -573,7 +583,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
     FORMAL_NOTICE: (
       <>
         <p>
-          En vertu du mandat qui nous a été confié par <mark>{recipient.creditor}</mark>, nous vous mettons en demeure de régler la somme de{' '}
+          En vertu du mandat qui nous a été confié par <mark>{companyName(recipient.creditor)}</mark>, nous vous mettons en demeure de régler la somme de{' '}
           {money(totals.total)}, soit {money(totals.principal)} en principal, {money(totals.interest)} d’intérêts
           {indemnity && <> et {money(totals.indemnity)} d’indemnités forfaitaires de recouvrement</>}.
         </p>
@@ -587,7 +597,7 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
     PAYMENT_PLAN: (
       <>
         <p>
-          Suite à notre échange, et avec l’accord de notre client <mark>{recipient.creditor}</mark>, nous vous proposons de régler la somme de{' '}
+          Suite à notre échange, et avec l’accord de notre client <mark>{companyName(recipient.creditor)}</mark>, nous vous proposons de régler la somme de{' '}
           {money(totals.principal)} en <mark>{months} mensualités</mark> selon le calendrier ci-dessous.
         </p>
         <p>
@@ -599,8 +609,8 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
     CLEARANCE: (
       <>
         <p>
-          Nous attestons que <mark>{recipient.name}</mark> a réglé l’intégralité des sommes dues à notre client <mark>{recipient.creditor}</mark> au titre des
-          factures ci-dessous, soit {money(totals.principal)}.
+          Nous attestons que <mark>{debtorName(recipient)}</mark> a réglé l’intégralité des sommes dues à notre client{' '}
+          <mark>{companyName(recipient.creditor)}</mark> au titre des factures ci-dessous, soit {money(totals.principal)}.
         </p>
         <p>
           Le dossier <mark>{recipient.reference}</mark> est clos. Aucune autre somme n’est due à ce titre.
@@ -613,15 +623,15 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
     totals.indemnity > 0 && `indemnités ${formatCents(totals.indemnity)}`,
   ].filter((item): item is string => !!item);
   const user = useCurrentUser();
-  const signer = { name: `${user.firstName} ${user.lastName}`, role: ROLE_LABELS[user.role] };
+  const signer = { name: personName(user.firstName, user.lastName), role: ROLE_LABELS[user.role] };
   return (
     <article className={css.sheet} data-marked={marked || undefined}>
       <div className={css.letterHead}>
         <span className={layout.text}>
-          <strong className={css.firm}>{firm.name}</strong>
+          <strong className={css.firm}>{companyName(firm.name)}</strong>
           <span>Cabinet de recouvrement</span>
           <span>{firm.address}</span>
-          <span>{firm.phone}</span>
+          <LienTelephone number={firm.phone} />
         </span>
         <span className={`${layout.text} ${css.right}`}>
           <span>
@@ -631,8 +641,8 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
         </span>
       </div>
       <div className={css.address}>
-        <mark className={css.strong}>{recipient.name}</mark>
-        <mark>À l&apos;attention de {recipient.contact}</mark>
+        <mark className={css.strong}>{debtorName(recipient)}</mark>
+        <mark>À l&apos;attention de {contactName(recipient.contact)}</mark>
         {recipient.address.map((line) => (
           <mark key={line}>{line}</mark>
         ))}
@@ -695,12 +705,12 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
       <span className={layout.text}>
         <strong>{signer.name}</strong>
         <span>
-          {signer.role}, pour le compte de <mark>{recipient.creditor}</mark>
+          {signer.role}, pour le compte de <mark>{companyName(recipient.creditor)}</mark>
         </span>
       </span>
       <div className={css.legal}>
-        {firm.name}, {firm.address}, SIREN {firm.siren}, exerce une activité de recouvrement amiable pour le compte d’autrui. Créancier : {recipient.creditor},
-        [ADRESSE DU CRÉANCIER].{' '}
+        {companyName(firm.name)}, {firm.address}, SIREN {sirenText(firm.siren)}, exerce une activité de recouvrement amiable pour le compte d’autrui. Créancier
+        : {companyName(recipient.creditor)}, [ADRESSE DU CRÉANCIER].{' '}
         {template !== 'CLEARANCE' && (
           <>
             Fondement : factures {recipient.invoices.map((item) => item.number).join(', ')}. Somme à payer :{' '}

@@ -1,4 +1,15 @@
-import { allocatePayment, formatCents, formatDate, newPayment, parseCents, PAYMENT_STATUS_LABELS, type CaseDetail, type Payment } from '@legarec/contracts';
+import {
+  allocatePayment,
+  companyName,
+  formatCents,
+  formatDate,
+  fullName,
+  newPayment,
+  parseCents,
+  PAYMENT_STATUS_LABELS,
+  type CaseDetail,
+  type Payment,
+} from '@legarec/contracts';
 import { Badge, Bouton, Carte, Case, Champ, Onglets, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -53,7 +64,7 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
             : 'La quittance sera générée au rapprochement du virement.',
       confirmLabel: 'Enregistrer le paiement',
       details: [
-        { k: 'Dossier', v: `${data.name} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
         { k: 'Moyen', v: method === 'CHEQUE' ? `Chèque ${chequeNumber} · ${bank}` : `Virement · ${label}` },
         { k: 'Montant', v: formatCents(value) },
         { k: 'Imputation prévue', v: `Intérêts ${formatCents(split.interest)} · principal ${formatCents(split.principal)}` },
@@ -120,12 +131,14 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
       tone: bounced ? 'danger' : 'primary',
       title: bounced ? 'Déclarer ce chèque impayé ?' : status === 'CASHED' ? 'Confirmer l’encaissement ?' : 'Rapprocher ce virement ?',
       body: bounced
-        ? 'Le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend.'
+        ? payment.status === 'CASHED'
+          ? 'Le chèque déjà encaissé revient impayé : le paiement est annulé, sa quittance ne vaut plus, le montant dû est rétabli et le suivi du dossier reprend. S’il a déjà été reversé au créancier, il est repris sur son prochain reversement.'
+          : 'Le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend.'
         : 'Le paiement devient définitif et la quittance est générée.',
       confirmLabel: bounced ? 'Déclarer impayé' : 'Confirmer',
       reasonLabel: bounced ? 'Motif du rejet' : undefined,
       details: [
-        { k: 'Dossier', v: data.name },
+        { k: 'Dossier', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
         { k: 'Montant', v: formatCents(payment.amount) },
         ...(payment.chequeNumber ? [{ k: 'Chèque', v: payment.chequeNumber }] : []),
       ],
@@ -177,6 +190,10 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
                     <Bouton variant="secondary" size="xs" label="Encaissé" onPress={() => settle(row, 'CASHED')} />
                     <Bouton variant="danger-outline" size="xs" label="Impayé" onPress={() => settle(row, 'BOUNCED')} />
                   </>
+                )}
+                {/* Cashed, and back from the bank unpaid all the same (question 297). */}
+                {data.canAct && row.method === 'CHEQUE' && row.status === 'CASHED' && (
+                  <Bouton variant="danger-outline" size="xs" label="Impayé" onPress={() => settle(row, 'BOUNCED')} />
                 )}
                 {data.canAct && row.status === 'TO_RECONCILE' && (
                   <Bouton variant="secondary" size="xs" label="Rapprocher" onPress={() => settle(row, 'RECONCILED')} />

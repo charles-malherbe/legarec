@@ -4,11 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
 
 const server = mockApi();
-beforeEach(resetSteering);
+beforeEach(() => {
+  resetSteering();
+  resetSettings();
+});
 /** What the telephony alone can say: never shown without an answer that says it is connected. */
 const INVENTED = [/tenues sur 30 jours/, '4 min 05', /en ligne sur/, /synchronisés avec 3CX/];
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
@@ -33,26 +37,41 @@ describe('members', () => {
     await userEvent.selectOptions(screen.getByLabelText('Rôle'), 'DEVELOPER');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer l’invitation' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer l’invitation' }));
-    expect(await screen.findByText(/unique et déjà attribué à Nora Petit/)).toBeInTheDocument();
+    expect(await screen.findByText(/unique et déjà attribué à Nora PETIT/)).toBeInTheDocument();
   });
   it('disables an account with a reason and reassigns its cases', async () => {
     openAs('cl', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas Giraud' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas GIRAUD' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('97 → Camille Laurent')).toBeVisible();
+    expect(dialog.getByText('97 → Camille LAURENT')).toBeVisible();
     await userEvent.type(dialog.getByLabelText('Motif'), 'Départ');
     await userEvent.click(dialog.getByRole('button', { name: 'Désactiver' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Désactiver Thomas Giraud' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Désactiver Thomas GIRAUD' })).toBeNull());
   });
   it('refuses to disable an account whose cases have changed since', async () => {
     openAs('cl', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas Giraud' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas GIRAUD' }));
     const dialog = await inDialog();
     server.use(http.post('/api/members/:id/disable', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })));
     await userEvent.type(dialog.getByLabelText('Motif'), 'Départ');
     await userEvent.click(dialog.getByRole('button', { name: 'Désactiver' }));
     expect(await dialog.findByRole('alert')).toBeVisible();
     expect(screen.queryByText('Compte désactivé, dossiers remis au Responsable.')).toBeNull();
+  });
+  it('says why the professional address is refused once the field is left', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zoe@gmail.com');
+    expect(screen.queryByText(/Adresse @legarec\.fr attendue/)).toBeNull();
+    await userEvent.tab();
+    expect(screen.getByText(/Adresse @legarec\.fr attendue/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Envoyer l’invitation' })).toBeDisabled();
+  });
+  it('names the chosen period above the calls and opens the goals in Règles et validations', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('tab', { name: /7 jours/ }));
+    expect(await screen.findByText(/toute l’équipe · sur 7 jours/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Objectifs de l’équipe/ })).toHaveAttribute('href', '/parametres/regles');
   });
   it('tells that the invitation of a collaborator waits for their mailbox', async () => {
     openAs('ad', '/equipe');
@@ -68,8 +87,8 @@ describe('members', () => {
   });
   it('corrects the name of a collaborator, whose address stays that of their mailbox', async () => {
     openAs('ad', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
     expect(card.getByLabelText(/Adresse e-mail/)).toBeDisabled();
     expect(card.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
@@ -77,16 +96,16 @@ describe('members', () => {
     await userEvent.type(card.getByLabelText(/^Nom/), 'Benali-Roux');
     await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('Hugo Benali-Roux')).toBeVisible();
+    expect(dialog.getByText('Hugo BENALI-ROUX')).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Compte modifié.')).toBeVisible();
-    expect(await screen.findByRole('button', { name: 'Gérer : Hugo Benali-Roux' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI-ROUX' })).toBeVisible();
   });
   it('moves the address of a creditor account, and says when it is taken', async () => {
     openAs('ad', '/equipe');
     await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Claire Besson' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Claire Besson' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Claire BESSON' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Claire BESSON' }));
     await userEvent.click(card.getByRole('button', { name: 'Corriger le nom ou l’adresse' }));
     const address = card.getByLabelText(/Adresse e-mail/);
     await userEvent.clear(address);
@@ -102,39 +121,39 @@ describe('members', () => {
   });
   it('leaves the account of the Director to the Director, and says why its role stays', async () => {
     openAs('cl', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie Dubreuil' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Marie Dubreuil' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie DUBREUIL' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Marie DUBREUIL' }));
     expect(card.queryByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeNull();
     expect(card.getByText(/Le rôle du Directeur ne se change pas/)).toBeVisible();
   });
   it('changes the role first thing in the account, without offering Director to the manager', async () => {
     openAs('cl', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     const role = card.getByLabelText('Nouveau rôle');
     expect(within(role).queryByRole('option', { name: 'Directeur' })).toBeNull();
     await userEvent.selectOptions(role, 'COLLECTION_MANAGER');
     await userEvent.click(card.getByRole('button', { name: 'Changer le rôle' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Changer le rôle' }));
-    expect(await screen.findByText(/unique et déjà attribué à Camille Laurent/)).toBeVisible();
+    expect(await screen.findByText(/unique et déjà attribué à Camille LAURENT/)).toBeVisible();
   });
   it('lays the account out in titled blocks, and closes it', async () => {
     openAs('cl', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     for (const title of ['Rôle', 'Connexion et sécurité', 'Identité', 'Activité récente']) expect(card.getByRole('region', { name: title })).toBeVisible();
     expect(
       within(card.getByRole('region', { name: 'Connexion et sécurité' })).getByRole('button', { name: 'Envoyer un lien de réinitialisation' }),
     ).toBeVisible();
     await userEvent.click(card.getByRole('button', { name: 'Fermer' }));
-    expect(screen.queryByRole('region', { name: 'Compte de Hugo Benali' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Gérer : Hugo Benali' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Compte de Hugo BENALI' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Gérer : Hugo BENALI' })).toHaveAttribute('aria-expanded', 'false');
   });
   it('says why the role of an invitation waits', async () => {
     openAs('ad', '/equipe');
     await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Nadia Kaci' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Nadia Kaci' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Nadia KACI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Nadia KACI' }));
     expect(card.getByText(/une fois l’invitation acceptée/)).toBeVisible();
   });
   it('resets a second factor and unlocks an account, and tells the Director', async () => {
@@ -153,8 +172,8 @@ describe('members', () => {
       http.post('/api/members/hb/unlock', () => new HttpResponse(null, { status: 204 })),
     );
     openAs('dev', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     expect(card.getByText('Bloqué')).toBeVisible();
     await userEvent.click(card.getByRole('button', { name: 'Débloquer' }));
     const unlocking = await inDialog();
@@ -169,8 +188,8 @@ describe('members', () => {
   });
   it('keeps the window open, and says so, when the support is refused', async () => {
     openAs('dev', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-    const card = within(screen.getByRole('region', { name: 'Compte de Hugo Benali' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = within(screen.getByRole('region', { name: 'Compte de Hugo BENALI' }));
     for (const refusal of [() => HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 }), () => HttpResponse.error()]) {
       server.use(http.post('/api/members/:id/reset-link', refusal, { once: true }));
       await userEvent.click(card.getByRole('button', { name: 'Envoyer un lien de réinitialisation' }));
@@ -196,8 +215,8 @@ describe('members', () => {
       ),
     );
     openAs('ad', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo Benali' }));
-    const card = screen.getByRole('region', { name: 'Compte de Hugo Benali' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI' }));
+    const card = screen.getByRole('region', { name: 'Compte de Hugo BENALI' });
     expect(card).toHaveFocus();
     expect(await axeViolations(card)).toEqual([]);
     await userEvent.click(within(card).getByRole('button', { name: 'Débloquer' }));
@@ -209,13 +228,13 @@ describe('members', () => {
   });
   it.each([
     // [who, whose account, buttons shown]
-    ['ad', 'Nora Petit', ['Envoyer un lien de réinitialisation', 'Réinitialiser la double authentification']],
-    ['dev', 'Hugo Benali', ['Envoyer un lien de réinitialisation', 'Réinitialiser la double authentification', 'Exiger la 2FA']],
-    ['dev', 'Nora Petit', []],
-    ['cl', 'Hugo Benali', ['Envoyer un lien de réinitialisation', 'Exiger la 2FA']],
-    ['cl', 'Nora Petit', ['Envoyer un lien de réinitialisation']],
-    ['cl', 'Marie Dubreuil', []],
-    ['cl', 'Camille Laurent', []],
+    ['ad', 'Nora PETIT', ['Envoyer un lien de réinitialisation', 'Réinitialiser la double authentification']],
+    ['dev', 'Hugo BENALI', ['Envoyer un lien de réinitialisation', 'Réinitialiser la double authentification', 'Exiger la 2FA']],
+    ['dev', 'Nora PETIT', []],
+    ['cl', 'Hugo BENALI', ['Envoyer un lien de réinitialisation', 'Exiger la 2FA']],
+    ['cl', 'Nora PETIT', ['Envoyer un lien de réinitialisation']],
+    ['cl', 'Marie DUBREUIL', []],
+    ['cl', 'Camille LAURENT', []],
   ])('shows to %s, for the account of %s, only what may be done', async (who, name, shown) => {
     openAs(who, '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: `Gérer : ${name}` }));
@@ -225,7 +244,7 @@ describe('members', () => {
   });
   it('gives the Developer only accounts and extensions', async () => {
     openAs('dev', '/equipe');
-    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Thomas Giraud' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Thomas GIRAUD' }));
     await userEvent.type(screen.getByLabelText('Poste de Thomas'), '104');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Poste 3CX enregistré.')).toBeVisible();
@@ -245,6 +264,10 @@ describe('members', () => {
 
 describe('billing', () => {
   it('shows the delegation banner to the Collection manager and confirms the issue', async () => {
+    setFirmText('address', '10 rue de la Paix, 75002 Paris');
+    setFirmText('siren', '732829007');
+    setFirmText('vat', 'FR44732829007');
+    setFirmText('rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007');
     openAs('cl', '/facturation');
     expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
@@ -260,22 +283,24 @@ describe('billing', () => {
     expect((await call('hb', '/billing')).status).toBe(403);
     expect((await call('dev', '/billing')).status).toBe(403);
   });
-  it('says so when the API creates nothing from a template, and stands without any creditor', async () => {
+  it('says so when the API refuses, and stands without any creditor', async () => {
     const firm = { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]', vat: '[N° TVA]', signer: '' };
     server.use(
       http.get('/api/billing', () => HttpResponse.json({ firm, clients: [], documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
-      http.post('/api/billing', () => HttpResponse.json({ code: 'NOT_AVAILABLE', type: 'INVOICE' }, { status: 409 })),
+      http.post('/api/billing', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })),
     );
     openAs('ad', '/facturation');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Émettre la facture' }));
-    expect(await screen.findByText(/n’est pas encore disponible : aucun document n’a été créé/)).toBeVisible();
+    expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    // A type without a series shows no provisional number.
+    // A type whose next number is not given shows no provisional number; without any creditor, a quote goes to a prospect.
     await userEvent.click(screen.getByRole('button', { name: /^Devis/ }));
     expect(screen.queryByText(/\(provisoire\)/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enregistrer le brouillon' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/^Raison sociale/), 'Atelier Nova');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
-    expect(await screen.findAllByText(/n’est pas encore disponible/)).not.toHaveLength(0);
+    expect(await screen.findByText(/Le devis a changé depuis l’affichage/)).toBeVisible();
   });
 });
 
@@ -444,7 +469,7 @@ describe('what the API answers before the telephony', () => {
       ),
     );
     const { container } = openAs('cl', '/rapports');
-    const row = within((await screen.findByText('Hugo Benali')).closest('tr')!);
+    const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
     expect(row.getAllByText('—')).toHaveLength(2);
     expect(screen.queryByText(/Promesses de paiement tenues/)).toBeNull();
     expect(screen.queryByText('Rapports programmés')).toBeNull();
@@ -456,20 +481,20 @@ describe('what the API answers before the telephony', () => {
     await userEvent.click(card.getByRole('button', { name: '+ Ajouter' }));
     await userEvent.type(card.getByLabelText(/Nom du rapport/), 'Synthèse du lundi');
     // The Developer reads no case: never offered.
-    expect(card.queryByRole('checkbox', { name: /Nora Petit/ })).toBeNull();
+    expect(card.queryByRole('checkbox', { name: /Nora PETIT/ })).toBeNull();
     expect(card.getByRole('button', { name: 'Programmer' })).toBeDisabled();
-    await userEvent.click(card.getByRole('checkbox', { name: /Hugo Benali/ }));
+    await userEvent.click(card.getByRole('checkbox', { name: /Hugo BENALI/ }));
     expect(await axeViolations(container)).toEqual([]);
     await userEvent.click(card.getByRole('button', { name: 'Programmer' }));
     const dialog = await inDialog();
     expect(dialog.getByText('Chaque lundi à 8:00')).toBeInTheDocument();
-    expect(dialog.getByText('Hugo Benali')).toBeInTheDocument();
+    expect(dialog.getByText('Hugo BENALI')).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Programmer' }));
     expect(await card.findByText('Chaque lundi à 8:00 · 1 destinataire · CSV par e-mail')).toBeInTheDocument();
 
     await userEvent.click(card.getByRole('button', { name: 'Modifier le rapport Synthèse du lundi' }));
     await userEvent.selectOptions(card.getByLabelText('Envoi'), 'MONTHLY');
-    await userEvent.click(card.getByRole('checkbox', { name: /Sarah Morel/ }));
+    await userEvent.click(card.getByRole('checkbox', { name: /Sarah MOREL/ }));
     await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
     expect(await card.findByText('Le 1er du mois à 8:00 · 2 destinataires · CSV par e-mail')).toBeInTheDocument();

@@ -100,7 +100,7 @@ describe('a creditor', () => {
     expect(box.getByText('8 % HT, 12 % HT en judiciaire')).toBeVisible();
     // Masked, and on behalf of the Director.
     expect(box.getByText('•••• 5432, à confirmer par un autre collaborateur')).toBeVisible();
-    expect(box.getByText('Marie Dubreuil, Directeur')).toBeVisible();
+    expect(box.getByText('Marie DUBREUIL, Directeur')).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Créer le créancier' }));
     expect(await screen.findByText('Boulangeries Rivaud créé.')).toBeVisible();
     const file = (await (await call('ad', '/creditors/c1/file')).json()) as { bankAccount: { masked: string }; mandates: { amicableRateBp: number }[] };
@@ -125,7 +125,7 @@ describe('a creditor', () => {
     openAs('ad', '/creanciers/nouveau');
     await type('SIREN', '512384920');
     await userEvent.click(await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de BATIPLUS' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprendre les informations de Batiplus' }));
     expect(screen.queryByLabelText(/^SIRET/)).toBeNull();
     expect(screen.getByLabelText(/^Secteur/)).toHaveValue('Commerce de gros (commerce interentreprises) de bois et de matériaux de construction');
     expect(screen.getByLabelText(/^Titulaire/)).toHaveValue('BATIPLUS');
@@ -265,7 +265,7 @@ describe('the account', () => {
     const box = await dialog();
     expect(box.getByText(IBAN)).toBeVisible();
     expect(box.getByText('FR76 •••• •••• 4521')).toBeVisible();
-    expect(box.getByText('Marie Dubreuil, Directeur')).toBeVisible();
+    expect(box.getByText('Marie DUBREUIL, Directeur')).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Remplacer le compte' }));
     // Whoever typed it does not confirm it (question 142).
     expect(await screen.findByText('IBAN à confirmer par un autre collaborateur')).toBeVisible();

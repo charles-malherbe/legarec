@@ -209,13 +209,40 @@ export const linkBody = z.object({ caseId: id });
 /** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
 export const smsStopLiftBody = z.object({ debtorAsked: z.literal(true) });
 
+/** A quote to someone who is not a creditor yet (question 299): typed on the quote, kept with it. */
+export const billingProspect = z.object({
+  name: line(200),
+  address: z.string().trim().max(300),
+  siren: z
+    .string()
+    .regex(/^\d{9}$/u)
+    .nullable(),
+  signer: z.string().trim().max(200),
+});
 export const billingBody = z.object({
   type: billingType,
   templateId: id,
-  clientId: id,
+  /** The creditor billed; null for a quote to a prospect. */
+  clientId: id.nullable(),
+  prospect: billingProspect.optional(),
   lines: z.array(z.object({ label: line(200), quantity: z.number().min(0).max(1_000_000), unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
   terms: z.array(z.object({ id, label: z.string().max(200), value: z.string().max(2000) })).max(50),
   draft: z.boolean(),
+  /** The draft saved before, replaced by this one or by the invoice issued. */
+  draftId: id.nullable().optional(),
+  /** Total with tax as confirmed: anything else and nothing is issued (409 CHANGED). */
+  expectedGross: cents.min(0).max(AMOUNT_MAX).optional(),
+});
+/** The answer of the client to a quote or a contract, noted by hand once (question 299): with its day. */
+export const commercialDecision = z.object({
+  decision: z.enum(['ACCEPTED', 'REFUSED', 'SIGNED']),
+  decidedOn: z.iso.date(),
+});
+/** « Marquer réglée » (question 298): the day, the way, and what was due as shown. */
+export const invoiceSettlement = z.object({
+  paidOn: z.iso.date(),
+  method: z.enum(['CHEQUE', 'TRANSFER']),
+  expectedLeft: cents.min(1).max(AMOUNT_MAX),
 });
 
 export const memberRoleBody = z.object({ role: staffRole });
@@ -336,6 +363,8 @@ export const REQUEST_BODIES = {
     'POST /sms/:id/link': linkBody,
     'POST /sms/:id/stop-lift': smsStopLiftBody,
     'POST /billing': billingBody,
+    'POST /billing/:id/settlement': invoiceSettlement,
+    'POST /billing/:id/decision': commercialDecision,
     'POST /remittances': remittanceValidation,
     'POST /remittances/:id/paid': remittancePaid,
     'POST /credit-notes': creditNoteIssue,

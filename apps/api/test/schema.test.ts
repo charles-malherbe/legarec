@@ -320,8 +320,8 @@ describe('rights of the roles inside', () => {
       'task_marks SELECT (done_at, key, user_id)',
       // Its own PDF previews of a template, asked as pending, removed when asking again.
       'billing_pdfs DELETE (*)',
-      'billing_pdfs INSERT (document_id, requested_by)',
-      'billing_pdfs SELECT (created_at, document_id, failure, id, pdf, requested_by, status)',
+      'billing_pdfs INSERT (commercial_id, document_id, requested_by)',
+      'billing_pdfs SELECT (commercial_id, created_at, document_id, failure, id, pdf, requested_by, status)',
       'statement_pdfs DELETE (*)',
       'statement_pdfs INSERT (creditor_id, period_from, period_to, remittance_id, requested_by)',
       'statement_pdfs SELECT (created_at, creditor_id, failure, id, pdf, period_from, period_to, remittance_id, requested_by, status)',
@@ -408,7 +408,7 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (author_id, case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_data, request_kind, side, text)',
       // The templates in force, for the letters.
       // Writes the PDF preview of a template, or why there is none.
-      'billing_pdfs SELECT (document_id, id, requested_by, status)',
+      'billing_pdfs SELECT (commercial_id, document_id, id, requested_by, status)',
       'billing_pdfs UPDATE (failure, pdf, status)',
       'statement_pdfs SELECT (creditor_id, id, period_from, period_to, remittance_id, requested_by, status)',
       'statement_pdfs UPDATE (failure, pdf, status)',
@@ -466,6 +466,14 @@ describe('rights of the roles inside', () => {
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
       'idempotency_keys DELETE (*)',
+      'invoice_drafts DELETE (*)',
+      'invoice_drafts SELECT (id, updated_at)',
+      // Quotes and contracts: drafts after 30 days, a quote not accepted after 3 years, the others after 10 (question 299).
+      'commercial_documents DELETE (*)',
+      'commercial_documents SELECT (decision, id, issued_on, kind, number, updated_at)',
+      // With them, their requests of PDF (question 300).
+      'billing_pdfs DELETE (*)',
+      'billing_pdfs SELECT (commercial_id)',
       'idempotency_keys SELECT (created_at)',
       'notifications DELETE (*)',
       'notifications SELECT (created_at)',
@@ -613,6 +621,10 @@ describe('rights of the roles inside', () => {
       'remittance_batches INSERT (*)',
       'remittance_batches SELECT (*)',
       'remittance_batches UPDATE (paid_by, paid_on, status)',
+      // Reprises (question 297): written by app.change_payment, taken back by the validation.
+      'remittance_clawbacks INSERT (*)',
+      'remittance_clawbacks SELECT (*)',
+      'remittance_clawbacks UPDATE (remittance_id)',
       'remittance_lines INSERT (*)',
       'remittance_lines SELECT (*)',
       'remittances INSERT (*)',
@@ -626,6 +638,18 @@ describe('rights of the roles inside', () => {
       'credit_note_refunds INSERT (*)',
       'credit_note_refunds SELECT (*)',
       'credit_note_refunds UPDATE (remittance_id)',
+      // Invoices typed by hand (question 298): the drafts of their author, the settlement noted once.
+      'invoice_drafts DELETE (*)',
+      'invoice_drafts INSERT (*)',
+      'invoice_drafts SELECT (*)',
+      'invoice_drafts UPDATE (creditor_id, lines, template_id, updated_at)',
+      'invoice_settlements INSERT (*)',
+      'invoice_settlements SELECT (*)',
+      // Quotes and contracts (question 299): the drafts of their author, the answer of the client noted once.
+      'commercial_documents DELETE (*)',
+      'commercial_documents INSERT (*)',
+      'commercial_documents SELECT (*)',
+      'commercial_documents UPDATE (creditor_id, decided_by, decided_for_id, decided_on, decision, lines, prospect, template_id, terms, updated_at)',
       // The registry of the RGPD: its functions only.
       'gdpr_requests INSERT (*)',
       'gdpr_requests SELECT (*)',
@@ -656,7 +680,7 @@ describe('rights of the roles inside', () => {
       'payment_plans SELECT (case_id, creditor_id, document_sha256, id, months, requested_by, status, total_cents, version)',
       'payment_plans UPDATE (accepted_at, accepted_ip, status, version)',
       'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
-      'payments SELECT (amount_cents, case_id, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
+      'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
       'payments UPDATE (bounce_reason, bounced_at, settled_at, status, version)',
       'plan_approvals INSERT (case_id, creditor_id, plan_id, step)',
       'plan_approvals SELECT (decision, id, plan_id, step)',
@@ -671,7 +695,7 @@ describe('rights of the roles inside', () => {
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
       'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
-      'creditor_contacts SELECT (creditor_id, email)',
+      'creditor_contacts SELECT (creditor_id, email, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
@@ -700,6 +724,8 @@ describe('rights of the roles inside', () => {
       'credit_note_drafts SELECT (invoice_id, updated_at)',
       'credit_note_refunds DELETE (*)',
       'credit_note_refunds SELECT (credit_note_id, remittance_id)',
+      'invoice_settlements DELETE (*)',
+      'invoice_settlements SELECT (invoice_id)',
       'debtor_access_codes DELETE (*)',
       'debtor_access_codes SELECT (debtor_id)',
       'debtor_links DELETE (*)',
@@ -739,6 +765,8 @@ describe('rights of the roles inside', () => {
       'receipts SELECT (document_id, issued_at, payment_id)',
       'remittance_batches DELETE (*)',
       'remittance_batches SELECT (id, paid_on, status, validated_at)',
+      'remittance_clawbacks DELETE (*)',
+      'remittance_clawbacks SELECT (payment_id, remittance_id, remitted_id)',
       'remittance_lines DELETE (*)',
       'remittance_lines SELECT (case_id, payment_id, remittance_id)',
       'remittances DELETE (*)',
@@ -917,6 +945,7 @@ describe('rights on the functions', () => {
     // « Reversement et facture » once a batch is paid: whom to tell, and what to tell them.
     ['remittance_recipients', ['staff']],
     ['remittance_mail', ['staff']],
+    ['remittance_clawback_list', ['staff']],
     ['partner_document', ['partner']],
     ['partner_billing', ['partner']],
     ['billing_print', ['partner', 'staff']],
@@ -924,7 +953,13 @@ describe('rights on the functions', () => {
     ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
-    ...['invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
+    ...['save_invoice_draft', 'delete_invoice_draft', 'issue_invoice', 'settle_invoice'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['save_commercial_draft', 'delete_billing_draft', 'issue_commercial', 'decide_commercial', 'commercial_overview'].map(
+      (name) => [name, ['staff']] as [string, string[]],
+    ),
+    ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
+    ['commercial_print', ['staff']],
+    ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
     ['service_ready', ['staff']],
@@ -1041,7 +1076,9 @@ describe('rights on the functions', () => {
       'debtor_accept_plan debtor_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
-      'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail',
+      'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
+      'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
+      'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'my_display save_display',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(

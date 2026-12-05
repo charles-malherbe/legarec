@@ -130,7 +130,7 @@ export const AUDIT_ACTIONS = {
   REMITTANCE_RETAINED: 'Créancier retenu du lot de reversements',
   REMITTANCES_PAID: 'Reversements marqués comme versés',
   CREDIT_NOTE_ISSUED: 'Avoir émis',
-  BILLING_PDF_DOWNLOADED: 'PDF d’une facture ou d’un avoir téléchargé',
+  BILLING_PDF_DOWNLOADED: 'PDF d’un document de la facturation téléchargé',
   STATEMENT_PDF_DOWNLOADED: 'Relevé PDF d’un créancier téléchargé',
   REMITTANCE_STATEMENT_DOWNLOADED: 'Relevé de reversement téléchargé',
   // Signed mandate agreement (question 198)
@@ -138,6 +138,18 @@ export const AUDIT_ACTIONS = {
   CREDITOR_AGREEMENT_DOWNLOADED: 'Convention de mandat signée téléchargée',
   CREDIT_NOTE_DRAFT_SAVED: 'Brouillon d’avoir enregistré',
   CREDIT_NOTE_DRAFT_DELETED: 'Brouillon d’avoir supprimé',
+  // Invoices typed by hand (question 298)
+  INVOICE_ISSUED: 'Facture émise',
+  INVOICE_SETTLED: 'Facture marquée réglée',
+  INVOICE_DRAFT_SAVED: 'Brouillon de facture enregistré',
+  INVOICE_DRAFT_DELETED: 'Brouillon de facture supprimé',
+  // Quotes and contracts, the answer of the client noted by hand (question 299)
+  COMMERCIAL_DRAFT_SAVED: 'Brouillon de devis ou de contrat enregistré',
+  COMMERCIAL_DRAFT_DELETED: 'Brouillon de devis ou de contrat supprimé',
+  QUOTE_ISSUED: 'Devis émis',
+  QUOTE_DECIDED: 'Réponse au devis notée',
+  CONTRACT_ISSUED: 'Contrat émis',
+  CONTRACT_SIGNED: 'Contrat marqué signé',
   // Registry of the RGPD
   GDPR_REQUEST_ADDED: 'Demande RGPD enregistrée',
   GDPR_REQUEST_ANSWERED: 'Demande RGPD traitée',

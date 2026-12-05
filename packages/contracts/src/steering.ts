@@ -193,13 +193,125 @@ export const billingDocument = z.object({
   duration: z.string().nullable(),
   status: z.string(),
   tone: z.enum(['success', 'marine', 'warning', 'danger', 'neutral']),
+  /** An invoice typed by hand (question 298): its due day; null for a commission, settled by its remittance. */
+  dueOn: z.iso.date().nullable().optional(),
+  /** What is still due on it, with tax, credit notes taken off: the amount the settlement confirms. */
+  left: cents.optional(),
+  /** « Marquer réglée »: an invoice typed by hand, not settled, with something still due. */
+  settleable: z.boolean().optional(),
+  /** A quote: valid until that day (30 days after its issuance). */
+  validUntil: z.iso.date().nullable().optional(),
+  /** The answer of the client may still be noted (question 299): a quote neither accepted nor refused, a contract not signed. */
+  decidable: z.boolean().optional(),
+  /** A quote to a prospect (question 300): no contact to send it to, its PDF only. */
+  toProspect: z.boolean().optional(),
 });
+/** A draft of invoice, quote or contract: its author's alone, without a number (questions 298 and 299). */
+export const billingDraft = z.object({
+  id: z.string(),
+  /** INVOICE when absent. */
+  type: billingType.optional(),
+  templateId: z.string(),
+  /** Null for a quote to a prospect. */
+  clientId: z.string().nullable(),
+  client: z.string(),
+  prospect: z.object({ name: z.string(), address: z.string(), siren: z.string().nullable(), signer: z.string() }).nullable().optional(),
+  lines: z.array(z.object({ label: z.string(), quantity: z.number(), unitPrice: cents })),
+  terms: z.array(z.object({ id: z.string(), label: z.string(), value: z.string() })).optional(),
+  amount: cents.nullable(),
+  updatedAt: z.string(),
+});
+export type BillingDraft = z.infer<typeof billingDraft>;
+/** POST /billing: the draft saved (no number), or the invoice issued with its number. */
+export const billingSaved = z.object({ id: z.string(), number: z.string().nullable() });
+/** Templates of invoice typed by hand; a commission is invoiced by its remittance only. */
+export const MANUAL_INVOICE_TEMPLATES = ['frais', 'forfait'] as const;
+/** Templates of quote and of contract (question 299). */
+export const QUOTE_TEMPLATES = ['amiable', 'judiciaire', 'audit'] as const;
+export const CONTRACT_TEMPLATES = ['convention', 'avenant', 'mandat'] as const;
+/** What a quote or a contract is about, by its template: the subject of its row and of its preview. */
+export const COMMERCIAL_SUBJECTS: Record<string, string> = {
+  amiable: 'Recouvrement amiable',
+  judiciaire: 'Recouvrement judiciaire',
+  audit: 'Audit de portefeuille',
+  convention: 'Convention de recouvrement amiable',
+  avenant: 'Avenant tarifaire',
+  mandat: 'Mandat de recouvrement judiciaire',
+};
+/** ISO day `months` months after another one (the 31st becomes the last day of a shorter month). */
+export function monthsAfter(day: string, months: number) {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  const last = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(date, last))).toISOString().slice(0, 10);
+}
+/** An issued quote or contract as the API reads it. */
+export interface CommercialRead {
+  kind: 'QUOTE' | 'CONTRACT';
+  validUntil: string | null;
+  startsOn: string | null;
+  termMonths: number | null;
+  renewable: boolean | null;
+  noticeMonths: number | null;
+  decision: 'ACCEPTED' | 'REFUSED' | 'SIGNED' | null;
+}
+/**
+ * The status of a quote or a contract is never written (question 299): the answer noted, the validity of a quote, and for a
+ * contract signed without renewal, its end and its notice say it. With the duration a contract shows instead of an amount.
+ */
+export function commercialStatus(
+  doc: CommercialRead,
+  today: string,
+): { status: string; tone: 'success' | 'marine' | 'warning' | 'danger' | 'neutral'; duration: string | null; decidable: boolean } {
+  if (doc.kind === 'QUOTE') {
+    if (doc.decision === 'ACCEPTED') return { status: 'Accepté', tone: 'success', duration: null, decidable: false };
+    if (doc.decision === 'REFUSED') return { status: 'Refusé', tone: 'neutral', duration: null, decidable: false };
+    // Expired, it may still be refused: accepted, no more.
+    if (doc.validUntil && doc.validUntil < today) return { status: 'Expiré', tone: 'neutral', duration: null, decidable: true };
+    return { status: 'En attente', tone: 'warning', duration: null, decidable: true };
+  }
+  const months = doc.termMonths ?? 0;
+  const ends = doc.startsOn ? monthsAfter(doc.startsOn, months) : null;
+  const last = ends ? new Date(Date.parse(`${ends}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : null;
+  const duration =
+    doc.renewable || !last ? `${months} mois, reconductible` : `${months} mois, jusqu’au ${last.slice(8, 10)}/${last.slice(5, 7)}/${last.slice(0, 4)}`;
+  if (doc.decision !== 'SIGNED') return { status: 'En attente de signature', tone: 'warning', duration, decidable: true };
+  if (!doc.renewable && ends) {
+    if (today >= ends) return { status: 'Terminé', tone: 'neutral', duration, decidable: false };
+    if (today >= monthsAfter(ends, -(doc.noticeMonths ?? 0))) return { status: 'À renouveler', tone: 'danger', duration, decidable: false };
+  }
+  return { status: 'Signé', tone: 'success', duration, decidable: false };
+}
+export interface ContractTerms {
+  startsOn: string;
+  termMonths: number;
+  renewable: boolean;
+  noticeMonths: number;
+}
+/**
+ * The terms of a contract as typed (« 01/01/2027 », « 12 mois, reconductible », « 3 mois »): what they say of its dates,
+ * or null when one is missing or written otherwise. The rate, the fee and the payment plans are printed as typed.
+ */
+export function readContractTerms(terms: readonly { id: string; value: string }[]): ContractTerms | null {
+  const value = (id: string) => terms.find((item) => item.id === id)?.value.trim() ?? '';
+  const start = /^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(value('start'));
+  const term = /^(\d{1,3}) mois, (reconductible|non reconductible)$/u.exec(value('term'));
+  const notice = /^(\d{1,2}) mois$/u.exec(value('notice'));
+  if (!start || !term || !notice || !/^\d+(?:,\d+)? % HT$/u.test(value('rate')) || !/^\d+(?:,\d+)? € HT$/u.test(value('fee'))) return null;
+  const startsOn = `${start[3]}-${start[2]}-${start[1]}`;
+  const day = new Date(`${startsOn}T12:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== startsOn) return null;
+  const termMonths = Number(term[1]);
+  const noticeMonths = Number(notice[1]);
+  if (termMonths < 1 || termMonths > 120 || noticeMonths > 24) return null;
+  return { startsOn, termMonths, renewable: term[2] === 'reconductible', noticeMonths };
+}
 /** « PDF » of an invoice or a credit note: the request, written by the worker and then read once ready. */
 export const billingPdfAsked = z.object({ id: z.string() });
 export const billingData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string(), vat: z.string(), signer: z.string() }),
   clients: z.array(z.object({ id: z.string(), name: z.string(), legal: z.string(), siren: z.string(), address: z.string(), signer: z.string() })),
   documents: z.array(billingDocument),
+  drafts: z.array(billingDraft).optional(),
   /** Provisional, for the types that have a series: drawn at the issuance only. */
   nextNumbers: z.partialRecord(billingType, z.string()),
   stats: z.array(z.object({ label: z.string(), value: z.string(), sub: z.string(), tone: z.enum(['default', 'danger', 'warning']).optional() })),

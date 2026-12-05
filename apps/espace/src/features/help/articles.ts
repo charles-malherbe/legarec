@@ -170,6 +170,22 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'support',
+        title: 'Contacter le support',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Aide](/aide#contact), carte « Contacter le support » ; si une recherche ne trouve aucun article, « Contactez le support » y mène avec votre recherche en début de message.',
+              'Choisissez le sujet et décrivez votre question (10 à 5 000 caractères), sans nom de débiteur ni référence de dossier.',
+              '« Envoyer la demande » montre un récapitulatif (sujet, début du message, adresse de réponse) avant l’envoi.',
+              'La demande reçoit un numéro et part au Développeur, avec votre nom et votre rôle (au Directeur quand c’est le Développeur qui écrit). La réponse arrive à votre adresse e-mail.',
+            ],
+          },
+          { kind: 'p', text: 'Au plus 10 demandes par heure et par personne ; au-delà, écrivez à support@legarec.fr.' },
+        ],
+      },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     updated: UPDATED,
@@ -191,7 +207,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
-              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages. Choisissez avec les flèches et Entrée.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
+              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
@@ -299,6 +316,23 @@ export const ARTICLES: Article[] = [
         id: 'densite',
         title: 'Densité des tableaux',
         blocks: [{ kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' }],
+      },
+      {
+        id: 'formats',
+        title: 'Noms, numéros et adresses',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Une personne s’écrit prénom puis NOM : « Marie DUBREUIL », quelle que soit la façon dont elle a été saisie.',
+              'Une société s’affiche sous son nom usuel plutôt que sa raison sociale, jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales).',
+              'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
+              'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
+              'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+            ],
+          },
+          { kind: 'p', text: 'Seul l’affichage change : ce qui a été saisi est conservé tel quel.' },
+        ],
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
@@ -515,7 +549,8 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Encaissé', 'Paiements définitifs : chèques encaissés et virements rapprochés depuis le dernier lot'],
               ['Commission', 'Calculée par l’application selon le mandat du créancier, non modifiable à la main'],
-              ['Net reversé', 'Encaissé moins la commission : le montant viré au créancier'],
+              ['Reprises', 'Chèques revenus impayés après un reversement précédent, repris sur celui-ci'],
+              ['Net reversé', 'Encaissé moins la commission et les reprises, plus les avoirs rendus : le montant viré au créancier'],
             ],
           },
           {
@@ -899,6 +934,10 @@ export const ARTICLES: Article[] = [
               ['Encaissé (chèque)', 'Le paiement devient définitif et la quittance est générée'],
               ['Rapprocher (virement)', 'Le virement est rapproché du dossier : la quittance est générée immédiatement'],
               ['Impayé (chèque)', 'Avec un motif de rejet : le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend'],
+              [
+                'Impayé (chèque déjà encaissé)',
+                'Le chèque revient de la banque : même effet, sa quittance ne vaut plus, et s’il a déjà été reversé au créancier, il est repris sur son prochain reversement',
+              ],
             ],
           },
           {
@@ -982,14 +1021,45 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
               'Choisissez le type, le modèle et le client : l’aperçu se met à jour au fur et à mesure.',
               'Ajoutez des lignes avec « + Ajouter une ligne ».',
-              '« Enregistrer le brouillon », ou « Envoyer ».',
+              '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
             ],
           },
           {
             kind: 'list',
             items: [
-              'Devis : envoyé par e-mail avec un lien de signature électronique, valable 30 jours.',
-              'Contrat : les deux signataires reçoivent un lien de signature ; il s’applique dès la seconde signature.',
+              'Facture : modèles « Refacturation de frais de procédure » et « Facture forfaitaire ». La « Facture de commission mensuelle » est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
+              'Devis : modèles « Devis recouvrement amiable », « Devis recouvrement judiciaire » et « Devis audit de portefeuille », pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
+              'Contrat : modèles « Convention de recouvrement amiable », « Avenant tarifaire » et « Mandat de recouvrement judiciaire », pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'facture',
+        title: 'Brouillon, émission et règlement d’une facture',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Enregistrer le brouillon » : sans numéro, visible de vous seul. Il apparaît en tête de l’onglet Factures, « Brouillon » ; « Reprendre » le rouvre, « Supprimer » l’efface après confirmation. Un brouillon laissé 30 jours sans changement est supprimé.',
+              '« Émettre la facture » demande confirmation avec le client, les totaux et l’échéance : la facture prend le numéro FA- suivant, celui des factures de commission, et l’échéance est à 30 jours. Elle ne se modifie plus : toute correction passe par un avoir. « Envoyer » l’adresse ensuite au créancier depuis votre boîte.',
+              '« Marquer réglée » : quand le créancier a payé, indiquez la date et le mode (chèque ou virement), puis confirmez. Le règlement est noté une seule fois ; la facture passe « Réglée ». Une facture dont l’échéance est passée sans règlement est « En retard ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'devis-contrat',
+        title: 'Devis et contrats : émission et réponse du client',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Enregistrer le brouillon » : sans numéro, visible de vous seul, en tête de l’onglet Devis ou Contrats ; « Reprendre » le rouvre, « Supprimer » l’efface après confirmation. Un brouillon laissé 30 jours sans changement est supprimé.',
+              '« Émettre le devis » demande confirmation avec le client, les totaux et la date de fin de validité : le devis prend le numéro DE- suivant et vaut 30 jours. « Émettre le contrat » demande confirmation avec le créancier, les signataires, le taux et la durée : il prend le numéro CT- suivant. Un document émis ne se modifie plus.',
+              'Il n’y a pas de signature électronique : le client retourne le devis daté et signé, le contrat est signé sur papier par les deux signataires. Notez ensuite sa réponse depuis la liste : « Marquer accepté » ou « Marquer refusé » pour un devis (un devis expiré ne peut plus qu’être refusé), « Marquer signé » avec la date de la seconde signature pour un contrat. La réponse est confirmée et notée une seule fois.',
+              'Statuts : devis « En attente », « Expiré », « Accepté », « Refusé » ; contrat « En attente de signature », « Signé », et pour un contrat non reconductible « À renouveler » pendant le préavis, puis « Terminé ». L’en-tête compte les devis en attente et les contrats actifs, à renouveler et à signer.',
+              '« PDF » télécharge le devis ou le contrat émis, avec les cases « Date et signature » à remplir. « Envoyer » ouvre un message de votre boîte vers un contact du créancier, le PDF joint au départ. Un devis à un prospect n’a pas de contact : « Envoyer » reste inactif, téléchargez son PDF et adressez-le vous-même.',
             ],
           },
         ],
@@ -1052,7 +1122,21 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans « Virements à faire » ou « Versés », « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture de commission de ce reversement, motif prérempli (« Correction du reversement du… »). Rien n’est écrit avant « Enregistrer le brouillon » ou « Émettre l’avoir », qui demande confirmation avec le récapitulatif. Les reprises (chèque impayé après reversement) n’existent pas pour l’instant.',
+            text: 'Dans « Virements à faire » ou « Versés », « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture de commission de ce reversement, motif prérempli (« Correction du reversement du… »). Rien n’est écrit avant « Enregistrer le brouillon » ou « Émettre l’avoir », qui demande confirmation avec le récapitulatif.',
+          },
+        ],
+      },
+      {
+        id: 'reprises',
+        title: 'Reprises : chèque impayé après reversement',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un chèque déjà encaissé peut revenir impayé de la banque : le gestionnaire le déclare « Impayé » dans le dossier. S’il a déjà été reversé, son montant est repris sur le prochain reversement du créancier : colonne « À verser » (« après … de reprise ») du lot à valider et ligne « Reprises » de la confirmation. Si rien ne le couvre encore, le créancier est « Sous le seuil » et la reprise attend le lot suivant.',
+          },
+          {
+            kind: 'p',
+            text: 'La carte « Reprises », sous le lot à valider, liste chaque chèque concerné : dossier, date de l’impayé, date du reversement, montant repris et commission facturée dessus. Cette commission se corrige par un avoir : « Préparer l’avoir » ouvre [Facturation](/facturation) sur la facture du reversement, motif et montant hors taxes de la commission préremplis, suite « Prochain reversement ». Rien n’est écrit avant l’émission confirmée.',
           },
         ],
       },
@@ -1385,7 +1469,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
-              'Directeur : chiffres globaux (encours, recouvré, taux, délai moyen), par période et par créancier.',
+              'Directeur : chiffres globaux (encours, recouvré, taux), par période et par créancier. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
               'Développeur : administration technique et support des collaborateurs, sans dossier.',
             ],
           },
@@ -1416,7 +1500,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés (Aujourd’hui, 7 jours, 30 jours), les points d’attention et les objectifs. Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes.',
+            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes.',
           },
         ],
       },
@@ -1494,11 +1578,15 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil : nom, fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Modifier mon profil », puis Mon profil, Sécurité et connexion, Préférences de notification, Préférences d’affichage et Paramètres du cabinet.',
           },
         ],
       },
@@ -1721,7 +1809,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ».',
+            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone.',
           },
           {
             kind: 'note',

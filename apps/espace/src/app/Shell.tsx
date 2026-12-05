@@ -1,6 +1,9 @@
 import {
   caseDetail,
+  companyName,
   creditorDetail,
+  fullName,
+  personName,
   firmGroups,
   holdsDelegation,
   technicalGroups,
@@ -125,6 +128,7 @@ const CREATE = [
 const PAGES: [string, string][] = [
   ['/', 'Tableau de bord'],
   ['/debiteurs', 'Débiteurs'],
+  ['/creanciers', 'Créanciers'],
   ['/relances', 'Relances'],
   ['/echeanciers', 'Échéanciers'],
   ['/contentieux', 'Contentieux'],
@@ -139,6 +143,8 @@ const PAGES: [string, string][] = [
   ['/documents/rediger', 'Rédiger un courrier'],
   ['/aide', 'Centre d’aide'],
   ['/parametres', 'Paramètres du cabinet'],
+  ['/parametres/techniques', 'Paramètres techniques'],
+  ['/notifications', 'Notifications'],
   ['/compte', 'Mon compte'],
 ];
 const GROUP_LABEL = { DEBTOR: 'Débiteurs', CREDITOR: 'Créanciers', INVOICE: 'Factures' } as const;
@@ -175,6 +181,26 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
 ];
 
 /** The title of the settings section an address opens: « /parametres/regles » → « Règles et validations ». */
+/** Without accents nor capitals: « parametres » finds « Paramètres » (05/12/2026). */
+const folded = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+/** Every word typed, anywhere in the text: « param tech » finds « Paramètres techniques ». */
+const matchesAll = (typed: string, ...texts: string[]) => {
+  const words = folded(typed).split(/\s+/u).filter(Boolean);
+  const haystack = folded(texts.join(' '));
+  return words.length > 0 && words.every((word) => haystack.includes(word));
+};
+/** The sections of Paramètres, by their title and what they hold. */
+const SETTINGS_SECTIONS = [
+  ...firmGroups().flatMap((group) => group.items.map((item) => ({ href: `/parametres/${item.id}`, title: item.title, sub: item.description }))),
+  ...technicalGroups().flatMap((group) =>
+    group.items.map((item) => ({ href: `/parametres/techniques/${item.id}`, title: item.title, sub: `Paramètres techniques · ${item.description}` })),
+  ),
+];
+
 function sectionTitle(pathname: string) {
   const [, technical, id] = /^\/parametres\/(techniques\/)?([^/]+)$/u.exec(pathname) ?? [];
   if (!id) return undefined;
@@ -207,7 +233,7 @@ export function Shell() {
   const [query, setQuery] = useState('');
   const [debounced] = useDebouncedValue(query.trim(), 200);
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell') });
-  const { data: hits = [] } = useQuery({
+  const { data: hits = [], isFetching: searchingApi } = useQuery({
     queryKey: ['search', debounced],
     queryFn: () => api(z.array(searchHit), '/search', { method: 'POST', body: { query: debounced } }),
     enabled: debounced.length > 0,
@@ -337,13 +363,28 @@ export function Shell() {
   const { data: openCreditor } = useApi(creditorDetail, `/creditors/${creditorId}`, { enabled: !!creditorId && user.role !== 'DEVELOPER' });
   const steps =
     creditorId && openCreditor
-      ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: openCreditor.name }]
+      ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]
       : caseId && openCase
-        ? [{ label: 'Créanciers', href: '/creanciers' }, { label: openCase.creditor, href: `/creanciers/${openCase.creditorId}` }, { label: openCase.name }]
+        ? [
+            { label: 'Créanciers', href: '/creanciers' },
+            { label: companyName(openCase.creditor), href: `/creanciers/${openCase.creditorId}` },
+            { label: openCase.isIndividual ? fullName(openCase.name) : companyName(openCase.name) },
+          ]
         : trail;
   const acting = delegationFor(pathname, user);
   const typed = query.trim();
-  const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && label.toLowerCase().includes(typed.toLowerCase())).slice(0, 4);
+  const pageHits = (
+    typed ? PAGES.filter(([href, label]) => canOpen(href, user) && matchesAll(typed, label)) : PAGES.filter(([href]) => canOpen(href, user))
+  ).slice(0, 4);
+  const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];
+  // The articles of the help are only loaded once something is typed.
+  const { data: articles = [] } = useQuery({
+    queryKey: ['help-titles'],
+    queryFn: async () => (await import('../features/help/articles')).ARTICLES.map(({ slug, title, summary }) => ({ slug, title, summary })),
+    enabled: typed.length > 1,
+    staleTime: Infinity,
+  });
+  const helpHits = typed.length > 1 ? articles.filter((item) => matchesAll(typed, item.title, item.summary)).slice(0, 3) : [];
   // Before anything is typed, the last cases opened; then what the API finds.
   const caseHits = typed
     ? debounced
@@ -373,12 +414,14 @@ export function Shell() {
       <div className={css.main}>
         <Topbar
           trail={steps}
-          account={{ name: `${user.firstName} ${user.lastName}`, email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension }}
+          account={{ name: personName(user.firstName, user.lastName), email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension }}
           presence={{ value: presence, onChange: setPresence }}
           search={{
             query,
             onQuery: setQuery,
             onOpen: (hit) => void navigate(hit.href),
+            // While the API is asked, « Recherche… » rather than « Aucun résultat ».
+            loading: typed.length > 0 && (debounced !== typed || searchingApi),
             hits: [
               ...caseHits,
               ...pageHits.map(([href, label]) => ({
@@ -388,6 +431,22 @@ export function Shell() {
                 sub: pending(href) ? 'Page · bientôt disponible' : 'Page',
                 href,
                 initials: '→',
+              })),
+              ...sectionHits.map((item) => ({
+                id: `section:${item.href}`,
+                group: 'Paramètres',
+                title: item.title,
+                sub: item.sub,
+                href: item.href,
+                initials: '⚙',
+              })),
+              ...helpHits.map((item) => ({
+                id: `help:${item.slug}`,
+                group: 'Aide',
+                title: item.title,
+                sub: item.summary,
+                href: `/aide/${item.slug}`,
+                initials: '?',
               })),
             ],
           }}
@@ -403,6 +462,7 @@ export function Shell() {
             { label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' },
             { label: 'Sécurité et connexion', href: '/compte?onglet=securite', icon: 'shield', hint: '2FA' },
             { label: 'Préférences de notification', href: '/compte?onglet=notifications', icon: 'bell' },
+            { label: 'Préférences d’affichage', href: '/compte?onglet=preferences', icon: 'palette' },
             { label: 'Paramètres du cabinet', href: '/parametres', icon: 'settings' },
           ]}
           display={{

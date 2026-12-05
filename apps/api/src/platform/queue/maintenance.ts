@@ -38,6 +38,21 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['case-history', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_old_history() AS removed`)],
   // Drafts of credit notes left aside, 30 days after their last change.
   ['credit-note-drafts', (tx) => tx.$executeRaw`DELETE FROM credit_note_drafts WHERE updated_at < now() - interval '30 days'`],
+  // Drafts of invoices typed by hand, the same (question 298).
+  ['invoice-drafts', (tx) => tx.$executeRaw`DELETE FROM invoice_drafts WHERE updated_at < now() - interval '30 days'`],
+  // Quotes and contracts (question 299): a draft after 30 days, a quote not accepted 3 years after its issuance, the others
+  // 10 years after the end of the year of their issuance.
+  [
+    'commercial-documents',
+    // Their requests of PDF go in the same statement (question 300).
+    (tx) => tx.$executeRaw`
+      WITH gone AS (
+        SELECT id FROM commercial_documents WHERE (number IS NULL AND updated_at < now() - interval '30 days')
+          OR (kind = 'QUOTE' AND decision IS DISTINCT FROM 'ACCEPTED' AND issued_on < (now() AT TIME ZONE 'Europe/Paris')::date - interval '3 years')
+          OR issued_on < make_date(extract(year FROM now() AT TIME ZONE 'Europe/Paris')::integer - 10, 1, 1)
+      ), pdfs AS (DELETE FROM billing_pdfs WHERE commercial_id IN (SELECT id FROM gone))
+      DELETE FROM commercial_documents WHERE id IN (SELECT id FROM gone)`,
+  ],
   // Messages without a code, unverified: 6 months.
   ['limited-messages', (tx) => tx.$executeRaw`DELETE FROM limited_messages WHERE created_at < now() - interval '6 months'`],
   ['task-marks', (tx) => tx.$executeRaw`DELETE FROM task_marks WHERE done_at < now() - interval '2 years'`],
