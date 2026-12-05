@@ -12,7 +12,6 @@ import {
   type BillingType,
   type CreditNoteDraft,
   creditNotesData,
-  isHideableTemplate,
   templatesData,
 } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
@@ -55,10 +54,10 @@ export function BillingPage() {
   const sending = useSendDocument();
   const { data, isPending, error, refetch } = useApi(billingData, '/billing');
   // Read with the page, so that a model hidden in Paramètres › Modèles is never offered, even for an instant.
+  // A model removed there is no longer in the list (05/12/2026): it is not offered either.
+  const listed = useApi(templatesData, '/templates').data?.items;
   const hiddenModels = new Set(
-    (useApi(templatesData, '/templates').data?.items ?? []).flatMap((item) =>
-      item.hidden && isHideableTemplate(item.id) ? [BILLING_MODEL_OF[item.id as keyof typeof BILLING_MODEL_OF]] : [],
-    ),
+    listed ? Object.entries(BILLING_MODEL_OF).flatMap(([id, model]) => (listed.some((item) => item.id === id && !item.hidden) ? [] : [model])) : [],
   );
   const [creating, setCreating] = useState(true);
   const [tab, setTab] = useState<Kind>('INVOICE');
@@ -457,7 +456,14 @@ function DocumentCreator({
               )}
               {lines.map((line, index) => (
                 <div key={index} className={css.line}>
-                  <Champ label={`Désignation, ligne ${index + 1}`} hideLabel placeholder="Désignation" maxLength={200} value={line.label} onChange={(label) => update(index, { label })} />
+                  <Champ
+                    label={`Désignation, ligne ${index + 1}`}
+                    hideLabel
+                    placeholder="Désignation"
+                    maxLength={200}
+                    value={line.label}
+                    onChange={(label) => update(index, { label })}
+                  />
                   <Champ
                     label={`Quantité, ligne ${index + 1}`}
                     hideLabel
@@ -512,8 +518,7 @@ function DocumentCreator({
               onPress={() =>
                 void save(true).then(
                   () => toast({ message: `${definition.label} enregistré en brouillon pour ${client.name}.` }),
-                  (problem: unknown) =>
-                    toast({ message: notAvailable(problem) ? NOT_AVAILABLE : 'L’enregistrement a échoué. Réessayez.', tone: 'danger' }),
+                  (problem: unknown) => toast({ message: notAvailable(problem) ? NOT_AVAILABLE : 'L’enregistrement a échoué. Réessayez.', tone: 'danger' }),
                 )
               }
             />

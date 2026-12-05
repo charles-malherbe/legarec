@@ -1,4 +1,4 @@
-import { composeQuery, REMINDER_BATCH_MAX, type ComposeData, type SendingOutcome, type SendingRefusal } from '@legarec/contracts';
+import { composeQuery, LETTER_TEMPLATES, REMINDER_BATCH_MAX, type ComposeData, type SendingOutcome, type SendingRefusal } from '@legarec/contracts';
 import type { REQUEST_BODIES } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -197,8 +197,16 @@ export class ComposeService {
     return { queued, skipped };
   }
 
+  /** A template hidden or removed in Paramètres › Modèles is offered neither to send nor to generate (05/12/2026). */
+  private async offered(template: Compose['template']): Promise<void> {
+    const code = LETTER_TEMPLATES[template as keyof typeof LETTER_TEMPLATES].slug;
+    const { tx } = this.database;
+    if ((await tx.hiddenTemplate.count({ where: { code } })) || (await tx.removedTemplate.count({ where: { code } }))) throw conflict('TEMPLATE_HIDDEN');
+  }
+
   async compose(body: Compose): Promise<SendingOutcome> {
     if (!TEMPLATES.has(body.template)) throw conflict('NOT_AVAILABLE');
+    await this.offered(body.template);
     if (!LETTER_DELAYS.includes(body.delay)) throw invalid({ field: 'delay' });
     if (!body.caseIds) {
       const filters = composeFilters(body.filters);
@@ -284,6 +292,7 @@ export class ComposeService {
    */
   async draft(body: Draft): Promise<void> {
     if (!TEMPLATES.has(body.template)) throw conflict('NOT_AVAILABLE');
+    await this.offered(body.template);
     return this.file(body.caseId, body.template as Written | 'CLEARANCE', LETTER_DELAYS[0]!, true);
   }
 }

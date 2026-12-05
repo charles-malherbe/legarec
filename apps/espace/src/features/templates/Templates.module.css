@@ -166,3 +166,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Paramètres › Modèles: four actions on each row, which wrap below the name on a narrow screen, and the preview under it. */
+.row {
+  flex-wrap: wrap;
+}
+.apercu {
+  flex-basis: 100%;
+  min-width: 0;
+}

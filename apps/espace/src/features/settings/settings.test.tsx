@@ -615,21 +615,48 @@ describe('templates', () => {
     expect(await screen.findByRole('heading', { name: 'Relance après appel', level: 1 })).toBeVisible();
     expect(screen.getByText(/\[TEXTE DU MODÈLE À IMPORTER\]/)).toBeVisible();
     openAs('cl', '/parametres/modeles');
-    expect(await screen.findByRole('link', { name: 'Ouvrir : Relance après appel' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Supprimer : Mise en demeure' })).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Modifier : Relance après appel' })).toBeVisible();
+    // A template a mandatory sending needs is kept: whoever tries is told why, without a dialog.
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Mise en demeure' }));
+    expect(await screen.findByText(/Indispensable : la mise en demeure précède toute procédure/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Relance après appel' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Supprimer le modèle' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Ouvrir : Relance après appel' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Modifier : Relance après appel' })).toBeNull());
     expect(await screen.findByText('Modèle supprimé.')).toBeVisible();
   });
-  it('hides a template of billing from Facturation, undoes it, and never hides the commission invoice (03/12/2026)', async () => {
+  it('shows a template in read only, with the merge fields of an example (05/12/2026)', async () => {
+    openAs('hb', '/parametres/modeles');
+    const show = await screen.findByRole('button', { name: 'Afficher : Relance amiable' });
+    await userEvent.click(show);
+    expect(show).toHaveAttribute('aria-expanded', 'true');
+    const preview = await screen.findByRole('region', { name: 'Aperçu en lecture seule' });
+    expect(await within(preview).findByText(/Lecture seule, avec les valeurs d’exemple/)).toBeVisible();
+    expect(within(preview).queryByText(/\{creance\.principal\}/)).toBeNull();
+  });
+  it('removes a template of the catalogue used by hand only; those of the reminders are hidden, never removed (05/12/2026)', async () => {
+    openAs('ad', '/parametres/modeles');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer : Relance amiable' }));
+    expect(await screen.findByText(/Utilisé par les relances automatiques ou un scénario : il ne se supprime pas/)).toBeVisible();
+    expect((await call('ad', '/templates/amiable', undefined, 'DELETE')).status).toBe(409);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Devis recouvrement amiable' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Conservés')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer le modèle' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Modifier : Devis recouvrement amiable' })).toBeNull());
+  });
+  it('hides any template but the mandatory ones, lists it under « Masqués », and no longer offers it (05/12/2026)', async () => {
     openAs('ad', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: 'Masquer : Facture forfaitaire' }));
-    expect(await screen.findByText('« Facture forfaitaire » est masqué : il n’est plus proposé dans Facturation.')).toBeVisible();
+    expect(await screen.findByText('« Facture forfaitaire » est masqué : il n’est plus proposé à l’envoi ni à la génération.')).toBeVisible();
     expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
     expect(screen.getByText('Masqué')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Masquer : Facture de commission mensuelle' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Masquer : Mise en demeure' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer : Facture de commission mensuelle' }));
+    expect(await screen.findByText(/Indispensable : les reversements émettent chaque mois la facture de commission/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer : Attestation de solde' }));
+    await screen.findByRole('button', { name: 'Réafficher : Attestation de solde' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Masqués' }));
+    expect(screen.getByRole('link', { name: 'Modifier : Attestation de solde' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Modifier : Mise en demeure' })).toBeNull();
     openAs('ad', '/facturation');
     expect(await screen.findByRole('radio', { name: /Refacturation de frais de procédure/ })).toBeVisible();
     expect(screen.queryByRole('radio', { name: /Facture forfaitaire/ })).toBeNull();

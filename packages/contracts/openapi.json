@@ -14997,6 +14997,13 @@
                           },
                           "hidden": {
                             "type": "boolean"
+                          },
+                          "removable": {
+                            "type": "boolean"
+                          },
+                          "kept": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -15008,7 +15015,9 @@
                           "uses",
                           "custom",
                           "hideable",
-                          "hidden"
+                          "hidden",
+                          "removable",
+                          "kept"
                         ],
                         "additionalProperties": false
                       }
@@ -15127,6 +15136,13 @@
                     },
                     "hidden": {
                       "type": "boolean"
+                    },
+                    "removable": {
+                      "type": "boolean"
+                    },
+                    "kept": {
+                      "nullable": true,
+                      "type": "string"
                     },
                     "kind": {
                       "type": "string",
@@ -15341,6 +15357,8 @@
                     "custom",
                     "hideable",
                     "hidden",
+                    "removable",
+                    "kept",
                     "kind",
                     "registered",
                     "quote",
@@ -15390,9 +15408,12 @@
         "x-access": {
           "portal": "staff",
           "roles": [
-            "DIRECTOR",
-            "COLLECTION_MANAGER"
-          ]
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -15411,9 +15432,12 @@
         "x-access": {
           "portal": "staff",
           "roles": [
-            "DIRECTOR",
-            "COLLECTION_MANAGER"
-          ]
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },
@@ -15432,9 +15456,12 @@
         "x-access": {
           "portal": "staff",
           "roles": [
-            "DIRECTOR",
-            "COLLECTION_MANAGER"
-          ]
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },

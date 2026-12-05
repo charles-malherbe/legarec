@@ -331,6 +331,7 @@ describe('rights of the roles inside', () => {
       // Templates: every version read, and those added by the firm; written by their functions.
       'custom_templates SELECT (code, created_at, created_by, id, kind, name, on_behalf_of_id, removed_at, removed_by)',
       'hidden_templates SELECT (code, hidden_at, hidden_by, on_behalf_of_id)',
+      'removed_templates SELECT (code, on_behalf_of_id, removed_at, removed_by)',
       'template_versions SELECT (accepted, checks, created_at, file_name, has_warnings, id, imported_by, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
       // Money: read only; written by the functions of the money.
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
@@ -509,8 +510,8 @@ describe('rights of the roles inside', () => {
       'mailbox_redirections INSERT (id, mailbox_id, target)',
       'mailbox_redirections SELECT (id, mailbox_id, ovh_id, removing, target)',
       'mailbox_redirections UPDATE (ovh_state, removing, target)',
-      'mailboxes INSERT (address, created_by, holder_id, id, kind, on_behalf_of_id, password_changed_at, password_cipher, size_mb)',
-      'mailboxes UPDATE (ovh_state, password_changed_at, password_cipher)',
+      'mailboxes INSERT (address, created_by, holder_id, id, kind, on_behalf_of_id, ovh_state, password_changed_at, password_cipher, size_mb, used_mb)',
+      'mailboxes UPDATE (ovh_state, password_changed_at, password_cipher, size_mb, used_mb)',
       'notification_preferences DELETE (*)',
       'notification_preferences SELECT (user_id)',
       'notifications DELETE (*)',
@@ -574,6 +575,8 @@ describe('rights of the roles inside', () => {
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
+      'removed_templates INSERT (code, on_behalf_of_id, removed_by)',
+      'removed_templates SELECT (*)',
       'template_versions INSERT (accepted, checks, file_name, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
       'template_versions SELECT (*)',
       'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',
@@ -921,6 +924,8 @@ describe('rights on the functions', () => {
       'remove_mailbox_auto_reply',
     ].map((name) => [name, ['staff']] as [string, string[]]),
     ['ovh_mail_keys', ['worker']],
+    // The mailboxes as OVH has them, read every night (question 239).
+    ['record_ovh_mailbox', ['worker']],
     // Messages of the team (lot R).
     ...['queue_staff_email', 'my_mailbox', 'handles_mailbox'].map((name) => [name, ['staff']] as [string, string[]]),
     ['collection_mailbox_password', ['worker']],
@@ -993,7 +998,7 @@ describe('rights on the functions', () => {
       'invite_member cancel_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
-      'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys',
+      'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms ovh_sms_keys access_code_sms debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
