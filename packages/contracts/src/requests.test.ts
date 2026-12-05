@@ -321,6 +321,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       },
     ],
     'POST /billing/:id/settlement': [{ paidOn: '2026-12-04', method: 'TRANSFER', expectedLeft: 3_600 }],
+    'POST /billing/:id/decision': [
+      { decision: 'ACCEPTED', decidedOn: '2026-12-04' },
+      { decision: 'SIGNED', decidedOn: '2026-12-04' },
+    ],
     'PUT /reports/scheduled/:id': [{ active: true }],
     'POST /reports/scheduled': [{ title: 'Synthèse hebdomadaire équipe', frequency: 'WEEKLY', recipients: ['cl', 'hb'] }],
     'PUT /reports/scheduled/:id/settings': [{ title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] }],

@@ -900,6 +900,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 }),
     expect: only({ director: 404, manager: 404 }),
   },
+  // The answer of the client to a quote or a contract (question 299): as the billing; an unknown document is nothing.
+  'POST /staff/billing/:id/decision': {
+    path: () => `/staff/billing/${randomUUID()}/decision`,
+    body: () => ({ decision: 'ACCEPTED', decidedOn: '2026-12-01' }),
+    expect: only({ director: 404, manager: 404 }),
+  },
   // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
   'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },
   'GET /staff/billing/pdfs/:id/file': { path: () => `/staff/billing/pdfs/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },

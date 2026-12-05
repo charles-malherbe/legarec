@@ -4,10 +4,14 @@ import {
   billingRecipients,
   billingSaved,
   billingTotals,
+  COMMERCIAL_SUBJECTS,
+  commercialStatus,
+  type CommercialRead,
   formatCents,
   type BillingRecipients,
   formatSiren,
   MANUAL_INVOICE_TEMPLATES,
+  readContractTerms,
   REQUEST_BODIES,
 } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
@@ -16,7 +20,7 @@ import type { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
-import { conflict, forbidden } from '../../platform/errors/api-error';
+import { conflict, forbidden, invalid } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
@@ -52,6 +56,32 @@ interface Read {
   dueGross: number;
   dueCount: number;
 }
+type Line = { label: string; quantity: number; unit_cents: number };
+type Prospect = { name: string; address: string; siren: string | null; signer: string };
+/** Quotes and contracts (question 299), as `app.commercial_overview` reads them. */
+interface Commercial {
+  documents: (CommercialRead & {
+    id: string;
+    templateId: string;
+    number: string;
+    creditorId: string | null;
+    client: { name: string; siren: string | null; prospect?: boolean };
+    issuedOn: string;
+    gross: number | null;
+  })[];
+  drafts: {
+    id: string;
+    kind: 'QUOTE' | 'CONTRACT';
+    templateId: string;
+    creditorId: string | null;
+    prospect: Prospect | null;
+    lines: Line[];
+    terms: { id: string; label: string; value: string }[];
+    updatedAt: string;
+  }[];
+  nextQuote: string;
+  nextContract: string;
+}
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 const paris = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'Europe/Paris' }).format(new Date());
 
@@ -70,8 +100,8 @@ const linesOf = (lines: { label: string; quantity: number; unitPrice: number }[]
 
 /**
  * The screen « Facturation »: the invoices the firm really issued, those of the commission made by the remittances and those
- * typed by hand (question 298). The Director, or the manager acting for them, as the credit notes. Quotes and contracts have
- * no table yet (questions 195 and 196): none is listed, none is created.
+ * typed by hand (question 298), with the quotes and the contracts (question 299). The Director, or the manager acting for
+ * them, as the credit notes.
  */
 @ApiTags('remittances')
 @Controller('staff/billing')
@@ -90,8 +120,10 @@ export class BillingController {
     const tx = this.database.tx;
     // PostgreSQL checks again who reads, before anything else is fetched.
     const [{ data }] = (await tx.$queryRaw<{ data: Read }[]>`SELECT app.billing_overview() AS data`) as [{ data: Read }];
+    const [{ offers }] = (await tx.$queryRaw<{ offers: Commercial }[]>`SELECT app.commercial_overview() AS offers`) as [{ offers: Commercial }];
+    const named = [...data.invoices, ...data.drafts, ...offers.drafts].flatMap((item) => (item.creditorId ? [item.creditorId] : []));
     const creditors = await tx.creditor.findMany({
-      where: { OR: [{ status: 'ACTIVE' }, { id: { in: [...new Set([...data.invoices, ...data.drafts].map((item) => item.creditorId))] } }] },
+      where: { OR: [{ status: 'ACTIVE' }, { id: { in: [...new Set(named)] } }] },
       orderBy: { name: 'asc' },
       select: {
         id: true,
@@ -120,7 +152,7 @@ export class BillingController {
         vat: firm('vat'),
         signer: director ? `${director.firstName} ${director.lastName}, direction` : '',
       },
-      // Whom the firm may bill: its creditors in activity. A prospect has no record (question 196).
+      // Whom the firm may bill: its creditors in activity. A prospect is typed on its quote (question 299).
       clients: creditors
         .filter((item) => item.status === 'ACTIVE')
         .map((item) => {
@@ -134,37 +166,78 @@ export class BillingController {
             signer: contact ? [contact.name, contact.title].filter(Boolean).join(', ') : '',
           };
         }),
-      documents: data.invoices.map((invoice) => {
-        const creditor = byId.get(invoice.creditorId);
-        return {
-          id: invoice.id,
-          type: 'INVOICE' as const,
-          number: invoice.number,
-          client: creditor?.name ?? '',
-          idLine: creditor?.siren ? `SIREN ${formatSiren(creditor.siren)}` : 'SIREN à renseigner',
-          subject: [...new Set(invoice.labels)].join(' · '),
-          date: invoice.issuedOn,
-          amount: invoice.gross,
-          duration: null,
-          ...statusOf(invoice, today),
-          dueOn: invoice.dueOn,
-          left: invoice.left,
-          settleable: invoice.dueOn !== null && invoice.settledOn === null && invoice.left > 0,
-        };
-      }),
-      drafts: data.drafts.map((draft) => {
-        const lines = draft.lines.map((line) => ({ label: line.label, quantity: line.quantity, unitPrice: line.unit_cents }));
-        return {
-          id: draft.id,
-          templateId: draft.templateId,
-          clientId: draft.creditorId,
-          client: byId.get(draft.creditorId)?.name ?? '',
-          lines,
-          amount: billingTotals(lines).gross,
-          updatedAt: new Date(draft.updatedAt).toISOString(),
-        };
-      }),
-      nextNumbers: { INVOICE: data.nextInvoice },
+      documents: data.invoices
+        .map((invoice): Data['documents'][number] => {
+          const creditor = byId.get(invoice.creditorId);
+          return {
+            id: invoice.id,
+            type: 'INVOICE' as const,
+            number: invoice.number,
+            client: creditor?.name ?? '',
+            idLine: creditor?.siren ? `SIREN ${formatSiren(creditor.siren)}` : 'SIREN à renseigner',
+            subject: [...new Set(invoice.labels)].join(' · '),
+            date: invoice.issuedOn,
+            amount: invoice.gross,
+            duration: null,
+            ...statusOf(invoice, today),
+            dueOn: invoice.dueOn,
+            left: invoice.left,
+            settleable: invoice.dueOn !== null && invoice.settledOn === null && invoice.left > 0,
+          };
+        })
+        .concat(
+          offers.documents.map((offer): Data['documents'][number] => {
+            const { status, tone, duration, decidable } = commercialStatus(offer, today);
+            const prospect = offer.client.prospect === true;
+            const siren = offer.client.siren ? `SIREN ${formatSiren(offer.client.siren)}` : '';
+            return {
+              id: offer.id,
+              type: offer.kind,
+              number: offer.number,
+              client: offer.client.name,
+              idLine: prospect ? ['Prospect', siren].filter(Boolean).join(' · ') : siren || 'SIREN à renseigner',
+              subject: COMMERCIAL_SUBJECTS[offer.templateId] ?? '',
+              date: offer.issuedOn,
+              amount: offer.kind === 'QUOTE' ? offer.gross : null,
+              duration,
+              status,
+              tone,
+              validUntil: offer.validUntil,
+              decidable,
+            };
+          }),
+        ),
+      drafts: data.drafts
+        .map((draft): NonNullable<Data['drafts']>[number] => {
+          const lines = draft.lines.map((line) => ({ label: line.label, quantity: line.quantity, unitPrice: line.unit_cents }));
+          return {
+            id: draft.id,
+            templateId: draft.templateId,
+            clientId: draft.creditorId,
+            client: byId.get(draft.creditorId)?.name ?? '',
+            lines,
+            amount: billingTotals(lines).gross,
+            updatedAt: new Date(draft.updatedAt).toISOString(),
+          };
+        })
+        .concat(
+          offers.drafts.map((draft): NonNullable<Data['drafts']>[number] => {
+            const lines = draft.lines.map((line) => ({ label: line.label, quantity: line.quantity, unitPrice: line.unit_cents }));
+            return {
+              id: draft.id,
+              type: draft.kind,
+              templateId: draft.templateId,
+              clientId: draft.creditorId,
+              client: draft.creditorId ? (byId.get(draft.creditorId)?.name ?? '') : (draft.prospect?.name ?? ''),
+              prospect: draft.prospect,
+              lines,
+              terms: draft.terms,
+              amount: draft.kind === 'QUOTE' ? billingTotals(lines).gross : null,
+              updatedAt: new Date(draft.updatedAt).toISOString(),
+            };
+          }),
+        ),
+      nextNumbers: { INVOICE: data.nextInvoice, QUOTE: offers.nextQuote, CONTRACT: offers.nextContract },
       stats: [
         {
           label: `Facturé en ${year}`,
@@ -182,6 +255,7 @@ export class BillingController {
           sub: plural(data.dueCount, 'facture non réglée', 'factures non réglées'),
           ...(data.dueCount > 0 ? { tone: 'warning' as const } : {}),
         },
+        ...this.offerStats(offers, today),
       ],
     };
   }
@@ -189,20 +263,21 @@ export class BillingController {
   /**
    * « Créer depuis un modèle › Facture » (question 298): saved as a draft, its author's alone and without a number; or issued,
    * numbered in the series of the remittances' invoices, due in 30 days, immutable. A commission is invoiced by its remittance
-   * only (409 COMMISSION_BY_REMITTANCE); quotes and contracts wait for questions 195 and 196 (409 NOT_AVAILABLE). A refusal
+   * only (409 COMMISSION_BY_REMITTANCE); a quote or a contract goes to `createOffer` (question 299). A refusal
    * rolls the transaction back: nothing is kept under the Idempotency-Key, and a retry goes through the guard again.
    */
   @Post()
   @Commits()
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: billingSaved })
-  @ApiConflictResponse({ description: 'NOT_AVAILABLE, COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED' })
+  @ApiConflictResponse({ description: 'COMMISSION_BY_REMITTANCE, FIRM_INCOMPLETE, CHANGED' })
   async create(@Body({ schema: bodies['POST /billing'] }) body: In<'POST /billing'>): Promise<z.infer<typeof billingSaved>> {
     const { tx } = this.database;
     // Who acts first, as PostgreSQL knows it: a delegation claimed and not held learns nothing, not even this refusal.
     const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
     if (!allowed) throw forbidden();
-    if (body.type !== 'INVOICE') throw conflict('NOT_AVAILABLE', { type: body.type });
+    if (body.type !== 'INVOICE') return this.createOffer(body);
+    if (!body.clientId) throw invalid();
     if (!(MANUAL_INVOICE_TEMPLATES as readonly string[]).includes(body.templateId)) throw conflict('COMMISSION_BY_REMITTANCE');
     const draftId = body.draftId ?? null;
     if (body.draft) {
@@ -219,13 +294,81 @@ export class BillingController {
     return made!;
   }
 
-  /** « Supprimer » a draft of invoice: its author's only; another's, or none, is not found. */
+  /** « Supprimer » a draft of invoice, quote or contract: its author's only; another's, or none, is not found. */
   @Delete('drafts/:id')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
   async removeDraft(@Param('id') id: string) {
-    await this.database.tx.$executeRaw`SELECT app.delete_invoice_draft(${id}::uuid)`;
+    await this.database.tx.$executeRaw`SELECT app.delete_billing_draft(${id}::uuid)`;
+  }
+
+  /**
+   * The answer of the client, noted by hand once (question 299; no electronic signature): a quote accepted within its
+   * validity, or refused; a contract signed, the day of its second signature. 409 CHANGED when it was noted already.
+   */
+  @Post(':id/decision')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'CHANGED' })
+  async decide(@Param('id') id: string, @Body({ schema: bodies['POST /billing/:id/decision'] }) body: In<'POST /billing/:id/decision'>) {
+    await this.database.tx.$executeRaw`SELECT app.decide_commercial(${id}::uuid, ${body.decision}, ${body.decidedOn}::date)`;
+  }
+
+  /**
+   * A quote or a contract (question 299): saved as a draft, its author's alone; or issued, numbered in its own series (DE-,
+   * CT-), the client and the firm kept with it, immutable. A quote to a creditor or to a prospect, its total with tax as
+   * confirmed; a contract to a creditor, its dates read from its terms.
+   */
+  private async createOffer(body: In<'POST /billing'>): Promise<z.infer<typeof billingSaved>> {
+    const { tx } = this.database;
+    const quote = body.type === 'QUOTE';
+    const prospect = body.prospect ?? null;
+    const lines = quote ? linesOf(body.lines) : '[]';
+    const terms = quote ? '[]' : JSON.stringify(body.terms);
+    const draftId = body.draftId ?? null;
+    if (body.draft) {
+      const [{ id }] = (await tx.$queryRaw<{ id: string }[]>`
+        SELECT app.save_commercial_draft(${draftId}::uuid, ${body.type}, ${body.templateId}, ${body.clientId}::uuid,
+          ${prospect && JSON.stringify(prospect)}::jsonb, ${lines}::jsonb, ${terms}::jsonb) AS id`) as [{ id: string }];
+      return { id, number: null };
+    }
+    const dates = quote ? null : readContractTerms(body.terms);
+    if (!quote && !dates) throw invalid({ field: 'terms' });
+    if (quote && body.expectedGross === undefined) throw conflict('CHANGED');
+    const firm = firmToIssue(await SettingValues.read(tx));
+    const [made] = await tx.$queryRaw<{ id: string; number: string }[]>`
+      SELECT document AS id, document_number AS number FROM app.issue_commercial(${draftId}::uuid, ${body.type}, ${body.templateId},
+        ${body.clientId}::uuid, ${prospect && JSON.stringify(prospect)}::jsonb, ${lines}::jsonb, ${terms}::jsonb, ${dates?.startsOn ?? null}::date,
+        ${dates?.termMonths ?? null}::integer, ${dates?.renewable ?? null}::boolean, ${dates?.noticeMonths ?? null}::integer,
+        ${quote ? (body.expectedGross ?? null) : null}::bigint, ${JSON.stringify(firm)}::jsonb)`;
+    return made!;
+  }
+
+  /** « Devis en attente » and « Contrats » of the header, from the statuses the list shows. */
+  private offerStats(offers: Commercial, today: string) {
+    const read = offers.documents.map((offer) => ({ offer, ...commercialStatus(offer, today) }));
+    const waiting = read.filter((item) => item.offer.kind === 'QUOTE' && item.status === 'En attente');
+    const contracts = read.filter((item) => item.offer.kind === 'CONTRACT');
+    const count = (status: string) => contracts.filter((item) => item.status === status).length;
+    const active = count('Signé') + count('À renouveler');
+    return [
+      {
+        label: 'Devis en attente',
+        value: `${waiting.length} · ${formatCents(
+          waiting.reduce((sum, item) => sum + (item.offer.gross ?? 0), 0),
+          { decimals: 'never' },
+        )}`,
+        sub: 'réponse du client à noter',
+        ...(waiting.length > 0 ? { tone: 'warning' as const } : {}),
+      },
+      {
+        label: 'Contrats',
+        value: plural(active, 'actif', 'actifs'),
+        sub: `${count('À renouveler')} à renouveler, ${count('En attente de signature')} à signer`,
+      },
+    ];
   }
 
   /**

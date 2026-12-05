@@ -236,3 +236,37 @@ model InvoiceSettlement {
 
   @@map("invoice_settlements")
 }
+
+// Quotes and contracts (questions 195, 196 and 299): drafts of their author without a number, then issued (DE-, CT-) and
+// immutable but for the answer of the client, noted by hand once. Written by the `app.*commercial*` functions.
+model CommercialDocument {
+  id           String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  kind         String
+  templateId   String    @map("template_id")
+  number       String?   @unique
+  creditorId   String?   @map("creditor_id") @db.Uuid
+  prospect     Json?
+  lines        Json      @default("[]")
+  terms        Json      @default("[]")
+  startsOn     DateTime? @map("starts_on") @db.Date
+  termMonths   Int?      @map("term_months")
+  renewable    Boolean?
+  noticeMonths Int?      @map("notice_months")
+  netCents     BigInt?   @map("net_cents")
+  vatCents     BigInt?   @map("vat_cents")
+  grossCents   BigInt?   @map("gross_cents")
+  issuedOn     DateTime? @map("issued_on") @db.Date
+  validUntil   DateTime? @map("valid_until") @db.Date
+  snapshot     Json?
+  decision     String?
+  decidedOn    DateTime? @map("decided_on") @db.Date
+  decidedBy    String?   @map("decided_by") @db.Uuid
+  decidedForId String?   @map("decided_for_id") @db.Uuid
+  createdBy    String    @map("created_by") @db.Uuid
+  onBehalfOfId String?   @map("on_behalf_of_id") @db.Uuid
+  updatedAt    DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdBy, updatedAt(sort: Desc)], map: "commercial_documents_author")
+  @@index([kind, issuedOn(sort: Desc)], map: "commercial_documents_issued")
+  @@map("commercial_documents")
+}
