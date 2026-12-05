@@ -8881,6 +8881,66 @@
         }
       }
     },
+    "/staff/reports/pdf": {
+      "post": {
+        "operationId": "ReportsController_askPdf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/reports/pdfs/{id}/file": {
+      "get": {
+        "operationId": "ReportsController_pdfFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Les rapports de la période, en PDF."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/reports/scheduled": {
       "post": {
         "operationId": "ReportsController_add",

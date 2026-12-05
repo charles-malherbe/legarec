@@ -23,6 +23,7 @@ import { templatePreviewJobs } from '../src/modules/templates/template-preview.j
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
+import { reportPdfJobs } from '../src/modules/reports/report-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
 import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/letter-events.jobs';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
@@ -254,6 +255,7 @@ export function startMailWorker(
       ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...billingPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
     ai: aiJobs(() => ai ?? null, vault),
   };

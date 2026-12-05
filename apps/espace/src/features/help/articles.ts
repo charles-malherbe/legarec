@@ -315,7 +315,13 @@ export const ARTICLES: Article[] = [
       {
         id: 'densite',
         title: 'Densité des tableaux',
-        blocks: [{ kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' }],
+        blocks: [
+          { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
+          {
+            kind: 'p',
+            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page.',
+          },
+        ],
       },
       {
         id: 'formats',
@@ -1488,7 +1494,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier.',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ».',
-              '« Exporter Excel » ou « Générer le PDF ».',
+              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement.',
             ],
           },

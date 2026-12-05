@@ -18,6 +18,7 @@ import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
 import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
 import { ribWriter } from './modules/debtor-access/rib';
+import { reportPdfJobs } from './modules/reports/report-pdf';
 import { statementPdfJobs } from './modules/partners/statement-pdf';
 import { templateTestJobs } from './modules/templates/template-test.jobs';
 import { planJobs } from './modules/payments/plans.jobs';
@@ -119,6 +120,7 @@ const handlers: JobHandlers = {
     ...templatePreviewJobs(pdf, pdfTemplates),
     ...billingPdfJobs(pdf, pdfTemplates),
     ...statementPdfJobs(pdf, pdfTemplates),
+    ...reportPdfJobs(pdf, pdfTemplates),
   },
   // The e-mails of the accounts leave by Resend with the key and the domain of the reminders (question 217); without the
   // key outside production, they are simulated. One try: each reaches a person.
