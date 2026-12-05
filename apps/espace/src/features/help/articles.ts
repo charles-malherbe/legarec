@@ -677,7 +677,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le calendrier montre la semaine ; « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
+              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Responsable, par gestionnaire.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
@@ -1739,6 +1739,10 @@ export const ARTICLES: Article[] = [
             text: '« Rechercher un paramètre » trouve un réglage par son nom. Un rôle sans droit de modification voit la section en lecture seule.',
           },
           {
+            kind: 'p',
+            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ».',
+          },
+          {
             kind: 'note',
             text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées.',
           },
@@ -1792,7 +1796,10 @@ export const ARTICLES: Article[] = [
               ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
               ['E-mails', 'Resend pour les e-mails automatiques, OVH MX Plan pour la messagerie, répartition des envois'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
-              ['Intégrations et API', 'Outils connectés, domaines et sous-domaines'],
+              [
+                'Intégrations et API',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Test seulement », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; webhooks reçus ; domaines et sous-domaines',
+              ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               ['Secrets et clés', 'Clés d’API, rotation et révocation'],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],

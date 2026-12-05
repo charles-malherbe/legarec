@@ -1,4 +1,16 @@
-import type { SettingField, SettingGroup, SettingTable } from '@legarec/contracts';
+import { integrationStates, withIntegrationStates, type SettingField, type SettingGroup, type SettingTable } from '@legarec/contracts';
+
+/** The service keys the demonstration says are typed in Secrets (names only). */
+const DEMO_KEYS = new Set([
+  'RESEND_API_KEY',
+  'RESEND_WEBHOOK_SECRET',
+  'OVH_API_APP_KEY',
+  'OVH_API_APP_SECRET',
+  'OVH_API_CONSUMER_KEY',
+  'MYSENDINGBOX_API_KEY',
+  'S3_ACCESS_KEY',
+  'S3_SECRET_KEY',
+]);
 
 /** What the mockup shows of services that the simulations do not have. */
 type Tone = SettingField['statusTone'];
@@ -29,7 +41,7 @@ const FIELDS: Record<string, Partial<SettingField>> = {
   'emails.state': { value: 'Connecté', status: 'Actif', statusTone: 'success' },
   'emails.domain': { status: 'Vérifié', statusTone: 'success' },
   'emails.shared': { status: 'Synchronisée', statusTone: 'success' },
-  'integrations.hooks': { value: '2 points de terminaison actifs' },
+  'integrations.hooks': { value: integrationStates(DEMO_KEYS).hooks },
   'securite.tfa': { value: '7 comptes sur 8' },
 };
 const ROWS: Record<string, SettingTable['rows']> = {
@@ -52,10 +64,7 @@ const ROWS: Record<string, SettingTable['rows']> = {
 const tables = (items: SettingTable[] = []) =>
   items.map((item) => ({
     ...item,
-    rows:
-      item.id === 'tools'
-        ? item.rows.map((row) => (['Signature électronique', 'Données entreprises'].includes(String(row[0])) ? row : [...row.slice(0, 2), ok('Connecté')]))
-        : (ROWS[item.id] ?? item.rows),
+    rows: item.id === 'tools' ? withIntegrationStates(item, DEMO_KEYS).rows : (ROWS[item.id] ?? item.rows),
   }));
 
 export const asInMockup = (groups: SettingGroup[]): SettingGroup[] =>

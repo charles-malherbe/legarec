@@ -159,3 +159,11 @@
     flex-wrap: wrap;
   }
 }
+/* Paramètres › Cabinet › Mentions légales: filled from the SIREN, above the fields. */
+.sireneRow {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
