@@ -236,6 +236,20 @@ const debtorDocument = async (test: TestApp, category: 'PAYMENT_PLAN' | 'RECEIPT
   );
   return rows[0]!.id;
 };
+let invoices = 0;
+/** The copy of an invoice of the case of debtor A, really written and found clean (question 271). */
+const debtorInvoice = async (test: TestApp) => {
+  const stored = await storageFor(test.config).put(Buffer.from(PDF()));
+  invoices += 1;
+  const { rows } = await test.database.admin.query<{ invoice_id: string }>(
+    `WITH i AS (INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents)
+       SELECT c.id, c.creditor_id, $5, current_date - 60, current_date - 30, 10000, 10000 FROM cases c WHERE c.id = $1 RETURNING id, case_id, creditor_id)
+     INSERT INTO documents (case_id, creditor_id, invoice_id, category, kind, title, original_name, storage_key, size_bytes, sha256, source, scan_status, scanned_at)
+     SELECT i.case_id, i.creditor_id, i.id, 'INVOICE', 'PDF', 'Document importé', 'document.pdf', $2, $3, $4, 'UPLOAD', 'CLEAN', now() FROM i RETURNING invoice_id`,
+    [test.s.cases.ofA, stored.key, stored.size, stored.sha256, `COPIE-${invoices}`],
+  );
+  return `/debtor/cases/${test.s.cases.ofA}/invoices/${rows[0]!.invoice_id}/file`;
+};
 /** A PDF really written, shared with creditor A on its case (question 199). */
 const partnerDocument = async (test: TestApp) => {
   const stored = await storageFor(test.config).put(Buffer.from(PDF()));
@@ -1253,6 +1267,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'GET /debtor/cases/:id/plan/file': { path: (test) => debtorPlan(test, '/plan/file'), expect: only({ debtorA: 200, debtorB: 404 }) },
   'GET /debtor/cases/:id/receipts/:receipt/file': { path: debtorReceipt, expect: only({ debtorA: 200, debtorB: 404 }) },
+  'GET /debtor/cases/:id/invoices/:invoice/file': { path: debtorInvoice, expect: only({ debtorA: 200, debtorB: 404 }) },
   // Held by nobody: the manager answers; the Director reads it without acting.
   'POST /staff/cases/:id/portal-messages': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/portal-messages`,

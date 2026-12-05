@@ -159,6 +159,14 @@ export class DebtorController {
     return pdfFile(await this.views.receiptFile(id, receipt), 'quittance.pdf');
   }
 
+  @Get('cases/:id/invoices/:invoice/file')
+  @Debtor()
+  @ApiOkResponse({ description: 'La copie de la facture, sous un nom neutre : son numéro seul (question 271).' })
+  async invoiceFile(@Param('id') id: string, @Param('invoice') invoice: string) {
+    const { bytes, type, name } = await this.views.invoiceFile(id, invoice);
+    return new StreamableFile(bytes, { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
+
   /** The body is the file alone, without its name. */
   @Post('attachments')
   @Debtor()

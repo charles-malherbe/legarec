@@ -3472,6 +3472,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/debtor/cases/{id}/invoices/{invoice}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DebtorController_invoiceFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/debtor/attachments": {
         parameters: {
             query?: never;
@@ -10776,6 +10792,24 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Le PDF de la quittance, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DebtorController_invoiceFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La copie de la facture, sous un nom neutre : son numéro seul (question 271). */
             200: {
                 headers: {
                     [name: string]: unknown;

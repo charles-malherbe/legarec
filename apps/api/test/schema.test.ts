@@ -287,8 +287,8 @@ describe('rights of the roles inside', () => {
       'cases SELECT (anonymized_at, closed_on, contact_name, contact_title, created_at, created_by, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, debtor_siret, deposited_name, external_reference, first_letter_on, first_letter_reference, formal_notice_on, id, mandate_id, officer_id, opened_on, purge_after, reference, scenario, status, version)',
       'notifications SELECT (action, actor_id, case_count, case_id, created_at, creditor_id, id, kind, plan_decision, plan_id, read_at, sending_id, target_id, ticket_id, user_id)',
       // Documents: received in one's own name, never scanned nor filed by hand.
-      'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
-      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
+      'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, invoice_id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
+      'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (category, title)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
@@ -612,7 +612,7 @@ describe('rights of the roles inside', () => {
       'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',
       // Documents: shared by its function.
       'documents INSERT (category, id, kind, original_name, sha256, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor)',
-      'documents SELECT (case_id, contains_access_code, created_at, creditor_id, id, kind, purged_at, scan_status, shared_with_creditor_at, source, storage_key, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
+      'documents SELECT (case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, purged_at, scan_status, shared_with_creditor_at, source, storage_key, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (case_id, creditor_id, shared_by, shared_with_creditor_at)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
@@ -1040,7 +1040,7 @@ describe('rights on the functions', () => {
     ...['remittance_core', 'remittance_sources', 'remittance_summary', 'note_settlement'].map((name) => [name, []] as [string, string[]]),
     ...['creditor_decide_plan', 'creditor_upload', 'creditor_deposit'].map((name) => [name, ['partner']] as [string, string[]]),
     ['staff_deposit', ['staff']],
-    ...['debtor_accept_plan', 'debtor_file'].map((name) => [name, ['debtor']] as [string, string[]]),
+    ...['debtor_accept_plan', 'debtor_file', 'debtor_invoice_file'].map((name) => [name, ['debtor']] as [string, string[]]),
     ['queue_plan_pdf', []],
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
       (name) => [name, []] as [string, string[]],
@@ -1097,7 +1097,7 @@ describe('rights on the functions', () => {
       'forget_payments forget_invoices invoice_batches accounting_cutoff',
       'referenced_files',
       'recent_cases note_recent_case',
-      'debtor_accept_plan debtor_file queue_plan_pdf',
+      'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',

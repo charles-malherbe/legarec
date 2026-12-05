@@ -1,4 +1,12 @@
-import { DOCUMENT_CATEGORIES, DOCUMENT_SENDING_REFUSALS, documentSendingRefusal, type DocumentCategory, type DocumentHistory, type DocumentItem, type documentsData } from '@legarec/contracts';
+import {
+  DOCUMENT_CATEGORIES,
+  DOCUMENT_SENDING_REFUSALS,
+  documentSendingRefusal,
+  type DocumentCategory,
+  type DocumentHistory,
+  type DocumentItem,
+  type documentsData,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
@@ -144,11 +152,14 @@ export class DocumentsService {
     if (!kind) throw new ApiError(415, 'REFUSED');
     const name = `Document importé le ${dayOf(new Date()).split('-').reverse().join('/')}.${EXTENSIONS[kind]}`;
     const content = ` ${plain(readableText(bytes, kind).slice(0, READ_FOR_NUMBERS))} `;
-    const invoices = await tx.$queryRaw<{ case_id: string; creditor_id: string; number: string }[]>`
-      SELECT i.case_id, i.creditor_id, i.number FROM case_invoices i JOIN cases c ON c.id = i.case_id
+    const invoices = await tx.$queryRaw<{ id: string; case_id: string; creditor_id: string; number: string }[]>`
+      SELECT i.id, i.case_id, i.creditor_id, i.number FROM case_invoices i JOIN cases c ON c.id = i.case_id
       WHERE app.can_act_on_case(c.officer_id) AND c.closed_on IS NULL`;
-    const cases = [...new Map(invoices.filter((invoice) => written(content, invoice.number)).map((invoice) => [invoice.case_id, invoice])).values()];
+    const found = invoices.filter((invoice) => written(content, invoice.number));
+    const cases = [...new Map(found.map((invoice) => [invoice.case_id, invoice])).values()];
     const target = cases.length === 1 ? cases[0]! : null;
+    // The copy of one invoice is shown to the debtor with it (question 271); a file that names several stays on the case only.
+    const invoice = target && found.length === 1 ? found[0]!.id : null;
     const stored = await this.storage.put(bytes);
     try {
       const [who] = await tx.$queryRaw<{ user_id: string }[]>`SELECT app.user_id() AS user_id`;
@@ -156,6 +167,7 @@ export class DocumentsService {
         data: {
           caseId: target?.case_id ?? null,
           creditorId: target?.creditor_id ?? null,
+          invoiceId: invoice,
           category: target ? 'INVOICE' : 'EVIDENCE',
           kind,
           title: 'Document importé',

@@ -1384,7 +1384,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Filtrez par catégorie et par statut ; affichez en Liste ou en Vignettes.',
               'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ».',
-              '« Importer des fichiers » : déposez vos fichiers. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
+              '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -2032,7 +2032,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Accueil : montant dû et part déjà réglée.',
+              'Accueil : montant dû et part déjà réglée ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
               'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Ni carte, ni prélèvement.',
               'Mon échéancier : lire et accepter le plan, télécharger le PDF et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',

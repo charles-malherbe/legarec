@@ -2,12 +2,14 @@ import { companyName, formatCents, formatDate, fullName } from '@legarec/contrac
 import { Badge, Bouton, LienTelephone, Progression } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
+import { useDownload } from '../app/download';
 import { useCase } from '../app/Space';
 
 const euros = (value: number) => formatCents(value, { decimals: 'always' });
 
 export function HomePage() {
   const item = useCase();
+  const save = useDownload();
   const debtor = useDebtor();
   const total = item.principal + item.interest + item.indemnity;
   return (
@@ -122,8 +124,12 @@ export function HomePage() {
                   size="sm"
                   label="Télécharger"
                   ariaLabel={`Télécharger la facture ${invoice.number}`}
-                  disabled
-                  title="Disponible avec l’API"
+                  onPress={() =>
+                    void save(
+                      `/debtor/cases/${item.id}/invoices/${invoice.id}/file`,
+                      'La copie de cette facture n’est pas encore disponible. Demandez-la dans vos messages.',
+                    )
+                  }
                 />
               </li>
             ))}

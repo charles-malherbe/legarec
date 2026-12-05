@@ -1,9 +1,9 @@
 import { formatCents, formatDate, type DebtorCase } from '@legarec/contracts';
-import { download, saveFile } from '@legarec/platform';
 import { Alerte, Badge, Bouton, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useNavigate } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
+import { useDownload } from '../app/download';
 import { useCase } from '../app/Space';
 
 const STATUS: Record<string, [string, Tone]> = {
@@ -16,18 +16,6 @@ const euros = (value: number) => formatCents(value, { decimals: 'always' });
 type Plan = NonNullable<DebtorCase['plan']>;
 
 /** Downloads a file of the API under the neutral name it gives; a failure is said, never silent. */
-function useDownload() {
-  const toast = useToast();
-  return async (path: string) => {
-    try {
-      const { blob, name } = await download(path);
-      saveFile(blob, name);
-    } catch {
-      toast({ message: 'Le téléchargement n’a pas abouti. Réessayez dans un instant.', tone: 'danger' });
-    }
-  };
-}
-
 export function PlanPage() {
   const item = useCase();
   const navigate = useNavigate();

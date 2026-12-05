@@ -17444,6 +17444,23 @@
         }
       }
     },
+    "/debtor/cases/{id}/invoices/{invoice}/file": {
+      "get": {
+        "operationId": "DebtorController_invoiceFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "La copie de la facture, sous un nom neutre : son numéro seul (question 271)."
+          }
+        },
+        "tags": [
+          "debtor"
+        ],
+        "x-access": {
+          "portal": "debtor"
+        }
+      }
+    },
     "/debtor/attachments": {
       "post": {
         "operationId": "DebtorController_attach",

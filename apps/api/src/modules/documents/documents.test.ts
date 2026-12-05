@@ -60,9 +60,18 @@ describe('a file received', () => {
     const id = await makeCase(test.s.officerA, 'CH-2026-0871');
     const { id: document, status } = await imported('officerA', PDF('/Title (Facture CH-2026-0871 relance) '));
     expect(status).toBe('ATTACHED');
-    expect(await rows('SELECT case_id, category, title, scan_status FROM documents WHERE id = $1', [document])).toEqual([
-      { case_id: id, category: 'INVOICE', title: 'Document importé', scan_status: 'PENDING' },
+    const [invoice] = await rows<{ id: string }>('SELECT id FROM case_invoices WHERE case_id = $1', [id]);
+    expect(await rows('SELECT case_id, invoice_id, category, title, scan_status FROM documents WHERE id = $1', [document])).toEqual([
+      { case_id: id, invoice_id: invoice!.id, category: 'INVOICE', title: 'Document importé', scan_status: 'PENDING' },
     ]);
+    // A file that names two invoices of the case goes with it, the copy of neither (question 271).
+    await rows(
+      "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'CH-2026-0872', '2026-09-01', '2026-10-01', 1000, 1000)",
+      [id, creditor],
+    );
+    const both = await imported('officerA', PDF('(CH-2026-0871 et CH-2026-0872) '));
+    expect(both.status).toBe('ATTACHED');
+    expect(await rows('SELECT case_id, invoice_id FROM documents WHERE id = $1', [both.id])).toEqual([{ case_id: id, invoice_id: null }]);
     // Someone else's case is never chosen.
     expect((await imported('officerB', PDF('(CH-2026-0871) '))).status).toBe('TO_FILE');
   });
