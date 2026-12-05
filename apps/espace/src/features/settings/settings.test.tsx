@@ -265,8 +265,22 @@ describe('firm identity', () => {
     await userEvent.click(await screen.findByRole('option', { name: /OVH/ }));
     expect(screen.getByLabelText('Hébergeur')).toHaveValue('OVH');
     expect(screen.getAllByLabelText('Numéro et voie').map((input) => (input as HTMLInputElement).value)).toContain('2 Rue Kellermann');
-    await userEvent.type(screen.getByLabelText('Téléphone de l’hébergeur'), '1007');
-    expect(screen.getByLabelText('Téléphone de l’hébergeur')).toHaveValue('1007');
+    const phone = screen.getByLabelText('Téléphone de l’hébergeur');
+    await userEvent.type(phone, '1007');
+    expect(phone).toHaveValue('1007');
+    // Checked against the numbering plan of its country, in the browser (05/12/2026): refused at saving.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Enregistrer' })[0]!);
+    expect(await screen.findByText(/Numéro inconnu du plan de numérotation/)).toBeVisible();
+    await userEvent.clear(phone);
+    await userEvent.type(phone, '+33972101007');
+    await userEvent.tab();
+    expect(phone).toHaveValue('09 72 10 10 07');
+    expect(screen.getByText('Numéro vérifié · France')).toBeVisible();
+    await userEvent.clear(phone);
+    await userEvent.type(phone, '+35312345678');
+    await userEvent.tab();
+    expect(phone).toHaveValue('+353 1 234 5678');
+    expect(screen.getByText('Numéro vérifié · Irlande')).toBeVisible();
   });
   it('is typed with fields of its own: register, address, IBAN as a RIB, hours (03/12/2026)', async () => {
     openAs('ad', '/parametres/cabinet');
