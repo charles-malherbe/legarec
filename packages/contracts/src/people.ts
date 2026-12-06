@@ -67,14 +67,29 @@ const ACRONYMS = new Set([
   'IV',
 ]);
 const SMALL = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'à', 'aux', 'au', 'sur', 'pour', 'par']);
-/** « MATÉRIAUX DELTA SAS » → « Matériaux Delta SAS »; a name written with small letters is kept as written. */
+/** Short words without a vowel that are abbreviations, not acronyms: « Bd », « St », « Mr »… */
+const ABBREVIATIONS = new Set(['bd', 'st', 'mr', 'dr', 'sr', 'jr', 'cf', 'fg', 'pl', 'ch', 'cts', 'mm', 'nb', 'vs']);
+/** « LG », « GHD », « SNCF »: 2 to 5 letters and no vowel, so it cannot be read as a word (06/12/2026). */
+const isAcronym = (word: string) => {
+  const letters = word.replace(/[.,;:()]/gu, '');
+  return /^\p{L}{2,5}$/u.test(letters) && !/[aeiouyàâäéèêëîïôöùûüÿæœ]/iu.test(letters) && !ABBREVIATIONS.has(letters.toLocaleLowerCase(LOCALE));
+};
+const capitalsOf = (word: string) => word.toLocaleUpperCase(LOCALE);
+/**
+ * « MATÉRIAUX DELTA SAS » → « Matériaux Delta SAS »; a name written with small letters is kept as written, but for
+ * its acronyms: « Lg Électronique » → « LG Électronique ».
+ */
 export function softCapitals(value: string): string {
   const text = value.trim().replace(/\s+/gu, ' ');
-  if (/\p{Ll}/u.test(text) || !/\p{Lu}{2,}/u.test(text)) return text;
+  if (/\p{Ll}/u.test(text) || !/\p{Lu}{2,}/u.test(text))
+    return text
+      .split(' ')
+      .map((word) => (isAcronym(word) ? capitalsOf(word) : word))
+      .join(' ');
   return text
     .split(' ')
     .map((word, index) => {
-      if (ACRONYMS.has(word.replace(/[.,]/gu, ''))) return word;
+      if (ACRONYMS.has(word.replace(/[.,]/gu, '')) || isAcronym(word)) return word;
       const lower = word.toLocaleLowerCase(LOCALE);
       if (index > 0 && SMALL.has(lower)) return lower;
       return lower.replace(/(^|[-'’&/(])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toLocaleUpperCase(LOCALE));
