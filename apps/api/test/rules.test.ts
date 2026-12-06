@@ -118,6 +118,7 @@ describe('what a route receives', () => {
       'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
+      'POST /staff/documents/search',
       'POST /staff/emails/:id/read',
       'POST /staff/notifications/read',
       // The statement of a creditor in PDF, for oneself alone and read once: asked again, it replaces the former one.

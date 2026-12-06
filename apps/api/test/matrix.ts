@@ -1189,7 +1189,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 409, manager: 409, developer: 409, liar: 403 }),
   },
   // Documents: the cases one reads; a file is read from the disk, which the test does not fill: 500 for whoever gets that far.
-  'GET /staff/documents': { expect: withCases(200) },
+  'POST /staff/documents/search': { body: () => ({ query: '' }), expect: withCases(200) },
   'POST /staff/documents/import': { file: PDF, expect: withCases(200) },
   'GET /staff/documents/compose': { expect: withCases(200) },
   // A grouped sending is the manager's; a count nobody confirmed is refused, nothing is written.

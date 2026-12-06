@@ -3040,16 +3040,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/documents": {
+    "/staff/documents/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["DocumentsController_list"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["DocumentsController_search"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10216,7 +10216,7 @@ export interface operations {
             };
         };
     };
-    DocumentsController_list: {
+    DocumentsController_search: {
         parameters: {
             query?: never;
             header?: never;
@@ -10246,6 +10246,8 @@ export interface operations {
                             size: string;
                             /** @enum {string} */
                             kind: "PDF" | "DOCX" | "PNG" | "JPEG";
+                            /** @enum {string} */
+                            state: "TO_FILE" | "SCANNING" | "BLOCKED" | "SHARED" | "RECEIVED";
                             status: string;
                             /** @enum {string} */
                             tone: "info" | "success" | "neutral" | "marine" | "warning";
@@ -10253,6 +10255,8 @@ export interface operations {
                             author: string;
                             sealedOriginal?: boolean;
                         }[];
+                        found: number;
+                        page: number;
                         total: number;
                         size: string;
                         counts: {

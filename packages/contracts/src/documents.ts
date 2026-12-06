@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { cents } from './money';
 import { splitPlan } from './collection';
+import { ID_MAX } from './limits';
 
 export const documentCategory = z.enum(['REMINDER_LETTER', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'INVOICE', 'EVIDENCE', 'COURT', 'REMITTANCE', 'RECEIPT']);
 export type DocumentCategory = z.infer<typeof documentCategory>;
@@ -14,6 +15,16 @@ export const DOCUMENT_CATEGORIES: Record<DocumentCategory, string> = {
   REMITTANCE: 'Relevés de reversement',
   RECEIPT: 'Quittances',
 };
+/** Where a document stands, as « Statut » filters the list (06/12/2026); its label is `status` of the item. */
+export const documentState = z.enum(['TO_FILE', 'SCANNING', 'BLOCKED', 'SHARED', 'RECEIVED']);
+export type DocumentState = z.infer<typeof documentState>;
+export const DOCUMENT_STATES: Record<DocumentState, string> = {
+  TO_FILE: 'À classer',
+  SCANNING: 'Analyse en cours',
+  BLOCKED: 'Bloqué par l’antivirus',
+  SHARED: 'Partagé au créancier',
+  RECEIVED: 'Reçu',
+};
 export const documentItem = z.object({
   id: z.string(),
   category: documentCategory,
@@ -26,20 +37,52 @@ export const documentItem = z.object({
   date: z.iso.date(),
   size: z.string(),
   kind: z.enum(['PDF', 'DOCX', 'PNG', 'JPEG']),
+  state: documentState,
   status: z.string(),
   tone: z.enum(['info', 'success', 'neutral', 'marine', 'warning']),
+  /** The last sending of the document (« Lettre recommandée · envoyée le 18/11/2026 »); « — » without any. */
   tracking: z.string(),
   author: z.string(),
   /** The original that left with the access code is kept encrypted (question 118): said to the Director alone. */
   sealedOriginal: z.boolean().optional(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
-export const documentsData = z.object({
-  items: z.array(documentItem),
-  total: z.number().int(),
-  size: z.string(),
-  counts: z.record(documentCategory, z.number().int()),
+export const documentSort = z.enum(['date', 'name']);
+export type DocumentSort = z.infer<typeof documentSort>;
+export const DOCUMENT_SORTS: Record<DocumentSort, string> = { date: 'Plus récents', name: 'Nom (A à Z)' };
+/**
+ * The filters of « Tous les documents », in the URL (06/12/2026): the search itself, which may name a debtor or an
+ * invoice, goes in the body (`searchBody`), never in the URL.
+ */
+export const documentSearchQuery = z.object({
+  category: z.union([documentCategory, z.literal('all')]).default('all'),
+  creditor: z.string().max(ID_MAX).default('all'),
+  state: z.union([documentState, z.literal('all')]).default('all'),
+  sort: documentSort.default('date'),
+  page: z
+    .string()
+    .regex(/^\d{1,5}$/u)
+    .transform(Number)
+    .refine((page) => page >= 1)
+    .default(1),
+  /** Lines per page, as the other lists offer them. */
+  size: z.enum(['25', '50', '100']).transform(Number).default(25),
 });
+export type DocumentSearch = z.infer<typeof documentSearchQuery>;
+/** One page of « Tous les documents », found by the API among all the documents the person may read. */
+export const documentList = z.object({
+  items: z.array(documentItem),
+  /** Documents matching the filters and the search, every page. */
+  found: z.number().int().nonnegative(),
+  /** The page given: the last one when the one asked is beyond. */
+  page: z.number().int().positive(),
+  /** Every document the person may read, and their size: the line under the title. */
+  total: z.number().int().nonnegative(),
+  size: z.string(),
+  /** By category, with the other filters and the search: the counts of « Catégories de documents ». */
+  counts: z.record(documentCategory, z.number().int().nonnegative()),
+});
+export type DocumentList = z.infer<typeof documentList>;
 
 /** « Historique » of a document: what the team may read of its life, oldest first (the audit only for whoever reads it). */
 export const documentHistory = z.object({

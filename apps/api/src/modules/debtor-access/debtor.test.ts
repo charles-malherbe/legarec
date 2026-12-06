@@ -213,9 +213,11 @@ describe('the messages of the space of the debtor', () => {
     const sent = await post(cookie, '/attachments', undefined, PDF);
     expect(sent.status, JSON.stringify(sent.body)).toBe(200);
     const { id } = sent.body as { id: string };
-    expect(((await staff.call('GET', '/staff/documents', { as: 'manager' })).body as { items: { id: string }[] }).items.some((item) => item.id === id)).toBe(
-      false,
-    );
+    expect(
+      ((await staff.call('POST', '/staff/documents/search?size=100', { as: 'manager', body: { query: '' } })).body as { items: { id: string }[] }).items.some(
+        (item) => item.id === id,
+      ),
+    ).toBe(false);
     // Someone else cannot take it.
     const other = await signedIn();
     expect(
