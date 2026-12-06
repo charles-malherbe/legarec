@@ -506,6 +506,20 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     await worker.stop();
     worker = startMailWorker(test, { letters, realLetters: true });
     await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
+    await setFirm('letters', 'Production');
+  });
+
+  it('still goes through the test account while the firm keeps « Test » (both are required, 05/12/2026)', async () => {
+    await setFirm('letters', 'Test');
+    const found = await made();
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_test_9', mode: 'test' }) });
+    asked.splice(0);
+    expect((await letter(found.id)).status).toBe(204);
+    await worker.run();
+    expect(asked[0]!.headers.authorization).toBe(`Basic ${Buffer.from('test_0123456789:').toString('base64')}`);
+    expect(await lines(found.id)).toMatchObject([{ status: 'SENT', simulated: true }]);
+    expect(await firstLetter(found.id)).toEqual({ reference: null, on: null });
+    await setFirm('letters', 'Production');
   });
 
   it('becomes the first letter of its case, once', async () => {

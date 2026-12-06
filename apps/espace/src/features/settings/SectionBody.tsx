@@ -1,4 +1,4 @@
-import { isFirmIdentity, settingProblems, settingsSection, type SettingsSection, type SettingTable } from '@legarec/contracts';
+import { isFirmIdentity, isLetterMode, settingProblems, settingsSection, type SettingsSection, type SettingTable } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, EtatListe, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { Fragment, useState } from 'react';
@@ -47,16 +47,30 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   };
   const changed = Object.fromEntries(Object.entries(draft).filter(([key, value]) => value !== before[key]));
   const identity = Object.keys(changed).filter((key) => scope === 'firm' && isFirmIdentity(id, key));
+  const modeKey = Object.keys(changed).find((key) => scope === 'firm' && isLetterMode(id, key));
+  const mode = modeKey === undefined ? null : String(changed[modeKey]);
   const askSave = () => {
     const found = settingProblems(data, changed);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
+    if (mode && identity.length === 0)
+      return confirm({
+        tone: 'danger',
+        title: mode === 'Production' ? 'Passer les courriers en production ?' : 'Repasser les courriers en test ?',
+        body:
+          mode === 'Production'
+            ? 'Les lettres et les LRAR seront réellement postées et facturées par MySendingBox, si le serveur est aussi en production.'
+            : 'Plus aucun courrier réel ne partira : les envois suivants passeront par le compte test de MySendingBox.',
+        details: [{ k: 'Mode des courriers', v: mode }],
+        confirmLabel: mode === 'Production' ? 'Passer en production' : 'Repasser en test',
+        onConfirm: save,
+      });
     if (identity.length === 0) return void save();
     confirm({
       tone: 'danger',
       title: 'Modifier les identifiants du cabinet ?',
       body: 'Ces valeurs sont affichées aux débiteurs et sur les factures. Vérifiez chaque caractère : un IBAN erroné détourne les paiements.',
-      details: identity.map((key) => ({ k: fields.find((item) => item.id === key)?.label ?? key, v: String(draft[key]) })),
+      details: [...identity, ...(modeKey === undefined ? [] : [modeKey])].map((key) => ({ k: fields.find((item) => item.id === key)?.label ?? key, v: String(draft[key]) })),
       confirmLabel: 'Enregistrer ces identifiants',
       onConfirm: save,
     });
@@ -76,10 +90,10 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
     try {
       await change(`${path}?version=${data.version}`, { method: 'PUT', body: changed });
       setDraft({});
-      const saved = identity.length > 0 ? null : await api(settingsSection, path).catch(() => null);
+      const saved = identity.length > 0 || mode !== null ? null : await api(settingsSection, path).catch(() => null);
       toast({
         message: `« ${label} » enregistré.`,
-        // Bank details are only changed through their own confirmation.
+        // Bank details and the mode of the letters are only changed through their own confirmation.
         undo: saved ? () => void undo(saved.version, before) : undefined,
       });
     } catch (failure) {

@@ -2,7 +2,9 @@ import {
   administersOffice,
   hasDelegation,
   integrationStates,
+  isDirectorField,
   isFirmIdentity,
+  isLetterMode,
   REQUEST_BODIES,
   settingProblems,
   settingsHub,
@@ -78,8 +80,10 @@ export class SettingsController {
     const scope = this.scope(name, actor);
     // Before the values: a change made in between is refused, never overwritten.
     const version = await this.version(scope, id);
-    const item = (await SettingValues.read(this.database.tx)).section(scope, id);
+    const values = await SettingValues.read(this.database.tx);
+    const item = values.section(scope, id);
     if (!item) throw notFound();
+    const chosen = values.text('firm', 'cabinet', 'letters') === 'Production';
     const keys = id === 'integrations' ? await this.serviceKeys() : null;
     return {
       id,
@@ -90,12 +94,12 @@ export class SettingsController {
         fields: block.fields.map((field) => ({
           ...field,
           ...(keys && field.id === 'hooks' ? { value: integrationStates(keys).hooks } : {}),
-          locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isFirmIdentity(id, field.id)),
+          locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isDirectorField(id, field.id)),
         })),
       })),
       tables: await Promise.all(
         (item.tables ?? []).map((table) =>
-          keys && table.id === 'tools' ? withIntegrationStates(table, keys, this.config.MYSENDINGBOX_ENV) : this.table(table),
+          keys && table.id === 'tools' ? withIntegrationStates(table, keys, this.config.MYSENDINGBOX_ENV, chosen) : this.table(table),
         ),
       ),
       notes: item.notes ?? [],
@@ -133,8 +137,9 @@ export class SettingsController {
     if (Object.keys(problems).length) throw invalid({ fields: Object.keys(problems) });
     if (!changes.length) return;
     const identity = changes.filter(({ field }) => scope === 'firm' && isFirmIdentity(id, field));
-    if (identity.length && actor.role !== 'DIRECTOR') throw forbidden();
-    if (identity.length) requireProof(actor);
+    const mode = changes.find(({ field }) => scope === 'firm' && isLetterMode(id, field));
+    if ((identity.length || mode) && actor.role !== 'DIRECTOR') throw forbidden();
+    if (identity.length || mode) requireProof(actor);
     const known = new Set((await tx.setting.findMany({ where: { key: { startsWith: `${scope}.${id}.` } }, select: { key: true } })).map((row) => row.key));
     for (const { field, next, former } of changes) {
       const key = keyOf(scope, id, field);
@@ -146,7 +151,9 @@ export class SettingsController {
     }
     // The fields by their number: neither their name nor their value is written there.
     if (identity.length) await this.audit.log({ action: 'FIRM_IDENTITY_CHANGED', params: { count: identity.length } });
-    if (changes.length > identity.length) await this.audit.log({ action: 'SETTING_CHANGED', params: { count: changes.length - identity.length } });
+    if (mode) await this.audit.log({ action: mode.next === 'Production' ? 'LETTERS_SET_TO_PRODUCTION' : 'LETTERS_SET_TO_TEST' });
+    const others = changes.length - identity.length - (mode ? 1 : 0);
+    if (others) await this.audit.log({ action: 'SETTING_CHANGED', params: { count: others } });
   }
 
   private changes(item: SettingDefinition, sent: Record<string, Value>): { field: string; next: Value; former: Value }[] {
@@ -202,7 +209,7 @@ export class SettingsController {
         ...(missing ? { cabinet: { status: missing === 1 ? '1 valeur à compléter' : `${missing} valeurs à compléter`, statusTone: 'warning' as const } } : {}),
       };
     }
-    const { active } = integrationStates(await this.serviceKeys(), this.config.MYSENDINGBOX_ENV);
+    const { active } = integrationStates(await this.serviceKeys(), this.config.MYSENDINGBOX_ENV, values.text('firm', 'cabinet', 'letters') === 'Production');
     const integrations = {
       status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
       statusTone: active ? ('success' as const) : ('warning' as const),

@@ -127,6 +127,9 @@ describe('who changes what', () => {
     ['manager', 'firm/cabinet', { chequePayee: 'LEGAREC' }, 403],
     ['manager', 'firm/cabinet', { name: 'LEGAREC SAS' }, 204],
     ['director', 'firm/cabinet', { iban: IBAN }, 204],
+    // The mode of the letters too (05/12/2026).
+    ['manager', 'firm/cabinet', { letters: 'Production' }, 403],
+    ['developer', 'firm/cabinet', { letters: 'Production' }, 403],
   ])('%s, %s %j: %i', async (as, path, body, status) => {
     expect((await put(as, path, body)).status).toBe(status);
   });
@@ -137,7 +140,7 @@ describe('who changes what', () => {
     const save = (actor: ReturnType<typeof staff>, key: string) =>
       db.run(actor, (tx) => tx.$executeRaw`SELECT app.save_setting(${key}, '"x"'::jsonb, ${randomUUID()}::uuid, NULL)`);
     const manager = staff(test.s.manager, 'COLLECTION_MANAGER', 'ADMINISTRATIVE');
-    for (const key of ['firm.cabinet.iban', 'firm.cabinet.chequePayee', 'technical.securite.x5', 'autre.x.y'])
+    for (const key of ['firm.cabinet.iban', 'firm.cabinet.chequePayee', 'firm.cabinet.letters', 'technical.securite.x5', 'autre.x.y'])
       await expect(save(manager, key), key).rejects.toThrow();
     // Acting for either of them, the Developer holds their administrative delegation: the firm, never its identity.
     const developer = staff(test.s.developer, 'DEVELOPER', 'TECHNICAL');
@@ -151,6 +154,15 @@ describe('who changes what', () => {
     for (const id of ['siren', 'vat', 'iban', 'bic', 'holder', 'bankName', 'chequePayee', 'chequeAddress'])
       expect((await field('manager', 'firm/cabinet', id)).locked, id).toBe(true);
     expect((await field('manager', 'firm/cabinet', 'name')).locked).toBe(false);
+  });
+
+  it('lets the Director alone choose the mode of the letters, written in the journal', async () => {
+    expect((await field('manager', 'firm/cabinet', 'letters')).locked).toBe(true);
+    expect((await field('director', 'firm/cabinet', 'letters')).value).toBe('Test');
+    expect((await put('director', 'firm/cabinet', { letters: 'Production' })).status).toBe(204);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'LETTERS_SET_TO_PRODUCTION'")).toHaveLength(1);
+    expect((await put('director', 'firm/cabinet', { letters: 'Test' })).status).toBe(204);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'LETTERS_SET_TO_TEST'")).toHaveLength(1);
   });
 
   it('keeps the technical settings from the others', async () => {
