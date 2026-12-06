@@ -51,7 +51,7 @@ const MANDATORY = {
   ],
   contract: [
     'Identité, SIREN et représentant légal des deux parties',
-    'Signature électronique des deux parties',
+    'Date et signature des deux parties',
     'Clause de protection des données (art. 28 du RGPD)',
   ],
   sms: [
@@ -574,7 +574,7 @@ function Preview({ item, values, highlight, kind }: { item: TemplateDetail; valu
         <p>
           {fill(
             item.kind === 'CONTRACT'
-              ? 'Fait à Paris, le {date.jour}, en signature électronique.'
+              ? 'Fait à Paris, le {date.jour}, en deux exemplaires.'
               : item.category === 'COLLECTION'
                 ? '{dossier.gestionnaire}\nGestionnaire de votre dossier · 01 87 88 02 98'
                 : 'Le service administratif de Legarec',

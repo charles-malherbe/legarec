@@ -116,7 +116,7 @@ export function PlansPage() {
       tone: ok ? 'primary' : 'danger',
       title: `${ok ? 'Valider' : 'Refuser'} l’échéancier de ${companyName(request.debtor)} ?`,
       body: ok
-        ? 'Le plan est envoyé au débiteur pour signature électronique, et les relances automatiques sont suspendues tant qu’il est respecté.'
+        ? 'Le plan est proposé au débiteur, qui l’accepte dans son espace de paiement (« Accepter cet échéancier ») ; les relances automatiques sont suspendues tant qu’il est respecté.'
         : 'Le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
       confirmLabel: ok ? 'Valider l’échéancier' : 'Refuser la demande',
       reasonLabel: ok ? undefined : 'Motif du refus',
@@ -131,7 +131,7 @@ export function PlansPage() {
         await change(`/payment-plans/requests/${request.id}`, { method: 'PUT', body: { decision, reason, version: request.version } });
         toast({
           message: ok
-            ? `Échéancier de ${companyName(request.debtor)} validé et envoyé pour signature.`
+            ? `Échéancier de ${companyName(request.debtor)} validé et proposé au débiteur.`
             : `Demande de ${companyName(request.debtor)} refusée, le gestionnaire est prévenu.`,
         });
       },
@@ -262,7 +262,7 @@ export function PlansPage() {
                 <Badge label={request.flag} tone={request.tone} />
                 {request.decision ? (
                   <span role="status" className={request.decision === 'APPROVED' ? layout.success : layout.danger}>
-                    {request.decision === 'APPROVED' ? 'Validé · plan envoyé au débiteur pour signature' : 'Refusé · le gestionnaire est prévenu'}
+                    {request.decision === 'APPROVED' ? 'Validé · plan proposé au débiteur' : 'Refusé · le gestionnaire est prévenu'}
                   </span>
                 ) : data.canValidate ? (
                   <span className={layout.inline}>

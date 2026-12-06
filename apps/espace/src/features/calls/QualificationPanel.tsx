@@ -154,7 +154,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   };
   const next: Record<string, string> = {
     PROMISE_TO_PAY: `contrôle du paiement le ${formatDate(promiseDate).slice(0, 5)} · relance automatique à J+2 si rien n’est reçu.`,
-    PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer${Number(months) > 6 ? ' après validation d’un responsable.' : ' au débiteur pour signature.'}`,
+    PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer${Number(months) > 6 ? ' après validation d’un responsable.' : ' au débiteur, qui l’accepte dans son espace.'}`,
     CALLBACK: `rappel ${recallText}, ajouté à votre file 3CX et à l’agenda.`,
     DISPUTE: `relances suspendues · dossier transmis à ${companyName(target.creditor)} pour avis sous 8 jours.`,
     ALREADY_PAID: 'rapprochement bancaire sous 48 h · justificatif demandé par e-mail.',

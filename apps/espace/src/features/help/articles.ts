@@ -893,7 +893,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Valider » envoie le plan au débiteur pour signature. « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
+            text: '« Valider » propose le plan au débiteur, qui l’accepte dans son espace de paiement (« Accepter cet échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
           },
         ],
       },

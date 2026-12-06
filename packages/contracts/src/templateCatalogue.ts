@@ -131,7 +131,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     37,
     'Rédiger un courrier, échéanciers',
     'Proposition d’échéancier – dossier {dossier.reference}',
-    'Madame, Monsieur,\n\nComme convenu, {creancier.nom} accepte que la somme de {creance.total} soit réglée en {echeancier.mensualites} mensualités de {echeancier.montant}.\n\nPour valider cet échéancier, signez-le en ligne sur {paiement.lien} avant le {date.limite}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
+    'Madame, Monsieur,\n\nComme convenu, {creancier.nom} accepte que la somme de {creance.total} soit réglée en {echeancier.mensualites} mensualités de {echeancier.montant}.\n\nPour valider cet échéancier, acceptez-le en ligne sur {paiement.lien} avant le {date.limite}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
   ),
   t(
     'attestation',
@@ -293,7 +293,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     '12/03/2026',
     'Marie Dubreuil',
     1,
-    'Facturation, contrats (signature électronique)',
+    'Facturation, contrats (signés sur papier)',
     'Convention de recouvrement amiable entre Legarec et {client.nom}',
     'Article 1 – Objet\n{client.nom} confie à Legarec le recouvrement amiable de ses créances commerciales impayées.\n\nArticle 2 – Rémunération\nLegarec perçoit une commission de {commission.taux} des sommes effectivement recouvrées, déduite des reversements.\n\nArticle 3 – Reversements\nLes sommes encaissées sont reversées chaque mois, accompagnées d’un relevé détaillé.',
   ),
