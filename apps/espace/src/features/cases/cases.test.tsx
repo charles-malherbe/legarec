@@ -2,7 +2,7 @@ import { formatCents } from '@legarec/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
 import { call, openAs, mockApi } from '../../testing';
@@ -283,7 +283,7 @@ describe('case file', () => {
     expect(sent[0]).not.toHaveProperty('message');
   });
   it('lets the manager override the cap of contacts with a reason (question 214)', async () => {
-    const body = { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'compta@exemple.test' };
+    const body = { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'compta@batiplus.example' };
     // The cap of the debtor reached (two e-mails a week by default).
     for (let index = 0; index < 2; index += 1) expect((await call('cl', '/cases/demo/reminders', body)).status).toBe(204);
     openAs('cl', '/debiteurs/demo');
@@ -393,6 +393,121 @@ describe('case file', () => {
     await userEvent.type(within(dialog).getByLabelText(/reçue/), 'Par courrier');
     await confirmWith('Enregistrer la demande');
     expect(await screen.findByText(/registre des données personnelles/)).toBeVisible();
+  });
+});
+
+describe('the refusals of a reminder, as the API', () => {
+  afterEach(resetSettings);
+  const email = (recipient: string) => ({ channel: 'EMAIL', template: 'FRIENDLY', recipient });
+  const letter = (template: string) => ({ channel: 'REGISTERED_LETTER', template, recipient: '12 rue des Artisans, 69007 Lyon' });
+  const answer = async (response: Response) => [response.status, response.status === 204 ? null : ((await response.json()) as unknown)];
+  /** What a grouped reminder would send to each case, or why nothing. */
+  const preview = async (account: string, ...ids: string[]) =>
+    ((await (await call(account, '/cases/reminders/preview', { ids })).json()) as { items: { template: string | null; reason: string | null }[] }).items.map(
+      (item) => item.reason ?? item.template,
+    );
+  /** As the Director in Paramètres › Relances, on the version shown. */
+  const setRelances = async (values: Record<string, string>) => {
+    const { version } = (await (await call('ad', '/settings/firm/relances')).json()) as { version: number };
+    expect((await call('ad', `/settings/firm/relances?version=${version}`, values, 'PUT')).status).toBe(204);
+  };
+  /** A case opened here by the manager, at Médiatel, for Bâtiplus SAS, already a debtor of Matériaux Delta (`demo`). */
+  const openCase = async (emails: string[]) => {
+    const opened = await call('cl', '/cases', {
+      creditorId: 'mt',
+      mandateId: 'mt-m1',
+      externalReference: '',
+      kind: 'COMPANY',
+      number: '51233487100088',
+      name: 'Bâtiplus SAS',
+      nameConfirmed: true,
+      legalForm: '',
+      address: '12 rue des Artisans',
+      postalCode: '69007',
+      city: 'Lyon',
+      contactName: '',
+      contactTitle: '',
+      contacts: emails.map((value) => ({ kind: 'EMAIL', label: 'Comptabilité', value, primary: true })),
+      invoices: [{ number: 'F-1', externalRef: '', issuedOn: '2026-08-28', dueOn: '2026-09-27', amount: 48_600, left: 48_600 }],
+      scenario: 'BUSINESS',
+      toMe: true,
+      expected: { principal: 48_600, invoices: 1 },
+    });
+    expect(opened.status).toBe(200);
+    return ((await opened.json()) as { id: string }).id;
+  };
+
+  it('of a single one: the case, the address, the right to override, then the service and the hours', async () => {
+    expect(await answer(await call('hb', '/cases/castel/reminders', email('contact@castel.example')))).toEqual([409, { code: 'CASE_CLOSED' }]);
+    expect(await answer(await call('hb', '/cases/castel/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'CASE_CLOSED' }]);
+    expect(await answer(await call('cl', '/cases/meunier/reminders', email('contact@meunier.example')))).toEqual([409, { code: 'INDIVIDUAL' }]);
+    // Only to an address of the case, whatever its capitals and spaces.
+    expect(await answer(await call('cl', '/cases/demo/reminders', email('compta@exemple.test')))).toEqual([409, { code: 'UNKNOWN_RECIPIENT' }]);
+    expect(await answer(await call('cl', '/cases/demo/reminders', email(' Compta@Batiplus.example ')))).toEqual([204, null]);
+    // An officer may not override the cap: said after the address, before what stops every reminder.
+    const override = { ...email('contact@helio.example'), capOverride: 'Demande expresse du débiteur' };
+    expect(await answer(await call('hb', '/cases/helio/reminders', { ...override, recipient: 'inconnu@helio.example' }))).toEqual([
+      409,
+      { code: 'UNKNOWN_RECIPIENT' },
+    ]);
+    expect((await call('ad', '/secrets/k-resend/revoke', {})).status).toBe(204);
+    expect((await call('hb', '/cases/helio/reminders', override)).status).toBe(403);
+    expect(await answer(await call('hb', '/cases/helio/reminders', email('contact@helio.example')))).toEqual([409, { code: 'SERVICE_NOT_READY' }]);
+    resetSettings();
+    // Wednesday 25/11/2026 at 10:30, when every simulated e-mail leaves: no e-mail on Wednesdays any more. A letter has no hours.
+    await setRelances({ 'send-wed': '' });
+    expect(await answer(await call('hb', '/cases/helio/reminders', email('contact@helio.example')))).toEqual([409, { code: 'OUTSIDE_HOURS' }]);
+    expect(await answer(await call('hb', '/cases/helio/reminders', letter('FRIENDLY')))).toEqual([204, null]);
+  });
+  it('of a grouped one: the case first, then the hours', async () => {
+    await setRelances({ 'send-wed': '' });
+    expect(await preview('hb', 'castel', 'mistral', 'helio')).toEqual(['CASE_CLOSED', 'CASE_DISPUTED', 'OUTSIDE_HOURS']);
+    expect(await (await call('hb', '/cases/reminders', { items: [{ id: 'helio', template: 'FRIENDLY' }] })).json()).toEqual({
+      queued: 0,
+      skipped: [{ id: 'helio', reason: 'OUTSIDE_HOURS' }],
+    });
+  });
+  it('before the first letter of a case, which its first registered letter gives it', async () => {
+    const id = await openCase(['compta@batiplus.example']);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'NO_FIRST_LETTER' }]);
+    expect(await preview('cl', id, 'demo')).toEqual(['NO_FIRST_LETTER', 'FRIENDLY']);
+    // A letter that quotes the first one is refused before the service is asked.
+    expect((await call('ad', '/secrets/k-msb/revoke', {})).status).toBe(204);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FIRM')))).toEqual([409, { code: 'NO_FIRST_LETTER' }]);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([409, { code: 'SERVICE_NOT_READY' }]);
+    resetSettings();
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([204, null]);
+    expect(((await (await call('cl', `/cases/${id}`)).json()) as { firstLetter: unknown }).firstLetter).toEqual({
+      reference: 'LR-2026-0301',
+      date: '2026-11-25',
+    });
+    expect(await preview('cl', id)).toEqual(['FRIENDLY']);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([204, null]);
+  });
+  it('to a case without an e-mail address, once its first letter has left', async () => {
+    const id = await openCase([]);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([204, null]);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'NO_EMAIL' }]);
+    expect(await preview('cl', id)).toEqual(['NO_EMAIL']);
+  });
+  it('beyond the cap of the debtor, all creditors together, held across a grouped reminder', async () => {
+    const id = await openCase(['compta@batiplus.example']);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([204, null]);
+    // One e-mail a week: Bâtiplus SAS receives the reminder of Matériaux Delta, not that of Médiatel too. Not in the preview.
+    await setRelances({ emails: '1' });
+    expect(await preview('cl', id, 'demo')).toEqual(['FRIENDLY', 'FRIENDLY']);
+    const items = [id, 'demo'].map((item) => ({ id: item, template: 'FRIENDLY' }));
+    expect(await (await call('cl', '/cases/reminders', { items })).json()).toEqual({ queued: 1, skipped: [{ id, reason: 'CONTACT_CAP' }] });
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'CONTACT_CAP' }]);
+  });
+  it('under a plan its debtor accepted, even in default, and after a formal notice by letter', async () => {
+    // Nordis Logistique has missed an installment: « En défaut » on the screen, the plan stays active for the API.
+    expect(await answer(await call('cl', '/cases/nordis/reminders', email('contact@nordis.example')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await answer(await call('cl', '/cases/nordis/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await preview('cl', 'nordis')).toEqual(['PLAN_RESPECTED']);
+    // Nothing in a grouped reminder once a formal notice is in the story of the case, whatever its channel (question 220).
+    expect(await answer(await call('cl', '/cases/durand/reminders', letter('FORMAL_NOTICE')))).toEqual([204, null]);
+    expect(await preview('cl', 'durand')).toEqual(['NO_NEXT_REMINDER']);
   });
 });
 
