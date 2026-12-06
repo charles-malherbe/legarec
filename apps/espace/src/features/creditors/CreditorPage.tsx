@@ -190,7 +190,8 @@ export function CreditorPage() {
                               <Link to={`/debiteurs/${debtor.id}`} className={layout.strong}>
                                 {companyName(debtor.name)}
                               </Link>
-                              <span className={layout.hint}>{debtor.reference}</span>
+                              {/* The SIRET rather than our reference (06/12/2026): what the creditor knows the company by. */}
+                              {debtor.identifier && <span className={layout.hint}>{debtor.identifier}</span>}
                             </span>
                             <span className={css.count}>
                               {debtor.invoices.length} facture{debtor.invoices.length > 1 ? 's' : ''}

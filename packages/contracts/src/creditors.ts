@@ -42,6 +42,8 @@ const portfolioDebtor = z.object({
   id: z.string(),
   name: z.string(),
   reference: z.string(),
+  /** « SIRET 512 334 871 00088 », else « SIREN … », « Particulier », or empty when nothing is known: shown under the name (06/12/2026). */
+  identifier: z.string(),
   amount: cents,
   daysLate: z.number().int(),
   status: caseStatus,

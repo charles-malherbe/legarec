@@ -10,7 +10,15 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import type { bankAccountChange, creditorChanges, creditorChoices, creditorDetail, mandateAmendment } from '@legarec/contracts';
+import {
+  sirenText,
+  siretText,
+  type bankAccountChange,
+  type creditorChanges,
+  type creditorChoices,
+  type creditorDetail,
+  type mandateAmendment,
+} from '@legarec/contracts';
 import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -419,15 +427,31 @@ export class CreditorsService {
     const now = dayOf(new Date());
     const cases = await this.database.tx.case.findMany({
       where: { creditorId, closedOn: null },
-      select: { id: true, reference: true, status: true, debtor: { select: { name: true } }, invoices: { orderBy: { dueOn: 'asc' } } },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        debtorSiret: true,
+        debtor: { select: { name: true, kind: true, siren: true } },
+        invoices: { orderBy: { dueOn: 'asc' } },
+      },
     });
     return cases
-      .map(({ id, reference, status, debtor, invoices }) => {
+      .map(({ id, reference, status, debtorSiret, debtor, invoices }) => {
         const unpaid = invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents);
         return {
           id,
           name: debtor.name,
           reference,
+          // As in the list of debtors: the SIRET of the case, else the SIREN of the company.
+          identifier:
+            debtor.kind === 'INDIVIDUAL'
+              ? 'Particulier'
+              : debtorSiret
+                ? `SIRET ${siretText(debtorSiret)}`
+                : debtor.siren
+                  ? `SIREN ${sirenText(debtor.siren)}`
+                  : '',
           amount: unpaid.reduce((total, invoice) => total + invoice.principalCents - invoice.principalPaidCents, 0),
           daysLate: lateDays(unpaid[0]?.dueOn ?? null, now) ?? 0,
           status,

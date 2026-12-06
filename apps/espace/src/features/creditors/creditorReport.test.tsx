@@ -36,3 +36,9 @@ describe('the report of a creditor, from its page', () => {
     expect(screen.queryByRole('button', { name: /^Rapport créancier/u })).toBeNull();
   });
 });
+
+it('names each company of the portfolio by its SIRET, never by our reference (06/12/2026)', async () => {
+  openAs('ad', '/creanciers/md');
+  expect(await screen.findByText('SIRET 512 334 871 00088')).toBeVisible();
+  expect(screen.queryByText('LGR-2026-00142')).toBeNull();
+});
