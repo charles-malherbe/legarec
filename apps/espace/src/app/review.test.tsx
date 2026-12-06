@@ -204,7 +204,8 @@ it('searches only the creditors of the officer', async () => {
   expect((await names('cl')).length).toBeGreaterThan(0);
 });
 it('clears the selection when a filter hides it', async () => {
-  openAs('cl', '/debiteurs');
+  await call('cl', '/cases/assign', { ids: ['demo'], officerId: 'ad' });
+  openAs('ad', '/debiteurs');
   await userEvent.click((await screen.findAllByRole('checkbox'))[1]!);
   expect(screen.getByRole('region', { name: 'Actions groupées' })).toBeVisible();
   await userEvent.selectOptions(screen.getByLabelText('Ancienneté'), '90+');

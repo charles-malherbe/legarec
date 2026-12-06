@@ -92,3 +92,19 @@ it('says why « Envoyer » was refused, under the document (question 210)', asyn
   expect(await screen.findByText('Le document n’est pas parti : le document n’est rattaché à aucun dossier : classez-le d’abord.')).toBeVisible();
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
+it('acts on several documents for the Director alone, sharing after a confirmation (06/12/2026)', async () => {
+  openAs('ad', '/documents');
+  const boxes = await within(await screen.findByRole('region', { name: 'Liste des documents' })).findAllByRole('checkbox', { name: /^Sélectionner / });
+  await userEvent.click(boxes[0]!);
+  await userEvent.click(boxes[1]!);
+  const bar = screen.getByRole('region', { name: 'Actions groupées' });
+  expect(within(bar).getByText('2 sélectionnés')).toBeVisible();
+  await userEvent.click(within(bar).getByRole('button', { name: 'Partager au créancier' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Partager 2 documents au créancier ?' })).toBeVisible();
+});
+it('offers no group action to the manager (06/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await screen.findByRole('region', { name: 'Liste des documents' });
+  await within(list).findAllByText('Mise en demeure – Charpentes Bellet.pdf');
+  expect(within(list).queryAllByRole('checkbox')).toEqual([]);
+});

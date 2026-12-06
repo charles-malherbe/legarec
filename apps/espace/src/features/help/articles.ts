@@ -388,8 +388,12 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans [Débiteurs](/debiteurs), cochez un ou plusieurs dossiers.',
               'Dans « Actions groupées », choisissez « Attribuer à… » puis le gestionnaire, ou « Moi-même ». La liste montre les comptes actifs de l’équipe (Directeur, Responsable, gestionnaires), comme le filtre « Gestionnaire » de la liste.',
-              'Cliquez sur « Attribuer ».',
+              'Cliquez sur « Attribuer ». Moins de 10 dossiers : c’est fait tout de suite, et « Annuler » dans le message les rend à leurs gestionnaires. À partir de 10 dossiers, une confirmation dit combien.',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Les actions groupées (cases à cocher et barre « Actions groupées ») sont réservées au Directeur, sur les dossiers qui lui sont attribués : Débiteurs (relance, contentieux, attribution), Échéanciers (« Envoyer un rappel » de la prochaine échéance) et Documents (« Télécharger », « Partager au créancier »). Un envoi ou un partage demande toujours une confirmation ; une autre action, à partir de 10 éléments.',
           },
           {
             kind: 'p',
