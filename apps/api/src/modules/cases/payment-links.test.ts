@@ -4,14 +4,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { Clock } from '../../platform/clock';
+import { dayOf } from '../../platform/format';
 
 let test: TestApp;
 let worker: MailWorker;
 let reference = 80_000;
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
-/** A working day of this week: what PostgreSQL dates today falls in the same week. */
+/** A working day of this week of Paris (not of UTC, still Sunday on Monday night): what PostgreSQL dates today falls in it. */
 const WORKING = (() => {
-  const noon = Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`);
+  const noon = Date.parse(`${dayOf(new Date())}T12:00:00Z`);
   const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
   for (let index = 0; index < 6; index += 1) {
     const iso = new Date(monday + index * 86_400_000).toISOString().slice(0, 10);
