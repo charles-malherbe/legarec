@@ -24,3 +24,9 @@
   justify-content: flex-end;
   gap: var(--sp-3);
 }
+/* The columns of the model, each with the column of the file chosen for it (06/12/2026). */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--sp-4);
+}

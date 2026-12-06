@@ -109,7 +109,10 @@ describe('Mon compte', () => {
     expect((await director.change('/account/profile', { ...names, alertPhone: '06 12 34 56 78' })).status).toBe(204);
     expect((await read(director)).alertPhone).toBe('06 12 34 56 78');
     expect(await rows('SELECT alert_phone FROM users WHERE id = $1', [test.s.director])).toEqual([{ alert_phone: '0612345678' }]);
-    expect(await director.change('/account/profile', { ...names, alertPhone: '01 23 45 67 89' })).toMatchObject({ status: 422, body: { fields: ['alertPhone'] } });
+    expect(await director.change('/account/profile', { ...names, alertPhone: '01 23 45 67 89' })).toMatchObject({
+      status: 422,
+      body: { fields: ['alertPhone'] },
+    });
     // Noted once, without the number.
     expect((await director.change('/account/profile', { ...names, alertPhone: '0612345678' })).status).toBe(204);
     expect(await rows("SELECT params FROM audit_log WHERE actor_id = $1 AND action = 'ALERT_PHONE_CHANGED'", [test.s.director])).toEqual([{ params: {} }]);

@@ -123,7 +123,10 @@ describe('an answer by SMS', () => {
 
   it('reads what OVH says of each SMS sent: delivered, not delivered, or still on its way', async () => {
     const now = new Date('2026-12-04T10:00:00Z');
-    expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({ state: 'DELIVERED', at: new Date('2026-12-04T09:58:00Z') });
+    expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({
+      state: 'DELIVERED',
+      at: new Date('2026-12-04T09:58:00Z'),
+    });
     expect(reportOf({ deliveryReceipt: 0, ptt: 4 }, now)).toEqual({ state: 'DELIVERED', at: now });
     expect(reportOf({ deliveryReceipt: 2, ptt: 24 }, now)).toEqual({ state: 'FAILED' });
     expect(reportOf({ deliveryReceipt: 16 }, now)).toEqual({ state: 'FAILED' });

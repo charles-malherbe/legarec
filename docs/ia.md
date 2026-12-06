@@ -8,6 +8,7 @@ Principe : **l'IA suggère, un collaborateur valide.** Aucune suggestion n'est a
 | Appels (`Telephonie`) | Transcription après l'appel (question 72), puis résumé et qualification proposée (résultat, montant, date, factures, prochaine action) | Fin de l'appel **et** annonce de l'enregistrement cochée | Rapide (extraction) + avancé (résumé) |
 | E-mails (`Messagerie`) | Catégorie, dossier rattaché, extraction (montants, dates, factures), actions proposées ; brouillon de réponse | Arrivée d'un e-mail (BullMQ) ; brouillon à la demande | Rapide (tri) ; avancé (brouillon) |
 | Fiche débiteur (`Dossier`) | Synthèse en 5 lignes : situation, promesses, dernier contact, blocage, suggestion | Nouvel événement sur le dossier (avec cache) ; « Régénérer » | Avancé |
+| Importer des factures (`/debiteurs/import`) | Correspondance des colonnes d'un fichier qui n'a pas celles du modèle, d'après les noms des colonnes et la forme des valeurs seulement (06/12/2026) | « Proposer avec l'IA » | Rapide |
 | Paramètres (`Reglages`, section `ia`) | Activation par fonction, garde-fous, fournisseur, hébergement, budget, journal | — | — |
 
 ## Garde-fous (non désactivables)

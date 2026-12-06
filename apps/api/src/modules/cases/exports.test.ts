@@ -19,7 +19,12 @@ const decode = (body: unknown) => new TextDecoder('utf-8', { ignoreBOM: true }).
 const exportCases = (as: string, body: unknown = { query: '' }, filters = 'creditor=all&status=all&officer=all') =>
   test.call('POST', `/staff/cases/export?${filters}`, { as, body });
 const lastAudit = async (action: string) =>
-  (await rows<{ actor_id: string; params: Record<string, unknown> }>('SELECT actor_id, params FROM audit_log WHERE action = $1 ORDER BY occurred_at DESC LIMIT 1', [action]))[0];
+  (
+    await rows<{ actor_id: string; params: Record<string, unknown> }>(
+      'SELECT actor_id, params FROM audit_log WHERE action = $1 ORDER BY occurred_at DESC LIMIT 1',
+      [action],
+    )
+  )[0];
 
 describe('Débiteurs', () => {
   it('is a CSV in UTF-8 with a BOM, cells split by ;, under a neutral name', async () => {
@@ -81,7 +86,9 @@ describe('tableau de bord, Rapports, Équipe', () => {
   });
 
   it('gives the officer only the creditors of their own cases', async () => {
-    const names = await rows<{ id: string; name: string }>('SELECT id, name FROM creditors WHERE id = ANY ($1::uuid[])', [[test.s.creditorA, test.s.creditorB]]);
+    const names = await rows<{ id: string; name: string }>('SELECT id, name FROM creditors WHERE id = ANY ($1::uuid[])', [
+      [test.s.creditorA, test.s.creditorB],
+    ]);
     const text = decode((await test.call('GET', '/staff/dashboard/export?creditor=all&period=month', { as: 'officerA' })).body);
     const block = text.slice(text.indexOf('Créanciers'), text.indexOf('Débiteurs à suivre'));
     expect(block).toContain(names.find((row) => row.id === test.s.creditorA)!.name);

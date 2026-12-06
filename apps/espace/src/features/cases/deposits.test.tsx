@@ -55,9 +55,10 @@ describe('the import of invoices by the Director (30/11/2026)', () => {
     await userEvent.selectOptions(await screen.findByLabelText(/^Créancier/), 'Matériaux Delta');
     await userEvent.upload(
       screen.getByLabelText('Déposez votre fichier CSV ou Excel'),
-      new File(['debiteur;siret\r\n'], 'factures.csv', { type: 'text/csv' }),
+      new File(['debiteur;siret;email;telephone;adresse;numero_facture;date_emission;date_echeance;montant_ttc\r\n'], 'factures.csv', { type: 'text/csv' }),
     );
     expect(await screen.findByText('24 lignes analysées')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: '3. Colonnes du fichier' })).toBeNull();
     expect(screen.getByText('3 contacts supplémentaires')).toBeVisible();
     expect(screen.getByText('Ligne 7')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Importer les 22 factures' }));
@@ -65,6 +66,32 @@ describe('the import of invoices by the Director (30/11/2026)', () => {
     expect(box.getByText('Matériaux Delta')).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Ouvrir les dossiers' }));
     expect(await screen.findByText(/^22 factures importées : les dossiers sont ouverts/)).toBeVisible();
+  });
+
+  it('reads a file with other columns once they are chosen, helped by a proposal of the AI (06/12/2026)', async () => {
+    openAs('ad', '/debiteurs/import?creancier=md');
+    await userEvent.upload(
+      await screen.findByLabelText('Déposez votre fichier CSV ou Excel'),
+      new File(
+        ['Client;N° facture;Émise le;Échéance;Montant TTC;Adresse postale\r\nFerme Aubry;A-1;01/09/2026;01/10/2026;150;2 route Haute\r\n'],
+        'export.csv',
+        {
+          type: 'text/csv',
+        },
+      ),
+    );
+    const card = within((await screen.findByRole('heading', { name: '3. Colonnes du fichier' })).closest('section')!);
+    expect(card.getByText(/n’a pas les colonnes du modèle/u)).toBeVisible();
+    expect(card.getByRole('button', { name: 'Relire le fichier avec ces colonnes' })).toBeDisabled();
+    await userEvent.click(card.getByRole('button', { name: 'Proposer avec l’IA' }));
+    const proposal = within(await card.findByRole('region', { name: 'Correspondance des colonnes' }, { timeout: 5000 }));
+    expect(proposal.getByText('Proposé par l’IA, à vérifier')).toBeVisible();
+    await userEvent.click(proposal.getByRole('button', { name: 'Appliquer' }));
+    expect(card.getByLabelText(/^Montant TTC/u)).toHaveValue('Montant TTC');
+    expect(card.getByLabelText(/^Adresse/u)).toHaveValue('Adresse postale');
+    await userEvent.click(card.getByRole('button', { name: 'Relire le fichier avec ces colonnes' }));
+    expect(await screen.findByText('24 lignes analysées')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Importer les 22 factures' })).toBeEnabled();
   });
 
   it('starts from Créanciers or from a creditor’s page, with that creditor chosen (04/12/2026)', async () => {
