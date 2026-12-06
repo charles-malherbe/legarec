@@ -607,7 +607,12 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 422,
     answer: refused('INVALID'),
   },
-  { as: 'manager', request: 'PUT /creditors/{creditorId}', body: { version: 99, siren: '732829106', identity: CREDITOR.identity, contacts: CREDITOR.contacts }, ...CHANGED },
+  {
+    as: 'manager',
+    request: 'PUT /creditors/{creditorId}',
+    body: { version: 99, siren: '732829106', identity: CREDITOR.identity, contacts: CREDITOR.contacts },
+    ...CHANGED,
+  },
   {
     as: 'officer',
     request: 'PUT /creditors/{creditorId}',
@@ -735,6 +740,27 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 204,
   },
   { as: 'manager', request: 'POST /calls/{caseOfManager}/qualification', body: { outcome: 'NO_ANSWER' }, status: 422, answer: refused('INVALID') },
+  // A reason of dispute out of the list of the sheet: the history never takes a text typed.
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'DISPUTE',
+      tcxCode: 'LITIGE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: { reason: 'Livraison incomplète', suspendReminders: true, askCreditor: false },
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 422,
+    answer: refused('INVALID'),
+  },
   {
     as: 'director',
     request: 'POST /calls/{caseOfManager}/qualification',
@@ -754,6 +780,26 @@ export const ACCOUNT_PARITY: Parity[] = [
     },
     status: 403,
     answer: code('FORBIDDEN'),
+  },
+  // A dispute with the reminders suspended puts the case in dispute; taken back by the line below, which gives it back its status.
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'DISPUTE',
+      tcxCode: 'LITIGE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: { reason: 'Montant erroné', suspendReminders: true, askCreditor: false },
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 204,
   },
   { as: 'manager', request: 'DELETE /calls/{caseOfManager}/qualification', status: 204 },
   // Reminders from the list: every case read and acted on, or nothing; what each would receive, then what left.

@@ -1,4 +1,4 @@
-import { callsData, incomingCall } from '@legarec/contracts';
+import { CALL_DISPUTE_REASONS, callsData, incomingCall } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -237,6 +237,113 @@ describe('a call and its sheet', () => {
   it('has no suggestion of the assistant to decide yet', async () => {
     const mine = await caseOf(test.s.officerA, 'IA Appels');
     expect((await call('officerA', 'POST', `/calls/${mine.id}/ai-decision`, { decision: 'ACCEPTED' })).status).toBe(404);
+  });
+});
+
+describe('a dispute said on the phone', () => {
+  const dispute = (reason: string, suspendReminders: boolean) => ({
+    ...SHEET,
+    outcome: 'DISPUTE',
+    tcxCode: 'LITIGE',
+    interlocutor: 'Julien Ferrand',
+    dispute: { reason, suspendReminders, askCreditor: false },
+  });
+  const statusOf = async (id: string) => (await rows<{ status: string }>('SELECT status FROM cases WHERE id = $1', [id]))[0]?.status;
+  /** What the sheets wrote in the history of the case, in order. */
+  const history = (id: string) =>
+    rows<{ title: string; detail: string | null }>(
+      "SELECT title, detail FROM case_events WHERE case_id = $1 AND kind IN ('CALL_QUALIFIED', 'CALL_DISPUTE', 'CALL_DISPUTE_UNDONE', 'CALL_UNQUALIFIED') ORDER BY occurred_at, id",
+      [id],
+    );
+  const staff = (userId: string, role: 'CLAIMS_OFFICER' | 'COLLECTION_MANAGER') => ({ kind: 'staff' as const, userId, role, delegations: [] });
+
+  it('puts the case in dispute when the reminders are suspended, says it with its reason, and is taken back with the sheet', async () => {
+    const mine = await caseOf(test.s.officerA, 'Litige Appels');
+    await rows("UPDATE cases SET status = 'REMINDER' WHERE id = $1", [mine.id]);
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, dispute('Montant erroné', true))).status).toBe(204);
+    expect(await statusOf(mine.id)).toBe('DISPUTE');
+    expect(await history(mine.id)).toEqual([
+      { title: 'Appel', detail: 'Litige' },
+      { title: 'Passage en litige', detail: 'Montant erroné' },
+    ]);
+    // Suspended as by a contestation of the debtor: nothing asks for a payment any more.
+    expect((await call('officerA', 'POST', `/cases/${mine.id}/payment-links`, { channel: 'SMS', recipient: '0612487703' })).body).toEqual({
+      code: 'CASE_DISPUTED',
+    });
+    // « Annuler » of the toast: the status it had, said in the history.
+    expect((await call('officerA', 'DELETE', `/calls/${mine.id}/qualification`)).status).toBe(204);
+    expect(await statusOf(mine.id)).toBe('REMINDER');
+    expect((await history(mine.id)).slice(2)).toEqual([
+      { title: 'Passage en litige annulé', detail: null },
+      { title: 'Fiche d’appel annulée', detail: null },
+    ]);
+    expect(await rows('SELECT outcome, status_before_dispute FROM calls WHERE case_id = $1', [mine.id])).toEqual([
+      { outcome: null, status_before_dispute: null },
+    ]);
+  });
+
+  it('notes the call alone when the reminders are not suspended, and leaves a case in dispute or in litigation as it is', async () => {
+    const noted = await caseOf(test.s.officerA, 'Litige Noté Appels');
+    expect((await call('officerA', 'POST', `/calls/${noted.id}/qualification`, dispute('Facture non reçue', false))).status).toBe(204);
+    expect(await statusOf(noted.id)).toBe('NEW');
+    expect(await history(noted.id)).toEqual([{ title: 'Appel', detail: 'Litige' }]);
+    for (const status of ['DISPUTE', 'LITIGATION']) {
+      const held = await caseOf(test.s.officerA, `Litige ${status} Appels`);
+      await rows('UPDATE cases SET status = $2::case_status WHERE id = $1', [held.id, status]);
+      expect((await call('officerA', 'POST', `/calls/${held.id}/qualification`, dispute('Avoir en attente', true))).status).toBe(204);
+      expect(await statusOf(held.id)).toBe(status);
+      expect(await history(held.id)).toEqual([{ title: 'Appel', detail: 'Litige' }]);
+      // Nothing to give back.
+      expect((await call('officerA', 'DELETE', `/calls/${held.id}/qualification`)).status).toBe(204);
+      expect(await statusOf(held.id)).toBe(status);
+    }
+  });
+
+  it('writes in the history a reason of the sheet only, and refuses any other before anything is written', async () => {
+    const mine = await caseOf(test.s.officerA, 'Motif Libre Appels');
+    expect(await call('officerA', 'POST', `/calls/${mine.id}/qualification`, dispute('Livraison incomplète selon M. Ferrand', true))).toMatchObject({
+      status: 422,
+      body: { code: 'INVALID', fields: ['dispute.reason'] },
+    });
+    expect(await rows('SELECT id FROM calls WHERE case_id = $1', [mine.id])).toEqual([]);
+    // Each reason the sheet offers is taken by PostgreSQL as well.
+    for (const reason of CALL_DISPUTE_REASONS) {
+      const made = await caseOf(test.s.officerA, `Motif ${reason} Appels`);
+      expect((await call('officerA', 'POST', `/calls/${made.id}/qualification`, dispute(reason, true))).status).toBe(204);
+      expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'CALL_DISPUTE'", [made.id])).toEqual([{ detail: reason }]);
+    }
+  });
+
+  it('is checked again by PostgreSQL: a sheet « Litige » of the caller, on a case they act on, with a reason of the list', async () => {
+    const mine = await caseOf(test.s.officerA, 'Contrôle Litige Appels');
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, dispute('Montant erroné', false))).status).toBe(204);
+    const [line] = await rows<{ id: string }>('SELECT id FROM calls WHERE case_id = $1', [mine.id]);
+    // The manager acts on the case, not on the call of the officer; a colleague of other cases acts on neither.
+    for (const actor of [staff(test.s.manager, 'COLLECTION_MANAGER'), staff(test.s.officerB, 'CLAIMS_OFFICER')])
+      await expect(test.pool.run(actor, (tx) => tx.$executeRaw`SELECT app.dispute_by_call(${line!.id}::uuid, 'Montant erroné')`)).rejects.toThrow();
+    const officer = staff(test.s.officerA, 'CLAIMS_OFFICER');
+    await expect(test.pool.run(officer, (tx) => tx.$executeRaw`SELECT app.dispute_by_call(${line!.id}::uuid, 'Texte libre')`)).rejects.toThrow();
+    expect(await statusOf(mine.id)).toBe('NEW');
+    // The same call, by the one who took it, with a reason of the list: taken.
+    await test.pool.run(officer, (tx) => tx.$executeRaw`SELECT app.dispute_by_call(${line!.id}::uuid, 'Montant erroné')`);
+    expect(await statusOf(mine.id)).toBe('DISPUTE');
+  });
+
+  it('stays when « Annuler » comes after a contestation of the debtor, or after another sheet « Litige »', async () => {
+    const contested = await caseOf(test.s.officerA, 'Contestation Appels');
+    expect((await call('officerA', 'POST', `/calls/${contested.id}/qualification`, dispute('Montant erroné', true))).status).toBe(204);
+    await rows(
+      "INSERT INTO portal_messages (case_id, creditor_id, side, text, request_kind) SELECT id, creditor_id, 'DEBTOR', 'Je conteste.', 'DISPUTE' FROM cases WHERE id = $1",
+      [contested.id],
+    );
+    const confirmed = await caseOf(test.s.officerA, 'Confirmation Appels');
+    expect((await call('officerA', 'POST', `/calls/${confirmed.id}/qualification`, dispute('Montant erroné', true))).status).toBe(204);
+    expect((await call('manager', 'POST', `/calls/${confirmed.id}/qualification`, dispute('Facture non reçue', false))).status).toBe(204);
+    for (const held of [contested, confirmed]) {
+      expect((await call('officerA', 'DELETE', `/calls/${held.id}/qualification`)).status).toBe(204);
+      expect(await statusOf(held.id)).toBe('DISPUTE');
+      expect((await history(held.id)).map((event) => event.title)).not.toContain('Passage en litige annulé');
+    }
   });
 });
 

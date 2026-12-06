@@ -635,10 +635,11 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',
-      // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call).
+      // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call);
+      // a dispute said on the phone, taken back with its sheet (app.dispute_by_call, app.undo_call_dispute).
       'calls INSERT (case_id, creditor_id, direction, extension, phone, taken_by, tcx_call_id)',
-      'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, seen_at, started_at, taken_by, tcx_call_id)',
-      'calls UPDATE (answered_at, seen_at, taken_by)',
+      'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, outcome, qualified_at, seen_at, started_at, status_before_dispute, taken_by, tcx_call_id)',
+      'calls UPDATE (answered_at, seen_at, status_before_dispute, taken_by)',
       // Counted for the caps of a debtor, whatever the creditor (app.sent_contacts); who asked, to be told of a failure;
       // an uncertain e-mail decided by a person (app.settle_sending).
       'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
@@ -1011,6 +1012,8 @@ describe('rights on the functions', () => {
     ['service_ready', ['staff']],
     ...['calls_over_cap', 'take_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['record_incoming_call', 'telephony_key'].map((name) => [name, ['worker']] as [string, string[]]),
+    // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
+    ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     ['service_key', ['worker']],
     // OVH mailboxes (lot R): changed by the team under the checks of each function; the keys of OVH to the worker alone.
     ...[
@@ -1122,6 +1125,7 @@ describe('rights on the functions', () => {
       'recent_cases note_recent_case',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
+      'dispute_by_call undo_call_dispute',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',

@@ -1,8 +1,8 @@
-import { callQualification, type CallQualification, type CallTarget, type Coordinate } from '@legarec/contracts';
+import { callQualification, type CallQualification, type CallTarget, type Coordinate, type Session } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { readable } from './cases';
+import { disputeByCall, readable, undoCallDispute } from './cases';
 import { pbxUrl } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -213,16 +213,19 @@ export const callState = {
   decisions: [] as string[],
   sheets: [] as CallQualification[],
 };
+/** The cases whose last sheet put them in dispute: only the last sheet is taken back. */
+const disputedBySheet = new Set<string>();
 export const resetCalls = () => {
   targets = seed();
+  disputedBySheet.clear();
   Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, incoming: false, decisions: [], sheets: [] });
 };
-const onTarget = (resolve: (item: CallTarget, info: Info) => Response | Promise<Response>) =>
+const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => Response | Promise<Response>) =>
   guarded<Info>(staffWithCases, (info, session) => {
     const item = targets.find((entry) => entry.caseId === info.params.id);
     if (!item) return notFound();
     const allowed = session.role !== 'DIRECTOR' && readable(session).some((entry) => entry.id === item.caseId);
-    return allowed ? resolve(item, info) : forbidden();
+    return allowed ? resolve(item, info, session) : forbidden();
   });
 
 export const callHandlers = [
@@ -281,20 +284,25 @@ export const callHandlers = [
   ),
   http.post(
     '/api/calls/:id/qualification',
-    onTarget(async (item, { request }) => {
+    onTarget(async (item, { request }, session) => {
       const parsed = callQualification.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       // As the API: a recap by e-mail or a request to the creditor is not made yet, and refuses the whole sheet.
       if (parsed.data.sendRecap || parsed.data.dispute?.askCreditor) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
+      // As the API: a dispute with the reminders suspended puts the case in dispute; otherwise only the call is noted.
+      const { dispute } = parsed.data;
+      if (dispute?.suspendReminders && disputeByCall(item.caseId, session, dispute.reason)) disputedBySheet.add(item.caseId);
+      else disputedBySheet.delete(item.caseId);
       return done();
     }),
   ),
   http.delete(
     '/api/calls/:id/qualification',
-    onTarget((item) => {
+    onTarget((item, _info, session) => {
       item.doneOutcome = null;
+      if (disputedBySheet.delete(item.caseId)) undoCallDispute(item.caseId, session);
       return done();
     }),
   ),

@@ -1191,6 +1191,7 @@ export const ARTICLES: Article[] = [
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
+              'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
             ],
           },
           {

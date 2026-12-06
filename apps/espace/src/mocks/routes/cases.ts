@@ -258,6 +258,7 @@ const codeVersions = new Map<string, number>();
 export const resetCases = () => {
   codes.clear();
   codeVersions.clear();
+  disputedByCall.clear();
   cases = seed();
   opened = {};
   payments = {};
@@ -348,6 +349,32 @@ const log = (
     onBehalfOf,
     tone,
   });
+};
+
+/** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
+const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
+/**
+ * A sheet « Litige » with the reminders suspended, as `app.dispute_by_call`: the case in dispute, but one already in
+ * dispute, in litigation or closed; one line of history with the reason. True when the case changed.
+ */
+export const disputeByCall = (id: string, session: Session, reason: string): boolean => {
+  const item = find(id);
+  if (!item || ['DISPUTE', 'LITIGATION', 'SETTLED', 'LOST'].includes(item.status)) return false;
+  disputedByCall.set(id, { status: item.status, statusLabel: item.statusLabel, group: item.group });
+  item.status = 'DISPUTE';
+  item.statusLabel = 'Litige';
+  item.group = 'dispute';
+  log(id, session, 'Passage en litige', reason, 'warning');
+  return true;
+};
+/** « Annuler » of that sheet, as `app.undo_call_dispute`: the status the case had, if it is still in dispute. */
+export const undoCallDispute = (id: string, session: Session) => {
+  const before = disputedByCall.get(id);
+  const item = find(id);
+  disputedByCall.delete(id);
+  if (!before || item?.status !== 'DISPUTE') return;
+  Object.assign(item, before);
+  log(id, session, 'Passage en litige annulé', '', 'neutral');
 };
 
 const TODAY = '2026-11-25';

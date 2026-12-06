@@ -14,6 +14,8 @@ import {
   parseCents,
   sirenOf,
   TCX_CODES,
+  CALL_DISPUTE_REASONS,
+  callQualification,
 } from './index';
 
 describe('money', () => {
@@ -71,6 +73,13 @@ it('drops to 70 characters with ê, ç or a typographic apostrophe', () => {
 
 it('keeps the 3CX codes of the mockup', () => {
   expect(Object.values(TCX_CODES)).toEqual(['PROMESSE', 'ECHEANCIER', 'RAPPEL', 'LITIGE', 'DEJA_PAYE', 'ABSENT', 'NON_REPONSE', 'FAUX_NUMERO']);
+});
+
+it('keeps the reasons of a contestation of the call sheet of the mockup, and takes no other', () => {
+  expect(CALL_DISPUTE_REASONS).toEqual(['Marchandise ou prestation non conforme', 'Montant erroné', 'Facture non reçue', 'Avoir en attente', 'Autre motif']);
+  const dispute = callQualification.shape.dispute.unwrap();
+  const takes = (reason: string) => dispute.safeParse({ reason, suspendReminders: true, askCreditor: false }).success;
+  expect([takes('Montant erroné'), takes('La prestation n’est pas conforme'), takes('')]).toEqual([true, false, false]);
 });
 
 describe('phone numbers', () => {
