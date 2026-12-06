@@ -111,6 +111,10 @@ export const firmGroups = (): SettingGroup[] => [
           value('funds', 'Compte dédié aux fonds encaissés', 'Voir Identifiants et compte dédié', ''),
           value('prosecutor', 'Déclaration au procureur', 'Justificatif à déposer', ''),
         ]),
+        // Both are required for a real letter: the server (`MYSENDINGBOX_ENV=production`) and this choice (05/12/2026).
+        block('letters', 'Courriers MySendingBox', 'Choisi par le Directeur seulement, après confirmation. Le serveur doit aussi être en production.', [
+          select('letters', 'Mode des courriers', 'Test : aucun courrier réel ne part. Production : les lettres et LRAR sont postées et facturées.', ['Test', 'Production']),
+        ]),
       ]),
       section('users', 'Comptes utilisateurs', 'Équipe Legarec, accès des créanciers et invitations', 'users', '', 'neutral'),
       section(
@@ -560,15 +564,20 @@ const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
  * Paramètres techniques › Intégrations et API (05/12/2026): the state of each tool from the keys recorded in Secrets, never
  * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read. `letters` is the
  * mode of the server (`MYSENDINGBOX_ENV`): real letters need it in production and the production key; in test, the test
- * key alone is used, whatever else is typed.
+ * key alone is used, whatever else is typed. `chosen` is « Production » chosen in Paramètres › Cabinet: both are required.
  */
 export function integrationStates(
   keys: ReadonlySet<string>,
   letters: 'test' | 'production' = 'test',
+  chosen = true,
 ): { states: Record<string, Cell>; active: number; hooks: string } {
   const all = (...names: string[]) => names.every((name) => keys.has(name));
   const mySendingBox: Cell =
-    letters === 'production'
+    letters === 'production' && !chosen
+      ? all('MYSENDINGBOX_TEST_API_KEY')
+        ? { text: 'Cabinet en test · aucun courrier réel', tone: 'warning' }
+        : { text: 'Cabinet en test · clé de test à saisir', tone: 'warning' }
+      : letters === 'production'
       ? all('MYSENDINGBOX_API_KEY')
         ? { text: 'Connecté · production', tone: 'success' }
         : { text: 'Production · clé à saisir', tone: 'warning' }
@@ -595,13 +604,17 @@ export function integrationStates(
   };
 }
 /** The table « Intégrations » with the state of each tool. */
-export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>, letters: 'test' | 'production' = 'test'): SettingTable => {
-  const { states } = integrationStates(keys, letters);
+export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>, letters: 'test' | 'production' = 'test', chosen = true): SettingTable => {
+  const { states } = integrationStates(keys, letters, chosen);
   return { ...table, rows: table.rows.map((row) => [...row.slice(0, -1), states[String(row[0])] ?? row.at(-1) ?? '']) };
 };
 
 /** Identity, account and cheques of the firm: the Director alone, never under a delegation (question 116). */
 export const isFirmIdentity = (section: string, field: string) => section === 'cabinet' && (FIRM_IDENTITY_FIELDS as string[]).includes(field);
+/** Whether the letters are posted for real (with the server in production): the Director alone, never under a delegation. */
+export const isLetterMode = (section: string, field: string) => section === 'cabinet' && field === 'letters';
+/** The Director's own fields of « Cabinet ». */
+export const isDirectorField = (section: string, field: string) => isFirmIdentity(section, field) || isLetterMode(section, field);
 const PHONE = /^(?:\+33|0)\s?[1-9](?:[\s.]?\d{2}){4}$/u;
 const GOAL = /^\d{0,9}$/u;
 const MAY_BE_EMPTY = ['monthly-goal', 'call-goal'];

@@ -451,14 +451,16 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
             );
       if (prepared.refusal !== undefined) return fail(asApplication, sending, caseId, prepared.refusal);
       const { bytes, to, from } = prepared;
-      const name = real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY';
+      // Both are required for a real letter (05/12/2026): the server, and « Production » chosen by the Director.
+      const live = real && settings.text('firm', 'cabinet', 'letters') === 'Production';
+      const name = live ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY';
       const [stored] = await asApplication(
         (tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key(${name})`,
       );
       const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
       if (!key && production) throw new TryLater('NO_KEY');
-      // Outside `MYSENDINGBOX_ENV=production`, only a key that posts nothing.
-      if (key && !real && !key.startsWith('test_')) return fail(asApplication, sending, caseId, 'TEST_KEY_REQUIRED');
+      // Outside `MYSENDINGBOX_ENV=production` and « Production », only a key that posts nothing.
+      if (key && !live && !key.startsWith('test_')) return fail(asApplication, sending, caseId, 'TEST_KEY_REQUIRED');
       // The document is in the case already: the line names it as it is taken, once.
       if (template === 'DOCUMENT') {
         const documentId = id(payload.document);
@@ -507,7 +509,7 @@ export function letterJobs({ database, vault, storage, pdf, templates, mysending
       }
       // A letter of the test mode is rendered, never posted: it opens nothing.
       // Only a registered letter is a first letter: its sending is proved (question 83).
-      await sent({ providerRef: answer.ref, ...(answer.test ? { simulated: true } : {}) }, registered && real && !answer.test);
+      await sent({ providerRef: answer.ref, ...(answer.test ? { simulated: true } : {}) }, registered && live && !answer.test);
     },
   };
   /**

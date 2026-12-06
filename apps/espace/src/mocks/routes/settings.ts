@@ -5,6 +5,7 @@ import {
   firmGroups,
   hasDelegation,
   isFirmIdentity,
+  isLetterMode,
   INTERNAL_SECRETS,
   secretValueIssue,
   SERVICE_SECRETS,
@@ -256,11 +257,11 @@ export const settingsHandlers = [
       if (!canRead(scope, session)) return forbidden();
       const item = groups[scope].flatMap((group) => group.items).find((entry) => entry.id === params.id);
       if (!item) return notFound();
-      // Bank details: the Director only, not even under a delegation.
+      // Bank details and the mode of the letters: the Director only, not even under a delegation.
       const blocks =
         session.role === 'DIRECTOR'
           ? item.blocks
-          : item.blocks.map((entry) => (entry.id === 'bank' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry));
+          : item.blocks.map((entry) => (entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry));
       const tables = (item.tables ?? []).map((entry) =>
         entry.id === 'audit'
           ? { ...entry, rows: [...auditEntries().map((line) => [line.date, line.who, line.onBehalfOf, line.what, '—']), ...entry.rows] }
@@ -305,6 +306,11 @@ export const settingsHandlers = [
         if (session.role !== 'DIRECTOR') return forbidden();
         // The journal names the fields, never their values.
         audit(session, `Identifiants du cabinet modifiés : ${bank.join(', ')}`);
+      }
+      const mode = Object.keys(changes).find((key) => scope === 'firm' && isLetterMode(item.id, key));
+      if (mode !== undefined) {
+        if (session.role !== 'DIRECTOR') return forbidden();
+        audit(session, `Courriers MySendingBox passés en ${changes[mode] === 'Production' ? 'production' : 'test'}`);
       }
       audit(session, `Paramètres modifiés : ${item.title}`, scope === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE');
       versions[key] = (versions[key] ?? 0) + Object.keys(changes).length;

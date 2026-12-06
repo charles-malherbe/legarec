@@ -3,7 +3,7 @@ import {
   dashboardCsv,
   dashboardExportQuery,
   hasDelegation,
-  isFirmIdentity,
+  isDirectorField,
   loginRequest,
   PROOF_MINUTES,
   sensitiveAction,
@@ -153,7 +153,7 @@ const checkProof = http.all('/api/*', async ({ request }) => {
   if (!session || !action || Date.now() - state.provedAt <= PROOF_MINUTES * 60_000) return undefined;
   if (action === 'PUT /settings/:scope/:id') {
     const sent = (await request.clone().json()) as Record<string, unknown>;
-    if (!Object.keys(sent).some((field) => isFirmIdentity(path.split('/').at(-1) ?? '', field))) return undefined;
+    if (!Object.keys(sent).some((field) => isDirectorField(path.split('/').at(-1) ?? '', field))) return undefined;
   }
   const mayDo =
     session.role === 'DIRECTOR' ||
