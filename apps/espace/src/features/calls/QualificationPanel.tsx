@@ -26,7 +26,8 @@ export interface QualificationHandle {
   pick: (index: number) => void;
 }
 const RECALLS = [
-  ['1h', 'Dans 1 h', 'aujourd’hui à 16:30'],
+  // The API plans it an hour after the saving: no time of the mock-up.
+  ['1h', 'Dans 1 h', 'dans 1 h'],
   ['tomorrow', 'Demain 10:00', 'demain à 10:00'],
   ['friday', 'Vendredi 9:00', 'vendredi à 9:00'],
   ['custom', 'Autre date…', 'date à choisir dans l’agenda'],
@@ -158,15 +159,21 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
     dispatch({ type: 'ai', status: 'applied' });
     void change(`/calls/${target.caseId}/ai-decision`, { body: { decision: 'ACCEPTED' } });
   };
+  // What the saving does (calls.service.ts, qualify()), and nothing more: what it does not do, the collaborator does
+  // themselves, and the line says from where, as the sendings « Bientôt disponible » of the sheet (question 306).
+  const newTry = 'nouvel essai à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.';
   const next: Record<string, string> = {
-    PROMISE_TO_PAY: `contrôle du paiement le ${formatDate(promiseDate).slice(0, 5)} · relance automatique à J+2 si rien n’est reçu.`,
-    PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer${Number(months) > 6 ? ' après validation d’un responsable.' : ' au débiteur, qui l’accepte dans son espace.'}`,
-    CALLBACK: `rappel ${recallText}, ajouté à votre file 3CX et à l’agenda.`,
-    DISPUTE: `${suspend ? 'relances suspendues · ' : ''}dossier transmis à ${companyName(target.creditor)} pour avis sous 8 jours.`,
-    ALREADY_PAID: 'rapprochement bancaire sous 48 h · justificatif demandé par e-mail.',
-    ABSENT: 'nouvel essai demain à 10:00 · SMS avec lien de l’espace débiteur envoyé au mobile.',
-    NO_ANSWER: 'nouvel essai dans 2 h (3 tentatives maximum par jour).',
-    WRONG_NUMBER: 'appeler un autre numéro du débiteur, ou lancer une recherche de coordonnées.',
+    PROMISE_TO_PAY: `contrôle du paiement le ${formatDate(promiseDate).slice(0, 5)}, à faire vous-même · s’il n’est pas reçu, « Envoyer une relance » depuis la fiche du dossier.`,
+    PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer vous-même : « Proposer un échéancier » depuis la fiche du dossier.`,
+    CALLBACK:
+      recall === 'custom'
+        ? 'rappel à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.'
+        : `rappel ${recallText}, ajouté à votre file d’appels et à l’agenda.`,
+    DISPUTE: `${suspend ? 'relances suspendues · ' : ''}avis de ${companyName(target.creditor)} à demander vous-même : « Demander au créancier » depuis la fiche du dossier.`,
+    ALREADY_PAID: 'paiement à vérifier et justificatif à demander vous-même, depuis la fiche du dossier : « Enregistrer un paiement », « Écrire un e-mail ».',
+    ABSENT: `${smsLink ? 'SMS avec le lien de l’espace débiteur envoyé au mobile · ' : ''}${newTry}`,
+    NO_ANSWER: newTry,
+    WRONG_NUMBER: 'appeler un autre numéro du débiteur, ou en trouver un vous-même et l’ajouter avec « Saisir le bon numéro ».',
   };
   const steps = [
     ['Interlocuteur', who !== 'none' || !!state.outcome],
@@ -353,7 +360,9 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
               ))}
             </div>
             <span>
-              Rappel prévu : <strong>{recallText}</strong> · ajouté à votre file et à l&apos;agenda
+              {/* « Autre date » plans nothing: the date is chosen in the agenda. */}
+              Rappel prévu : <strong>{recallText}</strong>
+              {recall !== 'custom' && <> · ajouté à votre file et à l&apos;agenda</>}
             </span>
           </div>
         )}
@@ -393,7 +402,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
         )}
         <Coordinates target={target} onEditing={setEditing} onDial={onDial} openPhone={state.outcome === 'WRONG_NUMBER'} />
         <p className={css.next}>
-          <strong>Prochaine action :</strong> {state.outcome ? next[state.outcome] : 'choisissez un résultat (touches 1 à 8) pour générer l’action suivante.'}
+          <strong>Prochaine action :</strong> {state.outcome ? next[state.outcome] : 'choisissez un résultat (touches 1 à 8) pour afficher l’action suivante.'}
         </p>
         <Champ label="Notes d'appel" type="textarea" rows={3} value={notes} onChange={setNotes} />
       </div>
