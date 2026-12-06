@@ -1,8 +1,10 @@
 import { planApprovals, splitPlan } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resetCases } from '../../mocks/routes/cases';
 import { resetCollection } from '../../mocks/routes/collection';
+import { resetSettings } from '../../mocks/routes/settings';
 import { call, mockApi, openAs } from '../../testing';
 
 mockApi();
@@ -64,6 +66,42 @@ describe('payment plans', () => {
     openAs('ad', '/echeanciers');
     expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
+  });
+});
+
+describe('the reminder of an installment, refused as the API (question 221)', () => {
+  beforeEach(resetCases);
+  afterEach(() => {
+    resetCases();
+    resetSettings();
+  });
+  const remind = async (account: string, plan: string, number: number, amount: number) => {
+    const response = await call(account, `/payment-plans/${plan}/reminder`, { number, amount });
+    return [response.status, response.status === 204 ? null : ((await response.json()) as unknown)];
+  };
+  it('for the plan, its installment and its case, then the service', async () => {
+    // The plan of a case one does not read does not exist; the Director only reads that of someone else.
+    expect(await remind('hb', 'p1', 3, 351_700)).toEqual([404, { code: 'NOT_FOUND' }]);
+    expect(await remind('ad', 'p1', 3, 351_700)).toEqual([403, { code: 'FORBIDDEN' }]);
+    // Waiting for the creditor: nothing to recall yet. In default, the plan still runs.
+    expect(await remind('cl', 'p5', 1, 370_000)).toEqual([409, { code: 'NO_NEXT_INSTALLMENT' }]);
+    expect(await remind('cl', 'p3', 2, 445_000)).toEqual([204, null]);
+    // Nothing asks a case in litigation for an installment.
+    expect((await call('cl', '/cases/litigation', { ids: ['orsay'], reason: 'Échéancier abandonné', consentReceived: true })).status).toBe(204);
+    expect(await remind('cl', 'p2', 3, 370_000)).toEqual([409, { code: 'CASE_DISPUTED' }]);
+    // The installment confirmed, before the key of Resend.
+    expect((await call('ad', '/secrets/k-resend/revoke', {})).status).toBe(204);
+    expect(await remind('cl', 'p1', 4, 351_700)).toEqual([409, { code: 'INSTALLMENT_CHANGED' }]);
+    expect(await remind('cl', 'p1', 3, 351_700)).toEqual([409, { code: 'SERVICE_NOT_READY' }]);
+  });
+  it('beyond the cap of the debtor, without override, and outside the hours before that', async () => {
+    expect(await remind('cl', 'p1', 3, 351_700)).toEqual([204, null]);
+    expect(await remind('cl', 'p1', 3, 351_700)).toEqual([204, null]);
+    expect(await remind('cl', 'p1', 3, 351_700)).toEqual([409, { code: 'CONTACT_CAP' }]);
+    // Wednesday 25/11/2026 at 10:30, when every simulated e-mail leaves: no e-mail on Wednesdays any more.
+    const { version } = (await (await call('ad', '/settings/firm/relances')).json()) as { version: number };
+    expect((await call('ad', `/settings/firm/relances?version=${version}`, { 'send-wed': '' }, 'PUT')).status).toBe(204);
+    expect(await remind('cl', 'p1', 3, 351_700)).toEqual([409, { code: 'OUTSIDE_HOURS' }]);
   });
 });
 

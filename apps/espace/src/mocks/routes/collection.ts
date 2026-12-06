@@ -17,8 +17,8 @@ import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
-import { actsOn, OFFICERS, readable, readPlansWith } from './cases';
-import { contactCap, relancesText, serviceReady } from './settings';
+import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment } from './cases';
+import { contactCap, relancesText } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
 /** Same access rules as cases, applied to anything owned by an officer. */
@@ -208,8 +208,10 @@ const plans: (Omit<PaymentPlan, 'canAct'> & { officerId: string })[] = [
     officerId: 'sm',
   },
 ];
-// A plan running on time suspends the reminders of its case, as the API (question 218); one in default does not.
-readPlansWith((caseId) => plans.some((plan) => plan.caseId === caseId && plan.state === 'ON_TRACK'));
+/** Accepted by its debtor: « À jour » or « En défaut », both active for the API (it never writes a default). */
+const running = (plan: { state: PaymentPlan['state'] }) => plan.state === 'ON_TRACK' || plan.state === 'DEFAULT';
+// A running plan suspends the reminders of its case, as the API (question 218): even in default, it stays active there.
+readPlansWith((caseId) => plans.some((plan) => plan.caseId === caseId && running(plan)));
 const seedRequests = () => [
   {
     id: 'q1',
@@ -393,7 +395,17 @@ const seedLitigation = (): StoredLitigation[] =>
 let litigation = seedLitigation();
 /** An e-mail of the demo case taken by Resend without a clear answer, long enough ago to be decided by a person. */
 const seedUncertain = () => [
-  { id: 'u1', caseId: 'demo', reference: 'LGR-2026-00142', debtor: 'Bâtiplus SAS', channel: 'EMAIL' as const, level: 2, letter: null, askedAt: '2026-11-18T08:30:00.000Z', officerId: 'cl' },
+  {
+    id: 'u1',
+    caseId: 'demo',
+    reference: 'LGR-2026-00142',
+    debtor: 'Bâtiplus SAS',
+    channel: 'EMAIL' as const,
+    level: 2,
+    letter: null,
+    askedAt: '2026-11-18T08:30:00.000Z',
+    officerId: 'cl',
+  },
   {
     id: 'u2',
     caseId: 'demo',
@@ -609,43 +621,40 @@ export const collectionHandlers = [
   ),
   http.put(
     '/api/interest-rates',
-    guarded(
-      administersOffice,
-      async ({ request }) => {
-        const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; rateBp: number };
-        interestRates = [
-          { ...body, enteredBy: 'Alice Durand', updatedAt: new Date().toISOString() },
-          ...interestRates.filter((rate) => rate.kind !== body.kind || rate.validFrom !== body.validFrom),
-        ];
-        return done();
-      },
-    ),
+    guarded(administersOffice, async ({ request }) => {
+      const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; rateBp: number };
+      interestRates = [
+        { ...body, enteredBy: 'Alice Durand', updatedAt: new Date().toISOString() },
+        ...interestRates.filter((rate) => rate.kind !== body.kind || rate.validFrom !== body.validFrom),
+      ];
+      return done();
+    }),
   ),
   http.post(
     '/api/interest-rates/removal',
-    guarded(
-      administersOffice,
-      async ({ request }) => {
-        const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; expected: number };
-        const found = interestRates.find((rate) => rate.kind === body.kind && rate.validFrom === body.validFrom);
-        if (found?.rateBp !== body.expected) return conflict('CHANGED');
-        interestRates = interestRates.filter((rate) => rate !== found);
-        return done();
-      },
-    ),
+    guarded(administersOffice, async ({ request }) => {
+      const body = (await request.json()) as { kind: 'ECB' | 'LEGAL_INDIVIDUAL'; validFrom: string; expected: number };
+      const found = interestRates.find((rate) => rate.kind === body.kind && rate.validFrom === body.validFrom);
+      if (found?.rateBp !== body.expected) return conflict('CHANGED');
+      interestRates = interestRates.filter((rate) => rate !== found);
+      return done();
+    }),
   ),
   http.post(
     '/api/payment-plans/:id/reminder',
     guarded<Info>(staffWithCases, async ({ params, request }, session) => {
-      const plan = plans.find((item) => item.id === params.id);
+      // As the API: the plan of a case one does not read does not exist; one read without acting on it is refused.
+      const plan = plans.find((item) => item.id === params.id && reads(session, item.officerId));
       if (!plan) return notFound();
       if (!acts(session, plan.officerId)) return forbidden();
-      // As the API (question 221): the next installment, as the colleague confirmed it.
+      // As the API (question 221): the next installment of a running plan, as the colleague confirmed it.
       const body = (await request.json()) as { number?: number; amount?: number };
-      const due = plan.installments.find((item) => item.state === 'UPCOMING');
+      const due = running(plan) ? plan.installments.find((item) => item.state === 'UPCOMING') : undefined;
       if (!due) return conflict('NO_NEXT_INSTALLMENT');
-      if (!serviceReady('RESEND_API_KEY')) return conflict('SERVICE_NOT_READY');
-      return due.number === body.number && due.amount === body.amount ? done() : conflict('INSTALLMENT_CHANGED');
+      if (due.number !== body.number || due.amount !== body.amount) return conflict('INSTALLMENT_CHANGED');
+      // Then the rules of a sending: the case, the firm, the cap of the debtor.
+      const refusal = remindInstallment(plan.caseId, plan.debtor);
+      return refusal ? conflict(refusal) : done();
     }),
   ),
   http.get(
