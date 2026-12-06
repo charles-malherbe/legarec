@@ -186,7 +186,7 @@ describe('SMS', () => {
     openAs('cl', '/sms');
     const field = await screen.findByLabelText('Votre SMS');
     expect(screen.getByText(/^0,6.%$/)).toBeVisible();
-    expect(screen.getByText('8 numéros ce mois')).toBeVisible();
+    expect(screen.getByText('8 numéros sur 30 jours')).toBeVisible();
     await userEvent.type(field, 'Bonjour');
     await userEvent.click(screen.getByRole('button', { name: /Nouveau SMS/ }));
     expect(field).toHaveFocus();

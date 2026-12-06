@@ -388,3 +388,31 @@ describe('the alerts of the Director', () => {
     expect(worker.smsApi.sent).toHaveLength(before + 1);
   });
 });
+
+describe('the figures of the firm', () => {
+  it('give the share of the conversations written to that answered after, over 30 days', async () => {
+    const phone = '0699000909';
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $3, 'VERIFIED', 'IMPORT')",
+      [test.s.cases.ofA, test.s.creditorA, phone],
+    );
+    const rate = async () => (await list('manager')).stats!.answerRate;
+    const before = await rate();
+    // A debtor who writes first: nobody wrote to them, the rate does not move.
+    worker.smsApi.arrive('+33699000909', 'Bonjour, qui êtes-vous ?');
+    expect(await read()).toBe(1);
+    expect(await rate()).toBe(before);
+    // The officer answers: written to, not answered yet.
+    const id = (await threadOf(phone))!;
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Le cabinet Legarec, au sujet de votre dossier.' })).status).toBe(204);
+    await worker.run();
+    const written = await rate();
+    expect(written).toBeLessThanOrEqual(before);
+    // The debtor answers after it: the conversation counts as answered.
+    worker.smsApi.arrive('+33699000909', 'Merci, je vous rappelle.');
+    expect(await read()).toBe(1);
+    const answered = await rate();
+    expect(answered).toBeGreaterThan(written);
+    expect(answered).toBeLessThanOrEqual(100);
+  });
+});

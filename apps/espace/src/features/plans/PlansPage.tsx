@@ -3,6 +3,7 @@ import {
   formatCents,
   fullName,
   formatDate,
+  monthText,
   PLAN_STATE_LABELS,
   planApprovals,
   planDates,
@@ -190,8 +191,13 @@ export function PlansPage() {
           s ? `${s.active} plans de paiement actifs · ${formatCents(s.remaining, { decimals: 'never' })} restant à percevoir · tous créanciers` : ' '
         }
         stats={[
-          { label: 'À percevoir en décembre', value: s ? formatCents(s.nextMonth, { decimals: 'never' }) : '', sub: s ? `${s.nextMonthCount} échéances` : ' ' },
-          { label: 'Échéances honorées', value: s ? `${s.honored} %` : '', sub: '▲ 3 pts sur 90 jours', tone: 'success' },
+          // The API counts the installments of the next calendar month, and the share of those already due that were paid.
+          {
+            label: `À percevoir en ${monthText(todayInParis(), 1, { year: false })}`,
+            value: s ? formatCents(s.nextMonth, { decimals: 'never' }) : '',
+            sub: s ? `${s.nextMonthCount} ${s.nextMonthCount > 1 ? 'échéances' : 'échéance'}` : ' ',
+          },
+          { label: 'Échéances honorées', value: s ? `${s.honored} %` : '', sub: 'sur les échéances échues' },
           { label: 'Plans en défaut', value: String(s?.defaults ?? ''), sub: 'Dès 1 échéance impayée', tone: 'danger' },
           { label: 'À valider', value: String(pending), sub: 'par un responsable', tone: 'warning' },
         ]}

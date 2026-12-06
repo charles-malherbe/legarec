@@ -11,7 +11,7 @@ it('never adds the 40 € indemnity for an individual', () => {
   const recipient = { isIndividual: false, interest: 100, invoices: [{ amount: 1000 }, { amount: 2000 }] } as LetterRecipient;
   expect(letterTotals(recipient, true)).toEqual({ principal: 3000, interest: 100, indemnity: 8000, total: 11100 });
   expect(letterTotals({ ...recipient, isIndividual: true }, true).indemnity).toBe(0);
-  expect(letterSchedule(100033, 4).reduce((sum, item) => sum + item.amount, 0)).toBe(100033);
+  expect(letterSchedule(100033, 4, '2026-12-06').reduce((sum, item) => sum + item.amount, 0)).toBe(100033);
 });
 it('confirms the very amount of the letter', async () => {
   const recipient = { isIndividual: false, interest: 100, invoices: [{ amount: 1000 }] } as LetterRecipient;

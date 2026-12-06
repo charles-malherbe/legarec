@@ -150,10 +150,15 @@ export function SmsPage() {
           s === null
             ? undefined
             : [
-                { label: 'Envoyés en novembre', value: s ? s.sent.toLocaleString('fr-FR') : '', sub: 'dont 1 196 automatiques' },
-                { label: 'Taux de réponse', value: s ? `${s.answers} %` : '', sub: '▲ 3 pts', tone: 'success' },
+                // The API counts the last 30 days, each figure alike (06/12/2026).
+                { label: 'Envoyés', value: s ? s.sent.toLocaleString('fr-FR') : '', sub: 'sur 30 jours' },
+                { label: 'Taux de réponse', value: s ? `${s.answerRate.toLocaleString('fr-FR')} %` : '', sub: 'sur 30 jours' },
                 { label: 'Distribués', value: s ? `${s.delivered.toLocaleString('fr-FR')} %` : '', sub: 'sur 30 jours' },
-                { label: 'Désinscriptions (STOP)', value: s ? `${s.stopRate.toLocaleString('fr-FR')} %` : '', sub: s ? `${s.stops} numéros ce mois` : '' },
+                {
+                  label: 'Désinscriptions (STOP)',
+                  value: s ? `${s.stopRate.toLocaleString('fr-FR')} %` : '',
+                  sub: s ? `${s.stops} ${s.stops > 1 ? 'numéros' : 'numéro'} sur 30 jours` : '',
+                },
               ]
         }
         actions={[

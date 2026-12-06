@@ -7,6 +7,7 @@ import {
   formatDate,
   formatLongDate,
   fullName,
+  monthText,
   parseCents,
   sirenText,
   softCapitals,
@@ -540,7 +541,7 @@ function DocumentCreator({
   const term = (id: string) => terms.find((item) => item.id === id)?.value ?? '';
   const subject = contract
     ? `${template.label} entre Legarec et ${softCapitals(client.legal)}`
-    : `${template.label}${template.id === 'commission' ? ' · novembre 2026' : ''}`;
+    : `${template.label}${template.id === 'commission' ? ` · ${monthText(todayInParis(), -1)}` : ''}`;
   const dates = contract ? readContractTerms(terms) : null;
   const validUntil = daysAfter(todayInParis(), 30);
   const idLine = client.siren ? `SIREN ${sirenText(client.siren)} · TVA ${vatNumber(client.siren)}` : 'SIREN à renseigner (9 chiffres)';

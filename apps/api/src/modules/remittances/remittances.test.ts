@@ -147,6 +147,8 @@ describe('a batch of remittances', () => {
     // 8 % of 100 €, with its tax.
     expect((await space('partnerA')).next).toMatchObject({ collected: 10_000, fee: 960, net: 9_040 });
     expect((await space('partnerA')).rateLabel).toMatch(/commission de 8 % HT retenue avec la TVA/u);
+    // The rate of its own mandate, for « Commissions » (06/12/2026).
+    expect((await space('partnerA')).rate).toBe(8);
     // Once remitted, A reads its remittance; B reads nothing of it, nor the rate of A.
     const shown = await draft();
     const ready = shown.rows.filter((item) => item.state === 'READY');
@@ -161,6 +163,7 @@ describe('a batch of remittances', () => {
     expect(other.next).toMatchObject({ collected: 0, fee: 0, net: 0 });
     expect(other.items).toEqual([]);
     expect(other.rateLabel).not.toMatch(/8 %/u);
+    expect(other.rate).not.toBe(8);
   });
 
   it('says the next day of transfers as the settings say it', () => {

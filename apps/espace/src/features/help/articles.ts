@@ -734,7 +734,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
-              'Filtrez par types de relance et, pour le Responsable, par gestionnaire.',
+              'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
             ],
@@ -910,6 +910,10 @@ export const ARTICLES: Article[] = [
               ['Accord créancier', 'Le plan attend l’accord du créancier'],
               ['Accord débiteur', 'Le plan est proposé, pas encore accepté par le débiteur'],
             ],
+          },
+          {
+            kind: 'p',
+            text: 'En tête de la page : « À percevoir » le mois prochain (son nom s’affiche, par exemple « À percevoir en janvier »), « Échéances honorées » (part des échéances échues des plans en cours qui sont payées), « Plans en défaut » et « À valider ».',
           },
           {
             kind: 'p',
@@ -1281,6 +1285,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les SMS non distribués apparaissent en rouge dans la conversation : l’état de distribution est relu auprès d’OVH toutes les 5 minutes.',
           },
+          {
+            kind: 'p',
+            text: 'En tête de la page, le Directeur et le Responsable lisent quatre chiffres sur les 30 derniers jours : Envoyés, Taux de réponse (part des conversations auxquelles l’équipe a écrit et qui ont répondu ensuite), Distribués et Désinscriptions (STOP).',
+          },
         ],
       },
       {
@@ -1289,7 +1297,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions s’affiche en tête de la page SMS.',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page SMS.',
           },
           {
             kind: 'steps',
@@ -1502,7 +1510,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
-              'Directeur : chiffres globaux (encours, recouvré, taux), par période et par créancier. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
+              'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
               'Développeur : administration technique et support des collaborateurs, sans dossier.',
             ],
           },
