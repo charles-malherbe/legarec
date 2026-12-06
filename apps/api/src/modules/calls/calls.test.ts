@@ -143,10 +143,11 @@ describe('the queue of the calls', () => {
   it('leaves out a debtor whose cap of calls is reached this week, whatever the creditor; a missed call stays', async () => {
     const mine = await caseOf(test.s.officerA, 'Plafond Appels');
     const theirs = await caseOf(test.s.officerB, '', mine.debtor, test.s.creditorB);
-    // Two calls a week by default: both placed by a colleague, on another case of the same debtor.
+    // Two calls a week by default: placed by colleagues, on another case of the same debtor. A second hang-up of the same
+    // caller ends the same call; the manager's is another one (no call moved back in time: on Monday morning, it would
+    // fall in the week before).
     for (let index = 0; index < 2; index += 1) expect((await call('officerB', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
-    await rows("UPDATE calls SET started_at = started_at - interval '13 hours' WHERE case_id = $1", [theirs.id]);
-    expect((await call('officerB', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+    expect((await call('manager', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
     expect(await rows('SELECT count(*)::int AS count FROM calls WHERE case_id = $1', [theirs.id])).toEqual([{ count: 2 }]);
     expect((await queue('officerA')).targets.some((item) => item.caseId === mine.id)).toBe(false);
     // A call missed this week is answered by calling back: exempt.
