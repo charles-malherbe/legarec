@@ -269,7 +269,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'CREDITOR' }, status: 422, answer: refused('INVALID') },
   { as: 'developer', request: 'PUT /members/{officer}/extension', body: { extension: '118' }, status: 204 },
   { as: 'developer', request: 'PUT /members/{officer}/extension', body: { extension: '1' }, status: 422, answer: refused('INVALID') },
-  { as: 'director', request: 'PUT /members/{officer}/extension', body: { extension: '118' }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'PUT /members/{officer}/extension', body: { extension: '118' }, status: 204 },
   // Nothing is locked; the officer and the Developer have a second factor, the creditor has none.
   ...['reset-link', 'require-2fa', 'reset-2fa', 'unlock'].flatMap((action): Parity[] => [
     { as: 'director', request: `POST /members/{officer}/${action}`, ...(action === 'unlock' ? CHANGED : { status: 204 }) },

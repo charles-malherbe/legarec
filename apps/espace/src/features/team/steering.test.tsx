@@ -268,6 +268,13 @@ describe('members', () => {
     expect((await call('hb', '/members')).status).toBe(403);
     expect((await call('cl', '/members/hb/extension', { extension: '101' }, 'PUT')).status).toBe(403);
   });
+  it('lets the Director set an extension too (06/12/2026)', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Thomas GIRAUD' }));
+    await userEvent.type(screen.getByLabelText('Poste de Thomas'), '105');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Poste 3CX enregistré.')).toBeVisible();
+  });
   it('refuses the team screen to a Claims officer', async () => {
     openAs('hb', '/equipe');
     expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
