@@ -1693,6 +1693,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer.',
           },
+          {
+            kind: 'p',
+            text: 'La notification neutre dit « Absence de … : ses dossiers ont reçu une nouveauté », sans nommer de dossier : quand un dossier vous est attribué, qu’un créancier valide ou refuse un échéancier, que l’accès d’un débiteur au portail de paiement est bloqué ou qu’une relance n’est pas partie. Votre remplaçant n’en reçoit qu’une à la fois, tant qu’il ne l’a pas lue ; vous gardez les vôtres.',
+          },
         ],
       },
     ],

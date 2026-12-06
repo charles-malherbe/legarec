@@ -256,7 +256,7 @@ Les 161 routes simulées se répartissent ainsi :
 | Tableau des permissions : « Valider un échéancier, une remise ou un abandon de créance », « Ses dossiers » pour le Directeur (question 86) ; « Validations » : accord du créancier après celui du Responsable : fait (lot F1) | M |
 | Portail paiement : mêmes règles que les deux autres au changement de personne (`key`, autres onglets, déconnexion non reçue) : fait (lot I), et « Quitter » revient bien à la page d'accès | O |
 | Caddy masque les jetons des liens de réinitialisation et d'invitation dans ses journaux (`docs/api.md`) : fait, aucun chemin n'est journalisé, vérifié à chaque changement par GitHub Actions (`infra/ci/smoke.sh`) | X1 |
-| Remplaçant : notifications neutres à envoyer avec celles des dossiers (texte de Mon compte déjà ajusté) | L |
+| Remplaçant : notifications neutres à envoyer avec celles des dossiers (texte de Mon compte déjà ajusté) : fait (`lot/remplacant-notifications`, question 304 : toute notification d'un dossier, une seule non lue à la fois) | L |
 | Cloche de la barre du haut : notifications encore simulées (`/shell`), page Notifications déjà réelle : fait (lot L), la cloche lit les notifications par `/shell` | L |
 | Tableau de bord : `queryFn` absente de la requête `shell` (erreur dans la console) ; Paramètres : « Annuler » actif pendant l'enregistrement : faits (lot L) | L, U |
 | Données personnelles : durées modifiables et anonymisation désactivable à l'écran, alors qu'elles sont fixées : fait (lot I, valeurs affichées et interrupteur verrouillé) ; page Confidentialité à compléter (durées, suivi des e-mails avant de l'activer) | Q, V |
