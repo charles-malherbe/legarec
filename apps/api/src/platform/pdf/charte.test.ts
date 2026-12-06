@@ -13,7 +13,7 @@ const sources = ['', 'letter', 'charte'].flatMap((folder) =>
     .map((file) => ({ file: join(folder, file), text: readFileSync(join(templates, folder, file), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/gu, '') })),
 );
 /** The templates already laid out as the cabinet's models of documents (06/12/2026). */
-const CHARTE = ['letter.hbs'];
+const CHARTE = ['letter.hbs', 'billing.hbs', 'commercial.hbs'];
 
 describe('the charte of the documents (models of the cabinet, 06/12/2026)', () => {
   it('embeds the logo of the media kit as it is, and Poppins 400, 500 and 700', () => {

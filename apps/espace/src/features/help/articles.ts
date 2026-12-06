@@ -1145,6 +1145,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
+          {
+            kind: 'p',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur et du client, détail et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client.',
+          },
         ],
       },
     ],

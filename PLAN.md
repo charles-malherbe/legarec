@@ -384,8 +384,8 @@ Les 161 routes simulées se répartissent ainsi :
 - [ ] Résumé des appels (avec le lot T), tri et brouillons des e-mails (avec le lot R), essai de qualité des modèles chez OVHcloud (option C, cabinet), export du journal de l'IA (question 178)
 
 ## Documents à la charte du cabinet (état au 06/12/2026)
-Modèles HTML du cabinet du 06/12/2026 : leur mise en page passe dans les PDF de l'application, avec les textes validés (DECISIONS.md, 06/12/2026 ; questions 307 à 311). Plan accepté par « Oui, lance le lot 1 », puis les lots 2 et 3 à la suite.
+Modèles HTML du cabinet du 06/12/2026 : leur mise en page passe dans les PDF de l'application, avec les textes validés (DECISIONS.md, 06/12/2026 ; questions 307 à 312). Plan accepté par « Oui, lance le lot 1 », puis les lots 2 et 3 à la suite.
 - [x] Lot 1, courriers (`lot/documents-charte`) : partiel `charte` commun (Poppins 400, 500 et 700, logo du kit média, couleurs), page des courriers (`letter.hbs`), blocs `en_tete`, `mentions_recouvrement` et `signature` ; relances, mise en demeure, attestation de solde, proposition d'échéancier et « Aperçu PDF » d'un modèle
-- [ ] Lot 2, facturation : facture et avoir (`billing.hbs`), devis et contrat (`commercial.hbs`)
+- [x] Lot 2, facturation (`lot/documents-facturation`) : facture et avoir (`billing.hbs`), devis et contrat (`commercial.hbs`) ; « Net à payer TTC » sur une facture ; question 312
 - [ ] Lot 3, rapport (`report.hbs`, Poppins au lieu de Lora) et autres PDF : relevés, relevé de compte, quittance, échéancier, RIB
 - Hors application (question 307) : compte rendu, proposition commerciale, contrat de travail
