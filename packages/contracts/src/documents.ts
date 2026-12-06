@@ -314,6 +314,21 @@ export const letterRecipient = z.object({
 export type LetterRecipient = z.infer<typeof letterRecipient>;
 /** The API reads the file, then attaches it to a case its author may act on, or leaves it to be filed. */
 export const importedDocument = z.object({ id: z.string(), status: z.enum(['ATTACHED', 'TO_FILE']) });
+/**
+ * A case where a document to file may go (« Rattacher à un dossier », 06/12/2026): open, and one acts on it. What tells it
+ * apart from the cases of the same name comes with it.
+ */
+export const documentCase = z.object({
+  id: z.string(),
+  debtor: z.string(),
+  /** « SIRET 512 384 920 00027 », or « Particulier ». */
+  identifier: z.string(),
+  creditor: z.string(),
+  reference: z.string(),
+});
+export type DocumentCase = z.infer<typeof documentCase>;
+export const documentCases = z.object({ items: z.array(documentCase) });
+export type DocumentCases = z.infer<typeof documentCases>;
 export const composeData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string() }),
   recipients: z.array(letterRecipient),

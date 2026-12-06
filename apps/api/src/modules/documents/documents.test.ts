@@ -1,4 +1,4 @@
-import { documentHistory, documentList, importedDocument } from '@legarec/contracts';
+import { documentCases, documentHistory, documentList, importedDocument } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -385,5 +385,86 @@ describe('the list of documents (06/12/2026)', () => {
     // To be filed, on no case: noted whoever opens it.
     const loose = await file(null, 'Pièce sans dossier AU.pdf');
     expect((await search('manager', 'Pièce sans dossier AU')).items).toMatchObject([{ id: loose, auditedReading: true }]);
+  });
+});
+
+describe('« Rattacher à un dossier » (06/12/2026)', () => {
+  const cases = async (as: string, id: string, query: string) => {
+    const answer = await test.call('POST', `/staff/documents/${id}/cases`, { as, body: { query } });
+    return answer.status === 200 ? documentCases.parse(answer.body).items.map((item) => item.id) : answer.status;
+  };
+  const attach = async (as: string, id: string, caseId: string) =>
+    (await test.call('POST', `/staff/documents/${id}/attach`, { as, body: { caseId }, headers: { 'idempotency-key': randomUUID() } })).status;
+
+  it('offers the open cases one acts on, then files the document there, with the histories of both and the audit', async () => {
+    const theirs = await makeCase(test.s.officerA, 'RA-2026-0001');
+    const others = await makeCase(test.s.officerB, 'RA-2026-0002');
+    const closed = await makeCase(test.s.officerA, 'RA-2026-0003');
+    await rows("UPDATE cases SET status = 'SETTLED', closed_on = current_date WHERE id = $1", [closed]);
+    const { id, status } = await imported('officerA', PDF());
+    expect(status).toBe('TO_FILE');
+    // By the number of an invoice, among the open cases one acts on; nothing for a single character.
+    expect(await cases('officerA', id, 'RA-2026')).toEqual([theirs]);
+    expect(await cases('officerA', id, 'R')).toEqual([]);
+    expect(new Set((await cases('manager', id, 'RA-2026')) as string[])).toEqual(new Set([theirs, others]));
+    expect(documentCases.parse((await test.call('POST', `/staff/documents/${id}/cases`, { as: 'officerA', body: { query: 'RA-2026' } })).body).items).toEqual([
+      { id: theirs, debtor: 'Paul Meunier', identifier: 'Particulier', creditor: 'Crédit Horizon', reference: expect.stringMatching(/^LGR-2026-/u) },
+    ]);
+    // A document to file is seen by its sender and the manager alone.
+    expect(await cases('officerB', id, 'RA-2026')).toBe(404);
+    expect(await attach('officerB', id, others)).toBe(404);
+    // A case one does not read is not there; a closed one takes nothing more.
+    expect(await attach('officerA', id, others)).toBe(404);
+    expect(await attach('officerA', id, closed)).toBe(409);
+    expect(await attach('officerA', id, theirs)).toBe(204);
+    const [filed] = await rows<{ case_id: string; creditor_id: string; filed_by: string; filed_at: Date | null }>(
+      'SELECT case_id, creditor_id, filed_by, filed_at FROM documents WHERE id = $1',
+      [id],
+    );
+    expect(filed).toMatchObject({ case_id: theirs, creditor_id: creditor, filed_by: test.s.officerA });
+    expect(filed!.filed_at).not.toBeNull();
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'DOCUMENT_FILED'", [theirs])).toEqual([
+      { title: 'Document rattaché au dossier', detail: expect.stringMatching(/^Document importé le /u) },
+    ]);
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'DOCUMENT_FILED' AND entity_id = $1", [id])).toEqual([{ actor_id: test.s.officerA }]);
+    // Filed once: neither offered a case nor filed again.
+    expect(await attach('officerA', id, theirs)).toBe(409);
+    expect(await cases('officerA', id, 'RA-2026')).toBe(409);
+    const [me] = await rows<{ name: string }>("SELECT first_name || ' ' || last_name AS name FROM users WHERE id = $1", [test.s.officerA]);
+    const told = documentHistory.parse((await test.call('GET', `/staff/documents/${id}/history`, { as: 'officerA' })).body).items;
+    expect(told.map((item) => [item.title, item.who])).toContainEqual(['Rattaché au dossier', me!.name]);
+    expect((await search('officerA', 'RA-2026-0001')).items.find((item) => item.id === id)).toMatchObject({ caseId: theirs });
+  });
+
+  it('refuses a case one only reads, and a file blocked by the antivirus', async () => {
+    const officers = await makeCase(test.s.officerA, 'RB-2026-0001');
+    // The Director reads every case and acts on their own alone.
+    const { id } = await imported('director', PDF());
+    expect(await cases('director', id, 'RB-2026')).toEqual([]);
+    expect(await attach('director', id, officers)).toBe(403);
+    const [blocked] = await rows<{ id: string }>(
+      `INSERT INTO documents (category, kind, title, original_name, storage_key, size_bytes, sha256, source, author_id, scan_status, scanned_at)
+       VALUES ('EVIDENCE', 'PDF', 'Document importé', 'document.pdf', gen_random_uuid()::text, 10, repeat('0', 64), 'UPLOAD', $1, 'INFECTED', now()) RETURNING id`,
+      [test.s.officerA],
+    );
+    expect(await cases('officerA', blocked!.id, 'RB-2026')).toBe(409);
+    expect(await attach('officerA', blocked!.id, officers)).toBe(409);
+    expect(await rows('SELECT case_id FROM documents WHERE id = ANY ($1::uuid[])', [[id, blocked!.id]])).toEqual([{ case_id: null }, { case_id: null }]);
+  });
+
+  it('is done by PostgreSQL alone, which checks the document and the case again', async () => {
+    const theirs = await makeCase(test.s.officerA, 'RC-2026-0001');
+    const others = await makeCase(test.s.officerB, 'RC-2026-0002');
+    const { id } = await imported('officerA', PDF());
+    const database = test.app.get(Database);
+    const officerA = { kind: 'staff', userId: test.s.officerA, role: 'CLAIMS_OFFICER', delegations: [] } as const;
+    const officerB = { kind: 'staff', userId: test.s.officerB, role: 'CLAIMS_OFFICER', delegations: [] } as const;
+    await expect(
+      database.run(officerA, (tx) => tx.$executeRaw`UPDATE documents SET case_id = ${theirs}::uuid, creditor_id = ${creditor}::uuid WHERE id = ${id}::uuid`),
+    ).rejects.toThrow(/permission denied/u);
+    // Another's document to file, or a case one does not act on: refused inside.
+    await expect(database.run(officerB, (tx) => tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${others}::uuid)`)).rejects.toThrow(/LG409|refused/u);
+    await expect(database.run(officerA, (tx) => tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${others}::uuid)`)).rejects.toThrow(/LG409|refused/u);
+    expect(await rows('SELECT case_id FROM documents WHERE id = $1', [id])).toEqual([{ case_id: null }]);
   });
 });

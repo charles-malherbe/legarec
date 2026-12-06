@@ -71,6 +71,7 @@ export const AUDIT_ACTIONS = {
   // Documents
   DOCUMENT_ATTACHED: 'Document importé et rattaché à un dossier',
   DOCUMENT_TO_FILE: 'Document importé, à classer',
+  DOCUMENT_FILED: 'Document à classer rattaché à un dossier',
   DOCUMENT_SHARED: 'Document partagé au créancier',
   DOCUMENT_DOWNLOADED: 'Document téléchargé hors de ses dossiers',
   SEALED_LETTER_READ: 'Original d’un courrier avec code d’accès consulté',

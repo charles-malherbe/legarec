@@ -3,6 +3,7 @@ import {
   DOCUMENT_SENDING_REFUSALS,
   DOCUMENT_STATES,
   documentSendingRefusal,
+  type DocumentCases,
   type DocumentCategory,
   type DocumentHistory,
   type DocumentItem,
@@ -13,18 +14,21 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
 import { Database, type Transaction } from '../../platform/database/database';
-import { containing } from '../../platform/database/sql';
+import { containing, sql } from '../../platform/database/sql';
 import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
 import { InternalKeys } from '../vault/internal-keys';
+import { CasesService } from '../cases/cases.service';
 import { SendingsService } from '../reminders/sendings.service';
 import { sealedBinding } from './sealed';
 import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-type';
 
 /** Documents a search finds, at most: beyond, its words are too common to tell anything apart. */
 const MATCHED = 5_000;
+/** Cases offered to a document to file, of those its search finds. */
+const CASES_OFFERED = 8;
 /** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
 export const SENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
@@ -128,6 +132,7 @@ export class DocumentsService {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(SendingsService) private readonly sendings: SendingsService,
     @Inject(InternalKeys) private readonly keys: InternalKeys,
+    @Inject(CasesService) private readonly casesOf: CasesService,
   ) {}
 
   /**
@@ -278,6 +283,44 @@ export class DocumentsService {
     }
   }
 
+  /**
+   * « Rattacher à un dossier » (06/12/2026): the open cases this person acts on that its words find (name, SIRET, reference,
+   * invoice), where this document to file may go.
+   */
+  async cases(id: string, query: string): Promise<DocumentCases> {
+    await this.toFile(id);
+    if (query.trim().length < 2) return { items: [] };
+    const found = await this.casesOf.named(
+      query,
+      CASES_OFFERED,
+      sql`AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)`,
+    );
+    return { items: found.map(({ id: caseId, name, identifier, creditor, reference }) => ({ id: caseId, debtor: name, identifier, creditor, reference })) };
+  }
+
+  /**
+   * The document to file joins the case chosen, open and acted on by this person: 409 if either changed since the
+   * confirmation. In one's own name, with the histories of the case and of the document and the audit: PostgreSQL does it,
+   * and checks everything again (`app.file_document`).
+   */
+  async attach(id: string, caseId: string): Promise<void> {
+    await this.toFile(id);
+    const { tx } = this.database;
+    const [target] = await tx.$queryRaw<{ can_act: boolean; open: boolean }[]>`
+      SELECT app.can_act_on_case(c.officer_id) AS can_act, c.closed_on IS NULL AND c.anonymized_at IS NULL AS open FROM cases c WHERE c.id = ${caseId}::uuid`;
+    if (!target) throw notFound();
+    if (!target.can_act) throw forbidden();
+    if (!target.open) throw conflict('CHANGED');
+    await tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${caseId}::uuid)`;
+  }
+
+  /** A document to file that this person sees (policy `staff_to_file`), neither filed meanwhile nor blocked by the antivirus. */
+  private async toFile(id: string): Promise<void> {
+    const found = await this.database.tx.document.findUnique({ where: { id }, select: { caseId: true, scanStatus: true } });
+    if (!found) throw notFound();
+    if (found.caseId || (found.scanStatus !== 'PENDING' && found.scanStatus !== 'CLEAN')) throw conflict('CHANGED');
+  }
+
   /** Shown to the creditor: attached to a case one acts on, clean, without the access code (question 118). */
   async share(id: string): Promise<void> {
     const { tx } = this.database;
@@ -319,7 +362,7 @@ export class DocumentsService {
   }
 
   /**
-   * « Historique » of a document: its arrival, its analysis, its sharing with the creditor and its sendings, as the row and
+   * « Historique » of a document: its arrival, its analysis, its filing, its sharing with the creditor and its sendings, as the row and
    * `sendings` say them, then the downloads the audit holds. PostgreSQL decides what each role reads: a document of a case one
    * cannot read is not there (404), and the audit is read by the Director and the Developer alone (policy `staff_read`).
    */
@@ -334,6 +377,8 @@ export class DocumentsService {
         scannedAt: true,
         sharedWithCreditorAt: true,
         sharedBy: true,
+        filedAt: true,
+        filedBy: true,
         author: { select: { firstName: true, lastName: true } },
         sendings: {
           orderBy: { createdAt: 'asc' },
@@ -349,7 +394,7 @@ export class DocumentsService {
       take: 50,
       select: { occurredAt: true, actorLabel: true, action: true },
     });
-    const ids = [found.sharedBy, ...found.sendings.map((sending) => sending.createdBy)].filter((value): value is string => Boolean(value));
+    const ids = [found.sharedBy, found.filedBy, ...found.sendings.map((sending) => sending.createdBy)].filter((value): value is string => Boolean(value));
     const people = new Map(
       (await tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true } })).map((user) => [
         user.id,
@@ -368,6 +413,7 @@ export class DocumentsService {
     ];
     if (found.scannedAt && found.scanStatus !== 'PENDING')
       items.push({ at: found.scannedAt.toISOString(), ...SCANS[found.scanStatus as Exclude<typeof found.scanStatus, 'PENDING'>], who: null });
+    if (found.filedAt) items.push({ at: found.filedAt.toISOString(), title: 'Rattaché au dossier', who: named(found.filedBy), tone: 'info' });
     if (found.sharedWithCreditorAt)
       items.push({ at: found.sharedWithCreditorAt.toISOString(), title: 'Partagé au créancier', who: named(found.sharedBy), tone: 'info' });
     for (const sending of found.sendings)

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { resetDocuments } from '../../mocks/routes/documents';
 import { call, mockApi, openAs } from '../../testing';
 
 const server = mockApi();
@@ -17,6 +18,8 @@ vi.mock('./pdfRender', () => ({
   },
 }));
 afterEach(() => {
+  // A document filed by a test is to be filed again for the next one.
+  resetDocuments();
   vi.restoreAllMocks();
   pdf.opened.length = 0;
   pdf.draw.mockClear();
@@ -277,4 +280,43 @@ it('gives the file once analysed, and says whose reading the audit notes (06/12/
     );
   expect(await audited('cl')).toMatchObject({ d1: true, d2: false });
   expect(await audited('hb')).toEqual({ d5: false });
+});
+
+it('files a document « À classer » in an open case one acts on, after a confirmation that sums it up (06/12/2026)', async () => {
+  const { container } = openAs('cl', '/documents');
+  const list = await listed();
+  // A document of a case joins no other.
+  await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  await detail('Relance n°2 – Bâtiplus SAS.pdf');
+  expect(screen.queryByRole('button', { name: 'Rattacher à un dossier' })).toBeNull();
+  await userEvent.click(list.getByRole('button', { name: /PV saisie-attribution – Transports Lemaire/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Rattacher à un dossier' }));
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Dossier' }), 'Bâtiplus');
+  const offered = await screen.findByRole('list', { name: 'Dossiers proposés' });
+  expect(within(offered).getByText('SIRET 512 334 871 00088 · Matériaux Delta · LGR-2026-00142')).toBeVisible();
+  expect(await axeViolations(container)).toEqual([]);
+  await userEvent.click(within(offered).getByRole('button', { name: 'Rattacher à Bâtiplus SAS' }));
+  const dialog = within(await screen.findByRole('alertdialog', { name: 'Rattacher ce document au dossier Bâtiplus SAS ?' }));
+  expect(dialog.getByText('PV saisie-attribution – Transports Lemaire.pdf')).toBeVisible();
+  expect(dialog.getByText('Bâtiplus SAS · LGR-2026-00142')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Rattacher' }));
+  expect(await screen.findByText('Document rattaché au dossier Bâtiplus SAS.')).toBeVisible();
+  // Filed: the detail leads to its case, and offers no other.
+  const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
+  expect(await aside.findByRole('link', { name: 'Bâtiplus SAS' })).toHaveAttribute('href', '/debiteurs/demo');
+  expect(aside.queryByRole('button', { name: 'Rattacher à un dossier' })).toBeNull();
+});
+it('offers the open cases one acts on alone, and files a document once, as the API (06/12/2026)', async () => {
+  const offered = async (account: string, query: string) =>
+    ((await (await call(account, '/documents/d9/cases', { query })).json()) as { items: { id: string }[] }).items.map((item) => item.id);
+  expect(await offered('cl', 'Castel')).toEqual([]);
+  expect(await offered('cl', 'B')).toEqual([]);
+  expect(await offered('cl', 'Bâtiplus')).toEqual(['demo']);
+  // A claims officer sees no document to file.
+  expect((await call('hb', '/documents/d9/cases', { query: 'Bâtiplus' })).status).toBe(404);
+  expect((await call('cl', '/documents/d9/attach', { caseId: 'castel' })).status).toBe(409);
+  expect((await call('cl', '/documents/d9/attach', { caseId: 'demo' })).status).toBe(204);
+  expect((await call('cl', '/documents/d9/attach', { caseId: 'demo' })).status).toBe(409);
+  const { items } = (await (await call('cl', '/documents/d9/history')).json()) as { items: { title: string; who: string | null }[] };
+  expect(items.at(-1)).toMatchObject({ title: 'Rattaché au dossier' });
 });

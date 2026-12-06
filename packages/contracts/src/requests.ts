@@ -330,6 +330,9 @@ export const REQUEST_BODIES = {
     'PUT /cases/:id/coordinates/:coordinateId': coordinateBody,
     'POST /cases/search': searchBody,
     'POST /documents/search': searchBody,
+    // « Rattacher à un dossier »: the cases where it may go, by name, number or reference (never in the URL), then the one chosen.
+    'POST /documents/:id/cases': searchBody,
+    'POST /documents/:id/attach': linkBody,
     'POST /cases/export': searchBody,
     'POST /cases/reminders': groupedRemindersBody,
     'POST /cases/reminders/preview': remindersPreviewBody,

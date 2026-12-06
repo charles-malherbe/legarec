@@ -179,6 +179,17 @@ const documentPath = async (test: TestApp, then: string) => {
   );
   return `/staff/documents/${rows[0]!.id}${then}`;
 };
+let filingCase = '';
+/** A document to file, sent by the manager, and a case held by nobody where it may go (`filingCase`). */
+const toFilePath = async (test: TestApp, then: string) => {
+  filingCase = (await newCase(test)).id;
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `INSERT INTO documents (category, kind, title, original_name, storage_key, size_bytes, sha256, source, author_id, scan_status, scanned_at)
+     VALUES ('EVIDENCE', 'PDF', 'Document importé', 'document.pdf', gen_random_uuid()::text, 10, repeat('0', 64), 'UPLOAD', $1, 'CLEAN', now()) RETURNING id`,
+    [test.s.manager],
+  );
+  return `/staff/documents/${rows[0]!.id}${then}`;
+};
 
 /** A version of a template in the state asked for, alone of its kind. */
 const templateIn = (code: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', then: string) => async (test: TestApp) => {
@@ -1211,6 +1222,18 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/documents/:id/share': {
     path: (test) => documentPath(test, '/share'),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // « Rattacher à un dossier »: a document to file is seen by the manager and its author alone (here the manager); it joins
+  // a case held by nobody, on which the manager acts.
+  'POST /staff/documents/:id/cases': {
+    path: (test) => toFilePath(test, '/cases'),
+    body: () => ({ query: 'X' }),
+    expect: only({ director: 404, manager: 200, managerAlone: 200, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  'POST /staff/documents/:id/attach': {
+    path: (test) => toFilePath(test, '/attach'),
+    body: () => ({ caseId: filingCase }),
+    expect: only({ director: 404, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
   // Posted to the debtor: the manager acts on the case held by nobody, which has no postal address; nothing leaves.
   'POST /staff/documents/:id/send': {
