@@ -1510,7 +1510,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes.',
+            text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit.',
           },
         ],
       },

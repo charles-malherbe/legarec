@@ -379,6 +379,17 @@ describe('what the API answers before the telephony', () => {
     expect(screen.queryByRole('heading', { name: "Points d'attention" })).toBeNull();
     expect(screen.queryByRole('table', { name: 'Appels passés' })).toBeNull();
     expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(4);
+    // No column of dashes: the book in their place, and the search finds a manager (06/12/2026).
+    const managers = screen.getByRole('table', { name: 'Gestionnaires' });
+    expect(within(managers).getByRole('columnheader', { name: 'Portefeuille suivi' })).toBeVisible();
+    for (const name of ['Statut', 'Appels passés', 'Joints', 'Promesses', 'Durée moy.'])
+      expect(within(managers).queryByRole('columnheader', { name })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Créancier' })).toBeNull();
+    await userEvent.type(screen.getByPlaceholderText('Gestionnaire, créancier suivi…'), 'Zoé');
+    expect(await screen.findByText('Cherchez par nom de gestionnaire ou de créancier suivi.')).toBeVisible();
+    await userEvent.clear(screen.getByPlaceholderText('Gestionnaire, créancier suivi…'));
+    await userEvent.type(screen.getByPlaceholderText('Gestionnaire, créancier suivi…'), 'médiatel');
+    expect(within(await screen.findByRole('table', { name: 'Gestionnaires' })).getAllByText(/Hugo/u).length).toBeGreaterThan(0);
     expect(await axeViolations(container)).toEqual([]);
   });
   it('shows the promises Legarec reads, and the monthly goal over 30 days, without the telephony', async () => {

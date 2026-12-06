@@ -51,7 +51,12 @@ function Activity() {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const agents = data?.agents ?? [];
-  const current = agents.find((item) => item.id === selected) ?? agents[0];
+  // Connected only when the answer says so: while it loads, after an error, or before 3CX, presence, calls, goals,
+  // promises and durations are unknown, and none is shown.
+  const telephony = data?.telephony === true;
+  // Without the calls, the search finds a manager (06/12/2026).
+  const shownAgents = telephony ? agents : agents.filter((item) => matches(query, item.name, item.scope));
+  const current = agents.find((item) => item.id === selected) ?? shownAgents[0] ?? agents[0];
   const total = (key: 'calls' | 'goal' | 'reached' | 'promises' | 'promisedAmount' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
   const calls = (data?.calls ?? []).filter(
     (item) =>
@@ -71,9 +76,6 @@ function Activity() {
     onRetry: () => void refetch(),
     onClear: () => setQuery(''),
   });
-  // Connected only when the answer says so: while it loads, after an error, or before 3CX, presence, calls, goals,
-  // promises and durations are unknown, and none is shown.
-  const telephony = data?.telephony === true;
   // Promises are read by Legarec from the call sheets and the payment plans: shown without the telephony when the answer says so.
   const promised = telephony || data?.promises === true;
   const kept = data?.summary?.promisesKept ?? data?.promisesKept ?? null;
@@ -143,21 +145,25 @@ function Activity() {
       <Toolbar
         label="Période et filtres"
         tabsLabel="Période"
-        placeholder="Gestionnaire, débiteur, SIRET…"
+        placeholder={telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…'}
         query={query}
         onQuery={setQuery}
         tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
-        filters={[
-          {
-            label: 'Créancier',
-            value: creditor,
-            options: [
-              { value: 'all', label: 'Tous les créanciers' },
-              ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
-            ],
-            onChange: setCreditor,
-          },
-        ]}
+        filters={
+          telephony
+            ? [
+                {
+                  label: 'Créancier',
+                  value: creditor,
+                  options: [
+                    { value: 'all', label: 'Tous les créanciers' },
+                    ...[...new Set((data?.calls ?? []).map((item) => item.creditor))].map((value) => ({ value, label: companyName(value) })),
+                  ],
+                  onChange: setCreditor,
+                },
+              ]
+            : []
+        }
       />
       {!data ? (
         <div className={layout.card}>
@@ -177,9 +183,16 @@ function Activity() {
                 hideCaption
                 tight
                 bordered={false}
-                rows={agents}
+                rows={shownAgents}
                 rowId={(row) => row.id}
                 activeRowId={current?.id}
+                state={
+                  shownAgents.length === 0
+                    ? agents.length === 0
+                      ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
+                      : { kind: 'noresult', text: 'Cherchez par nom de gestionnaire ou de créancier suivi.', onAction: () => setQuery('') }
+                    : undefined
+                }
                 columns={[
                   {
                     key: 'name',
@@ -202,45 +215,57 @@ function Activity() {
                       </button>
                     ),
                   },
+                  // Without 3CX, what Legarec knows by itself rather than columns of dashes (06/12/2026).
+                  ...(telephony ? [] : [{ key: 'book', label: 'Portefeuille suivi', value: (row: Agent) => row.book }]),
+                  ...(!telephony
+                    ? []
+                    : [
+                        {
+                          key: 'status',
+                          label: 'Statut',
+                          render: (row: Agent) => <Badge label={row.status} tone={PRESENCE[row.presence].tone} dot />,
+                        },
+                        {
+                          key: 'calls',
+                          label: 'Appels passés',
+                          render: (row: Agent) => (
+                            <span className={layout.tightStack}>
+                              <Progression
+                                value={row.goal ? (row.calls / row.goal) * 100 : 0}
+                                tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
+                                size="md"
+                                label={`Appels de ${fullName(row.name)}`}
+                              />
+                              <span className={layout.hint}>
+                                {row.goal ? `${row.calls.toLocaleString('fr-FR')} / ${row.goal.toLocaleString('fr-FR')}` : 'Absent'}
+                              </span>
+                            </span>
+                          ),
+                        },
+                        {
+                          key: 'reached',
+                          label: 'Joints',
+                          align: 'right' as const,
+                          value: (row: Agent) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)} %` : '—'),
+                        },
+                      ]),
+                  ...(!promised
+                    ? []
+                    : [
+                        {
+                          key: 'promises',
+                          label: 'Promesses',
+                          align: 'right' as const,
+                          value: (row: Agent) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—'),
+                        },
+                      ]),
                   {
-                    key: 'status',
-                    label: 'Statut',
-                    render: (row) => (telephony ? <Badge label={row.status} tone={PRESENCE[row.presence].tone} dot /> : <span className={layout.hint}>—</span>),
+                    key: 'cashed',
+                    label: 'Encaissé',
+                    align: 'right' as const,
+                    value: (row: Agent) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—'),
                   },
-                  {
-                    key: 'calls',
-                    label: 'Appels passés',
-                    render: (row) =>
-                      !telephony ? (
-                        <span className={layout.hint}>—</span>
-                      ) : (
-                        <span className={layout.tightStack}>
-                          <Progression
-                            value={row.goal ? (row.calls / row.goal) * 100 : 0}
-                            tone={row.goal && row.calls / row.goal >= 0.7 ? 'success' : 'or'}
-                            size="md"
-                            label={`Appels de ${fullName(row.name)}`}
-                          />
-                          <span className={layout.hint}>
-                            {row.goal ? `${row.calls.toLocaleString('fr-FR')} / ${row.goal.toLocaleString('fr-FR')}` : 'Absent'}
-                          </span>
-                        </span>
-                      ),
-                  },
-                  {
-                    key: 'reached',
-                    label: 'Joints',
-                    align: 'right',
-                    value: (row) => (row.calls ? `${row.reached} · ${Math.round((row.reached / row.calls) * 100)} %` : '—'),
-                  },
-                  {
-                    key: 'promises',
-                    label: 'Promesses',
-                    align: 'right',
-                    value: (row) => (row.promises ? `${row.promises} · ${formatCents(row.promisedAmount, { decimals: 'never' })}` : '—'),
-                  },
-                  { key: 'cashed', label: 'Encaissé', align: 'right', value: (row) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—') },
-                  { key: 'average', label: 'Durée moy.', align: 'right', value: (row) => row.average },
+                  ...(!telephony ? [] : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average }]),
                 ]}
               />
             </Carte>
