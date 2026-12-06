@@ -28,6 +28,11 @@
   .doc-head .logo { width: 58mm; }
   .kind { text-align: right; font-weight: 700; font-size: 22pt; line-height: 1.1; letter-spacing: -0.02em; color: var(--navy); }
   .kind small { display: block; margin-top: 1.4mm; font-weight: 400; font-size: 9.5pt; line-height: 1.35; letter-spacing: 0; color: var(--slate); }
+  /* A document without a model of its own (receipt, plan, statements, RIB): the firm beside the logo, the title under them. */
+  .issuer { text-align: right; font-size: 8pt; line-height: 1.45; color: var(--slate); }
+  .issuer strong { color: var(--navy); }
+  .title { margin: 2mm 0 0; font-size: 18pt; letter-spacing: -0.02em; }
+  .title + .rule { margin: 2.4mm 0 4.5mm; }
   .meta { margin: 0 0 4mm; border-top: 0.26mm solid var(--line); border-bottom: 0.26mm solid var(--line); font-size: 9pt; }
   .meta td { padding: 2.2mm 4mm 2.2mm 0; vertical-align: top; }
   .label { display: block; margin-bottom: 0.4mm; font-weight: 500; font-size: 7.5pt; line-height: 1.3; color: var(--slate); }
@@ -44,6 +49,12 @@
   .lines tr { break-inside: avoid; }
   .lines .num { text-align: right; }
   .lines tfoot td { border-bottom: 0; }
+  /* The head of a line (« Moyen de paiement », « IBAN »), and the total of a table, marine as the total of an invoice: one
+     cell across the table, its label on the left and its amount on the right, without a pale thread between two cells. */
+  .lines tbody th { padding: 1.6mm 2.6mm; background: none; border-bottom: 0.26mm solid var(--line); font-weight: 400; font-size: inherit; line-height: inherit; color: inherit; vertical-align: top; }
+  .lines .total td { background: var(--navy); border-bottom: 0; color: #FFFFFF; font-weight: 700; }
+  .lines .total .sum { display: flex; justify-content: space-between; gap: 4mm; }
+  .lines .total .sum span:last-child { white-space: nowrap; }
   .totals { width: 74mm; margin: 3mm 0 0 auto; font-size: 9.5pt; break-inside: avoid; }
   .totals td { padding: 1.3mm 2.6mm; }
   .totals td:last-child { text-align: right; white-space: nowrap; }
@@ -60,4 +71,9 @@
   .sign { display: flex; gap: 8mm; margin-top: 5mm; break-inside: avoid; }
   .sign .slot { flex: 1; min-height: 26mm; padding: 3.5mm 4.5mm; border: 0.26mm solid var(--frame); border-radius: 2.5mm; }
   .small { font-size: 8pt; color: var(--slate); }
+  .empty { color: var(--slate); }
+  /* A reference of the firm (case, invoice) is never cut at the end of a line. */
+  .ref { white-space: nowrap; }
+  /* The last lines of a document, under a thin rule. */
+  .foot { margin: 7mm 0 0; padding-top: 2.4mm; border-top: 0.26mm solid var(--line); }
 </style>

@@ -3,26 +3,35 @@
 <head>
 <meta charset="utf-8">
 <title>Relevé d’identité bancaire</title>
+{{> charte}}
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #1d2433; line-height: 1.45; }
-  p { margin: 0 0 3mm; }
-  h1 { font-size: 17pt; margin: 0 0 6mm; color: #14284b; }
-  .firm { font-size: 9pt; color: #555555; margin-bottom: 8mm; }
-  table { width: 100%; border-collapse: collapse; margin: 4mm 0 8mm; }
-  th, td { text-align: left; padding: 3mm 2mm; border-bottom: 0.3mm solid #d8dce5; vertical-align: top; }
-  th { width: 55mm; font-size: 9pt; color: #555555; font-weight: normal; }
-  td { font-size: 12pt; letter-spacing: 0.3pt; }
-  .note { border: 0.3mm solid #d8dce5; padding: 3mm 4mm; }
+  /*
+    RIB of the dedicated account of the firm (question 273), at the charte of the cabinet's models (06/12/2026), its texts
+    unchanged: the logo and the firm, the title, the account, then the reference to give, in a box.
+  */
+  @page {
+    size: A4;
+    margin: 16mm 16mm 20mm;
+  }
+  .account { margin: 4mm 0 6mm; }
+  .account tbody th { width: 55mm; font-weight: 500; font-size: 8.5pt; color: var(--slate); vertical-align: baseline; }
+  .account td { padding-top: 2.4mm; padding-bottom: 2.4mm; font-weight: 500; font-size: 12pt; letter-spacing: 0.3pt; color: var(--navy); vertical-align: baseline; }
 </style>
 </head>
 <body>
-  <div class="firm"><strong>{{name}}</strong> · Cabinet de recouvrement amiable</div>
-  <h1>Relevé d’identité bancaire</h1>
-  <table>
-    <tr><th>Titulaire du compte</th><td>{{holder}}</td></tr>
-    <tr><th>IBAN</th><td>{{iban}}</td></tr>
-    <tr><th>BIC</th><td>{{bic}}</td></tr>
+  <header class="doc-head">
+    <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+    <div class="issuer"><strong>{{name}}</strong> · Cabinet de recouvrement amiable</div>
+  </header>
+  <h1 class="title">Relevé d’identité bancaire</h1>
+  <div class="rule"></div>
+  <table class="lines account">
+    <tbody>
+      <tr><th>Titulaire du compte</th><td>{{holder}}</td></tr>
+      <tr><th>IBAN</th><td>{{iban}}</td></tr>
+      <tr><th>BIC</th><td>{{bic}}</td></tr>
+    </tbody>
   </table>
-  <p class="note"><strong>Référence à indiquer (obligatoire)</strong> : la référence de votre dossier, imprimée sur votre courrier (LGR-…), dans le libellé du virement. Sans elle, votre paiement ne peut pas être rattaché à votre dossier.</p>
+  <div class="box"><p><strong>Référence à indiquer (obligatoire)</strong> : la référence de votre dossier, imprimée sur votre courrier (LGR-…), dans le libellé du virement. Sans elle, votre paiement ne peut pas être rattaché à votre dossier.</p></div>
 </body>
 </html>

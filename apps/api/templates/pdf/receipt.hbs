@@ -3,32 +3,44 @@
 <head>
 <meta charset="utf-8">
 <title>Quittance {{receipt.number}}</title>
+{{> charte}}
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #1d2433; line-height: 1.5; }
-  h1 { font-size: 18pt; margin: 0 0 4mm; color: #14284b; }
-  .firm { font-size: 9pt; color: #555555; margin-bottom: 10mm; }
-  table { width: 100%; border-collapse: collapse; margin: 6mm 0; }
-  th, td { text-align: left; padding: 2mm 0; border-bottom: 0.3mm solid #d8dce5; }
-  td.amount { text-align: right; white-space: nowrap; }
-  .total td { font-weight: bold; border-bottom: none; }
-  .legal { font-size: 8.5pt; color: #555555; margin-top: 12mm; }
+  /*
+    Receipt of a payment, at the charte of the cabinet's models (06/12/2026), its texts unchanged: the logo and the firm, the
+    title, the payment and how it was allocated, the amount paid as the total of an invoice, then the legal line.
+  */
+  @page {
+    size: A4;
+    margin: 16mm 16mm 20mm;
+    @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
+  }
+  @page :first {
+    @bottom-right { content: none; }
+  }
+  .lines { margin: 4mm 0; }
 </style>
 </head>
 <body>
-  <div class="firm">
-    <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
-    {{firm.address}} · {{firm.phone}}<br>
-    SIREN {{firm.siren}}
-  </div>
-  <h1>Quittance n° {{receipt.number}}</h1>
+  <header class="doc-head">
+    <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+    <div class="issuer">
+      <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
+      {{firm.address}} · {{firm.phone}}<br>
+      SIREN {{firm.siren}}
+    </div>
+  </header>
+  <h1 class="title">Quittance n° {{receipt.number}}</h1>
+  <div class="rule"></div>
   <p>Émise le {{receipt.date}} pour le compte de <strong>{{creditor.name}}</strong>.</p>
-  <p>Nous accusons réception du paiement de <strong>{{debtor.name}}</strong> au titre du dossier {{case.reference}} :</p>
-  <table>
-    <tr><th>Moyen de paiement</th><td class="amount">{{payment.method}}</td></tr>
-    <tr><th>Reçu le</th><td class="amount">{{payment.receivedOn}}</td></tr>
-    {{#each lines}}<tr><td>{{label}}</td><td class="amount">{{amount}}</td></tr>{{/each}}
-    <tr class="total"><td>Montant payé</td><td class="amount">{{payment.amount}}</td></tr>
+  <p>Nous accusons réception du paiement de <strong>{{debtor.name}}</strong> au titre du dossier <span class="ref">{{case.reference}}</span> :</p>
+  <table class="lines">
+    <tbody>
+      <tr><th>Moyen de paiement</th><td class="num">{{payment.method}}</td></tr>
+      <tr><th>Reçu le</th><td class="num">{{payment.receivedOn}}</td></tr>
+      {{#each lines}}<tr><td>{{label}}</td><td class="num">{{amount}}</td></tr>{{/each}}
+      <tr class="total"><td colspan="2"><div class="sum"><span>Montant payé</span><span>{{payment.amount}}</span></div></td></tr>
+    </tbody>
   </table>
-  <p class="legal">Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.</p>
+  <p class="small foot">Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.</p>
 </body>
 </html>

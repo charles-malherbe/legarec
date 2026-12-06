@@ -1527,6 +1527,10 @@ export const ARTICLES: Article[] = [
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
+          {
+            kind: 'p',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
+          },
         ],
       },
     ],
@@ -1647,7 +1651,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF suit la charte graphique du cabinet : logo LEGAREC, titres en Lora, texte en Poppins, montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). L’écran, lui, garde sa police habituelle.',
+            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
           },
         ],
       },

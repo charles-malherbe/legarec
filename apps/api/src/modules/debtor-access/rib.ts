@@ -1,9 +1,7 @@
 import { bicText, ibanText } from '@legarec/contracts';
-import Handlebars from 'handlebars';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
+import { charteTemplate } from '../../platform/pdf/charte';
 import { PLACEHOLDER, type PdfRenderer } from '../../platform/pdf/pdf';
 
 /** What the RIB prints (question 273): the dedicated account of the firm, nothing of any case. */
@@ -37,7 +35,7 @@ export const ribView = (values: RibValues) => ({ name: values.name, holder: valu
  * is missing: the payment space then says that the RIB is not available.
  */
 export function ribWriter(pdf: PdfRenderer, templates: string) {
-  const template = Handlebars.compile(readFileSync(join(templates, 'rib.hbs'), 'utf8'), { strict: true });
+  const template = charteTemplate<ReturnType<typeof ribView>>(templates, 'rib.hbs');
   return async (run: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>): Promise<boolean> => {
     const values = await run(async (tx) =>
       ribValues(await tx.setting.findMany({ where: { key: { in: Object.values(RIB_KEYS) } }, select: { key: true, value: true } })),

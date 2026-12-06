@@ -12,12 +12,18 @@ const sources = ['', 'letter', 'charte'].flatMap((folder) =>
     .filter((file) => file.endsWith('.hbs'))
     .map((file) => ({ file: join(folder, file), text: readFileSync(join(templates, folder, file), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/gu, '') })),
 );
-/** The templates already laid out as the cabinet's models of documents (06/12/2026). */
-const CHARTE = ['letter.hbs', 'billing.hbs', 'commercial.hbs'];
+/** Every page of a PDF, laid out as the cabinet's models of documents (06/12/2026, lots 1 to 3). */
+const PAGES = readdirSync(templates).filter((file) => file.endsWith('.hbs'));
 
 describe('the charte of the documents (models of the cabinet, 06/12/2026)', () => {
-  it('embeds the logo of the media kit as it is, and Poppins 400, 500 and 700', () => {
+  it('embeds the logo of the media kit as it is, and Poppins 400, 500 and 700, its only fonts', () => {
     const brand = charteAssets(templates);
+    expect(Object.keys(brand)).toEqual(['logo', 'poppins400', 'poppins500', 'poppins700']);
+    expect(readdirSync(join(templates, 'charte')).filter((file) => /\.woff2?$/u.test(file))).toEqual([
+      'poppins-latin-400-normal.woff2',
+      'poppins-latin-500-normal.woff2',
+      'poppins-latin-700-normal.woff',
+    ]);
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
     for (const font of [brand.poppins400, brand.poppins500]) expect(font).toMatch(/^data:font\/woff2;base64,d09GMg/u);
@@ -39,8 +45,24 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     for (const { file, text } of sources) expect(text, file).not.toMatch(/(?<![-\w])color:\s*(?:#FCBE03|var\(--gold\))/iu);
   });
 
-  it('is the head of the templates it lays out', () => {
-    for (const file of CHARTE) expect(readFileSync(join(templates, file), 'utf8')).toContain('{{> charte}}');
+  it('is the head of every page of a PDF, which carries the logo of the kit', () => {
+    expect(PAGES).toEqual([
+      'billing.hbs',
+      'case-statement.hbs',
+      'commercial.hbs',
+      'letter.hbs',
+      'payment-plan.hbs',
+      'receipt.hbs',
+      'report.hbs',
+      'rib.hbs',
+      'statement.hbs',
+    ]);
+    for (const file of PAGES) {
+      const text = readFileSync(join(templates, file), 'utf8');
+      expect(text, file).toContain('{{> charte}}');
+      expect(text, file).toMatch(/<img class="logo[^"]*" src="\{\{\{brand\.logo\}\}\}"/u);
+      expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
+    }
   });
 
   it('keeps the blocks a letter shares with the e-mails free of the logo, the fonts and the styles', () => {
