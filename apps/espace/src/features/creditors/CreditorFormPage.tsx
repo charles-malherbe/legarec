@@ -9,6 +9,7 @@ import {
   ibanGroups,
   isValidIban,
   isValidSiren,
+  creditorChanges,
   newCreditor,
   phoneGroups,
   sirenGroups,
@@ -82,7 +83,7 @@ function IdentityFields({
   onChange: (value: Identity) => void;
   errors: Errors;
   managers: { id: string; name: string }[];
-  siren: { value: string; onChange?: (value: string) => void; problem?: string };
+  siren: { value: string; onChange?: (value: string) => void; problem?: string; help?: string };
 }) {
   const set = (key: keyof Identity) => (next: string) => onChange({ ...value, [key]: next });
   const field = (key: Exclude<keyof Identity, 'managerId' | 'portalEnabled'>, label: string, more: Partial<Parameters<typeof Champ>[0]> = {}) => (
@@ -98,7 +99,7 @@ function IdentityFields({
         maxLength={11}
         placeholder="123 456 789"
         autocomplete="off"
-        help={siren.onChange ? 'Commencez par lui : le répertoire Sirene remplit le reste' : undefined}
+        help={siren.help ?? (siren.onChange ? 'Commencez par lui : le répertoire Sirene remplit le reste' : undefined)}
         value={siren.value}
         error={errors.siren ?? siren.problem}
         onChange={siren.onChange && ((next) => siren.onChange?.(next.replace(/[^\d\s]/gu, '')))}
@@ -414,6 +415,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   const toast = useToast();
   /** What the screen was opened with, or has been told of since. */
   const [base, setBase] = useState(file);
+  const [siren, setSiren] = useState(sirenGroups(file.siren));
   const [identity, setIdentity] = useState<Identity>(file.identity);
   const [contacts, setContacts] = useState<Contact[]>(contactsOf(file));
   const [amending, setAmending] = useState<MandateText | null>(null);
@@ -422,11 +424,12 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   const path = `/creditors/${file.id}`;
   const last = file.mandates[0];
   const current = file.mandates.find((mandate) => mandate.state === 'CURRENT');
-  const typed = JSON.stringify([identity, contacts]);
-  const same = (other: CreditorFile) => typed === JSON.stringify([other.identity, contactsOf(other)]);
+  const typed = JSON.stringify([siren.replace(/\s/gu, ''), identity, contacts]);
+  const same = (other: CreditorFile) => typed === JSON.stringify([other.siren.replace(/\s/gu, ''), other.identity, contactsOf(other)]);
   const dirty = !same(file);
   if (file.version !== base.version && (same(base) || !dirty)) {
     setBase(file);
+    setSiren(sirenGroups(file.siren));
     setIdentity(file.identity);
     setContacts(contactsOf(file));
   }
@@ -439,19 +442,31 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   };
 
   const save = async () => {
-    const parsed = newCreditor.pick({ identity: true, contacts: true }).safeParse({ identity, contacts });
+    // The SIREN is checked when it changes only: one recorded before the check stays as it is (06/12/2026).
+    const parsed = (
+      sirenGroups(siren) === sirenGroups(base.siren)
+        ? creditorChanges.omit({ version: true })
+        : newCreditor.pick({ siren: true, identity: true, contacts: true })
+    ).safeParse({
+      siren,
+      identity,
+      contacts,
+    });
     setErrors(parsed.success ? {} : errorsOf(parsed.error.issues));
     if (!parsed.success) return;
     setSaving(true);
     try {
       await change(path, { method: 'PUT', body: { version: base.version, ...parsed.data } });
-      const before = newCreditor.pick({ identity: true, contacts: true }).safeParse({ identity: base.identity, contacts: base.contacts });
+      const before = creditorChanges.omit({ version: true }).safeParse({ siren: base.siren, identity: base.identity, contacts: base.contacts });
       toast({
         message: `Fiche de ${companyName(parsed.data.identity.name, parsed.data.identity.legalName)} enregistrée.`,
         undo: before.success ? () => void change(path, { method: 'PUT', body: { version: base.version + 1, ...before.data } }) : undefined,
       });
     } catch (error) {
-      if (!moved(error)) toast({ message: 'L’enregistrement n’a pas abouti. Votre saisie est conservée à l’écran : réessayez.', tone: 'danger' });
+      if (error instanceof ApiError && error.status === 409 && (error.body as { code?: string } | null)?.code === 'SIREN_TAKEN') {
+        setErrors({ siren: 'Un créancier porte déjà ce SIREN.' });
+        toast({ message: 'Un créancier porte déjà ce SIREN. Rien n’a été enregistré.', tone: 'danger' });
+      } else if (!moved(error)) toast({ message: 'L’enregistrement n’a pas abouti. Votre saisie est conservée à l’écran : réessayez.', tone: 'danger' });
     } finally {
       setSaving(false);
     }
@@ -522,7 +537,21 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
         }}
       >
         <Carte title="1. Identité" description="Reprise sur les courriers, les factures et dans l’espace créancier">
-          <IdentityFields value={identity} onChange={setIdentity} errors={errors} managers={managers} siren={{ value: file.siren }} />
+          <IdentityFields
+            value={identity}
+            onChange={setIdentity}
+            errors={errors}
+            managers={managers}
+            siren={{
+              value: siren,
+              problem:
+                sirenGroups(siren) !== sirenGroups(base.siren) && /^\d{9}$/u.test(siren.replace(/\s/gu, '')) && !isValidSiren(siren)
+                  ? 'Ce SIREN n’est pas valide : vérifiez les chiffres.'
+                  : undefined,
+              onChange: setSiren,
+              help: 'À corriger seulement s’il a été mal saisi : il figure sur les courriers et les factures',
+            }}
+          />
         </Carte>
         <Carte title="2. Interlocuteurs" description="Le principal reçoit les relevés, les factures et les demandes d’accord">
           <ContactFields value={contacts} onChange={setContacts} errors={errors} />

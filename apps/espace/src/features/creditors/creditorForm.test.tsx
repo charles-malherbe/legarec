@@ -80,6 +80,8 @@ describe('the file of a creditor', () => {
     openAs('cl', '/creanciers/md?onglet=convention');
     expect(await screen.findByRole('heading', { name: 'Interlocuteur créancier' })).toBeVisible();
     expect(screen.getByRole('complementary', { name: 'Mandat et contact' }).className).toMatch(/panels/u);
+    // « Modifier » stays in the page header alone, not on the card of the mandate (06/12/2026).
+    expect(within(screen.getByRole('complementary', { name: 'Mandat et contact' })).queryByRole('link', { name: 'Modifier' })).toBeNull();
     openAs('hb', '/creanciers/md?onglet=reversements');
     expect(await screen.findByText('Aucun reversement pour le moment')).toBeVisible();
   });
@@ -200,12 +202,13 @@ describe('a creditor', () => {
   it('changed by someone else keeps what is typed, and is recorded only once read again', async () => {
     openAs('cl', '/creanciers/md/modifier');
     await type('Ville', 'Villeurbanne');
-    const { version, identity, contacts } = (await (await call('ad', '/creditors/md/file')).json()) as {
+    const { version, siren, identity, contacts } = (await (await call('ad', '/creditors/md/file')).json()) as {
       version: number;
+      siren: string;
       identity: object;
       contacts: object[];
     };
-    await call('ad', '/creditors/md', { version, identity: { ...identity, sector: 'Négoce' }, contacts }, 'PUT');
+    await call('ad', '/creditors/md', { version, siren, identity: { ...identity, sector: 'Négoce' }, contacts }, 'PUT');
     await call('cl', '/creditors/md/file');
     await press('Enregistrer');
     expect(await screen.findByText('Cette fiche a changé')).toBeVisible();
@@ -214,6 +217,21 @@ describe('a creditor', () => {
     await press('Recharger');
     await press('Enregistrer');
     expect(await screen.findByText('Fiche de Matériaux Delta enregistrée.')).toBeVisible();
+  });
+});
+
+describe('the SIREN of a creditor', () => {
+  it('is corrected from its form, never to one already held (06/12/2026)', async () => {
+    openAs('cl', '/creanciers/md/modifier');
+    expect(await screen.findByLabelText(/^SIREN/)).toHaveValue('401 228 975');
+    await type('SIREN', '626018154');
+    await press('Enregistrer');
+    expect((await screen.findAllByText('Un créancier porte déjà ce SIREN.'))[0]).toBeVisible();
+    await type('SIREN', '732829007');
+    await press('Enregistrer');
+    expect(await screen.findByText('Fiche de Matériaux Delta enregistrée.')).toBeVisible();
+    openAs('cl', '/creanciers/md');
+    expect(await screen.findByText('SIREN 732 829 007')).toBeVisible();
   });
 });
 

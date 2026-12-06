@@ -157,15 +157,22 @@ export const bankAccountForm = z.object({
     }),
 });
 
+const creditorSiren = z.string().max(NUMBER_MAX, atMost(NUMBER_MAX)).refine(isValidSiren, { error: 'Ce SIREN n’est pas valide (9 chiffres).' });
 export const newCreditor = z.object({
-  siren: z.string().max(NUMBER_MAX, atMost(NUMBER_MAX)).refine(isValidSiren, { error: 'Ce SIREN n’est pas valide (9 chiffres).' }),
+  siren: creditorSiren,
   identity: creditorIdentity,
   contacts: creditorContacts,
   mandate: mandateForm,
 });
 export type NewCreditor = z.infer<typeof newCreditor>;
 /** With the version that was read: refused when someone else has changed it since. */
-export const creditorChanges = z.object({ version: z.number().int().positive().max(1_000_000), identity: creditorIdentity, contacts: creditorContacts });
+export const creditorChanges = z.object({
+  version: z.number().int().positive().max(1_000_000),
+  /** Checked when it changes only: a file recorded before the check keeps its number as it is (06/12/2026). */
+  siren: z.string().max(NUMBER_MAX, atMost(NUMBER_MAX)),
+  identity: creditorIdentity,
+  contacts: creditorContacts,
+});
 /** With the mandate it amends: refused when another one took its place. */
 export const mandateAmendment = z.object({ amends: z.string().max(ID_MAX), mandate: mandateForm });
 /** Recorded by itself, by the Director or by the manager on their behalf. With the account it replaces, null for the first one. */
