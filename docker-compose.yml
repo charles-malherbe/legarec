@@ -74,9 +74,9 @@ services:
     build:
       context: .
       dockerfile: infra/docker/portail.Dockerfile
-      # Parts of the portal shown before the API answers them (decision 194): none. One shows again once named here
-      # (`calls,emails`) and the portal deployed: docs/deploiement.md, « Avant la mise en service : écrans encore sans API ».
-      args: { PORTAL: espace, VITE_API_URL: 'https://api.legarec.fr/staff', VITE_FEATURES: '' }
+      # Parts of the portal in service (decision 194): the e-mails and the mailboxes (06/12/2026). Another shows once
+      # named here and the portal deployed: docs/deploiement.md, « Avant la mise en service : écrans encore sans API ».
+      args: { PORTAL: espace, VITE_API_URL: 'https://api.legarec.fr/staff', VITE_FEATURES: 'emails,mailboxes' }
 
   partenaires:
     <<: *portal
