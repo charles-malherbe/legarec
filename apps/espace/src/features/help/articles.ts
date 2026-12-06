@@ -861,6 +861,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Avant le premier courrier d’un dossier, seule la relance amiable part, en « Lettre recommandée avec AR (MySendingBox) » : ni par e-mail, ni en courrier simple, qui n’est jamais un premier courrier. La relance ferme et la mise en demeure, qui le rappellent, attendent aussi, même en PDF seul. Dans un envoi groupé, les débiteurs sans premier courrier sont exclus de ce qui l’attend, et le récapitulatif les compte.',
           },
+          {
+            kind: 'p',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo, puis à gauche le cabinet et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement », le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+          },
           { kind: 'note', text: SOON },
         ],
       },
@@ -1582,6 +1586,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). L’écran du modèle rappelle aussi ses mentions imposées.',
+          },
+          {
+            kind: 'p',
+            text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque et le rappel légal. Dans un e-mail, ces blocs restent sans logo ni signature.',
           },
         ],
       },
