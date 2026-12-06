@@ -11,7 +11,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import {
-  sirenText,
   siretText,
   type bankAccountChange,
   type creditorChanges,
