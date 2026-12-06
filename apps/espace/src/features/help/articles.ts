@@ -1195,6 +1195,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Si l’assistant IA est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : la transcription, ce qu’elle relève et un résumé sont alors proposés dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat proposé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle.',
+          },
+          {
+            kind: 'p',
             text: 'Depuis une fiche, « Appeler » compose le contact principal via 3CX. Si 3CX est injoignable, la page passe en mode manuel ; « Ouvrir 3CX » mène au standard, dont l’adresse se saisit dans Paramètres techniques › Secrets et clés.',
           },
           { kind: 'note', text: SOON },
