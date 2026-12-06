@@ -335,7 +335,7 @@ export function PlansPage() {
                       label: 'Montant',
                       align: 'right',
                       sortValue: (row) => row.total,
-                      value: (row) => ({ text: formatCents(row.total), strong: true }),
+                      value: (row) => ({ text: formatCents(row.total, { decimals: 'never' }), strong: true }),
                     },
                     {
                       key: 'progress',
@@ -361,7 +361,10 @@ export function PlansPage() {
                       value: (row) =>
                         row.state === 'DEFAULT'
                           ? { text: '—', sub: `${missed(row)} impayées` }
-                          : { text: next(row) ? formatDate(next(row)!.date) : '—', sub: next(row) ? formatCents(next(row)!.amount) : undefined },
+                          : {
+                              text: next(row) ? formatDate(next(row)!.date) : '—',
+                              sub: next(row) ? formatCents(next(row)!.amount, { decimals: 'never' }) : undefined,
+                            },
                     },
                     { key: 'method', label: 'Mode', value: (row) => METHOD[row.method] },
                     { key: 'state', label: 'État', render: (row) => <Badge label={PLAN_STATE_LABELS[row.state]} tone={TONE[row.state]} /> },
