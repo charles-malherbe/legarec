@@ -1404,8 +1404,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Filtrez par catégorie et par statut ; affichez en Liste ou en Vignettes.',
-              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ».',
+              'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
+              'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes.',
+              'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
+              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un. Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',

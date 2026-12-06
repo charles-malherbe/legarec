@@ -1,4 +1,14 @@
-import { LETTER_TEMPLATES, type DocumentItem, type LetterRecipient } from '@legarec/contracts';
+import {
+  DOCUMENT_CATEGORIES,
+  DOCUMENT_STATES,
+  documentSearchQuery,
+  LETTER_TEMPLATES,
+  searchBody,
+  type DocumentCategory,
+  type DocumentItem,
+  type DocumentState,
+  type LetterRecipient,
+} from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
@@ -6,6 +16,8 @@ import { actsOn, readable } from './cases';
 import { offeredTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, unknown> };
+/** As the API: the tone of each state of a document. */
+const TONES: Record<DocumentState, DocumentItem['tone']> = { SCANNING: 'warning', BLOCKED: 'warning', TO_FILE: 'neutral', SHARED: 'marine', RECEIVED: 'info' };
 const d = (
   id: string,
   category: DocumentItem['category'],
@@ -17,12 +29,28 @@ const d = (
   creditor: string,
   date: string,
   size: string,
-  status: string,
-  tone: DocumentItem['tone'],
+  state: DocumentState,
   tracking: string,
   author: string,
   kind: DocumentItem['kind'] = 'PDF',
-): DocumentItem => ({ id, category, name, title, debtor, caseId, creditorId, creditor, date, size, kind, status, tone, tracking, author });
+): DocumentItem => ({
+  id,
+  category,
+  name,
+  title,
+  debtor,
+  caseId,
+  creditorId,
+  creditor,
+  date,
+  size,
+  kind,
+  state,
+  status: DOCUMENT_STATES[state],
+  tone: TONES[state],
+  tracking,
+  author,
+});
 const ITEMS = [
   d(
     'd1',
@@ -35,9 +63,8 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-11-16',
     '182 Ko',
-    'AR signé',
-    'success',
-    'LRAR · AR reçu le 18/11',
+    'TO_FILE',
+    '—',
     'Camille Laurent',
   ),
   d(
@@ -51,9 +78,8 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-11-12',
     '96 Ko',
-    'Envoyé',
-    'info',
-    'E-mail · ouvert le 13/11',
+    'RECEIVED',
+    'E-mail · distribué le 13/11/2026',
     'Automatique',
   ),
   d(
@@ -67,27 +93,11 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-10-02',
     '140 Ko',
-    'Signé',
-    'success',
-    'Signature électronique le 03/10',
+    'TO_FILE',
+    '—',
     'Camille Laurent',
   ),
-  d(
-    'd4',
-    'INVOICE',
-    'F-2026-0712.pdf',
-    'FACTURE',
-    'Bâtiplus SAS',
-    'demo',
-    'md',
-    'Matériaux Delta',
-    '2026-08-15',
-    '74 Ko',
-    'Reçue du créancier',
-    'marine',
-    'Import CSV du 15/09',
-    'Matériaux Delta',
-  ),
+  d('d4', 'INVOICE', 'F-2026-0712.pdf', 'FACTURE', 'Bâtiplus SAS', 'demo', 'md', 'Matériaux Delta', '2026-08-15', '74 Ko', 'RECEIVED', '—', 'Matériaux Delta'),
   d(
     'd5',
     'EVIDENCE',
@@ -99,9 +109,8 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-11-21',
     '84 Ko',
-    'Reçu du débiteur',
-    'marine',
-    'Pièce jointe d’e-mail',
+    'RECEIVED',
+    '—',
     'Sophie Arnaud',
   ),
   d(
@@ -115,9 +124,8 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-10-20',
     '320 Ko',
-    'Signifiée',
-    'marine',
-    'Signification le 02/11',
+    'TO_FILE',
+    '—',
     'Étude Garnier',
   ),
   d(
@@ -131,9 +139,8 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-11-15',
     '210 Ko',
-    'Envoyé',
-    'info',
-    'Espace créancier + e-mail',
+    'TO_FILE',
+    '—',
     'Automatique',
   ),
   d(
@@ -147,9 +154,8 @@ const ITEMS = [
     'Matériaux Delta',
     '2026-11-21',
     '48 Ko',
-    'Brouillon',
-    'neutral',
-    'Non envoyé',
+    'RECEIVED',
+    '—',
     'Camille Laurent',
     'DOCX',
   ),
@@ -164,9 +170,8 @@ const ITEMS = [
     'TransAlp Leasing',
     '2026-11-17',
     '268 Ko',
-    'Reçu',
-    'marine',
-    'Transmis par l’étude',
+    'TO_FILE',
+    '—',
     'Étude Garnier',
   ),
   d(
@@ -180,9 +185,8 @@ const ITEMS = [
     'Énergies Rhône',
     '2026-11-20',
     '62 Ko',
-    'Rapproché',
-    'marine',
-    'Paiement de 12 500 €',
+    'RECEIVED',
+    '—',
     'Nordis Logistique',
   ),
   d(
@@ -196,9 +200,8 @@ const ITEMS = [
     'Énergies Rhône',
     '2026-11-20',
     '58 Ko',
-    'Disponible',
-    'success',
-    'Virement rapproché',
+    'SHARED',
+    'Courrier simple · envoyé le 20/11/2026',
     'Automatique',
   ),
 ];
@@ -262,7 +265,19 @@ const RECIPIENTS = [
     null,
   ),
 ];
-const COUNTS = { REMINDER_LETTER: 1284, FORMAL_NOTICE: 212, PAYMENT_PLAN: 96, INVOICE: 1386, EVIDENCE: 318, COURT: 74, REMITTANCE: 112, RECEIPT: 148 };
+/** The whole firm as the mockup counts it: shown while nothing narrows the list of a colleague who sees every case. */
+const MOCKUP_COUNTS = { REMINDER_LETTER: 1284, FORMAL_NOTICE: 212, PAYMENT_PLAN: 96, INVOICE: 1386, EVIDENCE: 318, COURT: 74, REMITTANCE: 112, RECEIPT: 148 };
+/** Letters and digits, without accents or capitals: how PostgreSQL compares a search (`unaccent`, `ILIKE`). */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** As the API: the name of the file, its title, the debtor, the creditor, the reference of the case and its invoices. */
+const found = (query: string, item: DocumentItem) => {
+  const text = plain(query.trim());
+  if (!text) return true;
+  const recipient = RECIPIENTS.find((entry) => entry.caseId === item.caseId);
+  return [item.name, item.title, item.debtor, item.creditor, recipient?.reference ?? '', ...(recipient?.invoices.map((invoice) => invoice.number) ?? [])].some(
+    (field) => plain(field).includes(text),
+  );
+};
 const onDocument = guarded<Info>(staffWithCases, ({ params }, session) => {
   const item = ITEMS.find((entry) => entry.id === params.id);
   if (!item) return notFound();
@@ -287,18 +302,39 @@ const batchOf = (creditor: string, age: string) => {
 };
 const MIME = new Set(['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/png', 'image/jpeg']);
 export const documentHandlers = [
-  http.get(
-    '/api/documents',
-    guarded(staffWithCases, (_info, session) => {
+  // « Tous les documents », as the API (06/12/2026): filters in the URL, the search in the body, one page at a time.
+  http.post(
+    '/api/documents/search',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const filters = documentSearchQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+      const body = searchBody.safeParse(await request.json().catch(() => null));
+      if (!filters.success || !body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { category, creditor, state, sort, page, size } = filters.data;
       const own = new Set(readable(session).map((item) => item.id));
       const officer = session.role === 'CLAIMS_OFFICER';
-      const items = officer ? ITEMS.filter((item) => item.caseId && own.has(item.caseId)) : ITEMS;
+      const visible = officer ? ITEMS.filter((item) => item.caseId && own.has(item.caseId)) : ITEMS;
+      const base = visible.filter(
+        (item) => (creditor === 'all' || item.creditorId === creditor) && (state === 'all' || item.state === state) && found(body.data.query, item),
+      );
+      const shown = base
+        .filter((item) => category === 'all' || item.category === category)
+        .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b.date.localeCompare(a.date) || b.id.localeCompare(a.id)));
+      const last = Math.max(1, Math.ceil(shown.length / size));
+      const current = Math.min(page, last);
+      const items = shown.slice((current - 1) * size, current * size);
       return HttpResponse.json({
         // The formal notice left with the access code (question 118): that its original exists is said to the Director alone.
         items: session.role === 'DIRECTOR' ? items.map((item) => (item.id === 'd1' ? { ...item, sealedOriginal: true } : item)) : items,
-        total: officer ? items.length : 3630,
+        found: shown.length,
+        page: current,
+        total: officer ? visible.length : 3630,
         size: officer ? '1,1 Mo' : '2,4 Go',
-        counts: officer ? Object.fromEntries(Object.keys(COUNTS).map((key) => [key, items.filter((item) => item.category === key).length])) : COUNTS,
+        counts:
+          !officer && creditor === 'all' && state === 'all' && !body.data.query.trim()
+            ? MOCKUP_COUNTS
+            : Object.fromEntries(
+                (Object.keys(DOCUMENT_CATEGORIES) as DocumentCategory[]).map((key) => [key, base.filter((item) => item.category === key).length]),
+              ),
       });
     }),
   ),

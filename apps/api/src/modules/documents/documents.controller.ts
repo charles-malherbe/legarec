@@ -1,5 +1,5 @@
-import { documentHistory, documentsData, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
+import { documentHistory, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Staff } from '../../platform/access/access';
 import { currentActor, uploadedType } from '../../platform/http/context';
@@ -7,8 +7,10 @@ import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import type { StaffActor } from '../cases/cases.service';
 import { DocumentsService } from './documents.service';
+import type { z } from 'zod';
 
 const bodies = REQUEST_BODIES.staff;
+type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const WithCases = () => Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 /** Documents posted, per account: as many as the reminders of a case card. */
 const SENT: RateLimit = { name: 'document-sendings', max: 120, seconds: 3_600 };
@@ -21,11 +23,16 @@ export class DocumentsController {
     @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
-  @Get()
+  /** One page of « Tous les documents » (06/12/2026): the filters in the URL, the search in the body, never in the URL. */
+  @Post('search')
   @WithCases()
-  @ApiOkResponse({ standardSchema: documentsData })
-  list() {
-    return this.documents.list();
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: documentList })
+  search(
+    @Body({ schema: bodies['POST /documents/search'] }) { query }: In<'POST /documents/search'>,
+    @Query({ schema: documentSearchQuery }) filters: z.infer<typeof documentSearchQuery>,
+  ) {
+    return this.documents.search(query, filters);
   }
 
   /** The body is the file, without its name (it never leaves the browser). */

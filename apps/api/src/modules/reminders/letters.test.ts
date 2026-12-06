@@ -824,8 +824,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     const [{ siren: number }] = (await rows<{ siren: string }>('SELECT siren FROM debtors WHERE id = $1', [found.debtor])) as [{ siren: string }];
     const siret = `${number}00012`;
     await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [found.id, siret]);
-    if (establishment)
-      register.set(siret, { siret, active: true, street: '14 AV DES TILLEULS', postalCode: '69003', city: 'LYON 3EME', ...establishment });
+    if (establishment) register.set(siret, { siret, active: true, street: '14 AV DES TILLEULS', postalCode: '69003', city: 'LYON 3EME', ...establishment });
     const { code } = (await call('officerA', 'GET', `/cases/${found.id}/access-code`)).body as { code: string };
     return { ...found, siret, code };
   };
@@ -855,8 +854,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // Kept encrypted: the team never reads it, the Director alone opens it, noted in the audit.
     const [sealed] = await rows<{ pdf_cipher: Buffer }>('SELECT pdf_cipher FROM sealed_letters WHERE document_id = $1', [document.id]);
     expect(sealed!.pdf_cipher.includes(Buffer.from('%PDF'))).toBe(false);
-    for (const as of ['officerA', 'manager'])
-      expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as })).status).toBe(403);
+    for (const as of ['officerA', 'manager']) expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as })).status).toBe(403);
     const original = await test.call('GET', `/staff/documents/${document.id}/original`, { as: 'director' });
     expect(original.status).toBe(200);
     expect(original.headers.get('content-disposition')).toBe('attachment; filename="original.pdf"');
@@ -866,7 +864,9 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     ]);
     // That there is one is said to the Director alone.
     const listed = async (as: string) =>
-      ((await call(as, 'GET', '/documents')).body as { items: { id: string; sealedOriginal?: boolean }[] }).items.find((item) => item.id === document.id);
+      ((await call(as, 'POST', '/documents/search?size=100', { query: '' })).body as { items: { id: string; sealedOriginal?: boolean }[] }).items.find(
+        (item) => item.id === document.id,
+      );
     expect((await listed('director'))?.sealedOriginal).toBe(true);
     expect((await listed('officerA'))?.sealedOriginal).toBeUndefined();
     const history = await call('director', 'GET', `/documents/${document.id}/history`);
