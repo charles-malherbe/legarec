@@ -1,17 +1,26 @@
 {{!--
-  En-tête d'un courrier (question 210) : le cabinet, le destinataire tel que la Poste le lit, le lieu et la date, le mode
-  d'envoi et l'objet. Le logo n'est pas utilisé dans les documents.
+  En-tête d'un courrier, mis en page comme les modèles du cabinet (06/12/2026, question 210) : à gauche le cabinet et les
+  références du dossier, à droite le mode d'envoi et le destinataire tel que la Poste le lit ; puis le lieu et la date, et
+  l'objet. Le logo est posé par la page du courrier (`letter.hbs`) : ce bloc, que citent aussi les e-mails, n'en a pas.
 --}}
-<div class="firm">
-  <strong>{{cabinet.nom}}</strong> · Cabinet de recouvrement amiable<br>
-  {{cabinet.adresse}} · {{cabinet.telephone}}<br>
-  SIREN {{cabinet.siren}}
+<div class="letter-head">
+  <div class="sender">
+    <strong>{{cabinet.nom}}</strong>, cabinet de recouvrement amiable<br>
+    {{cabinet.adresse}}<br>
+    <b>Votre créancier</b> : {{creancier.nom}}<br>
+    <b>N/Réf.</b> : {{dossier.reference}}<br>
+    {{#if dossier.gestionnaire}}<b>Affaire suivie par</b> : {{dossier.gestionnaire}}<br>{{/if}}
+    <b>Contact</b> : {{cabinet.telephone}}{{#if cabinet.email}}, {{cabinet.email}}{{/if}}<br>
+    SIREN {{cabinet.siren}}
+  </div>
+  <div>
+    <p class="mode">{{lettre.mode}}</p>
+    <p class="recipient">
+      <strong>{{debiteur.raison_sociale}}</strong><br>
+      {{#if debiteur.contact}}{{debiteur.contact}}<br>{{/if}}
+      {{#each lettre.adresse}}{{this}}<br>{{/each}}
+    </p>
+  </div>
 </div>
-<div class="recipient">
-  <strong>{{debiteur.raison_sociale}}</strong><br>
-  {{#if debiteur.contact}}{{debiteur.contact}}<br>{{/if}}
-  {{#each lettre.adresse}}{{this}}<br>{{/each}}
-</div>
-<p class="place">Le {{date.jour}}</p>
-<p class="mode">{{lettre.mode}}</p>
-<p class="subject">Objet : {{lettre.objet}}</p>
+<p class="place">{{#if cabinet.ville}}{{cabinet.ville}}, le{{else}}Le{{/if}} {{date.jour}}</p>
+<p class="subject"><span>Objet :</span> {{lettre.objet}}</p>

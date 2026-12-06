@@ -1,8 +1,6 @@
 import { formatCents } from '@legarec/contracts';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
+import { charteTemplate } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition } from '../../platform/queue/jobs';
@@ -18,7 +16,7 @@ const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
  */
 /** `templates`: the folder `templates/pdf`, next to the sources as to the built programs. */
 export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = Handlebars.compile(readFileSync(join(templates, 'payment-plan.hbs'), 'utf8'), { strict: true });
+  const template = charteTemplate(templates, 'payment-plan.hbs');
   return {
     'plan-pdf': {
       // The team asks for a plan; the creditor's agreement makes a long one come to the debtor; plans already waiting at the

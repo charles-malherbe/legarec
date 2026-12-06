@@ -3,108 +3,121 @@
 <head>
 <meta charset="utf-8">
 <title>{{#if remittance}}Relevé de reversement du {{remittance.on}}{{else}}{{#if report}}{{report}}{{else}}Relevé du {{period.from}} au {{period.to}}{{/if}}{{/if}}</title>
+{{> charte}}
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #1d2433; line-height: 1.4; }
-  p { margin: 0 0 3mm; }
-  h1 { font-size: 16pt; margin: 0 0 2mm; color: #14284b; }
-  h2 { font-size: 11.5pt; margin: 8mm 0 2mm; color: #14284b; }
-  .firm { font-size: 8.5pt; color: #555555; margin-bottom: 8mm; }
-  .totals { display: flex; gap: 6mm; margin: 4mm 0 2mm; }
-  .totals div { border: 0.3mm solid #d8dce5; padding: 2mm 3mm; flex: 1; }
-  .totals span { display: block; font-size: 8pt; color: #555555; }
-  .totals strong { font-size: 11pt; }
-  table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
-  th, td { text-align: left; padding: 1.5mm 1mm; border-bottom: 0.3mm solid #d8dce5; vertical-align: top; }
-  th { font-size: 8pt; color: #555555; font-weight: normal; }
-  tr { page-break-inside: avoid; }
-  .amount { text-align: right; white-space: nowrap; }
-  .empty { color: #555555; }
-  .total td { font-weight: bold; border-bottom: none; }
-  .legal { font-size: 8pt; color: #555555; margin-top: 8mm; border-top: 0.3mm solid #d8dce5; padding-top: 3mm; }
+  /*
+    Statement of a creditor, its monthly report (« Rapport mensuel – novembre 2026 ») or the statement of a remittance, at the
+    charte of the cabinet's models (06/12/2026), its texts unchanged: the logo and the firm, the title, the key figures (the
+    value first), then the tables, in a smaller text to hold their columns, and the legal line. Pages after the first are
+    numbered, and the head of a table comes again on each page.
+  */
+  @page {
+    size: A4;
+    margin: 16mm 16mm 20mm;
+    @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
+  }
+  @page :first {
+    @bottom-right { content: none; }
+  }
+  .figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 3mm 0 2mm; break-inside: avoid; }
+  .figures div { padding: 3mm 2.6mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
+  .figures strong { display: block; font-size: 13pt; line-height: 1.25; color: var(--navy); white-space: nowrap; }
+  .figures .label { margin: 0.8mm 0 0; }
+  .lines { margin: 0 0 2mm; font-size: 8.5pt; }
+  .lines th, .lines td { padding-left: 1.8mm; padding-right: 1.8mm; }
+  .lines + .lines { margin-top: 4mm; }
+  /* The reference of the creditor keeps the width of a usual one (« FAC-2026-1000 »): names wrap first. */
+  .lines td.ext { min-width: 28mm; }
 </style>
 </head>
 <body>
-  <div class="firm">
-    <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
-    {{firm.address}} · {{firm.phone}}<br>
-    SIREN {{firm.siren}}
-  </div>
+  <header class="doc-head">
+    <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+    <div class="issuer">
+      <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
+      {{firm.address}} · {{firm.phone}}<br>
+      SIREN {{firm.siren}}
+    </div>
+  </header>
   {{#if remittance}}
-  <h1>Relevé de reversement du {{remittance.on}}</h1>
-  <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>. {{remittance.state}}.{{#if remittance.invoice}} Facture de commission n° {{remittance.invoice}}.{{/if}}</p>
-  <div class="totals">
-    <div><span>Encaissé ({{remittance.payments}} encaissements)</span><strong>{{remittance.collected}}</strong></div>
-    <div><span>Commission TTC</span><strong>{{remittance.feeGross}}</strong></div>
-    <div><span>Net reversé</span><strong>{{remittance.net}}</strong></div>
+  <h1 class="title">Relevé de reversement du {{remittance.on}}</h1>
+  <div class="rule"></div>
+  <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>. {{remittance.state}}.{{#if remittance.invoice}} Facture de commission n° <span class="ref">{{remittance.invoice}}</span>.{{/if}}</p>
+  <div class="figures">
+    <div><strong>{{remittance.collected}}</strong><span class="label">Encaissé ({{remittance.payments}} encaissements)</span></div>
+    <div><strong>{{remittance.feeGross}}</strong><span class="label">Commission TTC</span></div>
+    <div><strong>{{remittance.net}}</strong><span class="label">Net reversé</span></div>
   </div>
 
   <h2>Détail du reversement</h2>
   {{#if remittance.lines.length}}
-  <table>
-    <thead><tr><th>Date</th><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Nature</th><th class="amount">Montant</th><th class="amount">Commission HT</th><th class="amount">TVA</th></tr></thead>
+  <table class="lines">
+    <thead><tr><th>Date</th><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Nature</th><th class="num">Montant</th><th class="num">Commission HT</th><th class="num">TVA</th></tr></thead>
     <tbody>
-      {{#each remittance.lines}}<tr><td>{{on}}</td><td>{{reference}}</td><td>{{externalReference}}</td><td>{{debtor}}</td><td>{{nature}}</td><td class="amount">{{amount}}</td><td class="amount">{{feeNet}}</td><td class="amount">{{feeVat}}</td></tr>{{/each}}
+      {{#each remittance.lines}}<tr><td>{{on}}</td><td class="ref">{{reference}}</td><td class="ext">{{externalReference}}</td><td>{{debtor}}</td><td>{{nature}}</td><td class="num">{{amount}}</td><td class="num">{{feeNet}}</td><td class="num">{{feeVat}}</td></tr>{{/each}}
     </tbody>
   </table>
   {{else}}<p class="empty">Aucune ligne dans ce reversement.</p>{{/if}}
-  <table>
+  <table class="lines">
     <tbody>
-      <tr><td>Encaissé</td><td class="amount">{{remittance.collected}}</td></tr>
-      <tr><td>Commission HT</td><td class="amount">− {{remittance.feeNet}}</td></tr>
-      <tr><td>TVA sur la commission</td><td class="amount">− {{remittance.feeVat}}</td></tr>
-      {{#if remittance.credits}}<tr><td>Avoirs rendus</td><td class="amount">+ {{remittance.credits}}</td></tr>{{/if}}
-      {{#if remittance.clawbacks}}<tr><td>Reprises (chèques impayés après un reversement)</td><td class="amount">− {{remittance.clawbacks}}</td></tr>{{/if}}
-      <tr class="total"><td>Net reversé</td><td class="amount">{{remittance.net}}</td></tr>
+      <tr><td>Encaissé</td><td class="num">{{remittance.collected}}</td></tr>
+      <tr><td>Commission HT</td><td class="num">− {{remittance.feeNet}}</td></tr>
+      <tr><td>TVA sur la commission</td><td class="num">− {{remittance.feeVat}}</td></tr>
+      {{#if remittance.credits}}<tr><td>Avoirs rendus</td><td class="num">+ {{remittance.credits}}</td></tr>{{/if}}
+      {{#if remittance.clawbacks}}<tr><td>Reprises (chèques impayés après un reversement)</td><td class="num">− {{remittance.clawbacks}}</td></tr>{{/if}}
+      <tr class="total"><td colspan="2"><div class="sum"><span>Net reversé</span><span>{{remittance.net}}</span></div></td></tr>
     </tbody>
   </table>
 
   <h2>Période du {{period.from}} au {{period.to}}</h2>
   {{else}}
   {{#if report}}
-  <h1>{{report}}</h1>
+  <h1 class="title">{{report}}</h1>
+  <div class="rule"></div>
   <p>Du {{period.from}} au {{period.to}}. Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
   {{else}}
-  <h1>Relevé du {{period.from}} au {{period.to}}</h1>
+  <h1 class="title">Relevé du {{period.from}} au {{period.to}}</h1>
+  <div class="rule"></div>
   <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
   {{/if}}
   {{/if}}
-  <div class="totals">
-    <div><span>Encaissé sur la période</span><strong>{{totals.received}}</strong></div>
-    <div><span>Reversé sur la période</span><strong>{{totals.remitted}}</strong></div>
-    <div><span>Dossiers suivis</span><strong>{{totals.cases}}</strong></div>
+  <div class="figures">
+    <div><strong>{{totals.received}}</strong><span class="label">Encaissé sur la période</span></div>
+    <div><strong>{{totals.remitted}}</strong><span class="label">Reversé sur la période</span></div>
+    <div><strong>{{totals.cases}}</strong><span class="label">Dossiers suivis</span></div>
   </div>
 
   <h2>Dossiers</h2>
   {{#if cases.length}}
-  <table>
-    <thead><tr><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Statut</th><th>Ouvert le</th><th class="amount">Confié</th><th class="amount">Recouvré</th></tr></thead>
+  <table class="lines">
+    <thead><tr><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Statut</th><th>Ouvert le</th><th class="num">Confié</th><th class="num">Recouvré</th></tr></thead>
     <tbody>
-      {{#each cases}}<tr><td>{{reference}}</td><td>{{externalReference}}</td><td>{{debtor}}</td><td>{{status}}</td><td>{{openedOn}}</td><td class="amount">{{confided}}</td><td class="amount">{{recovered}}</td></tr>{{/each}}
+      {{#each cases}}<tr><td class="ref">{{reference}}</td><td class="ext">{{externalReference}}</td><td>{{debtor}}</td><td>{{status}}</td><td>{{openedOn}}</td><td class="num">{{confided}}</td><td class="num">{{recovered}}</td></tr>{{/each}}
     </tbody>
   </table>
   {{else}}<p class="empty">Aucun dossier ouvert pendant la période.</p>{{/if}}
 
   <h2>Encaissements</h2>
   {{#if payments.length}}
-  <table>
-    <thead><tr><th>Date</th><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Mode</th><th>État</th><th class="amount">Montant</th></tr></thead>
+  <table class="lines">
+    <thead><tr><th>Date</th><th>Dossier</th><th>Votre référence</th><th>Débiteur</th><th>Mode</th><th>État</th><th class="num">Montant</th></tr></thead>
     <tbody>
-      {{#each payments}}<tr><td>{{on}}</td><td>{{reference}}</td><td>{{externalReference}}</td><td>{{debtor}}</td><td>{{method}}</td><td>{{state}}</td><td class="amount">{{amount}}</td></tr>{{/each}}
-      <tr class="total"><td colspan="6">Total encaissé</td><td class="amount">{{totals.received}}</td></tr>
+      {{#each payments}}<tr><td>{{on}}</td><td class="ref">{{reference}}</td><td class="ext">{{externalReference}}</td><td>{{debtor}}</td><td>{{method}}</td><td>{{state}}</td><td class="num">{{amount}}</td></tr>{{/each}}
+      <tr class="total"><td colspan="7"><div class="sum"><span>Total encaissé</span><span>{{totals.received}}</span></div></td></tr>
     </tbody>
   </table>
   {{else}}<p class="empty">Aucun encaissement pendant la période.</p>{{/if}}
 
   <h2>Reversements</h2>
   {{#if remittances.length}}
-  <table>
-    <thead><tr><th>Date</th><th class="amount">Encaissements</th><th class="amount">Encaissé</th><th class="amount">Commission TTC</th><th class="amount">Net reversé</th></tr></thead>
+  <table class="lines">
+    <thead><tr><th>Date</th><th class="num">Encaissements</th><th class="num">Encaissé</th><th class="num">Commission TTC</th><th class="num">Net reversé</th></tr></thead>
     <tbody>
-      {{#each remittances}}<tr><td>{{on}}</td><td class="amount">{{count}}</td><td class="amount">{{collected}}</td><td class="amount">{{fee}}</td><td class="amount">{{net}}</td></tr>{{/each}}
+      {{#each remittances}}<tr><td>{{on}}</td><td class="num">{{count}}</td><td class="num">{{collected}}</td><td class="num">{{fee}}</td><td class="num">{{net}}</td></tr>{{/each}}
     </tbody>
   </table>
   {{else}}<p class="empty">Aucun reversement pendant la période.</p>{{/if}}
 
-  <p class="legal">Relevé établi par {{firm.name}} pour le compte de {{creditor.legalName}}. Les sommes encaissées sont reversées sur votre compte, commission retenue avec la TVA. Paiements des débiteurs par chèque ou par virement uniquement.</p>
+  <p class="small foot">Relevé établi par {{firm.name}} pour le compte de {{creditor.legalName}}. Les sommes encaissées sont reversées sur votre compte, commission retenue avec la TVA. Paiements des débiteurs par chèque ou par virement uniquement.</p>
 </body>
 </html>

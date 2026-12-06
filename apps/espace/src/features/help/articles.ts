@@ -840,6 +840,28 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'suivi-courrier',
+        title: 'Suivre un courrier ou une lettre recommandée',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Preuves d’envoi » les regroupe avec les relances par e-mail.',
+          },
+          {
+            kind: 'p',
+            text: 'Une lettre recommandée porte son numéro de suivi La Poste (« N° 1A01234567890 »), donné par MySendingBox une fois la lettre déposée. Si personne n’a pu la signer, le facteur laisse un avis de passage : la ligne indique « avisé le 14/11, en instance au bureau de poste » et l’historique du dossier note « Courrier avisé ». Elle passe ensuite à « Distribué » si elle est retirée, ou à « Non distribué » si elle revient au cabinet. La date de la mise en demeure reste celle de la distribution, à défaut celle de l’envoi.',
+          },
+          {
+            kind: 'p',
+            text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
+          },
+          {
+            kind: 'note',
+            text: 'La Poste n’est interrogée que pour les lettres recommandées réellement envoyées, avec la clé « La Poste (suivi des lettres recommandées) » saisie dans Paramètres techniques › Secrets et clés. Sans cette clé, MySendingBox seul dit le dépôt, la distribution ou le retour. Le créancier ne voit ni le numéro ni l’avis de passage.',
+          },
+        ],
+      },
+      {
         id: 'courrier',
         title: 'Rédiger un courrier',
         blocks: [
@@ -860,6 +882,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Avant le premier courrier d’un dossier, seule la relance amiable part, en « Lettre recommandée avec AR (MySendingBox) » : ni par e-mail, ni en courrier simple, qui n’est jamais un premier courrier. La relance ferme et la mise en demeure, qui le rappellent, attendent aussi, même en PDF seul. Dans un envoi groupé, les débiteurs sans premier courrier sont exclus de ce qui l’attend, et le récapitulatif les compte.',
+          },
+          {
+            kind: 'p',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo, puis à gauche le cabinet et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement », le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -1140,6 +1166,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Reversements](/facturation/reversements), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+          },
+          {
+            kind: 'p',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur et du client, détail et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client.',
           },
         ],
       },
@@ -1511,13 +1541,17 @@ export const ARTICLES: Article[] = [
               'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
               'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes.',
               'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
-              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un. Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
+              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'L’aperçu montre le fichier lui-même : un PDF page par page (« Page précédente du document », « Page suivante du document »), une image telle quelle. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
               '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé et par le Responsable du recouvrement ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
           },
         ],
       },
@@ -1583,6 +1617,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). L’écran du modèle rappelle aussi ses mentions imposées.',
           },
+          {
+            kind: 'p',
+            text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque et le rappel légal. Dans un e-mail, ces blocs restent sans logo ni signature.',
+          },
         ],
       },
     ],
@@ -1635,7 +1673,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF suit la charte graphique du cabinet : logo LEGAREC, titres en Lora, texte en Poppins, montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). L’écran, lui, garde sa police habituelle.',
+            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
           },
         ],
       },
@@ -2039,7 +2077,7 @@ export const ARTICLES: Article[] = [
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
                 'Intégrations et API',
-                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; webhooks reçus ; domaines et sous-domaines',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
@@ -2048,6 +2086,10 @@ export const ARTICLES: Article[] = [
               ],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
             ],
+          },
+          {
+            kind: 'note',
+            text: 'La clé La Poste se crée sur developer.laposte.fr : un compte, une application abonnée à l’API « Suivi v2 », puis la clé saisie dans Secrets et clés sous « La Poste (suivi des lettres recommandées) ». Elle peut être saisie avant le passage des courriers en production.',
           },
           {
             kind: 'note',

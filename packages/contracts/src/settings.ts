@@ -56,6 +56,7 @@ export const SERVICE_SECRETS = {
   RESEND_WEBHOOK_SECRET: 'Resend (webhooks)',
   MYSENDINGBOX_API_KEY: 'MySendingBox (lettres recommandées)',
   MYSENDINGBOX_TEST_API_KEY: 'MySendingBox (test)',
+  LAPOSTE_API_KEY: 'La Poste (suivi des lettres recommandées)',
   S3_ACCESS_KEY: 'OVHcloud Object Storage (fichiers)',
   S3_SECRET_KEY: 'OVHcloud Object Storage (fichiers)',
   OVH_API_APP_KEY: 'API OVHcloud (boîtes e-mail)',

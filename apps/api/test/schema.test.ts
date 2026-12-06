@@ -315,7 +315,7 @@ describe('rights of the roles inside', () => {
       'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
       'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
-      'sendings SELECT (cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
+      'sendings SELECT (cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, presented_at, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
       // Litigation: read with the cases; opened and followed on those one acts on, the dates and the author set by PostgreSQL.
       'litigation_files INSERT (case_id, consent, creditor_id, stage, version)',
       'litigation_files SELECT (case_id, consent, consent_noted_at, consent_noted_by, court, created_at, created_by, creditor_id, id, on_behalf_of_id, partner_name, stage, stage_since, title_on, version)',
@@ -444,8 +444,8 @@ describe('rights of the roles inside', () => {
       // What 3CX is told of a call: never its sheet.
       'calls SELECT (case_id, creditor_id, direction, ended_at, id, outcome, taken_by, tcx_call_id, tcx_code)',
       // What it sends, and what happened to it.
-      'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
-      'sendings UPDATE (complained_at, confirmed_at, delivered_at, document_id, failure, provider_ref, sent_at, simulated, status, undelivered_at, undelivered_reason)',
+      'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, presented_at, provider_ref, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
+      'sendings UPDATE (complained_at, confirmed_at, delivered_at, document_id, failure, presented_at, provider_ref, sent_at, simulated, status, tracking_number, undelivered_at, undelivered_reason)',
       // The links of the letters it sends (lot Q).
       'debtor_links INSERT (case_id, channel, creditor_id, debtor_id, expires_at, token_hash)',
       'debtor_links SELECT (case_id, channel, creditor_id, debtor_id, expires_at, id, revoked_at, uses)',

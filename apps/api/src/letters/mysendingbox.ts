@@ -1,4 +1,5 @@
 import { ProviderRefused } from '../emails/resend';
+import { trackingNumberOf } from './laposte';
 import { ADDRESS_LINE_MAX } from './postal';
 
 /** What MySendingBox is asked through: `fetch` with a form, or a fake in the tests. No test ever reaches a provider. */
@@ -32,6 +33,8 @@ export type LetterUndelivered = 'RETURNED' | 'WRONG_ADDRESS' | 'LOST' | 'CANCELE
 /** What the events of a letter say, each fact with the date of its first event; nothing when they say nothing of it. */
 export interface LetterTrack {
   posted?: Date;
+  /** A registered letter nobody signed for: the postman left a notice, and it waits at the post office. */
+  presented?: Date;
   delivered?: Date;
   undelivered?: { at: Date; reason: LetterUndelivered };
 }
@@ -47,6 +50,7 @@ const POSTED = new Set([
   'letter.return_to_sender_proof',
   'letter.wrong_address',
 ]);
+const PRESENTED = new Set(['letter.waiting_to_be_withdrawn']);
 const DELIVERED = new Set(['letter.distributed', 'letter.delivery_proof']);
 const UNDELIVERED: Record<string, LetterUndelivered> = {
   'letter.returned_to_sender': 'RETURNED',
@@ -67,6 +71,7 @@ export function trackOf(events: readonly { name: string; at: Date }[]): LetterTr
   const sorted = [...events].sort((a, b) => a.at.getTime() - b.at.getTime());
   for (const { name, at } of sorted) {
     if (POSTED.has(name)) track.posted ??= at;
+    if (PRESENTED.has(name)) track.presented ??= at;
     if (DELIVERED.has(name)) track.delivered ??= at;
     const reason = UNDELIVERED[name];
     if (reason) track.undelivered ??= { at, reason };
@@ -145,9 +150,10 @@ export class MySendingBoxClient {
 
   /**
    * What MySendingBox says of a letter now (`GET /letters/:id`): what is believed, never the body of a webhook. Null when it
-   * does not know it (404). Its mode, and its events by name and date; the rest (address, file, proofs) is not read.
+   * does not know it (404). Its mode, its events by name and date, and the number La Poste tracks it by once it is known
+   * (`tracking_number`, a registered letter); the rest (address, file, proofs) is not read.
    */
-  async read(key: string, ref: string): Promise<{ live: boolean; events: { name: string; at: Date }[] } | null> {
+  async read(key: string, ref: string): Promise<{ live: boolean; events: { name: string; at: Date }[]; trackingNumber: string | null } | null> {
     if (!REF.test(ref)) return null;
     let answer: Awaited<ReturnType<FormClient>>;
     try {
@@ -162,13 +168,13 @@ export class MySendingBoxClient {
     if (answer.status === 404) return null;
     if (answer.status === 401 || answer.status === 403) throw new ProviderRefused('PROVIDER_KEY_REFUSED');
     if (answer.status < 200 || answer.status >= 300) throw new Error('PROVIDER_FAILED');
-    const body = (await answer.json().catch(() => null)) as { _id?: unknown; mode?: unknown; events?: unknown } | null;
+    const body = (await answer.json().catch(() => null)) as { _id?: unknown; mode?: unknown; events?: unknown; tracking_number?: unknown } | null;
     if (body?._id !== ref) return null;
     const events = (Array.isArray(body.events) ? body.events : []).flatMap((event: unknown) => {
       const { name, created_at: created } = (event ?? {}) as { name?: unknown; created_at?: unknown };
       const at = typeof created === 'string' ? new Date(created) : null;
       return typeof name === 'string' && at && !Number.isNaN(at.getTime()) ? [{ name: name.startsWith('letter.') ? name : `letter.${name}`, at }] : [];
     });
-    return { live: body.mode === 'live', events };
+    return { live: body.mode === 'live', events, trackingNumber: trackingNumberOf(body.tracking_number) };
   }
 }

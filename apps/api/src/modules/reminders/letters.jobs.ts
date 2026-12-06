@@ -1,11 +1,9 @@
-import { contactHours, formatCents, reminderAmount } from '@legarec/contracts';
+import { contactHours, formatCents, reminderAmount, sirenGroups } from '@legarec/contracts';
 import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
-import Handlebars from 'handlebars';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { ProviderRefused } from '../../emails/resend';
 import { sameEstablishment, type CompanyRegister } from '../../letters/companies';
+import { letterLayout } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { Audit } from '../../platform/audit/audit';
@@ -101,7 +99,9 @@ export type Prepared =
       /** The letter that leaves, with the access code (question 118); `bytes` is then the copy without it, kept in the case. */
       original?: Buffer;
     };
-type Facts = { refusal: string } | { refusal: undefined; to: PostalAddress; siret: string; data: Record<string, unknown>; source: string; subject: string };
+type Facts =
+  | { refusal: string }
+  | { refusal: undefined; to: PostalAddress; siret: string; reference: string; data: Record<string, unknown>; source: string; subject: string };
 /** What a letter tells the debtor to open their space with: their SIREN and the access code. */
 export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
@@ -186,6 +186,7 @@ async function factsOf(
     refusal: undefined,
     to: { name: found.debtor.name, lines: street, postalCode: found.debtorPostalCode, city: found.debtorCity.trim() },
     siret: found.debtorSiret ?? '',
+    reference: found.reference,
     source: published?.source ?? sourceOf(item),
     subject: (item.subject ?? item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'),
     data: {
@@ -239,6 +240,8 @@ async function factsOf(
 
 /** The fields of the firm a letter quotes: one still between brackets makes it wait. */
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'iban', 'holder', 'chequePayee', 'chequeAddress'];
+/** A field of the firm a letter may do without (the bank, the BIC): printed once typed, left out while between brackets. */
+const typed = (value: string) => (PLACEHOLDER.test(value) ? '' : value);
 
 /**
  * « Envoyer » of Documents: the PDF of the case as it is, read again with the rights of the colleague who asked, with the
@@ -316,9 +319,7 @@ export type LetterPreparer = (
 ) => Promise<Prepared>;
 
 export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal'>): LetterPreparer {
-  const engine = Handlebars.create();
-  for (const name of ['en_tete', 'mentions_recouvrement']) engine.registerPartial(name, readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8'));
-  const layout = engine.compile(readFileSync(join(templates, 'letter.hbs'), 'utf8'), { strict: true });
+  const { engine, page } = letterLayout(templates);
   /**
    * The PDF of a letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
    * the colleague who asked. A value of the firm still between brackets makes it wait; what the template refuses is a code.
@@ -347,11 +348,15 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
         adresse: firmText('address'),
         telephone: firmText('phone'),
         email: firmText('email'),
-        siren: firmText('siren'),
+        siren: sirenGroups(firmText('siren')),
         tva: firmText('vat'),
         titulaire: firmText('holder'),
         ordre_cheques: firmText('chequePayee'),
         adresse_cheques: firmText('chequeAddress'),
+        // « Paris, le … », and the bank of the dedicated account once the Director has typed it: never a value between brackets.
+        ville: firmPostal.city,
+        banque: typed(firmText('bankName')),
+        bic: typed(firmText('bic')),
       },
       paiement: { ...(facts.data.paiement as object), iban: firmText('iban') },
     };
@@ -364,8 +369,9 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
       const body = engine.compile(facts.source, { strict: true });
       const lettre = { objet: subject, mode, adresse: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`] };
       // The copy never carries the code; the original, when it may, the same letter with it.
-      html = layout({ content: bodyOf(body({ ...data, lettre })), lettre: { objet: subject } });
-      if (access) original = layout({ content: bodyOf(body({ ...data, lettre, acces: access })), lettre: { objet: subject } });
+      const dossier = { reference: facts.reference };
+      html = page({ content: bodyOf(body({ ...data, lettre })), lettre: { objet: subject }, dossier });
+      if (access) original = page({ content: bodyOf(body({ ...data, lettre, acces: access })), lettre: { objet: subject }, dossier });
     } catch {
       // What the template refuses may quote the debtor: only a code stays.
       return { refusal: 'UNREADABLE_MESSAGE' };

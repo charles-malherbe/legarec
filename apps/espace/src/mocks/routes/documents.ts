@@ -86,7 +86,8 @@ const seed = (): DocumentItem[] => [
     '2026-11-12',
     '96 Ko',
     'RECEIVED',
-    'E-mail · distribué le 13/11/2026',
+    // Its last sending: by registered letter, followed by La Poste (06/12/2026; a made-up number).
+    'Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste',
     'Automatique',
   ),
   d(

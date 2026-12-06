@@ -12,7 +12,7 @@
 - **cmdk** pour la recherche rapide (« / ») et la palette de commandes, dans une `Modal` Mantine.
 - TanStack Query (appels API), React Router, MSW (données simulées tant que l'API n'existe pas).
 - Types : `packages/contracts` (schémas Zod) est la seule source ; MSW, formulaires et API s'appuient dessus.
-- Police Roboto hébergée dans `packages/tokens` (woff2), jamais chargée depuis un service externe ; Lora y reste pour les courriers.
+- Police Roboto hébergée dans `packages/tokens` (woff2), jamais chargée depuis un service externe ; les PDF (courriers compris) ont la leur, Poppins, dans `apps/api/templates/pdf/charte` (décision du 06/12/2026).
 
 ## Aspect
 Deux ambiances sur les mêmes composants, en deux thèmes dérivés du thème de base :
