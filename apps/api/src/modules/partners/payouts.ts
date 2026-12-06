@@ -39,6 +39,7 @@ export async function payouts(tx: Transaction): Promise<z.infer<typeof portalPay
   const rate = data.rateBp === null ? '' : `, commission de ${(data.rateBp / 100).toLocaleString('fr-FR')} % HT retenue avec la TVA`;
   return {
     rateLabel: `Sommes encaissées pour votre compte${rate}, versées selon la fréquence « ${frequency} ».`,
+    rate: data.rateBp === null ? null : data.rateBp / 100,
     next: { date: day ? shown(day) : 'au prochain reversement', ...data.next },
     year: {
       paid: ofYear.filter((item) => item.state === 'PAID').reduce((sum, item) => sum + item.net, 0),

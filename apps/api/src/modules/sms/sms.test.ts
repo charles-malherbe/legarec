@@ -121,6 +121,16 @@ describe('an answer by SMS', () => {
     expect(last.meta).toContain('envoyé');
   });
 
+  it('gives the address of the payment portal to add, and never takes a value between brackets', async () => {
+    const id = (await threadOf(PHONE_A))!;
+    expect((await list('officerA')).portalLink).toBe(test.config.DEBTOR_PORTAL_URL.replace(/^https?:\/\//u, '').replace(/\/$/u, ''));
+    const before = worker.smsApi.sent.length;
+    for (const text of ['Votre espace : [LIEN ESPACE DEBITEUR]. STOP : répondez STOP', 'Merci, nous notons votre règlement prévu le [DATE].'])
+      expect((await call('officerA', 'POST', `/${id}/messages`, { text })).status).toBe(422);
+    await worker.run();
+    expect(worker.smsApi.sent).toHaveLength(before);
+  });
+
   it('reads what OVH says of each SMS sent: delivered, not delivered, or still on its way', async () => {
     const now = new Date('2026-12-04T10:00:00Z');
     expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({
@@ -386,5 +396,33 @@ describe('the alerts of the Director', () => {
     });
     expect(await alerts()).toBe(0);
     expect(worker.smsApi.sent).toHaveLength(before + 1);
+  });
+});
+
+describe('the figures of the firm', () => {
+  it('give the share of the conversations written to that answered after, over 30 days', async () => {
+    const phone = '0699000909';
+    await rows(
+      "INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source) VALUES ($1, $2, 'PHONE', 'Mobile', $3, $3, 'VERIFIED', 'IMPORT')",
+      [test.s.cases.ofA, test.s.creditorA, phone],
+    );
+    const rate = async () => (await list('manager')).stats!.answerRate;
+    const before = await rate();
+    // A debtor who writes first: nobody wrote to them, the rate does not move.
+    worker.smsApi.arrive('+33699000909', 'Bonjour, qui êtes-vous ?');
+    expect(await read()).toBe(1);
+    expect(await rate()).toBe(before);
+    // The officer answers: written to, not answered yet.
+    const id = (await threadOf(phone))!;
+    expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Le cabinet Legarec, au sujet de votre dossier.' })).status).toBe(204);
+    await worker.run();
+    const written = await rate();
+    expect(written).toBeLessThanOrEqual(before);
+    // The debtor answers after it: the conversation counts as answered.
+    worker.smsApi.arrive('+33699000909', 'Merci, je vous rappelle.');
+    expect(await read()).toBe(1);
+    const answered = await rate();
+    expect(answered).toBeGreaterThan(written);
+    expect(answered).toBeLessThanOrEqual(100);
   });
 });

@@ -1,0 +1,143 @@
+import { DOCUMENT_CATEGORIES, formatDate, type DocumentItem } from '@legarec/contracts';
+import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps } from '@legarec/ui';
+import layout from '@legarec/ui/layout.module.css';
+import { useChange } from '../../app/data';
+import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
+import { CATEGORY_TONE, saveDocument } from './documentFiles';
+import css from './Documents.module.css';
+
+interface Props {
+  /** The page of documents the API sent, in its order. */
+  items: DocumentItem[];
+  view: 'list' | 'grid';
+  state: EtatListeProps | undefined;
+  current: DocumentItem | undefined;
+  onPick: (id: string) => void;
+  /** The Director's checkboxes (06/12/2026). */
+  selection?: { selected: string[]; onChange: (ids: string[]) => void };
+}
+
+/** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
+export function DocumentList({ items, view, state, current, onPick, selection }: Props) {
+  if (view === 'grid' && !state)
+    return (
+      <div className={css.tiles}>
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={css.tile}
+            data-document={item.id}
+            aria-pressed={item.id === current?.id}
+            onClick={() => onPick(item.id)}
+          >
+            <span aria-hidden className={css.thumb}>
+              <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+            </span>
+            <strong>{item.name}</strong>
+            <span className={layout.hint}>
+              {item.debtor} · {formatDate(item.date)}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  return (
+    <Tableau
+      caption="Documents"
+      hideCaption
+      tight
+      bordered={false}
+      rows={items}
+      rowId={(row) => row.id}
+      rowLabel={(row) => row.name}
+      selection={selection}
+      activeRowId={current?.id}
+      state={state}
+      columns={[
+        {
+          key: 'name',
+          label: 'Document',
+          render: (row) => (
+            <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
+              <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
+              <span className={layout.text}>
+                <span className={layout.strong}>{row.name}</span>
+                <span className={layout.hint}>
+                  {DOCUMENT_CATEGORIES[row.category]} · {row.size}
+                </span>
+              </span>
+            </button>
+          ),
+        },
+        { key: 'debtor', label: 'Débiteur · créancier', value: (row) => ({ text: row.debtor, sub: row.creditor }) },
+        { key: 'status', label: 'Statut', render: (row) => <Badge label={row.status} tone={row.tone} /> },
+        { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
+      ]}
+    />
+  );
+}
+
+/**
+ * « Actions groupées » of the Director (06/12/2026) on the documents checked in the page: downloading asks first from
+ * BIG_GROUP files; sharing always does, it shows them to someone else. What failed stays checked.
+ */
+export function GroupActions({ picked, onChosen }: { picked: DocumentItem[]; onChosen: (ids: string[]) => void }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const downloadAll = async (items: DocumentItem[]) => {
+    const { done, failed } = await eachOf(items, saveDocument);
+    onChosen(failed.map((item) => item.id));
+    toast({
+      message: failed.length
+        ? `${counted(done.length, 'document')} téléchargé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'document')} pas encore disponible (analyse antivirus en cours, ou erreur) : ${failed.length > 1 ? 'ils restent sélectionnés' : 'il reste sélectionné'}.`
+        : `${counted(done.length, 'document')} téléchargé${done.length > 1 ? 's' : ''}.`,
+      tone: failed.length ? 'danger' : undefined,
+    });
+  };
+  const fetchMany = () => {
+    const items = picked;
+    if (!isBigGroup(items.length)) return void downloadAll(items);
+    confirm({
+      title: `Télécharger ${counted(items.length, 'document')} ?`,
+      body: 'Chaque fichier est enregistré à part sur cet ordinateur. Votre navigateur peut demander d’autoriser plusieurs téléchargements.',
+      confirmLabel: 'Télécharger',
+      details: [{ k: 'Documents', v: namesOf(items.map((item) => item.name)) }],
+      onConfirm: () => downloadAll(items),
+    });
+  };
+  const shareMany = () => {
+    const items = picked;
+    confirm({
+      title: `Partager ${counted(items.length, 'document')} au créancier ?`,
+      body: 'Les documents deviennent visibles dans l’espace de leur créancier. Vérifiez qu’aucun ne contient le code d’accès du débiteur : ce code ouvre les dossiers de tous ses créanciers.',
+      confirmLabel: 'Partager',
+      details: [
+        { k: 'Documents', v: namesOf(items.map((item) => item.name)) },
+        { k: 'Créanciers', v: namesOf([...new Set(items.map((item) => item.creditor))]) },
+      ],
+      onConfirm: async () => {
+        const { done, failed } = await eachOf(items, (item) => change(`/documents/${item.id}/share`));
+        onChosen(failed.map((item) => item.id));
+        toast({
+          message: failed.length
+            ? `${counted(done.length, 'document')} partagé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'document')} n’a pas pu l’être et reste sélectionné.`
+            : `${counted(done.length, 'document')} partagé${done.length > 1 ? 's' : ''} au créancier.`,
+          tone: failed.length ? 'danger' : undefined,
+        });
+      },
+    });
+  };
+  if (!picked.length) return null;
+  return (
+    <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
+      <span>
+        {picked.length} sélectionné{picked.length > 1 ? 's' : ''}
+      </span>
+      <Bouton variant="dark" size="sm" label="Télécharger" onPress={fetchMany} />
+      <Bouton variant="dark" size="sm" label="Partager au créancier" onPress={shareMany} />
+      <Bouton variant="dark" size="sm" label="Tout désélectionner" onPress={() => onChosen([])} />
+    </div>
+  );
+}

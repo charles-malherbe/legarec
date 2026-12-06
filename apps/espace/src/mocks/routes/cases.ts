@@ -11,6 +11,7 @@ import {
   type NewCase,
   canActOnCase,
   canReadCase,
+  contactHours,
   hasDelegation,
   newPayment,
   paymentLinkBody,
@@ -30,7 +31,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { creditorFacts } from './creditorFacts';
-import { addGdprRequest, contactCap, serviceReady } from './settings';
+import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
 
@@ -264,44 +265,108 @@ export const resetCases = () => {
   extra = {};
   reminded.clear();
   emailed.clear();
+  texted.clear();
   lettered.clear();
+  firstLetters.clear();
+  formalNotices.clear();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
 };
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
 const emailed = new Map<string, number>();
+/** Texts sent here to each debtor (payment links), all creditors together: the cap of the week, without its week. */
+const texted = new Map<string, number>();
 /** Registered letters sent here to each debtor: the cap of the month, simulated without its month (question 210). */
 const lettered = new Map<string, number>();
 /** The highest level of e-mail reminder that has left a case here, and when. */
 const reminded = new Map<string, { level: number; at: number }>();
+/** The first letter of the cases of the mockup; those opened here have theirs once a registered letter has left for them. */
+const FIRST_LETTER = { reference: 'LR-2026-0142', date: '2026-09-15' };
+const firstLetters = new Map<string, NonNullable<CaseDetail['firstLetter']>>();
+/** Cases whose formal notice has left here by registered letter: nothing more for them in a grouped reminder. */
+const formalNotices = new Set<string>();
 /**
- * Whether a case has a plan running on time, as the simulated plans say (Échéanciers): set by the plans themselves, which
- * read the cases (no import the other way).
+ * Whether a case has a running plan, as the simulated plans say (Échéanciers): set by the plans themselves, which read the
+ * cases (no import the other way).
  */
-let planRespected: (caseId: string) => boolean = () => false;
+let planRunning: (caseId: string) => boolean = () => false;
 export const readPlansWith = (read: (caseId: string) => boolean) => {
-  planRespected = read;
+  planRunning = read;
 };
+const closed = (item: Stored) => item.status === 'SETTLED' || item.status === 'LOST';
+const disputed = (item: Stored) => item.status === 'DISPUTE' || item.status === 'LITIGATION';
 /**
  * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a dispute or a litigation, then a
- * plan that is respected.
+ * plan its debtor accepted, on time or in default (the API suspends under any active plan, and never writes a default).
  */
-const suspensionOf = (item: Stored): SendingRefusal | null =>
-  item.status === 'DISPUTE' || item.status === 'LITIGATION' ? 'CASE_DISPUTED' : planRespected(item.id) ? 'PLAN_RESPECTED' : null;
-/**
- * As the API, for what a simulation knows of a case: closed, in dispute or litigation, under a respected plan, an
- * individual, the key of Resend missing from the vault, no formal notice in a batch and a week between two levels
- * (question 220). The caps, the hours and the first letter are not simulated.
- */
-const nextInBatch = (item: Stored): BatchTemplate | SendingRefusal => {
-  if (item.status === 'SETTLED' || item.status === 'LOST') return 'CASE_CLOSED';
+const suspensionOf = (item: Stored): SendingRefusal | null => (disputed(item) ? 'CASE_DISPUTED' : planRunning(item.id) ? 'PLAN_RESPECTED' : null);
+const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
+/** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
+const emailsOf = (item: Stored) => {
+  const typed = opened[item.id];
+  return typed ? typed.body.contacts.filter((contact) => contact.kind === 'EMAIL').map((contact) => contact.value.trim().toLowerCase()) : contactsOf(item.id);
+};
+/** As `ofCase` of the API: what the case itself forbids an e-mail reminder, in the order of its rules. */
+const caseRefusal = (item: Stored): SendingRefusal | null => {
+  if (closed(item)) return 'CASE_CLOSED';
   const suspended = suspensionOf(item);
   if (suspended) return suspended;
+  // The reminders of the kit name a company by its SIREN: never an individual.
   if (item.identifier === 'Particulier') return 'INDIVIDUAL';
+  // The first contact is a postal letter: nothing else before it has left (question 83).
+  if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
+  return emailsOf(item).length === 0 ? 'NO_EMAIL' : null;
+};
+/**
+ * When a simulated e-mail leaves, the same for every request: the simulated day of the cases (Wednesday 25/11/2026) at
+ * this hour, never the clock of the browser. The hours of Wednesday in Paramètres › Relances decide `OUTSIDE_HOURS`.
+ */
+const SENT_AT = '10:30';
+/**
+ * As `ofFirm` of the API: what stops every e-mail at that moment, the key of Resend in the vault, then the hours of
+ * Paramètres › Relances (question 160). A value of the firm still between brackets (`FIRM_INCOMPLETE`) is not simulated:
+ * those of the simulations all are until the firm types them, and nothing would ever leave.
+ */
+const firmRefusal = (): SendingRefusal | null => {
   if (!serviceReady('RESEND_API_KEY')) return 'SERVICE_NOT_READY';
+  return contactHours(relancesText).outsideHours('EMAIL', TODAY, SENT_AT) ? 'OUTSIDE_HOURS' : null;
+};
+/** Whether the e-mails of a debtor have reached the cap of Paramètres › Relances, all creditors together. */
+const emailsCapped = (debtor: string) => (emailed.get(debtor) ?? 0) >= contactCap('emails');
+const countEmail = (debtor: string) => emailed.set(debtor, (emailed.get(debtor) ?? 0) + 1);
+/**
+ * As `nextInBatch` of the API (question 220): nothing once a formal notice is in the story of the case, whatever its
+ * channel, then the level after the highest that has left by e-mail, a week after it. Nothing is ever pending here: a
+ * simulated reminder leaves at once (no `REMINDER_PENDING`).
+ */
+const nextInBatch = (item: Stored): BatchTemplate | SendingRefusal => {
   const last = reminded.get(item.id);
-  if (item.status === 'FORMAL_NOTICE' || (last && last.level >= 2)) return 'NO_NEXT_REMINDER';
+  if (item.status === 'FORMAL_NOTICE' || formalNotices.has(item.id) || (last && last.level >= 2)) return 'NO_NEXT_REMINDER';
   if (last && Date.now() - last.at < REMINDER_GAP_DAYS * 86_400_000) return 'TOO_SOON';
   return last ? 'FIRM' : 'FRIENDLY';
+};
+/** As a grouped reminder of the API, before the cap: the case, then the firm, then the level. */
+const batchChoiceOf = (item: Stored) => caseRefusal(item) ?? firmRefusal() ?? nextInBatch(item);
+/**
+ * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, in dispute or litigation (its own plan
+ * suspends nothing), without first letter or e-mail address. An individual receives it.
+ */
+const planCaseRefusal = (item: Stored): SendingRefusal | null => {
+  if (closed(item)) return 'CASE_CLOSED';
+  if (disputed(item)) return 'CASE_DISPUTED';
+  if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
+  return emailsOf(item).length === 0 ? 'NO_EMAIL' : null;
+};
+/**
+ * The reminder of the next installment of a plan (question 221), once it is the one confirmed: the case, then the firm,
+ * then the cap of the debtor, without override. A plan whose case the simulations do not have is judged by the firm and
+ * the cap alone. The e-mail is counted when it leaves.
+ */
+export const remindInstallment = (caseId: string, debtor: string): SendingRefusal | null => {
+  const item = find(caseId);
+  const name = item?.name ?? debtor;
+  const refusal = (item ? planCaseRefusal(item) : null) ?? firmRefusal() ?? (emailsCapped(name) ? 'CONTACT_CAP' : null);
+  if (!refusal) countEmail(name);
+  return refusal;
 };
 const isTemplate = (value: string): value is BatchTemplate => value === 'FRIENDLY' || value === 'FIRM';
 /** As the API: every case read (404) and acted on (403), or nothing. */
@@ -383,6 +448,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
+  register: registerOf(item),
   principal: left(invoices),
   interest: 0,
   fees: body.kind === 'INDIVIDUAL' ? 0 : invoices.filter((invoice) => lateDays(invoice.dueOn) > 0).length * 4000,
@@ -413,7 +479,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   mandate: { sector: '', terms: creditorFacts.mandateOf(item.creditorId)?.terms ?? [] },
   otherClaims: [],
   scenario: [],
-  firstLetter: null,
+  firstLetter: firstLetters.get(item.id) ?? null,
   contactLimit: null,
   creditorContact: creditorFacts.contactOf(item.creditorId),
 });
@@ -440,6 +506,11 @@ const correctableOf = (item: Stored, session: Session): CaseDetail['correctable'
         details: detailsOf(item),
       }
     : null;
+/** As the API: the SIRET the case knows, for the card « Entreprise » (06/12/2026). */
+const registerOf = (item: Stored): CaseDetail['register'] => {
+  const siret = detailsOf(item).siret;
+  return item.identifier !== 'Particulier' && /^\d{14}$/u.test(siret) ? { kind: 'COMPANY', siret } : null;
+};
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
@@ -455,6 +526,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
+    register: registerOf(item),
     principal: item.amount,
     interest,
     fees,
@@ -657,7 +729,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       { label: 'Relance téléphonique + courrier', when: 'J+60 · à faire', state: 'NEXT' },
       { label: 'Mise en demeure (LRAR)', when: 'J+75', state: 'TODO' },
     ],
-    firstLetter: { reference: 'LR-2026-0142', date: '2026-09-15' },
+    firstLetter: FIRST_LETTER,
     contactLimit: null,
     creditorContact: creditorFacts.contactOf(item.creditorId),
   };
@@ -782,9 +854,10 @@ export const caseHandlers = [
       const { ids } = (await request.json()) as { ids: string[] };
       const known = allOf(ids, session);
       if (known instanceof Response) return known;
+      // As the API: the rules of the sending, but the cap of the debtor, only counted when a reminder leaves.
       return HttpResponse.json({
         items: known.map((item) => {
-          const next = nextInBatch(item);
+          const next = batchChoiceOf(item);
           return isTemplate(next) ? { id: item.id, template: next, reason: null } : { id: item.id, template: null, reason: next };
         }),
       });
@@ -800,19 +873,36 @@ export const caseHandlers = [
         session,
       );
       if (known instanceof Response) return known;
-      const outcome: SendingOutcome = { queued: 0, skipped: [] };
-      for (const item of known) {
-        const next = nextInBatch(item);
-        const reason = !isTemplate(next) ? next : next !== items.find((asked) => asked.id === item.id)?.template ? 'LEVEL_CHANGED' : null;
+      const refusals = new Map<string, SendingRefusal>();
+      let queued = 0;
+      // As the API: the debtors taken in the same order by everyone, the cap of each one held across the batch.
+      for (const item of known.toSorted((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))) {
+        const next = batchChoiceOf(item);
+        const reason = !isTemplate(next)
+          ? next
+          : next !== items.find((asked) => asked.id === item.id)?.template
+            ? 'LEVEL_CHANGED'
+            : emailsCapped(item.name)
+              ? 'CONTACT_CAP'
+              : null;
         if (reason) {
-          outcome.skipped.push({ id: item.id, reason });
+          refusals.set(item.id, reason);
           continue;
         }
+        countEmail(item.name);
         const level = next === 'FIRM' ? 2 : 1;
         reminded.set(item.id, { level, at: Date.now() });
-        outcome.queued += 1;
+        queued += 1;
         log(item.id, session, 'Relance envoyée', `E-mail · niveau ${level}`);
       }
+      // The cases left out in the order they were asked.
+      const outcome: SendingOutcome = {
+        queued,
+        skipped: known.flatMap((item) => {
+          const reason = refusals.get(item.id);
+          return reason ? [{ id: item.id, reason }] : [];
+        }),
+      };
       return HttpResponse.json(outcome);
     }),
   ),
@@ -1018,38 +1108,49 @@ export const caseHandlers = [
   http.post(
     '/api/cases/:id/reminders',
     acting(async (item, session, { request }) => {
-      const { channel, template, capOverride } = (await request.json()) as {
+      const { channel, template, recipient, capOverride } = (await request.json()) as {
         channel: string;
         template: 'FRIENDLY' | 'FIRM' | 'FORMAL_NOTICE';
+        recipient: string;
         capOverride?: string;
       };
-      const refuse = (code: string) => HttpResponse.json({ code }, { status: 409 });
-      // As the API: texts come with lot R.
-      if (channel !== 'EMAIL' && channel !== 'REGISTERED_LETTER') return refuse('NOT_AVAILABLE');
-      // Nothing leaves during a dispute, a litigation or a respected plan (question 218).
-      const suspended = suspensionOf(item);
-      if (suspended) return refuse(suspended);
-      // As the API: without a valid key of the service in the vault, nothing is asked of it.
-      if (!serviceReady(channel === 'EMAIL' ? 'RESEND_API_KEY' : 'MYSENDINGBOX_API_KEY')) return refuse('SERVICE_NOT_READY');
+      const refuse = (code: SendingRefusal) => HttpResponse.json({ code }, { status: 409 });
       if (channel === 'REGISTERED_LETTER') {
-        // As the API (question 210): to the postal address of the case, the validated text of its template, no override.
+        // As the API (question 210): to the postal address of the case, the validated text of its template, no hours, no
+        // override. Nothing leaves for a closed case, nor during a dispute, a litigation or a running plan (question 218).
+        if (closed(item)) return refuse('CASE_CLOSED');
+        const suspended = suspensionOf(item);
+        if (suspended) return refuse(suspended);
+        // The firm and the second letters quote the first one.
         const detail = detailOf(item, session);
         if (template !== 'FRIENDLY' && !detail.firstLetter) return refuse('NO_FIRST_LETTER');
         if (!detail.mainContact.address.trim()) return refuse('NO_ADDRESS');
+        // As the API: without a valid key of the service in the vault, nothing is asked of it (the values of the firm between
+        // brackets are not simulated, as for an e-mail).
+        if (!serviceReady('MYSENDINGBOX_API_KEY')) return refuse('SERVICE_NOT_READY');
         const letters = lettered.get(item.name) ?? 0;
         if (letters >= contactCap('letters')) return refuse('CONTACT_CAP');
         lettered.set(item.name, letters + 1);
+        // Left at once: the first letter of a case that had none, and a formal notice that ends the grouped reminders.
+        if (!detail.firstLetter) firstLetters.set(item.id, { reference: item.reference.replace(/^LGR-(\d{4})-0/u, 'LR-$1-'), date: TODAY });
+        if (template === 'FORMAL_NOTICE') formalNotices.add(item.id);
         const names = { FRIENDLY: 'relance amiable', FIRM: 'relance ferme', FORMAL_NOTICE: 'mise en demeure' };
         log(item.id, session, 'Relance envoyée', `Courrier recommandé · ${names[template]}`);
         return done();
       }
+      // As the API: texts come with lot R.
+      if (channel !== 'EMAIL') return refuse('NOT_AVAILABLE');
+      const stopped = caseRefusal(item);
+      if (stopped) return refuse(stopped);
+      if (!emailsOf(item).includes(recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');
       // The cap of the debtor, which the manager or the Director may override with a reason (question 214).
       if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
       if (capOverride !== undefined && capOverride.trim().length < 10) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const count = emailed.get(item.name) ?? 0;
-      const over = count >= contactCap('emails');
-      if (over && capOverride === undefined) return HttpResponse.json({ code: 'CONTACT_CAP' }, { status: 409 });
-      emailed.set(item.name, count + 1);
+      const firm = firmRefusal();
+      if (firm) return refuse(firm);
+      const over = emailsCapped(item.name);
+      if (over && capOverride === undefined) return refuse('CONTACT_CAP');
+      countEmail(item.name);
       const level = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 }[template];
       if (over) log(item.id, session, 'Dérogation au plafond de contacts', `E-mail · niveau ${level}`);
       reminded.set(item.id, { level: Math.max(level, reminded.get(item.id)?.level ?? 0), at: Date.now() });
@@ -1108,11 +1209,44 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/:id/payment-links',
-    acting(async (item, session, { request }) => {
-      const body = paymentLinkBody.parse(await request.json());
-      // As the API: nothing asks for a payment during a dispute or a litigation.
-      if (item.status === 'DISPUTE') return HttpResponse.json({ code: 'CASE_DISPUTED' }, { status: 409 });
-      log(item.id, session, 'Lien de paiement envoyé', body.channel === 'EMAIL' ? 'E-mail' : 'SMS');
+    // As `PaymentLinks.send` of the API, in the order of its rules.
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      const parsed = paymentLinkBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const body = parsed.data;
+      // The cap is overridden by the manager, or the Director on their cases (question 214): asked before anything.
+      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      const item = find(String(params.id));
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      const refuse = (code: string) => HttpResponse.json({ code }, { status: 409 });
+      if (closed(item)) return refuse('CASE_CLOSED');
+      // Nothing asks for a payment during a dispute or a litigation; a plan stops nothing here.
+      if (disputed(item)) return refuse('CASE_DISPUTED');
+      // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
+      if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
+      // The hours of Paramètres › Relances for this channel, at the simulated moment of every sending.
+      if (contactHours(relancesText).outsideHours(body.channel, TODAY, SENT_AT)) return refuse('OUTSIDE_HOURS');
+      if (body.channel === 'EMAIL') {
+        if (!emailsOf(item).includes(body.recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');
+      } else {
+        const digits = (value: string) => value.replace(/[\s.]/gu, '');
+        const phone = digits(body.recipient);
+        if (!/^(0[67]\d{8}|\+[1-9]\d{6,14})$/u.test(phone)) return HttpResponse.json({ code: 'INVALID', fields: ['recipient'] }, { status: 422 });
+        const phones = detailOf(item, session)
+          .contacts.filter((contact) => contact.kind === 'PHONE')
+          .map((contact) => digits(contact.value));
+        if (!phones.includes(phone)) return refuse('UNKNOWN_RECIPIENT');
+      }
+      // The cap of the debtor, with the reminders (question 241), which the manager or the Director may override.
+      const counts = body.channel === 'EMAIL' ? emailed : texted;
+      const sent = counts.get(item.name) ?? 0;
+      const over = sent >= contactCap(body.channel === 'EMAIL' ? 'emails' : 'sms');
+      if (over && body.capOverride === undefined) return refuse('CONTACT_CAP');
+      counts.set(item.name, sent + 1);
+      const channel = body.channel === 'EMAIL' ? 'E-mail' : 'SMS';
+      if (over) log(item.id, session, 'Dérogation au plafond de contacts', `${channel} · lien de paiement`);
+      log(item.id, session, 'Lien de paiement envoyé', channel);
       return done();
     }),
   ),

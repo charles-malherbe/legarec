@@ -1,4 +1,13 @@
-import { canAccessBilling, outgoingMessage, ROLE_LABELS, type EmailDraft, type EmailThread, type MessageTemplate, type SmsThread } from '@legarec/contracts';
+import {
+  canAccessBilling,
+  outgoingMessage,
+  ROLE_LABELS,
+  smsBody,
+  type EmailDraft,
+  type EmailThread,
+  type MessageTemplate,
+  type SmsThread,
+} from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
@@ -620,8 +629,9 @@ export const messageHandlers = [
           return { ...item, canAct, canLift: item.stopped && canAct && (session.role === 'COLLECTION_MANAGER' || session.role === 'DIRECTOR') };
         }),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 64,
+        portalLink: 'paiement.legarec.fr',
         stopNotice: 'STOP : répondez STOP',
-        stats: session.role === 'CLAIMS_OFFICER' ? null : { sent: 1284, delivered: 97.2, answers: 18, stops: 8, stopRate: 0.6 },
+        stats: session.role === 'CLAIMS_OFFICER' ? null : { sent: 1284, delivered: 97.2, answerRate: 18, stops: 8, stopRate: 0.6 },
       });
     }),
   ),
@@ -635,7 +645,10 @@ export const messageHandlers = [
   http.post(
     '/api/sms/:id/messages',
     onSms(async (item, { request }, session) => {
-      const { text, capOverride } = (await request.json()) as { text: string; capOverride?: string };
+      // As the API: a value left between brackets never leaves.
+      const parsed = smsBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['text'] }, { status: 422 });
+      const { text, capOverride } = parsed.data;
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
       item.messages = [...item.messages, out(`o${item.messages.length}`, text, `À l’instant · envoi en cours · ${session.firstName} ${session.lastName}`)];
       return done();

@@ -377,6 +377,30 @@ describe('who reads what', () => {
     expect((await call('manager', 'POST', '/search?creditor=x', { query: '' })).status).toBe(404);
   });
 
+  it('says what was recovered since the 1st of the month, a bounced cheque apart', async () => {
+    const own = await newCreditor('Recouvré du mois');
+    const mandate = await withMandate(own);
+    const { id } = await open('manager', { creditorId: own, mandateId: mandate });
+    const today = dayOf(new Date());
+    const lastMonth = new Date(Date.parse(`${today.slice(0, 7)}-01T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    let cheque = 8_100_000;
+    const pay = (cents: number, status: 'CASHED' | 'BOUNCED', on: string) =>
+      rows(
+        `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, settled_at, bounced_at, cheque_number, bank, recorded_by)
+           VALUES ($1, $2, 'CHEQUE', $3, $4::payment_status, $5::date, CASE WHEN $4 = 'CASHED' THEN now() END, CASE WHEN $4 = 'BOUNCED' THEN now() END,
+             $6, 'BNP', $7) RETURNING id)
+         , a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT $1, $2, p.id, 'OVERPAYMENT', $3 FROM p
+           RETURNING id, payment_id)
+         INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
+         SELECT $1, $2, a.payment_id, 'OVERPAYMENT', -$3, a.id FROM a WHERE $4 = 'BOUNCED'`,
+        [id, own, cents, status, on, String((cheque += 1)), test.s.manager],
+      );
+    await pay(12_000, 'CASHED', today);
+    await pay(5_000, 'BOUNCED', today);
+    await pay(7_000, 'CASHED', lastMonth);
+    expect((await search('manager', '', `?creditor=${own}`)).stats.recovered).toBe(12_000);
+  });
+
   it('gives the form its choices', async () => {
     const choices = caseChoices.parse((await call('manager', 'GET', '/choices')).body);
     expect(choices.mayAssign).toBe(true);

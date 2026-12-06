@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api, ApiError } from './api';
 
-export function useApi<T extends z.ZodType>(schema: T, path: string, options: { enabled?: boolean } = {}) {
+/** Reads from the API; `refetchInterval` asks again while the page is in front (never in the background). */
+export function useApi<T extends z.ZodType>(schema: T, path: string, options: { enabled?: boolean; refetchInterval?: number } = {}) {
   return useQuery({ queryKey: [path], queryFn: () => api(schema, path), ...options });
 }
 

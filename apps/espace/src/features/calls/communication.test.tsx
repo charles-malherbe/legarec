@@ -56,7 +56,7 @@ describe('calls', () => {
   });
   it('never applies an AI suggestion by itself and can undo it', async () => {
     openAs('cl', '/appels');
-    expect(await screen.findByText('Assistant IA · transcription en direct')).toBeVisible();
+    expect(await screen.findByText('Assistant IA · après l’appel')).toBeVisible();
     expect(screen.getByText('À qualifier')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Appliquer à la fiche' }));
@@ -186,7 +186,7 @@ describe('SMS', () => {
     openAs('cl', '/sms');
     const field = await screen.findByLabelText('Votre SMS');
     expect(screen.getByText(/^0,6.%$/)).toBeVisible();
-    expect(screen.getByText('8 numéros ce mois')).toBeVisible();
+    expect(screen.getByText('8 numéros sur 30 jours')).toBeVisible();
     await userEvent.type(field, 'Bonjour');
     await userEvent.click(screen.getByRole('button', { name: /Nouveau SMS/ }));
     expect(field).toHaveFocus();

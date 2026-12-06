@@ -1,6 +1,6 @@
 import { notificationItem, searchHit, shellData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { startApp, type TestApp } from '../../../test/app';
 
@@ -293,6 +293,65 @@ describe('an assignment', () => {
       expect(await rows("SELECT 1 FROM notifications WHERE kind = 'SUBSTITUTE_NOTICE'")).toEqual([]);
       await assign('director', [theirs], test.s.officerB);
     });
+  });
+});
+
+describe('the news of the cases of someone who is away', () => {
+  const away = (substitute: string, from = 0, until = 0) =>
+    rows(
+      "UPDATE users SET substitute_id = $2, absent_from = (now() AT TIME ZONE 'Europe/Paris')::date + $3::int, absent_until = (now() AT TIME ZONE 'Europe/Paris')::date + $4::int WHERE id = $1",
+      [test.s.officerA, substitute, from, until],
+    );
+  afterEach(async () => void (await rows('UPDATE users SET substitute_id = NULL, absent_from = NULL, absent_until = NULL WHERE id = $1', [test.s.officerA])));
+  // As their functions write them: the access of a debtor blocked, on each of its cases at once; the notice that other
+  // reminders have not left, which names no case.
+  const blocked = (cases: string[]) =>
+    rows(
+      "INSERT INTO notifications (user_id, kind, actor_id, target_id, case_id, creditor_id, case_count) SELECT $1, 'DEBTOR_BLOCKED', $1, $1, c.id, c.creditor_id, 1 FROM cases c WHERE c.id = ANY ($2::uuid[])",
+      [test.s.officerA, cases],
+    );
+  const failed = () => rows("INSERT INTO notifications (user_id, kind, actor_id, target_id) VALUES ($1, 'SENDING_FAILED', $1, $1)", [test.s.officerA]);
+  const notices = () => rows("SELECT user_id, case_id FROM notifications WHERE kind = 'SUBSTITUTE_NOTICE'");
+
+  it('is told to the substitute, who learns nothing of the cases, once until it is read', async () => {
+    await away(test.s.officerB);
+    await blocked([mine, await newCase('Ébénisterie absente', '900100119', test.s.officerA, 'ZQ_9')]);
+    expect(await notices()).toEqual([{ user_id: test.s.officerB, case_id: null }]);
+    const [told] = await list('officerB');
+    expect(told).toMatchObject({ unread: true, href: '/notifications', meta: 'Remplacement' });
+    expect(told!.text).toMatch(/^Absence de .+ \(Gestionnaire de créances\) : ses dossiers ont reçu une nouveauté$/u);
+    expect(JSON.stringify(told)).not.toMatch(/Ébénisterie|LGR|debiteurs/u);
+    await failed();
+    expect(await list('officerB')).toHaveLength(1);
+    // Read: the next news is told again. The colleague away keeps each of theirs.
+    expect((await call('officerB', 'POST', '/notifications/read', { ids: [told!.id] })).status).toBe(204);
+    await failed();
+    expect((await list('officerB')).map((item) => item.unread)).toEqual([true, false]);
+    expect(await list('officerA')).toHaveLength(4);
+  });
+
+  it('is not told twice for an assignment, which tells it itself', async () => {
+    await away(test.s.officerB);
+    await assign('director', [theirs], test.s.officerA);
+    expect(await notices()).toHaveLength(1);
+    await assign('director', [theirs], test.s.officerB);
+  });
+
+  it('only during the absence, never to the Developer nor to a substitute who has left', async () => {
+    const [left] = await rows<{ id: string }>(
+      "INSERT INTO users (role, status, first_name, last_name, email, disabled_at) VALUES ('CLAIMS_OFFICER', 'DISABLED', 'Léon', 'Test', 'leon.parti@exemple.test', now()) RETURNING id",
+    );
+    for (const [substitute, from, until] of [
+      [test.s.officerB, 1, 3],
+      [test.s.officerB, -3, -1],
+      [test.s.developer, 0, 0],
+      [left!.id, 0, 0],
+    ] as const) {
+      await away(substitute, from, until);
+      await blocked([mine]);
+      await failed();
+    }
+    expect(await notices()).toEqual([]);
   });
 });
 

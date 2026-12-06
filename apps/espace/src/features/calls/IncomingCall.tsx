@@ -6,13 +6,23 @@ import { useApi, useChange } from '../../app/data';
 import css from './Calls.module.css';
 import layout from '@legarec/ui/layout.module.css';
 
+/**
+ * How often a ringing call is asked for: the API keeps it two minutes, until it is answered or declined, and gives it to the
+ * extension it rings on. Asked while the page is in front only, as every polling of TanStack Query.
+ */
+export const INCOMING_POLL_MS = 5_000;
+
 /** A call from a known number opens the debtor's file as soon as it is answered. */
 export function IncomingCall() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const change = useChange();
-  const data = useApi(incoming, '/calls/incoming').data?.call;
-  const close = () => client.setQueryData(['/calls/incoming'], { call: null });
+  const data = useApi(incoming, '/calls/incoming', { refetchInterval: INCOMING_POLL_MS }).data?.call;
+  const close = () => {
+    // A reading on its way would open the window again until the API knows the call is taken.
+    void client.cancelQueries({ queryKey: ['/calls/incoming'] });
+    client.setQueryData(['/calls/incoming'], { call: null });
+  };
   const answer = () => {
     if (!data) return;
     close();

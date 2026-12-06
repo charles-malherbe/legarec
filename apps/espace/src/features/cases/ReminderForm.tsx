@@ -23,21 +23,27 @@ const TEMPLATES: { value: Template; label: string }[] = [
 const LEVELS: Record<Template, number> = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 };
 const labelOf = <T extends string>(items: { value: T; label: string }[], value: T) => items.find((item) => item.value === value)?.label ?? value;
 /** Why the API refused: its code and the words of the firm; null for any other failure. */
-const refusalOf = (error: unknown) => {
+export const refusalOf = (error: unknown) => {
   const code = error instanceof ApiError && error.status === 409 ? sendingRefusal.safeParse((error.body as { code?: unknown } | null)?.code) : null;
   return code?.success ? { code: code.data, text: SENDING_REFUSALS[code.data] } : null;
 };
 /** Who may send beyond the cap of contacts, with a reason (question 214): the API and PostgreSQL ask it again. */
 const OVERRIDERS = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
+/**
+ * By text, a reminder is not linked to the space yet (the API refuses it): said by the button, before any confirmation.
+ * Before the first letter, the rule of the first letter is said instead, the button disabled.
+ */
+const SMS_SOON = 'la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
 
 export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const user = useCurrentUser();
-  const [channel, setChannel] = useState<ReminderChannel>('EMAIL');
-  const [template, setTemplate] = useState<Template>('FIRM');
-  const [recipient, setRecipient] = useState(data.mainContact.email);
+  // Before the first letter, the only reminder is the friendly one by registered letter (question 83): offered first.
+  const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
+  const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
+  const [recipient, setRecipient] = useState(data.firstLetter ? data.mainContact.email : data.mainContact.address);
   const [refusal, setRefusal] = useState<ReturnType<typeof refusalOf>>(null);
   // An e-mail only leaves for an address of the case: the API refuses any other.
   const addresses = data.contacts.filter((contact) => contact.kind === 'EMAIL').map((contact) => contact.value);
@@ -49,8 +55,11 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
   const byEmail = channel === 'EMAIL';
   /** An e-mail and a registered letter leave with the validated text of their template (questions 212 and 210). */
   const validated = byEmail || registered;
-  /** Every reminder after the first letter recalls its reference and date. */
-  const blocked = !data.firstLetter && template !== 'FRIENDLY';
+  /**
+   * Only a registered letter becomes the first letter, and nothing leaves before it (question 83): no e-mail, no SMS, no
+   * firm reminder. Every reminder after it recalls its reference and date.
+   */
+  const blocked = !data.firstLetter && !(registered && template === 'FRIENDLY');
   const pickChannel = (next: string) => {
     const picked = CHANNELS.find((item) => item.value === next)?.value ?? 'EMAIL';
     setChannel(picked);
@@ -152,14 +161,19 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
           <Alerte
             tone="danger"
             compact
-            text="Aucun premier courrier n’est enregistré pour ce dossier : une relance doit rappeler sa référence et sa date. Envoyez d’abord le rappel amiable."
+            text="Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours le rappel amiable par courrier recommandé : aucun e-mail ni SMS ne part avant lui, et chaque relance suivante rappelle sa référence et sa date."
           />
         )}
         {refusal && <Alerte tone="danger" compact text={`La relance n’est pas partie : ${refusal.text}.`} />}
         <div className={layout.end}>
           <Bouton variant="secondary" label="Annuler" onPress={onClose} />
           {mayOverride && <Bouton variant="secondary" label="Déroger au plafond" onPress={override} />}
-          <Bouton label="Envoyer la relance" disabled={blocked || !recipient.trim() || (!validated && !message.trim())} onPress={send} />
+          <Bouton
+            label="Envoyer la relance"
+            disabled={blocked || !recipient.trim() || (!validated && !message.trim())}
+            soon={channel === 'SMS' && !blocked ? SMS_SOON : undefined}
+            onPress={send}
+          />
         </div>
       </div>
     </Carte>

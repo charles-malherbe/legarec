@@ -1,7 +1,8 @@
+import { PLACEHOLDER } from '@legarec/contracts';
 import { chromium, type Browser } from 'playwright';
 
 /** A value of the firm still between brackets (`[SIREN]`): nothing that carries it leaves (`FIRM_INCOMPLETE`). */
-export const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/u;
+export { PLACEHOLDER };
 export class FirmIncomplete extends Error {
   override readonly name = 'FirmIncomplete';
   constructor() {

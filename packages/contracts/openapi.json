@@ -11241,6 +11241,9 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "portalLink": {
+                      "type": "string"
+                    },
                     "stopNotice": {
                       "type": "string"
                     },
@@ -11256,10 +11259,8 @@
                         "delivered": {
                           "type": "number"
                         },
-                        "answers": {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                        "answerRate": {
+                          "type": "number"
                         },
                         "stops": {
                           "type": "integer",
@@ -11273,7 +11274,7 @@
                       "required": [
                         "sent",
                         "delivered",
-                        "answers",
+                        "answerRate",
                         "stops",
                         "stopRate"
                       ],
@@ -11283,6 +11284,7 @@
                   "required": [
                     "threads",
                     "total",
+                    "portalLink",
                     "stopNotice",
                     "stats"
                   ],
@@ -14123,6 +14125,28 @@
                       ],
                       "additionalProperties": false
                     },
+                    "register": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "COMPANY",
+                            "SOLE_TRADER"
+                          ]
+                        },
+                        "siret": {
+                          "type": "string",
+                          "pattern": "^\\d{14}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "siret"
+                      ],
+                      "additionalProperties": false
+                    },
                     "exchanges": {
                       "type": "array",
                       "items": {
@@ -14487,6 +14511,7 @@
                     "invoices",
                     "history",
                     "correctable",
+                    "register",
                     "exchanges",
                     "payments",
                     "documents",
@@ -15997,9 +16022,9 @@
         }
       }
     },
-    "/staff/documents": {
-      "get": {
-        "operationId": "DocumentsController_list",
+    "/staff/documents/search": {
+      "post": {
+        "operationId": "DocumentsController_search",
         "parameters": [],
         "responses": {
           "200": {
@@ -16066,6 +16091,16 @@
                               "JPEG"
                             ]
                           },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "TO_FILE",
+                              "SCANNING",
+                              "BLOCKED",
+                              "SHARED",
+                              "RECEIVED"
+                            ]
+                          },
                           "status": {
                             "type": "string"
                           },
@@ -16087,6 +16122,9 @@
                           },
                           "sealedOriginal": {
                             "type": "boolean"
+                          },
+                          "auditedReading": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -16101,17 +16139,30 @@
                           "date",
                           "size",
                           "kind",
+                          "state",
                           "status",
                           "tone",
                           "tracking",
-                          "author"
+                          "author",
+                          "auditedReading"
                         ],
                         "additionalProperties": false
                       }
                     },
+                    "found": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
                     "total": {
                       "type": "integer",
-                      "minimum": -9007199254740991,
+                      "minimum": 0,
                       "maximum": 9007199254740991
                     },
                     "size": {
@@ -16121,7 +16172,7 @@
                       "type": "object",
                       "additionalProperties": {
                         "type": "integer",
-                        "minimum": -9007199254740991,
+                        "minimum": 0,
                         "maximum": 9007199254740991
                       },
                       "required": [
@@ -16138,6 +16189,8 @@
                   },
                   "required": [
                     "items",
+                    "found",
+                    "page",
                     "total",
                     "size",
                     "counts"
@@ -16192,6 +16245,94 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/documents/{id}/cases": {
+      "post": {
+        "operationId": "DocumentsController_cases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "identifier": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "debtor",
+                          "identifier",
+                          "creditor",
+                          "reference"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/documents/{id}/attach": {
+      "post": {
+        "operationId": "DocumentsController_attach",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": [
@@ -18236,6 +18377,10 @@
                     "rateLabel": {
                       "type": "string"
                     },
+                    "rate": {
+                      "nullable": true,
+                      "type": "number"
+                    },
                     "next": {
                       "type": "object",
                       "properties": {
@@ -18344,6 +18489,7 @@
                   },
                   "required": [
                     "rateLabel",
+                    "rate",
                     "next",
                     "year",
                     "items"

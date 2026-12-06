@@ -381,6 +381,25 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'entreprise',
+        title: 'Voir l’entreprise du débiteur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans un dossier, la carte « Entreprise (répertoire Sirene) » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
+              '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
+              '« Le dossier diffère du répertoire » : le nom ou le code postal du dossier n’est pas celui du répertoire. Rien n’est modifié de lui-même : « Modifier le débiteur » corrige le dossier après votre confirmation.',
+              'Seul le SIRET part vers le répertoire. Pas de carte pour un particulier ni pour un débiteur sans SIRET.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'attribuer',
         title: 'Attribuer des dossiers',
         blocks: [
@@ -700,6 +719,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Aucune étape ne part avant le premier courrier du dossier, toujours une lettre recommandée : ni e-mail ni SMS avant lui.',
+          },
+          {
+            kind: 'p',
             text: 'Suspensions : le scénario peut s’arrêter quand une promesse ou un litige est enregistré, et ne rien envoyer le week-end et les jours fériés.',
           },
         ],
@@ -734,7 +757,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
-              'Filtrez par types de relance et, pour le Responsable, par gestionnaire.',
+              'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
             ],
@@ -768,7 +791,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
-              'Choisissez le canal : E-mail, Courrier recommandé ou SMS.',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance n’est pas encore reliée à l’espace : « Envoyer la relance » affiche « Bientôt disponible » ; écrivez au débiteur depuis la page [SMS](/sms).',
               'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
               'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
@@ -780,7 +803,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Toute relance après le premier courrier rappelle sa référence et sa date. Sans premier courrier, seul le Rappel amiable est possible.',
+            text: 'Le premier courrier d’un dossier est toujours le Rappel amiable par courrier recommandé : tant qu’il n’est pas parti, le formulaire s’ouvre sur ce choix et aucune autre relance ne part, ni par e-mail ni par SMS. Toute relance suivante rappelle sa référence et sa date.',
           },
         ],
       },
@@ -825,6 +848,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Le coût d’une lettre recommandée reste à la charge du créancier. L’attestation de solde ne s’envoie qu’à un dossier soldé, jamais en groupe.',
+          },
+          {
+            kind: 'p',
+            text: 'Avant le premier courrier d’un dossier, seule la relance amiable part, en « Lettre recommandée avec AR (MySendingBox) » : ni par e-mail, ni en courrier simple, qui n’est jamais un premier courrier. La relance ferme et la mise en demeure, qui le rappellent, attendent aussi, même en PDF seul. Dans un envoi groupé, les débiteurs sans premier courrier sont exclus de ce qui l’attend, et le récapitulatif les compte.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -893,7 +920,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Valider » envoie le plan au débiteur pour signature. « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
+            text: '« Valider » propose le plan au débiteur, qui l’accepte dans son espace de paiement (« Accepter cet échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
           },
         ],
       },
@@ -913,7 +940,15 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'En tête de la page : « À percevoir » le mois prochain (son nom s’affiche, par exemple « À percevoir en janvier »), « Échéances honorées » (part des échéances échues des plans en cours qui sont payées), « Plans en défaut » et « À valider ».',
+          },
+          {
+            kind: 'p',
             text: 'Chaque échéance apparaît dans l’[agenda des relances](/relances). « Envoyer un rappel » envoie un e-mail à l’adresse principale du dossier avec le lien de l’espace débiteur. « Modifier le plan » permet de le reprendre.',
+          },
+          {
+            kind: 'p',
+            text: 'Quand une règle l’empêche, le rappel ne part pas et le motif s’affiche dans le détail du plan, sous « Envoyer un rappel » (« Le rappel n’est pas parti : … ») : échéancier qui n’est plus en cours ou n’a plus d’échéance à venir, prochaine échéance changée depuis la confirmation, dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, aucune adresse e-mail utilisable, valeurs du cabinet encore entre crochets, service d’envoi pas encore configuré, envoi hors des plages autorisées, relance du dossier encore en cours d’envoi, plafond de contacts atteint. Pour les rappels envoyés ensemble depuis les actions groupées (Directeur), le message compte les rappels non envoyés par motif, par exemple « 2 non envoyés : le dossier est clos (2) », et ces plans restent sélectionnés.',
           },
           {
             kind: 'p',
@@ -1190,12 +1225,20 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
-              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX.',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
             ],
           },
           {
             kind: 'p',
+            text: 'Si l’assistant IA est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : la transcription, ce qu’elle relève et un résumé sont alors proposés dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat proposé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle.',
+          },
+          {
+            kind: 'p',
             text: 'Depuis une fiche, « Appeler » compose le contact principal via 3CX. Si 3CX est injoignable, la page passe en mode manuel ; « Ouvrir 3CX » mène au standard, dont l’adresse se saisit dans Paramètres techniques › Secrets et clés.',
+          },
+          {
+            kind: 'p',
+            text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -1269,7 +1312,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [SMS](/sms), choisissez une conversation ou « + Nouveau SMS ».',
-              'Rédigez « Votre SMS », ou partez d’un des modèles de SMS. « Ajouter le lien de l’espace débiteur » insère le lien de paiement.',
+              'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace débiteur » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
             ],
           },
@@ -1281,6 +1324,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les SMS non distribués apparaissent en rouge dans la conversation : l’état de distribution est relu auprès d’OVH toutes les 5 minutes.',
           },
+          {
+            kind: 'p',
+            text: 'En tête de la page, le Directeur et le Responsable lisent quatre chiffres sur les 30 derniers jours : Envoyés, Taux de réponse (part des conversations auxquelles l’équipe a écrit et qui ont répondu ensuite), Distribués et Désinscriptions (STOP).',
+          },
         ],
       },
       {
@@ -1289,7 +1336,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions s’affiche en tête de la page SMS.',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page SMS.',
           },
           {
             kind: 'steps',
@@ -1404,10 +1451,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Filtrez par catégorie et par statut ; affichez en Liste ou en Vignettes.',
-              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ».',
+              'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
+              'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes.',
+              'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
+              'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un. Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
+              'L’aperçu montre le fichier lui-même : un PDF page par page (« Page précédente du document », « Page suivante du document »), une image telle quelle. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
+              '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé et par le Responsable du recouvrement ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -1444,7 +1495,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai à votre adresse.',
+            text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai d’un modèle d’e-mail à votre adresse, avec les données de démonstration ; s’il ne peut pas partir (valeurs encore entre crochets dans le modèle ou dans Paramètres › Cabinet, service d’envoi pas encore configuré, trop de tests dans l’heure), le motif s’affiche. Pour un modèle de SMS, le bouton reste grisé : l’essai d’un SMS n’est pas encore disponible.',
           },
         ],
       },
@@ -1502,7 +1553,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
-              'Directeur : chiffres globaux (encours, recouvré, taux), par période et par créancier. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
+              'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
               'Développeur : administration technique et support des collaborateurs, sans dossier.',
             ],
           },
@@ -1660,6 +1711,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer.',
+          },
+          {
+            kind: 'p',
+            text: 'La notification neutre dit « Absence de … : ses dossiers ont reçu une nouveauté », sans nommer de dossier : quand un dossier vous est attribué, qu’un créancier valide ou refuse un échéancier, que l’accès d’un débiteur au portail de paiement est bloqué ou qu’une relance n’est pas partie. Votre remplaçant n’en reçoit qu’une à la fois, tant qu’il ne l’a pas lue ; vous gardez les vôtres.',
           },
         ],
       },

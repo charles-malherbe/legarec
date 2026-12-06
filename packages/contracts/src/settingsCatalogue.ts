@@ -160,15 +160,20 @@ export const firmGroups = (): SettingGroup[] => [
     label: 'Recouvrement',
     items: [
       section('scenarios', 'Scénarios de relance', 'Étapes automatiques après l’échéance', 'route', '', 'neutral', [
-        block('steps', 'Scénarios de relance', 'Les étapes se déclenchent après l’échéance de chaque facture et apparaissent dans l’agenda des relances.', [
-          select('scenario', 'Scénario', '', ['Professionnels (B2B), standard', 'Particuliers (B2C)']),
-          sw('s1', 'J−3 · E-mail · Rappel avant échéance', 'Modèle « Rappel courtois »'),
-          sw('s2', 'J+7 · E-mail · Relance n°1, rappel amiable', 'Avec relevé de compte et lien de paiement'),
-          sw('s3', 'J+21 · SMS · Relance SMS', 'Lien de paiement court'),
-          sw('s4', 'J+30 · E-mail · Relance n°2, relance ferme', 'Mention des pénalités de retard'),
-          sw('s5', 'J+45 · Appel · Appel du gestionnaire', 'Tâche ajoutée à la file d’appels'),
-          sw('s6', 'J+60 · LRAR · Mise en demeure', 'Seulement si le créancier l’autorise', false),
-        ]),
+        block(
+          'steps',
+          'Scénarios de relance',
+          'Les étapes se déclenchent après l’échéance de chaque facture et apparaissent dans l’agenda des relances. Aucune ne part avant le premier courrier du dossier, toujours une lettre recommandée.',
+          [
+            select('scenario', 'Scénario', '', ['Professionnels (B2B), standard', 'Particuliers (B2C)']),
+            sw('s1', 'J−3 · E-mail · Rappel avant échéance', 'Modèle « Rappel courtois »'),
+            sw('s2', 'J+7 · E-mail · Relance n°1, rappel amiable', 'Avec relevé de compte et lien de paiement'),
+            sw('s3', 'J+21 · SMS · Relance SMS', 'Lien de paiement court'),
+            sw('s4', 'J+30 · E-mail · Relance n°2, relance ferme', 'Mention des pénalités de retard'),
+            sw('s5', 'J+45 · Appel · Appel du gestionnaire', 'Tâche ajoutée à la file d’appels'),
+            sw('s6', 'J+60 · LRAR · Mise en demeure', 'Seulement si le créancier l’autorise', false),
+          ],
+        ),
         block('guards', 'Suspensions', '', [
           sw('suspend', 'Suspendre le scénario si une promesse ou un litige est enregistré', ''),
           sw('weekend', 'Ne rien envoyer le week-end et les jours fériés', ''),

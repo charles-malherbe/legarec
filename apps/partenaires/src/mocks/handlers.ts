@@ -349,6 +349,7 @@ export const handlers = [
     owned((creditorId) =>
       HttpResponse.json({
         rateLabel: 'Sommes encaissées pour votre compte, commission de 8 % HT retenue, versées le 15 de chaque mois.',
+        rate: 8,
         next:
           creditorId === 'md'
             ? { date: '15 déc. 2026', net: 2291000, collected: 2490200, fee: 199200 }

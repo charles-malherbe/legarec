@@ -114,6 +114,11 @@ export class CasesService {
     });
     const open = all.filter((row) => Number(row.amount) > 0);
     const old = open.filter((row) => (late(row) ?? 0) > 60);
+    // Recovered this month, as the dashboard counts it: the payments received since the 1st, a bounced cheque apart.
+    const paid = await this.database.tx.payment.aggregate({
+      _sum: { amountCents: true },
+      where: { status: { not: 'BOUNCED' }, receivedOn: { gte: new Date(`${now.slice(0, 7)}-01`) }, ...(creditor === 'all' ? {} : { creditorId: creditor }) },
+    });
     return {
       items: found.slice(0, shown).map((row) => itemOf(row, now)),
       total: found.length,
@@ -123,10 +128,10 @@ export class CasesService {
         invoices: open.reduce((total, row) => total + row.invoices, 0),
         overdue: open.filter((row) => (late(row) ?? 0) > 0).length,
         overdueAmount: sum(old),
-        // Promises, payments and goals: with their own modules.
+        // Promises of the day and the goal: with their own modules.
         promises: all.filter((row) => row.status === 'PROMISE').length,
         promisesToday: 0,
-        recovered: 0,
+        recovered: paid._sum.amountCents ?? 0,
         targetRatio: null,
       },
     };
@@ -269,6 +274,11 @@ export class CasesService {
                 contactTitle: found.contactTitle ?? '',
               },
             }
+          : null,
+      // The register is read by the browser, from the SIRET alone (06/12/2026).
+      register:
+        found.debtor.kind !== 'INDIVIDUAL' && found.debtorSiret && /^\d{14}$/u.test(found.debtorSiret) && !found.anonymizedAt && !found.debtor.anonymizedAt
+          ? { kind: found.debtor.kind, siret: found.debtorSiret }
           : null,
       // Messages, payments, documents and scenarios: with their own modules.
       // The calls (lot T) and the messages of the space of the debtor, the most recent first.
@@ -580,9 +590,9 @@ export class CasesService {
   }
 
   /** Name, reference, number of the company or of an invoice, creditor. Null without any query. */
-  /** Under the search box. */
-  async named(query: string, limit: number): Promise<CaseListItem[]> {
-    const all = await this.rows(nothing);
+  /** Under the search box; `where` keeps some of them only (the open cases one acts on, for a document to file). */
+  async named(query: string, limit: number, where: Sql = nothing): Promise<CaseListItem[]> {
+    const all = await this.rows(where);
     const matching = await this.matching(query, all);
     const now = dayOf(new Date());
     return all

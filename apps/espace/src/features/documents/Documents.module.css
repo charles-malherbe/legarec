@@ -70,22 +70,46 @@
   border-radius: var(--r-sm);
   background: var(--surface-2);
 }
-.preview {
+/* The preview of the file (06/12/2026): its page drawn, or what says why it is not. */
+.viewer {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
   margin: var(--sp-5);
-  padding: var(--sp-5);
+  padding: var(--sp-3);
   min-height: 180px;
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
-  font-size: var(--fs-xs);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+.canvas[hidden] {
+  display: none;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-2);
 }
 /* The preview: one column beside the list; under it (768 to 1599 px), the sheet beside its details. */
 .details {
   padding: var(--sp-5);
+}
+/* « Retour à la liste »: only while the detail is under the list (up to 1599 px). */
+.back {
+  display: none;
 }
 @media (min-width: 768px) and (max-width: 1599px) {
   .aside {
@@ -93,7 +117,7 @@
     grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
     align-items: start;
   }
-  .aside .preview {
+  .aside .viewer {
     margin-right: 0;
   }
 }
@@ -279,6 +303,11 @@
   .grid3 > :last-child {
     grid-column: 1 / -1;
   }
+  .back {
+    display: block;
+    grid-column: 1 / -1;
+    padding: var(--sp-3) var(--sp-5) 0;
+  }
 }
 @media (max-width: 1199px) {
   .compose {
@@ -348,4 +377,14 @@
   background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-sm);
+}
+
+/* « Rattacher à un dossier »: the cases offered, one per line. */
+.cases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

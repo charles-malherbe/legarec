@@ -1,8 +1,9 @@
 import { formatCents } from '@legarec/contracts';
+import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
 import { call, openAs, mockApi } from '../../testing';
@@ -230,14 +231,16 @@ describe('case file', () => {
           .json()
           .then((body) => sent.push(body));
     });
-    // A text is not open yet: the API refuses it, and the form says why; nothing has left.
+    // A text is not linked yet (the API refuses it): the button says so, without a confirmation; nothing leaves.
     expect(await screen.findByLabelText('Canal')).toHaveValue('EMAIL');
     expect(screen.queryByLabelText('Message')).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
     expect(screen.getByLabelText('Message')).toBeVisible();
+    const soon = 'Bientôt disponible : la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
+    expect(screen.getByRole('button', { name: 'Envoyer la relance' })).toHaveAccessibleDescription(soon);
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
-    await confirmWith('Envoyer la relance');
-    expect(await screen.findByText('La relance n’est pas partie : ce mode d’envoi n’est pas encore disponible.')).toBeVisible();
+    expect(await screen.findByText(soon, { selector: '[role="status"] span' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     // By e-mail, to an address of the case.
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'EMAIL');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
@@ -250,11 +253,14 @@ describe('case file', () => {
     expect(within(dialog).getByText('Montant').parentElement?.textContent).toBe(`Montant${formatCents(shown.principal + shown.fees)}`);
     await confirmWith('Envoyer la relance');
     expect(await screen.findByText('Relance envoyée.')).toBeVisible();
-    expect(sent.map((body) => (body as { channel: string; template: string }).channel)).toEqual(['SMS', 'EMAIL']);
-    expect(sent[1]).toMatchObject({ channel: 'EMAIL', template: 'FIRM', recipient: expect.stringContaining('@') as string });
-    // A typed text goes with the channels that take one; an e-mail carries none.
-    expect(sent[0]).toHaveProperty('message');
-    expect(sent[1]).not.toHaveProperty('message');
+    expect(sent.map((body) => (body as { channel: string; template: string }).channel)).toEqual(['EMAIL']);
+    expect(sent[0]).toMatchObject({ channel: 'EMAIL', template: 'FIRM', recipient: expect.stringContaining('@') as string });
+    // An e-mail leaves with the validated text of its template: it carries no typed text.
+    expect(sent[0]).not.toHaveProperty('message');
+    // A reminder by SMS is refused by the API all the same, with the words of the firm.
+    expect(
+      await (await call('cl', '/cases/demo/reminders', { channel: 'SMS', template: 'FIRM', recipient: '06 12 34 56 78', message: 'Bonjour' })).json(),
+    ).toEqual({ code: 'NOT_AVAILABLE' });
   });
   it('sends a registered letter with the validated text, to the postal address of the case (question 210)', async () => {
     const sent: unknown[] = [];
@@ -283,7 +289,7 @@ describe('case file', () => {
     expect(sent[0]).not.toHaveProperty('message');
   });
   it('lets the manager override the cap of contacts with a reason (question 214)', async () => {
-    const body = { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'compta@exemple.test' };
+    const body = { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'compta@batiplus.example' };
     // The cap of the debtor reached (two e-mails a week by default).
     for (let index = 0; index < 2; index += 1) expect((await call('cl', '/cases/demo/reminders', body)).status).toBe(204);
     openAs('cl', '/debiteurs/demo');
@@ -396,6 +402,121 @@ describe('case file', () => {
   });
 });
 
+describe('the refusals of a reminder, as the API', () => {
+  afterEach(resetSettings);
+  const email = (recipient: string) => ({ channel: 'EMAIL', template: 'FRIENDLY', recipient });
+  const letter = (template: string) => ({ channel: 'REGISTERED_LETTER', template, recipient: '12 rue des Artisans, 69007 Lyon' });
+  const answer = async (response: Response) => [response.status, response.status === 204 ? null : ((await response.json()) as unknown)];
+  /** What a grouped reminder would send to each case, or why nothing. */
+  const preview = async (account: string, ...ids: string[]) =>
+    ((await (await call(account, '/cases/reminders/preview', { ids })).json()) as { items: { template: string | null; reason: string | null }[] }).items.map(
+      (item) => item.reason ?? item.template,
+    );
+  /** As the Director in Paramètres › Relances, on the version shown. */
+  const setRelances = async (values: Record<string, string>) => {
+    const { version } = (await (await call('ad', '/settings/firm/relances')).json()) as { version: number };
+    expect((await call('ad', `/settings/firm/relances?version=${version}`, values, 'PUT')).status).toBe(204);
+  };
+  /** A case opened here by the manager, at Médiatel, for Bâtiplus SAS, already a debtor of Matériaux Delta (`demo`). */
+  const openCase = async (emails: string[]) => {
+    const opened = await call('cl', '/cases', {
+      creditorId: 'mt',
+      mandateId: 'mt-m1',
+      externalReference: '',
+      kind: 'COMPANY',
+      number: '51233487100088',
+      name: 'Bâtiplus SAS',
+      nameConfirmed: true,
+      legalForm: '',
+      address: '12 rue des Artisans',
+      postalCode: '69007',
+      city: 'Lyon',
+      contactName: '',
+      contactTitle: '',
+      contacts: emails.map((value) => ({ kind: 'EMAIL', label: 'Comptabilité', value, primary: true })),
+      invoices: [{ number: 'F-1', externalRef: '', issuedOn: '2026-08-28', dueOn: '2026-09-27', amount: 48_600, left: 48_600 }],
+      scenario: 'BUSINESS',
+      toMe: true,
+      expected: { principal: 48_600, invoices: 1 },
+    });
+    expect(opened.status).toBe(200);
+    return ((await opened.json()) as { id: string }).id;
+  };
+
+  it('of a single one: the case, the address, the right to override, then the service and the hours', async () => {
+    expect(await answer(await call('hb', '/cases/castel/reminders', email('contact@castel.example')))).toEqual([409, { code: 'CASE_CLOSED' }]);
+    expect(await answer(await call('hb', '/cases/castel/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'CASE_CLOSED' }]);
+    expect(await answer(await call('cl', '/cases/meunier/reminders', email('contact@meunier.example')))).toEqual([409, { code: 'INDIVIDUAL' }]);
+    // Only to an address of the case, whatever its capitals and spaces.
+    expect(await answer(await call('cl', '/cases/demo/reminders', email('compta@exemple.test')))).toEqual([409, { code: 'UNKNOWN_RECIPIENT' }]);
+    expect(await answer(await call('cl', '/cases/demo/reminders', email(' Compta@Batiplus.example ')))).toEqual([204, null]);
+    // An officer may not override the cap: said after the address, before what stops every reminder.
+    const override = { ...email('contact@helio.example'), capOverride: 'Demande expresse du débiteur' };
+    expect(await answer(await call('hb', '/cases/helio/reminders', { ...override, recipient: 'inconnu@helio.example' }))).toEqual([
+      409,
+      { code: 'UNKNOWN_RECIPIENT' },
+    ]);
+    expect((await call('ad', '/secrets/k-resend/revoke', {})).status).toBe(204);
+    expect((await call('hb', '/cases/helio/reminders', override)).status).toBe(403);
+    expect(await answer(await call('hb', '/cases/helio/reminders', email('contact@helio.example')))).toEqual([409, { code: 'SERVICE_NOT_READY' }]);
+    resetSettings();
+    // Wednesday 25/11/2026 at 10:30, when every simulated e-mail leaves: no e-mail on Wednesdays any more. A letter has no hours.
+    await setRelances({ 'send-wed': '' });
+    expect(await answer(await call('hb', '/cases/helio/reminders', email('contact@helio.example')))).toEqual([409, { code: 'OUTSIDE_HOURS' }]);
+    expect(await answer(await call('hb', '/cases/helio/reminders', letter('FRIENDLY')))).toEqual([204, null]);
+  });
+  it('of a grouped one: the case first, then the hours', async () => {
+    await setRelances({ 'send-wed': '' });
+    expect(await preview('hb', 'castel', 'mistral', 'helio')).toEqual(['CASE_CLOSED', 'CASE_DISPUTED', 'OUTSIDE_HOURS']);
+    expect(await (await call('hb', '/cases/reminders', { items: [{ id: 'helio', template: 'FRIENDLY' }] })).json()).toEqual({
+      queued: 0,
+      skipped: [{ id: 'helio', reason: 'OUTSIDE_HOURS' }],
+    });
+  });
+  it('before the first letter of a case, which its first registered letter gives it', async () => {
+    const id = await openCase(['compta@batiplus.example']);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'NO_FIRST_LETTER' }]);
+    expect(await preview('cl', id, 'demo')).toEqual(['NO_FIRST_LETTER', 'FRIENDLY']);
+    // A letter that quotes the first one is refused before the service is asked.
+    expect((await call('ad', '/secrets/k-msb/revoke', {})).status).toBe(204);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FIRM')))).toEqual([409, { code: 'NO_FIRST_LETTER' }]);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([409, { code: 'SERVICE_NOT_READY' }]);
+    resetSettings();
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([204, null]);
+    expect(((await (await call('cl', `/cases/${id}`)).json()) as { firstLetter: unknown }).firstLetter).toEqual({
+      reference: 'LR-2026-0301',
+      date: '2026-11-25',
+    });
+    expect(await preview('cl', id)).toEqual(['FRIENDLY']);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([204, null]);
+  });
+  it('to a case without an e-mail address, once its first letter has left', async () => {
+    const id = await openCase([]);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([204, null]);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'NO_EMAIL' }]);
+    expect(await preview('cl', id)).toEqual(['NO_EMAIL']);
+  });
+  it('beyond the cap of the debtor, all creditors together, held across a grouped reminder', async () => {
+    const id = await openCase(['compta@batiplus.example']);
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, letter('FRIENDLY')))).toEqual([204, null]);
+    // One e-mail a week: Bâtiplus SAS receives the reminder of Matériaux Delta, not that of Médiatel too. Not in the preview.
+    await setRelances({ emails: '1' });
+    expect(await preview('cl', id, 'demo')).toEqual(['FRIENDLY', 'FRIENDLY']);
+    const items = [id, 'demo'].map((item) => ({ id: item, template: 'FRIENDLY' }));
+    expect(await (await call('cl', '/cases/reminders', { items })).json()).toEqual({ queued: 1, skipped: [{ id, reason: 'CONTACT_CAP' }] });
+    expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'CONTACT_CAP' }]);
+  });
+  it('under a plan its debtor accepted, even in default, and after a formal notice by letter', async () => {
+    // Nordis Logistique has missed an installment: « En défaut » on the screen, the plan stays active for the API.
+    expect(await answer(await call('cl', '/cases/nordis/reminders', email('contact@nordis.example')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await answer(await call('cl', '/cases/nordis/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await preview('cl', 'nordis')).toEqual(['PLAN_RESPECTED']);
+    // Nothing in a grouped reminder once a formal notice is in the story of the case, whatever its channel (question 220).
+    expect(await answer(await call('cl', '/cases/durand/reminders', letter('FORMAL_NOTICE')))).toEqual([204, null]);
+    expect(await preview('cl', 'durand')).toEqual(['NO_NEXT_REMINDER']);
+  });
+});
+
 it('opens the creditor file and folds invoices', async () => {
   openAs('cl', '/creanciers');
   await userEvent.click(await screen.findByRole('link', { name: 'Matériaux Delta' }));
@@ -449,4 +570,90 @@ it('sends a payment link from the case file by e-mail or SMS, after a confirmati
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer le lien' }));
   expect(await screen.findByText('Lien de paiement envoyé.')).toBeVisible();
   expect((await call('ad', '/cases/demo/payment-links', { channel: 'EMAIL', recipient: 'compta@batiplus.example' })).status).toBe(403);
+});
+
+describe('company of the debtor (Sirene register, 06/12/2026)', () => {
+  const company = (overrides: Record<string, unknown> = {}) => ({
+    siren: '512334871',
+    nom_raison_sociale: 'BATIPLUS RENOVATION',
+    nom_complet: 'BATIPLUS RENOVATION',
+    nature_juridique: '5710',
+    etat_administratif: 'A',
+    activite_principale: '43.39Z',
+    date_creation: '2009-03-02',
+    tranche_effectif_salarie: '11',
+    dirigeants: [{ nom: 'FERRAND', prenoms: 'JULIEN MARC', qualite: 'Président', type_dirigeant: 'personne physique' }],
+    siege: { siret: '51233487100012', numero_voie: '3', type_voie: 'RUE', libelle_voie: 'DES LILAS', code_postal: '75011', libelle_commune: 'PARIS' },
+    matching_etablissements: [
+      {
+        siret: '51233487100088',
+        etat_administratif: 'A',
+        numero_voie: '12',
+        type_voie: 'RUE',
+        libelle_voie: 'DES ARTISANS',
+        code_postal: '69007',
+        libelle_commune: 'LYON',
+      },
+    ],
+    ...overrides,
+  });
+  const register = (answer: Record<string, unknown>, asked: string[] = []) =>
+    server.use(
+      http.get(PUBLIC_DATA.companies, ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('q') ?? '');
+        return HttpResponse.json({ results: [answer] });
+      }),
+    );
+
+  it('reads the company of the SIRET when the case opens, and says what differs without changing anything', async () => {
+    const asked: string[] = [];
+    register(company(), asked);
+    openAs('cl', '/debiteurs/demo');
+    const card = (await screen.findByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).closest('section') ?? document.body;
+    expect(await within(card as HTMLElement).findByText('10 à 19 salariés')).toBeVisible();
+    expect(within(card as HTMLElement).getByText('Active')).toBeVisible();
+    expect(within(card as HTMLElement).getByText('02/03/2009')).toBeVisible();
+    expect(within(card as HTMLElement).getByText('Julien Ferrand, Président')).toBeVisible();
+    expect(within(card as HTMLElement).getByText(/Nom au répertoire : Batiplus Renovation/)).toBeVisible();
+    // Only the SIRET left for the register.
+    expect(asked).toEqual(['51233487100088']);
+    await userEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Modifier le débiteur' }));
+    expect(await screen.findByLabelText(/Nom du débiteur/)).toBeVisible();
+  });
+  it('warns of a ceased company and of a closed establishment', async () => {
+    register(company({ etat_administratif: 'C', date_fermeture: '2025-06-30' }));
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByText('Entreprise cessée')).toBeVisible();
+    expect(screen.getByText(/cessée depuis le 30\/06\/2025/)).toBeVisible();
+  });
+  it('says when the establishment of the SIRET is closed while the company is active', async () => {
+    register(
+      company({
+        matching_etablissements: [
+          { siret: '51233487100088', etat_administratif: 'F', date_fermeture: '2024-01-31', code_postal: '69007', libelle_commune: 'LYON' },
+        ],
+      }),
+    );
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByText('Établissement fermé')).toBeVisible();
+  });
+  it('asks the register for a sole trader on a click only', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as { register: { siret: string } };
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: { kind: 'SOLE_TRADER', siret: detail.register.siret } })));
+    const asked: string[] = [];
+    register(company({ nature_juridique: '1000' }), asked);
+    openAs('cl', '/debiteurs/demo');
+    const ask = await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' });
+    expect(asked).toEqual([]);
+    await userEvent.click(ask);
+    expect(await screen.findByText('10 à 19 salariés')).toBeVisible();
+    expect(asked).toEqual(['51233487100088']);
+  });
+  it('shows no card for an individual', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as Record<string, unknown>;
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).toBeNull();
+  });
 });
