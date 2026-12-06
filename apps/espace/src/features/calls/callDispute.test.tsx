@@ -33,7 +33,9 @@ describe('a dispute said on the phone', () => {
     ).toEqual([...CALL_DISPUTE_REASONS]);
     await userEvent.selectOptions(reason, 'Montant erroné');
     expect(screen.getByRole('checkbox', { name: "Suspendre les relances automatiques le temps de l'analyse" })).toBeChecked();
-    expect(screen.getByText(/^relances suspendues · dossier transmis à Matériaux Delta pour avis sous 8 jours\.$/u)).toBeVisible();
+    expect(
+      screen.getByText(/^relances suspendues · avis de Matériaux Delta à demander vous-même : « Demander au créancier » depuis la fiche du dossier\.$/u),
+    ).toBeVisible();
     await save();
     expect(await screen.findByText('Fiche enregistrée pour Bâtiplus SAS : litige.')).toBeVisible();
     expect(callState.sheets.at(-1)?.dispute).toEqual({ reason: 'Montant erroné', suspendReminders: true, askCreditor: false });
@@ -49,7 +51,7 @@ describe('a dispute said on the phone', () => {
   it('notes the call alone when the reminders are not suspended: the next action no longer says they are', async () => {
     await dispute();
     await userEvent.click(screen.getByRole('checkbox', { name: "Suspendre les relances automatiques le temps de l'analyse" }));
-    expect(screen.getByText(/^dossier transmis à Matériaux Delta pour avis sous 8 jours\.$/u)).toBeVisible();
+    expect(screen.getByText(/^avis de Matériaux Delta à demander vous-même : « Demander au créancier » depuis la fiche du dossier\.$/u)).toBeVisible();
     expect(screen.queryByText(/relances suspendues/u)).not.toBeInTheDocument();
     await save();
     expect(await screen.findByText('Fiche enregistrée pour Bâtiplus SAS : litige.')).toBeVisible();

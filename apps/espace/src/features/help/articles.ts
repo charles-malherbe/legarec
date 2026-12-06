@@ -1210,7 +1210,7 @@ export const ARTICLES: Article[] = [
     slug: 'qualifier-un-appel',
     category: 'channels',
     title: 'Passer et qualifier un appel',
-    summary: 'La file d’appels, la fiche du débiteur pendant l’appel et la qualification envoyée à 3CX.',
+    summary: 'La file d’appels, la fiche du débiteur pendant l’appel, la qualification et ce qui reste à faire ensuite.',
     audience: 'Gestionnaires et Responsable',
     popular: true,
     screens: [{ label: 'Appels', href: '/appels' }],
@@ -1225,7 +1225,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
-              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
             ],
           },
@@ -1242,6 +1242,54 @@ export const ARTICLES: Article[] = [
             text: 'Quand un débiteur appelle votre poste 3CX depuis un numéro connu, la fenêtre « Appel entrant » s’ouvre en 5 secondes au plus, sur la page de l’espace où vous êtes : son nom, son dossier et le dernier échange. « Décrocher » (D) ouvre sa fiche ; « Refuser » (X) ferme la fenêtre, qui ne revient pas pour cet appel. Elle ne s’ouvre que pour un dossier que vous pouvez lire, et seulement quand la page est affichée à l’écran.',
           },
           { kind: 'note', text: SOON },
+        ],
+      },
+      {
+        id: 'suite',
+        title: 'Après l’enregistrement : la prochaine action',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Sous les coordonnées, « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
+          },
+          {
+            kind: 'table',
+            head: ['Résultat', 'À l’enregistrement, puis à faire vous-même'],
+            rows: [
+              [
+                'Promesse de paiement',
+                'Montant, date et moyen sont notés dans les échanges du dossier ; aucune relance n’est planifiée. Contrôlez le paiement à la date promise ; s’il manque, « Envoyer une relance » depuis la fiche du dossier.',
+              ],
+              [
+                'Demande d’échéancier',
+                'Le nombre de mensualités est noté dans les échanges du dossier ; rien n’est envoyé au débiteur. Proposez le plan avec « Proposer un échéancier » depuis la fiche du dossier : l’écran demande la validation du Responsable et l’accord du créancier quand la convention l’exige.',
+              ],
+              [
+                'Rappel demandé',
+                'Le rappel est ajouté à l’agenda et revient dans votre file d’appels le jour prévu ; « Demain 10:00 » et « Vendredi 9:00 » passent au jour d’appel suivant si le cabinet n’appelle pas ce jour-là ([Paramètres › Relances](/parametres/relances)). « Autre date… » ne planifie rien : « + Planifier une relance » dans l’agenda des [Relances](/relances).',
+              ],
+              [
+                'Litige',
+                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier.',
+              ],
+              [
+                'Déjà payé',
+                'La référence du paiement est notée avec l’appel ; aucun e-mail ne part. Vérifiez le paiement, puis « Enregistrer un paiement » depuis la fiche du dossier ; demandez le justificatif avec « Écrire un e-mail ».',
+              ],
+              [
+                'Absent',
+                'Case du SMS cochée : après confirmation, le SMS avec le lien de l’espace débiteur part au mobile du débiteur. Aucun nouvel essai n’est planifié : « + Planifier une relance » dans l’agenda des [Relances](/relances).',
+              ],
+              [
+                'Pas de réponse',
+                'Aucun nouvel essai n’est planifié : rappelez plus tard depuis la file d’appels, ou « + Planifier une relance » dans l’agenda. Chaque appel compte dans le plafond d’appels par débiteur et par semaine ([Paramètres › Relances](/parametres/relances)).',
+              ],
+              [
+                'Mauvais numéro',
+                'Seul l’appel est noté. Marquez le numéro invalide, appelez un autre numéro du débiteur, ou ajoutez-en un avec « Saisir le bon numéro ».',
+              ],
+            ],
+          },
         ],
       },
     ],
