@@ -287,8 +287,13 @@ export function DashboardPage() {
                   },
                   { key: 'debtors', label: 'Débiteurs', align: 'right', value: (row) => String(row.debtors) },
                   { key: 'invoices', label: 'Factures', align: 'right', value: (row) => String(row.invoices) },
-                  { key: 'outstanding', label: 'Encours', align: 'right', value: (row) => ({ text: formatCents(row.outstanding), strong: true }) },
-                  { key: 'recovered', label: 'Recouvré 2026', align: 'right', value: (row) => formatCents(row.recovered) },
+                  {
+                    key: 'outstanding',
+                    label: 'Encours',
+                    align: 'right',
+                    value: (row) => ({ text: formatCents(row.outstanding, { decimals: 'never' }), strong: true }),
+                  },
+                  { key: 'recovered', label: 'Recouvré 2026', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },
                   {
                     key: 'rate',
                     label: 'Taux',
@@ -315,7 +320,7 @@ export function DashboardPage() {
                           </span>
                         </span>
                         <span className={css.amount}>
-                          <strong>{formatCents(item.amount)}</strong>
+                          <strong>{formatCents(item.amount, { decimals: 'never' })}</strong>
                           <Badge label={`${item.statusLabel} · ${item.daysLate} j`} tone={STATUS_TONE[item.status]} />
                         </span>
                       </Link>

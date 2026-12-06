@@ -211,14 +211,14 @@ export function LitigationPage() {
                           <Badge label={String(item.count)} />
                         </span>
                         <span className={layout.hint}>
-                          {formatCents(item.amount)} · {item.hint}
+                          {formatCents(item.amount, { decimals: 'never' })} · {item.hint}
                         </span>
                       </div>
                       {cards.map((row) => (
                         <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => setSelected(row.id)}>
                           <span className={layout.between}>
                             <strong>{debtorName(row)}</strong>
-                            <strong className={layout.num}>{formatCents(row.amount)}</strong>
+                            <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
                           </span>
                           <span className={layout.hint}>{companyName(row.creditor)}</span>
                           <span>depuis le {formatDate(row.stageSince)}</span>
@@ -280,7 +280,7 @@ export function LitigationPage() {
                 label: 'Montant',
                 align: 'right',
                 sortValue: (row) => row.amount,
-                value: (row) => ({ text: formatCents(row.amount), strong: true }),
+                value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
               },
             ]}
           />

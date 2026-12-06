@@ -335,6 +335,7 @@ export const ARTICLES: Article[] = [
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+              'Dans les listes (débiteurs, plans de paiement, contentieux, appels, fiche d’un créancier, tableau de bord, rapports), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs et reversements gardent leurs centimes.',
             ],
           },
           { kind: 'p', text: 'Seul l’affichage change : ce qui a été saisi est conservé tel quel.' },

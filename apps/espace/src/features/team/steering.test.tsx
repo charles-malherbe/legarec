@@ -562,7 +562,7 @@ describe('what the API answers before the telephony', () => {
     await userEvent.click(await screen.findByText('Voir les données'));
     const row = within(screen.getByText('Oct.').closest('tr')!);
     expect(row.getByText(/^48\s200\s€$/u)).toBeVisible();
-    expect(row.getByText(/^12\s845,60\s€$/u)).toBeVisible();
+    expect(row.getByText(/^12\s846\s€$/u)).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
   });
 });
