@@ -13,6 +13,9 @@ allowBuilds:
   argon2: false
   msgpackr-extract: false
   prisma: false
+# pdf.js draws the previews in the browser: its canvas for Node, a native addon, is never installed (jsdom would take it).
+ignoredOptionalDependencies:
+  - '@napi-rs/canvas'
 # Works with TypeScript 6; its peer range has not been widened yet.
 peerDependencyRules:
   allowedVersions:

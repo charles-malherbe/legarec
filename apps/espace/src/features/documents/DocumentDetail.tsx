@@ -1,12 +1,4 @@
-import {
-  DOCUMENT_CATEGORIES,
-  DOCUMENT_SENDING_REFUSALS,
-  documentHistory,
-  documentSendingRefusal,
-  formatDate,
-  formatDateTime,
-  type DocumentItem,
-} from '@legarec/contracts';
+import { DOCUMENT_CATEGORIES, DOCUMENT_SENDING_REFUSALS, documentHistory, documentSendingRefusal, formatDateTime, type DocumentItem } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
 import { Alerte, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -15,6 +7,7 @@ import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import { saveDocument } from './documentFiles';
+import { DocumentPreview } from './DocumentPreview';
 import css from './Documents.module.css';
 
 interface Props {
@@ -100,15 +93,7 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
       <div className={css.back}>
         <Bouton variant="link" size="sm" icon="arrow-left" label="Retour à la liste" onPress={onBack} />
       </div>
-      <div className={css.preview}>
-        <span className={layout.between}>
-          <strong>LEGAREC</strong>
-          <span>{formatDate(item.date)}</span>
-        </span>
-        <span>{item.debtor}</span>
-        <strong>{item.title}</strong>
-        <span>Pour le compte de {item.creditor}</span>
-      </div>
+      <DocumentPreview item={item} />
       <div className={`${layout.stack} ${css.details}`}>
         <div className={layout.text}>
           {/* Reached from the list when the detail is under it: the focus comes here. */}

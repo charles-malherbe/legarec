@@ -1,13 +1,28 @@
 import { letterAmount, letterTotals, letterSchedule, type LetterRecipient } from '@legarec/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { call, mockApi, openAs } from '../../testing';
 
 const server = mockApi();
 // jsdom draws nothing: « Retour à la liste » scrolls nowhere.
 Element.prototype.scrollIntoView = vi.fn();
+// pdf.js draws on a canvas jsdom has not: a stand-in opens the PDF of two pages, and keeps what it was given.
+const pdf = vi.hoisted(() => ({ opened: [] as Uint8Array[], draw: vi.fn(async () => {}) }));
+vi.mock('./pdfRender', () => ({
+  openPdf: async (data: Uint8Array) => {
+    pdf.opened.push(data);
+    return { pages: 2, draw: pdf.draw, close: () => {} };
+  },
+}));
+afterEach(() => {
+  vi.restoreAllMocks();
+  pdf.opened.length = 0;
+  pdf.draw.mockClear();
+});
+/** As a browser that draws: jsdom gives no canvas context. */
+const drawing = () => vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
 it('never adds the 40 € indemnity for an individual', () => {
@@ -205,4 +220,61 @@ it('has no axe violation, with its filters and the detail of a document (06/12/2
   await userEvent.click(screen.getByRole('button', { name: /^Historique/ }));
   await screen.findByRole('list', { name: 'Historique du document' });
   expect(await axeViolations(container)).toEqual([]);
+});
+
+it('shows the pages of a PDF one at a time, drawn from its file (06/12/2026)', async () => {
+  drawing();
+  openAs('cl', '/documents');
+  const list = await listed();
+  await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  expect(await screen.findByRole('img', { name: 'Aperçu de Relance n°2 – Bâtiplus SAS.pdf, page 1 sur 2' })).toBeVisible();
+  expect(new TextDecoder().decode(pdf.opened.at(-1)).startsWith('%PDF-1.4')).toBe(true);
+  await waitFor(() => expect(pdf.draw).toHaveBeenLastCalledWith(1, expect.any(HTMLCanvasElement), expect.any(Number)));
+  expect(screen.getByRole('button', { name: 'Page précédente du document' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Page suivante du document' }));
+  expect(await screen.findByRole('img', { name: 'Aperçu de Relance n°2 – Bâtiplus SAS.pdf, page 2 sur 2' })).toBeVisible();
+  await waitFor(() => expect(pdf.draw).toHaveBeenLastCalledWith(2, expect.any(HTMLCanvasElement), expect.any(Number)));
+  expect(screen.getByRole('button', { name: 'Page suivante du document' })).toBeDisabled();
+});
+it('opens on demand the preview of a document outside one’s cases, noted in the audit as a download (06/12/2026)', async () => {
+  drawing();
+  const files: string[] = [];
+  const seen = ({ request }: { request: Request }) => void (request.url.endsWith('/file') && files.push(request.url));
+  server.events.on('request:start', seen);
+  try {
+    openAs('cl', '/documents');
+    const list = await listed();
+    // To be filed, on no case.
+    await userEvent.click(await list.findByRole('button', { name: /Mise en demeure – Charpentes Bellet/ }));
+    expect(await screen.findByText(/l’ouverture de son aperçu est inscrite au journal d’audit, comme un téléchargement/)).toBeVisible();
+    expect(files).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher l’aperçu' }));
+    expect(await screen.findByRole('img', { name: /^Aperçu de Mise en demeure – Charpentes Bellet\.pdf/ })).toBeVisible();
+    expect(files).toHaveLength(1);
+  } finally {
+    server.events.removeListener('request:start', seen);
+  }
+});
+it('says why a Word file, a file under analysis or a browser that draws nothing shows no preview (06/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await listed();
+  await userEvent.click(await list.findByRole('button', { name: /Proposition d’échéancier – Bâtiplus SAS/ }));
+  expect(await screen.findByText('Un fichier Word ne s’affiche pas ici : téléchargez-le pour l’ouvrir.')).toBeVisible();
+  await userEvent.click(list.getByRole('button', { name: /Avis de virement 20-11-2026/ }));
+  expect(await screen.findByText('Aperçu disponible après l’analyse')).toBeVisible();
+  // jsdom, as a browser without canvas.
+  await userEvent.click(list.getByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  expect(await screen.findByText('Ce navigateur ne dessine pas les aperçus : téléchargez le document.')).toBeVisible();
+});
+it('gives the file once analysed, and says whose reading the audit notes (06/12/2026)', async () => {
+  expect((await call('cl', '/documents/d10/file')).status).toBe(409);
+  expect(await (await call('cl', '/documents/d2/file')).text()).toMatch(/^%PDF-1\.4\n[\s\S]*%%EOF\n$/u);
+  const audited = async (account: string) =>
+    Object.fromEntries(
+      ((await (await call(account, '/documents/search?size=100', { query: '' })).json()) as { items: { id: string; auditedReading: boolean }[] }).items.map(
+        (item) => [item.id, item.auditedReading],
+      ),
+    );
+  expect(await audited('cl')).toMatchObject({ d1: true, d2: false });
+  expect(await audited('hb')).toEqual({ d5: false });
 });
