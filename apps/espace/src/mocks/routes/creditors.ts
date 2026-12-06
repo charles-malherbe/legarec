@@ -182,7 +182,7 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
             id: 'rivoire',
             name: 'Menuiserie Rivoire',
             reference: 'LGR-2026-00188',
-            identifier: '',
+            identifier: 'SIRET à compléter',
             amount: 1564000,
             daysLate: 34,
             status: 'REMINDER',

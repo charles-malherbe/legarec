@@ -150,7 +150,22 @@ export const caseDetail = caseListItem.extend({
   invoices: z.array(z.object({ number: z.string(), issued: z.iso.date(), due: z.iso.date(), amount: cents, daysLate: z.number().int() })),
   history: z.array(historyEntry),
   /** The debtor as it is known, for the Director and the manager who may correct it (question 138); null for the others. */
-  correctable: z.object({ name: z.string(), kind: z.enum(['COMPANY', 'SOLE_TRADER', 'INDIVIDUAL']), hasSiren: z.boolean() }).nullable(),
+  correctable: z
+    .object({
+      name: z.string(),
+      kind: z.enum(['COMPANY', 'SOLE_TRADER', 'INDIVIDUAL']),
+      hasSiren: z.boolean(),
+      /** What the case knows of the debtor, changed with « Modifier le débiteur » (06/12/2026). */
+      details: z.object({
+        siret: z.string(),
+        address: z.string(),
+        postalCode: z.string(),
+        city: z.string(),
+        contactName: z.string(),
+        contactTitle: z.string(),
+      }),
+    })
+    .nullable(),
   exchanges: z.array(exchange),
   payments: z.array(payment),
   documents: z.array(z.object({ id: z.string(), name: z.string(), meta: z.string(), kind: z.enum(['PDF', 'DOCX']) })),
@@ -269,7 +284,7 @@ export const newCase = z
     mandateId: z.string().min(1).max(ID_MAX),
     externalReference: optionalText(60),
     kind: debtorKind,
-    /** SIRET or SIREN; empty for an individual. */
+    /** SIRET or SIREN (an import may only know the SIREN; the form of the team asks for the SIRET, 06/12/2026); empty for an individual. */
     number: z.string().trim().max(20),
     name: typed(150, 'Indiquez le nom.'),
     nameConfirmed: z.literal(true, { error: 'Confirmez le nom du débiteur.' }),
@@ -288,7 +303,7 @@ export const newCase = z
   })
   .refine((value) => (value.kind === 'INDIVIDUAL' ? value.number === '' : isCompanyNumber(value.number)), {
     path: ['number'],
-    error: 'Ce SIRET ou ce SIREN n’est pas valide.',
+    error: 'Ce SIRET n’est pas valide (14 chiffres).',
   })
   .refine((value) => value.kind !== 'INDIVIDUAL' || value.legalForm === '', { path: ['legalForm'], error: 'Un particulier n’a pas de forme juridique.' })
   .refine(totalsMatch, { path: ['expected'], error: 'Le total a changé : vérifiez les factures.' });
@@ -328,6 +343,22 @@ export const caseChoices = z.object({
 
 /** The name and the kind of a debtor, corrected for all its cases (question 138); `seen`: the name that was shown. */
 export const debtorCorrection = z.object({ kind: debtorKind, name: typed(150, 'Indiquez le nom.'), seen: z.string().max(300) });
+/**
+ * The SIRET, the address and the person to speak to of the debtor of a case (« Modifier le débiteur », 06/12/2026): the
+ * Director and the Collection manager, from a case they act on. A company is known by its SIRET (06/12/2026).
+ */
+export const debtorDetails = z.object({
+  siret: z
+    .string()
+    .trim()
+    .max(20)
+    .refine((value) => value === '' || isValidSiret(value), { error: 'Ce SIRET n’est pas valide (14 chiffres).' }),
+  address: typed(300, 'Indiquez l’adresse.'),
+  postalCode: z.string().regex(/^\d{5}$/u, { error: 'Le code postal comporte 5 chiffres.' }),
+  city: typed(120, 'Indiquez la ville.'),
+  contactName: optionalText(120),
+  contactTitle: optionalText(120),
+});
 /** A note of the team in the history of a case, never shown to the creditor (« + Ajouter une note » of the mockup). */
 export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
 

@@ -2672,6 +2672,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/debtor-details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CasesController_changeDebtorDetails"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/coordinates": {
         parameters: {
             query?: never;
@@ -9179,6 +9195,14 @@ export interface operations {
                             /** @enum {string} */
                             kind: "COMPANY" | "SOLE_TRADER" | "INDIVIDUAL";
                             hasSiren: boolean;
+                            details: {
+                                siret: string;
+                                address: string;
+                                postalCode: string;
+                                city: string;
+                                contactName: string;
+                                contactTitle: string;
+                            };
                         } | null;
                         exchanges: {
                             id: string;
@@ -9346,6 +9370,23 @@ export interface operations {
         };
     };
     CasesController_correctDebtor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CasesController_changeDebtorDetails: {
         parameters: {
             query?: never;
             header?: never;

@@ -366,7 +366,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « + Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
-              '2. Débiteur : entreprise ou particulier. Pour une entreprise, la recherche par SIREN pré-remplit la fiche.',
+              '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
               '4. Factures impayées : une ligne par facture. Le PDF de la facture se joint ensuite depuis le dossier.',
               '5. Suivi : choisissez le gestionnaire (Moi-même, un gestionnaire, ou « À attribuer ») et le scénario de relance.',
@@ -440,7 +440,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section.',
+            text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement et Directeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
           },
         ],
       },
@@ -516,7 +516,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET, ou à défaut son SIREN ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET, ou « SIRET à compléter » ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],

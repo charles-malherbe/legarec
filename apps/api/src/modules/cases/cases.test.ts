@@ -1,4 +1,4 @@
-import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, type CaseInvoice, type NewCase } from '@legarec/contracts';
+import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, isValidSiret, type CaseInvoice, type NewCase } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -1075,7 +1075,7 @@ describe('the debtor, corrected (question 138)', () => {
     const theirs = await open('manager', { number, name: 'Menuiserie Arnol', toMe: false, ...(await elsewhere()) });
     await rows('UPDATE cases SET officer_id = $2 WHERE id = $1', [theirs.id, test.s.officerA]);
     const correct = (as: string, id: string, body: object) => call(as, 'PUT', `/${id}/debtor`, body);
-    expect((await detail('manager', mine.id)).correctable).toEqual({ name: 'Menuiserie Arnol', kind: 'COMPANY', hasSiren: true });
+    expect((await detail('manager', mine.id)).correctable).toMatchObject({ name: 'Menuiserie Arnol', kind: 'COMPANY', hasSiren: true });
     expect((await detail('officerA', theirs.id)).correctable).toBeNull();
     for (const as of ['officerA', 'developer'])
       expect((await correct(as, theirs.id, { kind: 'COMPANY', name: 'X', seen: 'Menuiserie Arnol' })).status, as).toBe(403);
@@ -1126,6 +1126,26 @@ describe('the debtor, corrected (question 138)', () => {
     } finally {
       await database.close();
     }
+  });
+
+  it('changes the SIRET, the address and the person to speak to of the case, audited; a SIRET of another company is refused (06/12/2026)', async () => {
+    const number = siren();
+    const mine = await open('manager', { number, name: 'Menuiserie Siret' });
+    const siret = Array.from({ length: 100 }, (_, n) => `${number}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
+    const change = (as: string, body: object) => call(as, 'PUT', `/${mine.id}/debtor-details`, body);
+    const body = { siret, address: '3 quai Perrache', postalCode: '69002', city: 'Lyon', contactName: 'Paul Ferrand', contactTitle: 'Gérant' };
+    expect((await change('manager', body)).status).toBe(204);
+    expect((await detail('manager', mine.id)).correctable?.details).toEqual({ ...body });
+    expect((await detail('manager', mine.id)).mainContact).toMatchObject({ name: 'Paul Ferrand', address: '3 quai Perrache, 69002 Lyon' });
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'DEBTOR_DETAILS_CHANGED' AND entity_id = $1", [mine.id])).toHaveLength(1);
+    // The SIRET of another company: refused, nothing changes.
+    const other = siren();
+    const foreign = Array.from({ length: 100 }, (_, n) => `${other}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
+    expect((await change('manager', { ...body, siret: foreign, city: 'Paris' })).body).toEqual({ code: 'INVALID', fields: ['siret'] });
+    expect((await detail('manager', mine.id)).correctable?.details.city).toBe('Lyon');
+    // Never by an officer, nor by the Director from a case of someone else.
+    expect((await change('officerA', body)).status).toBe(403);
+    expect((await change('director', body)).status).toBe(403);
   });
 });
 

@@ -9,6 +9,7 @@ import {
   formatDate,
   fullName,
   isCompanyNumber,
+  isValidSiret,
   LEGAL_FORMS,
   newCase,
   parseCents,
@@ -57,8 +58,8 @@ const EMPTY = {
   contactTitle: '',
 };
 const KIND_HELP: Record<Kind, string> = {
-  COMPANY: 'SIRET ou SIREN',
-  SOLE_TRADER: 'SIRET ou SIREN, sans score de risque',
+  COMPANY: 'SIRET',
+  SOLE_TRADER: 'SIRET, sans score de risque',
   INDIVIDUAL: 'Ni 40 €, ni score de risque',
 };
 const errorsOf = (issues: readonly { path: readonly PropertyKey[]; message: string }[]): Errors =>
@@ -151,7 +152,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       {
         CASE_EXISTS: 'Un dossier est déjà ouvert pour ce débiteur chez ce créancier.',
         DEBTOR_MISMATCH:
-          'Ce SIREN est déjà enregistré sous un autre nom ou un autre type de débiteur : vérifiez-les, ou faites corriger le débiteur depuis l’un de ses dossiers.',
+          'Ce SIRET appartient à une entreprise déjà enregistrée sous un autre nom ou un autre type de débiteur : vérifiez-les, ou faites modifier le débiteur depuis l’un de ses dossiers.',
         NO_MANDATE: 'Aucun mandat actif : aucun dossier ne s’ouvre.',
         INVOICE_EXISTS: 'Une de ces factures figure déjà dans le dossier.',
         CASE_CLOSED: 'Ce dossier est clos.',
@@ -209,7 +210,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       expected,
     });
     // The rules on several fields are only checked once each field is right.
-    const wrongNumber: Errors = !individual && !isCompanyNumber(form.number) ? { number: 'Ce SIRET ou ce SIREN n’est pas valide.' } : {};
+    const wrongNumber: Errors = !individual && !isValidSiret(form.number) ? { number: 'Ce SIRET n’est pas valide (14 chiffres).' } : {};
     setErrors(parsed.success ? {} : { ...wrongNumber, ...errorsOf(parsed.error.issues) });
     if (!parsed.success || !mandate) return;
     const { data } = parsed;
@@ -344,7 +345,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             ))}
           </fieldset>
           <div className={layout.form}>
-            {!individual && field('number', 'SIRET ou SIREN', { required: true, inputMode: 'numeric' })}
+            {!individual && field('number', 'SIRET', { required: true, inputMode: 'numeric' })}
             {field('name', individual ? 'Nom et prénom' : 'Raison sociale', { required: true })}
             {!individual &&
               field('legalForm', 'Forme juridique', {
@@ -394,7 +395,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
           {known && state?.known && (
             <Alerte
               tone="info"
-              text={`Ce SIREN est déjà enregistré : ${debtorName(state.known.name, state.known.kind === 'INDIVIDUAL')} (${DEBTOR_KIND_LABELS[state.known.kind].toLowerCase()}). Le dossier portera ce nom.`}
+              text={`Cette entreprise est déjà enregistrée : ${debtorName(state.known.name, state.known.kind === 'INDIVIDUAL')} (${DEBTOR_KIND_LABELS[state.known.kind].toLowerCase()}). Le dossier portera ce nom.`}
             />
           )}
           {open && (

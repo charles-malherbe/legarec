@@ -639,6 +639,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ kind: 'COMPANY', name: 'Nouveau nom', seen: 'Autre nom' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 404 }),
   },
+  // As the correction of the debtor (06/12/2026): the Director holds no case of nobody; a SIRET of another company is refused.
+  'PUT /staff/cases/:id/debtor-details': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/debtor-details`,
+    body: () => ({ siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
+  },
   'POST /staff/cases/:id/coordinates': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/coordinates`,
     body: () => ({ kind: 'PHONE', label: 'x', value: '06 00 00 00 01', primary: false, replaces: null, source: 'CALL' }),
