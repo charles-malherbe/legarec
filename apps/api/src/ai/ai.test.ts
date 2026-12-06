@@ -178,7 +178,11 @@ describe('the summary of a case', () => {
 
 describe('the summary made again when something new happens on a case', () => {
   let jobs: Database;
-  const on = () => aiSetup({ ...ON, NODE_ENV: 'test', AI_PRICE_INPUT: 1, AI_PRICE_OUTPUT: 2 } as never, new SimulatedProvider((request) => (asked.push(request), answer(request))));
+  const on = () =>
+    aiSetup(
+      { ...ON, NODE_ENV: 'test', AI_PRICE_INPUT: 1, AI_PRICE_OUTPUT: 2 } as never,
+      new SimulatedProvider((request) => (asked.push(request), answer(request))),
+    );
   const sweep = (setup = on) => sweepCaseEvents(setup, (work) => jobs.run({ kind: 'worker', job: 'ai-case-events' }, work));
   const newCase = async (reference: string) =>
     (
@@ -197,7 +201,8 @@ describe('the summary made again when something new happens on a case', () => {
     );
   const queued = async (id: string) =>
     Number(
-      (await rows<{ n: string }>("SELECT count(*) AS n FROM outbox WHERE queue = 'ai' AND name = 'case-summary-event' AND payload ->> 'case' = $1", [id]))[0]!.n,
+      (await rows<{ n: string }>("SELECT count(*) AS n FROM outbox WHERE queue = 'ai' AND name = 'case-summary-event' AND payload ->> 'case' = $1", [id]))[0]!
+        .n,
     );
   const journal = (id: string) =>
     rows<{ outcome: string; asked_by: string | null; decision: string }>(
@@ -358,5 +363,84 @@ describe('the journal of the assistant', () => {
     expect(second.total).toBe(first.total);
     expect(second.items).toHaveLength(first.total - first.pageSize);
     expect(second.items.map((item) => item.id)).not.toContain(first.items[0]!.id);
+  });
+});
+
+describe('the columns of an imported file (06/12/2026)', () => {
+  const lines = [
+    'Client;N° facture;Émise le;Échéance;Montant TTC;Mail;Adresse postale',
+    'Ferme Aubry;A-1;01/09/2026;01/10/2026;150,00;contact@aubry.example;2 route Haute, 26000 Valence',
+    'Atelier Brun;B-1;02/09/2026;02/10/2026;80,50;;9 rue Basse, 26000 Valence',
+  ].join('\r\n');
+  const send = (as: string, method: string, path: string, body?: object) =>
+    test.call(method, `/staff${path}`, { as, ...(body ? { body } : {}), headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
+  const proposed = {
+    debiteur: 'Client',
+    siret: null,
+    email: 'Mail',
+    telephone: null,
+    adresse: 'Adresse postale',
+    numero_facture: 'N° facture',
+    date_emission: 'Émise le',
+    date_echeance: 'Échéance',
+    montant_ttc: 'Montant TTC',
+  };
+
+  it('keeps the lines of a file without the columns of the model, and reads it again with the columns chosen', async () => {
+    const uploaded = await test.call('POST', `/staff/imports/creditors/${test.s.creditorA}`, {
+      as: 'director',
+      file: new TextEncoder().encode(lines),
+      headers: { 'content-type': 'text/csv', 'idempotency-key': randomUUID() },
+    });
+    expect(uploaded.status, JSON.stringify(uploaded.body)).toBe(200);
+    const report = uploaded.body as { id: string; valid: number; headers: string[]; missing: string[]; aiColumns: boolean };
+    expect(report).toMatchObject({
+      valid: 0,
+      headers: ['Client', 'N° facture', 'Émise le', 'Échéance', 'Montant TTC', 'Mail', 'Adresse postale'],
+      aiColumns: true,
+    });
+    expect(report.missing).toContain('montant_ttc');
+
+    // The proposal: asked by the Director, from the names and the shapes alone.
+    answer = () => JSON.stringify({ columns: proposed });
+    expect((await send('manager', 'POST', `/imports/${report.id}/ai-columns`)).status).toBe(403);
+    expect((await send('director', 'GET', `/imports/${report.id}/ai-columns`)).body).toEqual({ proposal: null });
+    expect((await send('director', 'POST', `/imports/${report.id}/ai-columns`)).status).toBe(204);
+    await worker.run();
+    const sent = asked.at(-1)!;
+    expect(sent.model).toBe('modele-rapide');
+    expect(sent.user).toContain('Montant TTC');
+    expect(sent.user).toContain('montant');
+    expect(sent.user).not.toMatch(/Aubry|Brun|A-1|150|contact@|Valence/u);
+    const { proposal } = (await send('director', 'GET', `/imports/${report.id}/ai-columns`)).body as {
+      proposal: { id: string; outcome: string; columns: Record<string, string | null> };
+    };
+    expect(proposal).toMatchObject({ outcome: 'SUGGESTED', columns: proposed });
+    expect((await send('director', 'POST', `/imports/ai-columns/${proposal.id}/decision`, { decision: 'ACCEPTED' })).status).toBe(204);
+    expect((await send('director', 'POST', `/imports/ai-columns/${proposal.id}/decision`, { decision: 'IGNORED' })).status).toBe(409);
+    const journal = aiJournal.parse((await call('director', 'GET', '/ai/journal')).body);
+    expect(journal.items[0]).toMatchObject({ feature: 'IMPORT_COLUMNS', outcome: 'SUGGESTED', decision: 'ACCEPTED', caseReference: null });
+
+    // A name the file does not have is refused; the columns chosen read the lines.
+    expect((await send('director', 'POST', `/imports/${report.id}/columns`, { columns: { ...proposed, debiteur: 'Inconnue' } })).status).toBe(422);
+    const read = await send('director', 'POST', `/imports/${report.id}/columns`, { columns: proposed });
+    expect(read.status, JSON.stringify(read.body)).toBe(200);
+    expect(read.body).toMatchObject({ valid: 2, total: 23050, errors: [] });
+  });
+
+  it('proposes nothing that names a column twice or one the file does not have', async () => {
+    const uploaded = await test.call('POST', `/staff/imports/creditors/${test.s.creditorA}`, {
+      as: 'director',
+      file: new TextEncoder().encode(lines),
+      headers: { 'content-type': 'text/csv', 'idempotency-key': randomUUID() },
+    });
+    const { id } = uploaded.body as { id: string };
+    answer = () => JSON.stringify({ columns: { ...proposed, siret: 'Client' } });
+    expect((await send('director', 'POST', `/imports/${id}/ai-columns`)).status).toBe(204);
+    await worker.run();
+    expect(((await send('director', 'GET', `/imports/${id}/ai-columns`)).body as { proposal: { outcome: string; columns: null } }).proposal).toMatchObject({
+      outcome: 'FAILED',
+      columns: null,
+    });
   });
 });

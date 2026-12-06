@@ -36,7 +36,17 @@ export interface LetterTrack {
   undelivered?: { at: Date; reason: LetterUndelivered };
 }
 /** Events that prove the letter was handed to La Poste. */
-const POSTED = new Set(['letter.filing_proof', 'letter.sent', 'letter.in_transit', 'letter.waiting_to_be_withdrawn', 'letter.distributed', 'letter.delivery_proof', 'letter.returned_to_sender', 'letter.return_to_sender_proof', 'letter.wrong_address']);
+const POSTED = new Set([
+  'letter.filing_proof',
+  'letter.sent',
+  'letter.in_transit',
+  'letter.waiting_to_be_withdrawn',
+  'letter.distributed',
+  'letter.delivery_proof',
+  'letter.returned_to_sender',
+  'letter.return_to_sender_proof',
+  'letter.wrong_address',
+]);
 const DELIVERED = new Set(['letter.distributed', 'letter.delivery_proof']);
 const UNDELIVERED: Record<string, LetterUndelivered> = {
   'letter.returned_to_sender': 'RETURNED',

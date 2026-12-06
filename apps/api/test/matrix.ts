@@ -622,6 +622,31 @@ export const MATRIX: Record<string, MatrixEntry> = {
     file: PDF,
     expect: only({ director: 422, liar: 422 }),
   },
+  // The columns of a file that lacks those of the model (06/12/2026): the Director alone, on their own import.
+  'POST /staff/imports/:id/columns': {
+    path: () => `/staff/imports/${randomUUID()}/columns`,
+    body: () => ({
+      columns: {
+        debiteur: 'Client',
+        siret: null,
+        email: null,
+        telephone: null,
+        adresse: null,
+        numero_facture: 'N°',
+        date_emission: 'Date',
+        date_echeance: 'Échéance',
+        montant_ttc: 'TTC',
+      },
+    }),
+    expect: only({ director: 404, liar: 404 }),
+  },
+  'POST /staff/imports/:id/ai-columns': { path: () => `/staff/imports/${randomUUID()}/ai-columns`, expect: only({ director: 404, liar: 404 }) },
+  'GET /staff/imports/:id/ai-columns': { path: () => `/staff/imports/${randomUUID()}/ai-columns`, expect: only({ director: 200, liar: 200 }) },
+  'POST /staff/imports/ai-columns/:id/decision': {
+    path: () => `/staff/imports/ai-columns/${randomUUID()}/decision`,
+    body: () => ({ decision: 'ACCEPTED' }),
+    expect: only({ director: 404, liar: 404 }),
+  },
   'POST /staff/imports/:id/confirm': {
     path: () => `/staff/imports/${randomUUID()}/confirm`,
     body: () => ({ expected: 1 }),

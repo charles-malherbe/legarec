@@ -163,12 +163,17 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   return {
     scope,
     periods: {
-      month: report(`${long(month)} ${year}`, `${prefix}-01`, [
-        ['1–7', `${prefix}-01`, `${prefix}-07`],
-        ['8–14', `${prefix}-08`, `${prefix}-14`],
-        ['15–21', `${prefix}-15`, `${prefix}-21`],
-        [`22–${lastDay(year, month)}`, `${prefix}-22`, `${prefix}-${two(lastDay(year, month))}`],
-      ], feesKpi(fees.month)),
+      month: report(
+        `${long(month)} ${year}`,
+        `${prefix}-01`,
+        [
+          ['1–7', `${prefix}-01`, `${prefix}-07`],
+          ['8–14', `${prefix}-08`, `${prefix}-14`],
+          ['15–21', `${prefix}-15`, `${prefix}-21`],
+          [`22–${lastDay(year, month)}`, `${prefix}-22`, `${prefix}-${two(lastDay(year, month))}`],
+        ],
+        feesKpi(fees.month),
+      ),
       quarter: report(
         `${quarter === 0 ? '1er' : `${quarter + 1}e`} trimestre ${year}`,
         `${year}-${two(quarterMonths[0]!)}-01`,
@@ -179,7 +184,14 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
         `Année ${year}`,
         from,
         MONTHS.map((label, index) => monthBar(index + 1, label)),
-        [kpi('Irrécouvrable', formatCents(data.lost.left, { decimals: 'never' }), plural(data.lost.count, 'dossier', 'dossiers'), data.lost.count ? 'bad' : 'neutral')],
+        [
+          kpi(
+            'Irrécouvrable',
+            formatCents(data.lost.left, { decimals: 'never' }),
+            plural(data.lost.count, 'dossier', 'dossiers'),
+            data.lost.count ? 'bad' : 'neutral',
+          ),
+        ],
       ),
     },
     // Of the closed cases the person reads. A case closes settled or lost: no other issue is recorded.
@@ -216,10 +228,7 @@ export class ReportsService {
     const tx = this.database.tx;
     const data = await readReports(tx, creditor, dayOf(new Date()));
     if (!(await this.steers())) return data;
-    const [reports, members] = await Promise.all([
-      tx.scheduledReport.findMany({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
-      this.recipients(),
-    ]);
+    const [reports, members] = await Promise.all([tx.scheduledReport.findMany({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }), this.recipients()]);
     const known = new Set(members.map((item) => item.id));
     return {
       ...data,

@@ -281,7 +281,10 @@ export const scheduledReportEmail = z.object({
     title: text,
     period_label: text,
     attachment_name: text,
-    items: z.array(z.object({ label: text, value: text, sub: optional })).min(1).max(12),
+    items: z
+      .array(z.object({ label: text, value: text, sub: optional }))
+      .min(1)
+      .max(12),
   }),
 });
 export type ScheduledReportEmailData = z.infer<typeof scheduledReportEmail>;

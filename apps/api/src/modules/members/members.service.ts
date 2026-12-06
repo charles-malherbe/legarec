@@ -144,7 +144,9 @@ export class MembersService {
     if (target.status !== 'INVITED') throw notFound();
     await this.limits.take(HANDED_LINKS, target.id);
     const token = newToken();
-    const [row] = await this.database.tx.$queryRaw<{ until: Date }[]>`SELECT app.hand_over_invitation(${id}::uuid, ${this.keys.linkHash(token)}::bytea) AS until`;
+    const [row] = await this.database.tx.$queryRaw<
+      { until: Date }[]
+    >`SELECT app.hand_over_invitation(${id}::uuid, ${this.keys.linkHash(token)}::bytea) AS until`;
     const expiresAt = row!.until;
     await this.audit.log({ action: 'INVITATION_LINK_HANDED', entity: { type: 'user', id }, params: { role: target.role } });
     return { url: linkUrl(this.config, target.role, 'INVITATION', token), expiresAt: expiresAt.toISOString() };

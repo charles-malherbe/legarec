@@ -111,8 +111,9 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
  * Sent for real less than 60 days ago, neither delivered nor returned; those asked the longest ago first, 50 at most.
  */
 export async function sweepLetters(asApplication: Run, parts: LetterTracking): Promise<number> {
-  const due = await asApplication((tx) =>
-    tx.$queryRaw<{ id: string }[]>`
+  const due = await asApplication(
+    (tx) =>
+      tx.$queryRaw<{ id: string }[]>`
       SELECT id::text AS id FROM sendings
       WHERE channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL
         AND delivered_at IS NULL AND undelivered_at IS NULL AND created_at > now() - make_interval(days => ${FOLLOWED_DAYS}::int)

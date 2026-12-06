@@ -12,6 +12,7 @@ import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
+import { importColumnsJobs } from './ai/import-columns.jobs';
 import { callJobs, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
@@ -216,7 +217,7 @@ const handlers: JobHandlers = {
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
   },
-  ai: aiJobs(() => aiSetup(config), vault),
+  ai: { ...aiJobs(() => aiSetup(config), vault), ...importColumnsJobs(() => aiSetup(config), vault) },
 };
 const resealAll = async () => {
   const { resealed, unreadable } = await reseal((work) => database.run({ kind: 'worker', job: 'reseal' }, work), vault);

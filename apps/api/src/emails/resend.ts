@@ -56,10 +56,7 @@ export class ResendClient {
           ...(message.replyTo ? { reply_to: message.replyTo } : {}),
           ...(sending
             ? {
-                tags: [
-                  { name: SENDING_TAG, value: sending },
-                  ...(this.environment ? [{ name: ENVIRONMENT_TAG, value: this.environment }] : []),
-                ],
+                tags: [{ name: SENDING_TAG, value: sending }, ...(this.environment ? [{ name: ENVIRONMENT_TAG, value: this.environment }] : [])],
               }
             : {}),
           ...(attachment ? { attachments: [{ filename: attachment.filename, content: Buffer.from(attachment.content).toString('base64') }] } : {}),

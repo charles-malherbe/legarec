@@ -358,7 +358,12 @@ describe('an event of Resend', () => {
     const from = test.logs.length;
     // A copy of this database, served elsewhere, sending with the key of this team: its lines bear the same names.
     for (const environment of ['copie_legarec_fr', 'localhost_5173 ', 12])
-      await happen({ type: 'email.bounced', sending: sent.id, ref: sent.ref, data: { bounce: { type: 'Permanent' }, tags: { sending_id: sent.id, environment } } });
+      await happen({
+        type: 'email.bounced',
+        sending: sent.id,
+        ref: sent.ref,
+        data: { bounce: { type: 'Permanent' }, tags: { sending_id: sent.id, environment } },
+      });
     expect((await stored()).map((row) => row.status)).toEqual(['IGNORED', 'IGNORED', 'IGNORED']);
     const said = test.logs.slice(from).filter((text) => text.includes('resend event of another environment'));
     expect(said).toHaveLength(3);
