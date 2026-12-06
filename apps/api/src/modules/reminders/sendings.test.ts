@@ -8,6 +8,7 @@ import { environmentOf } from '../../emails/resend-webhook';
 import { Ledgers } from '../payments/ledger';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
+import { dayOf } from '../../platform/format';
 import { CONFIG } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
 import type { Transaction } from '../../platform/database/database';
@@ -34,9 +35,12 @@ const rows = async <T extends object = Record<string, unknown>>(sql: string, val
 const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
 
-/** A working day of this week, at half past ten in Paris: what PostgreSQL dates today falls in the same week. */
+/**
+ * A working day of this week, at half past ten in Paris: what PostgreSQL dates today falls in the same week. The week
+ * of Paris: on Monday before one o'clock (two in summer), the day of UTC is still Sunday.
+ */
 const WORKING = (() => {
-  const noon = Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`);
+  const noon = Date.parse(`${dayOf(new Date())}T12:00:00Z`);
   const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
   for (let index = 0; index < 6; index += 1) {
     const iso = new Date(monday + index * 86_400_000).toISOString().slice(0, 10);

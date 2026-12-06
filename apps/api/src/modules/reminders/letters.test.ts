@@ -9,6 +9,7 @@ import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { sweepLetters } from './letter-events.jobs';
 import { Clock } from '../../platform/clock';
+import { dayOf } from '../../platform/format';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { storageFor } from '../../platform/storage/storage';
 import { Vault } from '../vault/vault';
@@ -102,7 +103,7 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' 
  * hour the tests run at.
  */
 const workingHour = () => {
-  const noon = Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`);
+  const noon = Date.parse(`${dayOf(new Date())}T12:00:00Z`);
   const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
   const day = [0, 1, 2, 3, 4, 5]
     .map((index) => new Date(monday + index * 86_400_000).toISOString().slice(0, 10))
