@@ -106,7 +106,7 @@ describe('case list', () => {
     await waitFor(() => expect(sent).toMatchObject({ ids: ['demo'], officerId: 'ad' }));
   });
 
-  it('are the Director\'s alone, and ask first from 10 items (06/12/2026)', async () => {
+  it("are the Director's alone, and ask first from 10 items (06/12/2026)", async () => {
     const { BIG_GROUP } = await import('../../shared/groupAction');
     expect(BIG_GROUP).toBe(10);
     // Below: a manager sees no group action any more.
