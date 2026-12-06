@@ -26,7 +26,16 @@ export const REPORT_FREQUENCY_LABELS: Record<z.infer<typeof reportFrequency>, st
 };
 const report = z.object({
   text: z.string(),
-  kpis: z.array(z.object({ label: z.string(), value: z.string(), delta: z.string(), tone: z.enum(['good', 'bad', 'neutral']) })),
+  kpis: z.array(
+    z.object({
+      label: z.string(),
+      value: z.string(),
+      delta: z.string(),
+      tone: z.enum(['good', 'bad', 'neutral']),
+      /** The exact amount when the figure is one, for the PDF (« 1 250,00 € »); the screen shows `value`, without cents. */
+      cents: cents.optional(),
+    }),
+  ),
   bars: z.array(z.object({ label: z.string(), entrusted: cents, recovered: cents })),
 });
 export const reportsData = z.object({
@@ -68,6 +77,32 @@ export const scheduledReportMeta = (frequency: z.infer<typeof reportFrequency>, 
 export const SCHEDULED_TITLE_MAX = 80;
 export const SCHEDULED_RECIPIENTS_MAX = 20;
 /** A scheduled report as the Director or the manager sets it: members of the team only, never an outside address. */
+/**
+ * « Commentaire de la période » of Rapports (06/12/2026): a few sentences on the figures, proposed by the assistant and
+ * applied or ignored by whoever asked; applied, it goes into their PDF of the same period. `available`: the AI is set on
+ * the server and « Commentaire des rapports » is on; otherwise the screen offers nothing. `attempts`: today's tries for
+ * this creditor and this period, which the screen watches after asking.
+ */
+export const reportComment = z.object({
+  available: z.boolean(),
+  attempts: z.number().int().nonnegative(),
+  last: z
+    .object({
+      id: z.string(),
+      outcome: z.enum(['SUGGESTED', 'REFUSED_BY_GUARD', 'FAILED', 'OVER_BUDGET']),
+      paragraphs: z.array(z.string()),
+      decision: z.enum(['PENDING', 'ACCEPTED', 'IGNORED']),
+      /** « 06/12/2026 à 14:05 ». */
+      made: z.string(),
+    })
+    .nullable(),
+});
+export const reportCommentQuery = z.object({
+  creditor: z.union([z.literal('all'), z.uuid()]).default('all'),
+  period: z.enum(['month', 'quarter', 'year']).default('month'),
+});
+/** Appliquer, Ignorer, or Annuler (back to pending). */
+export const reportCommentDecision = z.object({ decision: z.enum(['ACCEPTED', 'IGNORED', 'PENDING']) });
 /** « Générer le PDF » of Rapports (question 272): the period and the creditor of the screen, or all of them. */
 export const reportPdfBody = z.object({ creditor: z.string().min(1).max(64), period: z.enum(['month', 'quarter', 'year']) });
 export const scheduledReportBody = z.object({

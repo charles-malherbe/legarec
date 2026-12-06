@@ -1,22 +1,39 @@
-import { exportFileName, reportsCsv, reportsData, reportsExportQuery, reportsQuery, REQUEST_BODIES, statementPdfAsked } from '@legarec/contracts';
+import {
+  exportFileName,
+  reportComment,
+  reportCommentQuery,
+  reportsCsv,
+  reportsData,
+  reportsExportQuery,
+  reportsQuery,
+  REQUEST_BODIES,
+  statementPdfAsked,
+} from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
-import { forbidden, invalid, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { ApiError, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { dayOf, moment, startOfDay } from '../../platform/format';
 import { csvFile } from '../../platform/http/csv';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits } from '../../platform/limits/rate-limits';
+import { CONFIG, type Config } from '../../platform/config/config';
+import { aiSettings } from '../../ai/ai.jobs';
+import { aiSetup } from '../../ai/provider';
+import { reportCommentOutput } from '../../ai/prompts/report-comment';
+import { REPORT_COMMENT_FEATURE } from '../../ai/report-comment.jobs';
+import { SettingValues } from '../settings/values';
 import { Outbox } from '../../platform/queue/outbox';
 import { askReportPdf, REPORT_PDFS, takeReportPdf } from './report-pdf';
 import { ReportsService } from './reports.service';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
+const MONTHS = { month: 1, quarter: 3, year: 12 } as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 /** The Developer reads no case: no figure of the portfolio for them. */
@@ -29,6 +46,7 @@ export class ReportsController {
     @Inject(Database) private readonly database: Database,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   @Get()
@@ -68,6 +86,75 @@ export class ReportsController {
     const { bytes, name, creditorId } = await takeReportPdf(this.database.tx, id);
     await this.audit.log({ action: 'REPORT_PDF_DOWNLOADED', ...(creditorId ? { entity: { type: 'creditor', id: creditorId } } : {}) });
     return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
+
+  /** Set on the server and switched on in Paramètres › Assistant IA: otherwise nothing is offered nor asked. */
+  private async commentOn(): Promise<boolean> {
+    return !!aiSetup(this.config) && aiSettings(await SettingValues.read(this.database.tx), REPORT_COMMENT_FEATURE).on;
+  }
+
+  /**
+   * « Commentaire de la période » (06/12/2026): today's last comment of one's own for this creditor and this period, and how
+   * many were tried today; the screen reads it again after asking. Each one sees only their own.
+   */
+  @Get('ai-comment')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ApiOkResponse({ standardSchema: reportComment })
+  async comment(@Query({ schema: reportCommentQuery }) { creditor, period }: z.infer<typeof reportCommentQuery>): Promise<z.infer<typeof reportComment>> {
+    const available = await this.commentOn();
+    const where = { creditorId: creditor === 'all' ? null : creditor, period, createdAt: { gte: startOfDay(dayOf(new Date())) } };
+    const { tx } = this.database;
+    // Own rows only: PostgreSQL shows nobody the comments of anyone else.
+    const [attempts, last] = await Promise.all([
+      tx.aiReportComment.count({ where }),
+      tx.aiReportComment.findFirst({
+        where,
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, outcome: true, output: true, decision: true, createdAt: true },
+      }),
+    ]);
+    const parsed = reportCommentOutput.safeParse(last?.output);
+    return {
+      available,
+      attempts,
+      last: last && {
+        id: last.id,
+        outcome: last.outcome,
+        paragraphs: last.outcome === 'SUGGESTED' && parsed.success ? parsed.data.paragraphs : [],
+        decision: last.decision === 'ACCEPTED' || last.decision === 'IGNORED' ? last.decision : 'PENDING',
+        made: moment(last.createdAt).replace(' ', ' à '),
+      },
+    };
+  }
+
+  /** Asked of the worker, never here: the figures of one's own screen, as aggregates only. 409 AI_OFF when it is off. */
+  @Post('ai-comment')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async askComment(@Body({ schema: bodies['POST /reports/ai-comment'] }) { creditor, period }: In<'POST /reports/ai-comment'>) {
+    if (creditor !== 'all' && !UUID.test(creditor)) throw notFound();
+    if (creditor !== 'all' && !(await this.database.tx.creditor.findUnique({ where: { id: creditor }, select: { id: true } }))) throw notFound();
+    if (!(await this.commentOn())) throw new ApiError(409, 'AI_OFF');
+    const by = (currentActor() as { userId: string }).userId;
+    // The budget is the firm's: ten an hour per colleague.
+    await this.limits.take({ name: 'ai-report-comment', max: 10, seconds: 3600 }, by);
+    // A task carries identifiers only: the period as its number of months, no creditor for all of them.
+    await this.outbox.add({ queue: 'ai', name: 'report-comment', payload: { ...(creditor === 'all' ? {} : { creditor }), months: MONTHS[period], by } });
+  }
+
+  /** Appliquer, Ignorer, or Annuler: one's own proposal only; who and when set by PostgreSQL. */
+  @Put('ai-comment/:id')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'NOT_FOUND' })
+  async decideComment(@Param('id') id: string, @Body({ schema: bodies['PUT /reports/ai-comment/:id'] }) { decision }: In<'PUT /reports/ai-comment/:id'>) {
+    if (!UUID.test(id)) throw notFound();
+    const { count } = await this.database.tx.aiReportComment.updateMany({ where: { id, outcome: 'SUGGESTED' }, data: { decision } });
+    if (count !== 1) throw notFound();
   }
 
   /** A scheduled report, sent by e-mail to members of the team only: the Director and the manager. */

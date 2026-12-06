@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { formatCents } from '@legarec/contracts';
-import { reportView } from './report-pdf';
+import Handlebars from 'handlebars';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { brandAssets, reportView } from './report-pdf';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -55,7 +58,7 @@ describe('the PDF of the reports', () => {
     expect(await rows('SELECT count(*)::int AS count FROM report_pdfs WHERE requested_by = $1', [test.s.manager])).toEqual([{ count: 1 }]);
   });
 
-  it('prints the figures of the period as the export, a dash for what the telephony does not tell', () => {
+  it('prints the figures of the period as the charte writes them, a dash for what the telephony does not tell', () => {
     const view = reportView(
       {
         scope: 'PERSONAL',
@@ -78,15 +81,41 @@ describe('the PDF of the reports', () => {
       '2026-12-05',
     );
     expect(view).toMatchObject({
-      title: 'Rapport du mois',
-      text: 'Novembre 2026',
+      kicker: 'Rapport mensuel',
+      title: 'Rapport du mois · Novembre 2026',
+      span: 'Du 1er décembre 2026 au 5 décembre 2026',
       scope: 'Matériaux Delta · vos dossiers',
-      madeOn: '05/12/2026',
+      madeOn: '5 décembre 2026',
       teamTitle: 'Vos résultats',
+      comment: null,
     });
-    const euros = (cents: number) => formatCents(cents, { decimals: 'never' });
+    // Without its cents, a figure stays as the screen says it.
+    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %' }]);
+    const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
     expect(view.bars).toEqual([{ label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000) }]);
     expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %' }]);
     expect(view.team).toEqual([{ name: 'Hugo Benali', cases: '41', calls: '—', promises: '3', recovered: euros(1_240_000), rate: '24,5 %' }]);
+  });
+  it('embeds the logo of the media kit as it is and the fonts of the charte, and fetches nothing', () => {
+    const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
+    const brand = brandAssets(templates);
+    const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
+    expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
+    const template = Handlebars.compile(readFileSync(`${templates}report.hbs`, 'utf8'), { strict: true });
+    const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], scheduled: [] };
+    const empty = { text: '2026', kpis: [], bars: [] };
+    const html = template({
+      ...reportView({ ...data, periods: { month: empty, quarter: empty, year: empty } }, 'year', null, '2026-12-06', {
+        paragraphs: ['Une année régulière.'],
+        by: 'Hugo Benali',
+        on: '2026-12-06',
+      }),
+      brand,
+    });
+    expect(html).not.toMatch(/https?:\/\//u);
+    expect(html).toContain("font-family: 'Lora'");
+    expect(html).toContain('Une année régulière.');
+    // The gold of the charte never colours a text.
+    expect(html).not.toMatch(/(?:^|[^-])color:\s*#FCBE03/iu);
   });
 });

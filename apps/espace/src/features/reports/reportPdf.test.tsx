@@ -35,3 +35,26 @@ describe('the PDF of the reports', () => {
     expect((await call('ad', '/reports/pdf', { creditor: 'all', period: 'week' })).status).toBe(422);
   });
 });
+
+/** « Commentaire de la période » (06/12/2026): proposed by the AI, applied or ignored by a person before it enters the PDF. */
+describe('the comment of the period', () => {
+  it('is proposed on asking, applied, undone and ignored, never applied by itself', async () => {
+    openAs('hb', '/rapports');
+    const card = await screen.findByRole('heading', { name: 'Commentaire de la période' });
+    expect(card).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Appliquer au PDF' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^Proposer un commentaire/u }));
+    await screen.findByText(/porté par les règlements de fin de mois/u);
+    expect(screen.getByText(/Proposé par l’IA à partir des seuls chiffres/u)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Appliquer au PDF' }));
+    await screen.findByText('Commentaire appliqué : il figurera dans le PDF de cette période.');
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ignorer' }));
+    await screen.findByText('Commentaire ignoré : le PDF sortira sans commentaire.');
+    expect(screen.getByRole('button', { name: /^Proposer un autre commentaire/u })).toBeTruthy();
+  });
+
+  it('is refused to the Developer', async () => {
+    expect((await call('dev', '/reports/ai-comment', { creditor: 'all', period: 'month' })).status).toBe(403);
+  });
+});

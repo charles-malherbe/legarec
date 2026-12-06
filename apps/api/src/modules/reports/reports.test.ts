@@ -188,6 +188,8 @@ describe('the reports', () => {
           value: formatCents(140_000, { decimals: 'never' }),
           delta: '2 factures, 1 avoir',
           tone: 'neutral',
+          // The exact amount, for the PDF.
+          cents: 140_000,
         });
       // As the mock-up: the year shows « Irrécouvrable » in its place.
       expect(kpi(data, 'year', 'Honoraires')).toBeUndefined();

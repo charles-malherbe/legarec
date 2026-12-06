@@ -23,7 +23,10 @@ import {
   type Role,
   type Session,
   memberChanges,
+  reportCommentDecision,
+  reportCommentQuery,
   reportPdfBody,
+  type reportComment,
   reportsCsv,
   reportsExportQuery,
   scheduledReportBody,
@@ -627,6 +630,7 @@ export const resetSteering = () => {
   nextQuote = 43;
   nextContract = 10;
   scheduled = seedScheduled();
+  reportComments.clear();
 };
 const CLIENTS = [
   ['md', 'Matériaux Delta', 'Matériaux Delta SAS', '401 228 975', '14 rue des Tanneurs, 69007 Lyon', 'Claire Besson, directrice financière'],
@@ -708,6 +712,16 @@ const teamOf = (period: string): z.infer<typeof teamData> => {
   };
 };
 
+/** The comments proposed for the reports, by colleague, creditor and period: written at once here, by the worker in the API. */
+type Comment = NonNullable<z.infer<typeof reportComment>['last']>;
+const reportComments = new Map<string, Comment[]>();
+let reportCommentCount = 0;
+const commentKey = (session: Session, creditor: string, period: string) => `${session.userId}|${creditor}|${period}`;
+const SIMULATED_COMMENT = [
+  'Le recouvré de la période progresse par rapport à la précédente, porté par les règlements de fin de mois.',
+  'Les nouvelles créances confiées restent stables ; le taux de recouvrement se maintient au niveau de l’année.',
+];
+
 /** Requests of a PDF of the reports, by colleague: one at most each, as in the API. */
 const reportPdfs = new Map<string, string>();
 let reportPdfCount = 0;
@@ -764,6 +778,44 @@ export const steeringHandlers = [
       return new HttpResponse('%PDF-1.4\n%%EOF\n', {
         headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="rapport-${todayInParis().slice(0, 7)}.pdf"` },
       });
+    }),
+  ),
+  // « Commentaire de la période » (06/12/2026): the assistant is on here; its proposal comes at once.
+  http.get(
+    '/api/reports/ai-comment',
+    guarded<Info>(staffWithCases, ({ request }, session) => {
+      const { creditor, period } = reportCommentQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
+      const tries = reportComments.get(commentKey(session, creditor, period)) ?? [];
+      return HttpResponse.json({ available: true, attempts: tries.length, last: tries.at(-1) ?? null } satisfies z.infer<typeof reportComment>);
+    }),
+  ),
+  http.post(
+    '/api/reports/ai-comment',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const parsed = reportPdfBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (parsed.data.creditor !== 'all' && !MEMBER_CREDITORS.some((item) => item.id === parsed.data.creditor)) return notFound();
+      const key = commentKey(session, parsed.data.creditor, parsed.data.period);
+      const made = `${todayInParis().split('-').reverse().join('/')} à 09:30`;
+      reportComments.set(key, [
+        ...(reportComments.get(key) ?? []),
+        { id: `commentaire-${(reportCommentCount += 1)}`, outcome: 'SUGGESTED', paragraphs: SIMULATED_COMMENT, decision: 'PENDING', made },
+      ]);
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/reports/ai-comment/:id',
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      const parsed = reportCommentDecision.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const found = [...reportComments.entries()]
+        .filter(([key]) => key.startsWith(`${session.userId}|`))
+        .flatMap(([, tries]) => tries)
+        .find((item) => item.id === params.id);
+      if (!found) return notFound();
+      found.decision = parsed.data.decision;
+      return done();
     }),
   ),
   http.post(

@@ -1792,6 +1792,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/reports/ai-comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportsController_comment"];
+        put?: never;
+        post: operations["ReportsController_askComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reports/ai-comment/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReportsController_decideComment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/reports/scheduled": {
         parameters: {
             query?: never;
@@ -5691,7 +5723,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "IMPORT_COLUMNS";
+                            feature: "CASE_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -7448,6 +7480,7 @@ export interface operations {
                                     delta: string;
                                     /** @enum {string} */
                                     tone: "good" | "bad" | "neutral";
+                                    cents?: number;
                                 }[];
                                 bars: {
                                     label: string;
@@ -7463,6 +7496,7 @@ export interface operations {
                                     delta: string;
                                     /** @enum {string} */
                                     tone: "good" | "bad" | "neutral";
+                                    cents?: number;
                                 }[];
                                 bars: {
                                     label: string;
@@ -7478,6 +7512,7 @@ export interface operations {
                                     delta: string;
                                     /** @enum {string} */
                                     tone: "good" | "bad" | "neutral";
+                                    cents?: number;
                                 }[];
                                 bars: {
                                     label: string;
@@ -7571,6 +7606,78 @@ export interface operations {
         responses: {
             /** @description Les rapports de la période, en PDF. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportsController_comment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        attempts: number;
+                        last: {
+                            id: string;
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            paragraphs: string[];
+                            /** @enum {string} */
+                            decision: "PENDING" | "ACCEPTED" | "IGNORED";
+                            made: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    ReportsController_askComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportsController_decideComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

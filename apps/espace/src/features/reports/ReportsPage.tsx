@@ -9,6 +9,7 @@ import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useExport } from '../../app/exportFile';
 import { useReportPdf } from '../billing/billingPdf';
+import { ReportComment } from './ReportComment';
 import layout from '@legarec/ui/layout.module.css';
 import { z } from 'zod';
 
@@ -140,6 +141,7 @@ export function ReportsPage() {
               </Carte>
             </aside>
           </div>
+          <ReportComment creditor={scope.id} period={period} />
           <div className={layout.columns}>
             {data.team.length > 0 && (
               <div className={layout.wide}>

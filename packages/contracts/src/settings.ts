@@ -206,7 +206,7 @@ export const aiJournalQuery = z.object({
   /** Lines per page, as the other lists offer them. */
   size: z.enum(['25', '50', '100']).transform(Number).optional(),
 });
-export const AI_FEATURE_LABELS = { CASE_SUMMARY: 'Synthèse du dossier', IMPORT_COLUMNS: 'Colonnes d’un import' } as const;
+export const AI_FEATURE_LABELS = { CASE_SUMMARY: 'Synthèse du dossier', IMPORT_COLUMNS: 'Colonnes d’un import', REPORT_COMMENT: 'Commentaire du rapport' } as const;
 export const AI_OUTCOME_LABELS = {
   SUGGESTED: 'Proposée',
   REFUSED_BY_GUARD: 'Refusée par un garde-fou',
@@ -225,7 +225,7 @@ export const aiJournal = z.object({
     z.object({
       id: z.string(),
       at: z.string(),
-      feature: z.enum(['CASE_SUMMARY', 'IMPORT_COLUMNS']),
+      feature: z.enum(['CASE_SUMMARY', 'IMPORT_COLUMNS', 'REPORT_COMMENT']),
       /** Null for whoever may not read the case (the Developer). */
       caseReference: z.string().nullable(),
       /** What was sent, in short: counts, never the text. */

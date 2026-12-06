@@ -1518,6 +1518,28 @@ export const ARTICLES: Article[] = [
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement.',
             ],
           },
+          {
+            kind: 'p',
+            text: 'Le PDF suit la charte graphique du cabinet : logo LEGAREC, titres en Lora, texte en Poppins, montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). L’écran, lui, garde sa police habituelle.',
+          },
+        ],
+      },
+      {
+        id: 'commentaire-ia',
+        title: 'Le commentaire proposé par l’IA',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans [Rapports](/rapports), choisissez la période et le créancier, puis « Proposer un commentaire » dans « Commentaire de la période ».',
+              'Quelques secondes plus tard, la proposition s’affiche, marquée « Proposé par l’IA ». Relisez-la.',
+              '« Appliquer au PDF » : le commentaire figure dans votre prochain PDF de cette période, le même jour, avec votre nom comme validateur. « Annuler » le retire. « Ignorer » : le PDF sort sans commentaire.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Seuls les chiffres de la période partent vers le fournisseur d’IA (montants, nombres de factures et de dossiers, taux) : jamais le nom d’un débiteur, d’un créancier ou d’un collaborateur, ni une coordonnée. Chaque demande est notée au journal de l’IA et comptée dans le budget du mois. Le bouton n’apparaît que si le Directeur a activé « Commentaire des rapports » dans [Paramètres › Assistant IA](/parametres/ia).',
+          },
         ],
       },
       {
