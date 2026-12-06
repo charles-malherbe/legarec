@@ -816,6 +816,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     await worker.stop();
     worker = startMailWorker(test, { letters, realLetters: true, companies });
     await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
+    await setFirm('letters', 'Production');
   });
   /** A case of a company with a SIRET, its code drawn, and what the register knows of that establishment. */
   const known = async (establishment: Partial<Establishment> | null) => {
@@ -873,6 +874,21 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // It goes with what the case holds about the debtor.
     await rows('SELECT app.forget_case($1)', [found.id]);
     expect(await rows('SELECT 1 FROM sealed_letters WHERE case_id = $1', [found.id])).toEqual([]);
+  });
+
+  it('never carries it while the firm keeps « Test »: the letter posts nothing', async () => {
+    await setFirm('letters', 'Test');
+    const found = await known({});
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_test_code', mode: 'test' }) });
+    asked.splice(0);
+    worker.letterPages.splice(0);
+    expect((await letter(found.id)).status).toBe(204);
+    await worker.run();
+    const pages = worker.letterPages.splice(0);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).not.toContain(found.code);
+    expect(await rows('SELECT 1 FROM sealed_letters WHERE case_id = $1', [found.id])).toEqual([]);
+    await setFirm('letters', 'Production');
   });
 
   it('leaves without the code to any other address, a closed establishment or a company the register does not know', async () => {
