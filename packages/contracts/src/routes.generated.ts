@@ -8543,6 +8543,7 @@ export interface operations {
                             id: string;
                             name: string;
                             reference: string;
+                            identifier: string;
                             amount: number;
                             daysLate: number;
                             /** @enum {string} */
