@@ -265,6 +265,7 @@ export const resetCases = () => {
   extra = {};
   reminded.clear();
   emailed.clear();
+  texted.clear();
   lettered.clear();
   firstLetters.clear();
   formalNotices.clear();
@@ -272,6 +273,8 @@ export const resetCases = () => {
 };
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
 const emailed = new Map<string, number>();
+/** Texts sent here to each debtor (payment links), all creditors together: the cap of the week, without its week. */
+const texted = new Map<string, number>();
 /** Registered letters sent here to each debtor: the cap of the month, simulated without its month (question 210). */
 const lettered = new Map<string, number>();
 /** The highest level of e-mail reminder that has left a case here, and when. */
@@ -1199,11 +1202,44 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/:id/payment-links',
-    acting(async (item, session, { request }) => {
-      const body = paymentLinkBody.parse(await request.json());
-      // As the API: nothing asks for a payment during a dispute or a litigation.
-      if (item.status === 'DISPUTE') return HttpResponse.json({ code: 'CASE_DISPUTED' }, { status: 409 });
-      log(item.id, session, 'Lien de paiement envoyé', body.channel === 'EMAIL' ? 'E-mail' : 'SMS');
+    // As `PaymentLinks.send` of the API, in the order of its rules.
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      const parsed = paymentLinkBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const body = parsed.data;
+      // The cap is overridden by the manager, or the Director on their cases (question 214): asked before anything.
+      if (body.capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+      const item = find(String(params.id));
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      const refuse = (code: string) => HttpResponse.json({ code }, { status: 409 });
+      if (closed(item)) return refuse('CASE_CLOSED');
+      // Nothing asks for a payment during a dispute or a litigation; a plan stops nothing here.
+      if (disputed(item)) return refuse('CASE_DISPUTED');
+      // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
+      if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
+      // The hours of Paramètres › Relances for this channel, at the simulated moment of every sending.
+      if (contactHours(relancesText).outsideHours(body.channel, TODAY, SENT_AT)) return refuse('OUTSIDE_HOURS');
+      if (body.channel === 'EMAIL') {
+        if (!emailsOf(item).includes(body.recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');
+      } else {
+        const digits = (value: string) => value.replace(/[\s.]/gu, '');
+        const phone = digits(body.recipient);
+        if (!/^(0[67]\d{8}|\+[1-9]\d{6,14})$/u.test(phone)) return HttpResponse.json({ code: 'INVALID', fields: ['recipient'] }, { status: 422 });
+        const phones = detailOf(item, session)
+          .contacts.filter((contact) => contact.kind === 'PHONE')
+          .map((contact) => digits(contact.value));
+        if (!phones.includes(phone)) return refuse('UNKNOWN_RECIPIENT');
+      }
+      // The cap of the debtor, with the reminders (question 241), which the manager or the Director may override.
+      const counts = body.channel === 'EMAIL' ? emailed : texted;
+      const sent = counts.get(item.name) ?? 0;
+      const over = sent >= contactCap(body.channel === 'EMAIL' ? 'emails' : 'sms');
+      if (over && body.capOverride === undefined) return refuse('CONTACT_CAP');
+      counts.set(item.name, sent + 1);
+      const channel = body.channel === 'EMAIL' ? 'E-mail' : 'SMS';
+      if (over) log(item.id, session, 'Dérogation au plafond de contacts', `${channel} · lien de paiement`);
+      log(item.id, session, 'Lien de paiement envoyé', channel);
       return done();
     }),
   ),
