@@ -193,8 +193,19 @@ describe('a registered letter from a case (question 210)', () => {
     // The validated text, with the mentions of the article R. 124-4 and the address the post reads.
     const page = worker.letterPages.splice(0).at(-1)!;
     expect(page).toContain('Lettre recommandée avec accusé de réception');
-    expect(page).toContain('Objet : Facture(s) impayée(s) – dossier LGR-2026-');
+    const text = page.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ');
+    expect(text).toContain('Objet : Facture(s) impayée(s) – dossier LGR-2026-');
     expect(page).toContain('les factures F-2026-0712 émises par');
+    // Laid out as the cabinet's models (06/12/2026): the logo of the kit, the references of the case, the signature of the
+    // service, the claim invoice by invoice, and never a payment by card.
+    expect(page).toContain('<img class="logo letter-logo" src="data:image/png;base64,');
+    expect(text).toMatch(/Votre créancier : .+ N\/Réf\. : LGR-2026-\d+/u);
+    expect(text).toContain('Pour le cabinet');
+    expect(text).toContain('Service recouvrement');
+    expect(text).toMatch(
+      /Détail de la créance N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+,\d{2}\s€/u,
+    );
+    expect(text).not.toMatch(/carte bancaire|par carte/iu);
     expect(page).toMatch(/18\s600,00\s€/u);
     expect(page).toContain('14 avenue des Tilleuls<br>');
     expect(page).toContain('69003 Lyon');
