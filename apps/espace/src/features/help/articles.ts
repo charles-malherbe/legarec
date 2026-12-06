@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '06/12/2026';
 const SOON =
-  'Tant que la téléphonie, le compte SMS ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
+  'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
 export const ARTICLES: Article[] = [
   // Prise en main
@@ -1299,7 +1299,10 @@ export const ARTICLES: Article[] = [
               'Les SMS peuvent de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt.',
             ],
           },
-          { kind: 'note', text: SOON },
+          {
+            kind: 'note',
+            text: 'Les SMS partent par le compte SMS OVH du cabinet. Tant que ses clés ne sont pas saisies dans Paramètres techniques › Secrets et clés, les envois attendent et rien ne part.',
+          },
         ],
       },
     ],
