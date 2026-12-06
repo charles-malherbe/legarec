@@ -6,6 +6,7 @@ import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
+import { AttachToCase } from './AttachToCase';
 import { saveDocument } from './documentFiles';
 import { DocumentPreview } from './DocumentPreview';
 import css from './Documents.module.css';
@@ -139,6 +140,9 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
         </dl>
         <div className={layout.inline}>
           <Bouton label="Télécharger" onPress={() => void fetchFile()} />
+          {/* To file (06/12/2026): it joins a case; a file blocked by the antivirus joins none. Its key is not the one of the
+              history, beside it: two children of the same key would leave one behind. */}
+          {!item.caseId && item.state !== 'BLOCKED' && <AttachToCase key={`rattacher-${item.id}`} item={item} />}
           {item.sealedOriginal && <Bouton variant="secondary" label="Original avec code" onPress={fetchOriginal} />}
           <Bouton variant="secondary" label="Partager au créancier" onPress={share} />
           <Bouton variant="secondary" label="Envoyer" onPress={send} soon={soon('document-sending')} />

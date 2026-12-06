@@ -580,9 +580,9 @@ export class CasesService {
   }
 
   /** Name, reference, number of the company or of an invoice, creditor. Null without any query. */
-  /** Under the search box. */
-  async named(query: string, limit: number): Promise<CaseListItem[]> {
-    const all = await this.rows(nothing);
+  /** Under the search box; `where` keeps some of them only (the open cases one acts on, for a document to file). */
+  async named(query: string, limit: number, where: Sql = nothing): Promise<CaseListItem[]> {
+    const all = await this.rows(where);
     const matching = await this.matching(query, all);
     const now = dayOf(new Date());
     return all

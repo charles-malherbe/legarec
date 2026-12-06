@@ -118,6 +118,7 @@ describe('what a route receives', () => {
       'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
+      'POST /staff/documents/:id/cases',
       'POST /staff/documents/search',
       'POST /staff/emails/:id/read',
       'POST /staff/notifications/read',

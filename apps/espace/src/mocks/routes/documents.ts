@@ -3,11 +3,13 @@ import {
   DOCUMENT_STATES,
   documentSearchQuery,
   LETTER_TEMPLATES,
+  linkBody,
   searchBody,
   type DocumentCategory,
   type DocumentItem,
   type DocumentState,
   type LetterRecipient,
+  type Session,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -53,7 +55,7 @@ const d = (
   author,
   auditedReading: false,
 });
-const ITEMS = [
+const seed = (): DocumentItem[] => [
   d(
     'd1',
     'FORMAL_NOTICE',
@@ -207,6 +209,16 @@ const ITEMS = [
     'Automatique',
   ),
 ];
+let ITEMS = seed();
+/** Who filed a document of the demonstration, and when (« Rattacher à un dossier »): its history says it. */
+const filed = new Map<string, { at: string; who: string }>();
+/** Back to the demonstration as it was: a document filed by a test is to be filed again. */
+export const resetDocuments = () => {
+  ITEMS = seed();
+  filed.clear();
+};
+/** A case that took the last document it will take (settled or lost), as the API checks `closed_on`. */
+const CLOSED = new Set(['SETTLED', 'LOST']);
 const r = (
   caseId: string,
   name: string,
@@ -305,6 +317,17 @@ const onDocument = guarded<Info>(staffWithCases, ({ params }, session) => {
   return own && actsOn(session, own.id) ? done() : forbidden();
 });
 
+/**
+ * A document to file that this person may file, as the API: the documents to file of the demonstration are seen by the
+ * manager and the Director (the API shows them to the manager and to their sender); a filed or blocked one has changed.
+ */
+const toFile = (id: unknown, session: Session): DocumentItem | Response => {
+  const item = ITEMS.find((entry) => entry.id === id);
+  if (!item || (!item.caseId && session.role === 'CLAIMS_OFFICER')) return notFound();
+  if (item.caseId || item.state === 'BLOCKED') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+  return item;
+};
+
 const BATCH_CREDITORS = [
   { id: 'md', name: 'Matériaux Delta' },
   { id: 'er', name: 'Énergies Rhône' },
@@ -371,6 +394,55 @@ export const documentHandlers = [
     }),
   ),
   http.post('/api/documents/:id/share', onDocument),
+  // « Rattacher à un dossier » (06/12/2026): the open cases one acts on that the words find (in the body), then the one chosen.
+  http.post(
+    '/api/documents/:id/cases',
+    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+      const item = toFile(params.id, session);
+      if (item instanceof Response) return item;
+      const body = searchBody.safeParse(await request.json().catch(() => null));
+      if (!body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const words = plain(body.data.query.trim());
+      if (words.length < 2) return HttpResponse.json({ items: [] });
+      return HttpResponse.json({
+        items: readable(session)
+          .filter(
+            (entry) =>
+              actsOn(session, entry.id) &&
+              !CLOSED.has(entry.status) &&
+              [entry.name, entry.reference, entry.identifier, entry.creditor].some((text) => plain(text).includes(words)),
+          )
+          .slice(0, 8)
+          .map((entry) => ({ id: entry.id, debtor: entry.name, identifier: entry.identifier, creditor: entry.creditor, reference: entry.reference })),
+      });
+    }),
+  ),
+  http.post(
+    '/api/documents/:id/attach',
+    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+      const item = toFile(params.id, session);
+      if (item instanceof Response) return item;
+      const body = linkBody.safeParse(await request.json().catch(() => null));
+      if (!body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const target = readable(session).find((entry) => entry.id === body.data.caseId);
+      if (!target) return notFound();
+      if (!actsOn(session, target.id)) return forbidden();
+      if (CLOSED.has(target.status)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const state: DocumentState = item.state === 'TO_FILE' ? 'RECEIVED' : item.state;
+      Object.assign(item, {
+        caseId: target.id,
+        debtor: target.name,
+        creditorId: target.creditorId,
+        creditor: target.creditor,
+        state,
+        status: DOCUMENT_STATES[state],
+        tone: TONES[state],
+      });
+      filed.set(item.id, { at: new Date().toISOString(), who: `${session.firstName} ${session.lastName}` });
+      audit(session, 'Document à classer rattaché à un dossier');
+      return done();
+    }),
+  ),
   // A clean file under a neutral name; the demonstration gives the same one for each document.
   http.get(
     '/api/documents/:id/file',
@@ -415,6 +487,7 @@ export const documentHandlers = [
           { at: at('08:12'), title: 'Document généré', who: item.author === 'Automatique' ? null : item.author, tone: 'info' },
           { at: at('08:13'), title: 'Analysé : aucune menace', who: null, tone: 'success' },
           ...(session.role === 'DIRECTOR' ? [{ at: at('09:40'), title: 'Téléchargé hors de ses dossiers', who: 'Directeur', tone: 'neutral' }] : []),
+          ...(filed.has(item.id) ? [{ ...filed.get(item.id)!, title: 'Rattaché au dossier', tone: 'info' }] : []),
         ],
       });
     }),
