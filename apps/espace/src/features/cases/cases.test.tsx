@@ -74,6 +74,30 @@ describe('case list', () => {
     expect(await screen.findByText(/transmis au contentieux/)).toBeVisible();
     expect(sent).toMatchObject({ reason: 'Promesses non tenues', consentReceived: true });
   });
+  it('offers the colleagues of the firm as they are, to filter and to assign (06/12/2026)', async () => {
+    openAs('cl', '/debiteurs');
+    await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
+    const target = await screen.findByRole('combobox', { name: /^Attribuer à/ });
+    await waitFor(() => expect(within(target).getByRole('option', { name: 'Hugo BENALI' })).toBeInTheDocument());
+    const names = within(target)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    // No colleague of the demonstration that has no account (« Thomas Giraud »), and not oneself twice.
+    expect(names).toEqual(['Attribuer à…', 'Moi-même', 'Hugo BENALI', 'Sarah MOREL', 'Marie DUBREUIL']);
+    let sent: unknown;
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/cases/assign'))
+        void request
+          .clone()
+          .json()
+          .then((body) => (sent = body));
+    });
+    await userEvent.selectOptions(target, 'hb');
+    await userEvent.click(screen.getByRole('button', { name: 'Attribuer' }));
+    await confirmWith('Attribuer');
+    await waitFor(() => expect(sent).toMatchObject({ officerId: 'hb' }));
+  });
+
   it('confirms grouped reminders level by level, sends what was confirmed, and keeps the cases left out selected', async () => {
     openAs('cl', '/debiteurs');
     await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
