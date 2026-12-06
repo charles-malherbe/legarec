@@ -1,4 +1,4 @@
-import { isValidSiret, newClaim, parseCents, type ImportReport, type importDone } from '@legarec/contracts';
+import { IMPORT_COLUMNS, isValidSiret, newClaim, parseCents, type ImportColumn, type ImportReport, type importDone } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { readSheet } from 'read-excel-file/node';
 import type { z } from 'zod';
@@ -11,7 +11,9 @@ import { withinZipLimits } from './zip-limits';
 type Cell = string | number | boolean | Date | null | undefined;
 type Claim = z.infer<typeof newClaim>;
 /** The columns of the model the portal gives (`modele-depot-creances.csv`). */
-const COLUMNS = ['debiteur', 'siret', 'email', 'telephone', 'adresse', 'numero_facture', 'date_emission', 'date_echeance', 'montant_ttc'] as const;
+const COLUMNS = IMPORT_COLUMNS;
+/** For each column of the model, the column of the file that holds it (06/12/2026); none, the model's own name. */
+export type ColumnChoice = Partial<Record<ImportColumn, string | null>>;
 const LINES_MAX = 5000;
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const CSV = new Set(['text/csv', 'application/vnd.ms-excel', 'text/plain', 'application/csv']);
@@ -78,17 +80,42 @@ function merged(first: string, others: string[], found: string[], key: (value: s
 }
 const amountOf = (cell: Cell) => (typeof cell === 'number' ? Math.round(cell * 100) : parseCents(text(cell)));
 
+/** What a line cannot do without: the others may stay empty. */
+const REQUIRED = new Set<ImportColumn>(['debiteur', 'adresse', 'numero_facture', 'date_emission', 'date_echeance', 'montant_ttc']);
+/** The lines kept while the columns are chosen: dates as days, the rest as read. */
+const kept = (rows: Cell[][]) => rows.map((row) => row.map((cell) => (cell instanceof Date ? text(cell) : typeof cell === 'number' ? cell : text(cell))));
+/** The names of the columns of the file, as written, without the empty ones. */
+const headersOf = (rows: Cell[][]) =>
+  (rows[0] ?? [])
+    .map((cell) => text(cell).slice(0, 200))
+    .filter(Boolean)
+    .slice(0, 60);
+
 /** Each line read and checked; the claims of one debtor go together, as one deposit. */
-export function readClaims(rows: Cell[][]): { lines: number; claims: Claim[]; contacts: number; errors: ImportReport['errors'] } {
+export function readClaims(
+  rows: Cell[][],
+  chosen?: ColumnChoice,
+): { lines: number; claims: Claim[]; contacts: number; errors: ImportReport['errors']; missing: ImportColumn[] } {
   const [header = [], ...body] = rows;
   const names = header.map((cell) => text(cell).toLowerCase());
-  const at = (row: Cell[], column: (typeof COLUMNS)[number]) => row[names.indexOf(column)];
+  // A column chosen for a column of the model; without a choice, the column of the model's own name.
+  const indexOf = (column: ImportColumn) => {
+    const wanted = chosen && column in chosen ? chosen[column] : column;
+    return wanted ? names.indexOf(wanted.trim().toLowerCase()) : -1;
+  };
+  const at = (row: Cell[], column: ImportColumn) => {
+    const index = indexOf(column);
+    return index < 0 ? undefined : row[index];
+  };
   const errors: ImportReport['errors'] = [];
-  const missing = COLUMNS.filter((column) => !names.includes(column));
-  if (missing.length) return { lines: 0, claims: [], contacts: 0, errors: [{ line: 1, message: `Colonnes manquantes : ${missing.join(', ')}` }] };
+  // Without a choice, every column must be there; with one, those left out stay empty, and the checks of each line say
+  // what an empty column lacks.
+  const missing = COLUMNS.filter((column) => indexOf(column) < 0);
+  const required = chosen ? missing.filter((column) => REQUIRED.has(column)) : missing;
+  if (required.length) return { lines: 0, claims: [], contacts: 0, missing, errors: [{ line: 1, message: `Colonnes manquantes : ${required.join(', ')}` }] };
   const lines = body.filter((row) => row.some((cell) => text(cell) !== ''));
   if (lines.length > LINES_MAX)
-    return { lines: lines.length, claims: [], contacts: 0, errors: [{ line: 1, message: `Plus de ${LINES_MAX} lignes : découpez le fichier.` }] };
+    return { lines: lines.length, claims: [], contacts: 0, missing, errors: [{ line: 1, message: `Plus de ${LINES_MAX} lignes : découpez le fichier.` }] };
   const groups = new Map<string, Claim>();
   body.forEach((row, index) => {
     const line = index + 2;
@@ -125,7 +152,7 @@ export function readClaims(rows: Cell[][]): { lines: number; claims: Claim[]; co
   });
   const claims = [...groups.values()];
   const contacts = claims.reduce((sum, claim) => sum + claim.otherEmails.length + claim.otherPhones.length, 0);
-  return { lines: lines.length, claims, contacts, errors: errors.slice(0, 200) };
+  return { lines: lines.length, claims, contacts, missing: [], errors: errors.slice(0, 200) };
 }
 
 /** The import of a file of claims by a creditor: read here, kept until confirmed, then deposited claim by claim. */
@@ -160,9 +187,12 @@ export class ClaimImports {
     } catch {
       throw new ApiError(422, 'UNREADABLE');
     }
-    const { lines, claims, contacts, errors } = readClaims(rows);
+    const { lines, claims, contacts, errors, missing } = readClaims(rows);
     const valid = claims.reduce((sum, claim) => sum + claim.invoices.length, 0);
     const total = claims.reduce((sum, claim) => sum + claim.invoices.reduce((all, invoice) => all + invoice.amount, 0), 0);
+    // The Director's file without the columns of the model: its lines wait, until the columns are chosen (06/12/2026).
+    const waits = Boolean(forCreditor) && missing.length > 0 && claims.length === 0 && rows.length > 1 && rows.length <= LINES_MAX + 1;
+    const headers = waits ? headersOf(rows) : [];
     const { tx } = this.database;
     // At most 10 waiting per creditor, counted under a lock of the creditor.
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`claim-import:${owner}`}, 0))::text`;
@@ -171,10 +201,46 @@ export class ClaimImports {
     });
     if (waiting >= 10) throw new ApiError(429, 'TOO_MANY');
     const { id } = await tx.claimImport.create({
-      data: { creditorId: creditor, uploadedBy: who!.user_id, byStaff: Boolean(forCreditor), lines, valid, totalCents: BigInt(total), claims, errors },
+      data: {
+        creditorId: creditor,
+        uploadedBy: who!.user_id,
+        byStaff: Boolean(forCreditor),
+        lines,
+        valid,
+        totalCents: BigInt(total),
+        claims,
+        errors,
+        ...(waits ? { headers, pendingRows: kept(rows) } : {}),
+      },
       select: { id: true },
     });
-    return { id, lines, valid, total, contacts, errors };
+    return { id, lines, valid, total, contacts, errors, ...(waits ? { headers, missing } : {}) };
+  }
+
+  /**
+   * The Director's file read again with the columns chosen (06/12/2026), from its lines kept in the import: nothing is sent
+   * again, nothing is created before the confirmation. Gone, confirmed or not waiting for columns: 404.
+   */
+  async columns(id: string, chosen: ColumnChoice): Promise<ImportReport> {
+    const { tx } = this.database;
+    const [me] = await tx.$queryRaw<{ user_id: string }[]>`SELECT app.user_id() AS user_id`;
+    await tx.$queryRaw`SELECT id FROM claim_imports WHERE id = ${id}::uuid FOR UPDATE`;
+    const found = await tx.claimImport.findFirst({
+      where: { id, byStaff: true, uploadedBy: me!.user_id, status: 'PENDING', expiresAt: { gt: new Date() } },
+      select: { headers: true, pendingRows: true },
+    });
+    const rows = found?.pendingRows as Cell[][] | null | undefined;
+    const headers = (found?.headers as string[] | null | undefined) ?? [];
+    if (!rows?.length) throw notFound();
+    // Only the columns of the file: a name it does not have is refused.
+    const known = new Set(headers.map((name) => name.toLowerCase()));
+    if (Object.values(chosen).some((name) => name && !known.has(name.trim().toLowerCase()))) throw new ApiError(422, 'INVALID', { fields: ['columns'] });
+    const { lines, claims, contacts, errors, missing } = readClaims(rows, chosen);
+    const valid = claims.reduce((sum, claim) => sum + claim.invoices.length, 0);
+    const total = claims.reduce((sum, claim) => sum + claim.invoices.reduce((all, invoice) => all + invoice.amount, 0), 0);
+    // The lines wait until the confirmation: another choice may still be made.
+    await tx.claimImport.update({ where: { id }, data: { lines, valid, totalCents: BigInt(total), claims, errors }, select: { id: true } });
+    return { id, lines, valid, total, contacts, errors, headers, missing };
   }
 
   /** Each claim deposited as one typed by hand; those that are refused are counted as pending, with the lines in error. */
@@ -194,7 +260,12 @@ export class ClaimImports {
       if (row?.outcome === 'DEPOSITED') created += claim.invoices.length;
       else refused += claim.invoices.length;
     }
-    await tx.claimImport.update({ where: { id }, data: { status: 'CONFIRMED', confirmedAt: new Date(), createdCount: created, claims: [], errors: [] } });
+    await tx.claimImport.update({
+      where: { id },
+      data: { status: 'CONFIRMED', confirmedAt: new Date(), createdCount: created, claims: [], errors: [] },
+      // Only what the creditor may read comes back.
+      select: { id: true },
+    });
     return { created, pending: refused + (found.errors as unknown[]).length };
   }
 
@@ -225,7 +296,11 @@ export class ClaimImports {
         opened += 1;
       } else refused += claim.invoices.length;
     }
-    await tx.claimImport.update({ where: { id }, data: { status: 'CONFIRMED', confirmedAt: new Date(), createdCount: created, claims: [], errors: [] } });
+    await tx.claimImport.update({
+      where: { id },
+      data: { status: 'CONFIRMED', confirmedAt: new Date(), createdCount: created, claims: [], errors: [], headers: [], pendingRows: [] },
+      select: { id: true },
+    });
     await this.audit.log({ action: 'CLAIMS_IMPORTED', params: { count: opened } });
     return { created, pending: refused + (found.errors as unknown[]).length };
   }

@@ -24,7 +24,7 @@ import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate,
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
 import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
-import { importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
+import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
 import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
 import { billingType, memberChanges, newMember, reportCommentDecision, reportPdfBody, scheduledReportBody, staffRole } from './steering';
@@ -324,6 +324,8 @@ export const REQUEST_BODIES = {
     'POST /deposits/:id/refuse': depositRefusal,
     'POST /imports/creditors/:id': fileBody,
     'POST /imports/:id/confirm': importOpening,
+    'POST /imports/:id/columns': importColumns,
+    'POST /imports/ai-columns/:id/decision': aiDecisionBody,
     'POST /cases/:id/coordinates': newCoordinateBody,
     'PUT /cases/:id/coordinates/:coordinateId': coordinateBody,
     'POST /cases/search': searchBody,

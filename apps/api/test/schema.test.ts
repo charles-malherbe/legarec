@@ -292,10 +292,12 @@ describe('rights of the roles inside', () => {
       'documents UPDATE (category, title)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
-      'claim_imports INSERT (by_staff, claims, creditor_id, errors, id, lines, status, total_cents, uploaded_by, valid)',
-      'claim_imports SELECT (by_staff, claims, confirmed_at, created_at, created_count, creditor_id, errors, expires_at, id, lines, status, total_cents, uploaded_by, valid)',
-      'claim_imports UPDATE (claims, confirmed_at, created_count, errors, status)',
+      'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
+      'claim_imports SELECT (by_staff, claims, confirmed_at, created_at, created_count, creditor_id, errors, expires_at, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
+      'claim_imports UPDATE (claims, confirmed_at, created_count, errors, headers, lines, pending_rows, status, total_cents, valid)',
       // The journal of the assistant: read with the case; the decision said by whoever acts on it.
+      'ai_import_columns SELECT (asked_by, created_at, decision, id, import_id, outcome, output)',
+      'ai_import_columns UPDATE (decision)',
       'ai_suggestions SELECT (case_id, created_at, creditor_id, decision, events, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
       // The comments of the reports (06/12/2026): one's own, applied, ignored or undone.
@@ -429,6 +431,8 @@ describe('rights of the roles inside', () => {
       'template_previews UPDATE (failure, pdf, status)',
       'template_versions SELECT (id, number, source, state, template_code)',
       // The suggestions of the assistant it writes, and what the month has cost.
+      'ai_import_columns INSERT (asked_by, cost_micro, decision, import_id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
+      'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
       'ai_suggestions INSERT (asked_by, case_id, cost_micro, creditor_id, decision, events, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_suggestions SELECT (case_id, cost_micro, created_at, creditor_id, decision, events, feature, id, outcome)',
       'ai_report_comments INSERT (asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version)',
@@ -462,6 +466,8 @@ describe('rights of the roles inside', () => {
     ],
     legarec_retention: [
       // The journal of the assistant, after a year.
+      'ai_import_columns DELETE (*)',
+      'ai_import_columns SELECT (created_at, id)',
       'ai_suggestions DELETE (*)',
       'ai_suggestions SELECT (created_at, id)',
       'ai_report_comments DELETE (*)',
@@ -622,6 +628,7 @@ describe('rights of the roles inside', () => {
       'documents SELECT (case_id, category, contains_access_code, created_at, creditor_id, id, invoice_id, kind, purged_at, scan_status, shared_with_creditor_at, source, storage_key, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (case_id, creditor_id, shared_by, shared_with_creditor_at)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
+      'ai_import_columns SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',

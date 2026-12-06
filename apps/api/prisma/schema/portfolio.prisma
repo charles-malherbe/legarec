@@ -687,6 +687,30 @@ model AiSuggestion {
   @@map("ai_suggestions")
 }
 
+/// A proposal of the columns of an imported file (06/12/2026): the journal of the assistant, without a case.
+model AiImportColumns {
+  id            String     @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  importId      String     @map("import_id") @db.Uuid
+  askedBy       String     @map("asked_by") @db.Uuid
+  outcome       AiOutcome
+  inputSummary  String     @map("input_summary")
+  output        Json?
+  model         String?
+  promptVersion String     @map("prompt_version")
+  inputTokens   Int        @default(0) @map("input_tokens")
+  outputTokens  Int        @default(0) @map("output_tokens")
+  costMicro     BigInt     @default(0) @map("cost_micro")
+  decision      AiDecision @default(PENDING)
+  decidedBy     String?    @map("decided_by") @db.Uuid
+  decidedAt     DateTime?  @map("decided_at") @db.Timestamptz(3)
+  decidedFor    String?    @map("decided_for") @db.Uuid
+  createdAt     DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([importId, createdAt(sort: Desc)], map: "ai_import_columns_import")
+  @@index([createdAt], map: "ai_import_columns_month")
+  @@map("ai_import_columns")
+}
+
 /// A call of the team (lot T), placed from a case or received from a known number, and its sheet.
 model Call {
   id                 String        @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid

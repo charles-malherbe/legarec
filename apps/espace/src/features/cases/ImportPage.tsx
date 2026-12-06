@@ -5,6 +5,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '../../app/api';
+import { ImportColumns } from './ImportColumns';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { AccessDenied } from '../error/ErrorPage';
@@ -184,6 +185,7 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
           </div>
         </div>
       </Carte>
+      {report?.headers && <ImportColumns key={report.id} report={{ ...report, headers: report.headers }} onRead={setReport} />}
     </>
   );
 }

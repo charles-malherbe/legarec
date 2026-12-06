@@ -195,6 +195,22 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
     'POST /imports/creditors/:id': [new TextEncoder().encode('debiteur;siret\r\n')],
     'POST /imports/:id/confirm': [{ expected: 22 }],
+    'POST /imports/:id/columns': [
+      {
+        columns: {
+          debiteur: 'Client',
+          siret: null,
+          email: null,
+          telephone: null,
+          adresse: null,
+          numero_facture: 'N°',
+          date_emission: 'Date',
+          date_echeance: 'Échéance',
+          montant_ttc: 'TTC',
+        },
+      },
+    ],
+    'POST /imports/ai-columns/:id/decision': [{ decision: 'IGNORED' }],
     'POST /cases/:id/coordinates': [
       { kind: 'PHONE', label: 'Mobile', value: '0611223344', primary: false, replaces: 'p1', source: 'CALL' },
       { kind: 'EMAIL', label: 'Comptabilité', value: 'compta@batiplus.example', primary: true, replaces: null, source: 'CREDITOR' },

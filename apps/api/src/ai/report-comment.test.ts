@@ -1,4 +1,4 @@
-import { reportComment } from '@legarec/contracts';
+import { aiJournal, reportComment } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../test/app';
@@ -87,6 +87,10 @@ describe('the comment of a report', () => {
     expect(line).toMatchObject({ prompt_version: 'commentaire-rapport-v1' });
     expect(line!.input_summary).toMatch(/^\d+ indicateurs, \d+ sous-périodes, \d+ caractères$/u);
     expect(Number(line!.cost_micro)).toBeGreaterThan(0);
+    // In the journal of Paramètres › Assistant IA, without any case; counted in the budget of the month.
+    const journal = aiJournal.parse((await send('director', 'GET', '/ai/journal')).body);
+    expect(journal.items.find((item) => item.id === shown.last!.id)).toMatchObject({ feature: 'REPORT_COMMENT', caseReference: null, outcome: 'SUGGESTED' });
+    expect(journal.monthSpentMicro).toBeGreaterThanOrEqual(Number(line!.cost_micro));
   });
 
   it('is applied, undone and ignored by whoever asked, who and when set by PostgreSQL', async () => {

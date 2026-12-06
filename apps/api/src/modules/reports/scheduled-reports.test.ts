@@ -137,9 +137,8 @@ describe('scheduled reports', () => {
     await worker.run();
     const sent = worker.scheduledReports.splice(0);
     expect(sent.map((item) => item.message.to)).toEqual([await emailOf(test.s.manager)]);
-    expect(await rows("SELECT failure FROM outbox WHERE name = 'scheduled-report' AND actor_id = $1 AND payload ->> 'report' = $2", [test.s.officerB, id])).toEqual([
-      { failure: 'NOT_ALLOWED' },
-    ]);
+    expect(
+      await rows("SELECT failure FROM outbox WHERE name = 'scheduled-report' AND actor_id = $1 AND payload ->> 'report' = $2", [test.s.officerB, id]),
+    ).toEqual([{ failure: 'NOT_ALLOWED' }]);
   });
-
 });

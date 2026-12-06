@@ -305,11 +305,7 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
     const firmText = (field: string) => settings.text('firm', 'cabinet', field);
     const firmPostal = postalOf(firmText('address'));
     // A value of the firm still between brackets, or an address the post cannot read: it waits for the Director.
-    if (
-      !firmPostal ||
-      FIRM_FIELDS.some((field) => PLACEHOLDER.test(firmText(field)))
-    )
-      throw new TryLater('FIRM_INCOMPLETE');
+    if (!firmPostal || FIRM_FIELDS.some((field) => PLACEHOLDER.test(firmText(field)))) throw new TryLater('FIRM_INCOMPLETE');
     const data = {
       ...facts.data,
       cabinet: {

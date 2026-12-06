@@ -113,7 +113,10 @@ export const firmGroups = (): SettingGroup[] => [
         ]),
         // Both are required for a real letter: the server (`MYSENDINGBOX_ENV=production`) and this choice (05/12/2026).
         block('letters', 'Courriers MySendingBox', 'Choisi par le Directeur seulement, après confirmation. Le serveur doit aussi être en production.', [
-          select('letters', 'Mode des courriers', 'Test : aucun courrier réel ne part. Production : les lettres et LRAR sont postées et facturées.', ['Test', 'Production']),
+          select('letters', 'Mode des courriers', 'Test : aucun courrier réel ne part. Production : les lettres et LRAR sont postées et facturées.', [
+            'Test',
+            'Production',
+          ]),
         ]),
       ]),
       section('users', 'Comptes utilisateurs', 'Équipe Legarec, accès des créanciers et invitations', 'users', '', 'neutral'),
@@ -290,6 +293,12 @@ export const firmGroups = (): SettingGroup[] => [
                 'Synthèse refaite automatiquement',
                 'À chaque nouvel événement, le dossier est envoyé au fournisseur sans qu’un collaborateur l’ait ouvert.',
                 false,
+              ),
+              // Not in the mockup (06/12/2026): only the names of the columns and the shape of their values leave.
+              sw(
+                'ia7',
+                'Colonnes des fichiers importés',
+                'Correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle (Importer des factures). Seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               ),
               sw('ia5', 'Lecture des factures importées', 'Pré-remplissage des créances déposées en PDF par les créanciers', false),
               sw('ia6', 'Recherche en langage courant', 'Dans la recherche rapide (touche /)', false),
@@ -585,12 +594,12 @@ export function integrationStates(
         ? { text: 'Cabinet en test · aucun courrier réel', tone: 'warning' }
         : { text: 'Cabinet en test · clé de test à saisir', tone: 'warning' }
       : letters === 'production'
-      ? all('MYSENDINGBOX_API_KEY')
-        ? { text: 'Connecté · production', tone: 'success' }
-        : { text: 'Production · clé à saisir', tone: 'warning' }
-      : all('MYSENDINGBOX_TEST_API_KEY')
-        ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
-        : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
+        ? all('MYSENDINGBOX_API_KEY')
+          ? { text: 'Connecté · production', tone: 'success' }
+          : { text: 'Production · clé à saisir', tone: 'warning' }
+        : all('MYSENDINGBOX_TEST_API_KEY')
+          ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
+          : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
   const states: Record<string, Cell> = {
     'Logiciel comptable des créanciers': { text: 'Non connecté', tone: 'neutral' },
     Resend: all('RESEND_API_KEY') ? CONNECTED : KEY_MISSING,

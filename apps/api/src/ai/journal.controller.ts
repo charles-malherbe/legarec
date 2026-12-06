@@ -8,7 +8,7 @@ import { Database } from '../platform/database/database';
 interface Line {
   id: string;
   created_at: Date;
-  feature: 'CASE_SUMMARY' | 'REPORT_COMMENT';
+  feature: 'CASE_SUMMARY' | 'IMPORT_COLUMNS' | 'REPORT_COMMENT';
   outcome: z.infer<typeof aiJournal>['items'][number]['outcome'];
   decision: z.infer<typeof aiJournal>['items'][number]['decision'];
   model: string | null;
@@ -42,9 +42,7 @@ export class AiJournalController {
 
   @Get('journal')
   @ApiOkResponse({ standardSchema: aiJournal })
-  async journal(
-    @Query({ schema: aiJournalQuery }) { page = 1, size = AI_JOURNAL_PAGE }: z.infer<typeof aiJournalQuery>,
-  ): Promise<z.infer<typeof aiJournal>> {
+  async journal(@Query({ schema: aiJournalQuery }) { page = 1, size = AI_JOURNAL_PAGE }: z.infer<typeof aiJournalQuery>): Promise<z.infer<typeof aiJournal>> {
     const { tx } = this.database;
     const lines = await tx.$queryRaw<Line[]>`SELECT * FROM app.ai_journal(${size}::integer, ${(page - 1) * size}::integer)`;
     const [totals] = await tx.$queryRaw<Totals[]>`SELECT * FROM app.ai_journal_totals()`;

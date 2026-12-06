@@ -61,4 +61,85 @@ CREATE POLICY definer_read ON ai_report_comments FOR SELECT TO legarec_definer U
 GRANT SELECT (id, created_at, outcome, input_summary, model, prompt_version, input_tokens, output_tokens, cost_micro, decision, decided_by, asked_by)
   ON ai_report_comments TO legarec_definer;
 
--- UNION-PLACEHOLDER
+-- The budget and the journal count it too: the budget is the firm's, whatever the feature (as 20261207040000).
+GRANT CREATE ON SCHEMA app TO legarec_definer;
+SET LOCAL ROLE legarec_definer;
+CREATE OR REPLACE FUNCTION app.ai_spent() RETURNS bigint
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+  SELECT coalesce(sum(cost_micro), 0)::bigint FROM (
+    SELECT s.cost_micro, s.created_at FROM public.ai_suggestions s
+    UNION ALL SELECT i.cost_micro, i.created_at FROM public.ai_import_columns i
+    UNION ALL SELECT r.cost_micro, r.created_at FROM public.ai_report_comments r
+  ) spent
+  WHERE app.actor_kind() = 'SYSTEM' AND created_at >= date_trunc('month', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris'
+$$;
+CREATE OR REPLACE FUNCTION app.ai_month_spent() RETURNS bigint
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF app.actor_kind() IS DISTINCT FROM 'STAFF' OR app.staff_role() NOT IN ('DIRECTOR', 'DEVELOPER') THEN
+    PERFORM app.refuse('42501');
+  END IF;
+  RETURN (SELECT coalesce(sum(cost_micro), 0)::bigint FROM (
+      SELECT s.cost_micro, s.created_at FROM public.ai_suggestions s
+      UNION ALL SELECT i.cost_micro, i.created_at FROM public.ai_import_columns i
+      UNION ALL SELECT r.cost_micro, r.created_at FROM public.ai_report_comments r
+    ) spent
+    WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris');
+END
+$$;
+CREATE OR REPLACE FUNCTION app.ai_journal(page_size integer, skip integer)
+RETURNS TABLE (
+  id uuid, created_at timestamptz, feature text, outcome text, decision text, model text, prompt_version text, input_summary text,
+  input_tokens integer, output_tokens integer, cost_micro bigint, colleague text, case_reference text
+)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF app.actor_kind() IS DISTINCT FROM 'STAFF' OR app.staff_role() NOT IN ('DIRECTOR', 'DEVELOPER') THEN
+    PERFORM app.refuse('42501');
+  END IF;
+  RETURN QUERY
+  SELECT j.* FROM (
+    SELECT s.id, s.created_at::timestamptz, s.feature::text, s.outcome::text, s.decision::text, s.model, s.prompt_version, s.input_summary,
+      s.input_tokens, s.output_tokens, s.cost_micro,
+      (SELECT u.first_name || ' ' || u.last_name FROM public.users u WHERE u.id = coalesce(s.decided_by, s.asked_by)),
+      CASE WHEN app.can_read_case(c.officer_id) THEN c.reference END
+    FROM public.ai_suggestions s JOIN public.cases c ON c.id = s.case_id
+    UNION ALL
+    SELECT i.id, i.created_at::timestamptz, 'IMPORT_COLUMNS', i.outcome::text, i.decision::text, i.model, i.prompt_version, i.input_summary,
+      i.input_tokens, i.output_tokens, i.cost_micro,
+      (SELECT u.first_name || ' ' || u.last_name FROM public.users u WHERE u.id = coalesce(i.decided_by, i.asked_by)),
+      NULL::text
+    FROM public.ai_import_columns i
+    UNION ALL
+    SELECT r.id, r.created_at::timestamptz, 'REPORT_COMMENT', r.outcome::text, r.decision::text, r.model, r.prompt_version, r.input_summary,
+      r.input_tokens, r.output_tokens, r.cost_micro,
+      (SELECT u.first_name || ' ' || u.last_name FROM public.users u WHERE u.id = coalesce(r.decided_by, r.asked_by)),
+      NULL::text
+    FROM public.ai_report_comments r
+  ) j
+  ORDER BY j.created_at DESC, j.id DESC
+  LIMIT least(greatest(page_size, 1), 100) OFFSET greatest(skip, 0);
+END
+$$;
+CREATE OR REPLACE FUNCTION app.ai_journal_totals(OUT total bigint, OUT suggested bigint, OUT accepted bigint, OUT modified bigint, OUT ignored bigint, OUT reported bigint)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF app.actor_kind() IS DISTINCT FROM 'STAFF' OR app.staff_role() NOT IN ('DIRECTOR', 'DEVELOPER') THEN
+    PERFORM app.refuse('42501');
+  END IF;
+  SELECT count(*),
+    count(*) FILTER (WHERE s.created_at > now() - interval '30 days' AND s.outcome = 'SUGGESTED'),
+    count(*) FILTER (WHERE s.created_at > now() - interval '30 days' AND s.decision = 'ACCEPTED'),
+    count(*) FILTER (WHERE s.created_at > now() - interval '30 days' AND s.decision = 'MODIFIED'),
+    count(*) FILTER (WHERE s.created_at > now() - interval '30 days' AND s.decision = 'IGNORED'),
+    count(*) FILTER (WHERE s.created_at > now() - interval '30 days' AND s.decision = 'REPORTED')
+  INTO total, suggested, accepted, modified, ignored, reported
+  FROM (
+    SELECT a.created_at, a.outcome, a.decision FROM public.ai_suggestions a
+    UNION ALL SELECT i.created_at, i.outcome, i.decision FROM public.ai_import_columns i
+    UNION ALL SELECT r.created_at, r.outcome, r.decision FROM public.ai_report_comments r
+  ) s;
+END
+$$;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA app FROM legarec_definer;
