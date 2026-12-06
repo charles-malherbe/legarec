@@ -230,14 +230,16 @@ describe('case file', () => {
           .json()
           .then((body) => sent.push(body));
     });
-    // A text is not open yet: the API refuses it, and the form says why; nothing has left.
+    // A text is not linked yet (the API refuses it): the button says so, without a confirmation; nothing leaves.
     expect(await screen.findByLabelText('Canal')).toHaveValue('EMAIL');
     expect(screen.queryByLabelText('Message')).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
     expect(screen.getByLabelText('Message')).toBeVisible();
+    const soon = 'Bientôt disponible : la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
+    expect(screen.getByRole('button', { name: 'Envoyer la relance' })).toHaveAccessibleDescription(soon);
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
-    await confirmWith('Envoyer la relance');
-    expect(await screen.findByText('La relance n’est pas partie : ce mode d’envoi n’est pas encore disponible.')).toBeVisible();
+    expect(await screen.findByText(soon, { selector: '[role="status"] span' })).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     // By e-mail, to an address of the case.
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'EMAIL');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
@@ -250,11 +252,14 @@ describe('case file', () => {
     expect(within(dialog).getByText('Montant').parentElement?.textContent).toBe(`Montant${formatCents(shown.principal + shown.fees)}`);
     await confirmWith('Envoyer la relance');
     expect(await screen.findByText('Relance envoyée.')).toBeVisible();
-    expect(sent.map((body) => (body as { channel: string; template: string }).channel)).toEqual(['SMS', 'EMAIL']);
-    expect(sent[1]).toMatchObject({ channel: 'EMAIL', template: 'FIRM', recipient: expect.stringContaining('@') as string });
-    // A typed text goes with the channels that take one; an e-mail carries none.
-    expect(sent[0]).toHaveProperty('message');
-    expect(sent[1]).not.toHaveProperty('message');
+    expect(sent.map((body) => (body as { channel: string; template: string }).channel)).toEqual(['EMAIL']);
+    expect(sent[0]).toMatchObject({ channel: 'EMAIL', template: 'FIRM', recipient: expect.stringContaining('@') as string });
+    // An e-mail leaves with the validated text of its template: it carries no typed text.
+    expect(sent[0]).not.toHaveProperty('message');
+    // A reminder by SMS is refused by the API all the same, with the words of the firm.
+    expect(
+      await (await call('cl', '/cases/demo/reminders', { channel: 'SMS', template: 'FIRM', recipient: '06 12 34 56 78', message: 'Bonjour' })).json(),
+    ).toEqual({ code: 'NOT_AVAILABLE' });
   });
   it('sends a registered letter with the validated text, to the postal address of the case (question 210)', async () => {
     const sent: unknown[] = [];
