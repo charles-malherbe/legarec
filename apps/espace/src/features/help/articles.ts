@@ -381,6 +381,25 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'entreprise',
+        title: 'Voir l’entreprise du débiteur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans un dossier, la carte « Entreprise (répertoire Sirene) » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
+              '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
+              '« Le dossier diffère du répertoire » : le nom ou le code postal du dossier n’est pas celui du répertoire. Rien n’est modifié de lui-même : « Modifier le débiteur » corrige le dossier après votre confirmation.',
+              'Seul le SIRET part vers le répertoire. Pas de carte pour un particulier ni pour un débiteur sans SIRET.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'attribuer',
         title: 'Attribuer des dossiers',
         blocks: [

@@ -270,6 +270,11 @@ export class CasesService {
               },
             }
           : null,
+      // The register is read by the browser, from the SIRET alone (06/12/2026).
+      register:
+        found.debtor.kind !== 'INDIVIDUAL' && found.debtorSiret && /^\d{14}$/u.test(found.debtorSiret) && !found.anonymizedAt && !found.debtor.anonymizedAt
+          ? { kind: found.debtor.kind, siret: found.debtorSiret }
+          : null,
       // Messages, payments, documents and scenarios: with their own modules.
       // The calls (lot T) and the messages of the space of the debtor, the most recent first.
       exchanges: [

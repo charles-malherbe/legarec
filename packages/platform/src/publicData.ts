@@ -90,6 +90,19 @@ export interface CompanyRecord {
   /** Its official title, the sector of the company (« Production d’électricité »); empty when unknown. */
   sector: string;
 }
+/** An establishment as the register writes it: the head office, or the one a SIRET names. */
+const place = z.object({
+  siret: z.string(),
+  etat_administratif: z.string().nullable().optional(),
+  date_fermeture: z.string().nullable().optional(),
+  numero_voie: z.string().nullable().optional(),
+  indice_repetition: z.string().nullable().optional(),
+  type_voie: z.string().nullable().optional(),
+  libelle_voie: z.string().nullable().optional(),
+  complement_adresse: z.string().nullable().optional(),
+  code_postal: z.string().nullable().optional(),
+  libelle_commune: z.string().nullable().optional(),
+});
 const companyAnswer = z.object({
   results: z.array(
     z.object({
@@ -99,27 +112,23 @@ const companyAnswer = z.object({
       nature_juridique: z.string().nullable().optional(),
       etat_administratif: z.string().nullable().optional(),
       activite_principale: z.string().nullable().optional(),
+      date_creation: z.string().nullable().optional(),
+      date_fermeture: z.string().nullable().optional(),
+      tranche_effectif_salarie: z.string().nullable().optional(),
       dirigeants: z
         .array(
           z.object({
             nom: z.string().nullable().optional(),
             prenoms: z.string().nullable().optional(),
+            denomination: z.string().nullable().optional(),
             qualite: z.string().nullable().optional(),
             type_dirigeant: z.string().nullable().optional(),
           }),
         )
         .nullable()
         .optional(),
-      siege: z.object({
-        siret: z.string(),
-        numero_voie: z.string().nullable().optional(),
-        indice_repetition: z.string().nullable().optional(),
-        type_voie: z.string().nullable().optional(),
-        libelle_voie: z.string().nullable().optional(),
-        complement_adresse: z.string().nullable().optional(),
-        code_postal: z.string().nullable().optional(),
-        libelle_commune: z.string().nullable().optional(),
-      }),
+      siege: place,
+      matching_etablissements: z.array(place).nullable().optional(),
     }),
   ),
 });
@@ -197,6 +206,41 @@ export async function searchCompanies(text: string, signal?: AbortSignal): Promi
   return (answer?.results ?? []).map((item) => ({ siren: item.siren, name: item.nom_raison_sociale ?? item.nom_complet, ...officeOf(item.siege) }));
 }
 
+type Found = z.infer<typeof companyAnswer>['results'][number];
+/** A manager as the register names them: « Paul Leroux, Président », or the company that holds the office. */
+const managerOf = (item: NonNullable<Found['dirigeants']>[number]) =>
+  [
+    item.type_dirigeant === 'personne physique'
+      ? softened([item.prenoms?.split(/\s+/u)[0], item.nom].filter(Boolean).join(' '))
+      : softened(item.denomination ?? ''),
+    item.qualite,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+async function recordOf(found: Found): Promise<CompanyRecord> {
+  const office = found.siege;
+  const person = (found.dirigeants ?? []).find((item) => item.type_dirigeant === 'personne physique' && item.nom);
+  const category = found.nature_juridique ?? '';
+  const activity = found.activite_principale ?? '';
+  // The 732 titles are only loaded when a company is looked up.
+  const sector = activity ? ((await import('./naf')).NAF_SUBCLASSES[activity] ?? '') : '';
+  return {
+    siren: found.siren,
+    siret: office.siret,
+    name: found.nom_raison_sociale ?? found.nom_complet,
+    legalCategory: category,
+    legalForm: LEGAL_FORMS[category] ?? '',
+    hasCapital: !category.startsWith('1'),
+    manager: person ? managerOf(person) : '',
+    active: found.etat_administratif !== 'C',
+    ...officeOf(office),
+    vatNumber: vatNumberOf(found.siren),
+    activity,
+    sector,
+  };
+}
+
 /** The register entry of a SIREN (9 digits) or a SIRET (14 digits); null if unknown or out of reach. */
 export async function findCompany(number: string, signal?: AbortSignal): Promise<CompanyRecord | null> {
   const digits = number.replace(/\s/gu, '');
@@ -205,26 +249,77 @@ export async function findCompany(number: string, signal?: AbortSignal): Promise
   const params = new URLSearchParams({ q: siren, per_page: '1', page: '1' });
   const answer = await read(companyAnswer, `${PUBLIC_DATA.companies}?${params}`, signal);
   const found = answer?.results.find((item) => item.siren === siren);
+  return found ? recordOf(found) : null;
+}
+
+/** Workforce bands of the Insee (tranche d'effectif salarié), as the register gives them. */
+const WORKFORCE: Record<string, string> = {
+  '00': '0 salarié',
+  '01': '1 ou 2 salariés',
+  '02': '3 à 5 salariés',
+  '03': '6 à 9 salariés',
+  '11': '10 à 19 salariés',
+  '12': '20 à 49 salariés',
+  '21': '50 à 99 salariés',
+  '22': '100 à 199 salariés',
+  '31': '200 à 249 salariés',
+  '32': '250 à 499 salariés',
+  '41': '500 à 999 salariés',
+  '42': '1 000 à 1 999 salariés',
+  '51': '2 000 à 4 999 salariés',
+  '52': '5 000 à 9 999 salariés',
+  '53': '10 000 salariés et plus',
+};
+
+export interface Establishment {
+  siret: string;
+  /** False once the establishment has closed. */
+  active: boolean;
+  /** Day of its closing, ISO (« 2025-06-30 »); empty while it is open or when the register does not say. */
+  closedOn: string;
+  line: string;
+  postalCode: string;
+  city: string;
+}
+export interface DebtorCompany extends CompanyRecord {
+  /** Day of creation of the company, ISO; empty when the register does not say. */
+  createdOn: string;
+  /** Day the company ceased, ISO; empty while it is active. */
+  ceasedOn: string;
+  /** « 10 à 19 salariés »; empty when the register does not know. */
+  workforce: string;
+  /** Every manager, persons and companies: « Paul Leroux, Président ». */
+  managers: string[];
+  /** The establishment the SIRET names; null when the register does not list it. */
+  establishment: Establishment | null;
+}
+
+/**
+ * What the register says of the company of a debtor and of the establishment its SIRET names (06/12/2026), for the
+ * card of the case. Only the SIRET leaves; null if unknown or out of reach.
+ */
+export async function findDebtorCompany(siret: string, signal?: AbortSignal): Promise<DebtorCompany | null> {
+  const digits = siret.replace(/\s/gu, '');
+  if (!/^\d{14}$/u.test(digits)) return null;
+  const params = new URLSearchParams({ q: digits, per_page: '1', page: '1' });
+  const answer = await read(companyAnswer, `${PUBLIC_DATA.companies}?${params}`, signal);
+  const found = answer?.results.find((item) => item.siren === digits.slice(0, 9));
   if (!found) return null;
-  const office = found.siege;
-  const person = (found.dirigeants ?? []).find((item) => item.type_dirigeant === 'personne physique' && item.nom);
-  const category = found.nature_juridique ?? '';
-  const activity = found.activite_principale ?? '';
-  // The 732 titles are only loaded when a company is looked up.
-  const sector = activity ? ((await import('./naf')).NAF_SUBCLASSES[activity] ?? '') : '';
+  const place = [...(found.matching_etablissements ?? []), found.siege].find((item) => item.siret === digits);
   return {
-    siren,
-    siret: office.siret,
-    name: found.nom_raison_sociale ?? found.nom_complet,
-    legalCategory: category,
-    legalForm: LEGAL_FORMS[category] ?? '',
-    hasCapital: !category.startsWith('1'),
-    manager: person ? [softened([person.prenoms?.split(/\s+/u)[0], person.nom].filter(Boolean).join(' ')), person.qualite].filter(Boolean).join(', ') : '',
-    active: found.etat_administratif !== 'C',
-    ...officeOf(office),
-    vatNumber: vatNumberOf(siren),
-    activity,
-    sector,
+    ...(await recordOf(found)),
+    createdOn: found.date_creation ?? '',
+    ceasedOn: found.etat_administratif === 'C' ? (found.date_fermeture ?? '') : '',
+    workforce: WORKFORCE[found.tranche_effectif_salarie ?? ''] ?? '',
+    managers: (found.dirigeants ?? []).map(managerOf).filter(Boolean),
+    establishment: place
+      ? {
+          siret: place.siret,
+          active: place.etat_administratif !== 'F' && found.etat_administratif !== 'C',
+          closedOn: place.etat_administratif === 'F' ? (place.date_fermeture ?? '') : '',
+          ...officeOf(place),
+        }
+      : null,
   };
 }
 
