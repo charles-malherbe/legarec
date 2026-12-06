@@ -43,7 +43,9 @@ describe('La Poste, asked about a registered letter (API Suivi v2)', () => {
   it('is asked with the key in a header, never in the address', async () => {
     const { client, asked } = laPoste(200, shipment([{ code: 'PC1', label: 'Pris en charge', date: '2026-11-16T09:00:00+01:00', order: 1 }]));
     expect(await client.read(KEY, NUMBER)).toEqual({ events: [{ code: 'PC1', at: new Date('2026-11-16T08:00:00Z') }] });
-    expect(asked).toEqual([{ url: `https://api.laposte.fr/suivi/v2/idships/${NUMBER}?lang=fr_FR`, headers: { 'x-okapi-key': KEY, accept: 'application/json' } }]);
+    expect(asked).toEqual([
+      { url: `https://api.laposte.fr/suivi/v2/idships/${NUMBER}?lang=fr_FR`, headers: { 'x-okapi-key': KEY, accept: 'application/json' } },
+    ]);
   });
 
   it('is never asked about something that is not a number', async () => {
@@ -73,12 +75,20 @@ describe('La Poste, asked about a registered letter (API Suivi v2)', () => {
   it('says nothing of a number it does not know yet, and fails without quoting anything', async () => {
     expect(await laPoste(404, { returnCode: 404, returnMessage: `Numéro ${NUMBER} inconnu` }).client.read(KEY, NUMBER)).toBeNull();
     expect(await laPoste(400, { returnCode: 400 }).client.read(KEY, NUMBER)).toBeNull();
-    const failure = async (status: number) => laPoste(status, { returnMessage: NUMBER }).client.read(KEY, NUMBER).then(() => null, (error: Error) => error);
+    const failure = async (status: number) =>
+      laPoste(status, { returnMessage: NUMBER })
+        .client.read(KEY, NUMBER)
+        .then(
+          () => null,
+          (error: Error) => error,
+        );
     expect(await failure(401)).toEqual(new ProviderRefused('PROVIDER_KEY_REFUSED'));
     expect(await failure(403)).toEqual(new ProviderRefused('PROVIDER_KEY_REFUSED'));
     expect(await failure(429)).toEqual(new ProviderRefused('PROVIDER_BUSY'));
     expect(await failure(500)).toEqual(new Error('PROVIDER_FAILED'));
-    const unreachable = await new LaPosteClient(() => Promise.reject(new Error(`timeout on ${NUMBER} with ${KEY}`))).read(KEY, NUMBER).catch((error: Error) => error);
+    const unreachable = await new LaPosteClient(() => Promise.reject(new Error(`timeout on ${NUMBER} with ${KEY}`)))
+      .read(KEY, NUMBER)
+      .catch((error: Error) => error);
     expect(unreachable).toEqual(new Error('PROVIDER_UNREACHABLE'));
     for (const error of [await failure(401), await failure(500), unreachable]) expect(`${String(error)} ${JSON.stringify(error)}`).not.toMatch(/1A0123|okapi/u);
   });
@@ -137,8 +147,8 @@ describe('the events of La Poste', () => {
       posted: at(16),
       delivered: at(20),
     });
-    expect(
-      mergedTrack({ undelivered: { at: at(29), reason: 'RETURNED' } }, { undelivered: { at: at(28), reason: 'WRONG_ADDRESS' } }),
-    ).toEqual({ undelivered: { at: at(28), reason: 'WRONG_ADDRESS' } });
+    expect(mergedTrack({ undelivered: { at: at(29), reason: 'RETURNED' } }, { undelivered: { at: at(28), reason: 'WRONG_ADDRESS' } })).toEqual({
+      undelivered: { at: at(28), reason: 'WRONG_ADDRESS' },
+    });
   });
 });

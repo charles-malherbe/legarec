@@ -1298,9 +1298,21 @@ describe('the letters of a case (06/12/2026)', () => {
           [made!.id],
         );
     };
-    await letter('REGISTERED_LETTER', 'FORMAL_NOTICE', 10, 'SENT', "tracking_number = '1A01234567890', presented_at = '2026-11-12T09:00:00Z', delivered_at = '2026-11-13T09:00:00Z'");
+    await letter(
+      'REGISTERED_LETTER',
+      'FORMAL_NOTICE',
+      10,
+      'SENT',
+      "tracking_number = '1A01234567890', presented_at = '2026-11-12T09:00:00Z', delivered_at = '2026-11-13T09:00:00Z'",
+    );
     await letter('REGISTERED_LETTER', 'FIRM', 11, 'SENT', "tracking_number = '1A01234567891', presented_at = '2026-11-13T09:00:00Z'");
-    await letter('REGISTERED_LETTER', 'FIRM', 12, 'SENT', "presented_at = '2026-11-14T09:00:00Z', undelivered_at = '2026-11-28T09:00:00Z', undelivered_reason = 'RETURNED'");
+    await letter(
+      'REGISTERED_LETTER',
+      'FIRM',
+      12,
+      'SENT',
+      "presented_at = '2026-11-14T09:00:00Z', undelivered_at = '2026-11-28T09:00:00Z', undelivered_reason = 'RETURNED'",
+    );
     await letter('LETTER', 'FRIENDLY', 13, 'SENT');
     await letter('REGISTERED_LETTER', 'FRIENDLY', 14, 'UNCERTAIN');
     await letter('LETTER', 'FRIENDLY', 15, 'FAILED');

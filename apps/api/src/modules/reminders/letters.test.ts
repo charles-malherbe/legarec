@@ -617,7 +617,8 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     answer = () =>
       Promise.resolve({
         status: 200,
-        json: () => Promise.resolve({ _id: ref, mode, events, to: { address_line1: '14 avenue des Tilleuls' }, ...(tracking ? { tracking_number: tracking } : {}) }),
+        json: () =>
+          Promise.resolve({ _id: ref, mode, events, to: { address_line1: '14 avenue des Tilleuls' }, ...(tracking ? { tracking_number: tracking } : {}) }),
       });
   };
   const hook = (body: unknown) =>
@@ -738,7 +739,10 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     knows('ltr_postal_1', [{ name: 'letter.sent', created_at: minutesAgo(30) }]);
     await sweepLetters(worker.asWorker, worker.letterTracking);
     expect(postalAsked).toEqual([
-      { url: 'https://api.laposte.fr/suivi/v2/idships/1A01234567890?lang=fr_FR', headers: { 'x-okapi-key': 'okapi-key-of-the-firm', accept: 'application/json' } },
+      {
+        url: 'https://api.laposte.fr/suivi/v2/idships/1A01234567890?lang=fr_FR',
+        headers: { 'x-okapi-key': 'okapi-key-of-the-firm', accept: 'application/json' },
+      },
     ]);
     expect(await postalFacts(found.id)).toEqual([{ number: '1A01234567890', presented: true, delivered: false }]);
     expect(await tracked(found.id)).toEqual([{ title: 'Courrier avisé', detail: 'Courrier recommandé · relance amiable · en instance au bureau de poste' }]);
