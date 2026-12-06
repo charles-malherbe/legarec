@@ -25,7 +25,7 @@ import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
 import { creditorContactOf } from './creditor-requests';
-import { invalidEmailsOf, reminderExchanges } from './deliveries';
+import { invalidEmailsOf, letterExchanges, reminderExchanges } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
@@ -304,6 +304,8 @@ export class CasesService {
         ...(await callExchanges(tx, id, SHOWN)),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
+        // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
+        ...(await letterExchanges(tx, id, SHOWN)),
       ]
         .toSorted((a, b) => b.at.getTime() - a.at.getTime())
         .slice(0, SHOWN)

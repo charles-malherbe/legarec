@@ -726,6 +726,17 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         acknowledgmentId: null,
         verified: true,
       },
+      // A registered letter, as MySendingBox and La Poste follow it (06/12/2026; a made-up number).
+      {
+        id: 'x8',
+        channel: 'REGISTERED_LETTER',
+        title: 'Courrier recommandé · relance ferme',
+        text: 'N° 1A01234567890 · avisé le 14/11, en instance au bureau de poste',
+        when: '12/11 10:30',
+        delivery: 'SENT',
+        acknowledgmentId: null,
+        verified: true,
+      },
       {
         id: 'x6',
         channel: 'SMS_OUT',

@@ -76,6 +76,14 @@ Décision du 26/11/2026, au lieu de Scaleway. Adresse du service : `s3.eu-west-p
 ### MySendingBox
 - [ ] **Webhook des courriers** (suivi : posté, distribué, retourné). À faire par le cabinet, une fois l'API en ligne : adresse `https://api.legarec.fr/hooks/mysendingbox`, dans le compte MySendingBox (`webhook_url` de l'entreprise). Rien à copier : MySendingBox ne signe pas ses webhooks, et l'API ne croit jamais leur contenu ; elle relit la lettre chez MySendingBox avec la clé du coffre (`MYSENDINGBOX_API_KEY`). Sans webhook, le suivi se fait quand même, plus lentement : l'API relit toutes les 6 heures les courriers en route depuis moins de 60 jours. Essai : un courrier réel d'un dossier d'essai doit faire apparaître « Courrier distribué » dans l'historique quelques jours plus tard.
 
+### La Poste
+- [ ] **Suivi des lettres recommandées** (API Suivi v2, 06/12/2026). À faire par le cabinet, avant ou après le passage des courriers en production :
+  1. Créer un compte sur developer.laposte.fr.
+  2. Y créer une application et l'abonner à l'API « Suivi v2 ».
+  3. Copier la clé de l'application (`X-Okapi-Key`) et la coller dans Paramètres techniques > Secrets, sous `LAPOSTE_API_KEY` (« La Poste (suivi des lettres recommandées) »). Elle ne va dans aucun fichier du serveur.
+  4. Paramètres techniques > Intégrations affiche alors « La Poste · Connecté » si les courriers partent pour de vrai, sinon « Inactif tant que les courriers sont en test » ; sans clé, « Clé à saisir », et seul MySendingBox renseigne le suivi.
+  5. Essai : la première lettre recommandée réelle d'un dossier d'essai montre son numéro dans les « Échanges » de la fiche et dans Documents › « Suivi », puis « avisé » ou « distribué ». À confirmer sur ce premier courrier : MySendingBox donne le numéro une fois la lettre déposée (`postage_speed=D1`).
+
 ## Valeurs à fournir
 
 Un fichier par conteneur dans `/etc/legarec/`, d'après `infra/valeurs/*.exemple`. Valeurs saisies par le cabinet, en SSH, hors de Claude Code ; copie dans le gestionnaire de mots de passe, **jamais avec les sauvegardes**.

@@ -9758,6 +9758,7 @@
                               "RESEND_WEBHOOK_SECRET",
                               "MYSENDINGBOX_API_KEY",
                               "MYSENDINGBOX_TEST_API_KEY",
+                              "LAPOSTE_API_KEY",
                               "S3_ACCESS_KEY",
                               "S3_SECRET_KEY",
                               "OVH_API_APP_KEY",

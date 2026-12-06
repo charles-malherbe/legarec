@@ -31,6 +31,7 @@ import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/l
 import type { CompanyRegister } from '../src/letters/companies';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
+import { LaPosteClient, type TrackingClient } from '../src/letters/laposte';
 import { MySendingBoxClient, type FormClient } from '../src/letters/mysendingbox';
 import { PdfRenderer } from '../src/platform/pdf/pdf';
 import { fileURLToPath } from 'node:url';
@@ -74,6 +75,7 @@ export function startMailWorker(
     ai,
     http,
     letters,
+    postal,
     production = false,
     real = false,
     realLetters = false,
@@ -84,6 +86,8 @@ export function startMailWorker(
     ai?: AiSetup;
     http?: HttpClient;
     letters?: FormClient;
+    /** Stands for La Poste (API Suivi v2): without it, La Poste cannot be reached. */
+    postal?: TrackingClient;
     production?: boolean;
     real?: boolean;
     realLetters?: boolean;
@@ -109,7 +113,8 @@ export function startMailWorker(
   const letterPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const vault = new Vault(test.config);
-  const letterTracking: LetterTracking = { vault, mysendingbox, real: realLetters, logger, ...(now ? { now } : {}) };
+  const laposte = new LaPosteClient(postal ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
+  const letterTracking: LetterTracking = { vault, mysendingbox, laposte, real: realLetters, logger, ...(now ? { now } : {}) };
   const pdf = new PdfRenderer();
   const settings = () => database.run({ kind: 'worker', job: 'email-settings' }, async (tx) => emailConfigOf(await SettingValues.read(tx), test.config));
   const emails = new EmailsService(

@@ -1275,3 +1275,71 @@ describe('what Resend said of a case (question 226)', () => {
     expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
   });
 });
+
+describe('the letters of a case (06/12/2026)', () => {
+  it('are lines of the exchanges, with the number of a registered letter and what MySendingBox and La Poste said of it', async () => {
+    const { id } = await open('manager');
+    /** A letter as the worker leaves it, then what MySendingBox and La Poste said of it. */
+    const letter = async (channel: 'LETTER' | 'REGISTERED_LETTER', template: string, day: number, status: string, facts = '') => {
+      const [made] = await rows<{ id: string }>(
+        `INSERT INTO sendings (case_id, creditor_id, channel, template, created_by, created_at)
+         SELECT c.id, c.creditor_id, $2::sending_channel, $3, $4, '2026-11-${day}T07:00:00Z' FROM cases c WHERE c.id = $1 RETURNING id`,
+        [id, channel, template, test.s.manager],
+      );
+      if (status === 'QUEUED') return;
+      if (status === 'FAILED') {
+        await rows("UPDATE sendings SET status = 'FAILED', failure = 'REFUSED' WHERE id = $1", [made!.id]);
+        return;
+      }
+      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [made!.id]);
+      if (status === 'SENT')
+        await rows(
+          `UPDATE sendings SET status = 'SENT', sent_at = created_at + interval '1 second', confirmed_at = created_at + interval '1 day'${facts ? `, ${facts}` : ''} WHERE id = $1`,
+          [made!.id],
+        );
+    };
+    await letter(
+      'REGISTERED_LETTER',
+      'FORMAL_NOTICE',
+      10,
+      'SENT',
+      "tracking_number = '1A01234567890', presented_at = '2026-11-12T09:00:00Z', delivered_at = '2026-11-13T09:00:00Z'",
+    );
+    await letter('REGISTERED_LETTER', 'FIRM', 11, 'SENT', "tracking_number = '1A01234567891', presented_at = '2026-11-13T09:00:00Z'");
+    await letter(
+      'REGISTERED_LETTER',
+      'FIRM',
+      12,
+      'SENT',
+      "presented_at = '2026-11-14T09:00:00Z', undelivered_at = '2026-11-28T09:00:00Z', undelivered_reason = 'RETURNED'",
+    );
+    await letter('LETTER', 'FRIENDLY', 13, 'SENT');
+    await letter('REGISTERED_LETTER', 'FRIENDLY', 14, 'UNCERTAIN');
+    await letter('LETTER', 'FRIENDLY', 15, 'FAILED');
+    await letter('REGISTERED_LETTER', 'FIRM', 16, 'QUEUED');
+    const seen = await detail('manager', id);
+    const letters = seen.exchanges.filter((item) => item.channel === 'LETTER' || item.channel === 'REGISTERED_LETTER');
+    expect(letters.map(({ channel, title, text, delivery }) => ({ channel, title, text, delivery }))).toEqual([
+      { channel: 'REGISTERED_LETTER', title: 'Courrier recommandé · relance ferme', text: 'En cours d’envoi', delivery: 'QUEUED' },
+      { channel: 'LETTER', title: 'Courrier · relance amiable', text: 'Non envoyé', delivery: 'FAILED' },
+      {
+        channel: 'REGISTERED_LETTER',
+        title: 'Courrier recommandé · relance amiable',
+        text: 'Sans réponse de MySendingBox : à trancher dans Relances, encart « Envois incertains »',
+        delivery: 'UNCERTAIN',
+      },
+      { channel: 'LETTER', title: 'Courrier · relance amiable', text: '', delivery: 'SENT' },
+      { channel: 'REGISTERED_LETTER', title: 'Courrier recommandé · relance ferme', text: 'retourné à l’expéditeur le 28/11', delivery: 'UNDELIVERED' },
+      {
+        channel: 'REGISTERED_LETTER',
+        title: 'Courrier recommandé · relance ferme',
+        text: 'N° 1A01234567891 · avisé le 13/11, en instance au bureau de poste',
+        delivery: 'SENT',
+      },
+      { channel: 'REGISTERED_LETTER', title: 'Courrier recommandé · mise en demeure', text: 'N° 1A01234567890 · distribué le 13/11', delivery: 'DELIVERED' },
+    ]);
+    // Each one is a proof of sending (filter « Preuves d’envoi »), and nobody else sees any of it.
+    expect(letters.every((item) => item.delivery !== null && item.acknowledgmentId === null)).toBe(true);
+    expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
+  });
+});
