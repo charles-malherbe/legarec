@@ -27,6 +27,8 @@ import {
   incomingCall,
   reminderPreview,
   reminderTargets,
+  batchTemplate,
+  sendingRefusal,
   gdprRegistry,
   billingData,
   creditNotesData,
@@ -83,6 +85,13 @@ const refused = (value: string) => z.looseObject({ code: z.literal(value) });
 const CHANGED = { status: 409, answer: code('CHANGED') };
 const searchHits = z.array(searchHit);
 const UNKNOWN = '00000000-0000-7000-8000-000000000000';
+/** A day a promise of payment noted now still holds, for the API as for the simulations (which live on 25/11/2026). */
+const PROMISED = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+/** The preview of one case under a promise of payment (question 218), then once its sheet is taken back. */
+const PROMISE_HELD = z.strictObject({ items: z.tuple([z.strictObject({ id: z.string(), template: z.null(), reason: z.literal('PROMISE_PENDING') })]) });
+const PROMISE_GONE = z.strictObject({
+  items: z.tuple([z.strictObject({ id: z.string(), template: batchTemplate.nullable(), reason: sendingRefusal.exclude(['PROMISE_PENDING']).nullable() })]),
+});
 const person = { firstName: 'Iris', lastName: 'Test' };
 const CREDITOR = {
   siren: '732829007',
@@ -802,6 +811,44 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 204,
   },
   { as: 'manager', request: 'DELETE /calls/{caseOfManager}/qualification', status: 204 },
+  // A promise of payment holds the reminders of the case until its day, e-mail or letter (question 218), before any rule of
+  // the debtor or of the address; « Annuler » of its sheet takes it back.
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'PROMISE_TO_PAY',
+      tcxCode: 'PROMESSE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: { amount: 120000, date: PROMISED, method: 'TRANSFER', invoices: ['F-2026-0001'] },
+      alreadyPaid: null,
+      dispute: null,
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 204,
+  },
+  { as: 'manager', request: 'POST /cases/reminders/preview', body: { ids: ['{caseOfManager}'] }, status: 200, answer: PROMISE_HELD },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/reminders',
+    body: { channel: 'EMAIL', template: 'FRIENDLY', recipient: 'compta@exemple.test', message: 'Bonjour' },
+    status: 409,
+    answer: code('PROMISE_PENDING'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/reminders',
+    body: { channel: 'REGISTERED_LETTER', template: 'FIRM', recipient: '12 rue de la Paix, 75002 Paris' },
+    status: 409,
+    answer: code('PROMISE_PENDING'),
+  },
+  { as: 'manager', request: 'DELETE /calls/{caseOfManager}/qualification', status: 204 },
+  { as: 'manager', request: 'POST /cases/reminders/preview', body: { ids: ['{caseOfManager}'] }, status: 200, answer: PROMISE_GONE },
   // Reminders from the list: every case read and acted on, or nothing; what each would receive, then what left.
   { as: 'manager', request: 'POST /cases/reminders/preview', body: { ids: ['{caseOfManager}'] }, status: 200, answer: reminderPreview },
   { as: 'director', request: 'POST /cases/reminders/preview', body: { ids: ['{caseOfManager}'] }, status: 403, answer: code('FORBIDDEN') },

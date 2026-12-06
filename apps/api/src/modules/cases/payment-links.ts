@@ -60,8 +60,9 @@ export class PaymentLinks {
     const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.can_act_on_case(${found.officerId}::uuid) AS may`;
     if (row?.may !== true) throw forbidden();
     if (found.closedOn || found.anonymizedAt) throw refused('CASE_CLOSED');
-    // Nothing asks for a payment during a dispute or a litigation.
-    if (suspensionOf(found.status, 0)) throw refused('CASE_DISPUTED');
+    // Nothing asks for a payment during a dispute or a litigation. A promise of payment stops nothing: the link is how the
+    // debtor keeps it (question 218).
+    if (suspensionOf(found.status, 0, null)) throw refused('CASE_DISPUTED');
     // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
     if (!found.firstLetterOn || !found.firstLetterReference) throw refused('NO_FIRST_LETTER');
     const now = this.clock.now();

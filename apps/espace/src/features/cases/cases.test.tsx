@@ -4,14 +4,33 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
 import { call, openAs, mockApi } from '../../testing';
 
 const server = mockApi();
-beforeEach(resetCases);
+beforeEach(() => {
+  resetCases();
+  resetCalls();
+});
 const confirmWith = async (label: string) => userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: label }));
 const searchBody = '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25';
+/** The sheet « Promesse de paiement » of a call on the case, for that day (question 218). */
+const promiseSheet = (date: string) => ({
+  outcome: 'PROMISE_TO_PAY',
+  tcxCode: 'PROMESSE',
+  interlocutor: 'Comptabilité',
+  notes: '',
+  promise: { amount: 120_000, date, method: 'TRANSFER', invoices: ['F-2026-0712'] },
+  alreadyPaid: null,
+  dispute: null,
+  absent: null,
+  months: null,
+  recall: null,
+  announced: true,
+  sendRecap: false,
+});
 
 describe('case access', () => {
   it('filters lists by role on the API', async () => {
@@ -305,6 +324,23 @@ describe('case file', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Envoyer en dérogation' }));
     expect(await screen.findByText('Relance envoyée, en dérogation au plafond de contacts.')).toBeVisible();
   });
+  it('says that a promise of payment holds the reminders until its day, and sends once its sheet is taken back (question 218)', async () => {
+    expect((await call('cl', '/calls/demo/qualification', promiseSheet('2026-11-30'))).status).toBe(204);
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('button', { name: 'Envoyer une relance' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Envoyer la relance' }));
+    await confirmWith('Envoyer la relance');
+    expect(
+      await screen.findByText('La relance n’est pas partie : une promesse de paiement suspend les relances jusqu’à la date promise incluse.'),
+    ).toBeVisible();
+    // No override: only the cap of contacts has one.
+    expect(screen.queryByRole('button', { name: 'Déroger au plafond' })).toBeNull();
+    // « Annuler » of the sheet of the call takes the promise back: the reminder leaves.
+    expect((await call('cl', '/calls/demo/qualification', undefined, 'DELETE')).status).toBe(204);
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
+    await confirmWith('Envoyer la relance');
+    expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+  });
   it('shows the access code in clear to those who act on the case, and to nobody else', async () => {
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByText('KXPM')).toBeVisible();
@@ -514,6 +550,23 @@ describe('the refusals of a reminder, as the API', () => {
     // Nothing in a grouped reminder once a formal notice is in the story of the case, whatever its channel (question 220).
     expect(await answer(await call('cl', '/cases/durand/reminders', letter('FORMAL_NOTICE')))).toEqual([204, null]);
     expect(await preview('cl', 'durand')).toEqual(['NO_NEXT_REMINDER']);
+  });
+  it('until the day of a promise of payment, included: the last one noted holds, and « Annuler » of its sheet takes it back (question 218)', async () => {
+    // The simulations live on Wednesday 25/11/2026: a promise for that very day still holds.
+    expect((await call('cl', '/calls/demo/qualification', promiseSheet('2026-11-25'))).status).toBe(204);
+    expect(await answer(await call('cl', '/cases/demo/reminders', email('compta@batiplus.example')))).toEqual([409, { code: 'PROMISE_PENDING' }]);
+    expect(await answer(await call('cl', '/cases/demo/reminders', letter('FIRM')))).toEqual([409, { code: 'PROMISE_PENDING' }]);
+    expect(await preview('cl', 'demo')).toEqual(['PROMISE_PENDING']);
+    expect(await (await call('cl', '/cases/reminders', { items: [{ id: 'demo', template: 'FRIENDLY' }] })).json()).toEqual({
+      queued: 0,
+      skipped: [{ id: 'demo', reason: 'PROMISE_PENDING' }],
+    });
+    // A later sheet promises for the day before: it replaces the first promise, and holds nothing.
+    expect((await call('cl', '/calls/demo/qualification', promiseSheet('2026-11-24'))).status).toBe(204);
+    expect(await preview('cl', 'demo')).not.toEqual(['PROMISE_PENDING']);
+    // « Annuler » of that sheet: the promise noted before holds again.
+    expect((await call('cl', '/calls/demo/qualification', undefined, 'DELETE')).status).toBe(204);
+    expect(await preview('cl', 'demo')).toEqual(['PROMISE_PENDING']);
   });
 });
 

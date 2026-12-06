@@ -25,7 +25,7 @@ import { normalized } from '../cases/cases.service';
 import { Ledgers } from '../payments/ledger';
 import { nextInstallment, PLAN_INSTALLMENTS } from '../payments/plans';
 import { SettingValues } from '../settings/values';
-import { capOf, capPeriod, suspensionOf } from './contact-rules';
+import { capOf, capPeriod, LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
 type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN' | 'CLEARANCE';
@@ -70,6 +70,7 @@ const CASE = {
     orderBy: [{ isPrimary: 'desc' as const }, { createdAt: 'asc' as const }],
   },
   _count: { select: { plans: { where: { status: 'ACTIVE' as const } } } },
+  calls: LAST_PROMISE,
 };
 interface Found {
   id: string;
@@ -87,6 +88,8 @@ interface Found {
   debtor: { kind: string; siren: string | null };
   contacts: { id: string; valueNormalized: string }[];
   _count: { plans: number };
+  /** The promise of payment that holds, if any (`LAST_PROMISE`). */
+  calls: { promiseOn: Date | null }[];
 }
 /** What has been asked for a case so far, whatever became of it. */
 interface Line {
@@ -223,7 +226,7 @@ export class SendingsService {
     // Texts are with lot R.
     if (body.channel !== 'EMAIL') throw refused('NOT_AVAILABLE');
     const rules = await this.rules();
-    const stopped = this.ofCase(found);
+    const stopped = this.ofCase(found, rules.now);
     if (stopped) throw refused(stopped);
     const wanted = normalized('EMAIL', body.recipient);
     const contact = found.contacts.find((item) => item.valueNormalized === wanted);
@@ -251,14 +254,14 @@ export class SendingsService {
     const next = await nextInstallment(this.ledgers, plan, dayOf(rules.now));
     if (!next) throw refused('NO_NEXT_INSTALLMENT');
     if (next.number !== expected.number || next.amount !== expected.amount) throw refused('INSTALLMENT_CHANGED');
-    const stopped = this.ofPlanCase(found);
+    const stopped = this.ofPlanCase(found, rules.now);
     if (stopped) throw refused(stopped);
     const refusal = (
       await this.queue(
         [found],
         rules,
         () => ({ contactId: found.contacts[0]!.id, template: 'INSTALLMENT' }),
-        (item) => this.ofPlanCase(item),
+        (item) => this.ofPlanCase(item, rules.now),
       )
     ).get(found.id);
     if (refusal) throw refused(refusal);
@@ -277,7 +280,10 @@ export class SendingsService {
     // A settled case is closed at once: its certificate still leaves for it, whatever stopped the reminders (question 210).
     const clearance = template === 'CLEARANCE';
     if (found.anonymizedAt || (found.closedOn && !clearance)) throw refused('CASE_CLOSED');
-    const suspended = clearance ? null : suspensionOf(found.status, found._count.plans);
+    const now = this.clock.now();
+    // A promise of payment holds every letter until its day, but the proposal of a plan, which answers the debtor (question 218).
+    const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, dayOf(now));
+    const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised);
     if (suspended) throw refused(suspended);
     // A plain letter never is the first one: its friendly reminder would be a reminder before it (question 83).
     const quotes = QUOTES_FIRST_LETTER.has(template) || (channel === 'LETTER' && template === 'FRIENDLY');
@@ -294,7 +300,6 @@ export class SendingsService {
       const [service] = await tx.$queryRaw<{ ready: boolean }[]>`SELECT app.service_ready('MYSENDINGBOX_API_KEY') AS ready`;
       if (service?.ready !== true) throw refused('SERVICE_NOT_READY');
     }
-    const now = this.clock.now();
     const [from, to] = capPeriod('LETTER', dayOf(now));
     // Under the lock of the debtor until the end of the request, as the e-mails.
     const [row] = await tx.$queryRaw<{ count: number }[]>`SELECT app.sent_contacts(${found.id}::uuid, 'LETTER', ${from}::date, ${to}::date) AS count`;
@@ -318,8 +323,8 @@ export class SendingsService {
 
   /**
    * « Envoyer » of a document (Documents): the PDF of a case, posted as it is, as a plain letter to the postal address of the
-   * case, with the rules of a plain letter of Rédiger un courrier (cap of letters, one at a time, no dispute nor plan). The
-   * document itself is checked by the caller; the worker reads it again before anything leaves.
+   * case, with the rules of a plain letter of Rédiger un courrier (cap of letters, one at a time, no dispute, plan nor
+   * promise). The document itself is checked by the caller; the worker reads it again before anything leaves.
    */
   async document(caseId: string, documentId: string): Promise<void> {
     const { tx } = this.database;
@@ -350,7 +355,7 @@ export class SendingsService {
     if (!found) throw notFound();
     if (!(await mayActOn(caseId)(tx))) throw forbidden();
     const rules = await this.rules();
-    const stopped = this.ofCase(found);
+    const stopped = this.ofCase(found, rules.now);
     if (stopped) throw refused(stopped);
     if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
     const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template }), undefined, { delay })).get(found.id);
@@ -361,18 +366,20 @@ export class SendingsService {
    * « E-mail avec lien vers l’espace débiteur » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
    * e-mail « Nouveau message » to the main address of the case, whose button opens the debtor space, where the plan that
    * waits for its debtor is read and accepted. Nothing of the plan in the e-mail, no access code, no personal link. The
-   * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time).
+   * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time), but a
+   * promise of payment, which does not hold what answers the debtor (question 218).
    */
   async proposePlan(caseId: string): Promise<void> {
     const { tx } = this.database;
     const found = await tx.case.findFirst({ where: { id: caseId }, select: CASE });
     if (!found) throw notFound();
     if (!(await mayActOn(caseId)(tx))) throw forbidden();
-    const stopped = this.ofCase(found);
+    const rules = await this.rules();
+    const stops = (item: Found) => this.ofCase(item, rules.now, 'PAYMENT_PLAN');
+    const stopped = stops(found);
     if (stopped) throw refused(stopped);
     if (!(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) throw refused('NO_PLAN_PROPOSED');
-    const rules = await this.rules();
-    const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template: 'PAYMENT_PLAN' }))).get(found.id);
+    const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template: 'PAYMENT_PLAN' }), stops)).get(found.id);
     if (refusal) throw refused(refusal);
   }
 
@@ -403,9 +410,11 @@ export class SendingsService {
   }
 
   /** What the case forbids for the reminder of an installment: its plan runs, and it may go to an individual. */
-  private ofPlanCase(found: Found): SendingRefusal | null {
+  private ofPlanCase(found: Found, now: Date): SendingRefusal | null {
     if (found.closedOn || found.anonymizedAt) return 'CASE_CLOSED';
-    if (suspensionOf(found.status, 0)) return 'CASE_DISPUTED';
+    // Its own plan suspends nothing; a dispute, a litigation or a promise of payment until its day do (question 218).
+    const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, dayOf(now)));
+    if (suspended) return suspended;
     if (!found.firstLetterReference || !found.firstLetterOn) return 'NO_FIRST_LETTER';
     return found.contacts.length === 0 ? 'NO_EMAIL' : null;
   }
@@ -440,7 +449,7 @@ export class SendingsService {
     return {
       items: wanted.map((id) => {
         const item = found.get(id)!;
-        const chosen = this.ofCase(item) ?? this.ofFirm(rules) ?? this.chosenInBatch(item, lines.get(id) ?? [], rules.now);
+        const chosen = this.ofCase(item, rules.now) ?? this.ofFirm(rules) ?? this.chosenInBatch(item, lines.get(id) ?? [], rules.now);
         return typeof chosen === 'string' ? { id, template: null, reason: chosen } : { id, template: chosen.template as BatchTemplate, reason: null };
       }),
     };
@@ -503,11 +512,13 @@ export class SendingsService {
     };
   }
 
-  /** What the case itself forbids, in the order of the rules. */
-  private ofCase(found: Found): SendingRefusal | null {
+  /** What the case itself forbids, in the order of the rules, at `now`, for an e-mail of `template` (a reminder by default). */
+  private ofCase(found: Found, now: Date, template?: Template): SendingRefusal | null {
     if (found.closedOn || found.anonymizedAt) return 'CASE_CLOSED';
-    // Nothing leaves during a dispute or a litigation, nor while a plan is respected (question 218).
-    const suspended = suspensionOf(found.status, found._count.plans);
+    // Nothing leaves during a dispute or a litigation, while a plan is respected, nor until the day of a promise of payment;
+    // the proposal of a plan answers the debtor: a promise does not hold it (question 218).
+    const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, dayOf(now));
+    const suspended = suspensionOf(found.status, found._count.plans, promised);
     if (suspended) return suspended;
     // The reminders of the kit name a company by its SIREN: never an individual.
     if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return 'INDIVIDUAL';
@@ -534,7 +545,7 @@ export class SendingsService {
     cases: readonly Found[],
     rules: Rules,
     choose: (found: Found, lines: readonly Line[]) => Chosen,
-    stops: (found: Found) => SendingRefusal | null = (found) => this.ofCase(found),
+    stops: (found: Found) => SendingRefusal | null = (found) => this.ofCase(found, rules.now),
     /** What the task carries besides its line: the delay of a joined letter (Rédiger un courrier). */
     extra: { delay?: number } = {},
   ): Promise<Map<string, SendingRefusal>> {

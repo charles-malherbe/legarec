@@ -23,7 +23,7 @@ import { Ledgers, owedOf } from '../payments/ledger';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
-import { sendingDeadline, suspensionOf } from './contact-rules';
+import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
 import { markFailed, sentNote } from './sendings.jobs';
 
 interface Parts {
@@ -101,14 +101,11 @@ export type Prepared =
       /** The letter that leaves, with the access code (question 118); `bytes` is then the copy without it, kept in the case. */
       original?: Buffer;
     };
-type Facts =
-  | { refusal: string }
-  | { refusal: undefined; to: PostalAddress; siret: string; data: Record<string, unknown>; source: string; subject: string };
+type Facts = { refusal: string } | { refusal: undefined; to: PostalAddress; siret: string; data: Record<string, unknown>; source: string; subject: string };
 /** What a letter tells the debtor to open their space with: their SIREN and the access code. */
 export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
 export type AccessFor = (to: PostalAddress, siret: string) => Promise<Access | null>;
-
 
 /** What the letter says, read with the rights of the colleague who asked: as the case stands when it leaves. */
 async function factsOf(
@@ -134,6 +131,7 @@ async function factsOf(
       debtorCity: true,
       contactName: true,
       _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+      calls: LAST_PROMISE,
       officer: { select: { firstName: true, lastName: true } },
       creditor: { select: { name: true, legalName: true, address: true, postalCode: true, city: true, siren: true } },
       debtor: { select: { name: true } },
@@ -156,8 +154,10 @@ async function factsOf(
   if (template === 'PAYMENT_PLAN' && (!plan || plan.installments.length === 0)) return { refusal: 'NO_PLAN_PROPOSED' };
   const { level, code } = LETTERS[template];
   const clearance = template === 'CLEARANCE';
-  // A dispute or a plan stops a reminder; the certificate that everything is paid stops at nothing but a balance.
-  const suspended = clearance ? null : suspensionOf(found.status, found._count.plans);
+  // A dispute, a plan or a promise of payment until its day stops a reminder; the proposal of a plan answers the debtor,
+  // a promise does not hold it (question 218). The certificate that everything is paid stops at nothing but a balance.
+  const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, today);
+  const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised);
   if (suspended) return { refusal: suspended };
   if (level > 1 && (!found.firstLetterReference || !found.firstLetterOn)) return { refusal: 'NO_FIRST_LETTER' };
   const street = streetLinesOf(found.debtorAddress);
@@ -242,7 +242,8 @@ const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'iban', 'holder', 'che
 
 /**
  * « Envoyer » of Documents: the PDF of the case as it is, read again with the rights of the colleague who asked, with the
- * rules of a plain letter as the case stands when it leaves. MySendingBox adds a page for the address.
+ * rules of a plain letter as the case stands when it leaves on `today` (a day of Paris). MySendingBox adds a page for the
+ * address.
  */
 async function documentOf(
   asAuthor: Run,
@@ -250,6 +251,7 @@ async function documentOf(
   storage: Pick<Storage, 'read'>,
   caseId: string,
   documentId: unknown,
+  today: string,
 ): Promise<{ refusal: string } | { refusal: undefined; bytes: Buffer; to: PostalAddress; from: PostalAddress }> {
   if (typeof documentId !== 'string') throw new GiveUp('NO_IDENTIFIER');
   const [found, document] = await asAuthor(
@@ -264,6 +266,7 @@ async function documentOf(
             debtorCity: true,
             debtor: { select: { name: true } },
             _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+            calls: LAST_PROMISE,
           },
         }),
         await tx.document.findFirst({
@@ -273,7 +276,7 @@ async function documentOf(
       ] as const,
   );
   if (!found) return { refusal: 'CASE_CLOSED' };
-  const suspended = suspensionOf(found.status, found._count.plans);
+  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
   if (suspended) return { refusal: suspended };
   const street = streetLinesOf(found.debtorAddress);
   if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };
@@ -519,7 +522,7 @@ export function letterJobs({
       const registered = line.channel === 'REGISTERED_LETTER';
       const prepared =
         template === 'DOCUMENT'
-          ? await documentOf(asAuthor, asApplication, storage, caseId, payload.document)
+          ? await documentOf(asAuthor, asApplication, storage, caseId, payload.document, today)
           : await prepare(
               asAuthor,
               asApplication,
@@ -582,7 +585,11 @@ export function letterJobs({
       if (!key) return sent({ simulated: true }, false);
       let answer: { ref: string; test: boolean };
       try {
-        answer = await mysendingbox.send(key, { pdf: original ?? bytes, to, from, postage: registered ? 'lrar' : 'prioritaire', sending }, `sending/${sending}`);
+        answer = await mysendingbox.send(
+          key,
+          { pdf: original ?? bytes, to, from, postage: registered ? 'lrar' : 'prioritaire', sending },
+          `sending/${sending}`,
+        );
       } catch (error) {
         if (error instanceof ProviderRefused) return fail(asApplication, sending, caseId, error.code, 'UNCERTAIN');
         // Nothing clear came back: the line stays uncertain, and so does its task.

@@ -120,6 +120,38 @@ describe('a payment link from the case', () => {
     expect((await send('manager', mine.id, { channel: 'SMS', recipient: mine.mobile, capOverride: 'Demandé par le débiteur au téléphone' })).status).toBe(204);
   });
 
+  it('still leaves while a promise of payment holds the reminders: the link is how the debtor keeps it (question 218)', async () => {
+    const mine = await caseOf();
+    const headers = () => ({ 'idempotency-key': randomUUID() });
+    const sheet = {
+      outcome: 'PROMISE_TO_PAY',
+      tcxCode: 'PROMESSE',
+      interlocutor: 'Comptabilité',
+      notes: '',
+      promise: {
+        amount: 500_000,
+        date: new Date(at(WORKING, '10:30').getTime() + 5 * 86_400_000).toISOString().slice(0, 10),
+        method: 'TRANSFER',
+        invoices: ['F-2026-0001'],
+      },
+      alreadyPaid: null,
+      dispute: null,
+      absent: null,
+      months: null,
+      recall: null,
+      announced: false,
+      sendRecap: false,
+    };
+    expect((await test.call('POST', `/staff/calls/${mine.id}/qualification`, { as: 'officerA', body: sheet, headers: headers() })).status).toBe(204);
+    const reminder = { channel: 'EMAIL', template: 'FRIENDLY', recipient: mine.email, message: 'Bonjour' };
+    expect((await test.call('POST', `/staff/cases/${mine.id}/reminders`, { as: 'officerA', body: reminder, headers: headers() })).body).toEqual({
+      code: 'PROMISE_PENDING',
+    });
+    expect((await send('officerA', mine.id, { channel: 'SMS', recipient: mine.mobile })).status).toBe(204);
+    await worker.run();
+    expect(worker.smsApi.sent.at(-1)).toMatchObject({ text: expect.stringContaining(mine.reference) });
+  });
+
   it('leaves during a call, ticked on the sheet of a debtor absent, to the mobile of the case', async () => {
     const mine = await caseOf();
     const sheet = {

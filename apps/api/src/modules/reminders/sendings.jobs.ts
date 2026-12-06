@@ -12,7 +12,7 @@ import { bindingOf } from '../debtor-access/access-codes';
 import { Ledgers, owedOf } from '../payments/ledger';
 import { nextInstallment, PLAN_INSTALLMENTS } from '../payments/plans';
 import { SettingValues } from '../settings/values';
-import { sendingDeadline, suspensionOf } from './contact-rules';
+import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
 import { keysIn } from '../vault/internal-keys';
 import type { Storage } from '../../platform/storage/storage';
 import type { Vault } from '../vault/vault';
@@ -64,14 +64,18 @@ const CODE = /^[A-Z][A-Z0-9_]{2,63}$/u;
 /** What a sending says once its case has been read again: a refusal, or the address and the data of its template. */
 type Facts = { refusal: string; to?: undefined; data?: undefined } | { refusal: undefined; to: string; data: unknown };
 
-/** What the reminder says, read with the rights of the colleague who sent it. Null: the case no longer allows it. */
-async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId: string, contactId: string, level: number) {
+/**
+ * What the reminder says, read with the rights of the colleague who sent it, on `today` (a day of Paris). Null: the case no
+ * longer allows it.
+ */
+async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId: string, contactId: string, level: number, today: string) {
   const found = await tx.case.findFirst({
     where: { id: caseId, closedOn: null, anonymizedAt: null },
     select: {
       reference: true,
       status: true,
       _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+      calls: LAST_PROMISE,
       contactName: true,
       creditor: { select: { name: true } },
       debtor: { select: { name: true, siren: true, kind: true } },
@@ -82,8 +86,8 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
   const contact = found?.contacts[0];
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
   if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
-  // What has changed since the request stops it as it would have then (question 218).
-  const suspended = suspensionOf(found.status, found._count.plans);
+  // What has changed since the request stops it as it would have then: a promise of payment noted meanwhile too (question 218).
+  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
   if (suspended) return { refusal: suspended } as const;
   const ledger = await new Ledgers(database, new Audit(database)).read(caseId, dayOf(new Date()));
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
@@ -171,7 +175,8 @@ async function proposalFactsOf(tx: Transaction, caseId: string, contactId: strin
   const contact = found?.contacts[0];
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
   if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
-  const suspended = suspensionOf(found.status, found._count.plans);
+  // The proposal answers the debtor: a promise of payment does not hold it (question 218).
+  const suspended = suspensionOf(found.status, found._count.plans, null);
   if (suspended) return { refusal: suspended } as const;
   if (found.plans.length === 0) return { refusal: 'NO_PLAN_PROPOSED' } as const;
   return {
@@ -221,22 +226,25 @@ async function noticeFactsOf(tx: Transaction, caseId: string, contactId: string,
 
 /**
  * What the reminder of an installment says (question 221), read with the rights of the colleague who asked: the next
- * installment of the running plan, as it stands when it leaves. No access code, no personal link: the portal.
+ * installment of the running plan, as it stands when it leaves on `today` (a day of Paris). No access code, no personal
+ * link: the portal.
  */
-async function installmentFactsOf(database: Database, tx: Transaction, caseId: string, contactId: string) {
+async function installmentFactsOf(database: Database, tx: Transaction, caseId: string, contactId: string, today: string) {
   const found = await tx.case.findFirst({
     where: { id: caseId, closedOn: null, anonymizedAt: null },
     select: {
       reference: true,
       status: true,
+      calls: LAST_PROMISE,
       contacts: { where: { id: contactId, kind: 'EMAIL', status: { not: 'INVALID' } }, select: { value: true } },
       plans: { where: { status: 'ACTIVE' }, orderBy: { createdAt: 'desc' }, take: 1, select: PLAN_INSTALLMENTS },
     },
   });
   const contact = found?.contacts[0];
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
-  // A dispute stops it; the running plan is what it is about.
-  if (suspensionOf(found.status, 0)) return { refusal: 'CASE_DISPUTED' } as const;
+  // A dispute or a promise of payment until its day stops it (question 218); the running plan is what it is about.
+  const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, today));
+  if (suspended) return { refusal: suspended } as const;
   const plan = found.plans[0];
   const next = plan && (await nextInstallment(new Ledgers(database, new Audit(database)), plan, dayOf(new Date())));
   if (!next) return { refusal: 'NO_NEXT_INSTALLMENT' } as const;
@@ -500,8 +508,8 @@ export function sendingJobs({
               : notice
                 ? noticeFactsOf(tx, caseId, contactId, portal!)
                 : level === null
-                  ? installmentFactsOf(database, tx, caseId, contactId)
-                  : factsOf(database, vault, tx, caseId, contactId, level),
+                  ? installmentFactsOf(database, tx, caseId, contactId, dayOf(moment))
+                  : factsOf(database, vault, tx, caseId, contactId, level, dayOf(moment)),
         );
         if (facts.refusal !== undefined) return fail(asApplication, sending, caseId, facts.refusal);
         // A value of the firm still between brackets: it waits until the Director has typed it. Asked of the settings,

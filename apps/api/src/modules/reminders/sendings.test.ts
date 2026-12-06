@@ -1,6 +1,6 @@
 import { firmGroups, publicHolidays } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { HttpClient } from '../../emails/resend';
@@ -127,6 +127,26 @@ const storeKey = async (value: string) => {
   const id = randomUUID();
   await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'RESEND_API_KEY', $2)", [id, new Vault(test.config).seal(id, value)]);
 };
+/** The day so many days after (or before) another one. */
+const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** The sheet of a call on the case, noted at the hour of the clock: « Promesse de paiement » for that day, unless said otherwise. */
+const noteCall = (as: string, made: Made, date: string | null, outcome = 'PROMISE_TO_PAY', tcxCode = 'PROMESSE') =>
+  call(as, 'POST', `/calls/${made.id}/qualification`, {
+    outcome,
+    tcxCode,
+    interlocutor: 'Comptabilité',
+    notes: '',
+    promise: date === null ? null : { amount: 500_000, date, method: 'TRANSFER', invoices: ['F-2026-0712'] },
+    alreadyPaid: null,
+    dispute: null,
+    absent: null,
+    months: null,
+    recall: null,
+    announced: false,
+    sendRecap: false,
+  });
+/** « Annuler » of the last sheet noted by `as` on the case, within ten minutes. */
+const undoCall = (as: string, made: Made) => call(as, 'DELETE', `/calls/${made.id}/qualification`);
 
 beforeAll(async () => {
   test = await startApp();
@@ -328,6 +348,22 @@ describe('the reminder of the next installment (question 221)', () => {
     await rows("UPDATE cases SET status = 'LITIGATION' WHERE id = $1", [made.id]);
     await worker.run().catch(() => undefined);
     expect(await sendings(made.id)).toMatchObject([{ status: 'FAILED', failure: 'CASE_DISPUTED', level: null }]);
+    expect(worker.simulated.splice(0)).toEqual([]);
+  });
+
+  it('waits for the day of a promise of payment, when asked and before it leaves (question 218)', async () => {
+    const made = await eligible(test.s.officerA);
+    const plan = await planOn(made);
+    expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);
+    const refusal = await ask('officerA', plan.id);
+    expect([refusal.status, refusal.body]).toEqual([409, { code: 'PROMISE_PENDING' }]);
+    const later = await eligible(test.s.officerA);
+    const running = await planOn(later);
+    expect((await ask('officerA', running.id)).status).toBe(204);
+    expect((await noteCall('officerA', later, shift(WORKING, 5))).status).toBe(204);
+    await worker.run().catch(() => undefined);
+    expect(await sendings(made.id)).toEqual([]);
+    expect(await sendings(later.id)).toMatchObject([{ status: 'FAILED', failure: 'PROMISE_PENDING', level: null }]);
     expect(worker.simulated.splice(0)).toEqual([]);
   });
 });
@@ -1055,7 +1091,7 @@ describe('a reminder that had to wait', () => {
 });
 
 describe('the state of the case (question 218)', () => {
-  it('refuses a reminder during a dispute or a litigation and while a plan is respected; a promise suspends nothing', async () => {
+  it('refuses a reminder during a dispute or a litigation and while a plan is respected; the status « Promesse » alone suspends nothing', async () => {
     for (const status of ['DISPUTE', 'LITIGATION']) {
       const made = await eligible(test.s.officerA);
       await rows('UPDATE cases SET status = $2::case_status WHERE id = $1', [made.id, status]);
@@ -1076,13 +1112,126 @@ describe('the state of the case (question 218)', () => {
     // A plan that is no longer respected suspends nothing.
     await rows("UPDATE payment_plans SET status = 'DEFAULT' WHERE id = $1", [planId]);
     expect((await remind('officerA', plan)).status).toBe(204);
-    const promise = await eligible(test.s.officerA);
-    await rows("UPDATE cases SET status = 'PROMISE' WHERE id = $1", [promise.id]);
-    expect((await remind('officerA', promise)).status).toBe(204);
+    // The status says no day: only a promise noted on the sheet of a call holds the reminders, until its day.
+    const promised = await eligible(test.s.officerA);
+    await rows("UPDATE cases SET status = 'PROMISE' WHERE id = $1", [promised.id]);
+    expect((await remind('officerA', promised)).status).toBe(204);
     await worker.run();
-    expect(await sendings(promise.id)).toMatchObject([{ status: 'SENT' }]);
+    expect(await sendings(promised.id)).toMatchObject([{ status: 'SENT' }]);
     worker.simulated.splice(0);
     asked.splice(0);
+  });
+});
+
+describe('a promise of payment noted on the sheet of a call (question 218)', () => {
+  afterEach(() => {
+    clock(at(WORKING, '10:30'));
+    workerNow = at(WORKING, '10:30');
+    worker.simulated.splice(0);
+    asked.splice(0);
+  });
+  /** Rédiger un courrier, for the case alone. */
+  const compose = (made: Made, body: Record<string, unknown>) =>
+    call('officerA', 'POST', '/documents/compose', {
+      template: 'FRIENDLY',
+      caseIds: [made.id],
+      filters: null,
+      expected: 1,
+      channel: 'DOWNLOAD',
+      delay: 8,
+      months: 4,
+      options: { table: true, pay: true, indemnity: true },
+      ...body,
+    });
+
+  it('holds every reminder of the case until its day: e-mail, letter, the list, Rédiger un courrier', async () => {
+    const made = await eligible(test.s.officerA);
+    await rows("UPDATE cases SET debtor_address = '14 avenue des Tilleuls', debtor_postal_code = '69003', debtor_city = 'Lyon' WHERE id = $1", [made.id]);
+    expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);
+    const bodies: Record<string, string>[] = [
+      { template: 'FRIENDLY' },
+      { template: 'FORMAL_NOTICE' },
+      { channel: 'REGISTERED_LETTER', template: 'FIRM', recipient: '14 avenue des Tilleuls, 69003 Lyon' },
+    ];
+    for (const body of bodies) {
+      const refusal = await remind('officerA', made, body);
+      expect([refusal.status, refusal.body]).toEqual([409, { code: 'PROMISE_PENDING' }]);
+    }
+    expect((await call('officerA', 'POST', '/cases/reminders/preview', { ids: [made.id] })).body).toEqual({
+      items: [{ id: made.id, template: null, reason: 'PROMISE_PENDING' }],
+    });
+    expect((await call('officerA', 'POST', '/cases/reminders', { items: [{ id: made.id, template: 'FRIENDLY' }] })).body).toEqual({
+      queued: 0,
+      skipped: [{ id: made.id, reason: 'PROMISE_PENDING' }],
+    });
+    for (const channel of ['EMAIL_PDF', 'LETTER', 'REGISTERED_LETTER', 'DOWNLOAD'])
+      expect((await compose(made, { channel })).body).toEqual({ code: 'PROMISE_PENDING' });
+    expect(await sendings(made.id)).toEqual([]);
+  });
+
+  it('lets the proposal of a plan leave: it answers the debtor', async () => {
+    const made = await eligible(test.s.officerA);
+    const [found] = await rows<{ creditor_id: string }>('SELECT creditor_id FROM cases WHERE id = $1', [made.id]);
+    await test.database.admin.query(`BEGIN; SET LOCAL session_replication_role = replica;
+      INSERT INTO payment_plans (id, case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+        VALUES ('${randomUUID()}', '${made.id}', '${found!.creditor_id}', 300000, 3, 'TRANSFER', '${shift(WORKING, 30)}', 'WAITING_DEBTOR', 6, false, '${test.s.officerA}');
+      COMMIT;`);
+    expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);
+    expect((await compose(made, { template: 'PAYMENT_PLAN', channel: 'EMAIL_SIGNATURE' })).status).toBe(200);
+    await worker.run();
+    expect(await sendings(made.id)).toMatchObject([{ status: 'SENT', level: null }]);
+  });
+
+  it('holds until the end of its day in Paris, and nothing the day after', async () => {
+    const made = await eligible(test.s.officerA);
+    const day = shift(WORKING, -1);
+    clock(at(day, '10:30'));
+    expect((await noteCall('officerA', made, day)).status).toBe(204);
+    // A minute before midnight in Paris, then a minute after (`at` reads no hour past midnight in UTC).
+    const midnight = at(WORKING, '00:00');
+    clock(new Date(midnight.getTime() - 60_000));
+    expect((await remind('officerA', made)).body).toEqual({ code: 'PROMISE_PENDING' });
+    // The promise holds nothing more, the hours of the firm still do.
+    clock(new Date(midnight.getTime() + 60_000));
+    expect((await remind('officerA', made)).body).toEqual({ code: 'OUTSIDE_HOURS' });
+    clock(at(WORKING, '10:30'));
+    expect((await remind('officerA', made)).status).toBe(204);
+    await worker.run();
+    expect(await sendings(made.id)).toMatchObject([{ status: 'SENT', level: 1 }]);
+  });
+
+  it('is the last one noted, whatever its day; « Annuler » of its sheet takes it back, and the one before holds again', async () => {
+    const made = await eligible(test.s.officerA);
+    clock(at(shift(WORKING, -2), '10:30'));
+    expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);
+    // Called again the next day, the debtor promised for that very day: this promise replaces the first one.
+    clock(at(shift(WORKING, -1), '10:30'));
+    expect((await noteCall('officerA', made, shift(WORKING, -1))).status).toBe(204);
+    clock(at(WORKING, '10:30'));
+    expect((await remind('officerA', made)).status).toBe(204);
+    await worker.run();
+    expect((await noteCall('officerA', made, shift(WORKING, 3))).status).toBe(204);
+    expect((await remind('officerA', made, { template: 'FIRM' })).body).toEqual({ code: 'PROMISE_PENDING' });
+    expect((await undoCall('officerA', made)).status).toBe(204);
+    expect(await events(made.id, 'CALL_UNQUALIFIED')).toMatchObject([{ title: 'Fiche d’appel annulée' }]);
+    expect((await remind('officerA', made, { template: 'FIRM' })).status).toBe(204);
+    await worker.run();
+    expect(await sendings(made.id)).toMatchObject([
+      { status: 'SENT', level: 1 },
+      { status: 'SENT', level: 2 },
+    ]);
+    // A promise still running comes back once the later sheet is taken back; another outcome noted since leaves it as it is.
+    const other = await eligible(test.s.officerA);
+    clock(at(shift(WORKING, -1), '10:30'));
+    expect((await noteCall('officerA', other, shift(WORKING, 5))).status).toBe(204);
+    clock(at(WORKING, '10:00'));
+    expect((await noteCall('officerA', other, null, 'NO_ANSWER', 'NON_REPONSE')).status).toBe(204);
+    expect((await remind('officerA', other)).body).toEqual({ code: 'PROMISE_PENDING' });
+    clock(at(WORKING, '10:30'));
+    expect((await noteCall('officerA', other, shift(WORKING, 3))).status).toBe(204);
+    expect((await undoCall('officerA', other)).status).toBe(204);
+    expect((await remind('officerA', other)).body).toEqual({ code: 'PROMISE_PENDING' });
+    expect(await sendings(other.id)).toEqual([]);
   });
 });
 
@@ -1110,6 +1259,18 @@ describe('what has changed between the request and the departure', () => {
     await changed((made) => rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [made.id]), 'CASE_DISPUTED');
     expect(asked).toEqual([]);
     expect(worker.simulated).toEqual([]);
+  });
+
+  it('stops it while a promise of payment noted meanwhile holds, and lets it go once its sheet is taken back (question 218)', async () => {
+    await changed(async (made) => expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204), 'PROMISE_PENDING');
+    const made = await eligible(test.s.officerA);
+    expect((await remind('officerA', made)).status).toBe(204);
+    expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);
+    expect((await undoCall('officerA', made)).status).toBe(204);
+    await worker.run();
+    expect(await sendings(made.id)).toMatchObject([{ status: 'SENT' }]);
+    asked.splice(0);
+    worker.simulated.splice(0);
   });
 
   it('notes as sent, on the day it was asked, an e-mail that stayed uncertain 14 days with no answer: once, forward only', async () => {

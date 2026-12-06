@@ -143,6 +143,7 @@ export const sendingRefusal = z.enum([
   'UNKNOWN_RECIPIENT',
   'CASE_DISPUTED',
   'PLAN_RESPECTED',
+  'PROMISE_PENDING',
   'SERVICE_NOT_READY',
   'NO_NEXT_REMINDER',
   'REMINDER_PENDING',
@@ -168,6 +169,8 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   UNKNOWN_RECIPIENT: 'le destinataire n’est pas une adresse e-mail du dossier',
   CASE_DISPUTED: 'le dossier est en litige ou au contentieux',
   PLAN_RESPECTED: 'l’échéancier du dossier est respecté',
+  // A promise of payment noted on a call sheet, until its day (question 218): a text to validate.
+  PROMISE_PENDING: 'une promesse de paiement suspend les relances jusqu’à la date promise incluse',
   SERVICE_NOT_READY: 'le service d’envoi n’est pas encore configuré',
   // A grouped reminder never sends the formal notice, nor anything after one (question 220).
   NO_NEXT_REMINDER: 'la relance suivante est une mise en demeure, ou elle est déjà partie : la suite se décide sur la fiche du dossier',

@@ -260,6 +260,7 @@ export const resetCases = () => {
   codes.clear();
   codeVersions.clear();
   disputedByCall.clear();
+  promisedByCall.clear();
   cases = seed();
   opened = {};
   payments = {};
@@ -296,10 +297,20 @@ export const readPlansWith = (read: (caseId: string) => boolean) => {
 const closed = (item: Stored) => item.status === 'SETTLED' || item.status === 'LOST';
 const disputed = (item: Stored) => item.status === 'DISPUTE' || item.status === 'LITIGATION';
 /**
- * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a dispute or a litigation, then a
- * plan its debtor accepted, on time or in default (the API suspends under any active plan, and never writes a default).
+ * As `promisedUntil` of the API (question 218): the day of the last promise of payment noted on a call sheet of the case,
+ * while it has not passed on the simulated day (the reminders wait until that day, included); null otherwise.
  */
-const suspensionOf = (item: Stored): SendingRefusal | null => (disputed(item) ? 'CASE_DISPUTED' : planRunning(item.id) ? 'PLAN_RESPECTED' : null);
+const promisedUntil = (item: Stored): string | null => {
+  const day = promisedByCall.get(item.id)?.at(-1);
+  return day !== undefined && day >= TODAY ? day : null;
+};
+/**
+ * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a dispute or a litigation, then a
+ * plan its debtor accepted, on time or in default (the API suspends under any active plan, and never writes a default),
+ * then a promise of payment until its day.
+ */
+const suspensionOf = (item: Stored): SendingRefusal | null =>
+  disputed(item) ? 'CASE_DISPUTED' : planRunning(item.id) ? 'PLAN_RESPECTED' : promisedUntil(item) ? 'PROMISE_PENDING' : null;
 const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
 /** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
 const emailsOf = (item: Stored) => {
@@ -348,12 +359,13 @@ const nextInBatch = (item: Stored): BatchTemplate | SendingRefusal => {
 /** As a grouped reminder of the API, before the cap: the case, then the firm, then the level. */
 const batchChoiceOf = (item: Stored) => caseRefusal(item) ?? firmRefusal() ?? nextInBatch(item);
 /**
- * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, in dispute or litigation (its own plan
- * suspends nothing), without first letter or e-mail address. An individual receives it.
+ * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, in dispute or litigation, under a promise
+ * of payment until its day (its own plan suspends nothing), without first letter or e-mail address. An individual receives it.
  */
 const planCaseRefusal = (item: Stored): SendingRefusal | null => {
   if (closed(item)) return 'CASE_CLOSED';
   if (disputed(item)) return 'CASE_DISPUTED';
+  if (promisedUntil(item)) return 'PROMISE_PENDING';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
   return emailsOf(item).length === 0 ? 'NO_EMAIL' : null;
 };
@@ -440,6 +452,18 @@ export const undoCallDispute = (id: string, session: Session) => {
   if (!before || item?.status !== 'DISPUTE') return;
   Object.assign(item, before);
   log(id, session, 'Passage en litige annulé', '', 'neutral');
+};
+/**
+ * The promised days of the sheets « Promesse de paiement » of each case, the last one last (`calls.promise_on`, question
+ * 218): as `LAST_PROMISE` of the API, the last one holds the reminders until its day.
+ */
+const promisedByCall = new Map<string, string[]>();
+export const promiseByCall = (id: string, day: string) => {
+  promisedByCall.set(id, [...(promisedByCall.get(id) ?? []), day]);
+};
+/** « Annuler » of that sheet empties it: the promise noted before, if any, holds again. */
+export const undoCallPromise = (id: string) => {
+  promisedByCall.set(id, (promisedByCall.get(id) ?? []).slice(0, -1));
 };
 
 const TODAY = '2026-11-25';
