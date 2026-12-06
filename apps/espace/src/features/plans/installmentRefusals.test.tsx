@@ -117,6 +117,9 @@ describe('grouped reminders of installments (Director)', () => {
     await send();
     expect(await screen.findByText('1 rappel envoyé ; 1 rappel n’a pas pu partir, il reste sélectionné.')).toBeVisible();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner Transports Lemaire' }));
+    server.use(answers({ p2: 500, p4: 500 }));
+    await send();
+    expect(await screen.findByText('0 rappel envoyé ; 2 rappels n’ont pas pu partir, ils restent sélectionnés.')).toBeVisible();
     server.use(answers({ p2: 500, p4: 'OUTSIDE_HOURS' }));
     await send();
     expect(
