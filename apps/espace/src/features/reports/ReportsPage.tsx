@@ -110,8 +110,8 @@ export function ReportsPage() {
                     dense
                     columns={[
                       { key: 'label', label: 'Période', value: (row: (typeof bars)[number]) => row.label },
-                      { key: 'entrusted', label: 'Confié', align: 'right', value: (row) => formatCents(row.entrusted) },
-                      { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered) },
+                      { key: 'entrusted', label: 'Confié', align: 'right', value: (row) => formatCents(row.entrusted, { decimals: 'never' }) },
+                      { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },
                     ]}
                     rows={current?.bars ?? []}
                     rowId={(row) => row.label}
@@ -176,7 +176,7 @@ export function ReportsPage() {
                         label: 'Recouvré',
                         align: 'right',
                         sortValue: (row) => row.recovered,
-                        value: (row) => ({ text: formatCents(row.recovered), strong: true }),
+                        value: (row) => ({ text: formatCents(row.recovered, { decimals: 'never' }), strong: true }),
                       },
                       { key: 'rate', label: 'Taux', align: 'right', value: (row) => `${row.rate} %` },
                     ]}
