@@ -772,7 +772,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
-              'Choisissez le canal : E-mail, Courrier recommandé ou SMS.',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance n’est pas encore reliée à l’espace : « Envoyer la relance » affiche « Bientôt disponible » ; écrivez au débiteur depuis la page [SMS](/sms).',
               'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
               'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
