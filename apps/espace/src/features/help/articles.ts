@@ -929,6 +929,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Quand une règle l’empêche, le rappel ne part pas et le motif s’affiche dans le détail du plan, sous « Envoyer un rappel » (« Le rappel n’est pas parti : … ») : échéancier qui n’est plus en cours ou n’a plus d’échéance à venir, prochaine échéance changée depuis la confirmation, dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, aucune adresse e-mail utilisable, valeurs du cabinet encore entre crochets, service d’envoi pas encore configuré, envoi hors des plages autorisées, relance du dossier encore en cours d’envoi, plafond de contacts atteint. Pour les rappels envoyés ensemble depuis les actions groupées (Directeur), le message compte les rappels non envoyés par motif, par exemple « 2 non envoyés : le dossier est clos (2) », et ces plans restent sélectionnés.',
+          },
+          {
+            kind: 'p',
             text: 'Au-dessus de la liste, « Calendrier » montre les échéances des plans affichés mois par mois : en bleu à venir, en vert payées, en rouge impayées. « Mois précédent », « Mois suivant » et « Aujourd’hui » changent de mois ; un clic sur une échéance ouvre son plan à droite. « Liste » revient au tableau. Les filtres et la recherche valent pour les deux vues.',
           },
         ],
