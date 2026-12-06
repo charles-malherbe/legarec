@@ -249,7 +249,7 @@ Les 161 routes simulées se répartissent ainsi :
 | Forme juridique affichée et corrigeable ; score absent si inconnue, entrepreneur individuel ou particulier | L, U |
 | **Valeurs de démonstration figées dans 18 fichiers** : « novembre », « décembre », « 2026 », « ▲ 3 pts », « 8 % HT », 134 070 € d'honoraires, listes de gestionnaires et d'avocats, dates de décembre 2026 dans `letterSchedule` et le simulateur : fait le 06/12/2026 (`lot/valeurs-figees` : SMS, Échéanciers, Débiteurs, tableau de bord, Relances, Facturation, fiche d'appel, Rédiger, Reversements du portail créancier) ; restent les montants d'exemple du modèle de commission et des modèles, jamais émis tels quels | L à U |
 | Fiche débiteur : la relance envoie un destinataire libre et des libellés ; devient un contact du dossier et des codes : fait pour l'e-mail (lot Q, question 211) | Q |
-| Appel entrant lu une seule fois : interrogation toutes les 5 secondes | T |
+| Appel entrant lu une seule fois : interrogation toutes les 5 secondes : fait (`INCOMING_POLL_MS`, page au premier plan seulement) | T |
 | Échec d'envoi et quota par boîte : compteur dans Valkey, plus en mémoire : fait, compté en base (`app.queue_staff_email`) | R |
 | Écran Secrets : liste de noms attendus, « Renouveler » qui demande la nouvelle valeur, « Révoquer » masqué pour les clés internes, `SESSION_SIGNING_KEY` retirée, « Environnement » réel (108 à 110) : fait (lot L) | L |
 | Appels : « Transcription en direct » devient une transcription proposée après l'appel (question 72) : fait pour l'écran (la proposition elle-même vient avec le lot W) | W |
