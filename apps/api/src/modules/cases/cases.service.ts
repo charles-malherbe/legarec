@@ -419,7 +419,7 @@ export class CasesService {
       if (takenIndex(error) === 'cases_one_open') throw conflict('CASE_EXISTS');
       throw error;
     }
-    await this.addInvoices(tx, actor, id, body.creditorId, body.invoices);
+    await this.addInvoices(tx, actor, id, body.creditorId, body.invoices, reference);
     for (const contact of body.contacts)
       await this.addContact(tx, actor, { caseId: id, creditorId: body.creditorId, ...contact, source: 'CREDITOR', status: 'UNVERIFIED' });
     await this.event(
@@ -452,11 +452,7 @@ export class CasesService {
     if (row.status === 'SETTLED' || row.status === 'LOST') throw conflict('CASE_CLOSED');
     const { count } = await tx.case.updateMany({ where: { id, version }, data: { version: { increment: 1 } } });
     if (!count) throw conflict('CHANGED');
-    const numbers = new Set(
-      (await tx.caseInvoice.findMany({ where: { caseId: id }, select: { number: true } })).map((invoice) => invoice.number.toLowerCase()),
-    );
-    if (invoices.some((invoice) => numbers.has(invoice.number.toLowerCase()))) throw conflict('INVOICE_EXISTS');
-    await this.addInvoices(tx, actor, id, row.creditor_id, invoices);
+    await this.addInvoices(tx, actor, id, row.creditor_id, invoices, row.reference);
     await this.event(id, 'INVOICES_ADDED', 'Factures ajoutées', plural(invoices.length));
     await this.audit.log({ action: 'CASE_INVOICES_ADDED', entity: { type: 'case', id }, params: { count: invoices.length } });
   }
@@ -510,9 +506,38 @@ export class CasesService {
     return id;
   }
 
-  private async addInvoices(tx: Transaction, actor: StaffActor, caseId: string, creditorId: string, invoices: CaseInvoice[]): Promise<void> {
+  /**
+   * A number left empty is drawn from the reference of the case; one this creditor already has (in any case, or twice in
+   * the list) is kept as the reference of the creditor of the invoice, and a number is drawn instead (06/12/2026).
+   */
+  private async addInvoices(tx: Transaction, actor: StaffActor, caseId: string, creditorId: string, invoices: CaseInvoice[], reference: string): Promise<void> {
+    const typed = invoices.map((invoice) => invoice.number).filter(Boolean);
+    const [found] = typed.length
+      ? await tx.$queryRaw<{ taken: string[] }[]>`SELECT app.taken_invoice_numbers(${creditorId}::uuid, ${typed}::text[]) AS taken`
+      : [{ taken: [] }];
+    const used = new Set([
+      ...(found?.taken ?? []),
+      ...(await tx.caseInvoice.findMany({ where: { caseId }, select: { number: true } })).map((invoice) => invoice.number.toLowerCase()),
+    ]);
+    let next = 1;
+    const drawn = () => {
+      while (used.has(`${reference}-f${next}`.toLowerCase())) next += 1;
+      return `${reference}-F${next}`;
+    };
+    const moved: string[] = [];
+    const numbered = invoices.map((invoice) => {
+      const taken = invoice.number !== '' && used.has(invoice.number.toLowerCase());
+      const number = invoice.number === '' || taken ? drawn() : invoice.number;
+      used.add(number.toLowerCase());
+      if (!taken) return { ...invoice, number };
+      moved.push(`${invoice.number} → ${number}`);
+      const kept = invoice.externalRef ? `${invoice.externalRef} · ${invoice.number}` : invoice.number;
+      return { ...invoice, number, externalRef: kept.slice(0, 60) };
+    });
+    if (moved.length)
+      await tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'INVOICES_RENUMBERED', 'N° de facture déjà enregistré', ${`Gardé en Réf. créancier, nouveau n° : ${moved.join(', ')}`}, 'info'::event_tone, false)`;
     await tx.caseInvoice.createMany({
-      data: invoices.map((invoice) => ({
+      data: numbered.map((invoice) => ({
         caseId,
         creditorId,
         number: invoice.number,
