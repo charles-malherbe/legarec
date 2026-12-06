@@ -311,7 +311,7 @@ export function CasesPage() {
               label: 'Montant dû',
               align: 'right',
               sortValue: (row) => row.amount,
-              value: (row) => ({ text: formatCents(row.amount), strong: true }),
+              value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
             },
             {
               key: 'late',
