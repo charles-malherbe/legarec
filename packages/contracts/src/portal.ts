@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isValidSiret } from './debtorAccess';
 import { displaySettings, themeChoice } from './display';
+import { MONTH_NAMES } from './format';
 import { atMost, EMAIL_MAX } from './limits';
 import { AMOUNT_MAX, cents } from './money';
 
@@ -160,6 +161,8 @@ export const importOpening = z.object({ expected: z.number().int().min(0).max(50
 
 export const portalPayouts = z.object({
   rateLabel: z.string(),
+  /** The commission of the creditor's mandate, in % before VAT (8, 7,5), when it is known. */
+  rate: z.number().nullable(),
   next: z.object({ date: z.string(), net: cents, collected: cents, fee: cents }),
   year: z.object({ paid: cents, recovered: cents, fees: cents }),
   items: z.array(z.object({ id: z.string(), date: z.string(), on: z.iso.date(), count: z.number().int(), collected: cents, fee: cents, net: cents })),
@@ -231,7 +234,6 @@ export const portalReports = z.object({
   ),
 });
 export type PortalReports = z.infer<typeof portalReports>;
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 /** « Rapport mensuel – novembre 2026 » when the period is one whole calendar month, else null. */
 export function monthlyReportName(from: string, to: string): string | null {
   if (!/^\d{4}-\d{2}-01$/u.test(from) || to.slice(0, 7) !== from.slice(0, 7)) return null;
@@ -239,7 +241,7 @@ export function monthlyReportName(from: string, to: string): string | null {
   const month = Number(from.slice(5, 7));
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
   if (Number(to.slice(8, 10)) !== last) return null;
-  return `Rapport mensuel – ${MONTHS[month - 1]} ${year}`;
+  return `Rapport mensuel – ${MONTH_NAMES[month - 1]} ${year}`;
 }
 /**
  * The months of the reports on a day (Paris): the last twelve whole months, none before `since` (the first mandate), each

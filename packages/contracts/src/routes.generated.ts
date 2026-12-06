@@ -3040,16 +3040,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/documents": {
+    "/staff/documents/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["DocumentsController_list"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["DocumentsController_search"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3066,6 +3066,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["DocumentsController_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/{id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_cases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/{id}/attach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DocumentsController_attach"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8500,11 +8532,12 @@ export interface operations {
                             }[];
                         }[];
                         total: number;
+                        portalLink: string;
                         stopNotice: string;
                         stats: {
                             sent: number;
                             delivered: number;
-                            answers: number;
+                            answerRate: number;
                             stops: number;
                             stopRate: number;
                         } | null;
@@ -9477,6 +9510,11 @@ export interface operations {
                                 contactTitle: string;
                             };
                         } | null;
+                        register: {
+                            /** @enum {string} */
+                            kind: "COMPANY" | "SOLE_TRADER";
+                            siret: string;
+                        } | null;
                         exchanges: {
                             id: string;
                             /** @enum {string} */
@@ -10216,7 +10254,7 @@ export interface operations {
             };
         };
     };
-    DocumentsController_list: {
+    DocumentsController_search: {
         parameters: {
             query?: never;
             header?: never;
@@ -10246,13 +10284,18 @@ export interface operations {
                             size: string;
                             /** @enum {string} */
                             kind: "PDF" | "DOCX" | "PNG" | "JPEG";
+                            /** @enum {string} */
+                            state: "TO_FILE" | "SCANNING" | "BLOCKED" | "SHARED" | "RECEIVED";
                             status: string;
                             /** @enum {string} */
                             tone: "info" | "success" | "neutral" | "marine" | "warning";
                             tracking: string;
                             author: string;
                             sealedOriginal?: boolean;
+                            auditedReading: boolean;
                         }[];
+                        found: number;
+                        page: number;
                         total: number;
                         size: string;
                         counts: {
@@ -10283,6 +10326,50 @@ export interface operations {
                         status: "ATTACHED" | "TO_FILE";
                     };
                 };
+            };
+        };
+    };
+    DocumentsController_cases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            debtor: string;
+                            identifier: string;
+                            creditor: string;
+                            reference: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DocumentsController_attach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11261,6 +11348,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         rateLabel: string;
+                        rate: number | null;
                         next: {
                             date: string;
                             net: number;

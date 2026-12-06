@@ -257,9 +257,14 @@ export type SmsThread = z.infer<typeof smsThread>;
 export const smsData = z.object({
   threads: z.array(smsThread),
   total: z.number().int(),
+  /** « Ajouter le lien de l’espace débiteur »: the address of the payment portal, as written in the SMS (`paiement.legarec.fr`). */
+  portalLink: z.string(),
   stopNotice: z.string(),
-  /** Figures of the firm: never for a claims officer. */
-  stats: z.object({ sent: z.number().int(), delivered: z.number(), answers: z.number().int(), stops: z.number().int(), stopRate: z.number() }).nullable(),
+  /**
+   * Figures of the firm over the last 30 days, never for a claims officer: `answerRate`, the share (%) of the conversations
+   * written to that answered after the first SMS sent to them in those 30 days.
+   */
+  stats: z.object({ sent: z.number().int(), delivered: z.number(), answerRate: z.number(), stops: z.number().int(), stopRate: z.number() }).nullable(),
 });
 
 /** Message of an employee: one valid address, and a real case or none. */
@@ -311,12 +316,14 @@ const identifierOf = (individual: boolean) => (individual ? 'la référence de v
  * The texts of the link (question 265): the portal, how to sign in, nothing else. Never the access code, never a personal
  * link, never an amount (the portal shows what is owed, as it stands). The SMS keeps to the GSM alphabet, in one message.
  */
+/** The address of a portal as written in a text: `paiement.legarec.fr`, without its scheme. */
+export const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
 export function paymentLinkTexts(facts: { reference: string; portalUrl: string; individual: boolean }): {
   sms: string;
   subject: string;
   paragraphs: string[];
 } {
-  const label = facts.portalUrl.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
+  const label = portalLabel(facts.portalUrl);
   return {
     sms: `Legarec : pour régler votre dossier ${facts.reference}, rendez-vous sur ${label} avec ${identifierOf(facts.individual)} et votre code de paiement.`,
     subject: `Dossier ${facts.reference} : votre lien de paiement`,

@@ -269,7 +269,8 @@ export class SendingsService {
    * the validated text of Paramètres › Modèles, without the access code. It may be the first contact, and may go to an
    * individual; the firm and the second letters quote the first one. The monthly cap of letters holds, without any
    * override; no hours. One letter at a time per case. The worker writes the PDF, keeps it in the case, then posts it.
-   * A plain letter (`LETTER`, « Courrier simple » of Rédiger un courrier) follows the same rules, and never is a first letter.
+   * A plain letter (`LETTER`, « Courrier simple » of Rédiger un courrier) follows the same rules, and never is a first letter:
+   * its friendly reminder waits for the registered one.
    */
   private async remindByLetter(found: Found, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay = 8, document?: string): Promise<void> {
     const { tx } = this.database;
@@ -278,7 +279,9 @@ export class SendingsService {
     if (found.anonymizedAt || (found.closedOn && !clearance)) throw refused('CASE_CLOSED');
     const suspended = clearance ? null : suspensionOf(found.status, found._count.plans);
     if (suspended) throw refused(suspended);
-    if (QUOTES_FIRST_LETTER.has(template) && (!found.firstLetterReference || !found.firstLetterOn)) throw refused('NO_FIRST_LETTER');
+    // A plain letter never is the first one: its friendly reminder would be a reminder before it (question 83).
+    const quotes = QUOTES_FIRST_LETTER.has(template) || (channel === 'LETTER' && template === 'FRIENDLY');
+    if (quotes && (!found.firstLetterReference || !found.firstLetterOn)) throw refused('NO_FIRST_LETTER');
     if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
     // The proposal of a plan goes with the plan that waits for its debtor, and no other.
     if (template === 'PAYMENT_PLAN' && !(await tx.paymentPlan.count({ where: { caseId: found.id, status: 'WAITING_DEBTOR' } })))
@@ -355,7 +358,7 @@ export class SendingsService {
   }
 
   /**
-   * « E-mail avec lien de signature » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
+   * « E-mail avec lien vers l’espace débiteur » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
    * e-mail « Nouveau message » to the main address of the case, whose button opens the debtor space, where the plan that
    * waits for its debtor is read and accepted. Nothing of the plan in the e-mail, no access code, no personal link. The
    * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time).

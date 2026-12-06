@@ -114,14 +114,14 @@ export async function api<T extends z.ZodType>(schema: T, path: string, init: Ap
 
 /**
  * A file given by the API (a document once ClamAV found it clean, an export), under the neutral name it gives. With a body,
- * asked by POST: what was typed in a search stays out of the URL.
+ * asked by POST: what was typed in a search stays out of the URL. `signal` stops a file no longer wanted (a preview left).
  */
-export async function download(path: string, body?: unknown): Promise<{ blob: Blob; name: string }> {
+export async function download(path: string, body?: unknown, { signal }: { signal?: AbortSignal } = {}): Promise<{ blob: Blob; name: string }> {
   const response = await fetch(
     BASE + path,
     body === undefined
-      ? { credentials: 'include' }
-      : { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+      ? { credentials: 'include', signal }
+      : { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal },
   );
   if (!response.ok) await read(z.unknown(), response, path);
   const name = /filename="([^"]+)"/u.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'document';

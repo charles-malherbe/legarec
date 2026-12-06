@@ -14,12 +14,14 @@ import {
   letterSchedule,
   letterTemplate,
   letterTotals,
+  needsFirstLetter,
   personName,
   ROLE_LABELS,
   sirenText,
   templatesData,
   sendingOutcome,
   skippedText,
+  todayInParis,
   type SendingOutcome,
   type LetterRecipient,
   type LetterTemplate,
@@ -44,7 +46,7 @@ type Data = z.infer<typeof composeData>;
 const CHANNELS = Object.values(COMPOSE_CHANNELS);
 
 /** What a grouped sending left out, after what it did: « 2 non envoyés : … ». */
-const withSkipped = (outcome: SendingOutcome, done: string) => {
+export const withSkipped = (outcome: SendingOutcome, done: string) => {
   const left = skippedText(outcome);
   return left ? `${done} ${left}.` : done;
 };
@@ -142,9 +144,17 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const reminder = template === 'FRIENDLY' || template === 'FIRM' || template === 'FORMAL_NOTICE';
   const allowsIndemnity = (template === 'FIRM' || template === 'FORMAL_NOTICE') && (!!batch || fixedIndemnity(recipient) > 0);
   const notSettled = template === 'CLEARANCE' && (!!batch || !recipient.settled);
-  const recallsFirstLetter = reminder && template !== 'FRIENDLY';
-  const missingFirstLetter = !batch && recallsFirstLetter && !recipient.firstLetter;
-  const excluded = batch && recallsFirstLetter ? batch.withoutFirstLetter : 0;
+  /**
+   * What waits for the first letter of the case, as the API judges it (question 83): the firm reminder and the formal
+   * notice, whatever the channel, and anything by e-mail or plain letter before it. The PDF alone waits less.
+   */
+  const waits = (target: string) => needsFirstLetter(template, composeChannelOf(target));
+  const missingFirstLetter = !batch && !recipient.firstLetter && waits(channel);
+  const fileMissing = !batch && !recipient.firstLetter && waits(COMPOSE_CHANNELS.DOWNLOAD);
+  /** In a batch, whoever has no first letter is left out of what waits for it: the API counts the same. */
+  const excludedFor = (target: string) => (batch && waits(target) ? batch.withoutFirstLetter : 0);
+  const excluded = excludedFor(channel);
+  const fileExcluded = excludedFor(COMPOSE_CHANNELS.DOWNLOAD);
   const pick = (next: LetterTemplate) => {
     setTemplate(next);
     setChannel(LETTER_TEMPLATES[next].channel);
@@ -160,8 +170,10 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
   };
   const count = batch ? batch.debtors - excluded : 1;
+  const fileCount = batch ? batch.debtors - fileExcluded : 1;
   const downloadOnly = channel === COMPOSE_CHANNELS.DOWNLOAD;
   const blocked = missingFirstLetter || notSettled || (!!batch && (!filters.fresh || count <= 0));
+  const fileBlocked = fileMissing || notSettled || (!!batch && (!filters.fresh || fileCount <= 0));
   const AGES: Record<string, string> = { '31-60': '31 – 60 jours', '0-30': '0 – 30 jours', '60+': '+ 60 jours' };
   const selection = batch
     ? [
@@ -178,7 +190,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     caseIds: batch ? null : [recipient.caseId],
     filters: batch ? { creditor: filters.creditor, age: filters.age } : null,
     // The API refuses the batch if its own count differs from the one confirmed.
-    expected: count,
+    expected: batch ? batch.debtors - excludedFor(target) : 1,
     channel: composeChannelOf(target),
     delay,
     months,
@@ -219,14 +231,14 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     });
   const generate = () =>
     confirm({
-      title: `Générer ${batch ? `${count} documents` : 'ce document'} ?`,
+      title: `Générer ${batch ? `${fileCount} documents` : 'ce document'} ?`,
       body: 'Rien n’est envoyé : le document est généré pour téléchargement. Chaque document est ajouté à l’historique du dossier et visible par le créancier.',
       confirmLabel: 'Générer',
       details: [
         { k: 'Modèle', v: definition.label },
-        { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
+        { k: 'Destinataire', v: batch ? `${fileCount} débiteurs sélectionnés` : debtorName(recipient) },
         ...selection,
-        ...(excluded > 0 ? [{ k: 'Exclus', v: `${excluded} débiteurs sans premier courrier` }] : []),
+        ...(fileExcluded > 0 ? [{ k: 'Exclus', v: `${fileExcluded} débiteurs sans premier courrier` }] : []),
       ],
       onConfirm: async () => {
         const outcome = await change('/documents/compose', { body: compose(COMPOSE_CHANNELS.DOWNLOAD), schema: sendingOutcome });
@@ -464,12 +476,12 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <Alerte
               tone="danger"
               compact
-              text="Aucun premier courrier n’est enregistré pour ce dossier : une relance doit rappeler sa référence et sa date. Envoyez d’abord la relance amiable."
+              text="Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours la relance amiable en lettre recommandée avec AR : rien ne part par e-mail ni par courrier simple avant lui, et chaque relance suivante rappelle sa référence et sa date."
             />
           )}
           <div className={css.actions}>
             {!batch && <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void draft()} />}
-            {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={blocked} onPress={generate} />}
+            {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
             <Bouton
               full
               label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
@@ -548,7 +560,7 @@ interface LetterProps {
 function Letter({ firm, recipient, template, delay, months, table, pay, indemnity, marked, registered }: LetterProps) {
   const totals = letterTotals(recipient, indemnity);
   const money = (value: number) => <mark>{formatCents(value)}</mark>;
-  const schedule = template === 'PAYMENT_PLAN' ? letterSchedule(totals.principal, months) : [];
+  const schedule = template === 'PAYMENT_PLAN' ? letterSchedule(totals.principal, months, todayInParis()) : [];
   const body = {
     FRIENDLY: (
       <>
@@ -601,8 +613,8 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
           {money(totals.principal)} en <mark>{months} mensualités</mark> selon le calendrier ci-dessous.
         </p>
         <p>
-          Pour accepter, il vous suffit de signer électroniquement ce plan depuis votre espace. Tout incident de paiement rendra le solde restant immédiatement
-          exigible.
+          Pour l’accepter, cliquez sur « Accepter cet échéancier » dans votre espace de paiement. Tout incident de paiement rendra le solde restant
+          immédiatement exigible.
         </p>
       </>
     ),

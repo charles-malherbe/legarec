@@ -1,4 +1,4 @@
-import type { BillingLine, BillingType } from '@legarec/contracts';
+import { monthText, todayInParis, type BillingLine, type BillingType } from '@legarec/contracts';
 
 interface Template {
   id: string;
@@ -21,7 +21,8 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
         label: 'Facture de commission mensuelle',
         hint: 'Commission sur les sommes recouvrées, déduite du reversement',
         lines: [
-          line('Commission de recouvrement · 8 % de 62 180,00 € encaissés en novembre 2026', '1', '4974,40'),
+          // An example (the commission invoice is issued by the remittance, never here), of the month before.
+          line(`Commission de recouvrement · 8 % de 62 180,00 € encaissés en ${monthText(todayInParis(), -1)}`, '1', '4974,40'),
           line('Frais d’ouverture de dossier · nouveaux débiteurs', '3', '15,00'),
         ],
       },

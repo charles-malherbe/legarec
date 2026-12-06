@@ -1,10 +1,12 @@
-import { formatCents, formatDate, portalBilling, portalPayouts, statementPeriod } from '@legarec/contracts';
+import { formatCents, formatDate, portalBilling, portalPayouts, statementPeriod, todayInParis } from '@legarec/contracts';
 import { Bouton, EtatListe, Tableau, usePages } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
 export function PayoutsPage() {
   const { data, error, refetch } = useApi(portalPayouts, '/portal/payouts');
+  // The year the API counts: the current one.
+  const year = todayInParis().slice(0, 4);
   const save = useDownload();
   const { prepare, pending } = usePreparedPdf();
   const billing = useApi(portalBilling, '/portal/billing');
@@ -44,14 +46,15 @@ export function PayoutsPage() {
               </small>
             </div>
             <div className={css.kpi}>
-              <span>Reversé en 2026</span>
+              <span>Reversé en {year}</span>
               <strong>{formatCents(data.year.paid, { decimals: 'never' })}</strong>
               <small>sur {formatCents(data.year.recovered, { decimals: 'never' })} recouvrés</small>
             </div>
             <div className={css.kpi}>
-              <span>Commissions 2026</span>
+              <span>Commissions {year}</span>
               <strong>{formatCents(data.year.fees, { decimals: 'never' })}</strong>
-              <small>8 % HT des sommes recouvrées</small>
+              {/* The rate of the creditor's own mandate (06/12/2026). */}
+              <small>{data.rate === null ? 'sur les sommes recouvrées' : `${data.rate.toLocaleString('fr-FR')} % HT des sommes recouvrées`}</small>
             </div>
           </section>
           <section aria-label="Historique des reversements" className={css.panel} data-flush>

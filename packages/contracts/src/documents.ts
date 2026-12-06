@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { cents } from './money';
-import { splitPlan } from './collection';
+import { planDates, splitPlan } from './collection';
+import { ID_MAX } from './limits';
 
 export const documentCategory = z.enum(['REMINDER_LETTER', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'INVOICE', 'EVIDENCE', 'COURT', 'REMITTANCE', 'RECEIPT']);
 export type DocumentCategory = z.infer<typeof documentCategory>;
@@ -14,6 +15,16 @@ export const DOCUMENT_CATEGORIES: Record<DocumentCategory, string> = {
   REMITTANCE: 'Relevés de reversement',
   RECEIPT: 'Quittances',
 };
+/** Where a document stands, as « Statut » filters the list (06/12/2026); its label is `status` of the item. */
+export const documentState = z.enum(['TO_FILE', 'SCANNING', 'BLOCKED', 'SHARED', 'RECEIVED']);
+export type DocumentState = z.infer<typeof documentState>;
+export const DOCUMENT_STATES: Record<DocumentState, string> = {
+  TO_FILE: 'À classer',
+  SCANNING: 'Analyse en cours',
+  BLOCKED: 'Bloqué par l’antivirus',
+  SHARED: 'Partagé au créancier',
+  RECEIVED: 'Reçu',
+};
 export const documentItem = z.object({
   id: z.string(),
   category: documentCategory,
@@ -26,20 +37,57 @@ export const documentItem = z.object({
   date: z.iso.date(),
   size: z.string(),
   kind: z.enum(['PDF', 'DOCX', 'PNG', 'JPEG']),
+  state: documentState,
   status: z.string(),
   tone: z.enum(['info', 'success', 'neutral', 'marine', 'warning']),
+  /** The last sending of the document (« Lettre recommandée · envoyée le 18/11/2026 »); « — » without any. */
   tracking: z.string(),
   author: z.string(),
   /** The original that left with the access code is kept encrypted (question 118): said to the Director alone. */
   sealedOriginal: z.boolean().optional(),
+  /**
+   * Opening its file is noted in the audit, as a download (06/12/2026): a case this person does not act on (the Director
+   * on another's), or none (to be filed). Its preview then waits for « Afficher l’aperçu ».
+   */
+  auditedReading: z.boolean(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
-export const documentsData = z.object({
-  items: z.array(documentItem),
-  total: z.number().int(),
-  size: z.string(),
-  counts: z.record(documentCategory, z.number().int()),
+export const documentSort = z.enum(['date', 'name']);
+export type DocumentSort = z.infer<typeof documentSort>;
+export const DOCUMENT_SORTS: Record<DocumentSort, string> = { date: 'Plus récents', name: 'Nom (A à Z)' };
+/**
+ * The filters of « Tous les documents », in the URL (06/12/2026): the search itself, which may name a debtor or an
+ * invoice, goes in the body (`searchBody`), never in the URL.
+ */
+export const documentSearchQuery = z.object({
+  category: z.union([documentCategory, z.literal('all')]).default('all'),
+  creditor: z.string().max(ID_MAX).default('all'),
+  state: z.union([documentState, z.literal('all')]).default('all'),
+  sort: documentSort.default('date'),
+  page: z
+    .string()
+    .regex(/^\d{1,5}$/u)
+    .transform(Number)
+    .refine((page) => page >= 1)
+    .default(1),
+  /** Lines per page, as the other lists offer them. */
+  size: z.enum(['25', '50', '100']).transform(Number).default(25),
 });
+export type DocumentSearch = z.infer<typeof documentSearchQuery>;
+/** One page of « Tous les documents », found by the API among all the documents the person may read. */
+export const documentList = z.object({
+  items: z.array(documentItem),
+  /** Documents matching the filters and the search, every page. */
+  found: z.number().int().nonnegative(),
+  /** The page given: the last one when the one asked is beyond. */
+  page: z.number().int().positive(),
+  /** Every document the person may read, and their size: the line under the title. */
+  total: z.number().int().nonnegative(),
+  size: z.string(),
+  /** By category, with the other filters and the search: the counts of « Catégories de documents ». */
+  counts: z.record(documentCategory, z.number().int().nonnegative()),
+});
+export type DocumentList = z.infer<typeof documentList>;
 
 /** « Historique » of a document: what the team may read of its life, oldest first (the audit only for whoever reads it). */
 export const documentHistory = z.object({
@@ -63,7 +111,8 @@ export const composeChannel = z.enum(['EMAIL_PDF', 'EMAIL_SIGNATURE', 'REGISTERE
 export type ComposeChannel = z.infer<typeof composeChannel>;
 export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
   EMAIL_PDF: 'E-mail avec PDF joint',
-  EMAIL_SIGNATURE: 'E-mail avec lien de signature',
+  // The debtor space, where the proposal of a plan is accepted (« Accepter cet échéancier »): no electronic signature.
+  EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace débiteur',
   REGISTERED_LETTER: 'Lettre recommandée avec AR (MySendingBox)',
   LETTER: 'Courrier simple (MySendingBox)',
   DOWNLOAD: 'Télécharger seulement',
@@ -160,6 +209,17 @@ export const installmentReminderBody = z.object({
 /** The code of a channel from the label shown in the list « Envoi ». */
 export const composeChannelOf = (label: string): ComposeChannel =>
   (Object.keys(COMPOSE_CHANNELS) as ComposeChannel[]).find((code) => COMPOSE_CHANNELS[code] === label) ?? 'DOWNLOAD';
+/**
+ * Whether a letter of Rédiger un courrier waits for the first letter of its case (question 83), which only a registered
+ * letter becomes: the firm reminder and the formal notice quote it, whatever the channel; nothing leaves by e-mail before
+ * it; a plain letter never is one, so its reminder waits too. The certificate never waits; the PDF alone of a friendly
+ * reminder or of a plan is sent to nobody.
+ */
+export function needsFirstLetter(template: LetterTemplate, channel: ComposeChannel): boolean {
+  if (template === 'FIRM' || template === 'FORMAL_NOTICE') return true;
+  if (template === 'FRIENDLY') return channel === 'EMAIL_PDF' || channel === 'LETTER';
+  return template === 'PAYMENT_PLAN' && channel === 'EMAIL_SIGNATURE';
+}
 /** What a grouped sending did: how many left for the queue, and which cases were left out, with the reason. */
 export const sendingOutcome = z.object({
   queued: z.number().int().nonnegative(),
@@ -266,6 +326,21 @@ export const letterRecipient = z.object({
 export type LetterRecipient = z.infer<typeof letterRecipient>;
 /** The API reads the file, then attaches it to a case its author may act on, or leaves it to be filed. */
 export const importedDocument = z.object({ id: z.string(), status: z.enum(['ATTACHED', 'TO_FILE']) });
+/**
+ * A case where a document to file may go (« Rattacher à un dossier », 06/12/2026): open, and one acts on it. What tells it
+ * apart from the cases of the same name comes with it.
+ */
+export const documentCase = z.object({
+  id: z.string(),
+  debtor: z.string(),
+  /** « SIRET 512 384 920 00027 », or « Particulier ». */
+  identifier: z.string(),
+  creditor: z.string(),
+  reference: z.string(),
+});
+export type DocumentCase = z.infer<typeof documentCase>;
+export const documentCases = z.object({ items: z.array(documentCase) });
+export type DocumentCases = z.infer<typeof documentCases>;
 export const composeData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string() }),
   recipients: z.array(letterRecipient),
@@ -310,5 +385,8 @@ export function letterAmount(template: LetterTemplate, recipient: LetterRecipien
  */
 export const reminderAmount = (level: number, owed: { principal: number; fees: number; interest: number }) =>
   owed.principal + (level >= 2 ? owed.fees : 0) + (level >= 3 ? owed.interest : 0);
-export const letterSchedule = (total: number, months: number) =>
-  splitPlan(total, months).map((amount, index) => ({ date: new Date(Date.UTC(2026, 11 + index, 15)).toISOString().slice(0, 10), amount }));
+/** The installments a payment plan letter shows: on the 15th of each month from the next one, as the plan the API opens. */
+export const letterSchedule = (total: number, months: number, today: string) => {
+  const dates = planDates(months, today);
+  return splitPlan(total, months).map((amount, index) => ({ date: dates[index]!, amount }));
+};
