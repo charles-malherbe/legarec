@@ -255,17 +255,18 @@ export const callHandlers = [
       () => true,
       (_info, session) =>
         HttpResponse.json({
-          call: callState.incoming && staffWithCases(session)
-            ? {
-                caseId: 'demo',
-                name: 'Julien Ferrand',
-                company: 'Bâtiplus SAS',
-                phone: '04 72 18 45 90',
-                reference: 'LGR-2026-00142',
-                creditor: 'Matériaux Delta',
-                last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
-              }
-            : null,
+          call:
+            callState.incoming && staffWithCases(session)
+              ? {
+                  caseId: 'demo',
+                  name: 'Julien Ferrand',
+                  company: 'Bâtiplus SAS',
+                  phone: '04 72 18 45 90',
+                  reference: 'LGR-2026-00142',
+                  creditor: 'Matériaux Delta',
+                  last: 'Dernier échange : demande d’échéancier par e-mail ce matin, 10:24',
+                }
+              : null,
         }),
     ),
   ),
@@ -283,6 +284,8 @@ export const callHandlers = [
     onTarget(async (item, { request }) => {
       const parsed = callQualification.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      // As the API: a recap by e-mail or a request to the creditor is not made yet, and refuses the whole sheet.
+      if (parsed.data.sendRecap || parsed.data.dispute?.askCreditor) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
       return done();
