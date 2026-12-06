@@ -67,6 +67,7 @@ const create = async (some: object = {}) => {
   return (answer.body as { id: string }).id;
 };
 const file = async (id: string, as = 'director') => creditorFile.parse((await call(as, 'GET', `/${id}/file`)).body);
+const sirenOf = async (id: string) => (await file(id)).siren;
 const account = (iban = IBAN) => ({ holder: 'Boulangeries Rivaud SAS', iban, bic: 'PSSTFRPPXXX' });
 /** Two lines of one request may share their millisecond: then in the order they were written. */
 const actions = async (id: string) =>
@@ -132,7 +133,12 @@ describe('a creditor', () => {
 
   it('changes with the version that was read, the contacts with it', async () => {
     const id = await create();
-    const changed = { version: 1, identity: { ...identity, city: 'Lyon', managerId: test.s.officerA }, contacts: [{ ...contacts[0]!, name: 'Marc Teyssier' }] };
+    const changed = {
+      version: 1,
+      siren: await sirenOf(id),
+      identity: { ...identity, city: 'Lyon', managerId: test.s.officerA },
+      contacts: [{ ...contacts[0]!, name: 'Marc Teyssier' }],
+    };
     expect((await call('manager', 'PUT', `/${id}`, changed)).status).toBe(204);
     expect(await call('director', 'PUT', `/${id}`, changed)).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
     expect(await file(id)).toMatchObject({ version: 2, identity: { city: 'Lyon' }, contacts: [{ name: 'Marc Teyssier' }], updatedBy: 'Remi Test' });
@@ -538,18 +544,35 @@ describe('what is left out', () => {
     try {
       expect(creditorChoices.parse((await call('director', 'GET', '/choices')).body).managers.map((manager) => manager.id)).not.toContain(test.s.officerB);
       for (const managerId of [test.s.officerB, test.s.developer])
-        expect(await call('director', 'PUT', `/${id}`, { version: 1, identity: { ...identity, managerId }, contacts })).toMatchObject({
-          status: 422,
-          body: { fields: ['identity.managerId'] },
-        });
+        expect(await call('director', 'PUT', `/${id}`, { version: 1, siren: await sirenOf(id), identity: { ...identity, managerId }, contacts })).toMatchObject(
+          {
+            status: 422,
+            body: { fields: ['identity.managerId'] },
+          },
+        );
     } finally {
       await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.officerB]);
     }
   });
 
+  it('takes a corrected SIREN, never one already held nor a wrong one (06/12/2026)', async () => {
+    const [id, other] = [await create(), await create()];
+    const fresh = siren();
+    const changed = (number: string, version = 1) => ({ version, siren: number, identity, contacts });
+    expect(await call('director', 'PUT', `/${id}`, changed(await sirenOf(other)))).toMatchObject({ status: 409, body: { code: 'SIREN_TAKEN' } });
+    expect((await call('director', 'PUT', `/${id}`, changed('123456789'))).status).toBe(422);
+    await rows("UPDATE creditors SET siret = siren || '00017' WHERE id = $1", [id]);
+    expect((await call('manager', 'PUT', `/${id}`, changed(`${fresh.slice(0, 3)} ${fresh.slice(3, 6)} ${fresh.slice(6)}`))).status).toBe(204);
+    expect(await rows('SELECT siren, siret FROM creditors WHERE id = $1', [id])).toEqual([{ siren: fresh, siret: null }]);
+    expect(await sirenOf(other)).not.toBe(fresh);
+  });
+
   it('is never the contacts of another creditor', async () => {
     const [left, right] = [await create(), await create()];
-    expect((await call('director', 'PUT', `/${left}`, { version: 1, identity, contacts: [{ ...contacts[0]!, name: 'Marc Teyssier' }] })).status).toBe(204);
+    expect(
+      (await call('director', 'PUT', `/${left}`, { version: 1, siren: await sirenOf(left), identity, contacts: [{ ...contacts[0]!, name: 'Marc Teyssier' }] }))
+        .status,
+    ).toBe(204);
     expect((await file(right)).contacts).toEqual(contacts);
   });
 
@@ -588,7 +611,7 @@ describe('what is left out', () => {
 describe('what is noted', () => {
   it('of a creditor, its mandate and its account, each time', async () => {
     const id = await create();
-    await call('director', 'PUT', `/${id}`, { version: 1, identity, contacts });
+    await call('director', 'PUT', `/${id}`, { version: 1, siren: await sirenOf(id), identity, contacts });
     await call('director', 'POST', `/${id}/bank-accounts`, { replaces: null, account: account() });
     const before = (await file(id)).bankAccount!;
     await call('manager', 'POST', `/${id}/bank-accounts/${before.id}/confirm`, { confirmedWith: 'Élodie Rivaud' });

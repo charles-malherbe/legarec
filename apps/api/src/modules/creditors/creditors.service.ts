@@ -1,5 +1,6 @@
 import {
   hasDelegation,
+  isValidSiren,
   type CreditorFile,
   type CreditorListItem,
   type CreditorFigures,
@@ -259,12 +260,20 @@ export class CreditorsService {
     return { id };
   }
 
-  async change(actor: StaffActor, id: string, { version, identity, contacts }: z.infer<typeof creditorChanges>): Promise<void> {
+  async change(actor: StaffActor, id: string, { version, siren: typed, identity, contacts }: z.infer<typeof creditorChanges>): Promise<void> {
     const { tx } = this.database;
     await this.checkManager(identity.managerId);
+    const siren = compact(typed);
+    const before = await tx.creditor.findUnique({ where: { id }, select: { siren: true, siret: true } });
+    if (!before) throw notFound();
+    // A new SIREN, corrected by the Director or the manager: unique, and the SIRET of another company is dropped.
+    const renumbered = (before.siren ?? '') !== siren;
+    if (renumbered && !isValidSiren(siren)) throw invalid({ fields: ['siren'] });
+    if (renumbered && (await tx.creditor.findUnique({ where: { siren }, select: { id: true } }))) throw conflict('SIREN_TAKEN');
+    const number = renumbered ? { siren, ...(before.siret && !before.siret.startsWith(siren) ? { siret: null } : {}) } : {};
     const { count } = await tx.creditor.updateMany({
       where: { id, version },
-      data: { ...columns(identity), version: { increment: 1 }, updatedBy: actor.userId, updatedAt: new Date() },
+      data: { ...columns(identity), ...number, version: { increment: 1 }, updatedBy: actor.userId, updatedAt: new Date() },
     });
     if (!count) {
       if (!(await tx.creditor.findUnique({ where: { id }, select: { id: true } }))) throw notFound();

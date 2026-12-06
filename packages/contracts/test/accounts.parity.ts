@@ -607,11 +607,11 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 422,
     answer: refused('INVALID'),
   },
-  { as: 'manager', request: 'PUT /creditors/{creditorId}', body: { version: 99, identity: CREDITOR.identity, contacts: CREDITOR.contacts }, ...CHANGED },
+  { as: 'manager', request: 'PUT /creditors/{creditorId}', body: { version: 99, siren: '732829106', identity: CREDITOR.identity, contacts: CREDITOR.contacts }, ...CHANGED },
   {
     as: 'officer',
     request: 'PUT /creditors/{creditorId}',
-    body: { version: 1, identity: CREDITOR.identity, contacts: CREDITOR.contacts },
+    body: { version: 1, siren: '732829106', identity: CREDITOR.identity, contacts: CREDITOR.contacts },
     status: 403,
     answer: code('FORBIDDEN'),
   },
