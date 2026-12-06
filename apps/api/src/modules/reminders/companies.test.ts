@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companyRegister, sameEstablishment, type Establishment } from './companies';
+import { companyRegister, sameEstablishment, type Establishment } from '../../letters/companies';
 
 const to = { name: 'Débiteur', lines: ['Bâtiment B', '14 avenue des Tilleuls'], postalCode: '69003', city: 'Lyon' };
 const known: Establishment = { siret: '55310000100012', active: true, street: '14 AV DES TILLEULS', postalCode: '69003', city: 'LYON 3EME' };

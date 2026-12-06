@@ -16084,6 +16084,9 @@
                           },
                           "author": {
                             "type": "string"
+                          },
+                          "sealedOriginal": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -16342,6 +16345,26 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/documents/{id}/original": {
+      "get": {
+        "operationId": "DocumentsController_original",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "L’original envoyé, avec le code d’accès, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
           ]
         }
       }

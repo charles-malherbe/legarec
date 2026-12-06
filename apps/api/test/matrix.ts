@@ -1225,8 +1225,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: (test) => documentPath(test, '/file'),
     expect: only({ director: 500, manager: 500, managerAlone: 500, officerA: 404, officerB: 404, liar: 404 }),
   },
-  // The original that carried the access code (question 118): the Director alone; this document has none.
-  'GET /staff/documents/:id/original': { path: (test) => documentPath(test, '/original'), expect: only({ director: 404 }) },
+  // The original that carried the access code (question 118): the Director alone, checked again by PostgreSQL; this document has none.
+  'GET /staff/documents/:id/original': { path: (test) => documentPath(test, '/original'), expect: only({ director: 404, liar: 404 }) },
   // Templates: read by the team; imported, restored and submitted by the Director and the manager; published by the Director,
   // or the manager on their behalf. The liar is let in by the guard, then refused by PostgreSQL.
   'GET /staff/templates': { expect: staffOf(200) },
