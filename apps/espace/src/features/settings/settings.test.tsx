@@ -1,5 +1,5 @@
 import { checkTemplate } from '@legarec/contracts/templateCheck';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -842,8 +842,8 @@ describe('account and help', () => {
 
 // Last: the toast of an extension stays on screen a while (DECISIONS.md, 28/11/2026).
 describe('telephony settings', () => {
-  it('takes the address of the 3CX instance and the extensions in the technical settings, then opens 3CX from Appels', async () => {
-    openAs('dev', '/parametres/techniques/telephonie');
+  it('takes the address of the 3CX instance in Secrets et clés and the extensions in Téléphonie, then opens 3CX from Appels', async () => {
+    openAs('dev', '/parametres/techniques/secrets');
     const address = await screen.findByLabelText('Adresse du standard 3CX');
     expect(address).toHaveValue('');
     expect(document.body.textContent).not.toMatch(/on3cx/);
@@ -856,6 +856,9 @@ describe('telephony settings', () => {
     const dialog = screen.queryByRole('alertdialog');
     if (dialog) await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer|Confirmer/ }));
     await waitFor(() => expect(screen.queryByText(/Modifications non enregistrées/)).toBeNull());
+    cleanup();
+    openAs('dev', '/parametres/techniques/telephonie');
+    expect(await screen.findByText('Se saisit dans Secrets et clés, avec les clés de 3CX')).toBeVisible();
     await userEvent.click(await screen.findByRole('button', { name: 'Modifier le poste de Hugo BENALI' }));
     const extension = screen.getByLabelText('Poste de Hugo BENALI');
     await userEvent.clear(extension);

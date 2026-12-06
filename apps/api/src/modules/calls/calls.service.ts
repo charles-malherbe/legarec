@@ -183,7 +183,7 @@ export class CallsService {
     const durations = today_.filter((row) => row.endedAt).map((row) => row.endedAt!.getTime() - row.startedAt.getTime());
     const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length / 1000) : 0;
     const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
-    const instance = settings.text('technical', 'telephonie', 'instance');
+    const instance = settings.text('technical', 'secrets', 'instance');
     return {
       // No campaign in the firm yet: the queue of the day (question 242).
       campaign: 'Appels du jour',
