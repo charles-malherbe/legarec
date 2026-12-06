@@ -12,6 +12,7 @@ import {
   splitPlan,
   type PaymentPlan,
   type PlanSimulation,
+  type SendingOutcome,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -40,6 +41,8 @@ import layout from '@legarec/ui/layout.module.css';
 import { counted, eachOf, namesOf } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+import { refusalOf } from '../cases/ReminderForm';
+import { withSkipped } from '../documents/ComposePage';
 
 // FullCalendar is only loaded when the calendar view is opened.
 const PlansCalendar = lazy(() => import('./PlansCalendar').then((module) => ({ default: module.PlansCalendar })));
@@ -77,6 +80,8 @@ export function PlansPage() {
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('list');
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  /** Why the API refused the reminder of a plan (409): said under the buttons of that plan, until the next sending. */
+  const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   /** Group actions on the list: the Director's alone (06/12/2026). */
   const groups = useCurrentUser().role === 'DIRECTOR';
   const detail = useRef<HTMLElement>(null);
@@ -151,16 +156,33 @@ export function PlansPage() {
         { k: 'Échéances rappelées', v: formatCents(picked.reduce((sum, plan) => sum + (next(plan)?.amount ?? 0), 0)) },
       ],
       onConfirm: async () => {
-        const { done, failed } = await eachOf(picked, (plan) => {
+        setRefusal(null);
+        // Refused by a rule (409): not a failure, its reason is said as for the grouped reminders of Débiteurs.
+        const skipped: SendingOutcome['skipped'] = [];
+        const { done, failed } = await eachOf(picked, async (plan) => {
           const due = next(plan)!;
-          return change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
+          try {
+            await change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
+          } catch (error) {
+            const reason = refusalOf(error);
+            if (reason) skipped.push({ id: plan.id, reason: reason.code });
+            throw error;
+          }
         });
+        // Refused or failed, a plan stays selected.
         setChosen(failed.map((plan) => plan.id));
+        // Any other failure is told as before; the refusals follow, counted by reason (« 2 non envoyés : … »).
+        const broken = failed.length - skipped.length;
         toast({
-          message: failed.length
-            ? `${counted(done.length, 'rappel')} envoyé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'rappel')} n’a pas pu partir, ${failed.length > 1 ? 'ils restent sélectionnés' : 'il reste sélectionné'}.`
-            : `${counted(done.length, 'rappel')} d’échéance envoyé${done.length > 1 ? 's' : ''} par e-mail.`,
-          tone: failed.length ? 'danger' : undefined,
+          message: withSkipped(
+            { queued: done.length, skipped },
+            broken
+              ? `${counted(done.length, 'rappel')} envoyé${done.length > 1 ? 's' : ''} ; ${counted(broken, 'rappel')} n’a pas pu partir, ${broken > 1 ? 'ils restent sélectionnés' : 'il reste sélectionné'}.`
+              : done.length
+                ? `${counted(done.length, 'rappel')} d’échéance envoyé${done.length > 1 ? 's' : ''} par e-mail.`
+                : 'Aucun rappel n’est parti.',
+          ),
+          tone: broken || !done.length ? 'danger' : undefined,
         });
       },
     });
@@ -175,7 +197,16 @@ export function PlansPage() {
         { k: 'Échéance', v: `${due.number}/${plan.installments.length} · ${formatDate(due.date)} · ${formatCents(due.amount)}` },
       ],
       onConfirm: async () => {
-        await change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
+        setRefusal(null);
+        try {
+          await change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
+        } catch (error) {
+          // Refused by a rule (409): nothing has left, and the reason stays under the buttons; any other failure, as before.
+          const reason = refusalOf(error);
+          if (!reason) throw error;
+          setRefusal({ id: plan.id, text: reason.text });
+          return;
+        }
         toast({ message: `Rappel de l’échéance envoyé à ${debtorName(plan)} par e-mail.` });
       },
     });
@@ -430,6 +461,7 @@ export function PlansPage() {
                     />
                   </div>
                 )}
+                {refusal?.id === current.id && <Alerte tone="danger" compact text={`Le rappel n’est pas parti : ${refusal.text}.`} />}
               </div>
             </Carte>
           )}

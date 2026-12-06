@@ -23,7 +23,7 @@ const TEMPLATES: { value: Template; label: string }[] = [
 const LEVELS: Record<Template, number> = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 };
 const labelOf = <T extends string>(items: { value: T; label: string }[], value: T) => items.find((item) => item.value === value)?.label ?? value;
 /** Why the API refused: its code and the words of the firm; null for any other failure. */
-const refusalOf = (error: unknown) => {
+export const refusalOf = (error: unknown) => {
   const code = error instanceof ApiError && error.status === 409 ? sendingRefusal.safeParse((error.body as { code?: unknown } | null)?.code) : null;
   return code?.success ? { code: code.data, text: SENDING_REFUSALS[code.data] } : null;
 };

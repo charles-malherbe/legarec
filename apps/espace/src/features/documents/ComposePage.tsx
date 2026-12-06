@@ -44,7 +44,7 @@ type Data = z.infer<typeof composeData>;
 const CHANNELS = Object.values(COMPOSE_CHANNELS);
 
 /** What a grouped sending left out, after what it did: « 2 non envoyés : … ». */
-const withSkipped = (outcome: SendingOutcome, done: string) => {
+export const withSkipped = (outcome: SendingOutcome, done: string) => {
   const left = skippedText(outcome);
   return left ? `${done} ${left}.` : done;
 };
