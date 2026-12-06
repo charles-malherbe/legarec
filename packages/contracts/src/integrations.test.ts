@@ -7,6 +7,7 @@ describe('the state of the integrations (05/12/2026)', () => {
     expect(none.states.Resend).toEqual({ text: 'Clé à saisir', tone: 'warning' });
     expect(none.states['OVHcloud Object Storage']).toEqual({ text: 'Fichiers sur le serveur', tone: 'warning' });
     expect(none.states['Données entreprises']).toEqual({ text: 'Registres publics · sans clé', tone: 'success' });
+    expect(none.states['La Poste']).toEqual({ text: 'Clé à saisir', tone: 'warning' });
     expect(none.active).toBe(1);
     expect(none.hooks).toBe('Aucun point de terminaison actif');
   });
@@ -32,5 +33,14 @@ describe('the state of the integrations (05/12/2026)', () => {
       text: 'Production · clé à saisir',
       tone: 'warning',
     });
+  });
+  it('follows the registered letters with La Poste only when they are posted for real (06/12/2026)', () => {
+    const keys = new Set(['MYSENDINGBOX_API_KEY', 'LAPOSTE_API_KEY']);
+    expect(integrationStates(keys, 'production').states['La Poste']).toEqual({ text: 'Connecté', tone: 'success' });
+    expect(integrationStates(keys, 'production').active).toBe(3);
+    // The key typed beforehand: nothing asked of La Poste while the letters are test ones.
+    for (const inactive of [integrationStates(keys), integrationStates(keys, 'production', false)])
+      expect(inactive.states['La Poste']).toEqual({ text: 'Inactif tant que les courriers sont en test', tone: 'neutral' });
+    expect(integrationStates(new Set(['MYSENDINGBOX_API_KEY']), 'production').states['La Poste']).toEqual({ text: 'Clé à saisir', tone: 'warning' });
   });
 });

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { CompanyRegister, Establishment } from '../../letters/companies';
+import type { TrackingClient } from '../../letters/laposte';
 import type { FormClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
@@ -29,6 +30,14 @@ const letters: FormClient = (url, init) => {
     else file = value;
   asked.push({ url, headers: init.headers, fields, file });
   return answer();
+};
+/** What La Poste was asked, and what it answers next (API Suivi v2). */
+const postalAsked: { url: string; headers: Record<string, string> }[] = [];
+let postalAnswer: () => Promise<{ status: number; json(): Promise<unknown> }> = () =>
+  Promise.resolve({ status: 404, json: () => Promise.resolve({ returnCode: 404 }) });
+const postal: TrackingClient = (url, init) => {
+  postalAsked.push({ url, headers: init.headers });
+  return postalAnswer();
 };
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const call = (as: string, method: string, path: string, body?: unknown) =>
@@ -546,7 +555,7 @@ describe('with the test key of MySendingBox', () => {
 describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
   beforeAll(async () => {
     await worker.stop();
-    worker = startMailWorker(test, { letters, realLetters: true });
+    worker = startMailWorker(test, { letters, postal, realLetters: true });
     await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
     await setFirm('letters', 'Production');
   });
@@ -603,9 +612,13 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     // Neither the address nor what MySendingBox said in the journals.
     for (const line of test.logs) expect(line).not.toContain('Tilleuls');
   });
-  /** What MySendingBox says of the letter `ref` when asked. */
-  const knows = (ref: string, events: { name: string; created_at: string }[], mode = 'live') => {
-    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: ref, mode, events, to: { address_line1: '14 avenue des Tilleuls' } }) });
+  /** What MySendingBox says of the letter `ref` when asked, with the number La Poste tracks it by once it is known. */
+  const knows = (ref: string, events: { name: string; created_at: string }[], mode = 'live', tracking?: string) => {
+    answer = () =>
+      Promise.resolve({
+        status: 200,
+        json: () => Promise.resolve({ _id: ref, mode, events, to: { address_line1: '14 avenue des Tilleuls' }, ...(tracking ? { tracking_number: tracking } : {}) }),
+      });
   };
   const hook = (body: unknown) =>
     test.call('POST', '/hooks/mysendingbox', { file: Buffer.from(JSON.stringify(body)), headers: { 'content-type': 'application/json' } });
@@ -623,7 +636,7 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     );
   const tracked = async (caseId: string) =>
     await rows<{ title: string; detail: string }>(
-      "SELECT title, detail FROM case_events WHERE case_id = $1 AND kind IN ('REMINDER_DELIVERED', 'REMINDER_UNDELIVERED') ORDER BY occurred_at",
+      "SELECT title, detail FROM case_events WHERE case_id = $1 AND kind IN ('REMINDER_PRESENTED', 'REMINDER_DELIVERED', 'REMINDER_UNDELIVERED') ORDER BY occurred_at",
       [caseId],
     );
 
@@ -686,6 +699,89 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     expect((await hook({ event: { letter: 'ltr_track_3' } })).status).toBe(204);
     await worker.run();
     expect(await facts(other.id)).toEqual([{ posted: false, delivered: false, undelivered: null }]);
+  });
+
+  /** What La Poste says of the number `number` when asked: codes and dates, with labels that name a post office. */
+  const postalKnows = (number: string, events: { code: string; date: string }[]) => {
+    postalAnswer = () =>
+      Promise.resolve({
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            returnCode: 200,
+            shipment: { idShip: number, event: events.map((event) => ({ ...event, label: 'Bureau de poste de Lyon Part-Dieu' })) },
+          }),
+      });
+  };
+  const postalFacts = (caseId: string) =>
+    rows<{ number: string | null; presented: boolean; delivered: boolean }>(
+      'SELECT tracking_number AS number, presented_at IS NOT NULL AS presented, delivered_at IS NOT NULL AS delivered FROM sendings WHERE case_id = $1',
+      [caseId],
+    );
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+  it('keeps the number of a registered letter, and asks La Poste about it once its key is typed (API Suivi v2)', async () => {
+    await rows("DELETE FROM vault_secrets WHERE name = 'LAPOSTE_API_KEY'");
+    const found = await sentLetter('ltr_postal_1');
+    knows('ltr_postal_1', [{ name: 'letter.sent', created_at: minutesAgo(30) }], 'live', '1A 012 345 6789 0');
+    postalAsked.splice(0);
+    await sweepLetters(worker.asWorker, worker.letterTracking);
+    // Without the key of La Poste, the number is kept all the same; La Poste is not asked.
+    expect(await postalFacts(found.id)).toEqual([{ number: '1A01234567890', presented: false, delivered: false }]);
+    expect(postalAsked).toEqual([]);
+    await storeKey('LAPOSTE_API_KEY', 'okapi-key-of-the-firm');
+    postalKnows('1A01234567890', [
+      { code: 'PC1', date: minutesAgo(20) },
+      { code: 'AG1', date: minutesAgo(10) },
+    ]);
+    // MySendingBox no longer gives the number: the one kept is asked about, the key in a header.
+    knows('ltr_postal_1', [{ name: 'letter.sent', created_at: minutesAgo(30) }]);
+    await sweepLetters(worker.asWorker, worker.letterTracking);
+    expect(postalAsked).toEqual([
+      { url: 'https://api.laposte.fr/suivi/v2/idships/1A01234567890?lang=fr_FR', headers: { 'x-okapi-key': 'okapi-key-of-the-firm', accept: 'application/json' } },
+    ]);
+    expect(await postalFacts(found.id)).toEqual([{ number: '1A01234567890', presented: true, delivered: false }]);
+    expect(await tracked(found.id)).toEqual([{ title: 'Courrier avisé', detail: 'Courrier recommandé · relance amiable · en instance au bureau de poste' }]);
+    // Collected at the post office: delivered, each fact said once.
+    postalKnows('1A01234567890', [
+      { code: 'AG1', date: minutesAgo(10) },
+      { code: 'DI1', date: minutesAgo(1) },
+    ]);
+    await sweepLetters(worker.asWorker, worker.letterTracking);
+    await sweepLetters(worker.asWorker, worker.letterTracking);
+    expect(await postalFacts(found.id)).toEqual([{ number: '1A01234567890', presented: true, delivered: true }]);
+    expect(await tracked(found.id)).toEqual([
+      { title: 'Courrier avisé', detail: 'Courrier recommandé · relance amiable · en instance au bureau de poste' },
+      { title: 'Courrier distribué', detail: 'Courrier recommandé · relance amiable' },
+    ]);
+    // Neither the number, nor what La Poste said, nor its key in the journals.
+    for (const line of test.logs) expect(line).not.toMatch(/1A01234567890|Part-Dieu|okapi-key/u);
+  });
+
+  it('writes what MySendingBox says when La Poste cannot be read, and never keeps a number that is not one', async () => {
+    await storeKey('LAPOSTE_API_KEY', 'okapi-key-of-the-firm');
+    const found = await sentLetter('ltr_postal_2');
+    knows(
+      'ltr_postal_2',
+      [
+        { name: 'letter.sent', created_at: minutesAgo(30) },
+        { name: 'letter.distributed', created_at: minutesAgo(1) },
+      ],
+      'live',
+      '1A99999999990',
+    );
+    postalAnswer = () => Promise.resolve({ status: 500, json: () => Promise.resolve({ returnMessage: 'Erreur sur 1A99999999990' }) });
+    await sweepLetters(worker.asWorker, worker.letterTracking);
+    expect(await postalFacts(found.id)).toEqual([{ number: '1A99999999990', presented: false, delivered: true }]);
+    expect(test.logs.some((line) => line.includes('letter not read at La Poste') && line.includes('PROVIDER_FAILED'))).toBe(true);
+    for (const line of test.logs) expect(line).not.toContain('1A99999999990');
+    // A number of another shape is not kept, and La Poste is not asked about it.
+    const other = await sentLetter('ltr_postal_3');
+    knows('ltr_postal_3', [{ name: 'letter.sent', created_at: minutesAgo(30) }], 'live', '1A0123-?');
+    postalAsked.splice(0);
+    await sweepLetters(worker.asWorker, worker.letterTracking);
+    expect(await postalFacts(other.id)).toEqual([{ number: null, presented: false, delivered: false }]);
+    expect(postalAsked).toEqual([]);
   });
 
   it('never makes a plain letter the first letter: before it, a friendly reminder leaves by registered letter only (question 83)', async () => {
@@ -767,6 +863,18 @@ describe('the events of a letter', () => {
     ).toEqual({
       posted: at(2),
       delivered: at(3),
+    });
+    // Nobody signed for it: a notice was left, then it was collected at the post office.
+    expect(
+      trackOf([
+        { name: 'letter.waiting_to_be_withdrawn', at: at(5) },
+        { name: 'letter.sent', at: at(2) },
+        { name: 'letter.distributed', at: at(8) },
+      ]),
+    ).toEqual({
+      posted: at(2),
+      presented: at(5),
+      delivered: at(8),
     });
   });
   it('name a letter from the event or the letter of a webhook, and nothing else', () => {

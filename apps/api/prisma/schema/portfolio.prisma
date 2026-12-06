@@ -567,6 +567,10 @@ model Sending {
   undeliveredAt DateTime?      @map("undelivered_at") @db.Timestamptz(3)
   undeliveredReason String?    @map("undelivered_reason")
   complainedAt  DateTime?      @map("complained_at") @db.Timestamptz(3)
+  /// What La Poste says of a registered letter (API Suivi v2, 06/12/2026): the number it is tracked by, as MySendingBox
+  /// gives it, and the day a notice was left because nobody signed for it. Written once each, by the worker alone.
+  trackingNumber String?       @map("tracking_number")
+  presentedAt   DateTime?      @map("presented_at") @db.Timestamptz(3)
 
   case     Case      @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   contact  CaseContact? @relation(fields: [contactId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)

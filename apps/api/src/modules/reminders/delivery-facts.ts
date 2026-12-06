@@ -1,3 +1,4 @@
+import type { LetterUndelivered } from '../../letters/mysendingbox';
 import { dayOf } from '../../platform/format';
 
 /** « 12/11 », as the mockup writes the day of a bounce. */
@@ -88,5 +89,36 @@ export function reminderState(line: Fact & { status: 'QUEUED' | 'SENT' | 'FAILED
     return { state: 'UNDELIVERED', detail: `${why ?? 'non distribuée'} le ${shortDay(said.at)}` };
   }
   if (line.status === 'FAILED') return line.confirmedAt ? { state: 'SENT', detail: 'partie malgré un échec signalé' } : { state: 'FAILED', detail: null };
+  return { state: line.status, detail: null };
+}
+
+/** Why a letter did not arrive, as the history of the case says it: « Courrier non distribué · … · retourné à l’expéditeur ». */
+export const LETTER_UNDELIVERED: Record<LetterUndelivered, string> = {
+  RETURNED: 'retourné à l’expéditeur',
+  WRONG_ADDRESS: 'adresse erronée',
+  LOST: 'perdu par La Poste',
+  CANCELED: 'annulé chez MySendingBox',
+  PROVIDER_FAILED: 'échec chez MySendingBox',
+};
+
+export type LetterState = 'QUEUED' | 'SENT' | 'DELIVERED' | 'UNDELIVERED' | 'FAILED' | 'UNCERTAIN';
+
+/**
+ * Where one letter stands, for the case page (06/12/2026): delivered or back, as MySendingBox and La Poste said it, else
+ * the notice left by the postman; otherwise its own status. Each fact is written once, on a letter that left for real.
+ */
+export function letterState(line: {
+  status: 'QUEUED' | 'SENT' | 'FAILED' | 'UNCERTAIN';
+  presentedAt: Date | null;
+  deliveredAt: Date | null;
+  undeliveredAt: Date | null;
+  undeliveredReason: string | null;
+}): { state: LetterState; detail: string | null } {
+  if (line.deliveredAt) return { state: 'DELIVERED', detail: `distribué le ${shortDay(line.deliveredAt)}` };
+  if (line.undeliveredAt) {
+    const why = LETTER_UNDELIVERED[line.undeliveredReason as LetterUndelivered] as string | undefined;
+    return { state: 'UNDELIVERED', detail: `${why ?? 'non distribué'} le ${shortDay(line.undeliveredAt)}` };
+  }
+  if (line.presentedAt) return { state: line.status, detail: `avisé le ${shortDay(line.presentedAt)}, en instance au bureau de poste` };
   return { state: line.status, detail: null };
 }

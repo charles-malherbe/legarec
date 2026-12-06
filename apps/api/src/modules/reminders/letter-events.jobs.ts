@@ -1,10 +1,12 @@
-import type { LetterTrack, LetterUndelivered, MySendingBoxClient } from '../../letters/mysendingbox';
+import { mergedTrack, postalTrackOf, type LaPosteClient } from '../../letters/laposte';
+import type { LetterTrack, MySendingBoxClient } from '../../letters/mysendingbox';
 import type { Transaction } from '../../platform/database/database';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { trackOf } from '../../letters/mysendingbox';
 import type { Vault } from '../vault/vault';
+import { LETTER_UNDELIVERED } from './delivery-facts';
 import { detailOf } from './sendings.jobs';
 
 interface Line {
@@ -15,17 +17,11 @@ interface Line {
   created_at: Date;
   sent_at: Date | null;
   confirmed_at: Date | null;
+  presented_at: Date | null;
   delivered_at: Date | null;
   undelivered_at: Date | null;
+  tracking_number: string | null;
 }
-/** What the history says of a letter that did not arrive. */
-const WHY: Record<LetterUndelivered, string> = {
-  RETURNED: 'retourné à l’expéditeur',
-  WRONG_ADDRESS: 'adresse erronée',
-  LOST: 'perdu par La Poste',
-  CANCELED: 'annulé chez MySendingBox',
-  PROVIDER_FAILED: 'échec chez MySendingBox',
-};
 /** How long a letter is followed: far beyond the fifteen days La Poste keeps a registered letter at the counter. */
 const FOLLOWED_DAYS = 60;
 /** Letters asked again by each run of the clock: a few seconds of calls. */
@@ -34,23 +30,46 @@ const BATCH = 50;
 export interface LetterTracking {
   vault: Vault;
   mysendingbox: Pick<MySendingBoxClient, 'read'>;
+  /**
+   * La Poste (API Suivi v2, 06/12/2026): asked about a registered letter posted for real, once MySendingBox gave its
+   * number, with the key typed in Secrets (`LAPOSTE_API_KEY`). Never about a test letter, whose number is made up.
+   */
+  laposte: Pick<LaPosteClient, 'read'>;
   /** `MYSENDINGBOX_ENV=production`: only live letters, with the live key; otherwise only test ones, with the test key. */
   real: boolean;
   logger: AppLogger;
   now?: () => Date;
 }
+/** The code of a failure of La Poste for the journal, never its text. */
+const failureOf = (error: unknown) => (error instanceof Error && /^PROVIDER_[A-Z_]+$/u.test(error.message) ? error.message : 'UNEXPECTED');
 
-const note = (tx: Transaction, caseId: string, kind: string, title: string, detail: string, tone: 'success' | 'danger') =>
+const note = (tx: Transaction, caseId: string, kind: string, title: string, detail: string, tone: 'success' | 'info' | 'danger') =>
   tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, ${kind}, ${title}, ${detail}, ${tone}::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
 
-/** Each fact once, on the line and in the history of the case; a fact already written never changes. True when one was. */
-async function apply(tx: Transaction, line: Line, track: LetterTrack, now: Date): Promise<boolean> {
-  // The date of MySendingBox, between the request and now.
+/**
+ * Each fact once, on the line and in the history of the case; a fact already written never changes. True when one was.
+ * `number`: the number La Poste tracks a registered letter by, kept once.
+ */
+async function apply(tx: Transaction, line: Line, track: LetterTrack, number: string | null, now: Date): Promise<boolean> {
+  // The date of MySendingBox or of La Poste, between the request and now.
   const within = (at: Date) => new Date(Math.min(now.getTime(), Math.max(line.created_at.getTime(), at.getTime())));
   const about = detailOf({ channel: line.channel, template: line.template, level: null });
+  const registered = line.channel === 'REGISTERED_LETTER';
   let changed = false;
+  if (registered && number && !line.tracking_number) {
+    await tx.sending.updateMany({ where: { id: line.id, trackingNumber: null }, data: { trackingNumber: number } });
+    changed = true;
+  }
   if (track.posted && !line.confirmed_at) {
     await tx.sending.updateMany({ where: { id: line.id, confirmedAt: null }, data: { confirmedAt: within(track.posted) } });
+    changed = true;
+  }
+  // Nobody signed for it: a notice was left, and the letter waits at the post office. Written once; said in the history
+  // unless the history already tells how it ended (learnt late, it would read as if it were waiting still).
+  if (registered && track.presented && !line.presented_at && (track.posted || line.confirmed_at)) {
+    await tx.sending.updateMany({ where: { id: line.id, presentedAt: null }, data: { presentedAt: within(track.presented) } });
+    if (!line.delivered_at && !line.undelivered_at)
+      await note(tx, line.case_id, 'REMINDER_PRESENTED', 'Courrier avisé', `${about} · en instance au bureau de poste`, 'info');
     changed = true;
   }
   if (track.delivered && !line.delivered_at) {
@@ -67,27 +86,39 @@ async function apply(tx: Transaction, line: Line, track: LetterTrack, now: Date)
   } else if (track.undelivered && !line.undelivered_at && !line.delivered_at) {
     const { at, reason } = track.undelivered;
     await tx.sending.updateMany({ where: { id: line.id, undeliveredAt: null }, data: { undeliveredAt: within(at), undeliveredReason: reason } });
-    await note(tx, line.case_id, 'REMINDER_UNDELIVERED', 'Courrier non distribué', `${about} · ${WHY[reason]}`, 'danger');
+    await note(tx, line.case_id, 'REMINDER_UNDELIVERED', 'Courrier non distribué', `${about} · ${LETTER_UNDELIVERED[reason]}`, 'danger');
     changed = true;
   }
   return changed;
 }
 
 /**
- * Asks MySendingBox what became of a letter of ours, and writes it. Only a letter this database sent for real (`SENT`,
- * neither simulated nor of the other mode) is followed. The call is made outside any transaction; the line is then held
- * while what it says is written.
+ * Asks MySendingBox what became of a letter of ours, then La Poste for a registered letter posted for real whose number
+ * is known, and writes what they say. Only a letter this database sent for real (`SENT`, neither simulated nor of the
+ * other mode) is followed. The calls are made outside any transaction; the line is then held while it is written. When
+ * La Poste cannot be read, what MySendingBox says is written all the same: the next run asks La Poste again.
  */
 export async function refreshLetter(asApplication: Run, parts: LetterTracking, sending: string): Promise<boolean> {
-  const { vault, mysendingbox, real, logger, now = () => new Date() } = parts;
+  const { vault, mysendingbox, laposte, real, logger, now = () => new Date() } = parts;
   const known = await asApplication(async (tx) => {
-    const [line] = await tx.$queryRaw<{ id: string; provider_ref: string }[]>`
-      SELECT id, provider_ref FROM sendings
+    const [line] = await tx.$queryRaw<{ id: string; provider_ref: string; channel: string; tracking_number: string | null }[]>`
+      SELECT id, provider_ref, channel::text AS channel, tracking_number FROM sendings
       WHERE id = ${sending}::uuid AND channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL`;
     if (!line) return null;
-    const name = real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY';
-    const [stored] = await tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key(${name})`;
-    return { id: line.id, ref: line.provider_ref, key: stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null };
+    const key = async (name: string) => {
+      const [stored] = await tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key(${name})`;
+      return stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
+    };
+    const registered = line.channel === 'REGISTERED_LETTER';
+    return {
+      id: line.id,
+      ref: line.provider_ref,
+      registered,
+      number: line.tracking_number,
+      key: await key(real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY'),
+      // La Poste knows the letters posted for real only.
+      postalKey: real && registered ? await key('LAPOSTE_API_KEY') : null,
+    };
   });
   if (!known?.key) return false;
   const letter = await mysendingbox.read(known.key, known.ref);
@@ -97,12 +128,24 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
     logger.warn({ kind: 'mysendingbox' }, 'letter of another mode');
     return false;
   }
-  const track = trackOf(letter.events);
+  // The number of a registered letter posted for real: the one kept, or the one MySendingBox gives now.
+  const number = real && known.registered ? (known.number ?? letter.trackingNumber) : null;
+  let postal: LetterTrack = {};
+  if (number && known.postalKey)
+    try {
+      const read = await laposte.read(known.postalKey, number);
+      if (read) postal = postalTrackOf(read.events);
+    } catch (error) {
+      // Neither the number nor what La Poste answered: the next run asks again.
+      logger.warn({ kind: 'laposte', errorType: failureOf(error) }, 'letter not read at La Poste');
+    }
+  const track = mergedTrack(trackOf(letter.events), postal);
   return asApplication(async (tx) => {
     const [line] = await tx.$queryRaw<Line[]>`
-      SELECT id, case_id, channel::text AS channel, template, created_at, sent_at, confirmed_at, delivered_at, undelivered_at
+      SELECT id, case_id, channel::text AS channel, template, created_at, sent_at, confirmed_at, presented_at, delivered_at, undelivered_at,
+        tracking_number
       FROM sendings WHERE id = ${known.id}::uuid AND status = 'SENT' FOR UPDATE`;
-    return line ? apply(tx, line, track, now()) : false;
+    return line ? apply(tx, line, track, number, now()) : false;
   });
 }
 

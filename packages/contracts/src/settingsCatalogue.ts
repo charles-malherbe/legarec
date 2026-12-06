@@ -501,6 +501,8 @@ export const technicalGroups = (): SettingGroup[] => [
               ['Resend', 'E-mails transactionnels : quittances, liens de paiement, relances automatiques, codes', off],
               ['OVH MX Plan', 'Messagerie de l’équipe en SMTP / IMAP', off],
               ['MySendingBox', 'Lettres recommandées et courriers postaux · comptes test et production', off],
+              // Added to the mockup (06/12/2026): La Poste tells what became of a registered letter posted for real.
+              ['La Poste', 'Suivi des lettres recommandées (API Suivi v2)', off],
               ['OVHcloud Object Storage', 'Stockage S3 des documents, pièces et courriers', off],
               ['Signature électronique', 'Signature des échéanciers par le débiteur', off],
               ['Données entreprises', 'Vérification SIREN, procédures collectives', off],
@@ -608,11 +610,18 @@ export function integrationStates(
         : all('MYSENDINGBOX_TEST_API_KEY')
           ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
           : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
+  // La Poste follows only the registered letters posted for real (06/12/2026); its key may be typed beforehand.
+  const laPoste: Cell = !all('LAPOSTE_API_KEY')
+    ? KEY_MISSING
+    : letters === 'production' && chosen
+      ? CONNECTED
+      : { text: 'Inactif tant que les courriers sont en test', tone: 'neutral' };
   const states: Record<string, Cell> = {
     'Logiciel comptable des créanciers': { text: 'Non connecté', tone: 'neutral' },
     Resend: all('RESEND_API_KEY') ? CONNECTED : KEY_MISSING,
     'OVH MX Plan': all('OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY') ? CONNECTED : KEY_MISSING,
     MySendingBox: mySendingBox,
+    'La Poste': laPoste,
     // Without both keys, the files stay on the disk of the server (storage-keys.ts).
     'OVHcloud Object Storage': all('S3_ACCESS_KEY', 'S3_SECRET_KEY') ? CONNECTED : { text: 'Fichiers sur le serveur', tone: 'warning' },
     // Replaced by « Accepter cet échéancier » in the debtor's space (DECISIONS.md, 25/11/2026).
