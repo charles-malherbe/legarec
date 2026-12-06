@@ -632,7 +632,8 @@ describe('what is done to the account of someone else', () => {
         [actor, `SELECT app.set_member_role('${active}', 'CREDITOR')`, refused],
         [actor, `SELECT app.set_member_role('${active}', 'CLAIMS_OFFICER')`, done],
         [actor, `SELECT app.set_member_role('${unknown}', 'CLAIMS_OFFICER')`, none],
-        [actor, `SELECT app.set_extension('${active}', '118')`, refused],
+        // The technical settings are the Director's too (06/12/2026): the extension, not the support of the manager.
+        [actor, `SELECT app.set_extension('${active}', '118')`, (actor as Extract<Actor, { kind: 'staff' }>).role === 'DIRECTOR' ? done : refused],
         ...[invited, disabled].map((id): [Actor, string, string] => [actor, `SELECT app.support('${id}', 'RESET_LINK', '{}')`, refused]),
         [actor, `SELECT app.support('${unknown}', 'RESET_LINK', '{}')`, none],
       ]),
@@ -786,7 +787,6 @@ describe('what is done to the account of someone else', () => {
       [director, `SELECT app.disable_member('${s.director}', 'x', 1)`],
       [director, `SELECT app.set_member_role('${s.director}', 'CLAIMS_OFFICER')`],
       [director, `SELECT app.support('${s.director}', 'SECOND_FACTOR_RESET', '{}')`],
-      [director, `SELECT app.set_extension('${s.officerB}', '118')`],
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.support('${s.developer}', 'SECOND_FACTOR_RESET', '{}')`],
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.support('${s.partnerA}', 'RESET_LINK', '{}')`],
       [staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), `SELECT app.support('${s.director}', 'SECOND_FACTOR_REQUIRED', '{}')`],
