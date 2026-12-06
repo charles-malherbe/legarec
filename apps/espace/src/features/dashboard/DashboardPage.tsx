@@ -7,6 +7,7 @@ import {
   shellData,
   sirenText,
   siretText,
+  todayInParis,
   type CaseStatus,
   type Dashboard,
 } from '@legarec/contracts';
@@ -59,11 +60,13 @@ const FEED: Record<Dashboard['feed'][number]['kind'], { symbol: string; tone: To
   SYSTEM: { symbol: 'i', tone: 'neutral' },
 };
 const PRESENCE: Record<Dashboard['team'][number]['presence'], AvatarProps['presence']> = { available: 'dispo', call: 'call', pause: 'pause', away: 'off' };
-const PERIODS = [
-  ['week', 'Cette semaine'],
-  ['month', 'Ce mois'],
-  ['year', '2026'],
-] as const;
+/** The year is the current one, as the API counts it. */
+const periods = (today: string) =>
+  [
+    ['week', 'Cette semaine'],
+    ['month', 'Ce mois'],
+    ['year', today.slice(0, 4)],
+  ] as const;
 
 export function DashboardPage() {
   const user = useCurrentUser();
@@ -139,7 +142,7 @@ export function DashboardPage() {
         label="Période"
         tabsLabel="Période"
         noSearch
-        tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
+        tabs={periods(todayInParis()).map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
         scope={{ name: creditorName, onReset: scope.id === 'all' ? undefined : () => scope.setId('all') }}
         note={current?.note}
       />
@@ -293,7 +296,8 @@ export function DashboardPage() {
                     align: 'right',
                     value: (row) => ({ text: formatCents(row.outstanding, { decimals: 'never' }), strong: true }),
                   },
-                  { key: 'recovered', label: 'Recouvré 2026', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },
+                  // Since the first mandate, as the rate that follows (recovered on entrusted): not one year only.
+                  { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },
                   {
                     key: 'rate',
                     label: 'Taux',

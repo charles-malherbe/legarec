@@ -1,4 +1,4 @@
-import { agenda as agendaSchema, companyName, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
+import { agenda as agendaSchema, caseChoices, companyName, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -17,6 +17,7 @@ import { useApi, useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
+import { officerOptions } from '../../shared/officers';
 import { PlanReminder } from './PlanReminder';
 import { UncertainSendings } from './UncertainSendings';
 import { useCurrentUser } from '../../app/session';
@@ -31,13 +32,6 @@ const VIEWS = {
 } as const;
 /** Week and day are drawn by the hour; month and list by the day. */
 const hourly = (view: keyof typeof VIEWS) => view === 'week' || view === 'day';
-const OFFICERS = [
-  { value: 'all', label: 'Tous les gestionnaires' },
-  { value: 'cl', label: 'Camille Laurent' },
-  { value: 'hb', label: 'Hugo Benali' },
-  { value: 'sm', label: 'Sarah Morel' },
-  { value: 'tg', label: 'Thomas Giraud' },
-];
 const fr = (iso: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...options }).format(new Date(`${iso}T00:00:00Z`));
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -95,6 +89,9 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const [hidden, setHidden] = useState<ReminderType[]>([]);
   const [query, setQuery] = useState('');
   const [officer, setOfficer] = useState('all');
+  // The Director and the manager filter by colleague, among the active accounts of the firm; an officer sees their own.
+  const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
   const [planning, setPlanning] = useState(false);
   const month = selected.slice(0, 7);
   const inScope = useMemo(
@@ -231,7 +228,9 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
                 nextLabel: 'Mois suivant',
               }
         }
-        filters={[{ label: 'Gestionnaire', value: officer, options: OFFICERS, onChange: setOfficer }]}
+        filters={
+          validates ? [{ label: 'Gestionnaire', value: officer, options: officerOptions(user, choices.data?.officers ?? []), onChange: setOfficer }] : []
+        }
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : (inScope[0]?.creditor ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),

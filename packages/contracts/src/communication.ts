@@ -258,8 +258,11 @@ export const smsData = z.object({
   threads: z.array(smsThread),
   total: z.number().int(),
   stopNotice: z.string(),
-  /** Figures of the firm: never for a claims officer. */
-  stats: z.object({ sent: z.number().int(), delivered: z.number(), answers: z.number().int(), stops: z.number().int(), stopRate: z.number() }).nullable(),
+  /**
+   * Figures of the firm over the last 30 days, never for a claims officer: `answerRate`, the share (%) of the conversations
+   * written to that answered after the first SMS sent to them in those 30 days.
+   */
+  stats: z.object({ sent: z.number().int(), delivered: z.number(), answerRate: z.number(), stops: z.number().int(), stopRate: z.number() }).nullable(),
 });
 
 /** Message of an employee: one valid address, and a real case or none. */

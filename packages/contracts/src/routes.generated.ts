@@ -8504,7 +8504,7 @@ export interface operations {
                         stats: {
                             sent: number;
                             delivered: number;
-                            answers: number;
+                            answerRate: number;
                             stops: number;
                             stopRate: number;
                         } | null;
@@ -11261,6 +11261,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         rateLabel: string;
+                        rate: number | null;
                         next: {
                             date: string;
                             net: number;

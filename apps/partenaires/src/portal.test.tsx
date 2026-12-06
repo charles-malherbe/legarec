@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { monthlyReports } from '@legarec/contracts';
+import { monthlyReports, todayInParis } from '@legarec/contracts';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
@@ -156,6 +156,14 @@ it('never offers online payment', async () => {
   openAs('cb', '/reversements');
   await screen.findByText('15 nov. 2026');
   expect(document.body.textContent).not.toMatch(/SEPA|carte bancaire|PCI/i);
+});
+it('says the current year and the rate of its own mandate', async () => {
+  openAs('cb', '/reversements');
+  const year = todayInParis().slice(0, 4);
+  const kpis = within(await screen.findByRole('region', { name: 'Prochain reversement' }));
+  expect(await kpis.findByText(`Reversé en ${year}`)).toBeVisible();
+  expect(kpis.getByText(`Commissions ${year}`)).toBeVisible();
+  expect(kpis.getByText('8 % HT des sommes recouvrées')).toBeVisible();
 });
 
 it('deposits several invoices of one debtor', async () => {

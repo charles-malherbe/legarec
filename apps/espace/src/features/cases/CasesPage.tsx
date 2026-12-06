@@ -8,10 +8,12 @@ import {
   depositsData,
   formatCents,
   fullName,
+  monthText,
   personName,
   reminderPreview,
   sendingOutcome,
   skippedText,
+  todayInParis,
   type CaseFilter,
   type CaseListItem,
   type ReminderPreview,
@@ -30,6 +32,7 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
+import { officerOptions } from '../../shared/officers';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { DepositsTab } from './DepositsTab';
 
@@ -82,11 +85,7 @@ export function CasesPage() {
   // The colleagues of the firm as they are (06/12/2026), for the filter and « Attribuer à… »: active accounts only.
   const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
   const colleagues = (choices.data?.officers ?? []).map((person) => ({ value: person.id, label: fullName(person.name) }));
-  const officers = [
-    { value: 'all', label: 'Tous les gestionnaires' },
-    { value: user.userId, label: `Moi-même (${personName(user.firstName, user.lastName)})` },
-    ...colleagues,
-  ];
+  const officers = officerOptions(user, choices.data?.officers ?? []);
   const [age, setAge] = useState('all');
   const [officer, setOfficer] = useState('all');
   const [page, setPage] = useState(1);
@@ -252,7 +251,8 @@ export function CasesPage() {
           },
           { label: 'Promesses à contrôler', value: String(s?.promises ?? ''), tone: 'warning', sub: s ? `dont ${s.promisesToday} aujourd’hui` : ' ' },
           {
-            label: 'Recouvré en novembre',
+            // The API counts the payments received since the 1st of the month (06/12/2026).
+            label: `Recouvré en ${monthText(todayInParis(), 0, { year: false })}`,
             value: s ? formatCents(s.recovered, { decimals: 'never' }) : '',
             tone: 'success',
             sub: s && s.targetRatio !== null ? `${s.targetRatio} % de l’objectif` : ' ',
