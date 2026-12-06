@@ -1800,7 +1800,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Section', 'Contenu'],
             rows: [
-              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité'],
+              ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox'],
               ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
               ['Rôles et permissions', 'Qui peut faire quoi'],
               ['Kit média', 'Logos et couleurs à télécharger ou à partager'],
@@ -1821,6 +1821,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone, vérifié dans le navigateur d’après le plan de numérotation de son pays (« Numéro vérifié · France » ; un numéro à l’étranger s’écrit avec son indicatif, par exemple +353 1 234 5678 ; un numéro inconnu est refusé à l’enregistrement). Le capital n’est dans aucun registre ouvert sans compte : il se saisit à la main.',
+          },
+          {
+            kind: 'note',
+            text: 'Cabinet › Courriers MySendingBox : « Mode des courriers » vaut « Test » au départ, et aucun courrier réel ne part. Le Directeur seul peut choisir « Production », après confirmation ; le changement est noté dans le journal d’audit. Une lettre ou une LRAR n’est réellement postée et facturée que si le serveur est aussi en production : sinon, elle passe par le compte test. Repasser en « Test » arrête aussitôt les envois réels.',
           },
           {
             kind: 'note',
@@ -1878,7 +1882,7 @@ export const ARTICLES: Article[] = [
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
                 'Intégrations et API',
-                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir » ; webhooks reçus ; domaines et sous-domaines',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; webhooks reçus ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               ['Secrets et clés', 'Clés d’API, rotation et révocation'],

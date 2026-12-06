@@ -105,6 +105,8 @@ export const AUDIT_ACTIONS = {
   CASE_NOTE_ADDED: 'Note ajoutée à un dossier',
   SETTING_CHANGED: 'Paramètres modifiés : {count}',
   FIRM_IDENTITY_CHANGED: 'Identifiants du cabinet modifiés : {count}',
+  LETTERS_SET_TO_PRODUCTION: 'Courriers MySendingBox passés en production',
+  LETTERS_SET_TO_TEST: 'Courriers MySendingBox repassés en test',
   SECRET_SAVED: 'Secret enregistré : {secret}',
   SECRET_RENEWED: 'Secret renouvelé : {secret}',
   SECRET_REVOKE_ASKED: 'Révocation demandée : {secret}',

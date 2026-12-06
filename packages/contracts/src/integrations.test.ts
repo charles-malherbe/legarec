@@ -25,6 +25,8 @@ describe('the state of the integrations (05/12/2026)', () => {
     expect(integrationStates(production).states.MySendingBox).toEqual({ text: 'Serveur en test · clé de test à saisir', tone: 'warning' });
     expect(integrationStates(production).active).toBe(1);
     expect(integrationStates(production, 'production').states.MySendingBox).toEqual({ text: 'Connecté · production', tone: 'success' });
+    // The server in production, the firm still in « Test » (05/12/2026): nothing real leaves.
+    expect(integrationStates(production, 'production', false).states.MySendingBox).toEqual({ text: 'Cabinet en test · clé de test à saisir', tone: 'warning' });
     expect(integrationStates(production, 'production').active).toBe(2);
     expect(integrationStates(new Set(['MYSENDINGBOX_TEST_API_KEY']), 'production').states.MySendingBox).toEqual({
       text: 'Production · clé à saisir',
