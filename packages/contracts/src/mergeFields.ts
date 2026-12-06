@@ -116,5 +116,10 @@ export const MANDATORY_BLOCKS = [
       'Numéro, SIREN et TVA, échéance, absence d’escompte, pénalités de retard, indemnité forfaitaire de 40 € (art. L. 441-9 et L. 441-10 du Code de commerce).',
   },
   { code: 'mention_sms', usedIn: 'SMS', content: 'Mention « STOP : répondez STOP ». Compte dans la longueur du SMS.' },
-  { code: 'en_tete', usedIn: 'Courriers, factures, contrats', content: 'En-tête Legarec (nom, coordonnées). Le logo n’est pas utilisé dans les documents.' },
+  {
+    code: 'en_tete',
+    usedIn: 'Courriers, factures, contrats',
+    // Laid out as the cabinet's models of documents (06/12/2026): the logo of the kit is set by the page of the PDF.
+    content: 'En-tête Legarec : cabinet, créancier, références du dossier, destinataire, lieu, date et objet ; le logo du kit média s’ajoute en tête du PDF.',
+  },
 ] as const;

@@ -8,6 +8,7 @@ import { conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf, startOfDay } from '../../platform/format';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
+import { charteAssets } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
@@ -114,22 +115,10 @@ export async function validatedComment(tx: Transaction, creditor: string | null,
   return { paragraphs: parsed.data.paragraphs, by: who ? `${who.firstName} ${who.lastName}` : 'un collaborateur', on: dayOf(last.decidedAt) };
 }
 
-/** The logo of the media kit, as it is, and the fonts of the charte: inside the page, which fetches nothing. */
-export function brandAssets(templates: string) {
-  const inline = (file: string, type: string) => `data:${type};base64,${readFileSync(join(templates, 'charte', file)).toString('base64')}`;
-  return {
-    logo: inline('legarec-logo-horizontal-couleur.png', 'image/png'),
-    lora: inline('lora-latin-700-normal.woff2', 'font/woff2'),
-    poppins400: inline('poppins-latin-400-normal.woff2', 'font/woff2'),
-    poppins500: inline('poppins-latin-500-normal.woff2', 'font/woff2'),
-    poppins600: inline('poppins-latin-600-normal.woff2', 'font/woff2'),
-  };
-}
-
 /** Written for whoever asked, with their rights read again: the same cases as their screen, no more. */
 export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
   const template = Handlebars.compile(readFileSync(join(templates, 'report.hbs'), 'utf8'), { strict: true });
-  const brand = brandAssets(templates);
+  const brand = charteAssets(templates);
   return {
     'report-pdf': {
       from: ['STAFF'],

@@ -3,19 +3,56 @@
 <head>
 <meta charset="utf-8">
 <title>{{lettre.objet}}</title>
+{{> charte}}
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #1d2433; line-height: 1.5; }
-  p { margin: 0 0 4mm; }
-  .firm { font-size: 9pt; color: #555555; margin-bottom: 8mm; }
-  .recipient { margin: 0 0 10mm 95mm; }
-  .place { margin: 0 0 6mm 95mm; }
-  .mode { font-weight: bold; margin-bottom: 2mm; }
-  .subject { font-weight: bold; margin-bottom: 6mm; }
-  .legal { font-size: 8.5pt; color: #555555; margin-top: 10mm; border-top: 0.3mm solid #d8dce5; padding-top: 3mm; }
-  .legal p { margin: 0 0 2mm; }
+  /*
+    Page of a letter, laid out as the cabinet's models of documents (06/12/2026): the logo of the kit high on the first page;
+    from the second on, a small logo, the reference of the case and the number of the page, drawn by the PDF engine.
+  */
+  @page {
+    size: A4;
+    margin: 30mm 18mm 18mm;
+    @top-left { content: ''; width: 42mm; height: 13.4mm; margin-top: 11mm; background: url('{{{brand.logo}}}') left center / contain no-repeat; }
+    @top-right { content: 'Réf. {{dossier.reference}} (suite)'; margin-top: 11mm; font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 8pt; color: #5D7087; vertical-align: middle; }
+    @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
+  }
+  @page :first {
+    margin-top: 13mm;
+    margin-bottom: 12mm;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-right { content: none; }
+  }
+  /* Tighter than a report, as the models: a usual letter, its mentions included, holds on one page. */
+  body { font-size: 9pt; line-height: 1.5; }
+  p { margin: 0 0 2mm; }
+  .letter-logo { width: 63mm; margin-bottom: 6mm; }
+  /* Block `en_tete`: the firm and the references of the case on the left, the recipient as the post reads it on the right. */
+  .letter-head { display: grid; grid-template-columns: 84mm 82mm; column-gap: 8mm; }
+  .sender { font-size: 8.3pt; line-height: 1.6; color: var(--muted); }
+  .sender b, .sender strong { color: var(--navy); }
+  .mode { margin: 0 0 1.6mm; font-weight: 500; font-size: 8pt; line-height: 1.3; color: var(--slate); text-align: left; }
+  .recipient { margin: 0; font-size: 10pt; line-height: 1.42; text-align: left; }
+  .place { margin: 4mm 0 0 92mm; }
+  .subject { margin: 4mm 0 0; font-weight: 700; font-size: 12pt; line-height: 1.25; color: var(--navy); break-after: avoid; }
+  .subject span { font-weight: 500; color: var(--slate); }
+  .subject::after { content: ''; display: block; width: 11.6mm; height: 1.1mm; margin: 2.4mm 0 3.6mm; border-radius: 0.55mm; background: var(--gold); }
+  /* Block `mentions_recouvrement`, opened by the signature: the claim, the payment, the law. */
+  .signature { margin: 1mm 0 3mm 92mm; break-inside: avoid; }
+  .signature p { margin: 0; }
+  .signature .for { font-size: 8.6pt; color: var(--slate); }
+  .signature .who { margin-top: 5mm; font-weight: 700; font-size: 11pt; color: var(--navy); }
+  .mentions { font-size: 8pt; line-height: 1.45; }
+  .mentions .sent { margin-bottom: 1.6mm; color: var(--muted); }
+  .mentions .claim caption { font-size: 9pt; }
+  .mentions .claim th { padding: 1.2mm 2mm; }
+  .mentions .claim td { padding: 0.9mm 2mm; }
+  .mentions .box { margin: 2.4mm 0; padding: 2mm 3.6mm; }
+  .mentions .frame { font-size: 7.4pt; text-align: justify; }
 </style>
 </head>
 <body>
+<img class="logo letter-logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
 {{{content}}}
 </body>
 </html>

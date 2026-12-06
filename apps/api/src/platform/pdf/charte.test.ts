@@ -1,0 +1,86 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { letterBlocks, letterLayout } from '../../letters/layout';
+import { charteAssets } from './charte';
+
+const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
+/** Every template of a PDF, with the blocks and the partial of the charte, without their comments (`{{!-- … --}}`). */
+const sources = ['', 'letter', 'charte'].flatMap((folder) =>
+  readdirSync(join(templates, folder))
+    .filter((file) => file.endsWith('.hbs'))
+    .map((file) => ({ file: join(folder, file), text: readFileSync(join(templates, folder, file), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/gu, '') })),
+);
+/** The templates already laid out as the cabinet's models of documents (06/12/2026). */
+const CHARTE = ['letter.hbs'];
+
+describe('the charte of the documents (models of the cabinet, 06/12/2026)', () => {
+  it('embeds the logo of the media kit as it is, and Poppins 400, 500 and 700', () => {
+    const brand = charteAssets(templates);
+    const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
+    expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
+    for (const font of [brand.poppins400, brand.poppins500]) expect(font).toMatch(/^data:font\/woff2;base64,d09GMg/u);
+    // The bold of the models, a WOFF (« wOFF »), under the licence of Poppins already joined.
+    expect(brand.poppins700).toMatch(/^data:font\/woff;base64,d09GRg/u);
+    expect(readFileSync(join(templates, 'charte', 'LICENSE-Poppins.txt'), 'utf8')).toContain('Poppins-Bold.ttf');
+  });
+
+  it('runs nothing and fetches nothing, never offers a card and never writes a value of the firm', () => {
+    for (const { file, text } of sources) {
+      expect(text, file).not.toMatch(/<script|https?:\/\/|url\((?!'\{\{\{brand\.)/iu);
+      expect(text, file).not.toMatch(/carte bancaire|par carte|\bCB\b/iu);
+      // The address, the RCS, the bank and the contacts of the firm come from Paramètres › Cabinet.
+      expect(text, file).not.toMatch(/Monge|FR76|RCS Paris|@legarec\.fr|01 87 88 02 98|CCBP/iu);
+    }
+  });
+
+  it('never colours a text with the gold, kept for the rules', () => {
+    for (const { file, text } of sources) expect(text, file).not.toMatch(/(?<![-\w])color:\s*(?:#FCBE03|var\(--gold\))/iu);
+  });
+
+  it('is the head of the templates it lays out', () => {
+    for (const file of CHARTE) expect(readFileSync(join(templates, file), 'utf8')).toContain('{{> charte}}');
+  });
+
+  it('keeps the blocks a letter shares with the e-mails free of the logo, the fonts and the styles', () => {
+    for (const name of ['en_tete', 'mentions_recouvrement', 'signature']) {
+      const text = readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8');
+      expect(text, name).not.toMatch(/data:|<img|<style|brand\./u);
+    }
+    // An e-mail quotes the mentions without the signature of a letter; a letter opens them with it.
+    const data = {
+      cabinet: {
+        nom: 'LEGAREC',
+        adresse: '18 rue de la Paix, 75002 Paris',
+        siren: '123 456 789',
+        titulaire: 'LEGAREC',
+        ordre_cheques: 'LEGAREC',
+        adresse_cheques: '18 rue de la Paix, 75002 Paris',
+      },
+      creancier: { nom: 'Matériaux Delta', adresse: '', siren: '' },
+      dossier: { reference: 'LGR-2026-04812' },
+      creance: { factures: [], principal: '48 200,00 €', interets: '0,00 €', indemnites: '40,00 €' },
+      paiement: { iban: 'FR76 3000 6000 0112 3456 7890 189', lien: 'paiement.legarec.fr' },
+    };
+    const email = letterBlocks(templates).compile('{{> mentions_recouvrement}}', { strict: true })(data);
+    const letter = letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })(data);
+    expect(email).not.toContain('Service recouvrement');
+    expect(letter).toContain('Service recouvrement');
+    expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
+  });
+
+  it('numbers the pages from the second on, with the reference of the case, and lays the logo on the first', () => {
+    const html = letterLayout(templates).page({
+      content: '<p>Madame, Monsieur,</p>',
+      lettre: { objet: 'Mise en demeure' },
+      dossier: { reference: 'LGR-2026-04812"} *{' },
+    });
+    expect(html).toContain("content: 'Réf. LGR-2026-04812 (suite)'");
+    expect(html).toContain("content: counter(page) ' / ' counter(pages)");
+    expect(html).toMatch(/@page :first \{[^}]*margin-top: 13mm/u);
+    expect(html).toContain('<img class="logo letter-logo" src="data:image/png;base64,');
+    expect(html).toContain("font-weight: 700; font-style: normal; src: url('data:font/woff;base64,");
+    expect(html).not.toContain('{{');
+  });
+});

@@ -6,7 +6,8 @@ import { formatCents } from '@legarec/contracts';
 import Handlebars from 'handlebars';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { brandAssets, reportView } from './report-pdf';
+import { charteAssets } from '../../platform/pdf/charte';
+import { reportView } from './report-pdf';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -98,7 +99,7 @@ describe('the PDF of the reports', () => {
   });
   it('embeds the logo of the media kit as it is and the fonts of the charte, and fetches nothing', () => {
     const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
-    const brand = brandAssets(templates);
+    const brand = charteAssets(templates);
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
     const template = Handlebars.compile(readFileSync(`${templates}report.hbs`, 'utf8'), { strict: true });
