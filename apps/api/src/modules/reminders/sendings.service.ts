@@ -355,7 +355,7 @@ export class SendingsService {
   }
 
   /**
-   * « E-mail avec lien de signature » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
+   * « E-mail avec lien vers l’espace débiteur » of Rédiger un courrier, for the proposal of a plan (question 210): the validated
    * e-mail « Nouveau message » to the main address of the case, whose button opens the debtor space, where the plan that
    * waits for its debtor is read and accepted. Nothing of the plan in the e-mail, no access code, no personal link. The
    * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time).

@@ -244,7 +244,7 @@ Les 161 routes simulées se répartissent ainsi :
 | Plafonds sur tous les envois (fiche, groupé, SMS, e-mails, courriers, appels) et fenêtre de dérogation motivée : fait (lots Q, R, T) | Q |
 | Blocage d'un accès : notification au gestionnaire, historique : fait | O |
 | Invitation d'un collaborateur : le texte annonce l'attente de sa boîte (K) ; l'envoi part avec la création de la boîte : fait | R |
-| « Accepter cet échéancier » ; textes « signature électronique » (Échéanciers, Facturation, Rédiger, modèles, aide) | O, S |
+| « Accepter cet échéancier » ; textes « signature électronique » (Échéanciers, Facturation, Rédiger, modèles, aide) : faits le 06/12/2026 (`lot/textes-signature` : Échéanciers, fiche d'appel, Rédiger, modèles de contrat, modèle « Proposition d'échéancier », aide) ; reste la donnée simulée de Documents | O, S |
 | Premier courrier : seul un courrier postal compte (fiche, Rédiger, aide, scénarios) | Q |
 | Forme juridique affichée et corrigeable ; score absent si inconnue, entrepreneur individuel ou particulier | L, U |
 | **Valeurs de démonstration figées dans 18 fichiers** : « novembre », « décembre », « 2026 », « ▲ 3 pts », « 8 % HT », 134 070 € d'honoraires, listes de gestionnaires et d'avocats, dates de décembre 2026 dans `letterSchedule` et le simulateur | L à U |
