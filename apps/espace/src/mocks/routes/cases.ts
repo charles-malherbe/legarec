@@ -353,6 +353,30 @@ const log = (
 const TODAY = '2026-11-25';
 const lateDays = (due: string) => Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(due)) / 86_400_000));
 const left = (invoices: CaseInvoice[]) => invoices.reduce((sum, invoice) => sum + invoice.left, 0);
+/** As the API (06/12/2026): an empty number is drawn; one this creditor already has becomes the reference of the creditor. */
+const numbered = (reference: string, creditorId: string, invoices: CaseInvoice[], already: CaseInvoice[] = []) => {
+  const used = new Set(
+    [
+      ...Object.values(opened)
+        .filter((entry) => entry.body.creditorId === creditorId)
+        .flatMap((entry) => entry.invoices),
+      ...already,
+    ].map((invoice) => invoice.number.toLowerCase()),
+  );
+  let next = 1;
+  return invoices.map((invoice) => {
+    const taken = invoice.number !== '' && used.has(invoice.number.toLowerCase());
+    if (invoice.number !== '' && !taken) {
+      used.add(invoice.number.toLowerCase());
+      return invoice;
+    }
+    while (used.has(`${reference}-f${next}`.toLowerCase())) next += 1;
+    const number = `${reference}-F${next}`;
+    used.add(number.toLowerCase());
+    if (!taken) return { ...invoice, number };
+    return { ...invoice, number, externalRef: (invoice.externalRef ? `${invoice.externalRef} · ${invoice.number}` : invoice.number).slice(0, 60) };
+  });
+};
 const labelOf = (count: number) => `${count} facture${count > 1 ? 's' : ''}`;
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
@@ -894,7 +918,7 @@ export const caseHandlers = [
           officerId: body.toMe ? session.userId : null,
         },
       ];
-      opened[id] = { body, invoices: body.invoices, version: 1 };
+      opened[id] = { body, invoices: numbered(reference, body.creditorId, body.invoices), version: 1 };
       log(id, session, 'Dossier ouvert', labelOf(body.invoices.length));
       return HttpResponse.json({ id, reference });
     }),
@@ -909,9 +933,12 @@ export const caseHandlers = [
       if (item.status === 'SETTLED') return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
       const typed = opened[item.id];
       if (version !== (typed?.version ?? 1)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      if (typed?.invoices.some((known) => invoices.some((invoice) => invoice.number.toLowerCase() === known.number.toLowerCase())))
-        return HttpResponse.json({ code: 'INVOICE_EXISTS' }, { status: 409 });
-      if (typed) opened[item.id] = { ...typed, invoices: [...typed.invoices, ...invoices], version: version + 1 };
+      if (typed)
+        opened[item.id] = {
+          ...typed,
+          invoices: [...typed.invoices, ...numbered(item.reference, typed.body.creditorId, invoices, typed.invoices)],
+          version: version + 1,
+        };
       const count = (Number.parseInt(item.invoicesLabel, 10) || 0) + invoices.length;
       cases = cases.map((entry) => (entry.id === item.id ? { ...entry, amount: entry.amount + left(invoices), invoicesLabel: labelOf(count) } : entry));
       log(item.id, session, 'Factures ajoutées', labelOf(invoices.length));

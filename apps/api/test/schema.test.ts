@@ -680,7 +680,7 @@ describe('rights of the roles inside', () => {
       'portal_messages SELECT (*)',
       'portal_messages UPDATE (read_by_debtor_at, read_by_staff_at)',
       // Money: written by its functions, which check again who acts and what it adds up to.
-      'case_invoices SELECT (case_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, state)',
+      'case_invoices SELECT (case_id, creditor_id, due_on, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices UPDATE (principal_paid_cents, state)',
       'installments INSERT (amount_cents, case_id, creditor_id, due_on, number, plan_id)',
       'interest_rates DELETE (*)',
@@ -1080,7 +1080,7 @@ describe('rights on the functions', () => {
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms ovh_sms_keys access_code_sms debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
-      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details ask_plan money_case issue_receipt keep_receipt share_document',
+      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document',
       'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',

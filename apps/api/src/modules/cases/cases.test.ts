@@ -167,7 +167,6 @@ describe('opening a case', () => {
     ['an individual with a number', () => ({ kind: 'INDIVIDUAL', legalForm: '' })],
     ['a name that nobody confirmed', () => ({ nameConfirmed: false as never })],
     ['no invoice', () => ({ invoices: [], expected: { principal: 0, invoices: 0 } })],
-    ['the same invoice twice', () => ({ invoices: [invoice({ number: 'F-X' }), invoice({ number: 'f-x' })] })],
     ['an invoice of nothing', () => ({ invoices: [invoice({ amount: 0, left: 0 })] })],
     ['nothing left to pay', () => ({ invoices: [invoice({ left: 0 })] })],
     ['too many invoices', () => ({ invoices: Array.from({ length: 51 }, () => invoice()) })],
@@ -294,14 +293,16 @@ describe('what is owed', () => {
       { principal: 486_000, invoices: 2 },
     ])
       expect((await call('manager', 'POST', `/${id}/invoices`, { ...more(2), expected })).status).toBe(422);
+    // A number already there is kept as the reference of the creditor, and one is drawn (06/12/2026).
     const [known] = (await detail('manager', id)).invoices;
-    expect(await call('manager', 'POST', `/${id}/invoices`, more(2, invoice({ number: known!.number.toLowerCase() })))).toMatchObject({
-      status: 409,
-      body: { code: 'INVOICE_EXISTS' },
-    });
+    expect((await call('manager', 'POST', `/${id}/invoices`, more(2, invoice({ number: known!.number.toLowerCase() })))).status).toBe(204);
+    const { reference } = await detail('manager', id);
+    expect(await rows('SELECT number, external_ref FROM case_invoices WHERE case_id = $1 AND external_ref IS NOT NULL', [id])).toEqual([
+      { number: `${reference}-F1`, external_ref: known!.number.toLowerCase() },
+    ]);
     // The Director reads it, and adds nothing to it; an officer has no right to it.
-    expect((await call('director', 'POST', `/${id}/invoices`, more(2))).status).toBe(403);
-    expect((await call('officerA', 'POST', `/${id}/invoices`, more(2))).status).toBe(403);
+    expect((await call('director', 'POST', `/${id}/invoices`, more(3))).status).toBe(403);
+    expect((await call('officerA', 'POST', `/${id}/invoices`, more(3))).status).toBe(403);
     await rows("UPDATE cases SET status = 'SETTLED', closed_on = current_date WHERE id = $1", [id]);
     expect(await call('manager', 'POST', `/${id}/invoices`, more(2))).toMatchObject({ status: 409, body: { code: 'CASE_CLOSED' } });
   });
@@ -793,11 +794,32 @@ describe('what is written of a case', () => {
   it('adds invoices to it, never to one that is lost', async () => {
     const { id } = await open('manager', { invoices: [invoice({ number: 'ABC-1' })] });
     const more = (number: string, version: number) => ({ version, invoices: [invoice({ number })], expected: { principal: 486_000, invoices: 1 } });
-    expect(await call('manager', 'POST', `/${id}/invoices`, more('ABC-1', 1))).toMatchObject({ status: 409, body: { code: 'INVOICE_EXISTS' } });
-    expect((await call('manager', 'POST', `/${id}/invoices`, more('ABC-2', 1))).status).toBe(204);
-    expect(await trace(id)).toEqual({ audit: ['CASE_OPENED', 'CASE_INVOICES_ADDED'], history: ['CASE_OPENED', 'INVOICES_ADDED'] });
+    expect((await call('manager', 'POST', `/${id}/invoices`, more('ABC-1', 1))).status).toBe(204);
+    expect((await call('manager', 'POST', `/${id}/invoices`, more('ABC-2', 2))).status).toBe(204);
+    expect(await trace(id)).toEqual({
+      audit: ['CASE_OPENED', 'CASE_INVOICES_ADDED', 'CASE_INVOICES_ADDED'],
+      history: ['CASE_OPENED', 'INVOICES_RENUMBERED', 'INVOICES_ADDED', 'INVOICES_ADDED'],
+    });
     await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [id]);
-    expect(await call('manager', 'POST', `/${id}/invoices`, more('ABC-3', 2))).toMatchObject({ status: 409, body: { code: 'CASE_CLOSED' } });
+    expect(await call('manager', 'POST', `/${id}/invoices`, more('ABC-3', 3))).toMatchObject({ status: 409, body: { code: 'CASE_CLOSED' } });
+  });
+
+  it('draws the number of an invoice left empty, and of one this creditor already has in another case (06/12/2026)', async () => {
+    const first = await open('manager', { invoices: [invoice({ number: 'DUP-1' })] });
+    const second = await open('manager', {
+      invoices: [invoice({ number: '' }), invoice({ number: 'dup-1', externalRef: 'CLI-9' }), invoice({ number: 'NEW-1' }), invoice({ number: 'new-1' })],
+    });
+    const { reference } = await detail('manager', second.id);
+    const byNumber = (a: { number: string }, b: { number: string }) => (a.number < b.number ? -1 : 1);
+    expect((await rows<{ number: string }>('SELECT number, external_ref FROM case_invoices WHERE case_id = $1', [second.id])).sort(byNumber)).toEqual(
+      [
+        { number: `${reference}-F1`, external_ref: null },
+        { number: `${reference}-F2`, external_ref: 'CLI-9 · dup-1' },
+        { number: `${reference}-F3`, external_ref: 'new-1' },
+        { number: 'NEW-1', external_ref: null },
+      ].sort(byNumber),
+    );
+    expect(await rows('SELECT number FROM case_invoices WHERE case_id = $1', [first.id])).toEqual([{ number: 'DUP-1' }]);
   });
 
   it('gives it once, however many times it is named', async () => {
