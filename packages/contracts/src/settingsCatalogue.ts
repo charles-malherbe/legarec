@@ -475,7 +475,6 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('api', 'Accès API', 'Pour connecter le logiciel comptable d’un créancier ou un outil interne.', [
-            value('url', 'Adresse de l’API', 'Back-end utilisé par l’application, l’espace créancier et les intégrations', 'https://api.legarec.fr'),
             value('hooks', 'Webhooks', 'Paiement reçu, statut de dossier modifié', '—'),
           ]),
         ],
@@ -534,6 +533,10 @@ export const technicalGroups = (): SettingGroup[] => [
         ]),
       ]),
       section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
+        // Not a secret (06/12/2026): the address the keys of the API go with, moved here from Intégrations et API; shown.
+        block('api', 'API Legarec', 'L’adresse de l’API va avec les clés d’accès des créanciers et des intégrations ; elle reste affichée.', [
+          value('url', 'Adresse de l’API', 'Back-end utilisé par l’application, l’espace créancier et les intégrations', 'https://api.legarec.fr'),
+        ]),
         // Not a secret: shown, next to the two keys of 3CX that it goes with (05/12/2026).
         block('pbx', 'Standard 3CX', 'L’adresse va avec les clés TCX_API_CLIENT_ID et TCX_API_CLIENT_SECRET ; elle reste affichée.', [
           text('instance', 'Adresse du standard 3CX', 'L’adresse web de votre instance 3CX, en https : le bouton « Ouvrir 3CX » de la page Appels y mène.', ''),
