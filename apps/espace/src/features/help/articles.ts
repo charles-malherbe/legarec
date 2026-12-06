@@ -388,7 +388,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Dans [Débiteurs](/debiteurs), cochez un ou plusieurs dossiers.',
-              'Dans « Actions groupées », choisissez « Attribuer à… » puis le gestionnaire, ou « Moi-même ».',
+              'Dans « Actions groupées », choisissez « Attribuer à… » puis le gestionnaire, ou « Moi-même ». La liste montre les comptes actifs de l’équipe (Directeur, Responsable, gestionnaires), comme le filtre « Gestionnaire » de la liste.',
               'Cliquez sur « Attribuer ».',
             ],
           },
