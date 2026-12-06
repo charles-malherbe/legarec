@@ -70,18 +70,38 @@
   border-radius: var(--r-sm);
   background: var(--surface-2);
 }
-.preview {
+/* The preview of the file (06/12/2026): its page drawn, or what says why it is not. */
+.viewer {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
   margin: var(--sp-5);
-  padding: var(--sp-5);
+  padding: var(--sp-3);
   min-height: 180px;
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
-  font-size: var(--fs-xs);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+.canvas[hidden] {
+  display: none;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-2);
 }
 /* The preview: one column beside the list; under it (768 to 1599 px), the sheet beside its details. */
 .details {
@@ -97,7 +117,7 @@
     grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
     align-items: start;
   }
-  .aside .preview {
+  .aside .viewer {
     margin-right: 0;
   }
 }

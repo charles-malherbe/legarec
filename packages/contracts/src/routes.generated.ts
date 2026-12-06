@@ -10254,6 +10254,7 @@ export interface operations {
                             tracking: string;
                             author: string;
                             sealedOriginal?: boolean;
+                            auditedReading: boolean;
                         }[];
                         found: number;
                         page: number;

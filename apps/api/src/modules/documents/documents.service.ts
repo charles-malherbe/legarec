@@ -175,6 +175,14 @@ export class DocumentsService {
       (await tx.sealedLetter.findMany({ where: { documentId: { in: rows.map((row) => row.id) } }, select: { documentId: true } })).map((row) => row.documentId),
     );
     const counts = await tx.document.groupBy({ by: ['category'], where: base, _count: { _all: true } });
+    // The files read without being acted on, as `file()` notes them: a case of another, or none.
+    const acting = new Set(
+      (
+        await tx.$queryRaw<{ id: string }[]>`
+          SELECT d.id FROM documents d JOIN cases c ON c.id = d.case_id
+          WHERE d.id = ANY (${rows.map((row) => row.id)}::uuid[]) AND app.can_act_on_case(c.officer_id)`
+      ).map((row) => row.id),
+    );
     return {
       items: rows.map((row) => ({
         id: row.id,
@@ -192,6 +200,7 @@ export class DocumentsService {
         tracking: trackingOf(row.sendings[0]),
         author: row.author ? `${row.author.firstName} ${row.author.lastName}` : 'Automatique',
         ...(sealed.has(row.id) ? { sealedOriginal: true } : {}),
+        auditedReading: !acting.has(row.id),
       })),
       found,
       page: shown,

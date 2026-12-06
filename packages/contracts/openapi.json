@@ -16097,6 +16097,9 @@
                           },
                           "sealedOriginal": {
                             "type": "boolean"
+                          },
+                          "auditedReading": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -16115,7 +16118,8 @@
                           "status",
                           "tone",
                           "tracking",
-                          "author"
+                          "author",
+                          "auditedReading"
                         ],
                         "additionalProperties": false
                       }
