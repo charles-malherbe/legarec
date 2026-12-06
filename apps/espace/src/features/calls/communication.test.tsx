@@ -56,7 +56,7 @@ describe('calls', () => {
   });
   it('never applies an AI suggestion by itself and can undo it', async () => {
     openAs('cl', '/appels');
-    expect(await screen.findByText('Assistant IA · transcription en direct')).toBeVisible();
+    expect(await screen.findByText('Assistant IA · après l’appel')).toBeVisible();
     expect(screen.getByText('À qualifier')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Appliquer à la fiche' }));

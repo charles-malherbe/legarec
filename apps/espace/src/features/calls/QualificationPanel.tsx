@@ -140,7 +140,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   useImperativeHandle(ref, () => ({ save: () => void save(), pick }));
 
   const ai = target.ai;
-  const aiMode = !ai ? null : !state.announced && (state.inCall || state.secs > 0) ? 'paused' : state.inCall ? 'live' : state.secs > 0 ? 'post' : null;
+  // The call is transcribed once it has ended, never while it goes on (question 72): during it, the assistant only waits.
+  const aiMode = !ai ? null : !state.announced && (state.inCall || state.secs > 0) ? 'paused' : state.inCall ? 'waiting' : state.secs > 0 ? 'post' : null;
   const apply = () => {
     if (!ai) return;
     setPrevious({ notes, outcome: state.outcome, promise, promiseDate, invoices });
@@ -199,28 +200,13 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
       <div className={css.panelBody} tabIndex={0} role="group" aria-label="Fiche de qualification">
         {ai && aiMode === 'paused' && (
           <SuggestionIA title="Assistant IA · en attente du consentement" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
-            <p className={layout.body}>
-              Transcription en pause : rien n&apos;est enregistré ni analysé tant que l&apos;annonce de l&apos;enregistrement n&apos;a pas été faite au
-              débiteur.
-            </p>
+            <p className={layout.body}>Rien n’est enregistré ni transcrit tant que l’annonce de l’enregistrement n’a pas été faite au débiteur.</p>
             <Bouton variant="secondary" size="sm" label="L’annonce a été faite" onPress={() => dispatch({ type: 'announce' })} />
           </SuggestionIA>
         )}
-        {ai && aiMode === 'live' && (
-          <SuggestionIA title="Assistant IA · transcription en direct" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
-            <ol aria-label="Transcription en direct, derniers échanges" className={css.lines}>
-              {ai.lines.map((line) => (
-                <li key={line.text}>
-                  <b>{line.who} :</b> {line.text}
-                </li>
-              ))}
-            </ol>
-            <div className={layout.chips}>
-              <span className={layout.hint}>Relevé :</span>
-              {ai.chips.map((chip) => (
-                <Badge key={chip} label={chip} tone="violet" variant="outline" />
-              ))}
-            </div>
+        {ai && aiMode === 'waiting' && (
+          <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
+            <p className={layout.body}>La transcription et le résumé de l’appel vous seront proposés ici une fois l’appel terminé.</p>
           </SuggestionIA>
         )}
         {ai && aiMode === 'post' && (
@@ -249,6 +235,19 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
             }}
           >
             <p className={layout.body}>{ai.summary}</p>
+            <ol aria-label="Transcription de l’appel" className={css.lines}>
+              {ai.lines.map((line) => (
+                <li key={line.text}>
+                  <b>{line.who} :</b> {line.text}
+                </li>
+              ))}
+            </ol>
+            <div className={layout.chips}>
+              <span className={layout.hint}>Relevé :</span>
+              {ai.chips.map((chip) => (
+                <Badge key={chip} label={chip} tone="violet" variant="outline" />
+              ))}
+            </div>
           </SuggestionIA>
         )}
         <Champ
