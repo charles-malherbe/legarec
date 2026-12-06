@@ -102,6 +102,7 @@ export const AUDIT_ACTIONS = {
   // Platform
   ACCESS_CODE_RENEWED: 'Code d’accès régénéré',
   DEBTOR_CORRECTED: 'Nom ou type d’un débiteur corrigé',
+  DEBTOR_DETAILS_CHANGED: 'SIRET, adresse ou interlocuteur d’un débiteur modifiés',
   CASE_NOTE_ADDED: 'Note ajoutée à un dossier',
   SETTING_CHANGED: 'Paramètres modifiés : {count}',
   FIRM_IDENTITY_CHANGED: 'Identifiants du cabinet modifiés : {count}',

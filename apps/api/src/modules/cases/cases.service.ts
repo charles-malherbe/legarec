@@ -12,7 +12,7 @@ import {
   type CaseListItem,
   type NewCase,
 } from '@legarec/contracts';
-import type { addedInvoices, caseChoices, caseList, caseSearchQuery, debtorCorrection } from '@legarec/contracts';
+import type { addedInvoices, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
@@ -163,6 +163,19 @@ export class CasesService {
     await this.audit.log({ action: 'DEBTOR_CORRECTED', entity: { type: 'debtor', id: found.debtorId } });
   }
 
+  async changeDebtorDetails(id: string, body: z.infer<typeof debtorDetails>): Promise<void> {
+    const { tx } = this.database;
+    const blank = (value: string) => value.trim() || null;
+    const siret = body.siret ? digits(body.siret) : null;
+    const [row] = await tx.$queryRaw<{ done: string | null }[]>`
+      SELECT app.change_debtor_details(${id}::uuid, ${siret}, ${body.address.trim()}, ${body.postalCode}, ${body.city.trim()},
+        ${blank(body.contactName)}, ${blank(body.contactTitle)}) AS done`;
+    if (!row?.done) throw notFound();
+    // Of another company than the debtor's: the SIRET is refused, with its field.
+    if (row.done !== 'DONE') throw invalid({ fields: ['siret'] });
+    await this.audit.log({ action: 'DEBTOR_DETAILS_CHANGED', entity: { type: 'case', id } });
+  }
+
   async detail(actor: StaffActor, id: string): Promise<CaseDetail> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
@@ -181,6 +194,7 @@ export class CasesService {
         externalReference: true,
         anonymizedAt: true,
         debtorId: true,
+        debtorSiret: true,
         debtorAddress: true,
         debtorPostalCode: true,
         debtorCity: true,
@@ -242,7 +256,19 @@ export class CasesService {
       // From a case one acts on, not forgotten (the Director changes nothing from a case of someone else).
       correctable:
         (actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER') && row.can_act && !found.anonymizedAt && !found.debtor.anonymizedAt
-          ? { name: found.debtor.name, kind: found.debtor.kind, hasSiren: found.debtor.siren !== null }
+          ? {
+              name: found.debtor.name,
+              kind: found.debtor.kind,
+              hasSiren: found.debtor.siren !== null,
+              details: {
+                siret: found.debtorSiret ?? '',
+                address: found.debtorAddress ?? '',
+                postalCode: found.debtorPostalCode ?? '',
+                city: found.debtorCity ?? '',
+                contactName: found.contactName ?? '',
+                contactTitle: found.contactTitle ?? '',
+              },
+            }
           : null,
       // Messages, payments, documents and scenarios: with their own modules.
       // The calls (lot T) and the messages of the space of the debtor, the most recent first.
@@ -587,7 +613,8 @@ function itemOf(row: Row, today: string): CaseListItem {
     id: row.id,
     reference: row.reference,
     name: row.name,
-    identifier: row.kind === 'INDIVIDUAL' ? 'Particulier' : row.siret ? `SIRET ${spaced(row.siret)}` : `SIREN ${spaced(row.siren ?? '')}`,
+    // A company is known by its SIRET (06/12/2026): without one, it is asked for.
+    identifier: row.kind === 'INDIVIDUAL' ? 'Particulier' : row.siret ? `SIRET ${spaced(row.siret)}` : 'SIRET à compléter',
     creditorId: row.creditor_id,
     creditor: row.creditor,
     invoicesLabel: plural(row.invoices),

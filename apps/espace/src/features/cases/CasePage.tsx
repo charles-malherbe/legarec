@@ -121,7 +121,14 @@ function CaseView({ data }: { data: CaseDetail }) {
                 <h1 className={layout.ficheTitle}>{debtorName}</h1>
                 <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
                 {data.correctable && (
-                  <Bouton variant="link" size="xs" label="Corriger le débiteur" onPress={() => setPanel('debtor')} expanded={panel === 'debtor'} />
+                  <Bouton
+                    variant="secondary"
+                    size="xs"
+                    icon="edit"
+                    label="Modifier le débiteur"
+                    onPress={() => setPanel('debtor')}
+                    expanded={panel === 'debtor'}
+                  />
                 )}
               </span>
               <p className={layout.body}>
@@ -129,7 +136,8 @@ function CaseView({ data }: { data: CaseDetail }) {
                 <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
                   {creditorName}
                 </Link>{' '}
-                · {data.reference} · {data.identifier} · Réf. créancier {data.creditorRef} · Gestionnaire : {officerName ?? 'à attribuer'}
+                · {data.identifier} · {data.reference}
+                {data.creditorRef && ` · Réf. créancier ${data.creditorRef}`} · Gestionnaire : {officerName ?? 'à attribuer'}
               </p>
             </div>
           </div>
