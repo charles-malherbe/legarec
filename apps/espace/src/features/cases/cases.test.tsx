@@ -55,7 +55,9 @@ describe('case access', () => {
 
 describe('case list', () => {
   it('confirms a litigation transfer with its reason and summary', async () => {
-    openAs('cl', '/debiteurs');
+    // Group actions are the Director's (06/12/2026), on the cases they hold.
+    await call('cl', '/cases/assign', { ids: ['demo'], officerId: 'ad' });
+    openAs('ad', '/debiteurs');
     await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
     await userEvent.click(screen.getByRole('button', { name: 'Passer en contentieux' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Passer 1 dossier en contentieux ?' });
@@ -75,7 +77,8 @@ describe('case list', () => {
     expect(sent).toMatchObject({ reason: 'Promesses non tenues', consentReceived: true });
   });
   it('offers the colleagues of the firm as they are, to filter and to assign (06/12/2026)', async () => {
-    openAs('cl', '/debiteurs');
+    await call('cl', '/cases/assign', { ids: ['demo'], officerId: 'ad' });
+    openAs('ad', '/debiteurs');
     await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
     const target = await screen.findByRole('combobox', { name: /^Attribuer à/ });
     await waitFor(() => expect(within(target).getByRole('option', { name: 'Hugo BENALI' })).toBeInTheDocument());
@@ -83,7 +86,7 @@ describe('case list', () => {
       .getAllByRole('option')
       .map((option) => option.textContent);
     // No colleague of the demonstration that has no account (« Thomas Giraud »), and not oneself twice.
-    expect(names).toEqual(['Attribuer à…', 'Moi-même', 'Hugo BENALI', 'Sarah MOREL', 'Marie DUBREUIL']);
+    expect(names).toEqual(['Attribuer à…', 'Moi-même', 'Camille LAURENT', 'Hugo BENALI', 'Sarah MOREL']);
     let sent: unknown;
     server.events.on('request:start', ({ request }) => {
       if (request.url.endsWith('/cases/assign'))
@@ -92,14 +95,29 @@ describe('case list', () => {
           .json()
           .then((body) => (sent = body));
     });
+    // One case: at once, with « Annuler » (06/12/2026).
     await userEvent.selectOptions(target, 'hb');
     await userEvent.click(screen.getByRole('button', { name: 'Attribuer' }));
-    await confirmWith('Attribuer');
-    await waitFor(() => expect(sent).toMatchObject({ officerId: 'hb' }));
+    await waitFor(() => expect(sent).toMatchObject({ ids: ['demo'], officerId: 'hb' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByText('1 dossier attribué à Hugo BENALI.')).toBeVisible();
+    const toast = screen.getAllByRole('status').find((node) => node.hasAttribute('data-tone'))!;
+    await userEvent.click(within(toast).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(sent).toMatchObject({ ids: ['demo'], officerId: 'ad' }));
+  });
+
+  it("are the Director's alone, and ask first from 10 items (06/12/2026)", async () => {
+    const { BIG_GROUP } = await import('../../shared/groupAction');
+    expect(BIG_GROUP).toBe(10);
+    // Below: a manager sees no group action any more.
+    openAs('cl', '/debiteurs');
+    expect(await screen.findByText('Bâtiplus SAS')).toBeVisible();
+    expect(screen.queryByLabelText('Sélectionner Bâtiplus SAS')).toBeNull();
   });
 
   it('confirms grouped reminders level by level, sends what was confirmed, and keeps the cases left out selected', async () => {
-    openAs('cl', '/debiteurs');
+    await call('cl', '/cases/assign', { ids: ['demo', 'meunier'], officerId: 'ad' });
+    openAs('ad', '/debiteurs');
     await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
     await userEvent.click(screen.getByLabelText('Sélectionner Paul MEUNIER'));
     let sent: unknown;
