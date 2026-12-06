@@ -183,7 +183,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       body: 'Les factures s’ajoutent au dossier ouvert. Aucun message ne part.',
       details: [
         { k: 'Dossier', v: `${open.reference} · ${debtorName(open.name)}` },
-        { k: 'Factures', v: parsed.data.invoices.map((invoice) => invoice.number).join(', ') },
+        { k: 'Factures', v: parsed.data.invoices.map((invoice) => invoice.number || 'n° généré').join(', ') },
         { k: 'Principal ajouté', v: formatCents(principal, { decimals: 'always' }) },
         { k: 'Indemnités ajoutées', v: formatCents(indemnity, { decimals: 'always' }) },
       ],
@@ -506,7 +506,10 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
               <fieldset key={index} className={css.line}>
                 <legend className={layout.hidden}>Facture {index + 1}</legend>
                 <div className={layout.form}>
-                  {cell('number', 'N° de facture', { required: true })}
+                  {cell('number', 'N° de facture', {
+                    optional: true,
+                    help: 'Vide : généré automatiquement. Déjà enregistré pour ce créancier : gardé en Réf. créancier, et un numéro est généré.',
+                  })}
                   {cell('externalRef', 'Réf. créancier de la facture', { optional: true })}
                   {cell('issuedOn', 'Émise le', { type: 'date', required: true })}
                   {cell('dueOn', 'Échéance', { type: 'date', required: true })}
