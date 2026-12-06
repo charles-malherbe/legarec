@@ -13663,12 +13663,45 @@
                         },
                         "hasSiren": {
                           "type": "boolean"
+                        },
+                        "details": {
+                          "type": "object",
+                          "properties": {
+                            "siret": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "postalCode": {
+                              "type": "string"
+                            },
+                            "city": {
+                              "type": "string"
+                            },
+                            "contactName": {
+                              "type": "string"
+                            },
+                            "contactTitle": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "siret",
+                            "address",
+                            "postalCode",
+                            "city",
+                            "contactName",
+                            "contactTitle"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "name",
                         "kind",
-                        "hasSiren"
+                        "hasSiren",
+                        "details"
                       ],
                       "additionalProperties": false
                     },
@@ -14204,6 +14237,27 @@
     "/staff/cases/{id}/debtor": {
       "put": {
         "operationId": "CasesController_correctDebtor",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/debtor-details": {
+      "put": {
+        "operationId": "CasesController_changeDebtorDetails",
         "parameters": [],
         "responses": {
           "204": {

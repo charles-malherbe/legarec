@@ -187,6 +187,9 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /creditors/:id/bank-accounts/:accountId/confirm': [{ confirmedWith: 'Élodie Rivaud' }],
     'POST /cases/:id/access-code/regenerate': [{ version: 1 }],
     'PUT /cases/:id/debtor': [{ kind: 'COMPANY', name: 'Bâti Plus SAS', seen: 'Bati Plus' }],
+    'PUT /cases/:id/debtor-details': [
+      { siret: '732 829 320 00074', address: '14 avenue des Tilleuls', postalCode: '69003', city: 'Lyon', contactName: 'Paul Ferrand', contactTitle: 'Gérant' },
+    ],
     'POST /cases/:id/notes': [{ text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],

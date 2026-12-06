@@ -432,7 +432,7 @@ export class CreditorsService {
         reference: true,
         status: true,
         debtorSiret: true,
-        debtor: { select: { name: true, kind: true, siren: true } },
+        debtor: { select: { name: true, kind: true } },
         invoices: { orderBy: { dueOn: 'asc' } },
       },
     });
@@ -443,15 +443,8 @@ export class CreditorsService {
           id,
           name: debtor.name,
           reference,
-          // As in the list of debtors: the SIRET of the case, else the SIREN of the company.
-          identifier:
-            debtor.kind === 'INDIVIDUAL'
-              ? 'Particulier'
-              : debtorSiret
-                ? `SIRET ${siretText(debtorSiret)}`
-                : debtor.siren
-                  ? `SIREN ${sirenText(debtor.siren)}`
-                  : '',
+          // As in the list of debtors: the SIRET of the case, else it is asked for (a company is known by its SIRET, 06/12/2026).
+          identifier: debtor.kind === 'INDIVIDUAL' ? 'Particulier' : debtorSiret ? `SIRET ${siretText(debtorSiret)}` : 'SIRET à compléter',
           amount: unpaid.reduce((total, invoice) => total + invoice.principalCents - invoice.principalPaidCents, 0),
           daysLate: lateDays(unpaid[0]?.dueOn ?? null, now) ?? 0,
           status,

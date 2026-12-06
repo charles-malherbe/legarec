@@ -4,6 +4,8 @@ import {
   casesCsv,
   allocatePayment,
   isValidSiret,
+  debtorDetails,
+  siretText,
   sirenOfNumber,
   type CaseInvoice,
   type NewCase,
@@ -263,6 +265,7 @@ export const resetCases = () => {
   reminded.clear();
   emailed.clear();
   lettered.clear();
+  for (const key of Object.keys(changedDetails)) delete changedDetails[key];
 };
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
 const emailed = new Map<string, number>();
@@ -392,9 +395,26 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 /** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
+type Details = NonNullable<CaseDetail['correctable']>['details'];
+/** « Modifier le débiteur » (06/12/2026): what the case knows of its debtor, as typed here. */
+const changedDetails: Record<string, Details> = {};
+const detailsOf = (item: Stored): Details =>
+  changedDetails[item.id] ?? {
+    siret: /^SIRET /u.test(item.identifier) ? item.identifier.replace(/\D/gu, '') : '',
+    address: '12 rue des Artisans',
+    postalCode: '69007',
+    city: 'Lyon',
+    contactName: 'Julien Ferrand',
+    contactTitle: 'gérant',
+  };
 const correctableOf = (item: Stored, session: Session): CaseDetail['correctable'] =>
   opens(session) && canActOnCase(session, ownership(item))
-    ? { name: item.name, kind: item.identifier === 'Particulier' ? 'INDIVIDUAL' : 'COMPANY', hasSiren: item.identifier !== 'Particulier' }
+    ? {
+        name: item.name,
+        kind: item.identifier === 'Particulier' ? 'INDIVIDUAL' : 'COMPANY',
+        hasSiren: item.identifier !== 'Particulier',
+        details: detailsOf(item),
+      }
     : null;
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
@@ -425,11 +445,11 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     // Marked as wrong by the application after Resend (question 224): the address and the note of the mockup.
     invalidEmails: isDemo ? [{ id: 'e0', value: 'j.ferrand@batiplus.fr', note: 'rebond Resend le 12/11' }] : [],
     mainContact: {
-      name: 'Julien Ferrand',
-      title: 'gérant',
+      name: detailsOf(item).contactName || 'Aucun interlocuteur',
+      title: detailsOf(item).contactTitle,
       phone: '04 72 18 45 90',
       email: contactsOf(item.id)[0] ?? '',
-      address: '12 rue des Artisans, 69007 Lyon',
+      address: `${detailsOf(item).address}, ${detailsOf(item).postalCode} ${detailsOf(item).city}`,
     },
     aiSummary: {
       events: 23,
@@ -927,6 +947,34 @@ export const caseHandlers = [
         other.name = body.name.trim();
         log(other.id, session, 'Débiteur corrigé', `Ancien nom : ${body.seen}`);
       }
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/cases/:id/debtor-details',
+    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+      // As the API: the Director and the manager alone, from a case they act on.
+      if (!opens(session)) return forbidden();
+      const item = find(params.id);
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      const parsed = debtorDetails.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
+      const siret = parsed.data.siret.replace(/\D/gu, '');
+      // A SIRET of another company than the debtor's is refused.
+      const siren = sirenOf(item);
+      if (siret && siren && item.identifier !== 'SIRET à compléter' && !siret.startsWith(siren))
+        return HttpResponse.json({ code: 'INVALID', fields: ['siret'] }, { status: 422 });
+      changedDetails[item.id] = {
+        siret,
+        address: parsed.data.address.trim(),
+        postalCode: parsed.data.postalCode,
+        city: parsed.data.city.trim(),
+        contactName: parsed.data.contactName.trim(),
+        contactTitle: parsed.data.contactTitle.trim(),
+      };
+      if (siret) item.identifier = `SIRET ${siretText(siret)}`;
+      log(item.id, session, 'Coordonnées du débiteur modifiées', 'SIRET, adresse ou interlocuteur');
       return done();
     }),
   ),

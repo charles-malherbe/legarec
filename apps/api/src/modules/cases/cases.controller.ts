@@ -200,6 +200,16 @@ export class CasesController {
     return this.cases.correctDebtor(id, body);
   }
 
+  /** The SIRET, the address and the person to speak to of this case (06/12/2026): the Director and the manager, from a case they act on. */
+  @Put(':id/debtor-details')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  changeDebtorDetails(@Param('id') id: string, @Body({ schema: bodies['PUT /cases/:id/debtor-details'] }) body: In<'PUT /cases/:id/debtor-details'>) {
+    return this.cases.changeDebtorDetails(id, body);
+  }
+
   @Post(':id/coordinates')
   @WithCases()
   @Commits()
