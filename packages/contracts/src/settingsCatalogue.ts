@@ -293,6 +293,13 @@ export const firmGroups = (): SettingGroup[] => [
               ),
               sw('ia5', 'Lecture des factures importées', 'Pré-remplissage des créances déposées en PDF par les créanciers', false),
               sw('ia6', 'Recherche en langage courant', 'Dans la recherche rapide (touche /)', false),
+              // Not in the mockup (06/12/2026): off until the firm chooses it; only figures of the period leave.
+              sw(
+                'ia8',
+                'Commentaire des rapports',
+                'Quelques phrases sur les chiffres de la période, proposées dans Rapports à partir des seuls montants, nombres et taux, à valider avant d’entrer dans le PDF',
+                false,
+              ),
             ],
           ),
           block('guards', 'Garde-fous', 'Règles fixes, non désactivables. Textes et périmètre à valider avec votre juriste et votre DPO.', [

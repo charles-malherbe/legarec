@@ -4,26 +4,58 @@
 <meta charset="utf-8">
 <title>{{title}}</title>
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #1d2433; line-height: 1.45; }
+  /* Charte graphique LEGAREC (DECISIONS.md, 06/12/2026): Lora Bold for the titles, Poppins for the text, local fonts only. */
+  @font-face { font-family: 'Lora'; font-weight: 700; font-style: normal; src: url('{{{brand.lora}}}') format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 400; font-style: normal; src: url('{{{brand.poppins400}}}') format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 500; font-style: normal; src: url('{{{brand.poppins500}}}') format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 600; font-style: normal; src: url('{{{brand.poppins600}}}') format('woff2'); }
+  /* Marine #002B74 carries the identity; gold #FCBE03 only for rules and dots, never for text; slate #5D7087 for the rest. */
+  body { font-family: 'Poppins', Arial, sans-serif; font-size: 10pt; color: #001B4D; line-height: 1.5; margin: 0; }
   p { margin: 0 0 3mm; }
-  h1 { font-size: 17pt; margin: 0 0 1mm; color: #14284b; }
-  h2 { font-size: 12pt; margin: 8mm 0 2mm; color: #14284b; }
-  .meta { font-size: 9pt; color: #555555; margin-bottom: 6mm; }
-  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; page-break-inside: avoid; }
-  th, td { text-align: left; padding: 1.5mm 1mm; border-bottom: 0.3mm solid #d8dce5; vertical-align: top; }
-  th { font-size: 8.5pt; color: #555555; font-weight: normal; }
-  .num { text-align: right; white-space: nowrap; }
-  .foot { font-size: 8pt; color: #555555; margin-top: 8mm; border-top: 0.3mm solid #d8dce5; padding-top: 2mm; }
+  h1, h2 { font-family: 'Lora', Georgia, serif; font-weight: 700; color: #002B74; }
+  h1 { font-size: 20pt; line-height: 1.2; margin: 0; }
+  h2 { font-size: 13pt; margin: 8mm 0 2.5mm; page-break-after: avoid; }
+  h2::before { content: ''; display: inline-block; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: #FCBE03; margin: 0 2.5mm 0.6mm 0; vertical-align: middle; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 9mm; }
+  .logo { width: 52mm; height: auto; display: block; }
+  .made { font-size: 8.5pt; color: #5D7087; text-align: right; padding-top: 2mm; }
+  .kicker { font-weight: 500; font-size: 8pt; letter-spacing: 0.18em; text-transform: uppercase; color: #5D7087; margin: 0 0 2mm; }
+  .rule { width: 13mm; height: 1.2mm; border-radius: 0.6mm; background: #FCBE03; margin: 3mm 0 4mm; }
+  .meta { color: #5D7087; margin-bottom: 6mm; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 3mm; margin: 0 0 2mm; page-break-inside: avoid; }
+  .kpi { flex: 1 1 38mm; background: #F6F8FB; border: 0.25mm solid #E3E8F0; border-radius: 2mm; padding: 3mm 3.5mm; }
+  .kpi .label { font-size: 8.5pt; color: #5D7087; display: block; }
+  .kpi .value { font-weight: 600; font-size: 13pt; color: #002B74; display: block; white-space: nowrap; }
+  .kpi .delta { font-size: 8.5pt; color: #5D7087; display: block; }
+  .comment { background: #EEF2F8; border-left: 1.2mm solid #FCBE03; border-radius: 0 2mm 2mm 0; padding: 3.5mm 4mm; page-break-inside: avoid; }
+  .comment p:last-child { margin-bottom: 0; }
+  .comment .note { font-size: 8pt; color: #5D7087; margin-top: 2mm; }
+  table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; page-break-inside: avoid; }
+  th, td { text-align: left; padding: 1.6mm 1.5mm; border-bottom: 0.25mm solid #DCE2EC; vertical-align: top; }
+  th { font-weight: 500; font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #5D7087; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .foot { font-size: 8pt; color: #5D7087; margin-top: 10mm; padding-top: 2.5mm; border-top: 0.25mm solid #DCE2EC; display: flex; justify-content: space-between; gap: 6mm; }
 </style>
 </head>
 <body>
+  <div class="head">
+    <img class="logo" src="{{{brand.logo}}}" alt="LEGAREC, cabinet de recouvrement">
+    <span class="made">Édité le {{madeOn}}</span>
+  </div>
+  <p class="kicker">{{kicker}}</p>
   <h1>{{title}}</h1>
-  <p class="meta">{{text}} · {{scope}} · édité le {{madeOn}}</p>
-  <h2>Indicateurs</h2>
-  <table>
-    <thead><tr><th>Indicateur</th><th class="num">Valeur</th><th class="num">Évolution</th></tr></thead>
-    <tbody>{{#each kpis}}<tr><td>{{label}}</td><td class="num">{{value}}</td><td class="num">{{delta}}</td></tr>{{/each}}</tbody>
-  </table>
+  <div class="rule"></div>
+  <p class="meta">{{span}} · {{scope}}</p>
+  <div class="kpis">
+    {{#each kpis}}<div class="kpi"><span class="label">{{label}}</span><span class="value">{{value}}</span><span class="delta">{{delta}}</span></div>{{/each}}
+  </div>
+  {{#if comment}}
+  <h2>Commentaire de la période</h2>
+  <div class="comment">
+    {{#each comment.paragraphs}}<p>{{this}}</p>{{/each}}
+    <p class="note">{{comment.note}}</p>
+  </div>
+  {{/if}}
   <h2>Créances confiées et montants recouvrés</h2>
   <table>
     <thead><tr><th>Période</th><th class="num">Confié</th><th class="num">Recouvré</th></tr></thead>
@@ -38,6 +70,9 @@
     <thead><tr><th>Gestionnaire</th><th class="num">Dossiers</th><th class="num">Appels</th><th class="num">Promesses</th><th class="num">Recouvré</th><th class="num">Taux</th></tr></thead>
     <tbody>{{#each team}}<tr><td>{{name}}</td><td class="num">{{cases}}</td><td class="num">{{calls}}</td><td class="num">{{promises}}</td><td class="num">{{recovered}}</td><td class="num">{{rate}}</td></tr>{{/each}}</tbody>
   </table>
-  <p class="foot">Document interne au cabinet. Appels et promesses : « — » tant que la téléphonie n’est pas connectée.</p>
+  <div class="foot">
+    <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>
+    <span>Appels et promesses : « — » tant que la téléphonie n’est pas connectée.</span>
+  </div>
 </body>
 </html>

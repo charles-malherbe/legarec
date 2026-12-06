@@ -36,6 +36,11 @@ const percent = (part: number, whole: number) => (whole ? Math.round((part / who
 /** Last day of a month, 1 to 12. */
 const lastDay = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 const kpi = (label: string, value: string, delta: string, tone: Kpi['tone'] = 'neutral'): Kpi => ({ label, value, delta, tone });
+/** An amount: whole euros on the screen, the cents kept for the PDF. */
+const money = (label: string, cents: number, delta: string, tone: Kpi['tone'] = 'neutral'): Kpi => ({
+  ...kpi(label, formatCents(cents, { decimals: 'never' }), delta, tone),
+  cents,
+});
 
 /**
  * The screen « Rapports ». PostgreSQL decides which cases each one reads (policies of `cases`, `case_invoices` and
@@ -112,9 +117,9 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   const feesKpi = (row: Fees): Kpi[] =>
     row
       ? [
-          kpi(
+          money(
             'Honoraires',
-            formatCents(row.net, { decimals: 'never' }),
+            row.net,
             [plural(row.invoices, 'facture', 'factures'), ...(row.creditNotes ? [plural(row.creditNotes, 'avoir', 'avoirs')] : [])].join(', '),
           ),
         ]
@@ -133,8 +138,8 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
     return {
       text: `${text} (${upTo})`,
       kpis: [
-        kpi('Recouvré', formatCents(recovered.amount, { decimals: 'never' }), plural(recovered.count, 'paiement', 'paiements')),
-        kpi('Nouvelles créances confiées', formatCents(entrusted.amount, { decimals: 'never' }), plural(entrusted.count, 'facture', 'factures')),
+        money('Recouvré', recovered.amount, plural(recovered.count, 'paiement', 'paiements')),
+        money('Nouvelles créances confiées', entrusted.amount, plural(entrusted.count, 'facture', 'factures')),
         // Of all that was entrusted, whatever the period: the rate of the dashboard.
         kpi(
           'Taux de recouvrement',
@@ -163,12 +168,17 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
   return {
     scope,
     periods: {
-      month: report(`${long(month)} ${year}`, `${prefix}-01`, [
-        ['1–7', `${prefix}-01`, `${prefix}-07`],
-        ['8–14', `${prefix}-08`, `${prefix}-14`],
-        ['15–21', `${prefix}-15`, `${prefix}-21`],
-        [`22–${lastDay(year, month)}`, `${prefix}-22`, `${prefix}-${two(lastDay(year, month))}`],
-      ], feesKpi(fees.month)),
+      month: report(
+        `${long(month)} ${year}`,
+        `${prefix}-01`,
+        [
+          ['1–7', `${prefix}-01`, `${prefix}-07`],
+          ['8–14', `${prefix}-08`, `${prefix}-14`],
+          ['15–21', `${prefix}-15`, `${prefix}-21`],
+          [`22–${lastDay(year, month)}`, `${prefix}-22`, `${prefix}-${two(lastDay(year, month))}`],
+        ],
+        feesKpi(fees.month),
+      ),
       quarter: report(
         `${quarter === 0 ? '1er' : `${quarter + 1}e`} trimestre ${year}`,
         `${year}-${two(quarterMonths[0]!)}-01`,
@@ -179,7 +189,7 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
         `Année ${year}`,
         from,
         MONTHS.map((label, index) => monthBar(index + 1, label)),
-        [kpi('Irrécouvrable', formatCents(data.lost.left, { decimals: 'never' }), plural(data.lost.count, 'dossier', 'dossiers'), data.lost.count ? 'bad' : 'neutral')],
+        [money('Irrécouvrable', data.lost.left, plural(data.lost.count, 'dossier', 'dossiers'), data.lost.count ? 'bad' : 'neutral')],
       ),
     },
     // Of the closed cases the person reads. A case closes settled or lost: no other issue is recorded.
@@ -216,10 +226,7 @@ export class ReportsService {
     const tx = this.database.tx;
     const data = await readReports(tx, creditor, dayOf(new Date()));
     if (!(await this.steers())) return data;
-    const [reports, members] = await Promise.all([
-      tx.scheduledReport.findMany({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
-      this.recipients(),
-    ]);
+    const [reports, members] = await Promise.all([tx.scheduledReport.findMany({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }), this.recipients()]);
     const known = new Set(members.map((item) => item.id));
     return {
       ...data,

@@ -334,6 +334,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { creditor: 'all', period: 'year' },
       { creditor: 'md', period: 'month' },
     ],
+    'POST /reports/ai-comment': [{ creditor: 'all', period: 'month' }],
+    'PUT /reports/ai-comment/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
     'PUT /reports/scheduled/:id/settings': [{ title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] }],
     'POST /members': [
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },

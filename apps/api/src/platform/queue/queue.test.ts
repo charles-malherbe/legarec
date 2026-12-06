@@ -716,6 +716,7 @@ describe('purge', () => {
       'limited-messages': 0,
       'task-marks': 0,
       'ai-suggestions': 0,
+      'ai-report-comments': 0,
       'gdpr-requests': 0,
       cases: 0,
       remittances: 0,

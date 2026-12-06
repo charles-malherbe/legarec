@@ -8,6 +8,7 @@ import { ResendClient, type HttpClient } from '../src/emails/resend';
 import { environmentOf } from '../src/emails/resend-webhook';
 import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
+import { reportCommentJobs } from '../src/ai/report-comment.jobs';
 import type { AiSetup } from '../src/ai/provider';
 import { accountMail } from '../src/modules/auth/account-mail';
 import { templateTestJobs } from '../src/modules/templates/template-test.jobs';
@@ -257,7 +258,7 @@ export function startMailWorker(
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
-    ai: aiJobs(() => ai ?? null, vault),
+    ai: { ...aiJobs(() => ai ?? null, vault), ...reportCommentJobs(() => ai ?? null, vault) },
   };
   const workers = startWorkers({ database, logger, connection: valkey, handlers, prefix });
   const publisher = new OutboxPublisher(database, logger, valkey, prefix);

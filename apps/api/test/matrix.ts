@@ -942,6 +942,14 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // Its PDF (question 272): asked by whoever reads the reports, on their cases; a request of someone else is nothing.
   'POST /staff/reports/pdf': { body: () => ({ creditor: 'all', period: 'year' }), expect: withCases(200) },
   'GET /staff/reports/pdfs/:id/file': { path: () => `/staff/reports/pdfs/${randomUUID()}/file`, expect: withCases(404) },
+  // Its comment proposed by the assistant (06/12/2026): one's own only; asked of the worker when the AI is on, off here.
+  'GET /staff/reports/ai-comment': { path: () => '/staff/reports/ai-comment?creditor=all&period=month', expect: withCases(200) },
+  'POST /staff/reports/ai-comment': { body: () => ({ creditor: 'all', period: 'month' }), expect: withCases(409) },
+  'PUT /staff/reports/ai-comment/:id': {
+    path: () => `/staff/reports/ai-comment/${randomUUID()}`,
+    body: () => ({ decision: 'ACCEPTED' }),
+    expect: withCases(404),
+  },
   'POST /staff/reports/scheduled': {
     body: () => ({ title: 'Synthèse', frequency: 'WEEKLY', recipients: [randomUUID()] }),
     expect: only({ director: 422, manager: 422, managerAlone: 422, liar: 403 }),

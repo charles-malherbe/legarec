@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import type { z } from 'zod';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, startOfDay } from '../../platform/format';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
+import { reportCommentOutput } from '../../ai/prompts/report-comment';
 import { readReports } from './reports.service';
 
 type Data = z.infer<typeof reportsData>;
@@ -18,8 +19,6 @@ type Period = z.infer<typeof reportsPeriod>;
 export const REPORT_PDFS: RateLimit = { name: 'report-pdfs', max: 60, seconds: 3_600 };
 const PERIOD_TITLES: Record<Period, string> = { month: 'Rapport du mois', quarter: 'Rapport du trimestre', year: 'Rapport de l’année' };
 const SCOPES: Record<Data['scope'], string> = { GLOBAL: 'tous les dossiers', TEAM: 'les dossiers de l’équipe', PERSONAL: 'vos dossiers' };
-const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const euros = (cents: number) => formatCents(cents, { decimals: 'never' });
 
 /** « Générer le PDF » (question 272): asked by whoever reads the reports, for a period and a creditor, or all of theirs. */
 export async function askReportPdf(tx: Transaction, outbox: Outbox, creditor: string, period: Period): Promise<{ id: string }> {
@@ -43,16 +42,44 @@ export async function takeReportPdf(tx: Transaction, id: string): Promise<{ byte
   return { bytes: Buffer.from(row.pdf), name: `rapport-${dayOf(row.createdAt).slice(0, 7)}.pdf`, creditorId: row.creditorId };
 }
 
-/** The data of the template `report.hbs`: the figures of the screen for one period, as the export says them. */
-export function reportView(data: Data, period: Period, creditor: string | null, today: string) {
+const MONTHS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** A day in words, as the charte writes it: « 1er décembre 2026 », « 6 décembre 2026 ». */
+export function inWords(iso: string): string {
+  const day = Number(iso.slice(8, 10));
+  return `${day === 1 ? '1er' : day} ${MONTHS.format(new Date(`${iso.slice(0, 7)}-15T12:00:00Z`))}`;
+}
+/** The first day of the period that ends on `today`. */
+function startOf(period: Period, today: string): string {
+  if (period === 'year') return `${today.slice(0, 4)}-01-01`;
+  if (period === 'month') return `${today.slice(0, 7)}-01`;
+  const month = Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1;
+  return `${today.slice(0, 4)}-${String(month).padStart(2, '0')}-01`;
+}
+const cents = (value: number) => formatCents(value, { decimals: 'always' });
+const KICKERS: Record<Period, string> = { month: 'Rapport mensuel', quarter: 'Rapport trimestriel', year: 'Rapport annuel' };
+
+/** The comment of the period, once a colleague applied it: shown as proposed by the AI, with who checked it. */
+export interface ValidatedComment {
+  paragraphs: string[];
+  by: string;
+  on: string;
+}
+
+/** The data of the template `report.hbs`: the figures of the screen for one period, as the charte writes them. */
+export function reportView(data: Data, period: Period, creditor: string | null, today: string, comment: ValidatedComment | null = null) {
   const current = data.periods[period];
   return {
-    title: PERIOD_TITLES[period],
-    text: current.text,
+    kicker: KICKERS[period],
+    title: `${PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
+    span: `Du ${inWords(startOf(period, today))} au ${inWords(today)}`,
     scope: `${creditor ?? 'Tous les créanciers'} · ${SCOPES[data.scope]}`,
-    madeOn: day(today),
-    kpis: current.kpis.map((item) => ({ label: item.label, value: item.value, delta: item.delta })),
-    bars: current.bars.map((item) => ({ label: item.label, entrusted: euros(item.entrusted), recovered: euros(item.recovered) })),
+    madeOn: inWords(today),
+    kpis: current.kpis.map((item) => ({ label: item.label, value: item.cents === undefined ? item.value : cents(item.cents), delta: item.delta })),
+    comment: comment && {
+      paragraphs: comment.paragraphs,
+      note: `Proposé par l’IA à partir des seuls chiffres de la période, relu et validé par ${comment.by} le ${inWords(comment.on)}.`,
+    },
+    bars: current.bars.map((item) => ({ label: item.label, entrusted: cents(item.entrusted), recovered: cents(item.recovered) })),
     outcomes: [
       ...data.outcomes.map((item) => ({ label: item.label, value: `${item.percent.toLocaleString('fr-FR')} %` })),
       ...(data.promisesKept === null ? [] : [{ label: 'Promesses de paiement tenues', value: `${data.promisesKept.toLocaleString('fr-FR')} %` }]),
@@ -64,15 +91,45 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
       cases: item.cases.toLocaleString('fr-FR'),
       calls: item.calls === null ? '—' : item.calls.toLocaleString('fr-FR'),
       promises: item.promises === null ? '—' : item.promises.toLocaleString('fr-FR'),
-      recovered: euros(item.recovered),
+      recovered: cents(item.recovered),
       rate: `${item.rate.toLocaleString('fr-FR')} %`,
     })),
+  };
+}
+
+/**
+ * The comment that whoever asked the PDF applied for this creditor and this period, today (the figures are those of
+ * today): the last one only. Ignored, undone or never applied: the PDF has none.
+ */
+export async function validatedComment(tx: Transaction, creditor: string | null, period: Period, today: string): Promise<ValidatedComment | null> {
+  const [me] = await tx.$queryRaw<{ id: string }[]>`SELECT app.user_id() AS id`;
+  const last = await tx.aiReportComment.findFirst({
+    where: { askedBy: me!.id, creditorId: creditor, period, outcome: 'SUGGESTED', createdAt: { gte: startOfDay(today) } },
+    orderBy: { createdAt: 'desc' },
+    select: { output: true, decision: true, decidedBy: true, decidedAt: true },
+  });
+  const parsed = reportCommentOutput.safeParse(last?.output);
+  if (!last || last.decision !== 'ACCEPTED' || !last.decidedBy || !last.decidedAt || !parsed.success) return null;
+  const who = await tx.user.findUnique({ where: { id: last.decidedBy }, select: { firstName: true, lastName: true } });
+  return { paragraphs: parsed.data.paragraphs, by: who ? `${who.firstName} ${who.lastName}` : 'un collaborateur', on: dayOf(last.decidedAt) };
+}
+
+/** The logo of the media kit, as it is, and the fonts of the charte: inside the page, which fetches nothing. */
+export function brandAssets(templates: string) {
+  const inline = (file: string, type: string) => `data:${type};base64,${readFileSync(join(templates, 'charte', file)).toString('base64')}`;
+  return {
+    logo: inline('legarec-logo-horizontal-couleur.png', 'image/png'),
+    lora: inline('lora-latin-700-normal.woff2', 'font/woff2'),
+    poppins400: inline('poppins-latin-400-normal.woff2', 'font/woff2'),
+    poppins500: inline('poppins-latin-500-normal.woff2', 'font/woff2'),
+    poppins600: inline('poppins-latin-600-normal.woff2', 'font/woff2'),
   };
 }
 
 /** Written for whoever asked, with their rights read again: the same cases as their screen, no more. */
 export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
   const template = Handlebars.compile(readFileSync(join(templates, 'report.hbs'), 'utf8'), { strict: true });
+  const brand = brandAssets(templates);
   return {
     'report-pdf': {
       from: ['STAFF'],
@@ -87,7 +144,9 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
           if (!row || row.status !== 'PENDING') return null;
           const creditor = row.creditorId ? await tx.creditor.findUnique({ where: { id: row.creditorId }, select: { name: true } }) : null;
           if (row.creditorId && !creditor) return { gone: true as const };
-          return { view: reportView(await readReports(tx, row.creditorId ?? 'all', today), row.period as Period, creditor?.name ?? null, today) };
+          const period = row.period as Period;
+          const comment = await validatedComment(tx, row.creditorId, period, today);
+          return { view: reportView(await readReports(tx, row.creditorId ?? 'all', today), period, creditor?.name ?? null, today, comment) };
         });
         if (!read) return;
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
@@ -98,7 +157,7 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
             }),
           );
         if ('gone' in read) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-        else await done({ status: 'READY', pdf: await pdf.render(template(read.view)) });
+        else await done({ status: 'READY', pdf: await pdf.render(template({ ...read.view, brand })) });
       },
     },
   };

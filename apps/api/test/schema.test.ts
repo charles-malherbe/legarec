@@ -298,6 +298,9 @@ describe('rights of the roles inside', () => {
       // The journal of the assistant: read with the case; the decision said by whoever acts on it.
       'ai_suggestions SELECT (case_id, created_at, creditor_id, decision, events, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
+      // The comments of the reports (06/12/2026): one's own, applied, ignored or undone.
+      'ai_report_comments SELECT (asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period)',
+      'ai_report_comments UPDATE (decision)',
       // Reminders planned in the agenda: those of the cases one reads; planned and changed on those one acts on.
       'planned_reminders DELETE (*)',
       'planned_reminders INSERT (case_id, creditor_id, due_on, due_time, kind, title, warning)',
@@ -428,6 +431,8 @@ describe('rights of the roles inside', () => {
       // The suggestions of the assistant it writes, and what the month has cost.
       'ai_suggestions INSERT (asked_by, case_id, cost_micro, creditor_id, decision, events, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_suggestions SELECT (case_id, cost_micro, created_at, creditor_id, decision, events, feature, id, outcome)',
+      'ai_report_comments INSERT (asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version)',
+      'ai_report_comments SELECT (created_at, creditor_id, decision, id, outcome, period)',
       // The reminders it will send (lot Q).
       'planned_reminders SELECT (case_id, creditor_id, done_at, due_on, due_time, id, kind, title)',
       // What 3CX is told of a call: never its sheet.
@@ -459,6 +464,8 @@ describe('rights of the roles inside', () => {
       // The journal of the assistant, after a year.
       'ai_suggestions DELETE (*)',
       'ai_suggestions SELECT (created_at, id)',
+      'ai_report_comments DELETE (*)',
+      'ai_report_comments SELECT (created_at, id)',
       // Imports never confirmed, after 30 days; messages without a code, after 6 months.
       'limited_messages DELETE (*)',
       'limited_messages SELECT (created_at, id)',
@@ -616,6 +623,7 @@ describe('rights of the roles inside', () => {
       'documents UPDATE (case_id, creditor_id, shared_by, shared_with_creditor_at)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
+      'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',
       // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call).
       'calls INSERT (case_id, creditor_id, direction, extension, phone, taken_by, tcx_call_id)',
@@ -1032,6 +1040,7 @@ describe('rights on the functions', () => {
     ['invalidate_unreachable_contact', ['worker']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
+    ['note_ai_report_decision', []],
     ...['ai_key', 'ai_spent', 'ai_budget_alert'].map((name) => [name, ['worker']] as [string, string[]]),
     ['operations_alert', ['retention', 'worker']],
     ...['ai_journal', 'ai_journal_totals', 'ai_month_spent'].map((name) => [name, ['staff']] as [string, string[]]),
@@ -1087,7 +1096,7 @@ describe('rights on the functions', () => {
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
-      'note_ai_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
+      'note_ai_decision note_ai_report_decision ai_key ai_spent ai_budget_alert operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
       'billing_overview billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',

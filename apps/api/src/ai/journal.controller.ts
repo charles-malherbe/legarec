@@ -8,7 +8,7 @@ import { Database } from '../platform/database/database';
 interface Line {
   id: string;
   created_at: Date;
-  feature: 'CASE_SUMMARY';
+  feature: 'CASE_SUMMARY' | 'REPORT_COMMENT';
   outcome: z.infer<typeof aiJournal>['items'][number]['outcome'];
   decision: z.infer<typeof aiJournal>['items'][number]['decision'];
   model: string | null;

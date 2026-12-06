@@ -91,7 +91,11 @@ export class SimulatedProvider implements AiProvider {
   }
 }
 
-/** Development without a provider: a summary that says it is simulated. */
+/** Development without a provider: an answer that says it is simulated, a comment of a report or a summary of a case. */
+const simulatedAnswer = (request: CompletionRequest) =>
+  request.system.includes('<rapport>')
+    ? JSON.stringify({ paragraphs: ['Commentaire simulé en développement : aucun fournisseur d’IA n’est appelé.'] })
+    : simulatedSummary();
 const simulatedSummary = () =>
   JSON.stringify({
     lines: ['Situation', 'Promesses', 'Dernier contact', 'Blocage', 'Suggestion'].map((k) => ({
@@ -125,7 +129,7 @@ export function aiSetup(config: AiConfig, simulated?: SimulatedProvider): AiSetu
           : null
         : config.NODE_ENV === 'production'
           ? null
-          : (simulated ?? new SimulatedProvider(simulatedSummary));
+          : (simulated ?? new SimulatedProvider(simulatedAnswer));
   return provider && { provider, advanced: IA_MODELE_AVANCE, fast: IA_MODELE_RAPIDE, price: { input: AI_PRICE_INPUT, output: AI_PRICE_OUTPUT } };
 }
 
