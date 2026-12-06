@@ -11241,6 +11241,9 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "portalLink": {
+                      "type": "string"
+                    },
                     "stopNotice": {
                       "type": "string"
                     },
@@ -11283,6 +11286,7 @@
                   "required": [
                     "threads",
                     "total",
+                    "portalLink",
                     "stopNotice",
                     "stats"
                   ],
