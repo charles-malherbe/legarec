@@ -11256,10 +11256,8 @@
                         "delivered": {
                           "type": "number"
                         },
-                        "answers": {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
+                        "answerRate": {
+                          "type": "number"
                         },
                         "stops": {
                           "type": "integer",
@@ -11273,7 +11271,7 @@
                       "required": [
                         "sent",
                         "delivered",
-                        "answers",
+                        "answerRate",
                         "stops",
                         "stopRate"
                       ],
@@ -18352,6 +18350,10 @@
                     "rateLabel": {
                       "type": "string"
                     },
+                    "rate": {
+                      "nullable": true,
+                      "type": "number"
+                    },
                     "next": {
                       "type": "object",
                       "properties": {
@@ -18460,6 +18462,7 @@
                   },
                   "required": [
                     "rateLabel",
+                    "rate",
                     "next",
                     "year",
                     "items"

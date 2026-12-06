@@ -122,13 +122,25 @@ export class SmsController {
     const [stats] =
       actor.role === 'CLAIMS_OFFICER'
         ? []
-        : await tx.$queryRaw<{ sent: number; done: number; delivered: number; answers: number; stops: number }[]>`
+        : // The answer rate: the conversations written to in 30 days (an SMS that failed does not count) that answered
+          // after the first SMS sent to them.
+          await tx.$queryRaw<{ sent: number; done: number; delivered: number; written: number; answered: number; stops: number }[]>`
+            WITH recent AS (
+              SELECT conversation_id, direction, state, delivered_at, occurred_at FROM exchanges
+              WHERE channel = 'SMS' AND occurred_at > now() - interval '30 days'
+            ), written AS (
+              SELECT conversation_id, min(occurred_at) AS first_sent FROM recent
+              WHERE direction = 'OUT' AND state <> 'FAILED' AND conversation_id IS NOT NULL GROUP BY conversation_id
+            )
             SELECT count(*) FILTER (WHERE direction = 'OUT')::int AS sent,
               count(*) FILTER (WHERE direction = 'OUT' AND (delivered_at IS NOT NULL OR state = 'FAILED'))::int AS done,
               count(*) FILTER (WHERE direction = 'OUT' AND delivered_at IS NOT NULL)::int AS delivered,
-              count(*) FILTER (WHERE direction = 'IN')::int AS answers,
+              (SELECT count(*)::int FROM written) AS written,
+              (SELECT count(*)::int FROM written w WHERE EXISTS (
+                SELECT 1 FROM recent r WHERE r.conversation_id = w.conversation_id AND r.direction = 'IN' AND r.occurred_at > w.first_sent
+              )) AS answered,
               (SELECT count(*)::int FROM phone_opt_outs o WHERE o.lifted_at IS NULL AND o.stopped_at > now() - interval '30 days') AS stops
-            FROM exchanges WHERE channel = 'SMS' AND occurred_at > now() - interval '30 days'`;
+            FROM recent`;
     return {
       threads: threads.map((thread) => {
         const linked = thread.case_id !== null;
@@ -171,7 +183,7 @@ export class SmsController {
         ? {
             sent: stats.sent,
             delivered: stats.done ? Math.round((stats.delivered / stats.done) * 1000) / 10 : 0,
-            answers: stats.answers,
+            answerRate: stats.written ? Math.round((stats.answered / stats.written) * 1000) / 10 : 0,
             stops: stats.stops,
             stopRate: stats.sent ? Math.round((stats.stops / stats.sent) * 1000) / 10 : 0,
           }

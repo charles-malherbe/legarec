@@ -114,6 +114,11 @@ export class CasesService {
     });
     const open = all.filter((row) => Number(row.amount) > 0);
     const old = open.filter((row) => (late(row) ?? 0) > 60);
+    // Recovered this month, as the dashboard counts it: the payments received since the 1st, a bounced cheque apart.
+    const paid = await this.database.tx.payment.aggregate({
+      _sum: { amountCents: true },
+      where: { status: { not: 'BOUNCED' }, receivedOn: { gte: new Date(`${now.slice(0, 7)}-01`) }, ...(creditor === 'all' ? {} : { creditorId: creditor }) },
+    });
     return {
       items: found.slice(0, shown).map((row) => itemOf(row, now)),
       total: found.length,
@@ -123,10 +128,10 @@ export class CasesService {
         invoices: open.reduce((total, row) => total + row.invoices, 0),
         overdue: open.filter((row) => (late(row) ?? 0) > 0).length,
         overdueAmount: sum(old),
-        // Promises, payments and goals: with their own modules.
+        // Promises of the day and the goal: with their own modules.
         promises: all.filter((row) => row.status === 'PROMISE').length,
         promisesToday: 0,
-        recovered: 0,
+        recovered: paid._sum.amountCents ?? 0,
         targetRatio: null,
       },
     };

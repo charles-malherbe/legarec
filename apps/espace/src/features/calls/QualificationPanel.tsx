@@ -1,11 +1,13 @@
 import {
   CALL_OUTCOMES,
   companyName,
+  daysLater,
   formatCents,
   fullName,
   formatDate,
   parseCents,
   TCX_CODES,
+  todayInParis,
   type CallQualification,
   type CallTarget,
 } from '@legarec/contracts';
@@ -45,13 +47,14 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   const [who, setWho] = useState('main');
   const [otherName, setOtherName] = useState('');
   const [promise, setPromise] = useState(first ? (first.amount / 100).toLocaleString('fr-FR') : '');
-  const [promiseDate, setPromiseDate] = useState('2026-11-28');
+  // A promise for a week from today by default; a payment already made, today: both changed in the sheet.
+  const [promiseDate, setPromiseDate] = useState(() => daysLater(todayInParis(), 7));
   const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>('TRANSFER');
   const [invoices, setInvoices] = useState<string[]>(first ? [first.number] : []);
   const [months, setMonths] = useState('6');
   const [recall, setRecall] = useState<(typeof RECALLS)[number][0]>('tomorrow');
   const [reason, setReason] = useState('Marchandise ou prestation non conforme');
-  const [paidOn, setPaidOn] = useState('2026-11-18');
+  const [paidOn, setPaidOn] = useState(() => todayInParis());
   const [paymentReference, setPaymentReference] = useState('');
   const [notes, setNotes] = useState(target.note);
   const [recap, setRecap] = useState(false);

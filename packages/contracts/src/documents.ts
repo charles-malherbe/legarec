@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { cents } from './money';
-import { splitPlan } from './collection';
+import { planDates, splitPlan } from './collection';
 import { ID_MAX } from './limits';
 
 export const documentCategory = z.enum(['REMINDER_LETTER', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'INVOICE', 'EVIDENCE', 'COURT', 'REMITTANCE', 'RECEIPT']);
@@ -373,5 +373,8 @@ export function letterAmount(template: LetterTemplate, recipient: LetterRecipien
  */
 export const reminderAmount = (level: number, owed: { principal: number; fees: number; interest: number }) =>
   owed.principal + (level >= 2 ? owed.fees : 0) + (level >= 3 ? owed.interest : 0);
-export const letterSchedule = (total: number, months: number) =>
-  splitPlan(total, months).map((amount, index) => ({ date: new Date(Date.UTC(2026, 11 + index, 15)).toISOString().slice(0, 10), amount }));
+/** The installments a payment plan letter shows: on the 15th of each month from the next one, as the plan the API opens. */
+export const letterSchedule = (total: number, months: number, today: string) => {
+  const dates = planDates(months, today);
+  return splitPlan(total, months).map((amount, index) => ({ date: dates[index]!, amount }));
+};

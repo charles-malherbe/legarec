@@ -20,6 +20,7 @@ import {
   templatesData,
   sendingOutcome,
   skippedText,
+  todayInParis,
   type SendingOutcome,
   type LetterRecipient,
   type LetterTemplate,
@@ -548,7 +549,7 @@ interface LetterProps {
 function Letter({ firm, recipient, template, delay, months, table, pay, indemnity, marked, registered }: LetterProps) {
   const totals = letterTotals(recipient, indemnity);
   const money = (value: number) => <mark>{formatCents(value)}</mark>;
-  const schedule = template === 'PAYMENT_PLAN' ? letterSchedule(totals.principal, months) : [];
+  const schedule = template === 'PAYMENT_PLAN' ? letterSchedule(totals.principal, months, todayInParis()) : [];
   const body = {
     FRIENDLY: (
       <>
