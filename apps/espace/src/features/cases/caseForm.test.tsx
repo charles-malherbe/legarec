@@ -27,7 +27,7 @@ const invoice = async (suffix = '', number = 'F-900', amount = '1 250,50', dueOn
   await type(`Reste dû${suffix}`, amount);
 };
 const debtor = async () => {
-  await type('SIRET ou SIREN', '732 829 007');
+  await type('SIRET', '732 829 007 00002');
   await type('Raison sociale(?! confirmée)', 'Boulangeries Rivaud SAS');
   await userEvent.click(screen.getByLabelText(/^Raison sociale confirmée/));
   await type('Adresse', '6 rue du Four');
@@ -75,7 +75,7 @@ describe('a case', () => {
     await choose('Gestionnaire', 'hb');
     await press('Ouvrir le dossier');
     const box = await dialog();
-    for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007', '2', 'Marie DUBREUIL, Directeur']) expect(box.getByText(text)).toBeVisible();
+    for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007 00002', '2', 'Marie DUBREUIL, Directeur']) expect(box.getByText(text)).toBeVisible();
     expect(box.getByText(/^1.350,50.€$/u)).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Ouvrir le dossier' }));
     expect(await screen.findByText(/^Dossier LGR-2026-\d+ ouvert\.$/u)).toBeVisible();
@@ -99,14 +99,19 @@ describe('a case', () => {
     openAs('cl', '/debiteurs/nouveau');
     await choose('Créancier', 'md');
     await screen.findByText('Honoraires amiable');
-    await type('SIRET ou SIREN', '123 456 789');
+    await type('SIRET', '123 456 789');
     await type('N° de facture', 'F-1');
     await type('Émise le', '2026-08-02');
     await type('Échéance', '2026-08-01');
     await type('Montant TTC', '10');
     await type('Reste dû', '20');
     await press('Ouvrir le dossier');
-    for (const text of ['Ce SIRET ou ce SIREN n’est pas valide.', 'Confirmez le nom du débiteur.', 'Indiquez l’adresse.', 'L’échéance doit suivre l’émission.'])
+    for (const text of [
+      'Ce SIRET n’est pas valide (14 chiffres).',
+      'Confirmez le nom du débiteur.',
+      'Indiquez l’adresse.',
+      'L’échéance doit suivre l’émission.',
+    ])
       expect(await screen.findByText(text)).toBeVisible();
     expect(screen.getByText('Au plus le montant de la facture.')).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -116,7 +121,7 @@ describe('a case', () => {
     openAs('cl', '/debiteurs/nouveau?creancier=md');
     await screen.findByText('Honoraires amiable');
     await userEvent.click(screen.getByRole('radio', { name: /^Particulier/ }));
-    expect(screen.queryByLabelText(/^SIRET ou SIREN/)).toBeNull();
+    expect(screen.queryByLabelText(/^SIRET/)).toBeNull();
     expect(screen.queryByLabelText(/^Forme juridique/)).toBeNull();
     expect(screen.getByText(/Pas d’indemnité de 40 €/)).toBeVisible();
     await invoice();
@@ -154,7 +159,7 @@ describe('a case', () => {
     const urls: string[] = [];
     server.events.on('request:start', ({ request }) => void urls.push(request.url));
     openAs('cl', '/debiteurs/nouveau?creancier=md');
-    await type('SIRET ou SIREN', '732 829 007');
+    await type('SIRET', '732 829 007 00002');
     await waitFor(() => expect(urls.filter((url) => url.endsWith('/cases/check')).length).toBeGreaterThan(1));
     expect(urls.join(' ')).not.toMatch(/732|829/u);
   });
@@ -163,7 +168,7 @@ describe('a case', () => {
 describe('a debtor who already has a case', () => {
   it('has the invoices added to it', async () => {
     openAs('cl', '/debiteurs/nouveau?creancier=md');
-    await type('SIRET ou SIREN', '512 334 871 00088');
+    await type('SIRET', '512 334 871 00088');
     expect(await screen.findByText(/Bâtiplus SAS a déjà un dossier chez/)).toBeVisible();
     expect(screen.queryByText('5. Suivi')).toBeNull();
     await invoice();
@@ -175,28 +180,28 @@ describe('a debtor who already has a case', () => {
   });
   it('whom the Director only reads is not changed', async () => {
     openAs('ad', '/debiteurs/nouveau?creancier=md');
-    await type('SIRET ou SIREN', '512 334 871 00088');
+    await type('SIRET', '512 334 871 00088');
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ajouter les factures' })).toBeDisabled();
   });
   it('is not opened under another name', async () => {
     openAs('cl', '/debiteurs/nouveau?creancier=mt');
     await debtor();
-    await type('SIRET ou SIREN', '512 334 871 00088');
-    expect(await screen.findByText(/Ce SIREN est déjà enregistré : Bâtiplus SAS \(entreprise\)/)).toBeVisible();
+    await type('SIRET', '512 334 871 00088');
+    expect(await screen.findByText(/Cette entreprise est déjà enregistrée : Bâtiplus SAS \(entreprise\)/)).toBeVisible();
     await invoice();
     await press('Ouvrir le dossier');
     await userEvent.click((await dialog()).getByRole('button', { name: 'Ouvrir le dossier' }));
     expect(
       await screen.findByText(
-        /sous un autre nom ou un autre type de débiteur : vérifiez-les, ou faites corriger le débiteur depuis l’un de ses dossiers\. Rien n’a été enregistré/,
+        /sous un autre nom ou un autre type de débiteur : vérifiez-les, ou faites modifier le débiteur depuis l’un de ses dossiers\. Rien n’a été enregistré/,
       ),
     ).toBeVisible();
     expect(screen.getByLabelText(/^Ville/)).toHaveValue('Villeurbanne');
   });
   it('at another creditor is named, without the case', async () => {
     openAs('cl', '/debiteurs/nouveau?creancier=mt');
-    await type('SIRET ou SIREN', '512 334 871 00088');
+    await type('SIRET', '512 334 871 00088');
     expect(await screen.findByText('Ce débiteur doit aussi à un autre créancier')).toBeVisible();
     expect(screen.getByText(/Matériaux Delta · 3 factures/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ouvrir le dossier' })).toBeEnabled();
@@ -228,7 +233,7 @@ describe('the public registers', () => {
   it('give the register entry of a SIREN, written only on a click', async () => {
     openAs('cl', '/debiteurs/nouveau?creancier=md');
     await screen.findByText('Honoraires amiable');
-    await type('SIRET ou SIREN', '512 384 920');
+    await type('SIRET', '512 384 920 00009');
     await press('Chercher dans le répertoire Sirene');
     expect(await screen.findByText('Batiplus')).toBeVisible();
     expect(screen.getByLabelText(/^Raison sociale(?! confirmée)/)).toHaveValue('');
@@ -243,7 +248,7 @@ describe('the public registers', () => {
   it('say when the number is unknown, and leave the typing by hand', async () => {
     openAs('cl', '/debiteurs/nouveau?creancier=md');
     await screen.findByText('Honoraires amiable');
-    await type('SIRET ou SIREN', '732 829 007');
+    await type('SIRET', '732 829 007 00002');
     await press('Chercher dans le répertoire Sirene');
     expect(await screen.findByText(/Aucune entreprise trouvée pour ce numéro/)).toBeVisible();
   });
