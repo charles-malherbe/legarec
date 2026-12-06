@@ -294,7 +294,8 @@ export const documentHandlers = [
       const officer = session.role === 'CLAIMS_OFFICER';
       const items = officer ? ITEMS.filter((item) => item.caseId && own.has(item.caseId)) : ITEMS;
       return HttpResponse.json({
-        items,
+        // The formal notice left with the access code (question 118): that its original exists is said to the Director alone.
+        items: session.role === 'DIRECTOR' ? items.map((item) => (item.id === 'd1' ? { ...item, sealedOriginal: true } : item)) : items,
         total: officer ? items.length : 3630,
         size: officer ? '1,1 Mo' : '2,4 Go',
         counts: officer ? Object.fromEntries(Object.keys(COUNTS).map((key) => [key, items.filter((item) => item.category === key).length])) : COUNTS,
@@ -319,6 +320,18 @@ export const documentHandlers = [
       if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
       return new HttpResponse('%PDF-1.4\n%%EOF\n', {
         headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
+      });
+    }),
+  ),
+  // The original that carried the access code: the Director alone, each reading noted in the audit.
+  http.get(
+    '/api/documents/:id/original',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      if (session.role !== 'DIRECTOR') return forbidden();
+      if (params.id !== 'd1') return notFound();
+      audit(session, 'Original avec code d’accès consulté');
+      return new HttpResponse('%PDF-1.4\n%%EOF\n', {
+        headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="original.pdf"' },
       });
     }),
   ),

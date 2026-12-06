@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
+import type { CompanyRegister, Establishment } from '../../letters/companies';
 import type { FormClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
@@ -804,5 +805,100 @@ describe('a document of a case posted as it is (« Envoyer » of Documents, ques
     expect((history.body as DocumentHistory).items.filter((item) => item.tone === 'danger')).toEqual([
       expect.objectContaining({ title: 'Envoi par courrier échoué', detail: 'Motif : l’adresse postale du débiteur est incomplète.' }),
     ]);
+  });
+});
+
+describe('a letter that carries the access code (questions 112 and 118)', () => {
+  /** What the register of companies says of each SIRET it is asked about. */
+  const register = new Map<string, Establishment>();
+  const companies: CompanyRegister = (siret) => Promise.resolve(register.get(siret) ?? null);
+  beforeAll(async () => {
+    await worker.stop();
+    worker = startMailWorker(test, { letters, realLetters: true, companies });
+    await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
+    await setFirm('letters', 'Production');
+  });
+  /** A case of a company with a SIRET, its code drawn, and what the register knows of that establishment. */
+  const known = async (establishment: Partial<Establishment> | null) => {
+    const found = await made();
+    const [{ siren: number }] = (await rows<{ siren: string }>('SELECT siren FROM debtors WHERE id = $1', [found.debtor])) as [{ siren: string }];
+    const siret = `${number}00012`;
+    await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [found.id, siret]);
+    if (establishment)
+      register.set(siret, { siret, active: true, street: '14 AV DES TILLEULS', postalCode: '69003', city: 'LYON 3EME', ...establishment });
+    const { code } = (await call('officerA', 'GET', `/cases/${found.id}/access-code`)).body as { code: string };
+    return { ...found, siret, code };
+  };
+  const sent = async (caseId: string) => {
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: `ltr_live_${randomUUID()}`, mode: 'live' }) });
+    asked.splice(0);
+    worker.letterPages.splice(0);
+    expect((await letter(caseId)).status).toBe(204);
+    await worker.run();
+    const [document] = await rows<{ id: string; contains_access_code: boolean }>(
+      'SELECT d.id, d.contains_access_code FROM documents d JOIN sendings s ON s.document_id = d.id WHERE s.case_id = $1',
+      [caseId],
+    );
+    return { document: document!, pages: worker.letterPages.splice(0), posted: Buffer.from(await asked[0]!.file!.arrayBuffer()) };
+  };
+
+  it('leaves with the code to an establishment the register knows at that address; the case keeps the copy without it', async () => {
+    const found = await known({});
+    const { document, pages, posted } = await sent(found.id);
+    // Two letters written: the copy, then the original that leaves.
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).not.toContain(found.code);
+    expect(pages[1]).toContain(`SIREN ${found.siret.slice(0, 9)} · Code de paiement ${found.code}`);
+    expect(document.contains_access_code).toBe(false);
+    const [kept] = await rows<{ storage_key: string }>('SELECT storage_key FROM documents WHERE id = $1', [document.id]);
+    expect(posted.equals(await storageFor(test.config).read(kept!.storage_key))).toBe(false);
+    // Kept encrypted: the team never reads it, the Director alone opens it, noted in the audit.
+    const [sealed] = await rows<{ pdf_cipher: Buffer }>('SELECT pdf_cipher FROM sealed_letters WHERE document_id = $1', [document.id]);
+    expect(sealed!.pdf_cipher.includes(Buffer.from('%PDF'))).toBe(false);
+    for (const as of ['officerA', 'manager'])
+      expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as })).status).toBe(403);
+    const original = await test.call('GET', `/staff/documents/${document.id}/original`, { as: 'director' });
+    expect(original.status).toBe(200);
+    expect(original.headers.get('content-disposition')).toBe('attachment; filename="original.pdf"');
+    expect(Buffer.from(original.body as Uint8Array).equals(posted)).toBe(true);
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'SEALED_LETTER_READ' AND entity_id = $1", [document.id])).toEqual([
+      { actor_id: test.s.director },
+    ]);
+    // That there is one is said to the Director alone.
+    const listed = async (as: string) =>
+      ((await call(as, 'GET', '/documents')).body as { items: { id: string; sealedOriginal?: boolean }[] }).items.find((item) => item.id === document.id);
+    expect((await listed('director'))?.sealedOriginal).toBe(true);
+    expect((await listed('officerA'))?.sealedOriginal).toBeUndefined();
+    const history = await call('director', 'GET', `/documents/${document.id}/history`);
+    expect((history.body as DocumentHistory).items.map((item) => item.title)).toContain('Original avec code d’accès consulté');
+    // It goes with what the case holds about the debtor.
+    await rows('SELECT app.forget_case($1)', [found.id]);
+    expect(await rows('SELECT 1 FROM sealed_letters WHERE case_id = $1', [found.id])).toEqual([]);
+  });
+
+  it('never carries it while the firm keeps « Test »: the letter posts nothing', async () => {
+    await setFirm('letters', 'Test');
+    const found = await known({});
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_test_code', mode: 'test' }) });
+    asked.splice(0);
+    worker.letterPages.splice(0);
+    expect((await letter(found.id)).status).toBe(204);
+    await worker.run();
+    const pages = worker.letterPages.splice(0);
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).not.toContain(found.code);
+    expect(await rows('SELECT 1 FROM sealed_letters WHERE case_id = $1', [found.id])).toEqual([]);
+    await setFirm('letters', 'Production');
+  });
+
+  it('leaves without the code to any other address, a closed establishment or a company the register does not know', async () => {
+    for (const establishment of [{ street: '9 RUE DE LA REPUBLIQUE' }, { postalCode: '69002' }, { city: 'VILLEURBANNE' }, { active: false }, null]) {
+      const found = await known(establishment);
+      const { document, pages } = await sent(found.id);
+      expect(pages).toHaveLength(1);
+      expect(pages[0]).not.toContain(found.code);
+      expect(await rows('SELECT 1 FROM sealed_letters WHERE document_id = $1', [document.id])).toEqual([]);
+      expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as: 'director' })).status).toBe(404);
+    }
   });
 });

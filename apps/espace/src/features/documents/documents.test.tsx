@@ -108,3 +108,14 @@ it('offers no group action to the manager (06/12/2026)', async () => {
   await within(list).findAllByText('Mise en demeure – Charpentes Bellet.pdf');
   expect(within(list).queryAllByRole('checkbox')).toEqual([]);
 });
+it('opens the original of a letter with the access code for the Director alone, after a confirmation (question 118)', async () => {
+  openAs('ad', '/documents');
+  await userEvent.click(await screen.findByRole('button', { name: 'Original avec code' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Télécharger l’original avec le code d’accès ?' });
+  expect(within(dialog).getByText('Mise en demeure – Charpentes Bellet.pdf')).toBeVisible();
+});
+it('never shows the original to the manager (question 118)', async () => {
+  openAs('cl', '/documents');
+  await within(await screen.findByRole('region', { name: 'Liste des documents' })).findAllByText('Mise en demeure – Charpentes Bellet.pdf');
+  expect(screen.queryByRole('button', { name: 'Original avec code' })).toBeNull();
+});

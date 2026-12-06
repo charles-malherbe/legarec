@@ -1400,6 +1400,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Filtrez par catégorie et par statut ; affichez en Liste ou en Vignettes.',
               'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ».',
+              'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
               '« + Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
             ],

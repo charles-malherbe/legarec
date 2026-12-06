@@ -73,4 +73,13 @@ export class DocumentsController {
     const { bytes, type, name } = await this.documents.file(id);
     return new StreamableFile(bytes, { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
+
+  /** The original of a letter that carried the access code (question 118): the Director alone, noted in the audit. */
+  @Get(':id/original')
+  @Staff('DIRECTOR')
+  @ApiOkResponse({ description: 'L’original envoyé, avec le code d’accès, sous un nom neutre.' })
+  async original(@Param('id') id: string) {
+    const { bytes, type, name } = await this.documents.original(id);
+    return new StreamableFile(bytes, { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
 }

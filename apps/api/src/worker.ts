@@ -29,6 +29,7 @@ import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
 import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
+import { companyRegister } from './letters/companies';
 import { MySendingBoxClient } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
@@ -208,6 +209,8 @@ const handlers: JobHandlers = {
       production: config.NODE_ENV === 'production',
       real: config.MYSENDINGBOX_ENV === 'production',
       portal: config.DEBTOR_PORTAL_URL,
+      // The access code only to an establishment of the company known at that address (question 112).
+      companies: companyRegister((url, init) => fetch(url, { ...init, redirect: 'error' })),
     }),
   },
   // With what Resend says of the reminders afterwards: nothing leaves from there, and it may wait behind the purge.

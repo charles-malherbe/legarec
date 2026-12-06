@@ -194,6 +194,22 @@ export function DocumentsPage() {
       },
     });
   };
+  // The original that left with the access code (question 118): the Director alone, each reading noted in the audit.
+  const fetchOriginal = (item: DocumentItem) =>
+    confirm({
+      title: 'Télécharger l’original avec le code d’accès ?',
+      body: 'C’est le courrier tel qu’il est parti, avec le code d’accès du débiteur. Votre consultation est inscrite au journal d’audit. Ne le transmettez pas : la copie du dossier n’a pas de code.',
+      confirmLabel: 'Télécharger l’original',
+      details: [{ k: 'Document', v: item.name }],
+      onConfirm: async () => {
+        try {
+          const { blob, name } = await download(`/documents/${encodeURIComponent(item.id)}/original`);
+          saveFile(blob, name);
+        } catch {
+          toast({ message: 'L’original n’a pas pu être téléchargé. Réessayez dans un instant.' });
+        }
+      },
+    });
   const share = (item: DocumentItem) =>
     confirm({
       title: 'Partager ce document au créancier ?',
@@ -414,6 +430,7 @@ export function DocumentsPage() {
               </dl>
               <div className={layout.inline}>
                 <Bouton label="Télécharger" onPress={() => void fetchFile(current)} />
+                {current.sealedOriginal && <Bouton variant="secondary" label="Original avec code" onPress={() => fetchOriginal(current)} />}
                 <Bouton variant="secondary" label="Partager au créancier" onPress={() => share(current)} />
                 <Bouton variant="secondary" label="Envoyer" onPress={() => send(current)} soon={soon('document-sending')} />
                 <HistoryButton key={current.id} id={current.id} />

@@ -3136,6 +3136,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/{id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_original"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/templates": {
         parameters: {
             query?: never;
@@ -10235,6 +10251,7 @@ export interface operations {
                             tone: "info" | "success" | "neutral" | "marine" | "warning";
                             tracking: string;
                             author: string;
+                            sealedOriginal?: boolean;
                         }[];
                         total: number;
                         size: string;
@@ -10342,6 +10359,24 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Le fichier, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_original: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description L’original envoyé, avec le code d’accès, sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;

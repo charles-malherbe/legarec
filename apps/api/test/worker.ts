@@ -28,6 +28,7 @@ import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { reportPdfJobs } from '../src/modules/reports/report-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
 import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/letter-events.jobs';
+import type { CompanyRegister } from '../src/letters/companies';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
 import { MySendingBoxClient, type FormClient } from '../src/letters/mysendingbox';
@@ -78,6 +79,7 @@ export function startMailWorker(
     realLetters = false,
     now,
     ovh,
+    companies,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -88,6 +90,8 @@ export function startMailWorker(
     now?: () => Date;
     /** Stands for OVH with OVH_ENV=production: without it, the simulated OVH answers. */
     ovh?: JsonClient;
+    /** Stands for the register of companies (question 112): without it, no letter carries the access code. */
+    companies?: CompanyRegister;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -240,6 +244,7 @@ export function startMailWorker(
         production,
         real: realLetters,
         portal: test.config.DEBTOR_PORTAL_URL,
+        ...(companies ? { companies } : {}),
         ...(now ? { now } : {}),
       }),
     },
