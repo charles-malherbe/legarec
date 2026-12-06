@@ -1293,7 +1293,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [SMS](/sms), choisissez une conversation ou « + Nouveau SMS ».',
-              'Rédigez « Votre SMS », ou partez d’un des modèles de SMS. « Ajouter le lien de l’espace débiteur » insère le lien de paiement.',
+              'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace débiteur » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
             ],
           },

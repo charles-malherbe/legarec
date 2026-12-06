@@ -8532,6 +8532,7 @@ export interface operations {
                             }[];
                         }[];
                         total: number;
+                        portalLink: string;
                         stopNotice: string;
                         stats: {
                             sent: number;

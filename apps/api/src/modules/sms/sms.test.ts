@@ -121,6 +121,16 @@ describe('an answer by SMS', () => {
     expect(last.meta).toContain('envoyé');
   });
 
+  it('gives the address of the payment portal to add, and never takes a value between brackets', async () => {
+    const id = (await threadOf(PHONE_A))!;
+    expect((await list('officerA')).portalLink).toBe(test.config.DEBTOR_PORTAL_URL.replace(/^https?:\/\//u, '').replace(/\/$/u, ''));
+    const before = worker.smsApi.sent.length;
+    for (const text of ['Votre espace : [LIEN ESPACE DEBITEUR]. STOP : répondez STOP', 'Merci, nous notons votre règlement prévu le [DATE].'])
+      expect((await call('officerA', 'POST', `/${id}/messages`, { text })).status).toBe(422);
+    await worker.run();
+    expect(worker.smsApi.sent).toHaveLength(before);
+  });
+
   it('reads what OVH says of each SMS sent: delivered, not delivered, or still on its way', async () => {
     const now = new Date('2026-12-04T10:00:00Z');
     expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({

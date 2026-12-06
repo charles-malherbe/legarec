@@ -1,8 +1,9 @@
-import { REQUEST_BODIES, smsData, type SmsThread } from '@legarec/contracts';
+import { portalLabel, REQUEST_BODIES, smsData, type SmsThread } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { Staff } from '../../platform/access/access';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
 import { Database } from '../../platform/database/database';
 import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
@@ -77,6 +78,7 @@ export class SmsController {
     @Inject(Database) private readonly database: Database,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(MessageCaps) private readonly caps: MessageCaps,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   @Get()
@@ -178,6 +180,8 @@ export class SmsController {
         };
       }),
       total: threads.length,
+      // Added by the screen to the text typed, which leaves as it is: never a value between brackets.
+      portalLink: portalLabel(this.config.DEBTOR_PORTAL_URL),
       stopNotice: STOP_NOTICE,
       stats: stats
         ? {

@@ -1,4 +1,4 @@
-import { companyName, formatCents, measureSms, smsData, type SmsThread } from '@legarec/contracts';
+import { companyName, formatCents, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
 import { Alerte, Avatar, Badge, Bouton, Case, Champ, EtatListe, PageHeader, Pagination, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -70,7 +70,9 @@ export function SmsPage() {
     onRetry: () => void refetch(),
     onClear: () => setQuery(''),
   });
-  const full = draft.trim() ? `${draft.trim()}${withLink ? ' [LIEN ESPACE DEBITEUR]' : ''} ${data?.stopNotice ?? ''}` : '';
+  // The address of the portal is given by the API: the text leaves as it is shown, never with a value between brackets.
+  const full = draft.trim() ? `${draft.trim()}${withLink && data ? ` ${data.portalLink}` : ''} ${data?.stopNotice ?? ''}` : '';
+  const blank = PLACEHOLDER.exec(draft)?.[0];
   const size_ = measureSms(full);
   const pick = (item: SmsThread) => {
     setSelected(item.id);
@@ -313,11 +315,11 @@ export function SmsPage() {
                         <span className={layout.danger}>{`Les caractères ${size_.unicodeChars.join(' ')} font passer le SMS de 160 à 70 caractères.`}</span>
                       )}
                       <span className={layout.hint}>Mention « STOP » ajoutée automatiquement</span>
-                      {draft.includes('[DATE]') && <span className={layout.danger}>Remplacez [DATE] avant l’envoi.</span>}
+                      {blank && <span className={layout.danger}>{`Remplacez ${blank} avant l’envoi.`}</span>}
                     </span>
                     <span className={layout.inline}>
                       <Bouton variant="secondary" label="Programmer" soon />
-                      <Bouton label="Envoyer" icon="send" disabled={!draft.trim() || draft.includes('[DATE]')} onPress={() => send(current)} />
+                      <Bouton label="Envoyer" icon="send" disabled={!draft.trim() || !!blank} onPress={() => send(current)} />
                     </span>
                   </div>
                 </div>

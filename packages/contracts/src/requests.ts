@@ -19,6 +19,7 @@ import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody } from './communication';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
+import { PLACEHOLDER } from './format';
 import { depositAcceptance, depositRefusal } from './deposits';
 import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate, REMINDER_BATCH_MAX, sendingSettlementBody } from './documents';
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
@@ -205,7 +206,11 @@ export const emailCategoryBody = z.object({ category: emailCategory });
 export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false), capOverride: capOverride.optional() });
 /** Forwarded to a colleague who may read the case of the message, with a note of the author's if they wish. */
 export const emailForwardBody = z.object({ to: id, note: z.string().trim().max(2000).optional() });
-export const smsBody = z.object({ text: line(1600), capOverride: capOverride.optional() });
+/** A value left between brackets (`[DATE]` of a quick answer) never leaves for a debtor. */
+export const smsBody = z.object({
+  text: line(1600).refine((text) => !PLACEHOLDER.test(text), { error: 'Remplacez les valeurs entre crochets avant l’envoi.' }),
+  capOverride: capOverride.optional(),
+});
 export const linkBody = z.object({ caseId: id });
 /** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
 export const smsStopLiftBody = z.object({ debtorAsked: z.literal(true) });

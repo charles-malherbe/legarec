@@ -1,4 +1,6 @@
 const TIME_ZONE = 'Europe/Paris';
+/** A value still between brackets (`[SIREN]`, `[DATE]`): nothing that carries it leaves for anyone. */
+export const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/u;
 export const formatDate = (iso: string) =>
   new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: TIME_ZONE }).format(new Date(iso));
 export const formatDateTime = (iso: string) =>
