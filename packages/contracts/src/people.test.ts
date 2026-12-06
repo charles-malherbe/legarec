@@ -37,6 +37,14 @@ describe('how people, companies and identifiers are shown', () => {
     expect(softCapitals('MATÉRIAUX DELTA SAS')).toBe('Matériaux Delta SAS');
     expect(softCapitals('SOCIETE DES EAUX DE PARIS')).toBe('Societe des Eaux de Paris');
     expect(softCapitals('Bâtiplus SAS')).toBe('Bâtiplus SAS');
+    // Acronyms stay in capitals, and come back to them when typed otherwise (06/12/2026).
+    expect(softCapitals('GHD FRANCE')).toBe('GHD France');
+    expect(softCapitals('Lg Électronique')).toBe('LG Électronique');
+    expect(softCapitals('ghd distribution')).toBe('GHD distribution');
+    expect(softCapitals('Garage Rvb (Lyon)')).toBe('Garage RVB (Lyon)');
+    expect(softCapitals('12 BD SAINT-MICHEL')).toBe('12 Bd Saint-Michel');
+    expect(softCapitals('St Priest Mr Bricolage')).toBe('St Priest Mr Bricolage');
+    expect(softCapitals('Ly Transports')).toBe('Ly Transports');
     expect(companyName('Bâtiplus', 'BATIPLUS SAS')).toBe('Bâtiplus');
     expect(companyName('', 'BATIPLUS SAS')).toBe('Batiplus SAS');
     expect(companyName(null, null)).toBe('');
