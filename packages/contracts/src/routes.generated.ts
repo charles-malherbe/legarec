@@ -9510,6 +9510,11 @@ export interface operations {
                                 contactTitle: string;
                             };
                         } | null;
+                        register: {
+                            /** @enum {string} */
+                            kind: "COMPANY" | "SOLE_TRADER";
+                            siret: string;
+                        } | null;
                         exchanges: {
                             id: string;
                             /** @enum {string} */
