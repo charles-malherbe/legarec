@@ -48,10 +48,37 @@ export function sendingDeadline(asked: Date, hours: ReturnType<typeof contactHou
 }
 
 /**
- * Why no reminder leaves on a case in that state (question 218): a dispute or a litigation, a plan that is respected
- * (maquette/HANDOFF.md: « Les relances sont suspendues tant que le plan est respecté »). A promise suspends nothing.
+ * The promise of payment that holds on a case (question 218), read with the case by whoever reads it: the last one noted on
+ * the sheet of a call (« Promesse de paiement »), whoever took the call. A later promise replaces it; « Annuler » of its
+ * sheet empties the call, and the one before holds again. Another outcome noted since leaves it as it is.
  */
-export function suspensionOf(status: string, activePlans: number): Extract<SendingRefusal, 'CASE_DISPUTED' | 'PLAN_RESPECTED'> | null {
+export const LAST_PROMISE = {
+  where: { outcome: 'PROMISE_TO_PAY' as const, promiseOn: { not: null } },
+  orderBy: { qualifiedAt: 'desc' as const },
+  take: 1,
+  select: { promiseOn: true },
+};
+
+/**
+ * The day the reminders of a case wait until, included, read from `LAST_PROMISE`: the promised day, while it has not passed
+ * in Paris (`today`, a day of `dayOf`). Null the day after, or without a promise.
+ */
+export function promisedUntil(promises: readonly { promiseOn: Date | null }[], today: string): string | null {
+  const day = promises[0]?.promiseOn?.toISOString().slice(0, 10);
+  return day !== undefined && day >= today ? day : null;
+}
+
+/**
+ * Why no reminder leaves on a case in that state (question 218): a dispute or a litigation, a plan that is respected
+ * (maquette/HANDOFF.md: « Les relances sont suspendues tant que le plan est respecté »), then a promise of payment until its
+ * day (`promisedUntil`). The caller passes null where a promise stops nothing (the proposal of a plan, a payment link).
+ */
+export function suspensionOf(
+  status: string,
+  activePlans: number,
+  promised: string | null,
+): Extract<SendingRefusal, 'CASE_DISPUTED' | 'PLAN_RESPECTED' | 'PROMISE_PENDING'> | null {
   if (status === 'DISPUTE' || status === 'LITIGATION') return 'CASE_DISPUTED';
-  return activePlans > 0 ? 'PLAN_RESPECTED' : null;
+  if (activePlans > 0) return 'PLAN_RESPECTED';
+  return promised === null ? null : 'PROMISE_PENDING';
 }

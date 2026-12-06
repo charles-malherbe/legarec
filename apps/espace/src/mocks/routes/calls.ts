@@ -2,7 +2,7 @@ import { callQualification, type CallQualification, type CallTarget, type Coordi
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { disputeByCall, readable, undoCallDispute } from './cases';
+import { disputeByCall, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
 import { pbxUrl } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -215,9 +215,12 @@ export const callState = {
 };
 /** The cases whose last sheet put them in dispute: only the last sheet is taken back. */
 const disputedBySheet = new Set<string>();
+/** The cases whose last sheet noted a promise of payment: « Annuler » takes it back with the sheet. */
+const promisedBySheet = new Set<string>();
 export const resetCalls = () => {
   targets = seed();
   disputedBySheet.clear();
+  promisedBySheet.clear();
   Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, incoming: false, decisions: [], sheets: [] });
 };
 const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => Response | Promise<Response>) =>
@@ -292,9 +295,14 @@ export const callHandlers = [
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
       // As the API: a dispute with the reminders suspended puts the case in dispute; otherwise only the call is noted.
-      const { dispute } = parsed.data;
+      const { dispute, promise } = parsed.data;
       if (dispute?.suspendReminders && disputeByCall(item.caseId, session, dispute.reason)) disputedBySheet.add(item.caseId);
       else disputedBySheet.delete(item.caseId);
+      // A promise of payment holds the reminders of the case until its day (question 218).
+      if (parsed.data.outcome === 'PROMISE_TO_PAY' && promise) {
+        promiseByCall(item.caseId, promise.date);
+        promisedBySheet.add(item.caseId);
+      } else promisedBySheet.delete(item.caseId);
       return done();
     }),
   ),
@@ -303,6 +311,7 @@ export const callHandlers = [
     onTarget((item, _info, session) => {
       item.doneOutcome = null;
       if (disputedBySheet.delete(item.caseId)) undoCallDispute(item.caseId, session);
+      if (promisedBySheet.delete(item.caseId)) undoCallPromise(item.caseId);
       return done();
     }),
   ),

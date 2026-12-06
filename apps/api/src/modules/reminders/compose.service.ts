@@ -21,7 +21,7 @@ import { mayActOn } from '../../platform/queue/jobs';
 import { Outbox } from '../../platform/queue/outbox';
 import { Ledgers, owedOf } from '../payments/ledger';
 import { SettingValues } from '../settings/values';
-import { suspensionOf } from './contact-rules';
+import { LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
 import { LETTER_DELAYS } from './letters.jobs';
 import { SendingsService } from './sendings.service';
 
@@ -277,6 +277,7 @@ export class ComposeService {
         debtorPostalCode: true,
         debtorCity: true,
         _count: { select: { plans: { where: { status: 'ACTIVE' } } } },
+        calls: LAST_PROMISE,
       },
     });
     if (!found) throw notFound();
@@ -286,7 +287,10 @@ export class ComposeService {
     if (template === 'CLEARANCE') {
       await this.settled(caseId);
     } else {
-      const suspended = suspensionOf(found.status, found._count.plans);
+      // The PDF of a reminder could be posted by hand: a promise of payment holds it until its day, as the letter; not the
+      // proposal of a plan, which answers the debtor (question 218).
+      const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, dayOf(this.clock.now()));
+      const suspended = suspensionOf(found.status, found._count.plans, promised);
       if (suspended) throw conflict(suspended);
       if (QUOTES_FIRST_LETTER.has(template) && (!found.firstLetterReference || !found.firstLetterOn)) throw conflict('NO_FIRST_LETTER');
       if (template === 'PAYMENT_PLAN' && !(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) throw conflict('NO_PLAN_PROPOSED');

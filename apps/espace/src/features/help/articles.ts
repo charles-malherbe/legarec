@@ -723,7 +723,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Suspensions : le scénario peut s’arrêter quand une promesse ou un litige est enregistré, et ne rien envoyer le week-end et les jours fériés.',
+            text: 'Suspensions : aucune étape ne part pendant un litige ou un contentieux, tant qu’un échéancier est respecté, ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
           },
         ],
       },
@@ -804,6 +804,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le premier courrier d’un dossier est toujours le Rappel amiable par courrier recommandé : tant qu’il n’est pas parti, le formulaire s’ouvre sur ce choix et aucune autre relance ne part, ni par e-mail ni par SMS. Toute relance suivante rappelle sa référence et sa date.',
+          },
+          {
+            kind: 'p',
+            text: 'Aucune relance ne part pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+          },
+          {
+            kind: 'note',
+            text: 'Seule compte la dernière promesse notée, même si sa date est plus proche que celle de la précédente. « Annuler » sur la fiche de l’appel la retire : la promesse notée avant reprend effet. La proposition d’échéancier, l’attestation de solde et les liens de paiement partent toujours.',
           },
         ],
       },
@@ -1258,7 +1266,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Promesse de paiement',
-                'Montant, date et moyen sont notés dans les échanges du dossier ; aucune relance n’est planifiée. Contrôlez le paiement à la date promise ; s’il manque, « Envoyer une relance » depuis la fiche du dossier.',
+                'Montant, date et moyen sont notés dans les échanges du dossier. Jusqu’à la date promise incluse, les relances et rappels d’échéance du dossier sont suspendus ; les liens de paiement partent toujours. Aucune relance n’est planifiée : contrôlez le paiement à la date promise ; s’il manque, « Envoyer une relance » depuis la fiche du dossier dès le lendemain. « Annuler » retire la promesse, et celle notée avant reprend effet.',
               ],
               [
                 'Demande d’échéancier',

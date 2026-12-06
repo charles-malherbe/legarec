@@ -162,8 +162,10 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   // What the saving does (calls.service.ts, qualify()), and nothing more: what it does not do, the collaborator does
   // themselves, and the line says from where, as the sendings « Bientôt disponible » of the sheet (question 306).
   const newTry = 'nouvel essai à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.';
+  const promised = formatDate(promiseDate).slice(0, 5);
   const next: Record<string, string> = {
-    PROMISE_TO_PAY: `contrôle du paiement le ${formatDate(promiseDate).slice(0, 5)}, à faire vous-même · s’il n’est pas reçu, « Envoyer une relance » depuis la fiche du dossier.`,
+    // The promise holds every reminder of the case until its day included (question 218): a text to validate.
+    PROMISE_TO_PAY: `relances suspendues jusqu’au ${promised} inclus · contrôle du paiement le ${promised}, à faire vous-même · s’il n’est pas reçu, « Envoyer une relance » depuis la fiche du dossier dès le lendemain.`,
     PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer vous-même : « Proposer un échéancier » depuis la fiche du dossier.`,
     CALLBACK:
       recall === 'custom'

@@ -213,6 +213,40 @@ describe('a registered letter from a case (question 210)', () => {
     await worker.run();
     worker.letterPages.splice(0);
   });
+
+  it('waits for the day of a promise of payment, when asked and before it leaves (question 218)', async () => {
+    /** « Promesse de paiement » for five days from now, noted on the sheet of a call on the case. */
+    const promise = (caseId: string) =>
+      call('officerA', 'POST', `/calls/${caseId}/qualification`, {
+        outcome: 'PROMISE_TO_PAY',
+        tcxCode: 'PROMESSE',
+        interlocutor: 'Comptabilité',
+        notes: '',
+        promise: {
+          amount: 500_000,
+          date: new Date(Date.parse(`${today()}T12:00:00Z`) + 5 * 86_400_000).toISOString().slice(0, 10),
+          method: 'TRANSFER',
+          invoices: ['F-2026-0712'],
+        },
+        alreadyPaid: null,
+        dispute: null,
+        absent: null,
+        months: null,
+        recall: null,
+        announced: false,
+        sendRecap: false,
+      });
+    const held = await made();
+    expect((await promise(held.id)).status).toBe(204);
+    expect((await letter(held.id)).body).toEqual({ code: 'PROMISE_PENDING' });
+    const later = await made();
+    expect((await letter(later.id)).status).toBe(204);
+    expect((await promise(later.id)).status).toBe(204);
+    await worker.run().catch(() => undefined);
+    expect(await lines(held.id)).toEqual([]);
+    expect(await lines(later.id)).toMatchObject([{ status: 'FAILED', failure: 'PROMISE_PENDING', document: false }]);
+    worker.letterPages.splice(0);
+  });
 });
 
 describe('Rédiger un courrier (question 210)', () => {
