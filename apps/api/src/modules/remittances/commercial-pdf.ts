@@ -94,14 +94,10 @@ export function commercialView(print: CommercialPrint, current: Record<string, s
           ],
         ].map(([title, text]) => ({ title, text })),
     notes,
-    legal: quote
-      ? [
-          `Devis valable 30 jours, jusqu’au ${print.validUntil ? day(print.validUntil) : ''}. Bon pour accord : retour du devis daté et signé. Les frais de procédure réels sont refacturés sur justificatif.`,
-          identity,
-        ]
-      : [
-          'Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.',
-          identity,
-        ],
+    // The conditions of the quote or the contract, then the identity of the firm.
+    terms: quote
+      ? `Devis valable 30 jours, jusqu’au ${print.validUntil ? day(print.validUntil) : ''}. Bon pour accord : retour du devis daté et signé. Les frais de procédure réels sont refacturés sur justificatif.`
+      : 'Le cabinet agit au nom et pour le compte du créancier, dans le respect des articles R124-1 et suivants du Code des procédures civiles d’exécution. Les fonds encaissés sont reversés sur un compte dédié.',
+    identity,
   };
 }
