@@ -558,7 +558,7 @@ describe('rights of the roles inside', () => {
       'notification_preferences DELETE (*)',
       'notification_preferences SELECT (user_id)',
       'notifications DELETE (*)',
-      'notifications SELECT (action, actor_id, case_id, created_at, id, kind, read_at, sending_id, sms_at, user_id)',
+      'notifications SELECT (action, actor_id, case_id, created_at, id, kind, read_at, sending_id, sms_at, target_id, user_id)',
       'notifications UPDATE (sms_at)',
       'number_sequences INSERT (*)',
       'number_sequences SELECT (*)',
@@ -946,6 +946,7 @@ describe('rights on the functions', () => {
     ),
     // Triggers.
     ['open_delegations', []],
+    ['tell_substitute', []],
     ['keep_account_history', []],
     ['require_for_developer', []],
     ['can_read_case', ['staff']],
@@ -1120,6 +1121,8 @@ describe('rights on the functions', () => {
       'forget_payments forget_invoices invoice_batches accounting_cutoff',
       'referenced_files',
       'recent_cases note_recent_case',
+      // The news of the cases of a colleague away, told to their substitute (question 91).
+      'tell_substitute',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'partner_file partner_agreement',
