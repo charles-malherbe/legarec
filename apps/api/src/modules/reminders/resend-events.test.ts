@@ -5,6 +5,7 @@ import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { firmGroups, HOOK_MAX_BYTES, publicHolidays } from '@legarec/contracts';
 import { TOLERANCE_SECONDS } from '../../emails/resend-webhook';
 import { Clock } from '../../platform/clock';
+import { dayOf } from '../../platform/format';
 import type { Actor } from '../../platform/database/actor';
 import { databaseCode } from '../../platform/database/codes';
 import type { Transaction } from '../../platform/database/database';
@@ -68,7 +69,7 @@ const fillFirm = async () => {
 };
 /** Half past ten in Paris, on a working day of this week. */
 const workingHour = () => {
-  const noon = Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`);
+  const noon = Date.parse(`${dayOf(new Date())}T12:00:00Z`);
   const monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * 86_400_000;
   for (let index = 0; index < 6; index += 1) {
     const iso = new Date(monday + index * 86_400_000).toISOString().slice(0, 10);
