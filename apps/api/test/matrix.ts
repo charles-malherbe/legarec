@@ -694,7 +694,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'PUT /staff/creditors/:id': {
     path: creditor(),
-    body: () => ({ version: 1, ...creditorBody() }),
+    body: () => ({ version: 1, siren: '', ...creditorBody() }),
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 404 }),
   },
   // Nothing to amend: what the test of the creditors proves otherwise.

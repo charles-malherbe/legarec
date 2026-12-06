@@ -429,8 +429,13 @@ const formHandlers = [
       const body = (await request.json()) as z.infer<typeof creditorChanges>;
       if (!knownManager(body.identity.managerId)) return invalidField('identity.managerId');
       if (body.version !== file.version) return changed();
+      const siren = compact(body.siren);
+      if (siren !== compact(file.siren) && !isValidSiren(siren)) return invalidField('siren');
+      if (siren !== compact(file.siren) && listed().some((item) => compact(item.siren) === siren))
+        return HttpResponse.json({ code: 'SIREN_TAKEN' }, { status: 409 });
       files.set(file.id, {
         ...file,
+        siren,
         version: file.version + 1,
         identity: body.identity,
         contacts: body.contacts,
@@ -563,7 +568,8 @@ export const creditorHandlers = [
     guarded(staffWithCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
       const item = listed().find((creditor) => creditor.id === (params.id === 'demo' ? 'md' : params.id));
       if (!item || !canSeeCreditor(session, item.id)) return notFound();
-      const full = detail(item);
+      const corrected = files.get(item.id)?.siren;
+      const full = { ...detail(item), ...(corrected ? { siren: corrected } : {}) };
       const officer = session.role === 'CLAIMS_OFFICER';
       return HttpResponse.json({
         ...full,

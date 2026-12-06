@@ -181,7 +181,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /cases/check': [{ creditorId: 'md', number: '732 829 320 00074' }],
     'POST /cases/:id/invoices': [{ version: 1, invoices: [INVOICE], expected: { principal: 164000, invoices: 1 } }],
     'POST /creditors': [{ siren: '732829320', identity: IDENTITY, contacts: CONTACTS, mandate: MANDATE }],
-    'PUT /creditors/:id': [{ version: 1, identity: IDENTITY, contacts: CONTACTS }],
+    'PUT /creditors/:id': [{ version: 1, siren: '732 829 007', identity: IDENTITY, contacts: CONTACTS }],
     'POST /creditors/:id/amendments': [{ amends: 'm1', mandate: MANDATE }],
     'POST /creditors/:id/bank-accounts': [{ replaces: null, account: { holder: 'X', iban: 'GB82 WEST 1234 5698 7654 32', bic: 'PSSTFRPPXXX' } }],
     'POST /creditors/:id/bank-accounts/:accountId/confirm': [{ confirmedWith: 'Élodie Rivaud' }],
