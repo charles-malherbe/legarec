@@ -1,4 +1,4 @@
-import { documentHistory, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
+import { documentCases, documentHistory, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Staff } from '../../platform/access/access';
@@ -43,6 +43,25 @@ export class DocumentsController {
   @ApiOkResponse({ standardSchema: importedDocument })
   import(@Body({ schema: bodies['POST /documents/import'] }) bytes: Uint8Array) {
     return this.documents.import(bytes, uploadedType());
+  }
+
+  /** « Rattacher à un dossier » (06/12/2026): the open cases one acts on that the words find; the words in the body. */
+  @Post(':id/cases')
+  @WithCases()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: documentCases })
+  cases(@Param('id') id: string, @Body({ schema: bodies['POST /documents/:id/cases'] }) { query }: In<'POST /documents/:id/cases'>) {
+    return this.documents.cases(id, query);
+  }
+
+  /** A document to file joins the case chosen; 409 if the document or the case changed since the confirmation. */
+  @Post(':id/attach')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async attach(@Param('id') id: string, @Body({ schema: bodies['POST /documents/:id/attach'] }) { caseId }: In<'POST /documents/:id/attach'>) {
+    await this.documents.attach(id, caseId);
   }
 
   @Post(':id/share')

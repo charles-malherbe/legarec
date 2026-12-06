@@ -378,3 +378,13 @@
   color: var(--text);
   box-shadow: var(--shadow-sm);
 }
+
+/* « Rattacher à un dossier »: the cases offered, one per line. */
+.cases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

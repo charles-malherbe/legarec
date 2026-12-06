@@ -224,6 +224,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /cases/search': [{ query: '' }, { query: 'batiplus' }],
     'POST /documents/search': [{ query: '' }, { query: 'F-2026-0712' }],
+    'POST /documents/:id/cases': [{ query: '' }, { query: 'batiplus' }],
+    'POST /documents/:id/attach': [{ caseId: 'demo' }],
     'POST /cases/export': [{ query: '' }, { query: 'batiplus' }],
     'POST /cases/reminders': [
       {
