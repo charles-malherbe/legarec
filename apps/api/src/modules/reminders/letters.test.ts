@@ -258,7 +258,7 @@ describe('Rédiger un courrier (question 210)', () => {
   });
 
   it('posts a plain letter with the rules of the registered one, and the delay chosen', async () => {
-    const found = await made();
+    const found = await made({ firstLetter: true });
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
     await worker.run();
@@ -377,11 +377,18 @@ describe('Rédiger un courrier (question 210)', () => {
     // The firm letter leaves out whoever has no first letter: the count confirmed is that of the screen.
     expect((await batch({ template: 'FIRM', expected: 2 })).body).toEqual({ code: 'SELECTION_CHANGED' });
     expect((await batch({ template: 'FIRM', expected: 1 })).body).toEqual({ queued: 1, skipped: [] });
+    // So does a friendly reminder by plain letter or by e-mail: before the first letter, it leaves by registered letter only
+    // (question 83).
+    expect((await batch({ template: 'FRIENDLY', expected: 2 })).body).toEqual({ code: 'SELECTION_CHANGED' });
+    expect((await batch({ template: 'FRIENDLY', channel: 'EMAIL_PDF', expected: 2 })).body).toEqual({ code: 'SELECTION_CHANGED' });
     // One letter at a time per case: the other is left out with its reason, the rest leaves.
-    expect((await batch({ template: 'FRIENDLY', expected: 2 })).body).toEqual({ queued: 1, skipped: [{ id: first.id, reason: 'REMINDER_PENDING' }] });
+    expect((await batch({ template: 'FRIENDLY', channel: 'REGISTERED_LETTER', expected: 2 })).body).toEqual({
+      queued: 1,
+      skipped: [{ id: first.id, reason: 'REMINDER_PENDING' }],
+    });
     await worker.run();
     expect(await lines(first.id)).toMatchObject([{ channel: 'LETTER', template: 'FIRM', status: 'SENT' }]);
-    expect(await lines(none.id)).toMatchObject([{ channel: 'LETTER', template: 'FRIENDLY', status: 'SENT' }]);
+    expect(await lines(none.id)).toMatchObject([{ channel: 'REGISTERED_LETTER', template: 'FRIENDLY', status: 'SENT' }]);
     expect(await rows("SELECT params FROM audit_log WHERE action = 'LETTERS_GROUPED' ORDER BY occurred_at")).toEqual([
       { params: { count: 1 } },
       { params: { count: 1 } },
@@ -647,27 +654,28 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     expect(await facts(other.id)).toEqual([{ posted: false, delivered: false, undelivered: null }]);
   });
 
-  it('never makes a plain letter the first letter, even posted for real', async () => {
+  it('never makes a plain letter the first letter: before it, a friendly reminder leaves by registered letter only (question 83)', async () => {
     const found = await made();
     answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_plain_1', mode: 'live' }) });
     asked.splice(0);
-    expect(
-      (
-        await call('officerA', 'POST', '/documents/compose', {
-          template: 'FRIENDLY',
-          caseIds: [found.id],
-          filters: null,
-          expected: 1,
-          channel: 'LETTER',
-          delay: 8,
-          months: 4,
-          options: { table: true, pay: true, indemnity: true },
-        })
-      ).status,
-    ).toBe(200);
+    const friendly = (channel: string) =>
+      call('officerA', 'POST', '/documents/compose', {
+        template: 'FRIENDLY',
+        caseIds: [found.id],
+        filters: null,
+        expected: 1,
+        channel,
+        delay: 8,
+        months: 4,
+        options: { table: true, pay: true, indemnity: true },
+      });
+    expect((await friendly('LETTER')).body).toEqual({ code: 'NO_FIRST_LETTER' });
+    expect((await friendly('EMAIL_PDF')).body).toEqual({ code: 'NO_FIRST_LETTER' });
+    // The PDF alone is sent to nobody: it waits for nothing.
+    expect((await friendly('DOWNLOAD')).status).toBe(200);
     await worker.run();
-    expect(asked[0]!.fields.postage_type).toBe('prioritaire');
-    expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', status: 'SENT', simulated: false, provider_ref: 'ltr_plain_1' }]);
+    expect(asked).toEqual([]);
+    expect(await lines(found.id)).toEqual([]);
     expect(await firstLetter(found.id)).toEqual({ reference: null, on: null });
   });
 
@@ -824,8 +832,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     const [{ siren: number }] = (await rows<{ siren: string }>('SELECT siren FROM debtors WHERE id = $1', [found.debtor])) as [{ siren: string }];
     const siret = `${number}00012`;
     await rows('UPDATE cases SET debtor_siret = $2 WHERE id = $1', [found.id, siret]);
-    if (establishment)
-      register.set(siret, { siret, active: true, street: '14 AV DES TILLEULS', postalCode: '69003', city: 'LYON 3EME', ...establishment });
+    if (establishment) register.set(siret, { siret, active: true, street: '14 AV DES TILLEULS', postalCode: '69003', city: 'LYON 3EME', ...establishment });
     const { code } = (await call('officerA', 'GET', `/cases/${found.id}/access-code`)).body as { code: string };
     return { ...found, siret, code };
   };
@@ -855,8 +862,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // Kept encrypted: the team never reads it, the Director alone opens it, noted in the audit.
     const [sealed] = await rows<{ pdf_cipher: Buffer }>('SELECT pdf_cipher FROM sealed_letters WHERE document_id = $1', [document.id]);
     expect(sealed!.pdf_cipher.includes(Buffer.from('%PDF'))).toBe(false);
-    for (const as of ['officerA', 'manager'])
-      expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as })).status).toBe(403);
+    for (const as of ['officerA', 'manager']) expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as })).status).toBe(403);
     const original = await test.call('GET', `/staff/documents/${document.id}/original`, { as: 'director' });
     expect(original.status).toBe(200);
     expect(original.headers.get('content-disposition')).toBe('attachment; filename="original.pdf"');

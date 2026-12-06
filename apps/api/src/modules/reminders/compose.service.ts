@@ -1,4 +1,12 @@
-import { composeQuery, LETTER_TEMPLATES, REMINDER_BATCH_MAX, type ComposeData, type SendingOutcome, type SendingRefusal } from '@legarec/contracts';
+import {
+  composeQuery,
+  LETTER_TEMPLATES,
+  needsFirstLetter,
+  REMINDER_BATCH_MAX,
+  type ComposeData,
+  type SendingOutcome,
+  type SendingRefusal,
+} from '@legarec/contracts';
 import type { REQUEST_BODIES } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
@@ -177,8 +185,9 @@ export class ComposeService {
     if (body.template !== 'FRIENDLY' && body.template !== 'FIRM') throw conflict('NOT_AVAILABLE');
     const template = body.template;
     const all = await this.selection(filters);
-    // The firm reminder recalls the first letter: whoever has none is left out, as the screen says.
-    const selected = template === 'FIRM' ? all.filter((item) => item.firstLetter) : all;
+    // Whoever has no first letter is left out, as the screen says: the firm reminder recalls it, and nothing leaves by
+    // e-mail or plain letter before it (question 83).
+    const selected = needsFirstLetter(template, body.channel) ? all.filter((item) => item.firstLetter) : all;
     if (selected.length === 0 || selected.length !== body.expected) throw conflict('SELECTION_CHANGED');
     if (selected.length > REMINDER_BATCH_MAX) throw invalid({ field: 'filters', max: REMINDER_BATCH_MAX });
     const skipped: SendingOutcome['skipped'] = [];

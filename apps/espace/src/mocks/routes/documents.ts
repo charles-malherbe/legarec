@@ -1,4 +1,4 @@
-import { LETTER_TEMPLATES, type DocumentItem, type LetterRecipient } from '@legarec/contracts';
+import { LETTER_TEMPLATES, needsFirstLetter, type ComposeChannel, type DocumentItem, type LetterRecipient, type LetterTemplate } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
@@ -382,11 +382,12 @@ export const documentHandlers = [
   http.post(
     '/api/documents/compose',
     guarded<Info>(staffWithCases, async ({ request }, session) => {
-      const { caseIds, filters, expected, template } = (await request.json()) as {
+      const { caseIds, filters, expected, template, channel } = (await request.json()) as {
         caseIds: string[] | null;
         filters: { creditor: string; age: string } | null;
         expected?: number;
         template?: string;
+        channel?: string;
       };
       // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026).
       const code = LETTER_TEMPLATES[template as keyof typeof LETTER_TEMPLATES]?.slug;
@@ -396,7 +397,9 @@ export const documentHandlers = [
       if (!caseIds) {
         if (session.role !== 'COLLECTION_MANAGER') return forbidden();
         const batch = batchOf(filters?.creditor ?? '', filters?.age ?? '');
-        const count = batch.debtors - (template === 'FIRM' || template === 'FORMAL_NOTICE' ? batch.withoutFirstLetter : 0);
+        // As the API: whoever has no first letter is left out of what waits for it (question 83).
+        const waits = needsFirstLetter(template as LetterTemplate, (channel ?? 'DOWNLOAD') as ComposeChannel);
+        const count = batch.debtors - (waits ? batch.withoutFirstLetter : 0);
         return filters && count > 0 && count === expected
           ? HttpResponse.json({ queued: count, skipped: [] })
           : HttpResponse.json({ code: 'SELECTION_CHANGED' }, { status: 409 });
