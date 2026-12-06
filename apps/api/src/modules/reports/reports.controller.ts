@@ -147,6 +147,7 @@ export class ReportsController {
   /** Appliquer, Ignorer, or Annuler: one's own proposal only; who and when set by PostgreSQL. */
   @Put('ai-comment/:id')
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })

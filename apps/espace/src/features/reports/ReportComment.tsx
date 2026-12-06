@@ -31,7 +31,8 @@ export function ReportComment({ creditor, period }: { creditor: string; period: 
   const awaits = (attempts: number | undefined) => asked !== null && asked.path === path && !asked.expired && (attempts ?? 0) <= asked.attempts;
   const { data } = useQuery({
     queryKey: [path],
-    queryFn: () => api(reportComment, path),
+    // Read again by the screen itself while it waits: it does not keep the session open.
+    queryFn: () => api(reportComment, path, { background: true }),
     refetchInterval: (query) => (awaits(query.state.data?.attempts) ? 2_000 : false),
   });
   if (!data?.available) return null;
