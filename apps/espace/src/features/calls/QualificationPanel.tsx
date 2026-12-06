@@ -11,7 +11,7 @@ import {
   type CallQualification,
   type CallTarget,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Case, Champ, SuggestionIA, useConfirm } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Case, Champ, soonText, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -29,6 +29,14 @@ const RECALLS = [
   ['friday', 'Vendredi 9:00', 'vendredi à 9:00'],
   ['custom', 'Autre date…', 'date à choisir dans l’agenda'],
 ] as const;
+/**
+ * Sendings of the sheet that the API does not make yet (it refuses the whole sheet with `NOT_AVAILABLE`): shown greyed,
+ * never ticked nor asked, so that the sheet is always saved.
+ */
+const NOT_YET = {
+  recap: soonText('l’e-mail au débiteur depuis la fiche d’appel n’est pas encore relié à l’espace.'),
+  creditor: soonText('en attendant, « Demander au créancier » depuis la fiche du dossier.'),
+};
 interface Props {
   ref: Ref<QualificationHandle>;
   target: CallTarget;
@@ -57,11 +65,9 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   const [paidOn, setPaidOn] = useState(() => todayInParis());
   const [paymentReference, setPaymentReference] = useState('');
   const [notes, setNotes] = useState(target.note);
-  const [recap, setRecap] = useState(false);
   const [voicemail, setVoicemail] = useState(true);
   const [smsLink, setSmsLink] = useState(false);
   const [suspend, setSuspend] = useState(true);
-  const [askCreditor, setAskCreditor] = useState(true);
   const [editing, setEditing] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,18 +103,14 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
       notes,
       promise: state.outcome === 'PROMISE_TO_PAY' && amount ? { amount, date: promiseDate, method, invoices } : null,
       alreadyPaid: state.outcome === 'ALREADY_PAID' ? { paidOn, reference: paymentReference.trim() } : null,
-      dispute: state.outcome === 'DISPUTE' ? { reason, suspendReminders: suspend, askCreditor } : null,
+      dispute: state.outcome === 'DISPUTE' ? { reason, suspendReminders: suspend, askCreditor: false } : null,
       absent: state.outcome === 'ABSENT' ? { voicemail, smsLink } : null,
       months: state.outcome === 'PAYMENT_PLAN' ? Number(months) : null,
       recall: state.outcome === 'CALLBACK' ? recall : null,
       announced: state.announced,
-      sendRecap: recap,
+      sendRecap: false,
     };
-    const sendings = [
-      recap && 'E-mail au débiteur',
-      sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur',
-      sheet.dispute?.askCreditor && `Demande d’avis à ${companyName(target.creditor)}`,
-    ].filter((item): item is string => !!item);
+    const sendings = [sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur'].filter((item): item is string => !!item);
     const store = async () => {
       await change(`/calls/${target.caseId}/qualification`, { body: sheet });
       onSaved(outcome?.label ?? '', sendings.length > 0);
@@ -362,7 +364,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
               onChange={setReason}
             />
             <Case label="Suspendre les relances automatiques le temps de l'analyse" checked={suspend} onToggle={setSuspend} />
-            <Case label="Demander l'avis du créancier dans son espace" checked={askCreditor} onToggle={setAskCreditor} />
+            <Case label="Demander l'avis du créancier dans son espace" checked={false} disabled description={NOT_YET.creditor} />
           </div>
         )}
         {state.outcome === 'ALREADY_PAID' && (
@@ -412,8 +414,9 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
               ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur'
               : 'Envoyer un récapitulatif de l’échange par e-mail'
           }
-          checked={recap}
-          onToggle={setRecap}
+          checked={false}
+          disabled
+          description={NOT_YET.recap}
         />
         <Bouton size="lg" full label="Enregistrer et appel suivant" kbd="Ctrl Entrée" loading={saving} onPress={() => void save()} />
       </div>

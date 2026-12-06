@@ -1206,7 +1206,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
-              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX.',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le code de qualification est envoyé à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
             ],
           },
           {
