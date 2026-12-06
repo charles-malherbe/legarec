@@ -75,7 +75,7 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
-const UPDATED = '05/12/2026';
+const UPDATED = '06/12/2026';
 const SOON =
   'Tant que la téléphonie, les boîtes e-mail, le compte SMS ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
@@ -368,7 +368,7 @@ export const ARTICLES: Article[] = [
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« + Ajouter un numéro », « + Ajouter une adresse »).',
-              '4. Factures impayées : une ligne par facture. Le PDF de la facture se joint ensuite depuis le dossier.',
+              '4. Factures impayées : une ligne par facture. « N° de facture » vide : il est généré automatiquement (référence du dossier suivie de -F1, -F2…). Un numéro déjà enregistré pour ce créancier, dans ce dossier ou un autre, ou saisi deux fois, est gardé dans « Réf. créancier de la facture » et un numéro est généré ; l’historique du dossier l’indique (« N° de facture déjà enregistré »). Le PDF de la facture se joint ensuite depuis le dossier.',
               '5. Suivi : choisissez le gestionnaire (Moi-même, un gestionnaire, ou « À attribuer ») et le scénario de relance.',
               'Vérifiez le récapitulatif et enregistrez.',
             ],

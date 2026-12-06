@@ -234,7 +234,8 @@ export const sirenOfNumber = (value: string) => (digitsOf(value).length === 14 ?
 
 export const caseInvoice = z
   .object({
-    number: typed(60, 'Indiquez le n° de facture.'),
+    /** Left empty, drawn from the reference of the case; one already known of the creditor becomes its reference (06/12/2026). */
+    number: optionalText(60),
     externalRef: optionalText(60),
     issuedOn: z.iso.date({ error: 'Indiquez la date d’émission.' }),
     dueOn: z.iso.date({ error: 'Indiquez l’échéance.' }),
@@ -244,11 +245,7 @@ export const caseInvoice = z
   .refine((invoice) => invoice.dueOn >= invoice.issuedOn, { path: ['dueOn'], error: 'L’échéance doit suivre l’émission.' })
   .refine((invoice) => invoice.left <= invoice.amount, { path: ['left'], error: 'Au plus le montant de la facture.' });
 export type CaseInvoice = z.infer<typeof caseInvoice>;
-export const caseInvoices = z
-  .array(caseInvoice)
-  .min(1, { error: 'Ajoutez au moins une facture.' })
-  .max(50, { error: 'Cinquante factures au plus.' })
-  .refine((items) => new Set(items.map((item) => item.number.toLowerCase())).size === items.length, { error: 'Deux factures portent le même numéro.' });
+export const caseInvoices = z.array(caseInvoice).min(1, { error: 'Ajoutez au moins une facture.' }).max(50, { error: 'Cinquante factures au plus.' });
 const newContact = z.object({
   kind: coordinateKind,
   label: typed(40, 'Indiquez le libellé.'),
