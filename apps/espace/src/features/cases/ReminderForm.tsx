@@ -29,7 +29,10 @@ export const refusalOf = (error: unknown) => {
 };
 /** Who may send beyond the cap of contacts, with a reason (question 214): the API and PostgreSQL ask it again. */
 const OVERRIDERS = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
-/** By text, a reminder is not linked to the space yet (the API refuses it): said by the button, before any confirmation. */
+/**
+ * By text, a reminder is not linked to the space yet (the API refuses it): said by the button, before any confirmation.
+ * Before the first letter, the rule of the first letter is said instead, the button disabled.
+ */
 const SMS_SOON = 'la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
 
 export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
@@ -168,7 +171,7 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
           <Bouton
             label="Envoyer la relance"
             disabled={blocked || !recipient.trim() || (!validated && !message.trim())}
-            soon={channel === 'SMS' ? SMS_SOON : undefined}
+            soon={channel === 'SMS' && !blocked ? SMS_SOON : undefined}
             onPress={send}
           />
         </div>
