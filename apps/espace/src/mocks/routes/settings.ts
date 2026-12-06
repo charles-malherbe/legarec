@@ -178,11 +178,11 @@ export const relancesText = (field: string) =>
     .find((item) => item.id === 'relances')
     ?.blocks.flatMap((block) => block.fields)
     .find((item) => item.id === field)?.value ?? '';
-/** Paramètres techniques › Téléphonie: the address of the 3CX instance, null until typed. */
+/** Paramètres techniques › Secrets et clés: the address of the 3CX instance, null until typed. */
 export const pbxUrl = () =>
   groups.technical
     .flatMap((group) => group.items)
-    .find((item) => item.id === 'telephonie')
+    .find((item) => item.id === 'secrets')
     ?.blocks.flatMap((block) => block.fields)
     .find((item) => item.id === 'instance')
     ?.value.trim() || null;

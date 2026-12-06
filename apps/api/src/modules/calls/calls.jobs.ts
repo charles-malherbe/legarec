@@ -16,7 +16,7 @@ export interface TelephonySetup {
 
 /**
  * The telephony the worker uses now: simulated outside production, whatever is in the vault (3CX has no test mode); in
- * production, 3CX with its two keys and the address of Paramètres techniques › Téléphonie, or nothing while one is missing.
+ * production, 3CX with its two keys and the address of Paramètres techniques › Secrets et clés, or nothing while one is missing.
  */
 export async function telephonyOf(asWorker: AsWorker, setup: TelephonySetup): Promise<Telephony | null> {
   if (setup.telephony) return setup.telephony;
@@ -29,7 +29,7 @@ export async function telephonyOf(asWorker: AsWorker, setup: TelephonySetup): Pr
     return {
       clientId: await key('TCX_API_CLIENT_ID'),
       secret: await key('TCX_API_CLIENT_SECRET'),
-      instance: (await SettingValues.read(tx)).text('technical', 'telephonie', 'instance'),
+      instance: (await SettingValues.read(tx)).text('technical', 'secrets', 'instance'),
     };
   });
   if (!clientId || !secret || !/^https:\/\/[^/?#\s]+$/u.test(instance)) return null;

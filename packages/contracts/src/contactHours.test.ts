@@ -53,9 +53,10 @@ describe('the hours a debtor may be contacted (question 160)', () => {
 
 describe('the address of the 3CX instance (DECISIONS.md, 28/11/2026)', () => {
   it('takes an https address, or nothing until it is known', () => {
+    // In Secrets et clés since 05/12/2026, with the keys of 3CX.
     const telephonie = technicalGroups()
       .flatMap((group) => group.items)
-      .find((item) => item.id === 'telephonie')!;
+      .find((item) => item.id === 'secrets')!;
     expect(settingProblems(telephonie, { instance: '' })).toEqual({});
     expect(settingProblems(telephonie, { instance: 'https://cabinet.3cx.fr' })).toEqual({});
     expect(settingProblems(telephonie, { instance: 'https://pbx.example.com:5001/' })).toEqual({});

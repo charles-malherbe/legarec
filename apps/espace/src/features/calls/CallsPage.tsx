@@ -220,7 +220,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
           { label: 'Changer de campagne', disabled: true },
           data.pbxUrl
             ? { label: 'Ouvrir 3CX', onPress: () => openExternal(data.pbxUrl!) }
-            : { label: 'Ouvrir 3CX', disabled: true, title: 'Adresse du standard à saisir dans Paramètres techniques › Téléphonie' },
+            : { label: 'Ouvrir 3CX', disabled: true, title: 'Adresse du standard à saisir dans Paramètres techniques › Secrets et clés' },
           { label: 'Appel suivant', primary: true, kbd: 'N', onPress: () => panel.current?.save() },
         ]}
       />
