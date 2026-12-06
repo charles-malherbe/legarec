@@ -14123,6 +14123,28 @@
                       ],
                       "additionalProperties": false
                     },
+                    "register": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "COMPANY",
+                            "SOLE_TRADER"
+                          ]
+                        },
+                        "siret": {
+                          "type": "string",
+                          "pattern": "^\\d{14}$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "siret"
+                      ],
+                      "additionalProperties": false
+                    },
                     "exchanges": {
                       "type": "array",
                       "items": {
@@ -14487,6 +14509,7 @@
                     "invoices",
                     "history",
                     "correctable",
+                    "register",
                     "exchanges",
                     "payments",
                     "documents",

@@ -166,6 +166,11 @@ export const caseDetail = caseListItem.extend({
       }),
     })
     .nullable(),
+  /**
+   * The SIRET of a company or a sole trader, for the card « Entreprise » that reads the Sirene register (06/12/2026);
+   * null for an individual, a debtor without SIRET, or one forgotten.
+   */
+  register: z.object({ kind: z.enum(['COMPANY', 'SOLE_TRADER']), siret: z.string().regex(/^\d{14}$/u) }).nullable(),
   exchanges: z.array(exchange),
   payments: z.array(payment),
   documents: z.array(z.object({ id: z.string(), name: z.string(), meta: z.string(), kind: z.enum(['PDF', 'DOCX']) })),

@@ -1,4 +1,5 @@
 import { formatCents } from '@legarec/contracts';
+import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -449,4 +450,90 @@ it('sends a payment link from the case file by e-mail or SMS, after a confirmati
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer le lien' }));
   expect(await screen.findByText('Lien de paiement envoyé.')).toBeVisible();
   expect((await call('ad', '/cases/demo/payment-links', { channel: 'EMAIL', recipient: 'compta@batiplus.example' })).status).toBe(403);
+});
+
+describe('company of the debtor (Sirene register, 06/12/2026)', () => {
+  const company = (overrides: Record<string, unknown> = {}) => ({
+    siren: '512334871',
+    nom_raison_sociale: 'BATIPLUS RENOVATION',
+    nom_complet: 'BATIPLUS RENOVATION',
+    nature_juridique: '5710',
+    etat_administratif: 'A',
+    activite_principale: '43.39Z',
+    date_creation: '2009-03-02',
+    tranche_effectif_salarie: '11',
+    dirigeants: [{ nom: 'FERRAND', prenoms: 'JULIEN MARC', qualite: 'Président', type_dirigeant: 'personne physique' }],
+    siege: { siret: '51233487100012', numero_voie: '3', type_voie: 'RUE', libelle_voie: 'DES LILAS', code_postal: '75011', libelle_commune: 'PARIS' },
+    matching_etablissements: [
+      {
+        siret: '51233487100088',
+        etat_administratif: 'A',
+        numero_voie: '12',
+        type_voie: 'RUE',
+        libelle_voie: 'DES ARTISANS',
+        code_postal: '69007',
+        libelle_commune: 'LYON',
+      },
+    ],
+    ...overrides,
+  });
+  const register = (answer: Record<string, unknown>, asked: string[] = []) =>
+    server.use(
+      http.get(PUBLIC_DATA.companies, ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('q') ?? '');
+        return HttpResponse.json({ results: [answer] });
+      }),
+    );
+
+  it('reads the company of the SIRET when the case opens, and says what differs without changing anything', async () => {
+    const asked: string[] = [];
+    register(company(), asked);
+    openAs('cl', '/debiteurs/demo');
+    const card = (await screen.findByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).closest('section') ?? document.body;
+    expect(await within(card as HTMLElement).findByText('10 à 19 salariés')).toBeVisible();
+    expect(within(card as HTMLElement).getByText('Active')).toBeVisible();
+    expect(within(card as HTMLElement).getByText('02/03/2009')).toBeVisible();
+    expect(within(card as HTMLElement).getByText('Julien Ferrand, Président')).toBeVisible();
+    expect(within(card as HTMLElement).getByText(/Nom au répertoire : Batiplus Renovation/)).toBeVisible();
+    // Only the SIRET left for the register.
+    expect(asked).toEqual(['51233487100088']);
+    await userEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Modifier le débiteur' }));
+    expect(await screen.findByLabelText(/Nom du débiteur/)).toBeVisible();
+  });
+  it('warns of a ceased company and of a closed establishment', async () => {
+    register(company({ etat_administratif: 'C', date_fermeture: '2025-06-30' }));
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByText('Entreprise cessée')).toBeVisible();
+    expect(screen.getByText(/cessée depuis le 30\/06\/2025/)).toBeVisible();
+  });
+  it('says when the establishment of the SIRET is closed while the company is active', async () => {
+    register(
+      company({
+        matching_etablissements: [
+          { siret: '51233487100088', etat_administratif: 'F', date_fermeture: '2024-01-31', code_postal: '69007', libelle_commune: 'LYON' },
+        ],
+      }),
+    );
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByText('Établissement fermé')).toBeVisible();
+  });
+  it('asks the register for a sole trader on a click only', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as { register: { siret: string } };
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: { kind: 'SOLE_TRADER', siret: detail.register.siret } })));
+    const asked: string[] = [];
+    register(company({ nature_juridique: '1000' }), asked);
+    openAs('cl', '/debiteurs/demo');
+    const ask = await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' });
+    expect(asked).toEqual([]);
+    await userEvent.click(ask);
+    expect(await screen.findByText('10 à 19 salariés')).toBeVisible();
+    expect(asked).toEqual(['51233487100088']);
+  });
+  it('shows no card for an individual', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as Record<string, unknown>;
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).toBeNull();
+  });
 });

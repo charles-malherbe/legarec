@@ -383,6 +383,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
+  register: registerOf(item),
   principal: left(invoices),
   interest: 0,
   fees: body.kind === 'INDIVIDUAL' ? 0 : invoices.filter((invoice) => lateDays(invoice.dueOn) > 0).length * 4000,
@@ -440,6 +441,11 @@ const correctableOf = (item: Stored, session: Session): CaseDetail['correctable'
         details: detailsOf(item),
       }
     : null;
+/** As the API: the SIRET the case knows, for the card « Entreprise » (06/12/2026). */
+const registerOf = (item: Stored): CaseDetail['register'] => {
+  const siret = detailsOf(item).siret;
+  return item.identifier !== 'Particulier' && /^\d{14}$/u.test(siret) ? { kind: 'COMPANY', siret } : null;
+};
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
@@ -455,6 +461,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
+    register: registerOf(item),
     principal: item.amount,
     interest,
     fees,
