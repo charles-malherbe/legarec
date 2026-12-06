@@ -373,4 +373,17 @@ describe('the list of documents (06/12/2026)', () => {
       });
     expect((await search('officerB', '', 'state=TO_FILE&size=100')).items.some((entry) => entry.id === loose)).toBe(false);
   });
+
+  it('says whose opening of a file the audit notes, as a download, for its preview', async () => {
+    const id = await makeCase(test.s.officerA, 'AU-2026-0001');
+    const kept = await file(id, 'Pièce suivie.pdf');
+    const audited = async (as: string) => (await search(as, 'AU-2026-0001')).items.map((item) => [item.id, item.auditedReading]);
+    expect(await audited('officerA')).toEqual([[kept, false]]);
+    expect(await audited('manager')).toEqual([[kept, false]]);
+    // The Director reads every case and acts on his own: the file of another is noted when opened.
+    expect(await audited('director')).toEqual([[kept, true]]);
+    // To be filed, on no case: noted whoever opens it.
+    const loose = await file(null, 'Pièce sans dossier AU.pdf');
+    expect((await search('manager', 'Pièce sans dossier AU')).items).toMatchObject([{ id: loose, auditedReading: true }]);
+  });
 });

@@ -45,6 +45,11 @@ export const documentItem = z.object({
   author: z.string(),
   /** The original that left with the access code is kept encrypted (question 118): said to the Director alone. */
   sealedOriginal: z.boolean().optional(),
+  /**
+   * Opening its file is noted in the audit, as a download (06/12/2026): a case this person does not act on (the Director
+   * on another's), or none (to be filed). Its preview then waits for « Afficher l’aperçu ».
+   */
+  auditedReading: z.boolean(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
 export const documentSort = z.enum(['date', 'name']);

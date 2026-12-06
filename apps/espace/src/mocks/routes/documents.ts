@@ -11,6 +11,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
+import { demoPdf } from '../demoPdf';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { actsOn, readable } from './cases';
 import { offeredTemplate } from './templates';
@@ -50,6 +51,7 @@ const d = (
   tone: TONES[state],
   tracking,
   author,
+  auditedReading: false,
 });
 const ITEMS = [
   d(
@@ -185,7 +187,7 @@ const ITEMS = [
     'Énergies Rhône',
     '2026-11-20',
     '62 Ko',
-    'RECEIVED',
+    'SCANNING',
     '—',
     'Nordis Logistique',
   ),
@@ -278,6 +280,22 @@ const found = (query: string, item: DocumentItem) => {
     (field) => plain(field).includes(text),
   );
 };
+/** What the file of a document of the demonstration shows: its heading, then a second page. */
+const pagesOf = (item: DocumentItem): [number, string][][] => [
+  [
+    [20, 'LEGAREC'],
+    [10, 'Cabinet de recouvrement amiable'],
+    [16, item.title],
+    [11, `Le ${item.date.split('-').reverse().join('/')}`],
+    [11, `Débiteur : ${item.debtor}`],
+    [11, `Pour le compte de ${item.creditor}`],
+    [10, 'Document de démonstration : le fichier réel s’affiche ici, page par page.'],
+  ],
+  [
+    [14, 'Page 2'],
+    [11, 'Suite du document de démonstration.'],
+  ],
+];
 const onDocument = guarded<Info>(staffWithCases, ({ params }, session) => {
   const item = ITEMS.find((entry) => entry.id === params.id);
   if (!item) return notFound();
@@ -324,7 +342,12 @@ export const documentHandlers = [
       const items = shown.slice((current - 1) * size, current * size);
       return HttpResponse.json({
         // The formal notice left with the access code (question 118): that its original exists is said to the Director alone.
-        items: session.role === 'DIRECTOR' ? items.map((item) => (item.id === 'd1' ? { ...item, sealedOriginal: true } : item)) : items,
+        // As the API: a file read without acting on its case, or on none, is noted in the audit (06/12/2026).
+        items: items.map((item) => ({
+          ...item,
+          auditedReading: !item.caseId || !actsOn(session, item.caseId),
+          ...(session.role === 'DIRECTOR' && item.id === 'd1' ? { sealedOriginal: true } : {}),
+        })),
         found: shown.length,
         page: current,
         total: officer ? visible.length : 3630,
@@ -354,7 +377,16 @@ export const documentHandlers = [
     guarded<Info>(staffWithCases, ({ params }, session) => {
       const item = ITEMS.find((entry) => entry.id === params.id);
       if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
-      return new HttpResponse('%PDF-1.4\n%%EOF\n', {
+      // As the API: nothing before the antivirus found it clean.
+      if (item.state === 'SCANNING' || item.state === 'BLOCKED') return HttpResponse.json({ code: 'NOT_SCANNED' }, { status: 409 });
+      if (item.kind !== 'PDF')
+        return new HttpResponse('PK', {
+          headers: {
+            'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'content-disposition': 'attachment; filename="document.docx"',
+          },
+        });
+      return new HttpResponse(demoPdf(pagesOf(item)), {
         headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
       });
     }),
