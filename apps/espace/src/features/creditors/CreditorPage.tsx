@@ -304,11 +304,7 @@ export function CreditorPage() {
         )}
         {(tab === 'portfolio' || tab === 'mandate') && (
           <aside className={tab === 'mandate' ? css.panels : layout.aside} aria-label="Mandat et contact">
-            <Carte
-              title="Convention de mandat"
-              actionLabel={canChange ? 'Modifier' : undefined}
-              actionHref={canChange ? `/creanciers/${data.id}/modifier` : undefined}
-            >
+            <Carte title="Convention de mandat">
               {data.mandateTerms.length === 0 ? (
                 <p className={layout.muted}>Aucun mandat en vigueur.</p>
               ) : (
