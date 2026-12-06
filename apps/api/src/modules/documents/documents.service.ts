@@ -1,16 +1,19 @@
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_SENDING_REFUSALS,
+  DOCUMENT_STATES,
   documentSendingRefusal,
   type DocumentCategory,
   type DocumentHistory,
   type DocumentItem,
-  type documentsData,
+  type DocumentList,
+  type DocumentSearch,
+  type DocumentState,
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
-import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
-import { Database } from '../../platform/database/database';
+import { Database, type Transaction } from '../../platform/database/database';
+import { containing } from '../../platform/database/sql';
 import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
@@ -20,7 +23,8 @@ import { SendingsService } from '../reminders/sendings.service';
 import { sealedBinding } from './sealed';
 import { checkFile, CONTENT_TYPES, readableText, type FileKind } from './file-type';
 
-const SHOWN = 500;
+/** Documents a search finds, at most: beyond, its words are too common to tell anything apart. */
+const MATCHED = 5_000;
 /** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
 export const SENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
@@ -38,19 +42,53 @@ const written = (content: string, number: string) => telling(number) && content.
 const READ_FOR_NUMBERS = 2 * 1024 * 1024;
 
 interface Shown {
+  state: DocumentState;
   status: string;
   tone: DocumentItem['tone'];
 }
-const stateOf = (row: { scanStatus: string; caseId: string | null; sharedWithCreditorAt: Date | null }): Shown =>
-  row.scanStatus === 'PENDING'
-    ? { status: 'Analyse en cours', tone: 'warning' }
-    : row.scanStatus !== 'CLEAN'
-      ? { status: 'Bloqué par l’antivirus', tone: 'warning' }
-      : !row.caseId
-        ? { status: 'À classer', tone: 'neutral' }
-        : row.sharedWithCreditorAt
-          ? { status: 'Partagé au créancier', tone: 'marine' }
-          : { status: 'Reçu', tone: 'info' };
+const TONES: Record<DocumentState, DocumentItem['tone']> = { SCANNING: 'warning', BLOCKED: 'warning', TO_FILE: 'neutral', SHARED: 'marine', RECEIVED: 'info' };
+const stateOf = (row: { scanStatus: string; caseId: string | null; sharedWithCreditorAt: Date | null }): Shown => {
+  const state: DocumentState =
+    row.scanStatus === 'PENDING'
+      ? 'SCANNING'
+      : row.scanStatus !== 'CLEAN'
+        ? 'BLOCKED'
+        : !row.caseId
+          ? 'TO_FILE'
+          : row.sharedWithCreditorAt
+            ? 'SHARED'
+            : 'RECEIVED';
+  return { state, status: DOCUMENT_STATES[state], tone: TONES[state] };
+};
+type Where = NonNullable<NonNullable<Parameters<Transaction['document']['count']>[0]>['where']>;
+/** « Statut » of the list: the same rules as `stateOf`, as PostgreSQL filters them. */
+const STATE_WHERE: Record<DocumentState, Where> = {
+  SCANNING: { scanStatus: 'PENDING' },
+  BLOCKED: { scanStatus: { in: ['INFECTED', 'FAILED'] } },
+  TO_FILE: { scanStatus: 'CLEAN', caseId: null },
+  SHARED: { scanStatus: 'CLEAN', caseId: { not: null }, sharedWithCreditorAt: { not: null } },
+  RECEIVED: { scanStatus: 'CLEAN', caseId: { not: null }, sharedWithCreditorAt: null },
+};
+/** « 18/11/2026 », in the time zone of the firm. */
+const dayText = (date: Date) => dayOf(date).split('-').reverse().join('/');
+const CHANNELS = { EMAIL: ['E-mail', ''], LETTER: ['Courrier simple', ''], REGISTERED_LETTER: ['Lettre recommandée', 'e'] } as const;
+interface LastSending {
+  channel: keyof typeof CHANNELS;
+  status: 'QUEUED' | 'SENT' | 'FAILED' | 'UNCERTAIN';
+  createdAt: Date;
+  sentAt: Date | null;
+  deliveredAt: Date | null;
+}
+/** « Suivi »: the last sending of the document, as `sendings` says it. */
+const trackingOf = (last: LastSending | undefined): string => {
+  if (!last) return '—';
+  const [channel, e] = CHANNELS[last.channel];
+  if (last.deliveredAt) return `${channel} · distribué${e} le ${dayText(last.deliveredAt)}`;
+  if (last.status === 'SENT') return `${channel} · envoyé${e} le ${dayText(last.sentAt ?? last.createdAt)}`;
+  if (last.status === 'FAILED') return `${channel} · envoi échoué le ${dayText(last.createdAt)}`;
+  if (last.status === 'UNCERTAIN') return `${channel} · envoi à vérifier, demandé le ${dayText(last.createdAt)}`;
+  return `${channel} · envoi demandé le ${dayText(last.createdAt)}`;
+};
 
 /** Documents of the cases. PostgreSQL decides which ones are shown; a file is read only once ClamAV found it clean. */
 const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR', string> = {
@@ -92,11 +130,27 @@ export class DocumentsService {
     @Inject(InternalKeys) private readonly keys: InternalKeys,
   ) {}
 
-  async list(): Promise<z.infer<typeof documentsData>> {
+  /**
+   * « Tous les documents » (06/12/2026): one page of the documents PostgreSQL shows this person, filtered, searched and
+   * sorted by the API, with the counts of the categories under the same filters. The search reads the name of the file,
+   * its title, the debtor, the creditor, the reference of the case and the numbers of its invoices.
+   */
+  async search(query: string, { category, creditor, state, sort, page, size }: DocumentSearch): Promise<DocumentList> {
     const { tx } = this.database;
+    const matching = await this.matching(query);
+    const base: Where = {
+      ...(creditor === 'all' ? {} : { creditorId: creditor }),
+      ...(state === 'all' ? {} : STATE_WHERE[state]),
+      ...(matching ? { id: { in: matching } } : {}),
+    };
+    const where: Where = category === 'all' ? base : { ...base, category };
+    const found = await tx.document.count({ where });
+    const shown = Math.min(page, Math.max(1, Math.ceil(found / size)));
     const rows = await tx.document.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: SHOWN,
+      where,
+      orderBy: sort === 'name' ? [{ originalName: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: (shown - 1) * size,
+      take: size,
       select: {
         id: true,
         caseId: true,
@@ -112,6 +166,7 @@ export class DocumentsService {
         source: true,
         author: { select: { firstName: true, lastName: true } },
         case: { select: { debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+        sendings: { orderBy: { createdAt: 'desc' }, take: 1, select: { channel: true, status: true, createdAt: true, sentAt: true, deliveredAt: true } },
       },
     });
     const [totals] = await tx.$queryRaw<{ count: bigint; size: bigint | null }[]>`SELECT count(*) AS count, sum(size_bytes) AS size FROM documents`;
@@ -119,7 +174,7 @@ export class DocumentsService {
     const sealed = new Set(
       (await tx.sealedLetter.findMany({ where: { documentId: { in: rows.map((row) => row.id) } }, select: { documentId: true } })).map((row) => row.documentId),
     );
-    const counts = await tx.document.groupBy({ by: ['category'], _count: { _all: true } });
+    const counts = await tx.document.groupBy({ by: ['category'], where: base, _count: { _all: true } });
     return {
       items: rows.map((row) => ({
         id: row.id,
@@ -134,19 +189,33 @@ export class DocumentsService {
         size: sizeText(row.sizeBytes),
         kind: row.kind,
         ...stateOf(row),
-        tracking: '—',
+        tracking: trackingOf(row.sendings[0]),
         author: row.author ? `${row.author.firstName} ${row.author.lastName}` : 'Automatique',
         ...(sealed.has(row.id) ? { sealedOriginal: true } : {}),
       })),
+      found,
+      page: shown,
       total: Number(totals?.count ?? 0),
       size: sizeText(Number(totals?.size ?? 0)),
       counts: Object.fromEntries(
-        (Object.keys(DOCUMENT_CATEGORIES) as DocumentCategory[]).map((category) => [
-          category,
-          counts.find((item) => item.category === category)?._count._all ?? 0,
-        ]),
+        (Object.keys(DOCUMENT_CATEGORIES) as DocumentCategory[]).map((key) => [key, counts.find((item) => item.category === key)?._count._all ?? 0]),
       ) as Record<DocumentCategory, number>,
     };
+  }
+
+  /** The documents a search names, among those PostgreSQL shows this person; null without a search. */
+  private async matching(query: string): Promise<string[] | null> {
+    const text = query.trim();
+    if (!text) return null;
+    const found = await this.database.tx.$queryRaw<{ id: string }[]>`
+      SELECT d.id FROM documents d
+        LEFT JOIN cases c ON c.id = d.case_id LEFT JOIN debtors b ON b.id = c.debtor_id LEFT JOIN creditors k ON k.id = c.creditor_id
+      WHERE unaccent(d.original_name) ILIKE ${containing(text)} OR unaccent(d.title) ILIKE ${containing(text)}
+        OR unaccent(b.name) ILIKE ${containing(text)} OR unaccent(k.name) ILIKE ${containing(text)}
+        OR c.reference ILIKE ${containing(text)} OR unaccent(c.external_reference) ILIKE ${containing(text)}
+        OR EXISTS (SELECT 1 FROM case_invoices i WHERE i.case_id = d.case_id AND unaccent(i.number) ILIKE ${containing(text)})
+      ORDER BY d.created_at DESC LIMIT ${MATCHED}`;
+    return found.map((row) => row.id);
   }
 
   /**

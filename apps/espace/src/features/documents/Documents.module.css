@@ -87,6 +87,10 @@
 .details {
   padding: var(--sp-5);
 }
+/* « Retour à la liste »: only while the detail is under the list (up to 1599 px). */
+.back {
+  display: none;
+}
 @media (min-width: 768px) and (max-width: 1599px) {
   .aside {
     display: grid;
@@ -278,6 +282,11 @@
   }
   .grid3 > :last-child {
     grid-column: 1 / -1;
+  }
+  .back {
+    display: block;
+    grid-column: 1 / -1;
+    padding: var(--sp-3) var(--sp-5) 0;
   }
 }
 @media (max-width: 1199px) {

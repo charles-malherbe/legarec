@@ -329,6 +329,7 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/coordinates': newCoordinateBody,
     'PUT /cases/:id/coordinates/:coordinateId': coordinateBody,
     'POST /cases/search': searchBody,
+    'POST /documents/search': searchBody,
     'POST /cases/export': searchBody,
     'POST /cases/reminders': groupedRemindersBody,
     'POST /cases/reminders/preview': remindersPreviewBody,
