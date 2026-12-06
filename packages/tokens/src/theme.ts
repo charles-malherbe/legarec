@@ -24,7 +24,7 @@ export const espaceTheme = createTheme({
   spacing: { xs: 'var(--sp-2)', sm: 'var(--sp-3)', md: 'var(--sp-4)', lg: 'var(--sp-5)', xl: 'var(--sp-6)' },
 });
 
-/** Airier theme of partenaires and paiement, with Lora headings. */
+/** Airier theme of partenaires and paiement, headings in --font-brand, Roboto since 27/11/2026. */
 export const publicTheme = createTheme({
   ...base,
   headings: { fontFamily: 'var(--font-brand)', fontWeight: '700' },

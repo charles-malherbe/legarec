@@ -1,6 +1,6 @@
 @import './fonts.css';
 @import './tokens.css';
-/* Roboto for the text, the titles and the brand screens (DECISIONS.md, 27/11/2026), instead of the Inter and Lora of the
+/* Roboto for the text, the titles and the brand screens (DECISIONS.md, 27/11/2026), instead of the fonts of the
    mockup: tokens.css stays a copy of the mockup, its font variables are replaced here. */
 :root {
   --font-title: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
