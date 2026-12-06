@@ -700,6 +700,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Aucune étape ne part avant le premier courrier du dossier, toujours une lettre recommandée : ni e-mail ni SMS avant lui.',
+          },
+          {
+            kind: 'p',
             text: 'Suspensions : le scénario peut s’arrêter quand une promesse ou un litige est enregistré, et ne rien envoyer le week-end et les jours fériés.',
           },
         ],
@@ -780,7 +784,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Toute relance après le premier courrier rappelle sa référence et sa date. Sans premier courrier, seul le Rappel amiable est possible.',
+            text: 'Le premier courrier d’un dossier est toujours le Rappel amiable par courrier recommandé : tant qu’il n’est pas parti, le formulaire s’ouvre sur ce choix et aucune autre relance ne part, ni par e-mail ni par SMS. Toute relance suivante rappelle sa référence et sa date.',
           },
         ],
       },
@@ -825,6 +829,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Le coût d’une lettre recommandée reste à la charge du créancier. L’attestation de solde ne s’envoie qu’à un dossier soldé, jamais en groupe.',
+          },
+          {
+            kind: 'p',
+            text: 'Avant le premier courrier d’un dossier, seule la relance amiable part, en « Lettre recommandée avec AR (MySendingBox) » : ni par e-mail, ni en courrier simple, qui n’est jamais un premier courrier. La relance ferme et la mise en demeure, qui le rappellent, attendent aussi, même en PDF seul. Dans un envoi groupé, les débiteurs sans premier courrier sont exclus de ce qui l’attend, et le récapitulatif les compte.',
           },
           { kind: 'note', text: SOON },
         ],

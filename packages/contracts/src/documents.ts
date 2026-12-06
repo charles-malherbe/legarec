@@ -209,6 +209,17 @@ export const installmentReminderBody = z.object({
 /** The code of a channel from the label shown in the list « Envoi ». */
 export const composeChannelOf = (label: string): ComposeChannel =>
   (Object.keys(COMPOSE_CHANNELS) as ComposeChannel[]).find((code) => COMPOSE_CHANNELS[code] === label) ?? 'DOWNLOAD';
+/**
+ * Whether a letter of Rédiger un courrier waits for the first letter of its case (question 83), which only a registered
+ * letter becomes: the firm reminder and the formal notice quote it, whatever the channel; nothing leaves by e-mail before
+ * it; a plain letter never is one, so its reminder waits too. The certificate never waits; the PDF alone of a friendly
+ * reminder or of a plan is sent to nobody.
+ */
+export function needsFirstLetter(template: LetterTemplate, channel: ComposeChannel): boolean {
+  if (template === 'FIRM' || template === 'FORMAL_NOTICE') return true;
+  if (template === 'FRIENDLY') return channel === 'EMAIL_PDF' || channel === 'LETTER';
+  return template === 'PAYMENT_PLAN' && channel === 'EMAIL_SIGNATURE';
+}
 /** What a grouped sending did: how many left for the queue, and which cases were left out, with the reason. */
 export const sendingOutcome = z.object({
   queued: z.number().int().nonnegative(),

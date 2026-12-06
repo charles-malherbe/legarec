@@ -78,6 +78,8 @@ it('blocks a reminder without a first letter and hides the indemnity for an indi
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
   expect(screen.queryByRole('switch', { name: /indemnité/ })).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
+  // Before the first letter, the friendly reminder leaves by registered letter only (question 83).
+  await userEvent.selectOptions(screen.getByLabelText('Envoi'), 'Lettre recommandée avec AR (MySendingBox)');
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
 });
 it('keeps the access code and bank details as placeholders', async () => {
