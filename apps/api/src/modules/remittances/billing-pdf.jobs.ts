@@ -1,11 +1,9 @@
 import { formatCents, formatSiren } from '@legarec/contracts';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
-import { charteAssets, charteEngine } from '../../platform/pdf/charte';
+import { charteTemplate } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
@@ -120,13 +118,9 @@ export function billingView(print: BillingPrint, current: Firm) {
  * contract (06/12/2026): the charte, its fonts and the logo of the media kit, inside the page.
  */
 export function billingTemplates(templates: string) {
-  const engine = charteEngine(templates);
-  const brand = charteAssets(templates);
-  const invoice = engine.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
-  const offer = engine.compile(readFileSync(join(templates, 'commercial.hbs'), 'utf8'), { strict: true });
   return {
-    invoice: (view: ReturnType<typeof billingView>) => invoice({ ...view, brand }),
-    offer: (view: ReturnType<typeof commercialView>) => offer({ ...view, brand }),
+    invoice: charteTemplate<ReturnType<typeof billingView>>(templates, 'billing.hbs'),
+    offer: charteTemplate<ReturnType<typeof commercialView>>(templates, 'commercial.hbs'),
   };
 }
 

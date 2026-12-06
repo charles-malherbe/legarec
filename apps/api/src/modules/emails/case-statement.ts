@@ -1,9 +1,7 @@
 import { formatCents, formatSiren, PAYMENT_STATUS_LABELS } from '@legarec/contracts';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
+import { charteTemplate } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { Run } from '../../platform/queue/jobs';
 import { balanceOf, ledgerIn, owedOf, type Ledger } from '../payments/ledger';
@@ -68,7 +66,7 @@ export type StatementRefusal = 'FIRM_INCOMPLETE' | 'NOT_AVAILABLE';
  * the author of the message, the firm with those of the application (a value empty or between brackets: refused).
  */
 export function caseStatements(parts: StatementParts) {
-  const template = Handlebars.compile(readFileSync(join(parts.templates, 'case-statement.hbs'), 'utf8'), { strict: true });
+  const template = charteTemplate<ReturnType<typeof caseStatementView>>(parts.templates, 'case-statement.hbs');
   return async (asAuthor: Run, asApplication: Run, caseId: string, now = new Date()): Promise<Buffer | StatementRefusal> => {
     const today = dayOf(now);
     const read = await asAuthor(async (tx: Transaction) => {

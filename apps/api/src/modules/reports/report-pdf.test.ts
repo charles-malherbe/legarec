@@ -3,10 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { formatCents } from '@legarec/contracts';
-import Handlebars from 'handlebars';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { charteAssets } from '../../platform/pdf/charte';
+import { charteAssets, charteTemplate } from '../../platform/pdf/charte';
 import { reportView } from './report-pdf';
 
 let test: TestApp;
@@ -97,25 +96,35 @@ describe('the PDF of the reports', () => {
     expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %' }]);
     expect(view.team).toEqual([{ name: 'Hugo Benali', cases: '41', calls: '—', promises: '3', recovered: euros(1_240_000), rate: '24,5 %' }]);
   });
-  it('embeds the logo of the media kit as it is and the fonts of the charte, and fetches nothing', () => {
+  it('lays the report out as the model of the cabinet, in Poppins, and fetches nothing', () => {
     const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
     const brand = charteAssets(templates);
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
-    const template = Handlebars.compile(readFileSync(`${templates}report.hbs`, 'utf8'), { strict: true });
+    const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
     const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], scheduled: [] };
-    const empty = { text: '2026', kpis: [], bars: [] };
-    const html = template({
-      ...reportView({ ...data, periods: { month: empty, quarter: empty, year: empty } }, 'year', null, '2026-12-06', {
+    const year = { text: '2026', kpis: [{ label: 'Recouvré', value: '12 400 €', delta: '3 paiements', tone: 'good' as const }], bars: [] };
+    const html = template(
+      reportView({ ...data, periods: { month: year, quarter: year, year } }, 'year', null, '2026-12-06', {
         paragraphs: ['Une année régulière.'],
         by: 'Hugo Benali',
         on: '2026-12-06',
       }),
-      brand,
-    });
+    );
     expect(html).not.toMatch(/https?:\/\//u);
-    expect(html).toContain("font-family: 'Lora'");
-    expect(html).toContain('Une année régulière.');
+    // The bold of the models for the titles, as every PDF: Lora is no longer used.
+    expect(html).toContain("font-weight: 700; font-style: normal; src: url('data:font/woff;base64,");
+    expect(html).not.toContain("'Lora'");
+    // Its parts numbered by the page: « 1. Commentaire de la période ».
+    expect(html).toContain("content: counter(part) '. ';");
+    const printed = html
+      .replace(/<style>[\s\S]*?<\/style>/gu, '')
+      .replace(/<[^>]+>/gu, ' ')
+      .replace(/\s+/gu, ' ');
+    expect(printed).toContain(
+      'Rapport annuel Rapport de l’année · 2026 Période Du 1er janvier 2026 au 6 décembre 2026 Périmètre Tous les créanciers · tous les dossiers Édité le 6 décembre 2026 12 400 € Recouvré 3 paiements Commentaire de la période Une année régulière.',
+    );
+    expect(printed).toContain('LEGAREC · Cabinet de recouvrement · Document interne au cabinet');
     // The gold of the charte never colours a text.
     expect(html).not.toMatch(/(?:^|[^-])color:\s*#FCBE03/iu);
   });

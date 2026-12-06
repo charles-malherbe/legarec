@@ -1,14 +1,11 @@
 import { formatCents, type reportsData, type reportsPeriod } from '@legarec/contracts';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { z } from 'zod';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf, startOfDay } from '../../platform/format';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
-import { charteAssets } from '../../platform/pdf/charte';
+import { charteTemplate } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
@@ -117,8 +114,7 @@ export async function validatedComment(tx: Transaction, creditor: string | null,
 
 /** Written for whoever asked, with their rights read again: the same cases as their screen, no more. */
 export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = Handlebars.compile(readFileSync(join(templates, 'report.hbs'), 'utf8'), { strict: true });
-  const brand = charteAssets(templates);
+  const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
   return {
     'report-pdf': {
       from: ['STAFF'],
@@ -146,7 +142,7 @@ export const reportPdfJobs = (pdf: PdfRenderer, templates: string): Record<strin
             }),
           );
         if ('gone' in read) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-        else await done({ status: 'READY', pdf: await pdf.render(template({ ...read.view, brand })) });
+        else await done({ status: 'READY', pdf: await pdf.render(template(read.view)) });
       },
     },
   };

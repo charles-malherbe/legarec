@@ -4,17 +4,14 @@ import { join } from 'node:path';
 
 /**
  * The logo of the media kit, as it is, and the fonts of the charte (`templates/pdf/charte`): inside the page, which fetches
- * nothing. Poppins 700 is the file of the cabinet's models of documents (06/12/2026); Lora and Poppins 600 stay for the
- * report until it takes the charte of the models.
+ * nothing. Poppins 400, 500 and 700, the files of the cabinet's models of documents (06/12/2026), for every PDF.
  */
 export function charteAssets(templates: string) {
   const inline = (file: string, type: string) => `data:${type};base64,${readFileSync(join(templates, 'charte', file)).toString('base64')}`;
   return {
     logo: inline('legarec-logo-horizontal-couleur.png', 'image/png'),
-    lora: inline('lora-latin-700-normal.woff2', 'font/woff2'),
     poppins400: inline('poppins-latin-400-normal.woff2', 'font/woff2'),
     poppins500: inline('poppins-latin-500-normal.woff2', 'font/woff2'),
-    poppins600: inline('poppins-latin-600-normal.woff2', 'font/woff2'),
     poppins700: inline('poppins-latin-700-normal.woff', 'font/woff'),
   };
 }
@@ -28,4 +25,14 @@ export function charteEngine(templates: string): typeof Handlebars {
   const engine = Handlebars.create();
   engine.registerPartial('charte', readFileSync(join(templates, 'charte', 'charte.hbs'), 'utf8'));
   return engine;
+}
+
+/**
+ * A template of `templates/pdf` at the charte, compiled once and strict: each page receives the logo and the fonts
+ * (`brand`) with its data.
+ */
+export function charteTemplate<T extends object>(templates: string, file: string): (data: T) => string {
+  const template = charteEngine(templates).compile(readFileSync(join(templates, file), 'utf8'), { strict: true });
+  const brand = charteAssets(templates);
+  return (data) => template({ ...data, brand });
 }
