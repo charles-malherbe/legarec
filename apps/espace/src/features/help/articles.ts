@@ -494,12 +494,22 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'siren',
+        title: 'Corriger le SIREN',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Un SIREN mal saisi se corrige dans la fiche du créancier : « Modifier » (en haut de la fiche), champ « SIREN » de « 1. Identité », puis « Enregistrer ». Réservé au Directeur et au Responsable du recouvrement. Le nouveau numéro doit être valide et ne pas appartenir à un autre créancier (« Un créancier porte déjà ce SIREN. »). Il figure ensuite sur les courriers et les factures ; « Annuler » dans le message de confirmation remet l’ancien.',
+          },
+        ],
+      },
+      {
         id: 'avenant',
         title: 'Modifier un mandat : l’avenant',
         blocks: [
           {
             kind: 'p',
-            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier », puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ».',
+            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier » (en haut de la fiche ; la carte « Convention de mandat » n’a plus son propre bouton), puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ».',
           },
           { kind: 'note', text: 'Sans mandat actif, aucun dossier ne peut être ouvert pour ce créancier.' },
         ],
