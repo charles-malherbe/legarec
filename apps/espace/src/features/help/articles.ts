@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '06/12/2026';
 const SOON =
-  'Tant que la téléphonie, les boîtes e-mail, le compte SMS ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
+  'Tant que la téléphonie, le compte SMS ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
 export const ARTICLES: Article[] = [
   // Prise en main
@@ -1243,7 +1243,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Si l’assistant IA est activé, une « Analyse IA » propose une catégorie, le dossier rattaché et un brouillon. Rien ne part sans votre clic.',
           },
-          { kind: 'note', text: SOON },
+          {
+            kind: 'note',
+            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé.',
+          },
         ],
       },
     ],
