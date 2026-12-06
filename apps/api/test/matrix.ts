@@ -528,7 +528,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ role: 'DEVELOPER' }),
     expect: only({ director: 409, manager: 409, developer: 409, liar: 409 }),
   },
-  'PUT /staff/members/:id/extension': { path: member('ACTIVE', '/extension'), body: () => ({ extension: '118' }), expect: only({ developer: 204 }) },
+  'PUT /staff/members/:id/extension': {
+    path: member('ACTIVE', '/extension'),
+    body: () => ({ extension: '118' }),
+    expect: only({ developer: 204, director: 204 }),
+  },
   'POST /staff/members/:id/reset-link': { path: member('ACTIVE', '/reset-link'), expect: supports },
   'POST /staff/members/:id/require-2fa': { path: member('ACTIVE', '/require-2fa'), expect: supports },
   // That of the team: the Director and the Developer.

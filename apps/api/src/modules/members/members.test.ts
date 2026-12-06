@@ -77,7 +77,7 @@ describe('team', () => {
   it('shows each role what it may see, and do', async () => {
     const { s } = test;
     const director = await list('director');
-    expect(director).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: false });
+    expect(director).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: true });
     expect(director.creditors.map((creditor) => creditor.name)).toEqual(['Créancier ALPHA-MARK', 'Créancier BETA-MARK']);
     expect(await list('manager')).toMatchObject({ canInvite: true, canDisable: true, canSupport: true, canEditExtension: false });
     expect(await list('managerAlone')).toMatchObject({ canInvite: false, canDisable: false, canSupport: false, canEditExtension: false, creditors: [] });
@@ -625,9 +625,16 @@ describe('telephone extension', () => {
     expect(await find(s.officerA)).toMatchObject({ extension: null });
   });
 
+  it('is set by the Director too, the technical settings being theirs (06/12/2026)', async () => {
+    const { s } = test;
+    expect((await set('director', s.officerB, '119')).status).toBe(204);
+    expect(await find(s.officerB)).toMatchObject({ extension: '119' });
+    expect(await audited('MEMBER_EXTENSION_CHANGED', s.officerB)).toEqual([{ actor_id: s.director, on_behalf_of_id: null, params: {} }]);
+  });
+
   it('is refused to the others, to a creditor account, and out of format', async () => {
     const { s } = test;
-    for (const as of ['director', 'manager', 'officerA', 'liar'] as const) expect((await set(as, s.officerB, '118')).status, as).toBe(403);
+    for (const as of ['manager', 'officerA', 'liar'] as const) expect((await set(as, s.officerB, '118')).status, as).toBe(403);
     expect((await set('developer', s.partnerA, '118')).status).toBe(404);
     for (const extension of ['1', '1234567', '11a', '', '+33']) expect((await set('developer', s.officerA, extension)).status, extension).toBe(422);
   });

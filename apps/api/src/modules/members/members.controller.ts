@@ -97,7 +97,7 @@ export class MembersController {
   }
 
   @Put(':id/extension')
-  @StaffOrDelegate('TECHNICAL')
+  @StaffOrDelegate('TECHNICAL', 'DIRECTOR')
   @HttpCode(204)
   @ApiNoContentResponse()
   setExtension(@Param('id') id: string, @Body({ schema: bodies['PUT /members/:id/extension'] }) { extension }: In<'PUT /members/:id/extension'>) {

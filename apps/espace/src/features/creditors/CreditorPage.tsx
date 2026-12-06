@@ -196,7 +196,7 @@ export function CreditorPage() {
                             <span className={css.count}>
                               {debtor.invoices.length} facture{debtor.invoices.length > 1 ? 's' : ''}
                             </span>
-                            <strong className={`${css.right} ${css.amount}`}>{formatCents(debtor.amount)}</strong>
+                            <strong className={`${css.right} ${css.amount}`}>{formatCents(debtor.amount, { decimals: 'never' })}</strong>
                             <span className={`${css.right} ${css.late}`} data-label="Retard max.">
                               {debtor.daysLate} j
                             </span>
@@ -217,8 +217,13 @@ export function CreditorPage() {
                                   { key: 'number', label: 'N° facture', value: (row) => ({ text: row.number, strong: true }) },
                                   { key: 'ref', label: 'Réf. créancier', value: (row) => row.externalRef },
                                   { key: 'due', label: 'Échéance', value: (row) => formatDate(row.due) },
-                                  { key: 'total', label: 'Montant TTC', align: 'right', value: (row) => formatCents(row.total) },
-                                  { key: 'left', label: 'Reste dû', align: 'right', value: (row) => ({ text: formatCents(row.left), strong: true }) },
+                                  { key: 'total', label: 'Montant TTC', align: 'right', value: (row) => formatCents(row.total, { decimals: 'never' }) },
+                                  {
+                                    key: 'left',
+                                    label: 'Reste dû',
+                                    align: 'right',
+                                    value: (row) => ({ text: formatCents(row.left, { decimals: 'never' }), strong: true }),
+                                  },
                                   {
                                     key: 'state',
                                     label: 'État',

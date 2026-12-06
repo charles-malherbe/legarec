@@ -274,7 +274,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
                   <span className={`${layout.text} ${layout.grow}`}>
                     <span className={layout.between}>
                       <strong>{companyName(item.debtor)}</strong>
-                      <strong className={layout.num}>{formatCents(item.amount)}</strong>
+                      <strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>
                     </span>
                     <span className={layout.hint}>SIRET {siretText(item.siret)}</span>
                     <span className={layout.link}>{companyName(item.creditor)}</span>

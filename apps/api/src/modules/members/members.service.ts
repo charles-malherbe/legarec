@@ -106,7 +106,7 @@ export class MembersService {
       canInvite: administers,
       canDisable: administers,
       canSupport: administers || hasDelegation(who, 'TECHNICAL'),
-      canEditExtension: hasDelegation(who, 'TECHNICAL'),
+      canEditExtension: actor.role === 'DIRECTOR' || hasDelegation(who, 'TECHNICAL'),
       creditors: forCreditors ? await tx.creditor.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }) : [],
     };
   }

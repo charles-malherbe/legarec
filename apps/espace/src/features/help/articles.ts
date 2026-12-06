@@ -335,6 +335,7 @@ export const ARTICLES: Article[] = [
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+              'Dans les listes (débiteurs, plans de paiement, contentieux, appels, fiche d’un créancier, tableau de bord, rapports), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs et reversements gardent leurs centimes.',
             ],
           },
           { kind: 'p', text: 'Seul l’affichage change : ce qui a été saisi est conservé tel quel.' },
@@ -388,8 +389,12 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans [Débiteurs](/debiteurs), cochez un ou plusieurs dossiers.',
               'Dans « Actions groupées », choisissez « Attribuer à… » puis le gestionnaire, ou « Moi-même ». La liste montre les comptes actifs de l’équipe (Directeur, Responsable, gestionnaires), comme le filtre « Gestionnaire » de la liste.',
-              'Cliquez sur « Attribuer ».',
+              'Cliquez sur « Attribuer ». Moins de 10 dossiers : c’est fait tout de suite, et « Annuler » dans le message les rend à leurs gestionnaires. À partir de 10 dossiers, une confirmation dit combien.',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Les actions groupées (cases à cocher et barre « Actions groupées ») sont réservées au Directeur, sur les dossiers qui lui sont attribués : Débiteurs (relance, contentieux, attribution), Échéanciers (« Envoyer un rappel » de la prochaine échéance) et Documents (« Télécharger », « Partager au créancier »). Un envoi ou un partage demande toujours une confirmation ; une autre action, à partir de 10 éléments.',
           },
           {
             kind: 'p',
@@ -1732,7 +1737,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               '« Gérer » ouvre la fiche du compte sous la liste, en quatre blocs : « Rôle » (changer le rôle, ou la raison pour laquelle il ne change pas), « Connexion et sécurité » (double authentification, dernière connexion, sessions ouvertes ; lien de réinitialisation, « Exiger la 2FA », réinitialisation de la double authentification, déblocage, réactivation d’un compte désactivé), « Identité » (« Corriger le nom ou l’adresse ») et « Activité récente » (avec le journal d’audit pour le Directeur et le Développeur). « Fermer » la replie.',
-              'Le poste 3CX se modifie directement dans la liste, colonne « Poste 3CX ».',
+              'Le poste 3CX se modifie directement dans la liste, colonne « Poste 3CX » (« Modifier », puis « Enregistrer » ; « Annuler » dans le message qui suit), ou dans Paramètres techniques › Téléphonie, carte « Postes des utilisateurs » : de 2 à 6 chiffres, ou vide pour le standard seul. Directeur, ou Développeur avec la délégation technique.',
               '« Désactiver » : le compte est désactivé, jamais supprimé ; ses dossiers sont remis au Responsable et l’historique est conservé.',
               'Une invitation en attente peut être annulée : le lien envoyé ne fonctionnera plus.',
               'Si l’e-mail d’invitation n’arrive pas : onglet « Invitations », « Lien à remettre ». Après confirmation (et une nouvelle vérification de votre identité), le lien d’activation s’affiche une seule fois ; copiez-le et remettez-le en main propre. Valable 72 heures, il remplace tout lien envoyé avant ; la personne y choisit son mot de passe. Directeur, ou Responsable et Développeur avec la délégation administrative ; le Directeur est prévenu quand un autre le tire.',

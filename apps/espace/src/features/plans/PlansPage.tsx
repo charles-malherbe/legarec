@@ -35,7 +35,9 @@ import { useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
+import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
+import { counted, eachOf, namesOf } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 
@@ -74,6 +76,9 @@ export function PlansPage() {
   const [method, setMethod] = useState('all');
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('list');
   const [selected, setSelected] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  /** Group actions on the list: the Director's alone (06/12/2026). */
+  const groups = useCurrentUser().role === 'DIRECTOR';
   const detail = useRef<HTMLElement>(null);
   // Under the table when the page is narrow: the detail of the plan picked is brought into view.
   const pick = (id: string) => {
@@ -132,6 +137,33 @@ export function PlansPage() {
     });
   };
   /** Question 221: by e-mail only, for the next installment, as it was shown; the API refuses one that has changed. */
+  /** A plan whose next installment may be recalled: acted on, with one to come, not waiting for an answer. */
+  const remindable = (plan: PaymentPlan) => plan.canAct && Boolean(next(plan)) && plan.state !== 'WAITING_DEBTOR' && plan.state !== 'WAITING_CREDITOR';
+  const picked = scoped.filter((plan) => chosen.includes(plan.id) && remindable(plan));
+  /** A sending: always confirmed, whatever the number (06/12/2026). */
+  const remindMany = () =>
+    confirm({
+      title: `Envoyer un rappel à ${counted(picked.length, 'débiteur')} ?`,
+      body: 'Chaque débiteur reçoit par e-mail le rappel de sa prochaine échéance, à l’adresse principale du dossier, avec le lien de l’espace débiteur.',
+      confirmLabel: 'Envoyer les rappels',
+      details: [
+        { k: 'Débiteurs', v: namesOf(picked.map(debtorName)) },
+        { k: 'Échéances rappelées', v: formatCents(picked.reduce((sum, plan) => sum + (next(plan)?.amount ?? 0), 0)) },
+      ],
+      onConfirm: async () => {
+        const { done, failed } = await eachOf(picked, (plan) => {
+          const due = next(plan)!;
+          return change(`/payment-plans/${plan.id}/reminder`, { body: { number: due.number, amount: due.amount } });
+        });
+        setChosen(failed.map((plan) => plan.id));
+        toast({
+          message: failed.length
+            ? `${counted(done.length, 'rappel')} envoyé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'rappel')} n’a pas pu partir, ${failed.length > 1 ? 'ils restent sélectionnés' : 'il reste sélectionné'}.`
+            : `${counted(done.length, 'rappel')} d’échéance envoyé${done.length > 1 ? 's' : ''} par e-mail.`,
+          tone: failed.length ? 'danger' : undefined,
+        });
+      },
+    });
   const remind = (plan: PaymentPlan, due: NonNullable<ReturnType<typeof next>>) =>
     confirm({
       title: `Envoyer un rappel à ${debtorName(plan)} ?`,
@@ -271,6 +303,12 @@ export function PlansPage() {
                   bordered={false}
                   rows={paged.shown}
                   rowId={(row) => row.id}
+                  rowLabel={debtorName}
+                  selection={
+                    groups && paged.shown.some(remindable)
+                      ? { selected: chosen, onChange: (ids) => setChosen(ids.filter((id) => paged.shown.some((row) => row.id === id && remindable(row)))) }
+                      : undefined
+                  }
                   activeRowId={current?.id}
                   state={state}
                   columns={[
@@ -297,7 +335,7 @@ export function PlansPage() {
                       label: 'Montant',
                       align: 'right',
                       sortValue: (row) => row.total,
-                      value: (row) => ({ text: formatCents(row.total), strong: true }),
+                      value: (row) => ({ text: formatCents(row.total, { decimals: 'never' }), strong: true }),
                     },
                     {
                       key: 'progress',
@@ -323,7 +361,10 @@ export function PlansPage() {
                       value: (row) =>
                         row.state === 'DEFAULT'
                           ? { text: '—', sub: `${missed(row)} impayées` }
-                          : { text: next(row) ? formatDate(next(row)!.date) : '—', sub: next(row) ? formatCents(next(row)!.amount) : undefined },
+                          : {
+                              text: next(row) ? formatDate(next(row)!.date) : '—',
+                              sub: next(row) ? formatCents(next(row)!.amount, { decimals: 'never' }) : undefined,
+                            },
                     },
                     { key: 'method', label: 'Mode', value: (row) => METHOD[row.method] },
                     { key: 'state', label: 'État', render: (row) => <Badge label={PLAN_STATE_LABELS[row.state]} tone={TONE[row.state]} /> },
@@ -343,6 +384,15 @@ export function PlansPage() {
               </>
             )}
           </Carte>
+          {picked.length > 0 && (
+            <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
+              <span>
+                {picked.length} sélectionné{picked.length > 1 ? 's' : ''}
+              </span>
+              <Bouton variant="dark" size="sm" label="Envoyer un rappel" onPress={remindMany} />
+              <Bouton variant="dark" size="sm" label="Tout désélectionner" onPress={() => setChosen([])} />
+            </div>
+          )}
         </div>
         <aside ref={detail} className={layout.aside} aria-label="Détail et simulation">
           {current && (

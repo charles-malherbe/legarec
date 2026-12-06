@@ -28,6 +28,7 @@ import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
+import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { DepositsTab } from './DepositsTab';
@@ -70,6 +71,8 @@ export function CasesPage() {
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);
   const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
+  /** Group actions on the list: the Director's alone (06/12/2026). */
+  const groups = user.role === 'DIRECTOR';
   const manages = user.role === 'COLLECTION_MANAGER';
   // The tab is in the address. « Dépôts à valider » (question 155), opened from the dashboard by `?onglet=depots`, is
   // for the Director and the manager; « Sans gestionnaire » for the manager.
@@ -191,22 +194,35 @@ export function CasesPage() {
         setSelected([]);
       },
     });
-  const assign = (officerId: string, name: string) =>
+  /** Small, at once and undone by « Annuler »; from BIG_GROUP cases, after a confirmation (06/12/2026). */
+  const assign = (officerId: string, name: string) => {
+    const before = chosen.map((row) => ({ id: row.id, officerId: row.officerId }));
+    const run = async () => {
+      await change('/cases/assign', { body: { ids, officerId } });
+      setSelected([]);
+      setTarget('');
+      // Back to whoever held each case; a case held by nobody cannot be given back to nobody.
+      const undo = before.every((item) => item.officerId)
+        ? () => {
+            const groups = new Map<string, string[]>();
+            for (const item of before) groups.set(item.officerId!, [...(groups.get(item.officerId!) ?? []), item.id]);
+            void Promise.all([...groups].map(([previous, back]) => change('/cases/assign', { body: { ids: back, officerId: previous } })));
+          }
+        : undefined;
+      toast({ message: `${counted(before.length, 'dossier')} attribué${before.length > 1 ? 's' : ''} à ${name}.`, undo });
+    };
+    if (!isBigGroup(before.length)) return void run();
     confirm({
       title: `Attribuer ${chosen.length} dossier${plural} à ${name} ?`,
       body: 'Le changement de gestionnaire est noté dans l’historique de chaque dossier.',
       details: [
-        { k: 'Débiteurs', v: names },
+        { k: 'Débiteurs', v: namesOf(chosen.map(debtorName)) },
         { k: 'Nouveau gestionnaire', v: name },
       ],
       confirmLabel: 'Attribuer',
-      onConfirm: async () => {
-        await change('/cases/assign', { body: { ids, officerId } });
-        toast({ message: 'Dossiers attribués.' });
-        setSelected([]);
-        setTarget('');
-      },
+      onConfirm: run,
     });
+  };
   /** A filter starts again from the first page, with nothing selected. */
   const narrow = (apply: (value: string) => void) => (value: string) => {
     apply(value);
@@ -286,7 +302,7 @@ export function CasesPage() {
           rowLabel={debtorName}
           state={state}
           selection={
-            rows.some((row) => row.canAct)
+            groups && rows.some((row) => row.canAct)
               ? { selected, onChange: (ids) => setSelected(ids.filter((id) => rows.find((row) => row.id === id)?.canAct)) }
               : undefined
           }
@@ -313,7 +329,7 @@ export function CasesPage() {
               label: 'Montant dû',
               align: 'right',
               sortValue: (row) => row.amount,
-              value: (row) => ({ text: formatCents(row.amount), strong: true }),
+              value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
             },
             {
               key: 'late',

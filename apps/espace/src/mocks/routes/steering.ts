@@ -822,7 +822,7 @@ export const steeringHandlers = [
           creditors: administers(session) ? MEMBER_CREDITORS : [],
           canInvite: administersTeam(session),
           canDisable: administersTeam(session),
-          canEditExtension: supports(session) && hasDelegation(session, 'TECHNICAL'),
+          canEditExtension: session.role === 'DIRECTOR' || (supports(session) && hasDelegation(session, 'TECHNICAL')),
         }),
     ),
   ),
@@ -870,7 +870,9 @@ export const steeringHandlers = [
       const item = members.find((entry) => entry.id === params.id && entry.status === 'INVITED');
       if (!item || item.id === session.userId || (session.role === 'DEVELOPER' && item.role === 'CREDITOR')) return notFound();
       audit(session, `Lien d’activation tiré pour être remis en main propre (${ROLE_LABELS[item.role]})`, 'ADMINISTRATIVE');
-      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(36).padStart(2, '0')).join('').slice(0, 43);
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(36).padStart(2, '0'))
+        .join('')
+        .slice(0, 43);
       const site = item.role === 'CREDITOR' ? 'https://partenaires.legarec.fr' : 'https://espace.legarec.fr';
       return HttpResponse.json({ url: `${site}/activation/${token}`, expiresAt: new Date(Date.now() + 72 * 3_600_000).toISOString() });
     }),
@@ -980,7 +982,7 @@ export const steeringHandlers = [
   http.put(
     '/api/members/:id/extension',
     guarded<Info>(
-      (session) => supports(session) && hasDelegation(session, 'TECHNICAL'),
+      (session) => session.role === 'DIRECTOR' || (supports(session) && hasDelegation(session, 'TECHNICAL')),
       async ({ params, request }) => {
         const item = members.find((entry) => entry.id === params.id);
         if (!item) return notFound();

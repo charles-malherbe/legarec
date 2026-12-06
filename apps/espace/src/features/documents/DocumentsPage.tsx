@@ -31,8 +31,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
+import { useCurrentUser } from '../../app/session';
 import { soon, soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
+import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import css from './Documents.module.css';
@@ -65,6 +67,9 @@ export function DocumentsPage() {
   const mark = (file: File, state: EtatFichier) => setSent((before) => new Map(before).set(file, state));
   const [view, setView] = useState<'list' | 'grid'>('list');
   const [selected, setSelected] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  /** Group actions on the list: the Director's alone (06/12/2026). */
+  const groups = useCurrentUser().role === 'DIRECTOR';
   // Why « Envoyer » was refused (question 210), for the document it was asked for: nothing has left.
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   const [page, setPage] = useState(1);
@@ -140,6 +145,54 @@ export function DocumentsPage() {
             : 'Le document n’a pas pu être téléchargé. Réessayez dans un instant.',
       });
     }
+  };
+  // Group actions (06/12/2026): downloading asks first from BIG_GROUP files; sharing always does, it shows them to someone else.
+  const picked = (data?.items ?? []).filter((item) => chosen.includes(item.id));
+  const downloadAll = async (items: DocumentItem[]) => {
+    const { done, failed } = await eachOf(items, async (item) => {
+      const { blob, name } = await download(`/documents/${encodeURIComponent(item.id)}/file`);
+      saveFile(blob, name);
+    });
+    setChosen(failed.map((item) => item.id));
+    toast({
+      message: failed.length
+        ? `${counted(done.length, 'document')} téléchargé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'document')} pas encore disponible (analyse antivirus en cours, ou erreur) : ${failed.length > 1 ? 'ils restent sélectionnés' : 'il reste sélectionné'}.`
+        : `${counted(done.length, 'document')} téléchargé${done.length > 1 ? 's' : ''}.`,
+      tone: failed.length ? 'danger' : undefined,
+    });
+  };
+  const fetchMany = () => {
+    const items = picked;
+    if (!isBigGroup(items.length)) return void downloadAll(items);
+    confirm({
+      title: `Télécharger ${counted(items.length, 'document')} ?`,
+      body: 'Chaque fichier est enregistré à part sur cet ordinateur. Votre navigateur peut demander d’autoriser plusieurs téléchargements.',
+      confirmLabel: 'Télécharger',
+      details: [{ k: 'Documents', v: namesOf(items.map((item) => item.name)) }],
+      onConfirm: () => downloadAll(items),
+    });
+  };
+  const shareMany = () => {
+    const items = picked;
+    confirm({
+      title: `Partager ${counted(items.length, 'document')} au créancier ?`,
+      body: 'Les documents deviennent visibles dans l’espace de leur créancier. Vérifiez qu’aucun ne contient le code d’accès du débiteur : ce code ouvre les dossiers de tous ses créanciers.',
+      confirmLabel: 'Partager',
+      details: [
+        { k: 'Documents', v: namesOf(items.map((item) => item.name)) },
+        { k: 'Créanciers', v: namesOf([...new Set(items.map((item) => item.creditor))]) },
+      ],
+      onConfirm: async () => {
+        const { done, failed } = await eachOf(items, (item) => change(`/documents/${item.id}/share`));
+        setChosen(failed.map((item) => item.id));
+        toast({
+          message: failed.length
+            ? `${counted(done.length, 'document')} partagé${done.length > 1 ? 's' : ''} ; ${counted(failed.length, 'document')} n’a pas pu l’être et reste sélectionné.`
+            : `${counted(done.length, 'document')} partagé${done.length > 1 ? 's' : ''} au créancier.`,
+          tone: failed.length ? 'danger' : undefined,
+        });
+      },
+    });
   };
   const share = (item: DocumentItem) =>
     confirm({
@@ -262,6 +315,8 @@ export function DocumentsPage() {
               bordered={false}
               rows={paged.shown}
               rowId={(row) => row.id}
+              rowLabel={(row) => row.name}
+              selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
               activeRowId={current?.id}
               state={state}
               columns={[
@@ -286,6 +341,16 @@ export function DocumentsPage() {
                 { key: 'date', label: 'Date', align: 'right', sortValue: (row) => row.date, value: (row) => formatDate(row.date) },
               ]}
             />
+          )}
+          {picked.length > 0 && (
+            <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
+              <span>
+                {picked.length} sélectionné{picked.length > 1 ? 's' : ''}
+              </span>
+              <Bouton variant="dark" size="sm" label="Télécharger" onPress={fetchMany} />
+              <Bouton variant="dark" size="sm" label="Partager au créancier" onPress={shareMany} />
+              <Bouton variant="dark" size="sm" label="Tout désélectionner" onPress={() => setChosen([])} />
+            </div>
           )}
           {!state && data && (
             <Pagination
