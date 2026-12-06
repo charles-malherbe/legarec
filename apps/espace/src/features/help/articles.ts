@@ -1900,7 +1900,10 @@ export const ARTICLES: Article[] = [
                 'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; webhooks reçus ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
-              ['Secrets et clés', 'Clés d’API, rotation et révocation ; adresse du standard 3CX, à côté de ses deux clés'],
+              [
+                'Secrets et clés',
+                'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr) et adresse du standard 3CX, affichées à côté de leurs clés',
+              ],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
             ],
           },

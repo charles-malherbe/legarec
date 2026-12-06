@@ -113,7 +113,10 @@ export const firmGroups = (): SettingGroup[] => [
         ]),
         // Both are required for a real letter: the server (`MYSENDINGBOX_ENV=production`) and this choice (05/12/2026).
         block('letters', 'Courriers MySendingBox', 'Choisi par le Directeur seulement, après confirmation. Le serveur doit aussi être en production.', [
-          select('letters', 'Mode des courriers', 'Test : aucun courrier réel ne part. Production : les lettres et LRAR sont postées et facturées.', ['Test', 'Production']),
+          select('letters', 'Mode des courriers', 'Test : aucun courrier réel ne part. Production : les lettres et LRAR sont postées et facturées.', [
+            'Test',
+            'Production',
+          ]),
         ]),
       ]),
       section('users', 'Comptes utilisateurs', 'Équipe Legarec, accès des créanciers et invitations', 'users', '', 'neutral'),
@@ -466,7 +469,6 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('api', 'Accès API', 'Pour connecter le logiciel comptable d’un créancier ou un outil interne.', [
-            value('url', 'Adresse de l’API', 'Back-end utilisé par l’application, l’espace créancier et les intégrations', 'https://api.legarec.fr'),
             value('hooks', 'Webhooks', 'Paiement reçu, statut de dossier modifié', '—'),
           ]),
         ],
@@ -525,6 +527,10 @@ export const technicalGroups = (): SettingGroup[] => [
         ]),
       ]),
       section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
+        // Not a secret (06/12/2026): the address the keys of the API go with, moved here from Intégrations et API; shown.
+        block('api', 'API Legarec', 'L’adresse de l’API va avec les clés d’accès des créanciers et des intégrations ; elle reste affichée.', [
+          value('url', 'Adresse de l’API', 'Back-end utilisé par l’application, l’espace créancier et les intégrations', 'https://api.legarec.fr'),
+        ]),
         // Not a secret: shown, next to the two keys of 3CX that it goes with (05/12/2026).
         block('pbx', 'Standard 3CX', 'L’adresse va avec les clés TCX_API_CLIENT_ID et TCX_API_CLIENT_SECRET ; elle reste affichée.', [
           text('instance', 'Adresse du standard 3CX', 'L’adresse web de votre instance 3CX, en https : le bouton « Ouvrir 3CX » de la page Appels y mène.', ''),
@@ -578,12 +584,12 @@ export function integrationStates(
         ? { text: 'Cabinet en test · aucun courrier réel', tone: 'warning' }
         : { text: 'Cabinet en test · clé de test à saisir', tone: 'warning' }
       : letters === 'production'
-      ? all('MYSENDINGBOX_API_KEY')
-        ? { text: 'Connecté · production', tone: 'success' }
-        : { text: 'Production · clé à saisir', tone: 'warning' }
-      : all('MYSENDINGBOX_TEST_API_KEY')
-        ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
-        : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
+        ? all('MYSENDINGBOX_API_KEY')
+          ? { text: 'Connecté · production', tone: 'success' }
+          : { text: 'Production · clé à saisir', tone: 'warning' }
+        : all('MYSENDINGBOX_TEST_API_KEY')
+          ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
+          : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
   const states: Record<string, Cell> = {
     'Logiciel comptable des créanciers': { text: 'Non connecté', tone: 'neutral' },
     Resend: all('RESEND_API_KEY') ? CONNECTED : KEY_MISSING,
