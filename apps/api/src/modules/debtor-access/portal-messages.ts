@@ -22,7 +22,6 @@ const when = (value: Date) =>
     .replace(' ', ' à ');
 const day = (iso: string) => iso.split('-').reverse().join('/');
 
-
 /** The words of a guided request, as the team reads them. */
 function requestText(request: DebtorRequest): { text: string; facts: Record<string, string | number> } {
   switch (request.kind) {

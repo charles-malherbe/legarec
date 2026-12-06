@@ -40,11 +40,7 @@ export function withoutCodes(text: string, codes: readonly string[]): string {
  * The codes of the debtors a received message may come from, read by the worker and kept nowhere: the debtor of its case,
  * and every debtor whose contact (current or former, of any case) is the address or the number it comes from.
  */
-export async function codesOfSender(
-  tx: Transaction,
-  vault: Vault,
-  from: { caseId: string | null; kind: 'EMAIL' | 'PHONE'; value: string },
-): Promise<string[]> {
+export async function codesOfSender(tx: Transaction, vault: Vault, from: { caseId: string | null; kind: 'EMAIL' | 'PHONE'; value: string }): Promise<string[]> {
   const rows = await tx.$queryRaw<{ debtor_id: string; code_cipher: Uint8Array }[]>`
     SELECT DISTINCT a.debtor_id, a.code_cipher FROM debtor_access_codes a JOIN cases c ON c.debtor_id = a.debtor_id
     WHERE c.id = ${from.caseId}::uuid

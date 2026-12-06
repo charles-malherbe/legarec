@@ -41,7 +41,12 @@ describe('« M’envoyer un test » of a template (question 210)', () => {
       .blocks.flatMap((block) => block.fields);
     const placeholders = fields.filter((item) => PLACEHOLDER.test(item.value ?? ''));
     if (placeholders.length) expect((await send('manager', 'relance-email-1')).body).toEqual({ code: 'FIRM_INCOMPLETE' });
-    const samples: Record<string, string> = { siren: '732829007', iban: 'FR7630001007941234567890185', bic: 'BDFEFRPP', address: '12 rue de la Paix, 75002 Paris' };
+    const samples: Record<string, string> = {
+      siren: '732829007',
+      iban: 'FR7630001007941234567890185',
+      bic: 'BDFEFRPP',
+      address: '12 rue de la Paix, 75002 Paris',
+    };
     for (const field of placeholders) await setFirm(field.id, samples[field.id] ?? 'Valeur du cabinet');
     expect((await send('manager', 'relance-email-1')).status).toBe(204);
     await worker.run();
@@ -56,7 +61,11 @@ describe('« M’envoyer un test » of a template (question 210)', () => {
   });
 
   it('refuses a template added by the firm while its text is still between brackets', async () => {
-    const created = await test.call('POST', '/staff/templates', { as: 'manager', body: { name: `Essai ${randomUUID().slice(0, 8)}`, kind: 'EMAIL' }, headers: { 'idempotency-key': randomUUID() } });
+    const created = await test.call('POST', '/staff/templates', {
+      as: 'manager',
+      body: { name: `Essai ${randomUUID().slice(0, 8)}`, kind: 'EMAIL' },
+      headers: { 'idempotency-key': randomUUID() },
+    });
     const { id } = created.body as { id: string };
     expect((await send('manager', id)).body).toEqual({ code: 'TEMPLATE_INCOMPLETE' });
   });

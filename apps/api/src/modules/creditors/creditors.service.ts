@@ -11,14 +11,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import {
-  siretText,
-  type bankAccountChange,
-  type creditorChanges,
-  type creditorChoices,
-  type creditorDetail,
-  type mandateAmendment,
-} from '@legarec/contracts';
+import { siretText, type bankAccountChange, type creditorChanges, type creditorChoices, type creditorDetail, type mandateAmendment } from '@legarec/contracts';
 import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';

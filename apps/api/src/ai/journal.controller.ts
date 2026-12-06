@@ -42,9 +42,7 @@ export class AiJournalController {
 
   @Get('journal')
   @ApiOkResponse({ standardSchema: aiJournal })
-  async journal(
-    @Query({ schema: aiJournalQuery }) { page = 1, size = AI_JOURNAL_PAGE }: z.infer<typeof aiJournalQuery>,
-  ): Promise<z.infer<typeof aiJournal>> {
+  async journal(@Query({ schema: aiJournalQuery }) { page = 1, size = AI_JOURNAL_PAGE }: z.infer<typeof aiJournalQuery>): Promise<z.infer<typeof aiJournal>> {
     const { tx } = this.database;
     const lines = await tx.$queryRaw<Line[]>`SELECT * FROM app.ai_journal(${size}::integer, ${(page - 1) * size}::integer)`;
     const [totals] = await tx.$queryRaw<Totals[]>`SELECT * FROM app.ai_journal_totals()`;

@@ -129,7 +129,9 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
             statement = 'FIRM_INCOMPLETE';
           }
           if (typeof statement === 'string') {
-            await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId, state: 'QUEUED' }, data: { state: 'FAILED', errorCode: statement } }));
+            await asApplication((tx) =>
+              tx.exchange.updateMany({ where: { id: exchangeId, state: 'QUEUED' }, data: { state: 'FAILED', errorCode: statement } }),
+            );
             throw new GiveUp(statement);
           }
           mail.attachments = [{ filename: STATEMENT_FILE, content: statement, contentType: 'application/pdf' }];

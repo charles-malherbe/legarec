@@ -12,7 +12,9 @@ describe('the monthly budget of the assistant', () => {
   });
 
   it('is refused when it is not an amount', () => {
-    const section = firmGroups().flatMap((group) => group.items).find((item) => item.id === 'ia')!;
+    const section = firmGroups()
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'ia')!;
     expect(settingProblems(section, { budget: '50 €' })).toEqual({});
     expect(settingProblems(section, { budget: 'beaucoup' })).toEqual({ budget: 'Saisissez un montant en euros, par exemple 40.' });
   });

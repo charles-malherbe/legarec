@@ -216,6 +216,9 @@ model ClaimImport {
   confirmedAt  DateTime?    @map("confirmed_at") @db.Timestamptz(3)
   expiresAt    DateTime     @default(dbgenerated("(now() + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(3)
   createdAt    DateTime     @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  /// The names of the columns of the file and its lines, kept while a column of the model is missing (06/12/2026).
+  headers      Json?
+  pendingRows  Json?        @map("pending_rows")
 
   @@index([expiresAt], map: "claim_imports_expiry")
   @@map("claim_imports")

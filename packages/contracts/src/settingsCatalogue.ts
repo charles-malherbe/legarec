@@ -294,6 +294,12 @@ export const firmGroups = (): SettingGroup[] => [
                 'À chaque nouvel événement, le dossier est envoyé au fournisseur sans qu’un collaborateur l’ait ouvert.',
                 false,
               ),
+              // Not in the mockup (06/12/2026): only the names of the columns and the shape of their values leave.
+              sw(
+                'ia7',
+                'Colonnes des fichiers importés',
+                'Correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle (Importer des factures). Seuls les noms des colonnes et la forme des valeurs sont envoyés.',
+              ),
               sw('ia5', 'Lecture des factures importées', 'Pré-remplissage des créances déposées en PDF par les créanciers', false),
               sw('ia6', 'Recherche en langage courant', 'Dans la recherche rapide (touche /)', false),
             ],

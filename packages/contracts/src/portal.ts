@@ -103,6 +103,19 @@ export const newClaim = z
   });
 export const uploadedFile = z.object({ id: z.string() });
 /** Line by line report built by the API: nothing is created before the confirmation. */
+/** The columns of the model of the import (`modele-import-factures.csv`), in its order. */
+export const IMPORT_COLUMNS = [
+  'debiteur',
+  'siret',
+  'email',
+  'telephone',
+  'adresse',
+  'numero_facture',
+  'date_emission',
+  'date_echeance',
+  'montant_ttc',
+] as const;
+export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
 export const importReport = z.object({
   id: z.string(),
   lines: z.number().int(),
@@ -111,9 +124,37 @@ export const importReport = z.object({
   /** Addresses and numbers read besides the first of each debtor. */
   contacts: z.number().int().default(0),
   errors: z.array(z.object({ line: z.number().int(), message: z.string() })),
+  /**
+   * The Director's import whose columns are not those of the model (06/12/2026): the columns of the file, those of the
+   * model it lacks, and whether the assistant may propose which is which.
+   */
+  headers: z.array(z.string()).optional(),
+  missing: z.array(z.enum(IMPORT_COLUMNS)).optional(),
+  aiColumns: z.boolean().optional(),
 });
 export type ImportReport = z.infer<typeof importReport>;
 export const importDone = z.object({ created: z.number().int(), pending: z.number().int() });
+/** For each column of the model, the column of the file chosen by the Director, or none. */
+export const importColumns = z.object({
+  columns: z.object(
+    Object.fromEntries(IMPORT_COLUMNS.map((column) => [column, z.string().trim().min(1).max(200).nullable()])) as Record<
+      ImportColumn,
+      z.ZodNullable<z.ZodString>
+    >,
+  ),
+});
+/** The last proposal of the assistant for the columns of an import, once the worker has written it. */
+export const importAiColumns = z.object({
+  proposal: z
+    .object({
+      id: z.string(),
+      at: z.iso.datetime({ offset: true }),
+      outcome: z.enum(['SUGGESTED', 'REFUSED_BY_GUARD', 'FAILED', 'OVER_BUDGET']),
+      decision: z.enum(['PENDING', 'ACCEPTED', 'MODIFIED', 'IGNORED', 'REPORTED']),
+      columns: z.record(z.enum(IMPORT_COLUMNS), z.string().nullable()).nullable(),
+    })
+    .nullable(),
+});
 /** The Director's confirmation of an import: the number of invoices shown, so that what opens is what was read. */
 export const importOpening = z.object({ expected: z.number().int().min(0).max(5000) });
 

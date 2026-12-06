@@ -20,7 +20,12 @@ describe('CSV of the exports', () => {
     expect(toCsv([{ header: ['A'], rows: [[12.5], [null]] }])).toBe('﻿A\r\n12,5\r\n\r\n');
   });
   it('separates blocks by an empty line, each under its title', () => {
-    expect(toCsv([{ title: 'Un', header: ['A'], rows: [] }, { title: 'Deux', header: ['B'], rows: [] }])).toBe('﻿Un\r\nA\r\n\r\nDeux\r\nB\r\n');
+    expect(
+      toCsv([
+        { title: 'Un', header: ['A'], rows: [] },
+        { title: 'Deux', header: ['B'], rows: [] },
+      ]),
+    ).toBe('﻿Un\r\nA\r\n\r\nDeux\r\nB\r\n');
   });
   it('names a file by its list and its day only', () => {
     expect(exportFileName('debiteurs', '2026-12-04')).toBe('debiteurs-2026-12-04.csv');

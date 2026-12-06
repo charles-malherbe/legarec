@@ -1248,6 +1248,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/imports/{id}/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffImportsController_columns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/imports/{id}/ai-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffImportsController_proposal"];
+        put?: never;
+        post: operations["StaffImportsController_askColumns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/imports/ai-columns/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffImportsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/imports/{id}/confirm": {
         parameters: {
             query?: never;
@@ -5643,7 +5691,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY";
+                            feature: "CASE_SUMMARY" | "IMPORT_COLUMNS";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -6216,8 +6264,110 @@ export interface operations {
                             line: number;
                             message: string;
                         }[];
+                        headers?: string[];
+                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
+                        aiColumns?: boolean;
                     };
                 };
+            };
+        };
+    };
+    StaffImportsController_columns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        lines: number;
+                        valid: number;
+                        total: number;
+                        /** @default 0 */
+                        contacts: number;
+                        errors: {
+                            line: number;
+                            message: string;
+                        }[];
+                        headers?: string[];
+                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
+                        aiColumns?: boolean;
+                    };
+                };
+            };
+        };
+    };
+    StaffImportsController_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        proposal: {
+                            id: string;
+                            /** Format: date-time */
+                            at: string;
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            /** @enum {string} */
+                            decision: "PENDING" | "ACCEPTED" | "MODIFIED" | "IGNORED" | "REPORTED";
+                            columns: {
+                                [key: string]: string | null;
+                            } | null;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    StaffImportsController_askColumns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    StaffImportsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -11396,6 +11546,9 @@ export interface operations {
                             line: number;
                             message: string;
                         }[];
+                        headers?: string[];
+                        missing?: ("debiteur" | "siret" | "email" | "telephone" | "adresse" | "numero_facture" | "date_emission" | "date_echeance" | "montant_ttc")[];
+                        aiColumns?: boolean;
                     };
                 };
             };

@@ -100,7 +100,16 @@ export class SmsController {
     const ids = threads.map((thread) => thread.id);
     const messages = ids.length
       ? await tx.$queryRaw<
-          { id: string; conversation_id: string; direction: 'IN' | 'OUT'; state: keyof typeof STATES; text: string; occurred_at: Date; delivered_at: Date | null; author: string | null }[]
+          {
+            id: string;
+            conversation_id: string;
+            direction: 'IN' | 'OUT';
+            state: keyof typeof STATES;
+            text: string;
+            occurred_at: Date;
+            delivered_at: Date | null;
+            author: string | null;
+          }[]
         >`
           SELECT * FROM (
             SELECT e.id, e.conversation_id, e.direction, e.state, e.text, e.occurred_at, e.delivered_at, u.first_name || ' ' || u.last_name AS author,
@@ -252,7 +261,8 @@ export class SmsController {
     }
     // No STOP in force any more: lifted meanwhile, or never given.
     if (!row?.lifted) throw conflict('CHANGED');
-    if (thread.caseId) await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'SMS_STOP_LIFTED', 'STOP levé : SMS rétablis à la demande du débiteur', NULL, 'info'::event_tone, false)`;
+    if (thread.caseId)
+      await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'SMS_STOP_LIFTED', 'STOP levé : SMS rétablis à la demande du débiteur', NULL, 'info'::event_tone, false)`;
   }
 
   /** A conversation read by whoever asks: 404 otherwise. */
