@@ -11682,6 +11682,9 @@
                           "reference": {
                             "type": "string"
                           },
+                          "identifier": {
+                            "type": "string"
+                          },
                           "amount": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -11763,6 +11766,7 @@
                           "id",
                           "name",
                           "reference",
+                          "identifier",
                           "amount",
                           "daysLate",
                           "status",

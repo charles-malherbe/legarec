@@ -506,7 +506,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET, ou à défaut son SIREN ; dépliez un débiteur pour voir ses factures ; sur un écran étroit, chaque débiteur et chaque facture s’affichent en fiche, sans rien de coupé), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
