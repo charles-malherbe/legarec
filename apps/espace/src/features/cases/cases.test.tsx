@@ -273,13 +273,20 @@ describe('case file', () => {
   });
   it('lets the manager correct the debtor in all its cases, after a confirmation (question 138)', async () => {
     openAs('cl', '/debiteurs/demo');
-    await userEvent.click(await screen.findByRole('button', { name: 'Corriger le débiteur' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le débiteur' }));
     const name = screen.getByLabelText(/Nom du débiteur/);
     await userEvent.clear(name);
     await userEvent.type(name, 'Bâti Plus Rénovation');
-    await userEvent.click(screen.getAllByRole('button', { name: 'Corriger le débiteur' }).at(-1)!);
-    await confirmWith('Corriger le débiteur');
-    expect(await screen.findByText('Débiteur corrigé.')).toBeVisible();
+    // The address of the case too (06/12/2026), in the same confirmation.
+    const city = screen.getByLabelText(/^Ville/);
+    await userEvent.clear(city);
+    await userEvent.type(city, 'Villeurbanne');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Modifier le débiteur' }).at(-1)!);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Villeurbanne')).toBeVisible();
+    await confirmWith('Modifier le débiteur');
+    expect(await screen.findByText('Débiteur modifié.')).toBeVisible();
+    expect(await screen.findByText(/Villeurbanne/)).toBeVisible();
     expect(await screen.findByRole('heading', { name: 'Bâti Plus Rénovation' })).toBeVisible();
     // Neither an officer.
     expect((await call('hb', '/cases/demo/debtor', { kind: 'COMPANY', name: 'X', seen: 'Bâti Plus Rénovation' }, 'PUT')).status).toBe(403);
