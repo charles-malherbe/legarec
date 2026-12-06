@@ -2,6 +2,7 @@ import {
   BATCH_TEMPLATE_LABELS,
   batchTemplate,
   canAccessBilling,
+  caseChoices,
   caseList,
   companyName,
   depositsData,
@@ -57,13 +58,6 @@ const AGES = [
   ['61-90', '61 – 90 j'],
   ['90+', '+ 90 j'],
 ].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
-const OFFICERS = [
-  ['all', 'Tous les gestionnaires'],
-  ['cl', 'Camille Laurent'],
-  ['hb', 'Hugo Benali'],
-  ['sm', 'Sarah Morel'],
-  ['tg', 'Thomas Giraud'],
-].map(([value, label]) => ({ value: value ?? '', label: value === 'all' ? (label ?? '') : fullName(label) }));
 /** A person « Marie DUBREUIL », a company never all in capitals. */
 const debtorName = (row: Pick<CaseListItem, 'name' | 'identifier'>) => (row.identifier === 'Particulier' ? fullName(row.name) : companyName(row.name));
 
@@ -82,6 +76,14 @@ export function CasesPage() {
   const [asked, setTab] = useTabParam(SLUGS, 'all');
   const tab = (asked === 'deposits' && !validates) || (asked === 'unassigned' && !manages) ? 'all' : asked;
   const deposits = useApi(depositsData, '/deposits', { enabled: validates });
+  // The colleagues of the firm as they are (06/12/2026), for the filter and « Attribuer à… »: active accounts only.
+  const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
+  const colleagues = (choices.data?.officers ?? []).map((person) => ({ value: person.id, label: fullName(person.name) }));
+  const officers = [
+    { value: 'all', label: 'Tous les gestionnaires' },
+    { value: user.userId, label: `Moi-même (${personName(user.firstName, user.lastName)})` },
+    ...colleagues,
+  ];
   const [age, setAge] = useState('all');
   const [officer, setOfficer] = useState('all');
   const [page, setPage] = useState(1);
@@ -269,7 +271,7 @@ export function CasesPage() {
         }}
         filters={[
           { label: 'Ancienneté', value: age, options: AGES, onChange: narrow(setAge) },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Gestionnaire', value: officer, options: OFFICERS, onChange: narrow(setOfficer) }]),
+          ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
         ]}
       />
       {tab === 'deposits' && <DepositsTab data={deposits.data} pending={deposits.isPending} error={deposits.error} onRetry={() => void deposits.refetch()} />}
@@ -361,11 +363,7 @@ export function CasesPage() {
                 hideLabel
                 type="select"
                 value={target}
-                options={[
-                  { value: '', label: 'Attribuer à…' },
-                  { value: user.userId, label: 'Moi-même' },
-                  ...OFFICERS.filter((item) => !['all', user.userId].includes(item.value)),
-                ]}
+                options={[{ value: '', label: 'Attribuer à…' }, { value: user.userId, label: 'Moi-même' }, ...colleagues]}
                 onChange={setTarget}
               />
               <Bouton
@@ -376,7 +374,7 @@ export function CasesPage() {
                 onPress={() =>
                   assign(
                     target,
-                    target === user.userId ? personName(user.firstName, user.lastName) : (OFFICERS.find((item) => item.value === target)?.label ?? ''),
+                    target === user.userId ? personName(user.firstName, user.lastName) : (colleagues.find((item) => item.value === target)?.label ?? ''),
                   )
                 }
               />
