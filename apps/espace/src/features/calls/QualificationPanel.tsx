@@ -1,5 +1,6 @@
 import {
   CALL_OUTCOMES,
+  CALL_DISPUTE_REASONS,
   companyName,
   daysLater,
   formatCents,
@@ -10,6 +11,7 @@ import {
   todayInParis,
   type CallQualification,
   type CallTarget,
+  type CallDisputeReason,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Case, Champ, soonText, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
@@ -103,7 +105,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
       notes,
       promise: state.outcome === 'PROMISE_TO_PAY' && amount ? { amount, date: promiseDate, method, invoices } : null,
       alreadyPaid: state.outcome === 'ALREADY_PAID' ? { paidOn, reference: paymentReference.trim() } : null,
-      dispute: state.outcome === 'DISPUTE' ? { reason, suspendReminders: suspend, askCreditor: false } : null,
+      // The reasons offered are those of the list: the only ones the history of the case takes.
+      dispute: state.outcome === 'DISPUTE' ? { reason: reason as CallDisputeReason, suspendReminders: suspend, askCreditor: false } : null,
       absent: state.outcome === 'ABSENT' ? { voicemail, smsLink } : null,
       months: state.outcome === 'PAYMENT_PLAN' ? Number(months) : null,
       recall: state.outcome === 'CALLBACK' ? recall : null,
@@ -159,7 +162,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
     PROMISE_TO_PAY: `contrôle du paiement le ${formatDate(promiseDate).slice(0, 5)} · relance automatique à J+2 si rien n’est reçu.`,
     PAYMENT_PLAN: `proposition de ${months} mensualités à envoyer${Number(months) > 6 ? ' après validation d’un responsable.' : ' au débiteur, qui l’accepte dans son espace.'}`,
     CALLBACK: `rappel ${recallText}, ajouté à votre file 3CX et à l’agenda.`,
-    DISPUTE: `relances suspendues · dossier transmis à ${companyName(target.creditor)} pour avis sous 8 jours.`,
+    DISPUTE: `${suspend ? 'relances suspendues · ' : ''}dossier transmis à ${companyName(target.creditor)} pour avis sous 8 jours.`,
     ALREADY_PAID: 'rapprochement bancaire sous 48 h · justificatif demandé par e-mail.',
     ABSENT: 'nouvel essai demain à 10:00 · SMS avec lien de l’espace débiteur envoyé au mobile.',
     NO_ANSWER: 'nouvel essai dans 2 h (3 tentatives maximum par jour).',
@@ -356,13 +359,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
         )}
         {state.outcome === 'DISPUTE' && (
           <div className={css.box2}>
-            <Champ
-              label="Motif de la contestation"
-              type="select"
-              value={reason}
-              options={['Marchandise ou prestation non conforme', 'Montant erroné', 'Facture non reçue', 'Avoir en attente', 'Autre motif']}
-              onChange={setReason}
-            />
+            <Champ label="Motif de la contestation" type="select" value={reason} options={[...CALL_DISPUTE_REASONS]} onChange={setReason} />
             <Case label="Suspendre les relances automatiques le temps de l'analyse" checked={suspend} onToggle={setSuspend} />
             <Case label="Demander l'avis du créancier dans son espace" checked={false} disabled description={NOT_YET.creditor} />
           </div>

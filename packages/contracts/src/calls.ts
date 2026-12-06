@@ -17,6 +17,19 @@ export const TCX_CODES: Record<CallOutcome, string> = {
   WRONG_NUMBER: 'FAUX_NUMERO',
 };
 
+/**
+ * Reasons of a contestation offered by the call sheet, in its order: the only words a dispute writes in the history
+ * of the case. The API refuses any other.
+ */
+export const CALL_DISPUTE_REASONS = [
+  'Marchandise ou prestation non conforme',
+  'Montant erroné',
+  'Facture non reçue',
+  'Avoir en attente',
+  'Autre motif',
+] as const;
+export type CallDisputeReason = (typeof CALL_DISPUTE_REASONS)[number];
+
 /** Qualification sheet sent at the end of a call. */
 export const callQualification = z.object({
   outcome: callOutcome,
@@ -32,7 +45,7 @@ export const callQualification = z.object({
     })
     .nullable(),
   alreadyPaid: z.object({ paidOn: z.iso.date(), reference: z.string().min(1).max(100, atMost(100)) }).nullable(),
-  dispute: z.object({ reason: z.string().min(1).max(500, atMost(500)), suspendReminders: z.boolean(), askCreditor: z.boolean() }).nullable(),
+  dispute: z.object({ reason: z.enum(CALL_DISPUTE_REASONS), suspendReminders: z.boolean(), askCreditor: z.boolean() }).nullable(),
   absent: z.object({ voicemail: z.boolean(), smsLink: z.boolean() }).nullable(),
   months: z.number().int().min(1).max(60).nullable(),
   recall: z.enum(['1h', 'tomorrow', 'friday', 'custom']).nullable(),

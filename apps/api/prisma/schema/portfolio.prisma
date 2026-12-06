@@ -740,6 +740,8 @@ model Call {
   recall             String?
   recallReminderId   String?       @map("recall_reminder_id") @db.Uuid
   qualifiedAt        DateTime?     @map("qualified_at") @db.Timestamptz(3)
+  /// The status a sheet « Litige » took the case from, until « Annuler »: written by app.dispute_by_call alone.
+  statusBeforeDispute CaseStatus?  @map("status_before_dispute")
   createdAt          DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
   case Case @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)

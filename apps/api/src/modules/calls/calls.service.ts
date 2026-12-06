@@ -379,7 +379,8 @@ export class CallsService {
    * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
    * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. What would
    * leave for someone (recap by e-mail, request to the creditor) comes with its own lot: refused before anything is
-   * written. The SMS with the payment link leaves, by the rules of a payment link.
+   * written. The SMS with the payment link leaves, by the rules of a payment link. A dispute with the reminders suspended
+   * puts the case in dispute, with its reason in the history (app.dispute_by_call); otherwise only the call is noted.
    */
   async qualify(actor: StaffActor, caseId: string, sheet: CallQualification): Promise<void> {
     if (sheet.tcxCode !== TCX_CODES[sheet.outcome]) throw invalid({ fields: ['tcxCode'] });
@@ -429,6 +430,7 @@ export class CallsService {
     });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
+    if (sheet.dispute?.suspendReminders) await tx.$executeRaw`SELECT app.dispute_by_call(${call.id}::uuid, ${sheet.dispute.reason})`;
   }
 
   /** The callback asked: in an hour, tomorrow at 10:00, next Friday at 9:00, on a day of the firm; « Autre date » is chosen in the agenda. */
@@ -460,8 +462,9 @@ export class CallsService {
   }
 
   /**
-   * « Annuler » of the toast: the last sheet of the caller on the case is taken back, with the callback it planned, a
-   * few minutes after at most. The history says so; the calls planned and done stay done.
+   * « Annuler » of the toast: the last sheet of the caller on the case is taken back, with the callback it planned and the
+   * dispute it started (app.undo_call_dispute), a few minutes after at most. The history says so; the calls planned and
+   * done stay done.
    */
   async unqualify(actor: StaffActor, caseId: string): Promise<void> {
     const found = await this.acting(actor, caseId);
@@ -473,6 +476,8 @@ export class CallsService {
       select: { id: true, recallReminderId: true },
     });
     if (!call) return;
+    // Before the sheet is emptied: the status the case had is kept on a sheet « Litige » until then.
+    await tx.$executeRaw`SELECT app.undo_call_dispute(${call.id}::uuid)`;
     await tx.call.update({
       where: { id: call.id },
       data: {
