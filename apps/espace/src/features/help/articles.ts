@@ -1347,7 +1347,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Si l’assistant IA est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : la transcription, ce qu’elle relève et un résumé sont alors proposés dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat proposé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : au raccrochage, ou quand vous cochez l’annonce après l’appel (« L’annonce a été faite »), l’enregistrement est lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. Ni l’enregistrement ni la transcription complète ne sont gardés par Legarec ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois.',
           },
           {
             kind: 'p',
@@ -2231,7 +2231,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé.',
+              'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
               'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails), demandés par « Brouillon IA ».',
               'Synthèse des dossiers en tête de la fiche débiteur.',

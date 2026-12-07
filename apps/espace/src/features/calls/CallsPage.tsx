@@ -28,8 +28,13 @@ const TABS = [
 ] as const;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
+/** A summary being prepared by the assistant is asked again this often, until it comes (the API waits 5 minutes at most). */
+const SUMMARY_POLL_MS = 5_000;
+
 export function CallsPage() {
-  const { data, isPending, error, refetch } = useApi(callsData, '/calls');
+  const { data, isPending, error, refetch } = useApi(callsData, '/calls', {
+    refetchInterval: (query) => (query.state.data?.targets.some((item) => item.aiPending) ? SUMMARY_POLL_MS : false),
+  });
   if (isPending)
     return (
       <>
@@ -83,6 +88,8 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
   const [mode, setMode] = useState<'announced' | 'direct'>('announced');
   const [failure, setFailure] = useState<'busy' | 'noanswer' | 'invalid' | null>(null);
   const [dialed, setDialed] = useState('');
+  /** The case whose summary is being asked to the assistant: until the API has answered, the panel says it is in preparation. */
+  const [asking, setAsking] = useState<string | null>(null);
   const panel = useRef<QualificationHandle>(null);
   const current = data.targets[state.index] ?? data.targets[0]!;
   const down = data.tcx === 'DOWN';
@@ -123,11 +130,37 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
     },
     [down],
   );
+  /**
+   * The summary of the call just ended, asked to the assistant once its recording was announced (question 362), after
+   * `before` (the hang-up). A refusal is said by the panel: the sheet is then filled by hand.
+   */
+  const askSummary = useCallback(
+    async (caseId: string, before?: () => Promise<unknown>) => {
+      setAsking(caseId);
+      try {
+        await before?.();
+        await change(`/calls/${caseId}/ai-summary`);
+      } catch {
+        // « Le résumé de l’appel n’a pas pu être préparé » in the panel.
+      } finally {
+        setAsking(null);
+      }
+    },
+    [change],
+  );
   const toggleCall = useCallback(() => {
-    if (state.inCall) void change(`/calls/${current.caseId}/hangup`);
-    else if (!down && phone) startCall(phone.value);
+    if (state.inCall) {
+      const hangup = () => change(`/calls/${current.caseId}/hangup`);
+      if (state.announced && data.aiAfterCall) void askSummary(current.caseId, hangup);
+      else void hangup();
+    } else if (!down && phone) startCall(phone.value);
     if (state.inCall || !down) dispatch({ type: 'toggleCall' });
-  }, [change, current.caseId, down, phone, state.inCall]);
+  }, [askSummary, change, current.caseId, data.aiAfterCall, down, phone, state.announced, state.inCall]);
+  /** The announcement of the recording; confirmed after the call, the summary of the call is asked then (question 362). */
+  const announce = () => {
+    if (!state.inCall && state.secs > 0 && !state.announced && data.aiAfterCall) void askSummary(current.caseId);
+    dispatch({ type: 'announce' });
+  };
   const onSaved = (label: string, sent: boolean) => {
     const before = state;
     dispatch({ type: 'saved', next: nextIndex });
@@ -478,7 +511,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
               </div>
             )}
             <label className={css.announce}>
-              <input type="checkbox" checked={state.announced} onChange={() => dispatch({ type: 'announce' })} />
+              <input type="checkbox" checked={state.announced} onChange={announce} />
               <span>
                 Annonce de l’enregistrement faite au débiteur{' '}
                 <span className={css.muted}>· obligatoire · enregistrement 3CX rattaché au dossier, conservé 6 mois</span>
@@ -565,6 +598,9 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
           state={state}
           dispatch={dispatch}
           acw={!state.inCall && state.secs > 0 ? acwText(state.acw) : null}
+          aiAfterCall={data.aiAfterCall}
+          summaryAsked={asking === current.caseId}
+          onAnnounce={announce}
           onDial={dial}
           onSaved={onSaved}
         />

@@ -43,6 +43,15 @@ const common = {
   /** What a million tokens costs, in euros, sent and received: without it, no budget can be kept, and the AI stays off. */
   AI_PRICE_INPUT: z.coerce.number().min(0).max(1000).optional(),
   AI_PRICE_OUTPUT: z.coerce.number().min(0).max(1000).optional(),
+  /**
+   * The model that transcribes a call, at the provider compatible with OpenAI (Whisper large-v3 at OVHcloud AI Endpoints,
+   * decision of 26/11/2026), and what a minute of sound costs it, in euros: without both, no call is transcribed.
+   */
+  AI_TRANSCRIPTION_MODEL: z
+    .string()
+    .regex(/^[\w.:/-]{1,120}$/u)
+    .optional(),
+  AI_PRICE_TRANSCRIPTION: z.coerce.number().min(0).max(100).optional(),
   /** Folder of the documents (a volume in production): all of them without a bucket, those written before it otherwise. Required in production. */
   DOCUMENTS_DIR: z.string().startsWith('/').optional(),
   /**

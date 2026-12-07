@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
@@ -37,4 +37,46 @@ it('records and transcribes nothing until the recording is announced', async () 
   expect(screen.getByText('Rien n’est enregistré ni transcrit tant que l’annonce de l’enregistrement n’a pas été faite au débiteur.')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
   expect(screen.queryByRole('list', { name: 'Transcription de l’appel' })).toBeNull();
+});
+
+// 07/12/2026: the summary is asked when the call ends, its recording announced; the screen says while it is prepared.
+it('asks the summary once the call has ended, and says while it is being prepared', async () => {
+  callState.summary = 'pending';
+  openAs('cl', '/appels');
+  expect(await screen.findByText('Assistant IA · après l’appel')).toBeVisible();
+  expect(callState.summaries).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
+  expect(await screen.findByText('Transcription et résumé de l’appel en préparation…')).toBeVisible();
+  await waitFor(() => expect(callState.summaries).toEqual(['demo']));
+  expect(screen.getByText('Transcription et résumé de l’appel en préparation…')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Appliquer à la fiche' })).toBeNull();
+});
+
+it('says when the summary could not be prepared, and leaves the sheet to fill', async () => {
+  callState.summary = 'failed';
+  openAs('cl', '/appels');
+  await userEvent.click(await screen.findByRole('button', { name: 'Raccrocher' }));
+  expect(await screen.findByText('Le résumé de l’appel n’a pas pu être préparé. Qualifiez l’appel vous-même.')).toBeVisible();
+  expect(screen.queryByRole('list', { name: 'Transcription de l’appel' })).toBeNull();
+  expect(screen.getByText('À qualifier')).toBeVisible();
+});
+
+it('asks the summary when the announcement is confirmed after the call (question 362)', async () => {
+  openAs('cl', '/appels');
+  await userEvent.click(await screen.findByLabelText(/Annonce de l’enregistrement/u));
+  await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
+  expect(screen.getByText('Assistant IA · en attente du consentement')).toBeVisible();
+  expect(callState.summaries).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'L’annonce a été faite' }));
+  expect(await screen.findByText('Assistant IA · résumé de l’appel')).toBeVisible();
+  expect(callState.summaries).toEqual(['demo']);
+});
+
+it('asks nothing when the assistant is off', async () => {
+  callState.aiEnabled = false;
+  openAs('cl', '/appels');
+  await userEvent.click(await screen.findByRole('button', { name: 'Raccrocher' }));
+  await screen.findByRole('heading', { name: "Qualifier l'appel" });
+  expect(screen.queryByText(/Assistant IA/u)).toBeNull();
+  expect(callState.summaries).toEqual([]);
 });

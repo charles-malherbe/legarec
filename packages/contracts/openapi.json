@@ -4012,6 +4012,7 @@
                               "CASE_SUMMARY",
                               "EMAIL_TRIAGE",
                               "EMAIL_DRAFT",
+                              "CALL_SUMMARY",
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT"
                             ]
@@ -15193,6 +15194,9 @@
                         "DOWN"
                       ]
                     },
+                    "aiAfterCall": {
+                      "type": "boolean"
+                    },
                     "targets": {
                       "type": "array",
                       "items": {
@@ -15391,6 +15395,9 @@
                               "additionalProperties": false
                             }
                           },
+                          "aiPending": {
+                            "type": "boolean"
+                          },
                           "ai": {
                             "nullable": true,
                             "type": "object",
@@ -15508,6 +15515,7 @@
                           "note",
                           "doneOutcome",
                           "history",
+                          "aiPending",
                           "ai"
                         ],
                         "additionalProperties": false
@@ -15614,6 +15622,7 @@
                     "extension",
                     "pbxUrl",
                     "tcx",
+                    "aiAfterCall",
                     "targets",
                     "active",
                     "colleagues",
@@ -15765,6 +15774,28 @@
       },
       "delete": {
         "operationId": "CallsController_unqualify",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/calls/{id}/ai-summary": {
+      "post": {
+        "operationId": "CallsController_aiSummary",
         "parameters": [],
         "responses": {
           "204": {

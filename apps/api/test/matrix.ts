@@ -1127,7 +1127,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
-  // No suggestion of the assistant yet (lot W): nothing to decide.
+  // The summary of the last call by the assistant: whoever acts on the case; off in the tests (409).
+  'POST /staff/calls/:id/ai-summary': {
+    path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-summary`,
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
+  // The sheet proposed after the last call of the caller: none on a new case, nothing to decide (404).
   'POST /staff/calls/:id/ai-decision': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-decision`,
     body: () => ({ decision: 'IGNORED' }),
