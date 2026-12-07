@@ -24,6 +24,13 @@ export interface RecordingQuery {
   from: Date;
   to: Date;
 }
+/** The state of an extension, as 3CX gives it (question 243): the page Appels names it, and greys a transfer to it when busy or away. */
+export const PRESENCE_STATES = ['AVAILABLE', 'ON_CALL', 'PAUSE', 'ABSENT'] as const;
+export type PresenceState = (typeof PRESENCE_STATES)[number];
+export interface Presence {
+  extension: string;
+  state: PresenceState;
+}
 export interface Telephony {
   readonly simulated: boolean;
   /** Ends the call under way on an extension; nothing when there is none. */
@@ -35,6 +42,8 @@ export interface Telephony {
    * neither copied nor deleted at 3CX here (question 366).
    */
   recording(query: RecordingQuery): Promise<Uint8Array | null>;
+  /** The state of the extensions whose state is known; the others are left out (« Statut inconnu »). */
+  presence(): Promise<Presence[]>;
 }
 export class TelephonyError extends Error {
   override readonly name = 'TelephonyError';
@@ -79,6 +88,10 @@ export class SimulatedTelephony implements Telephony {
   async recording(): Promise<Uint8Array | null> {
     return silentWav(2);
   }
+  /** No extension is known without 3CX: every colleague stays « Statut inconnu ». */
+  async presence(): Promise<Presence[]> {
+    return [];
+  }
 }
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -97,6 +110,8 @@ const TIMEOUT_MS = 10_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 /** Started at most an hour before the end of the call, and listed among the last ones of the instance. */
 const RECORDINGS_LISTED = 50;
+/** The extensions of the firm: a few dozen, far fewer than this. */
+const USERS_LISTED = 200;
 const EXTENSION = /^[0-9]{2,6}$/u;
 const digitsOf = (value: string) => value.replace(/\D/gu, '').replace(/^33(?=\d{9}$)/u, '0');
 
@@ -181,6 +196,38 @@ export class CallControlTelephony implements Telephony {
     return readAtMost(sound, RECORDING_MAX_BYTES);
   }
 
+  /**
+   * The Call Control API says who is in a call (a participant on the extension, whatever its state); the Configuration API
+   * says the status each one chose in 3CX (« Disponible », « Absent », « Ne pas déranger »…) and whether a phone is
+   * registered. The fields of the second are not in the public documentation of 3CX: checked with the firm when 3CX is
+   * connected (question 243). Unreadable, only the calls are known; an extension without a registered phone stays unknown.
+   */
+  async presence(): Promise<Presence[]> {
+    const busy = new Set(
+      (await this.states()).flatMap((state) => (state.dn && EXTENSION.test(state.dn) && (state.participants ?? []).length > 0 ? [state.dn] : [])),
+    );
+    let users: z.infer<typeof userList>['value'] = [];
+    try {
+      const listed = userList.safeParse(
+        await (
+          await this.request(`/xapi/v1/Users?$select=Number,CurrentProfileName,IsRegistered&$top=${USERS_LISTED}`, {
+            headers: { authorization: `Bearer ${await this.bearer()}` },
+          })
+        ).json(),
+      );
+      if (listed.success) users = listed.data.value;
+    } catch (error) {
+      if (!(error instanceof TelephonyError)) throw error;
+    }
+    const known = new Map<string, PresenceState>();
+    for (const user of users) {
+      if (!EXTENSION.test(user.Number) || user.IsRegistered !== true) continue;
+      known.set(user.Number, stateOfProfile(user.CurrentProfileName ?? ''));
+    }
+    for (const extension of busy) known.set(extension, 'ON_CALL');
+    return [...known].map(([extension, state]) => ({ extension, state }));
+  }
+
   async ringing(): Promise<Ringing[]> {
     return (await this.states()).flatMap((state) =>
       (state.participants ?? []).flatMap((participant) => {
@@ -193,6 +240,27 @@ export class CallControlTelephony implements Telephony {
     );
   }
 }
+
+/**
+ * The status chosen in 3CX: « Available » is free; « Out of office » and « Do not disturb » away; « Away » and the
+ * custom statuses a pause, still reachable as in the mockup.
+ */
+function stateOfProfile(profile: string): PresenceState {
+  const name = profile.trim().toLowerCase();
+  if (name === 'available') return 'AVAILABLE';
+  if (name === 'out of office' || name === 'do not disturb' || name === 'dnd') return 'ABSENT';
+  return 'PAUSE';
+}
+/** What the Configuration API lists of the users: only the fields read here, the others are left. */
+const userList = z.object({
+  value: z.array(
+    z.object({
+      Number: z.string().max(20),
+      CurrentProfileName: z.string().max(60).nullish(),
+      IsRegistered: z.boolean().nullish(),
+    }),
+  ),
+});
 
 /** What the Configuration API lists of the recordings: only the fields read here, the others are left. */
 const recordingList = z.object({

@@ -736,6 +736,16 @@ model AiImportColumns {
   @@map("ai_import_columns")
 }
 
+/// The state of an extension at the last reading of 3CX (question 243): written by app.record_presence(), read by
+/// app.colleague_presence() only.
+model ExtensionPresence {
+  extension String   @id
+  state     String
+  readAt    DateTime @default(dbgenerated("now()")) @map("read_at") @db.Timestamptz(3)
+
+  @@map("extension_presence")
+}
+
 /// A call of the team (lot T), placed from a case or received from a known number, and its sheet.
 model Call {
   id                 String        @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
