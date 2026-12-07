@@ -121,6 +121,8 @@ describe('what a route receives', () => {
       'POST /staff/documents/:id/cases',
       'POST /staff/documents/search',
       'POST /staff/emails/:id/read',
+      // « Destinataire » of a new message: a reading, its text in the body (07/12/2026).
+      'POST /staff/emails/recipients',
       'POST /staff/notifications/read',
       // The statement of a creditor in PDF, for oneself alone and read once: asked again, it replaces the former one.
       'POST /staff/remittances/statements',

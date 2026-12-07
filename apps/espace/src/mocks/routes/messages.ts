@@ -594,13 +594,29 @@ export const messageHandlers = [
         .flatMap((item) =>
           contactsOf(item.id)
             .filter((email) => [email, item.name, item.reference].some((text) => fold(text).includes(q)))
-            .map((email) => ({ kind: 'DEBTOR' as const, email, name: null, label: item.name, caseId: item.id, reference: item.reference, creditorId: item.creditorId })),
+            .map((email) => ({
+              kind: 'DEBTOR' as const,
+              email,
+              name: null,
+              label: item.name,
+              caseId: item.id,
+              reference: item.reference,
+              creditorId: item.creditorId,
+            })),
         )
         .slice(0, 8);
       const creditors = creditorContactList()
         .filter((item) => [item.email, item.name, item.creditor].some((text) => fold(text).includes(q)))
         .slice(0, 8)
-        .map((item) => ({ kind: 'CREDITOR' as const, email: item.email, name: item.name, label: item.creditor, caseId: null, reference: null, creditorId: item.creditorId }));
+        .map((item) => ({
+          kind: 'CREDITOR' as const,
+          email: item.email,
+          name: item.name,
+          label: item.creditor,
+          caseId: null,
+          reference: null,
+          creditorId: item.creditorId,
+        }));
       return HttpResponse.json({ items: [...debtors, ...creditors] });
     }),
   ),

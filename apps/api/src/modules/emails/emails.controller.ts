@@ -421,7 +421,9 @@ export class EmailsController {
   @Post('recipients')
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: recipientSuggestions })
-  async recipients(@Body({ schema: bodies['POST /emails/recipients'] }) { query }: In<'POST /emails/recipients'>): Promise<z.infer<typeof recipientSuggestions>> {
+  async recipients(
+    @Body({ schema: bodies['POST /emails/recipients'] }) { query }: In<'POST /emails/recipients'>,
+  ): Promise<z.infer<typeof recipientSuggestions>> {
     const { tx } = this.database;
     const like = containing(query);
     const debtors = await tx.$queryRaw<{ email: string; label: string; case_id: string; reference: string; creditor_id: string }[]>`

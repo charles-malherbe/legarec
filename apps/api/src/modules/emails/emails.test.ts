@@ -213,7 +213,9 @@ describe('the messages of a collaborator', () => {
   });
 
   it('find the known addresses typed in « Destinataire », and are filed with the creditor whose contact was picked (07/12/2026)', async () => {
-    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Lucie Vidal', 'compta@creancier-a.example', false)", [test.s.creditorA]);
+    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Lucie Vidal', 'compta@creancier-a.example', false)", [
+      test.s.creditorA,
+    ]);
     const search = async (query: string, as = 'officerA') => {
       const answer = await call(as, 'POST', '/recipients', { query });
       expect(answer.status).toBe(200);
@@ -221,7 +223,9 @@ describe('the messages of a collaborator', () => {
     };
     // The contacts of the cases acted on only: never the debtor of a case of B.
     expect((await search('debiteur')).map((item) => [item.kind, item.email, item.caseId])).toEqual([['DEBTOR', DEBTOR, test.s.cases.ofA]]);
-    expect(await search('creancier-a')).toEqual([expect.objectContaining({ kind: 'CREDITOR', email: 'compta@creancier-a.example', caseId: null, creditorId: test.s.creditorA })]);
+    expect(await search('creancier-a')).toEqual([
+      expect.objectContaining({ kind: 'CREDITOR', email: 'compta@creancier-a.example', caseId: null, creditorId: test.s.creditorA }),
+    ]);
     // What is typed stays in the body; too short, refused.
     expect((await call('officerA', 'POST', '/recipients', { query: 'c' })).status).toBe(422);
     // Filed with the creditor, to one of its contacts only, outside any case.

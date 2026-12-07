@@ -2212,7 +2212,10 @@ export const ARTICLES: Article[] = [
                 'E-mails (modes)',
                 '« Mode des e-mails automatiques » (Test : seules les adresses d’essai reçoivent ; Production : les relances partent vers les débiteurs) et « Mode des boîtes OVH » (Simulé ou Production)',
               ],
-              ['Courriers', 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet'],
+              [
+                'Courriers',
+                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
+              ],
               ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
