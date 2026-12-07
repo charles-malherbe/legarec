@@ -279,6 +279,7 @@ model Case {
   installments Installment[]
   documents Document[]
   portalMessages PortalMessage[]
+  creditorRequests CreditorRequest[]
   plannedReminders PlannedReminder[]
   sendings         Sending[]
   sealedLetters    SealedLetter[]

@@ -170,6 +170,16 @@ export class NotificationsService {
               meta: 'Sécurité de l’accès débiteur',
               ...JOURNAL,
             };
+          // The answer of a creditor to a request of the firm (« Demandes », 07/12/2026); what it says is read on the case.
+          case 'CREDITOR_ANSWERED':
+            return about
+              ? {
+                  text: `${signed(actor)} a répondu à la demande du cabinet sur le dossier de ${about.debtor.name}`,
+                  meta: `Dossier ${about.reference}`,
+                  href: `/debiteurs/${about.id}`,
+                  cta: 'Ouvrir le dossier',
+                }
+              : { text: 'Un créancier a répondu à une demande du cabinet', meta: 'Demandes au créancier', ...HERE };
           case 'SUBSTITUTE_NOTICE':
             return { text: `Absence de ${signed(target)} : ses dossiers ont reçu une nouveauté`, meta: 'Remplacement', ...HERE };
           default:

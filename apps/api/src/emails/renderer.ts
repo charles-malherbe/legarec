@@ -1,8 +1,10 @@
 import {
+  creditorRequestEmail,
   emailSchemas,
   scheduledReportEmail,
   staffMessage,
   type AutomaticEmail,
+  type CreditorRequestEmailData,
   type EmailConfig,
   type ScheduledReportEmailData,
   type StaffMessageData,
@@ -55,6 +57,13 @@ export class EmailRenderer {
     const parsed = scheduledReportEmail.parse(data);
     const subject = oneLine(`Rapport programmé : ${parsed.report.title}`);
     return { subject, html: this.body('scheduled-report')({ ...parsed, config, subject }) };
+  }
+
+  /** « Une demande du cabinet vous attend » (07/12/2026): an addition outside the kit, on its layout. */
+  renderCreditorRequest(data: CreditorRequestEmailData, config: EmailConfig): RenderedEmail {
+    const parsed = creditorRequestEmail.parse(data);
+    const subject = oneLine('Une demande du cabinet vous attend dans votre espace');
+    return { subject, html: this.body('creditor-request')({ ...parsed, config, subject }) };
   }
 
   private body(name: string): Handlebars.TemplateDelegate {

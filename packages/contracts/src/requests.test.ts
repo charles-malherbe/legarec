@@ -245,9 +245,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /litigation/:id/consent': [{ version: 1 }],
     'POST /cases/assign': [{ ids: ['helio'], officerId: 'hb' }],
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
-    'POST /cases/:id/creditor-requests': [
-      { topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', to: 'compta@creancier.example' },
-    ],
+    'POST /cases/:id/creditor-requests': [{ topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', accounts: 2 }],
+    'PUT /cases/:id/creditor-requests/:requestId/cancel': [{ cancelled: true }, { cancelled: false }],
     'POST /cases/:id/payment-links': [{ channel: 'SMS', recipient: '0612487703' }],
     'POST /cases/:id/payments': [
       { method: 'TRANSFER', amount: 10_000, receivedOn: '2026-11-24', label: 'Virement', reconciled: true },
@@ -408,6 +407,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /portal/imports': [new TextEncoder().encode('debiteur;siret\r\n')],
     'POST /portal/attachments': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
+    'POST /portal/requests/:id/answer': [
+      { text: 'Voici le bon de livraison signé.', attachments: ['0197a3f2-6b1c-7d40-9a51-3e2f4c5d6e7f'] },
+      { text: 'Nous sommes d’accord.', attachments: [] },
+    ],
     'POST /portal/claims': [
       {
         debtor: 'Menuiserie Test',

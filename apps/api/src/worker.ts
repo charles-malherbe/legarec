@@ -43,6 +43,7 @@ import { SimulatedSmsApi } from './modules/sms/ovh-sms';
 import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
+import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -161,6 +162,18 @@ const handlers: JobHandlers = {
     // « Reversement et facture » to the accounts of each creditor paid, once the transfers are marked paid (lot S).
     ...remittanceMailJobs({
       asWorker: (work) => database.run({ kind: 'worker', job: 'remittance-invoice' }, work),
+      vault,
+      emails,
+      resend,
+      partnerPortal: config.PARTNER_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: config.RESEND_ENV === 'production',
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
+    }),
+    // « Une demande du cabinet vous attend » to the accounts of the creditor's space (07/12/2026).
+    ...creditorRequestJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'creditor-request' }, work),
       vault,
       emails,
       resend,

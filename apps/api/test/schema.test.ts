@@ -177,6 +177,9 @@ describe('rights of the roles that face the outside', () => {
     legarec_partner: [
       'case_events SELECT (actor_kind, actor_label, case_id, creditor_id, detail, id, kind, occurred_at, title, tone, visible_to_creditor)',
       'cases SELECT (anonymized_at, closed_on, creditor_id, debtor_id, deposited_name, external_reference, id, opened_on, reference, status)',
+      // « Demandes » (07/12/2026): its own requests, none cancelled, without who wrote, answered or withdrew them.
+      'creditor_request_attachments SELECT (case_id, creditor_id, document_id, id, request_id)',
+      'creditor_requests SELECT (answer, answered_at, case_id, created_at, creditor_id, id, state, text, topic)',
       'creditors SELECT (id, name, siren, status)',
       'debtors SELECT (id, kind, name, siren)',
       ...IDEMPOTENCY,
@@ -272,6 +275,9 @@ describe('rights of the roles inside', () => {
       'creditor_contacts DELETE (*)',
       'creditor_contacts INSERT (created_at, creditor_id, email, id, is_main, name, phone, title)',
       'creditor_contacts SELECT (created_at, creditor_id, email, id, is_main, name, phone, title)',
+      // « Demandes » (07/12/2026): read only; asked, withdrawn and answered by the functions of the definer.
+      'creditor_request_attachments SELECT (case_id, creditor_id, document_id, id, request_id)',
+      'creditor_requests SELECT (answer, answered_at, answered_by, author_id, cancelled_at, cancelled_by, case_id, created_at, creditor_id, id, state, text, topic)',
       'creditors INSERT (address, city, created_at, id, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, status, updated_at, updated_by, vat_number, version)',
       'creditors SELECT (address, city, created_at, id, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, status, updated_at, updated_by, vat_number, version)',
       'creditors UPDATE (address, city, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, updated_at, updated_by, vat_number, version)',
@@ -536,6 +542,12 @@ describe('rights of the roles inside', () => {
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
       'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, siren, status, vat_number)',
+      // ask_creditor, cancel_creditor_request and answer_creditor_request (07/12/2026).
+      'creditor_request_attachments INSERT (*)',
+      'creditor_request_attachments SELECT (*)',
+      'creditor_requests INSERT (*)',
+      'creditor_requests SELECT (*)',
+      'creditor_requests UPDATE (answer, answered_at, answered_by, cancelled_at, cancelled_by, state)',
       'delegations INSERT (delegate_role, granted_by, kind)',
       'delegations SELECT (*)',
       'delegations UPDATE (withdrawn_at, withdrawn_by)',
@@ -753,6 +765,11 @@ describe('rights of the roles inside', () => {
       'cases SELECT (anonymized_at, contact_name, debtor_id, deposited_name, id)',
       'cases UPDATE (anonymized_at, contact_name, contact_title, debtor_address, debtor_city, debtor_postal_code, debtor_siret, deposited_name, external_reference)',
       'claim_deposits SELECT (files, status)',
+      // The requests to the creditor and their attachments, with the case (07/12/2026).
+      'creditor_request_attachments DELETE (*)',
+      'creditor_request_attachments SELECT (case_id)',
+      'creditor_requests DELETE (*)',
+      'creditor_requests SELECT (case_id)',
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (invoice_id, updated_at)',
       'credit_note_refunds DELETE (*)',
@@ -907,6 +924,11 @@ describe('rights on the functions', () => {
     ...['forget_payments', 'forget_invoices', 'invoice_batches', 'accounting_cutoff'].map((name) => [name, ['forgetter']] as [string, string[]]),
     ...['erasure_blockers', 'erasure_digest'].map((name) => [name, []] as [string, string[]]),
     ['case_writable', ['debtor', 'partner', 'staff', 'worker']],
+    // « Demandes » (07/12/2026): the team asks and withdraws, the creditor answers; the trigger of the anonymization, nobody.
+    ['ask_creditor', ['staff']],
+    ['cancel_creditor_request', ['staff']],
+    ['answer_creditor_request', ['partner']],
+    ['forget_creditor_requests', []],
     // The sign-in.
     ...['account_of', 'account_of_link', 'inviter_name', 'resume_session', 'take_attempt', 'clear_attempts', 'subject', 'proved_subject', 'tell_reset'].map(
       (name) => [name, ['auth']] as [string, string[]],
@@ -1135,6 +1157,7 @@ describe('rights on the functions', () => {
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'my_display save_display',
+      'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

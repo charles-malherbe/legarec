@@ -55,6 +55,7 @@ import {
   portalReports,
   portalPayouts,
   portalBilling,
+  portalRequests,
   remittanceClawbacks,
   remittanceLines,
   statementPdfAsked,
@@ -894,6 +895,42 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /cases/{caseOfManager}/notes', body: { text: 'Rappeler après le 5.' }, status: 204 },
   { as: 'director', request: 'POST /cases/{caseOfManager}/notes', body: { text: 'Rappeler après le 5.' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'POST /cases/{caseOfDirector}/notes', body: { text: 'Rappeler après le 5.' }, status: 404, answer: code('NOT_FOUND') },
+  // « Demander au créancier » (07/12/2026): nothing from a case of someone else, nor with another number of accounts.
+  {
+    as: 'director',
+    request: 'POST /cases/{caseOfManager}/creditor-requests',
+    body: { topic: 'OTHER', text: 'Avez-vous émis un avoir ?', accounts: 1 },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfDirector}/creditor-requests',
+    body: { topic: 'OTHER', text: 'Avez-vous émis un avoir ?', accounts: 1 },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/creditor-requests',
+    body: { topic: 'OTHER', text: 'Avez-vous émis un avoir ?', accounts: 999 },
+    status: 409,
+    answer: code('CHANGED'),
+  },
+  {
+    as: 'manager',
+    request: `PUT /cases/{caseOfManager}/creditor-requests/${UNKNOWN}/cancel`,
+    body: { cancelled: true },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'developer',
+    request: `PUT /cases/{caseOfManager}/creditor-requests/${UNKNOWN}/cancel`,
+    body: { cancelled: true },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
   // The debtor, corrected by the Director and the manager (question 138): the name shown must be the one known.
   ...each(['officer', 'developer'], () => ({
     request: 'PUT /cases/{caseOfManager}/debtor',
@@ -1071,6 +1108,16 @@ export const PARTNER_PARITY: Parity[] = [
   { as: 'partner', request: `GET /portal/cases/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   { as: 'nobody', request: 'GET /portal/cases', status: 401, answer: code('UNAUTHORIZED') },
   { as: 'partner', request: `POST /portal/plans/${UNKNOWN}/decision`, body: { accepted: true }, status: 404, answer: code('NOT_FOUND') },
+  // « Demandes » (07/12/2026): its own requests; one unknown, or of another creditor, is nothing.
+  { as: 'partner', request: 'GET /portal/requests', status: 200, answer: portalRequests },
+  { as: 'nobody', request: 'GET /portal/requests', status: 401, answer: code('UNAUTHORIZED') },
+  {
+    as: 'partner',
+    request: `POST /portal/requests/${UNKNOWN}/answer`,
+    body: { text: 'Voici le bon de livraison.', attachments: [] },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
 ];
 
 /** Same request with the identifiers of one side. */

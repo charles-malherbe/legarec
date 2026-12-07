@@ -12,6 +12,7 @@ export * from './contactHours';
 export * from './auth';
 export * from './creditors';
 export * from './cases';
+export * from './creditorRequests';
 export * from './collection';
 export * from './communication';
 export * from './steering';

@@ -2,21 +2,10 @@ import { z } from 'zod';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
 import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
 import { callQualification } from './calls';
-import {
-  addedInvoices,
-  caseCheck,
-  caseNote,
-  creditorRequestBody,
-  debtorCorrection,
-  debtorDetails,
-  gdprRequestKind,
-  newCase,
-  newPayment,
-  paymentStatus,
-  renewedCode,
-} from './cases';
+import { addedInvoices, caseCheck, caseNote, debtorCorrection, debtorDetails, gdprRequestKind, newCase, newPayment, paymentStatus, renewedCode } from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
+import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody } from './communication';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';
@@ -348,6 +337,7 @@ export const REQUEST_BODIES = {
     'POST /cases/assign': assignBody,
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
+    'PUT /cases/:id/creditor-requests/:requestId/cancel': creditorRequestCancel,
     'POST /cases/:id/payment-links': paymentLinkBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
@@ -421,6 +411,7 @@ export const REQUEST_BODIES = {
     'POST /portal/plans/:id/decision': partnerDecisionBody,
     'POST /portal/statement/pdf': portalStatementPdfBody,
     'POST /portal/claims': claimBody,
+    'POST /portal/requests/:id/answer': portalRequestAnswer,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,
   },
