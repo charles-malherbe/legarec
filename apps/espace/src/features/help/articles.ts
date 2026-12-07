@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '07/12/2026';
 const SOON =
-  'Tant qu’une partie n’est pas reliée à l’espace (aujourd’hui la rédaction et l’envoi des courriers), son entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ». Appels est relié depuis le 07/12/2026 : un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques.';
+  'Toutes les parties de l’espace sont reliées depuis le 07/12/2026, Appels et Rédiger un courrier compris. Un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques ; un courrier n’est réellement posté qu’une fois MySendingBox passé en production (sinon, il part sur le compte de test du cabinet). Une partie qui ne serait pas encore reliée garderait son entrée de menu, grisée avec « Bientôt », et sa page afficherait « Bientôt disponible ».';
 
 export const ARTICLES: Article[] = [
   // Prise en main
