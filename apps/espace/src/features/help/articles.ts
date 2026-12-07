@@ -2206,7 +2206,7 @@ export const ARTICLES: Article[] = [
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
                 'Intégrations et API',
-                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; domaines et sous-domaines',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
@@ -2223,6 +2223,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur ; une fois révoquée, la clé est supprimée de la liste (le journal d’audit garde la trace). Les clés internes (codes d’accès, empreintes, mots de passe des boîtes) se renouvellent sans valeur à saisir : ce qu’elles protègent est rechiffré dans la foulée, sans interruption.',
+          },
+          {
+            kind: 'note',
+            text: 'Comptes de service : l’accès de n8n (automatisations du cabinet) à l’API, dans Intégrations et API, carte « Comptes de service ». « Créer un compte de service » demande un nom et ses portées, choisies dans une liste fermée (pour l’instant « Contrôle de la connexion » seulement). Le jeton d’accès s’affiche une seule fois, à copier dans les identifiants de n8n ; l’application n’en garde qu’une empreinte et ne peut plus le montrer. « Renouveler » tire un nouveau jeton et arrête l’ancien aussitôt ; « Révoquer » arrête le compte aussitôt et le retire de la liste. Chaque action demande une confirmation, puis s’inscrit au journal d’audit. Directeur, ou Développeur avec la délégation technique.',
           },
           {
             kind: 'p',

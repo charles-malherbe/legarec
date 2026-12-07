@@ -347,6 +347,38 @@ describe('firm identity', () => {
   });
 });
 
+describe('service accounts', () => {
+  it('creates an account for n8n, shows its token once, then renews and revokes it after a confirmation', async () => {
+    openAs('dev', '/parametres/techniques/integrations');
+    expect(await screen.findByRole('cell', { name: /^n8n/ })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Créer un compte de service' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    expect(await screen.findByText('Saisissez un nom.')).toBeVisible();
+    await userEvent.type(screen.getByLabelText('Nom'), 'Rapports n8n');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Contrôle de la connexion')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Créer le compte' }));
+    const token = (await screen.findByTestId('issued-token')).textContent;
+    expect(token).toMatch(/^lgs_[\w-]{43}$/u);
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
+    expect(screen.queryByText(token)).toBeNull();
+    expect(await (await call('dev', '/service-accounts')).text()).not.toContain(token);
+    await userEvent.click(await screen.findByRole('button', { name: 'Renouveler le jeton : Rapports n8n' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Renouveler le jeton' }));
+    expect((await screen.findByTestId('issued-token')).textContent).not.toBe(token);
+    await userEvent.click(screen.getByRole('button', { name: 'Révoquer : Rapports n8n' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Révoquer définitivement' }));
+    expect(await screen.findByText('Rapports n8n révoqué.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Révoquer : Rapports n8n' })).toBeNull());
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+  it('is closed to the other roles', async () => {
+    expect((await call('cl', '/service-accounts')).status).toBe(403);
+    expect((await call('hb', '/service-accounts', { name: 'x', scopes: ['STATUS'] })).status).toBe(403);
+  });
+});
+
 describe('mailboxes', () => {
   it('shows a new password only once', async () => {
     openAs('dev', '/parametres/techniques/boites');

@@ -117,6 +117,10 @@ export const AUDIT_ACTIONS = {
   SECRET_REVOKE_ASKED: 'Révocation demandée : {secret}',
   SECRET_REVOKED: 'Secret révoqué : {secret}',
   SECRET_KEPT: 'Révocation refusée : {secret}',
+  // Service accounts (lot X): the name is read from the account, never written here.
+  SERVICE_ACCOUNT_CREATED: 'Compte de service créé : {count} portées',
+  SERVICE_ACCOUNT_RENEWED: 'Jeton d’un compte de service renouvelé',
+  SERVICE_ACCOUNT_REVOKED: 'Compte de service révoqué',
   // OVH mailboxes (lot R): the address is read from the mailbox, never written here.
   MAILBOX_CREATED: 'Boîte e-mail créée',
   MAILBOX_FOUND: 'Boîte e-mail trouvée chez OVH',

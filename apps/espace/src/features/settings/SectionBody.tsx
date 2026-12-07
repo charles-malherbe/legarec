@@ -18,6 +18,7 @@ import { ScenarioStepsCard } from './ScenarioStepsCard';
 import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
+import { ServiceAccountsCard } from './ServiceAccountsCard';
 import css from './Settings.module.css';
 
 /** An example of the value expected, for the text settings that are empty until the firm types them. */
@@ -70,7 +71,10 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       tone: 'danger',
       title: 'Modifier les identifiants du cabinet ?',
       body: 'Ces valeurs sont affichées aux débiteurs et sur les factures. Vérifiez chaque caractère : un IBAN erroné détourne les paiements.',
-      details: [...identity, ...(modeKey === undefined ? [] : [modeKey])].map((key) => ({ k: fields.find((item) => item.id === key)?.label ?? key, v: String(draft[key]) })),
+      details: [...identity, ...(modeKey === undefined ? [] : [modeKey])].map((key) => ({
+        k: fields.find((item) => item.id === key)?.label ?? key,
+        v: String(draft[key]),
+      })),
       confirmLabel: 'Enregistrer ces identifiants',
       onConfirm: save,
     });
@@ -113,6 +117,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'kit' && <MediaKit />}
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
+      {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
       {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
       {data.blocks.map((item) => {
         const sends = item.id === 'call-hours' ? data.blocks.find((other) => other.id === 'send-hours') : undefined;

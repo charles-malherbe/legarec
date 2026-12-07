@@ -6,7 +6,21 @@ import type { TestApp } from './app';
 
 /** Callers of the test set. `managerAlone` has lost the delegation; `liar` announces rights the table does not give. */
 export type Caller =
-  'nobody' | 'director' | 'manager' | 'managerAlone' | 'developer' | 'officerA' | 'officerB' | 'liar' | 'partnerA' | 'partnerB' | 'debtorA' | 'debtorB';
+  | 'nobody'
+  | 'director'
+  | 'manager'
+  | 'managerAlone'
+  | 'developer'
+  | 'officerA'
+  | 'officerB'
+  | 'liar'
+  | 'partnerA'
+  | 'partnerB'
+  | 'debtorA'
+  | 'debtorB'
+  /** n8n: a service account with its scope, and without it. */
+  | 'service'
+  | 'serviceWithout';
 
 export interface MatrixEntry {
   /** Real path, for a route with parameters. Computed for each caller: what one of them does changes nothing for the next. */
@@ -30,6 +44,8 @@ const everyone = (status: number): Record<Caller, number> => ({
   partnerB: status,
   debtorA: status,
   debtorB: status,
+  service: status,
+  serviceWithout: status,
 });
 type Some = Partial<Record<Caller, number>>;
 /** Nobody signs in with the cookie of another portal. */
@@ -362,6 +378,14 @@ const CASE = {
 };
 let settingTurn = 0;
 const technical = only({ director: 204, developer: 204 });
+/** A live service account, held by nobody's token. */
+const serviceAccount = (then: string) => async (test: TestApp) => {
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO service_accounts (name, scopes, token_hash, created_by) VALUES ($1, '{STATUS}', $2, $3) RETURNING id",
+    [`n8n ${randomUUID()}`, randomBytes(32), test.s.director],
+  );
+  return `/staff/service-accounts/${rows[0]!.id}/${then}`;
+};
 const hidden = { ...technical, liar: 404 };
 
 /** A function mailbox, done at OVH, with what a route needs on it. */
@@ -811,6 +835,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ name: 'TCX_API_CLIENT_ID', value: 'valeur-fictive', rotation: 'MANUAL' }),
     expect: technical,
   },
+  // Service accounts (lot X): the token is shown once; the liar is let in by the guard, then refused by PostgreSQL.
+  'GET /staff/service-accounts': { expect: only({ director: 200, developer: 200, liar: 200 }) },
+  'POST /staff/service-accounts': {
+    body: () => ({ name: `n8n ${randomUUID().slice(0, 8)}`, scopes: ['STATUS'] }),
+    expect: only({ director: 200, developer: 200 }),
+  },
+  'POST /staff/service-accounts/:id/renew': { path: serviceAccount('renew'), expect: { ...only({ director: 200, developer: 200 }), liar: 404 } },
+  'POST /staff/service-accounts/:id/revoke': { path: serviceAccount('revoke'), expect: hidden },
+  // n8n itself: its account, with the scope of the route; no cookie opens it.
+  'GET /service/whoami': { expect: only({ service: 200 }) },
   'POST /staff/secrets/:id/rotate': { path: secret('rotate'), body: () => ({ value: 'valeur-fictive' }), expect: hidden },
   'POST /staff/secrets/:id/revoke': { path: secret('revoke'), expect: hidden },
   // OVH mailboxes (lot R): read by the Director and the Developer, changed by the Director or under the technical delegation.

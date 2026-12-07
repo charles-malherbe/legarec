@@ -90,6 +90,11 @@ export async function seed(admin: pg.Client) {
     unassigned: await makeCase(creditorA, debtorB, null),
     ofDirector: await makeCase(creditorB, debtorB, director, false),
   };
-  return { creditorA, creditorB, director, manager, developer, officerA, officerB, partnerA, partnerB, debtorA, debtorB, cases };
+  // n8n (lot X): a live account; its digest is random, nobody holds its token.
+  const service = await one("INSERT INTO service_accounts (name, scopes, token_hash, created_by) VALUES ('n8n', '{STATUS}', $1, $2) RETURNING id", [
+    randomBytes(32),
+    director,
+  ]);
+  return { creditorA, creditorB, director, manager, developer, officerA, officerB, partnerA, partnerB, debtorA, debtorB, cases, service };
 }
 export type Seed = Awaited<ReturnType<typeof seed>>;

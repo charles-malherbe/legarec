@@ -83,7 +83,7 @@ describe('rules', () => {
       @Anonymous('partner') anonymous() {}
       @Public() public() {}
       @Hook() hook() {}
-      @ServiceAccount('calls') service() {}
+      @ServiceAccount('STATUS') service() {}
       @Health() health() {}
     }
     const reflector = new Reflector();
@@ -99,7 +99,7 @@ describe('rules', () => {
       anonymous: { portal: 'partner', anonymous: true },
       public: { portal: 'public' },
       hook: { portal: 'hook' },
-      service: { portal: 'service', scope: 'calls' },
+      service: { portal: 'service', scope: 'STATUS' },
       health: { portal: 'health' },
     });
   });

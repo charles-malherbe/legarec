@@ -173,7 +173,8 @@ describe('rights of the roles that face the outside', () => {
       'webhook_events SELECT (id, provider, provider_event_id)',
     ],
     legarec_public: [],
-    legarec_service: IDEMPOTENCY,
+    // n8n (lot X): the name and the scopes of its own account, never a digest.
+    legarec_service: [...IDEMPOTENCY, 'service_accounts SELECT (id, name, revoked_at, scopes)'],
     legarec_partner: [
       'case_events SELECT (actor_kind, actor_label, case_id, creditor_id, detail, id, kind, occurred_at, title, tone, visible_to_creditor)',
       'cases SELECT (anonymized_at, closed_on, creditor_id, debtor_id, deposited_name, external_reference, id, opened_on, reference, status)',
@@ -255,6 +256,8 @@ describe('rights of the roles inside', () => {
       'notifications UPDATE (read_at)',
       'retention_runs SELECT (id, kind, ran_at, removed)',
       // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
+      // Service accounts of n8n (lot X): read in Paramètres techniques, never the digest of the token; written by their functions.
+      'service_accounts SELECT (created_at, created_by, id, last_used_at, name, renewed_at, revoked_at, revoked_by, scopes)',
       'scheduled_reports INSERT (active, frequency, recipients, title)',
       'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, title, updated_at)',
       'scheduled_reports UPDATE (active, frequency, recipients, title, updated_at)',
@@ -682,6 +685,9 @@ describe('rights of the roles inside', () => {
       // an uncertain e-mail decided by a person (app.settle_sending).
       'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (failure, sent_at, status)',
+      'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
+      'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
+      'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
       // Remittances and invoices of the firm: their functions only.
       'billing_documents INSERT (*)',
       'billing_documents SELECT (*)',
@@ -1077,6 +1083,9 @@ describe('rights on the functions', () => {
     // The presence of the colleagues (question 243): written by the worker from 3CX, read by the team on the page Appels.
     ['record_presence', ['worker']],
     ['colleague_presence', ['staff']],
+    // Service accounts (lot X): managed by the team, resumed by the sign-in of /service alone.
+    ...['create_service_account', 'renew_service_account', 'revoke_service_account'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['resume_service_account', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
@@ -1210,6 +1219,7 @@ describe('rights on the functions', () => {
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
+      'create_service_account renew_service_account revoke_service_account resume_service_account',
       'dispute_by_call undo_call_dispute lift_dispute',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
