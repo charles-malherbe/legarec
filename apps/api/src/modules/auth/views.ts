@@ -48,22 +48,28 @@ export class SessionViews {
       });
       // Closed between the reading of the cookie and this one: PostgreSQL shows nothing to nobody.
       if (!me) throw unauthorized();
-      const director = await tx.user.findFirst({ where: { role: 'DIRECTOR', status: 'ACTIVE' }, select: { id: true, firstName: true, lastName: true } });
       // A delegate is told those given to their role (the administrative one goes to the Developer and to the manager); the
-      // others, which kinds are open.
+      // others, which kinds are open. Only those of a Director still in office count (several Directors, 07/12/2026).
       const delegate = me.role === 'DEVELOPER' || me.role === 'COLLECTION_MANAGER';
       const open = await tx.delegation.findMany({
-        where: { withdrawnAt: null, grantedById: director?.id ?? actor.userId, ...(delegate ? { delegateRole: me.role } : {}) },
-        select: { kind: true },
-        distinct: ['kind'],
-        orderBy: { kind: 'asc' },
+        where: { withdrawnAt: null, grantedBy: { role: 'DIRECTOR', status: 'ACTIVE' }, ...(delegate ? { delegateRole: me.role } : {}) },
+        select: { kind: true, grantedBy: { select: { firstName: true, lastName: true } } },
+        orderBy: [{ kind: 'asc' }, { grantedAt: 'asc' }],
       });
+      // The Director named in the banner: the one who gave the delegation, or else the first one in office.
+      const director =
+        (delegate ? open[0]?.grantedBy : undefined) ??
+        (await tx.user.findFirst({
+          where: { role: 'DIRECTOR', status: 'ACTIVE' },
+          orderBy: { createdAt: 'asc' },
+          select: { firstName: true, lastName: true },
+        }));
       const { density, menuCollapsed, menuClosedGroups, ...person } = me;
       const { theme, display, displayChosen } = await displayIn(tx);
       return {
         userId: actor.userId,
         ...person,
-        activeDelegations: open.map((delegation) => delegation.kind),
+        activeDelegations: [...new Set(open.map((delegation) => delegation.kind))],
         directorName: director ? `${director.firstName} ${director.lastName}` : '',
         twoFactorEnabled: actor.session?.secondFactor ?? false,
         preferences: { theme, density, display, displayChosen, menuCollapsed, menuClosedGroups },

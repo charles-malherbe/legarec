@@ -1960,16 +1960,16 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Rôle', 'Dossiers'],
             rows: [
-              ['Directeur (unique)', 'Lit tous les dossiers, agit sur les siens ; chiffres globaux'],
+              ['Directeur', 'Lit tous les dossiers, agit sur les siens ; chiffres globaux'],
               ['Responsable du recouvrement (unique)', 'Ses dossiers, ceux des gestionnaires et les dossiers sans gestionnaire'],
               ['Gestionnaire de créances', 'Ses dossiers'],
-              ['Développeur (unique)', 'Aucun dossier ; paramètres techniques par délégation, support des comptes'],
+              ['Développeur', 'Aucun dossier ; paramètres techniques par délégation, support des comptes'],
               ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
             ],
           },
           {
             kind: 'p',
-            text: 'Le tableau complet des actions est dans [Paramètres › Rôles et permissions](/parametres/roles). Le débiteur n’a pas de compte. L’accès est vérifié par le serveur : une page non autorisée affiche un refus.',
+            text: 'Plusieurs comptes peuvent avoir le rôle Directeur ou Développeur ; le Responsable du recouvrement est unique. Le tableau complet des actions est dans [Paramètres › Rôles et permissions](/parametres/roles). Le débiteur n’a pas de compte. L’accès est vérifié par le serveur : une page non autorisée affiche un refus.',
           },
         ],
       },
@@ -1979,7 +1979,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le Directeur les gère dans [Mon compte › Profil](/compte?onglet=profil), carte « Délégations ». Il garde tous ses droits ; le retrait prend effet immédiatement, avec « Annuler » pendant quelques secondes.',
+            text: 'Chaque Directeur les gère dans [Mon compte › Profil](/compte?onglet=profil), carte « Délégations » : une délégation vaut pour tout le cabinet, et n’importe quel Directeur peut la retirer. Il garde tous ses droits ; le retrait prend effet immédiatement, avec « Annuler » pendant quelques secondes. Une délégation tombe si le Directeur qui l’a donnée n’est plus actif : un autre Directeur la redonne.',
           },
           {
             kind: 'p',
@@ -1995,7 +1995,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Pendant une action déléguée, un bandeau « Pour le compte du Directeur » s’affiche, et l’historique garde les deux noms.',
+            text: 'Pendant une action déléguée, un bandeau « Pour le compte du Directeur » s’affiche, au nom du Directeur qui a donné la délégation, et l’historique garde les deux noms.',
           },
         ],
       },
