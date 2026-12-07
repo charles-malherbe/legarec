@@ -483,7 +483,6 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             {!batch && <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void draft()} />}
             {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
             <Bouton
-              full
               label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
               disabled={blocked}
               onPress={send}

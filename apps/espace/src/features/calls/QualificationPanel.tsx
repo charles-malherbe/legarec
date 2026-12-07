@@ -3,17 +3,21 @@ import {
   CALL_DISPUTE_REASONS,
   companyName,
   daysLater,
+  emailText,
   formatCents,
   fullName,
   formatDate,
   parseCents,
+  RECAP_OUTCOMES,
+  SENDING_REFUSALS,
+  sendingRefusal,
   TCX_CODES,
   todayInParis,
   type CallQualification,
   type CallTarget,
   type CallDisputeReason,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Case, Champ, soonText, SuggestionIA, useConfirm } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Case, Champ, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
@@ -34,23 +38,29 @@ const RECALLS = [
   ['custom', 'Autre date…', 'date à choisir dans l’agenda'],
 ] as const;
 /**
- * Sendings of the sheet that the API does not make yet (it refuses the whole sheet with `NOT_AVAILABLE`): shown greyed,
- * never ticked nor asked, so that the sheet is always saved.
+ * Why the sheet was not saved, in the words of the screen; null for any other failure. The rules of a sending to the
+ * debtor (SMS with the link, recap by e-mail) in the words of the firm.
  */
-const NOT_YET = {
-  recap: soonText('l’e-mail au débiteur depuis la fiche d’appel n’est pas encore relié à l’espace.'),
-};
-/** Why the sheet was not saved, in the words of the screen; null for any other failure. */
 const REFUSALS: Record<string, string> = {
   NO_CREDITOR_ACCOUNT: 'le créancier n’a plus aucun compte actif dans son espace',
   CHANGED: 'le nombre de comptes de l’espace créancier a changé',
   CASE_CLOSED: 'le dossier est clos',
+  STOPPED: 'ce numéro a répondu STOP : il ne reçoit plus de SMS',
+  NO_MOBILE: 'le dossier n’a aucun numéro de mobile utilisable',
+  NO_MAILBOX: 'vous n’avez pas encore de boîte e-mail OVH prête : le Directeur la crée dans Paramètres techniques',
+  QUOTA: 'le nombre de messages de l’heure est atteint pour votre boîte',
 };
 const refusalOf = (error: unknown) => {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  if (!(error instanceof ApiError) || (error.status !== 409 && error.status !== 429)) return null;
   const code = (error.body as { code?: unknown } | null)?.code;
-  return typeof code === 'string' ? (REFUSALS[code] ?? null) : null;
+  if (typeof code !== 'string') return null;
+  const known = sendingRefusal.safeParse(code);
+  return REFUSALS[code] ?? (known.success ? SENDING_REFUSALS[known.data] : null);
 };
+/** The address the recap goes to: the main usable address of the case, as the confirmation shows it. */
+const recapAddress = (target: CallTarget) =>
+  target.coordinates.filter((item) => item.kind === 'EMAIL' && item.status !== 'INVALID').sort((a, b) => Number(b.primary) - Number(a.primary))[0]?.value ??
+  null;
 const accountsText = (count: number) => `${count} compte${count > 1 ? 's' : ''} actif${count > 1 ? 's' : ''}`;
 interface Props {
   ref: Ref<QualificationHandle>;
@@ -91,6 +101,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const [suspend, setSuspend] = useState(true);
   // Ticked by default, as the mockup, once the creditor's space has someone to read the request (07/12/2026).
   const [askCreditor, setAskCreditor] = useState(true);
+  // Unticked by default (07/12/2026, question 386): a refusal of the recap refuses the whole sheet.
+  const [recap, setRecap] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -110,6 +122,18 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const plan = Math.ceil(target.amount / Number(months) / 100) * 100;
   const accounts = target.creditorAccounts;
   const asking = askCreditor && accounts > 0;
+  const recapTo = recapAddress(target);
+  /** Why the recap cannot leave with this sheet, said under its box; null when it may. */
+  const recapBlocked = !state.outcome
+    ? 'Choisissez d’abord le résultat de l’appel.'
+    : !RECAP_OUTCOMES.includes(state.outcome)
+      ? 'Pas de récapitulatif quand personne n’a répondu.'
+      : !recapTo
+        ? 'Aucune adresse e-mail utilisable dans le dossier.'
+        : state.outcome === 'DISPUTE' && suspend
+          ? 'Les envois au débiteur sont suspendus par le litige.'
+          : null;
+  const recapping = recap && !recapBlocked && !!recapTo;
 
   const pick = (index: number) => {
     const item = CALL_OUTCOMES[index];
@@ -139,10 +163,14 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
       months: state.outcome === 'PAYMENT_PLAN' ? Number(months) : null,
       recall: state.outcome === 'CALLBACK' ? recall : null,
       announced: state.announced,
-      sendRecap: false,
+      sendRecap: recapping,
+      ...(recapping && recapTo ? { recapRecipient: recapTo } : {}),
     };
     const sendings = [
       sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur',
+      recapping &&
+        recapTo &&
+        `${state.outcome === 'PROMISE_TO_PAY' ? 'E-mail de confirmation de promesse' : 'Récapitulatif par e-mail'} à ${emailText(recapTo)}`,
       sheet.dispute?.askCreditor && `Demande d’avis dans l’espace créancier (${accountsText(accounts)}, averti${accounts > 1 ? 's' : ''} par e-mail)`,
     ].filter((item): item is string => !!item);
     const store = async () => {
@@ -505,9 +533,10 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
               ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur'
               : 'Envoyer un récapitulatif de l’échange par e-mail'
           }
-          checked={false}
-          disabled
-          description={NOT_YET.recap}
+          checked={recapping}
+          disabled={!!recapBlocked}
+          description={recapBlocked ?? (recapTo ? `Depuis votre boîte e-mail, à ${emailText(recapTo)}, après confirmation.` : undefined)}
+          onToggle={setRecap}
         />
         <Bouton size="lg" full label="Enregistrer et appel suivant" kbd="Ctrl Entrée" loading={saving} onPress={() => void save()} />
       </div>

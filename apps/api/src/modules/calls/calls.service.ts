@@ -1,7 +1,9 @@
 import {
   CALL_OUTCOMES,
   callDisputeRequest,
+  callRecapTexts,
   contactHours,
+  RECAP_OUTCOMES,
   formatPhone,
   TCX_CODES,
   type CallQualification,
@@ -15,7 +17,7 @@ import type { z } from 'zod';
 import { aiSettings } from '../../ai/ai.jobs';
 import { CALL_SUMMARY_SETTING } from '../../ai/call.jobs';
 import { callProposal } from '../../ai/prompts/call-summary';
-import { aiSetup } from '../../ai/provider';
+import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -23,6 +25,7 @@ import { conflict, forbidden, invalid, notFound } from '../../platform/errors/ap
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
+import { Storage } from '../../platform/storage/storage';
 import type { StaffActor } from '../account/account.service';
 import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
@@ -30,7 +33,10 @@ import { lateDays } from '../creditors/late';
 import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
+import { readAiSetup } from '../settings/services';
 import { SettingValues } from '../settings/values';
+import { Vault } from '../vault/vault';
+import { recordingBinding } from './recordings';
 
 const DAY_MS = 86_400_000;
 const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -69,6 +75,7 @@ const UNDO_MS = 10 * 60_000;
 const SUMMARY_WAIT_MS = 5 * 60_000;
 /** What the assistant asks of a colleague: thirty summaries an hour at most (question 367). */
 const SUMMARY_LIMIT = { name: 'ai-call-summary', max: 30, seconds: 3600 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** Who speaks in the lines quoted: never a name, the transcription does not know who is who (question 365). */
 const SPEAKERS = { COLLABORATEUR: 'Vous', INTERLOCUTEUR: 'Interlocuteur' } as const;
 
@@ -97,6 +104,9 @@ export class CallsService {
     @Inject(CONFIG) private readonly config: Config,
     @Inject(PaymentLinks) private readonly links: PaymentLinks,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(Storage) private readonly storage: Storage,
+    @Inject(Vault) private readonly vault: Vault,
+    @Inject(Audit) private readonly audit: Audit,
   ) {}
 
   /**
@@ -216,7 +226,7 @@ export class CallsService {
     );
     const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
     const tcx = await this.reachable();
-    const aiAfterCall = tcx === 'CONNECTED' && this.summaries(settings);
+    const aiAfterCall = tcx === 'CONNECTED' && (await this.summaries(settings));
     const targets = await this.targets(kept, today, actor, aiAfterCall);
     const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
     const lastOpen = today_.findLast((row) => row.endedAt === null);
@@ -289,8 +299,8 @@ export class CallsService {
   }
 
   /** The assistant summarizes the calls: the AI and its transcription configured on the server, and on in Paramètres › Assistant IA. */
-  private summaries(settings: SettingValues): boolean {
-    return aiSetup(this.config)?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
+  private async summaries(settings: SettingValues): Promise<boolean> {
+    return (await readAiSetup(this.database.tx, this.config.NODE_ENV))?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
   }
 
   /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
@@ -509,7 +519,7 @@ export class CallsService {
   /**
    * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
    * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. The recap
-   * by e-mail comes with its own lot: refused before anything is written. The SMS with the payment link leaves, by the
+   * by e-mail (07/12/2026) leaves last, from the colleague's mailbox, by the rules of a payment link. The SMS with the payment link leaves, by the
    * rules of a payment link. A dispute with the reminders suspended puts the case in dispute, with its reason in the
    * history (app.dispute_by_call); otherwise only the call is noted. « Demander l'avis du créancier » of a dispute asks the
    * creditor in « Demandes » of its space, as from the case (07/12/2026); refused, the whole sheet is.
@@ -524,8 +534,10 @@ export class CallsService {
       (sheet.outcome === 'DISPUTE' || sheet.dispute === null) &&
       (sheet.outcome === 'ABSENT' || sheet.absent === null);
     if (!matches) throw invalid({ fields: ['outcome'] });
+    // The recap tells what was said: only after a call where somebody answered, to the address the confirmation showed.
+    if (sheet.sendRecap && !RECAP_OUTCOMES.includes(sheet.outcome)) throw invalid({ fields: ['sendRecap'] });
+    if (sheet.sendRecap && !sheet.recapRecipient) throw invalid({ fields: ['recapRecipient'] });
     const found = await this.acting(actor, caseId);
-    if (sheet.sendRecap) throw conflict('NOT_AVAILABLE');
     // The SMS with the link to the payment portal (lot T): its rules hold, and refuse the sheet with it.
     if (sheet.absent?.smsLink) await this.links.toMobile(found.id);
     const { tx } = this.database;
@@ -565,6 +577,9 @@ export class CallsService {
       where: { callId: call.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED', decision: 'PENDING' },
       data: { decision: 'IGNORED' },
     });
+    // The recording announced is copied from 3CX into the storage of the files, once per call (question 245).
+    if (sheet.announced)
+      await this.outbox.add({ queue: 'maintenance', name: 'call-recording', payload: { call: call.id }, dedupeKey: `call-recording:${call.id}` });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
     if (sheet.dispute?.suspendReminders) await tx.$executeRaw`SELECT app.dispute_by_call(${call.id}::uuid, ${sheet.dispute.reason})`;
@@ -573,6 +588,22 @@ export class CallsService {
     if (sheet.dispute?.askCreditor && sheet.dispute.accounts !== undefined) {
       const { reason, accounts } = sheet.dispute;
       await askCreditor(tx, this.outbox, { caseId: found.id, topic: 'OTHER', text: callDisputeRequest(reason), accounts, detail: 'Avis sur la contestation' });
+    }
+    // Last, as the case now stands: a dispute that suspends the reminders refuses it, and the whole sheet with it.
+    if (sheet.sendRecap && sheet.recapRecipient) {
+      const facts = await tx.case.findUniqueOrThrow({
+        where: { id: found.id },
+        select: { reference: true, creditor: { select: { name: true } }, debtor: { select: { kind: true } } },
+      });
+      const texts = callRecapTexts({
+        reference: facts.reference,
+        creditor: facts.creditor.name,
+        day: dayOf(now),
+        portalUrl: this.config.DEBTOR_PORTAL_URL,
+        individual: facts.debtor.kind === 'INDIVIDUAL',
+        sheet,
+      });
+      await this.links.recap(found.id, sheet.recapRecipient, texts);
     }
   }
 
@@ -653,7 +684,7 @@ export class CallsService {
   async aiSummary(actor: StaffActor, caseId: string): Promise<void> {
     const found = await this.acting(actor, caseId);
     const { tx } = this.database;
-    if (!this.summaries(await SettingValues.read(tx)) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
+    if (!(await this.summaries(await SettingValues.read(tx))) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
     const call = await this.lastCall(found.id, actor);
     if (!call?.endedAt) throw conflict('NO_CALL');
     await this.limits.take(SUMMARY_LIMIT, actor.userId);
@@ -679,6 +710,20 @@ export class CallsService {
     if (!proposed) throw notFound();
     if (proposed.decision !== 'PENDING') return;
     await tx.aiSuggestion.updateMany({ where: { id: proposed.id, decision: 'PENDING' }, data: { decision } });
+  }
+
+  /**
+   * The recording of a call (Équipe › Appels passés, « Écouter »), decrypted for whoever reads its case: the Director and the
+   * manager only (the route says who). Each listening goes in the audit (decision of 25/11/2026, question 117). None, or a
+   * case one does not read: 404.
+   */
+  async recording(callId: string): Promise<Buffer> {
+    if (!UUID.test(callId)) throw notFound();
+    const row = await this.database.tx.callRecording.findFirst({ where: { callId }, select: { id: true, storageKey: true } });
+    if (!row) throw notFound();
+    const sound = this.vault.openBytesFor(recordingBinding(row.id), await this.storage.read(row.storageKey));
+    await this.audit.log({ action: 'CALL_RECORDING_PLAYED', entity: { type: 'call', id: callId } });
+    return sound;
   }
 
   /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */

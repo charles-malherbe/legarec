@@ -39,11 +39,12 @@ Décisions du 24/11/2026, reprises de l'annexe « Architecture » de `PROMPT-FRO
 - Appels externes : jamais dans une transaction ; table outbox, puis BullMQ ; les tâches ne portent que des identifiants
   et sont réservées en base avant d'être exécutées (une seule fois pour ce qui part vers quelqu'un : `docs/api.md`).
 - Secrets : clés des services dans un coffre chiffré en base (Paramètres techniques > Secrets) ; valeurs de démarrage dans
-  un fichier du serveur ; .env temporaire en développement (docs/api.md, « Clés et secrets »).
+  un fichier du serveur ; modes des services, IA et bucket dans Paramètres techniques (07/12/2026) ; aucun .env, en développement
+  non plus (docs/api.md, « Clés et secrets »).
 - Antivirus : ClamAV ; tout fichier reçu reste en quarantaine jusqu'au résultat (question 87).
 - IA : services hébergés en France, OVHcloud AI Endpoints, même fournisseur que le stockage (option C, décisions du 26/11/2026) ; transcription
   après l'appel seulement ; couche fournisseur (interface unique ; adaptateurs Anthropic et compatible OpenAI pour Scaleway et OVH).
-  Les deux niveaux de docs/ia.md (IA_MODELE_RAPIDE, IA_MODELE_AVANCE) n'ont pas de valeur par défaut : variable absente =
+  Les deux niveaux de docs/ia.md (Paramètres techniques › Assistant IA) n'ont pas de valeur par défaut : champ vide =
   IA éteinte ; budget et journal de docs/ia.md conservés, avec le coût de chaque appel ;
   seules les données nécessaires sont envoyées ; IA désactivée en production tant que le contrat de sous-traitance
   n'est pas signé.

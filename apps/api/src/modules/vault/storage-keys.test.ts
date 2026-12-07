@@ -208,10 +208,14 @@ describe('the storage with a bucket in its configuration', () => {
     ] as [Database, Actor][]) {
       await rows('DELETE FROM vault_secrets');
       connected.length = sent.length = 0;
-      // As production has it: the tests and development never have a bucket in their configuration.
+      // As production has it: the tests and development never use a bucket, whatever is set.
       const storage = storageFor(
-        { NODE_ENV: 'production', DOCUMENTS_DIR: folder, S3_DOCUMENTS_BUCKET: 'legarec-essai-absent', S3_REGION: 'eu-west-par' },
-        { keys: storageKeys(vault, (work) => database.run(actor, work)), connect: connect as never },
+        { NODE_ENV: 'production', DOCUMENTS_DIR: folder },
+        {
+          place: () => Promise.resolve({ bucket: 'legarec-essai-absent', region: 'eu-west-par' }),
+          keys: storageKeys(vault, (work) => database.run(actor, work)),
+          connect: connect as never,
+        },
       );
       const onDisk = await storage.put(new TextEncoder().encode('avant'));
       expect((await readdir(folder, { recursive: true })).filter((name) => name.endsWith(onDisk.key))).toHaveLength(1);

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { chmod, lstat, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Bucket, BucketError, checkedKey, isKey, pathOf, type BucketKeys, type Connect } from './bucket';
+import { Bucket, BucketError, checkedKey, isKey, pathOf, type BucketKeys, type BucketPlace, type Connect } from './bucket';
 
 export { FILE_MAX_BYTES } from '@legarec/contracts';
 
@@ -135,16 +135,28 @@ export type Left = (code: string) => void;
  */
 export class Storage {
   private readonly folder: Folder;
-  private readonly bucket: () => Promise<Files | null>;
-  /** A bucket is named in the configuration: without its keys, what it holds is out of reach, not absent. */
-  private readonly expected: boolean;
+  /**
+   * The bucket with its keys; `null`: a bucket is named, but its keys are not in the vault, and what it holds is out of
+   * reach, not absent; `undefined`: no bucket is named.
+   */
+  private readonly place: () => Promise<Files | null | undefined>;
   private readonly left: Left;
 
-  constructor(folder: string, options: { bucket?: () => Promise<Files | null>; left?: Left } = {}) {
+  constructor(folder: string, options: { bucket?: () => Promise<Files | null | undefined>; left?: Left } = {}) {
     this.folder = new Folder(folder);
-    this.bucket = options.bucket ?? (() => Promise.resolve(null));
-    this.expected = options.bucket !== undefined;
+    this.place = options.bucket ?? (() => Promise.resolve(undefined));
     this.left = options.left ?? (() => undefined);
+  }
+
+  /** The bucket, if it can be reached, and whether one is named. */
+  private async where(): Promise<{ bucket: Files | null; expected: boolean }> {
+    const found = await this.place();
+    return { bucket: found ?? null, expected: found !== undefined };
+  }
+
+  /** The bucket alone, for what needs nothing else. */
+  private async bucket(): Promise<Files | null> {
+    return (await this.where()).bucket;
   }
 
   /** On the disk as long as the keys of the bucket are not typed. */
@@ -161,10 +173,10 @@ export class Storage {
    */
   async read(key: string): Promise<Buffer> {
     const checked = checkedKey(key);
-    const bucket = await this.bucket();
+    const { bucket, expected } = await this.where();
     const found = (await bucket?.read(checked)) ?? (await this.folder.read(checked));
     if (found) return found;
-    if (this.expected && !bucket) throw new BucketError('read', 'NoKeys');
+    if (expected && !bucket) throw new BucketError('read', 'NoKeys');
     throw new Error('file not found');
   }
 
@@ -175,9 +187,9 @@ export class Storage {
    */
   async erase(key: string): Promise<boolean> {
     const checked = checkedKey(key);
-    const bucket = await this.bucket();
+    const { bucket, expected } = await this.where();
     const there = [(await bucket?.erase(checked)) ?? false, await this.folder.erase(checked)];
-    if (this.expected && !bucket) throw new BucketError('erase', 'NoKeys');
+    if (expected && !bucket) throw new BucketError('erase', 'NoKeys');
     return there.includes(true);
   }
 
@@ -189,8 +201,8 @@ export class Storage {
   async remove(key: string): Promise<void> {
     const checked = checkedKey(key);
     const tried = await Promise.allSettled([
-      this.bucket().then((bucket) => {
-        if (this.expected && !bucket) throw new BucketError('remove', 'NoKeys');
+      this.where().then(({ bucket, expected }) => {
+        if (expected && !bucket) throw new BucketError('remove', 'NoKeys');
         return bucket?.remove(checked);
       }),
       this.folder.remove(checked),
@@ -204,8 +216,8 @@ export class Storage {
    * Each file is erased where it was found, and nowhere else.
    */
   async *kept(): AsyncGenerator<Kept> {
-    const bucket = await this.bucket();
-    if (this.expected && !bucket) throw new BucketError('list', 'NoKeys');
+    const { bucket, expected } = await this.where();
+    if (expected && !bucket) throw new BucketError('list', 'NoKeys');
     for (const place of bucket ? [bucket, this.folder] : [this.folder]) {
       for await (const { name, modifiedAt, foreign } of place.list()) {
         const [, key, part] = /^[0-9a-f]{2}\/([^/]+?)(\.part)?$/u.exec(name) ?? [];
@@ -227,26 +239,35 @@ export const fileLeft =
 export interface StorageConfig {
   NODE_ENV: string;
   DOCUMENTS_DIR?: string | undefined;
-  S3_DOCUMENTS_BUCKET?: string | undefined;
-  S3_REGION?: string | undefined;
 }
 
 /**
  * The folder of the configuration; outside production, without one, a folder of this process in the temporary one.
- * With `S3_DOCUMENTS_BUCKET`, the bucket, as long as `keys` finds its two keys in the vault.
+ * With a bucket named in Paramètres techniques › Stockage des fichiers (`place`, production only), the bucket, as long as
+ * `keys` finds its two keys in the vault. Outside production, never a bucket, whatever `place` says: with keys in the
+ * vault, the real provider would be called.
  */
-export function storageFor(config: StorageConfig, options: { keys?: () => Promise<BucketKeys | null>; connect?: Connect; left?: Left } = {}): Storage {
+export function storageFor(
+  config: StorageConfig,
+  options: { place?: () => Promise<BucketPlace | null>; keys?: () => Promise<BucketKeys | null>; connect?: Connect; left?: Left } = {},
+): Storage {
   const folder = config.DOCUMENTS_DIR ?? (config.NODE_ENV === 'production' ? null : join(tmpdir(), `legarec-documents-${process.pid}`));
   if (!folder) throw new Error('DOCUMENTS_DIR expected');
   const left = options.left ? { left: options.left } : {};
-  if (!config.S3_DOCUMENTS_BUCKET || !config.S3_REGION) return new Storage(folder, left);
-  const bucket = new Bucket({ bucket: config.S3_DOCUMENTS_BUCKET, region: config.S3_REGION }, options.connect);
+  if (config.NODE_ENV !== 'production' || !options.place) return new Storage(folder, left);
+  const place = options.place;
   const keys = options.keys ?? (() => Promise.resolve(null));
+  /** One client per bucket and region, as long as they stay the same. */
+  let known: { name: string; bucket: Bucket } | undefined;
   return new Storage(folder, {
     ...left,
     bucket: async () => {
+      const named = await place();
+      if (!named) return undefined;
+      const name = `${named.bucket}@${named.region}`;
+      if (known?.name !== name) known = { name, bucket: new Bucket(named, options.connect) };
       const found = await keys();
-      return found ? bucket.with(found) : null;
+      return found ? known.bucket.with(found) : null;
     },
   });
 }

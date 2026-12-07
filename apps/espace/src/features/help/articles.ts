@@ -848,7 +848,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
-              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance n’est pas encore reliée à l’espace : « Envoyer la relance » affiche « Bientôt disponible » ; écrivez au débiteur depuis la page [SMS](/sms).',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [SMS](/sms).',
               'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
               'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
@@ -1341,14 +1341,14 @@ export const ARTICLES: Article[] = [
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
               'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
-              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. Le récapitulatif par e-mail reste grisé (« Bientôt disponible »).',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
               'Avec « Litige », « Demander l’avis du créancier dans son espace » est cochée quand l’espace du créancier a au moins un compte actif : à l’enregistrement, une confirmation récapitule l’envoi (« Demande d’avis dans l’espace créancier », avec le nombre de comptes avertis par e-mail), puis la demande attend dans l’onglet « Demandes » de son espace, sous « Autre demande », avec le motif de la contestation (jamais vos notes d’appel). Elle apparaît dans la carte « Demandes au créancier » de la fiche du dossier, comme une demande faite depuis la fiche, et l’historique note « Demande au créancier » (« Avis sur la contestation »). Sans compte actif, la case est grisée ; décochée, rien ne part, et « Demander au créancier » reste possible depuis la fiche. Si le nombre de comptes a changé entre-temps, ou si le dossier a été clos, la fiche n’est pas enregistrée et le motif s’affiche ; vos saisies sont conservées. Une fois la demande partie, la fiche ne s’annule plus : « Annuler la demande » se fait depuis la fiche du dossier.',
             ],
           },
           {
             kind: 'p',
-            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : au raccrochage, ou quand vous cochez l’annonce après l’appel (« L’annonce a été faite »), l’enregistrement est lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. Ni l’enregistrement ni la transcription complète ne sont gardés par Legarec ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : au raccrochage, ou quand vous cochez l’annonce après l’appel (« L’annonce a été faite »), l’enregistrement est lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription complète n’est gardée nulle part ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans Legarec, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Équipe](/equipe), « Appels passés ». Sans annonce, il n’est jamais copié.',
           },
           {
             kind: 'p',
@@ -1808,6 +1808,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: '[Équipe](/equipe) montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservée au Responsable et au Directeur ; le Développeur n’y gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit.',
           },
+          {
+            kind: 'p',
+            text: 'Dans « Appels passés », « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Un enregistrement est gardé 6 mois, puis effacé ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu.',
+          },
         ],
       },
     ],
@@ -2203,18 +2207,33 @@ export const ARTICLES: Article[] = [
                 'E-mails',
                 'Resend pour les e-mails automatiques (suivi des ouvertures et des clics coupé), OVH MX Plan pour la messagerie, répartition des envois',
               ],
+              [
+                'E-mails (modes)',
+                '« Mode des e-mails automatiques » (Test : seules les adresses d’essai reçoivent ; Production : les relances partent vers les débiteurs) et « Mode des boîtes OVH » (Simulé ou Production)',
+              ],
+              ['Courriers', 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet'],
+              ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
+                'Assistant IA',
+                'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
+              ],
+              ['Stockage des fichiers', 'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur'],
+              [
                 'Intégrations et API',
-                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; domaines et sous-domaines',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Secrets et clés',
-                'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr) et adresse du standard 3CX, affichées à côté de leurs clés',
+                'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr par défaut, à laquelle SMS Partner envoie les réponses des débiteurs) et adresse du standard 3CX, à côté de leurs clés',
               ],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
             ],
+          },
+          {
+            kind: 'note',
+            text: 'Depuis le 07/12/2026, tout ce qui règle un service se saisit ici, plus dans un fichier du serveur : les clés dans Secrets et clés, les modes, l’assistant IA et le bucket dans leur section. Le Directeur ou le Développeur (délégation technique) les modifie ; chaque passage en production ou retour en test demande une confirmation, avec le récapitulatif, puis une confirmation d’identité pour la mise en production, et s’inscrit au journal d’audit. Tant que rien n’est saisi, tout reste en test ou simulé, l’IA coupée et les fichiers sur le disque. Le changement s’applique en moins d’une minute, sans redémarrage. Hors production (développement, essais), un mode « Production » est affiché « Sans effet hors production » et reste sans effet.',
           },
           {
             kind: 'note',
@@ -2223,6 +2242,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur ; une fois révoquée, la clé est supprimée de la liste (le journal d’audit garde la trace). Les clés internes (codes d’accès, empreintes, mots de passe des boîtes) se renouvellent sans valeur à saisir : ce qu’elles protègent est rechiffré dans la foulée, sans interruption.',
+          },
+          {
+            kind: 'note',
+            text: 'Comptes de service : l’accès de n8n (automatisations du cabinet) à l’API, dans Intégrations et API, carte « Comptes de service ». « Créer un compte de service » demande un nom et ses portées, choisies dans une liste fermée (pour l’instant « Contrôle de la connexion » seulement). Le jeton d’accès s’affiche une seule fois, à copier dans les identifiants de n8n ; l’application n’en garde qu’une empreinte et ne peut plus le montrer. « Renouveler » tire un nouveau jeton et arrête l’ancien aussitôt ; « Révoquer » arrête le compte aussitôt et le retire de la liste. Chaque action demande une confirmation, puis s’inscrit au journal d’audit. Directeur, ou Développeur avec la délégation technique.',
           },
           {
             kind: 'p',

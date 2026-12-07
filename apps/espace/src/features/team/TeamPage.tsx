@@ -1,6 +1,7 @@
 import { companyName, firstNameCase, formatCents, fullName, siretText, teamData, type Agent } from '@legarec/contracts';
 import { Avatar, Badge, Bouton, Carte, EtatListe, PageHeader, Pagination, Progression, Tableau, Toolbar, type AvatarProps, type Tone } from '@legarec/ui';
-import { useState } from 'react';
+import { download, playSound } from '@legarec/platform';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
@@ -48,6 +49,27 @@ function Activity() {
   const [who, setWho] = useState('all');
   const [creditor, setCreditor] = useState('all');
   const [playing, setPlaying] = useState<string | null>(null);
+  // The recording of a call, read from the API and played in memory (question 245); one at a time.
+  const stopSound = useRef<(() => void) | null>(null);
+  const [unheard, setUnheard] = useState<string | null>(null);
+  useEffect(() => () => stopSound.current?.(), []);
+  const listen = async (id: string) => {
+    stopSound.current?.();
+    stopSound.current = null;
+    setUnheard(null);
+    if (playing === id) {
+      setPlaying(null);
+      return;
+    }
+    setPlaying(id);
+    try {
+      const { blob } = await download(`/calls/recordings/${encodeURIComponent(id)}`);
+      stopSound.current = await playSound(blob, () => setPlaying((current) => (current === id ? null : current)));
+    } catch {
+      setPlaying((current) => (current === id ? null : current));
+      setUnheard(id);
+    }
+  };
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const agents = data?.agents ?? [];
@@ -397,15 +419,22 @@ function Activity() {
                 label: 'Enregistrement',
                 render: (row) =>
                   row.recording === 'AVAILABLE' ? (
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      icon={playing === row.id ? 'pause' : 'play'}
-                      label={playing === row.id ? 'Pause' : 'Écouter'}
-                      ariaLabel={`${playing === row.id ? 'Pause' : 'Écouter'} : appel ${row.time}, ${companyName(row.debtor)}`}
-                      pressed={playing === row.id}
-                      onPress={() => setPlaying(playing === row.id ? null : row.id)}
-                    />
+                    <span className={layout.text}>
+                      <Bouton
+                        variant="secondary"
+                        size="sm"
+                        icon={playing === row.id ? 'pause' : 'play'}
+                        label={playing === row.id ? 'Pause' : 'Écouter'}
+                        ariaLabel={`${playing === row.id ? 'Pause' : 'Écouter'} : appel ${row.time}, ${companyName(row.debtor)}`}
+                        pressed={playing === row.id}
+                        onPress={() => void listen(row.id)}
+                      />
+                      {unheard === row.id && (
+                        <span className={layout.hint} role="status">
+                          Enregistrement indisponible.
+                        </span>
+                      )}
+                    </span>
                   ) : (
                     <span className={layout.hint}>{row.recording === 'LIVE' ? 'Disponible après l’appel' : 'Non enregistré (refus ou messagerie)'}</span>
                   ),

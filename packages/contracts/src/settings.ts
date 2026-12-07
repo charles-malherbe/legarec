@@ -122,6 +122,46 @@ export const newSecret = z
 /** The new value, created at the service and pasted here (question 109); none for an internal key, which the API draws. */
 export const renewedSecret = z.object({ value: secretValue.optional() });
 
+/**
+ * What a service account may do (lot X, 07/12/2026): a closed list, one scope per family of `/service` routes. `STATUS`
+ * alone for now, the check of the connection; the others come with their routes (question 395).
+ */
+export const SERVICE_SCOPES = {
+  STATUS: 'Contrôle de la connexion',
+} as const;
+export type ServiceScope = keyof typeof SERVICE_SCOPES;
+export const serviceScope = z.enum(names(SERVICE_SCOPES), { error: 'Choisissez une portée de la liste.' });
+export const SERVICE_ACCOUNT_NAME_MAX = 60;
+export const newServiceAccount = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: 'Saisissez un nom.' })
+    .max(SERVICE_ACCOUNT_NAME_MAX, atMost(SERVICE_ACCOUNT_NAME_MAX))
+    .regex(/^[^\p{C}]*$/u, { error: 'Le nom ne peut contenir que des caractères affichables.' }),
+  scopes: z
+    .array(serviceScope)
+    .min(1, { error: 'Choisissez au moins une portée.' })
+    .max(Object.keys(SERVICE_SCOPES).length, atMost(Object.keys(SERVICE_SCOPES).length))
+    .refine((scopes) => new Set(scopes).size === scopes.length, { error: 'Chaque portée ne se choisit qu’une fois.' }),
+});
+/** The token is never sent back: only when it was drawn, by the answer that drew it. */
+export const serviceAccountItem = z.object({
+  id: z.string(),
+  name: z.string(),
+  scopes: z.array(serviceScope),
+  createdBy: z.string(),
+  created: z.string(),
+  renewed: z.string(),
+  used: z.string(),
+});
+export type ServiceAccountItem = z.infer<typeof serviceAccountItem>;
+export const serviceAccountsData = z.object({ items: z.array(serviceAccountItem) });
+/** Drawn by the API and returned once, never again: `lgs_` then 43 signs. */
+export const issuedServiceToken = z.object({ token: z.string() });
+/** `GET /service/whoami`: the account that calls, for n8n to check its credential. */
+export const serviceWhoami = z.object({ id: z.string(), name: z.string(), scopes: z.array(serviceScope) });
+
 export const mailbox = z.object({
   id: z.string(),
   address: z.email(),

@@ -39,7 +39,7 @@ const set = (key: string, value: string) =>
   rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3) ON CONFLICT (key) DO UPDATE SET value = $2::jsonb', [key, value, test.s.director]);
 
 beforeAll(async () => {
-  test = await startApp([], { env: ON });
+  test = await startApp([], { services: ON });
   const provider = new SimulatedProvider((request) => (asked.push(request), answer(request)));
   worker = startMailWorker(test, { ai: aiSetup({ ...ON, NODE_ENV: 'test', AI_PRICE_INPUT: 1, AI_PRICE_OUTPUT: 2 } as never, provider)! });
   const [made] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Rapport Confidentiel SAS') RETURNING id");

@@ -13,8 +13,8 @@ export interface CreditorRequestMailParts {
   /** Where « Voir la demande » leads: the tab « Demandes » of the creditors' space. */
   partnerPortal: string;
   production: boolean;
-  /** `RESEND_ENV=production`, said in so many words: without it, a key only writes to the test addresses. */
-  real: boolean;
+  /** « Production » in Paramètres techniques › E-mails (was RESEND_ENV), read again each minute: without it, a key only writes to the test addresses. */
+  real: () => boolean;
   devRecipients: readonly string[];
   simulate(message: AutomaticMessage): Promise<void>;
 }
@@ -74,7 +74,7 @@ export function creditorRequestJobs({
         );
         const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
         if (!key && production) throw new TryLater('NO_KEY');
-        if (key && !real && !allowedOutsideProduction(account.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
+        if (key && !real() && !allowedOutsideProduction(account.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
         if (!key) return simulate(message);
         try {
           await resend.send(key, message, `creditor-request/${taskId}`);

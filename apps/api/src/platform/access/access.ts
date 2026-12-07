@@ -1,4 +1,4 @@
-import { hasDelegation, holdsDelegation, type Delegation, type Role } from '@legarec/contracts';
+import { hasDelegation, holdsDelegation, type Delegation, type Role, type ServiceScope } from '@legarec/contracts';
 import { SetMetadata } from '@nestjs/common';
 import type { Actor } from '../database/actor';
 import type { Portal } from '../http/origin';
@@ -34,7 +34,8 @@ export const Debtor = () => rule({ portal: 'debtor' });
 export const Anonymous = (portal: 'staff' | 'partner' | 'debtor') => rule({ portal, anonymous: true });
 export const Public = () => rule({ portal: 'public' });
 export const Hook = () => rule({ portal: 'hook' });
-export const ServiceAccount = (scope: string) => rule({ portal: 'service', scope });
+/** n8n, with a token of a service account holding this scope of the closed list (lot X). */
+export const ServiceAccount = (scope: ServiceScope) => rule({ portal: 'service', scope });
 export const Health = () => rule({ portal: 'health' });
 
 /** Finds out who is calling, from the cookie of the portal. */

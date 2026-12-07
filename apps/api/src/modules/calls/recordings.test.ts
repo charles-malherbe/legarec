@@ -1,0 +1,199 @@
+import { randomUUID } from 'node:crypto';
+import { Writable } from 'node:stream';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { startApp, type TestApp } from '../../../test/app';
+import { startMailWorker, type MailWorker } from '../../../test/worker';
+import { Database } from '../../platform/database/database';
+import { createLogger } from '../../platform/logging/logger';
+import { purge } from '../../platform/queue/maintenance';
+import { storageFor } from '../../platform/storage/storage';
+import { Vault } from '../vault/vault';
+import { recordingBinding } from './recordings';
+import { silentWav, TelephonyError, type RecordingQuery, type Telephony } from './telephony';
+
+// The recordings of the calls (question 245): copied from 3CX once the sheet says the recording was announced,
+// encrypted, kept 6 months in the storage of the files, listened to by the Director and the manager, each time audited.
+const SHEET = {
+  outcome: 'NO_ANSWER',
+  tcxCode: 'NON_REPONSE',
+  interlocutor: 'standard',
+  notes: '',
+  promise: null,
+  alreadyPaid: null,
+  dispute: null,
+  absent: null,
+  months: null,
+  recall: null,
+  announced: true,
+  sendRecap: false,
+};
+
+let test: TestApp;
+let worker: MailWorker;
+let jobs: Database;
+let creditorId = '';
+let reference = 81_000;
+const searched: RecordingQuery[] = [];
+let recording: () => Promise<Uint8Array | null> = () => Promise.resolve(silentWav(3));
+/** Stands for 3CX: the recording of the call, as the test wants it. */
+const telephony: Telephony = {
+  simulated: false,
+  drop: () => Promise.resolve(),
+  ringing: () => Promise.resolve([]),
+  recording: (query) => (searched.push(query), recording()),
+  presence: () => Promise.resolve([]),
+};
+const logger = createLogger('debug', new Writable({ write: (_chunk, _encoding, done) => done() }));
+const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
+const call = (as: string, method: string, path: string, body?: unknown) =>
+  test.call(method, `/staff${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
+const recordings = (caseId: string) =>
+  rows<{ id: string; call_id: string | null; storage_key: string; seconds: number; expires_on: string; months: number }>(
+    `SELECT id, call_id, storage_key, seconds, expires_on::text,
+       (extract(year FROM age(expires_on, created_at::date)) * 12 + extract(month FROM age(expires_on, created_at::date)))::int AS months
+     FROM call_recordings WHERE case_id = $1`,
+    [caseId],
+  );
+/** A case held by the claims officer A, with the phone of the debtor. */
+const newCase = async () => {
+  const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Enregistré SARL') RETURNING id");
+  const [made] = await rows<{ id: string }>('INSERT INTO cases (reference, creditor_id, debtor_id, officer_id) VALUES ($1, $2, $3, $4) RETURNING id', [
+    `LGR-2026-${(reference += 1)}`,
+    creditorId,
+    debtor!.id,
+    test.s.officerA,
+  ]);
+  await rows(
+    `INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, source, status, is_primary)
+     VALUES ($1, $2, 'PHONE', 'Mobile', '06 98 76 54 32', '0698765432', 'CREDITOR', 'VERIFIED', true)`,
+    [made!.id, creditorId],
+  );
+  return made!.id;
+};
+/** The call of officer A ends, and its sheet is saved. */
+const callAndQualify = async (caseId: string, announced = true) => {
+  expect((await call('officerA', 'POST', `/calls/${caseId}/hangup`)).status).toBe(204);
+  expect((await call('officerA', 'POST', `/calls/${caseId}/qualification`, { ...SHEET, announced })).status).toBe(204);
+  const [found] = await rows<{ id: string }>('SELECT id FROM calls WHERE case_id = $1', [caseId]);
+  return found!.id;
+};
+
+beforeAll(async () => {
+  test = await startApp();
+  worker = startMailWorker(test, { telephony });
+  jobs = new Database(test.database.url('jobs'));
+  [{ id: creditorId }] = (await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Enregistrements') RETURNING id")) as [{ id: string }];
+  await rows("UPDATE users SET extension = '102' WHERE id = $1", [test.s.officerA]);
+});
+afterAll(async () => {
+  await jobs.close();
+  await worker.stop();
+  await test.stop();
+});
+
+describe('the recording of a call', () => {
+  it('is copied from 3CX once its announcement is confirmed, encrypted, for 6 months', async () => {
+    const caseId = await newCase();
+    const callId = await callAndQualify(caseId);
+    await worker.run();
+    const query = searched.at(-1)!;
+    expect(query.extension).toBe('102');
+    expect(query.numbers).toContain('06 98 76 54 32');
+    const [row] = await recordings(caseId);
+    expect(row).toMatchObject({ call_id: callId, seconds: 3, months: 6 });
+    // Never the sound in clear in the storage: it opens with the vault, bound to its row.
+    const kept = await storageFor(test.config).read(row!.storage_key);
+    expect(Buffer.from(kept).includes(Buffer.from('RIFF'))).toBe(false);
+    expect(new Vault(test.config).openBytesFor(recordingBinding(row!.id), kept)).toEqual(Buffer.from(silentWav(3)));
+    expect(() => new Vault(test.config).openBytesFor(recordingBinding(randomUUID()), kept)).toThrow();
+    // Once per call: a sheet saved again copies nothing more.
+    expect((await call('officerA', 'DELETE', `/calls/${caseId}/qualification`)).status).toBe(204);
+    expect((await call('officerA', 'POST', `/calls/${caseId}/qualification`, SHEET)).status).toBe(204);
+    await worker.run();
+    expect(await recordings(caseId)).toHaveLength(1);
+  });
+
+  it('is never copied without its announcement, nor when 3CX has none', async () => {
+    const silent = await newCase();
+    const before = searched.length;
+    await callAndQualify(silent, false);
+    await worker.run();
+    expect(searched.length).toBe(before);
+    expect(await recordings(silent)).toEqual([]);
+    recording = () => Promise.resolve(null);
+    const voicemail = await newCase();
+    await callAndQualify(voicemail);
+    // Ended a moment ago: 3CX is asked again a little later, then the recording is taken as missing.
+    await rows("UPDATE calls SET ended_at = now() - interval '2 minutes' WHERE case_id = $1", [voicemail]);
+    await worker.run();
+    expect(await recordings(voicemail)).toEqual([]);
+    recording = () => Promise.resolve(silentWav(3));
+  });
+
+  it('waits while 3CX does not answer', async () => {
+    recording = () => Promise.reject(new TelephonyError('status 503'));
+    const caseId = await newCase();
+    await callAndQualify(caseId);
+    // Tried again later, never given up: still waiting when the test stops looking.
+    await expect(worker.run()).rejects.toThrow('tasks still running');
+    expect(await recordings(caseId)).toEqual([]);
+    const [task] = await rows<{ done: boolean; failed: boolean }>(
+      "SELECT done_at IS NOT NULL AS done, failed_at IS NOT NULL AS failed FROM outbox WHERE name = 'call-recording' AND payload ->> 'call' IN (SELECT id::text FROM calls WHERE case_id = $1)",
+      [caseId],
+    );
+    expect(task).toEqual({ done: false, failed: false });
+    // Settled here, so that the other tests do not wait for it.
+    await rows("UPDATE outbox SET done_at = now() WHERE name = 'call-recording' AND payload ->> 'call' IN (SELECT id::text FROM calls WHERE case_id = $1)", [
+      caseId,
+    ]);
+    recording = () => Promise.resolve(silentWav(3));
+  });
+
+  it('is listened to by the Director and the manager, each time in the audit', async () => {
+    const caseId = await newCase();
+    const callId = await callAndQualify(caseId);
+    await worker.run();
+    for (const as of ['director', 'manager']) {
+      const heard = await call(as, 'GET', `/calls/recordings/${callId}`);
+      expect(heard.status).toBe(200);
+      expect(heard.headers.get('content-type')).toBe('audio/wav');
+    }
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'CALL_RECORDING_PLAYED' AND entity_id = $1 ORDER BY occurred_at", [callId])).toEqual([
+      { actor_id: test.s.director },
+      { actor_id: test.s.manager },
+    ]);
+    // The claims officer who called does not listen; an unknown call is not found.
+    expect((await call('officerA', 'GET', `/calls/recordings/${callId}`)).status).toBe(403);
+    expect((await call('manager', 'GET', `/calls/recordings/${randomUUID()}`)).status).toBe(404);
+    expect((await call('manager', 'GET', '/calls/recordings/demo')).status).toBe(404);
+  });
+
+  it('goes with the purge of the night after 6 months, file first', async () => {
+    const caseId = await newCase();
+    await callAndQualify(caseId);
+    await worker.run();
+    const [row] = await recordings(caseId);
+    const storage = storageFor(test.config);
+    // Not yet due: kept.
+    expect((await purge(jobs, logger, storage))['call-recordings']).toBe(0);
+    expect(await recordings(caseId)).toHaveLength(1);
+    await rows("UPDATE call_recordings SET expires_on = (now() AT TIME ZONE 'Europe/Paris')::date WHERE case_id = $1", [caseId]);
+    expect((await purge(jobs, logger, storage))['call-recordings']).toBe(1);
+    expect(await recordings(caseId)).toEqual([]);
+    await expect(storage.read(row!.storage_key)).rejects.toThrow('file not found');
+  });
+
+  it('is due at once when its case is forgotten, its call gone', async () => {
+    const caseId = await newCase();
+    await callAndQualify(caseId);
+    await worker.run();
+    await rows("UPDATE cases SET status = 'SETTLED', closed_on = ((now() AT TIME ZONE 'Europe/Paris')::date - interval '5 years 1 day')::date WHERE id = $1", [
+      caseId,
+    ]);
+    const counts = await purge(jobs, logger, storageFor(test.config));
+    expect(counts.cases).toBeGreaterThanOrEqual(1);
+    expect(counts['call-recordings']).toBeGreaterThanOrEqual(1);
+    expect(await rows('SELECT 1 FROM calls WHERE case_id = $1', [caseId])).toEqual([]);
+    expect(await recordings(caseId)).toEqual([]);
+  });
+});

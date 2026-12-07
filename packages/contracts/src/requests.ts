@@ -30,7 +30,7 @@ import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
-import { newMailbox, newSecret, redirectionTarget, renewedSecret } from './settings';
+import { newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret } from './settings';
 import { billingType, memberChanges, newMember, reportCommentDecision, reportPdfBody, scheduledReportBody, staffRole } from './steering';
 import { cents } from './money';
 
@@ -417,6 +417,7 @@ export const REQUEST_BODIES = {
     'PUT /settings/:scope/:id': settingsBody,
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
+    'POST /service-accounts': newServiceAccount,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
     'PUT /mailboxes/:id/redirections/:redirectionId': redirectionBody,

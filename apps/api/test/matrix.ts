@@ -1,12 +1,29 @@
 import { STANDARD_DISPLAY } from '@legarec/contracts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AuthKeys } from '../src/modules/auth/keys';
+import { recordingBinding } from '../src/modules/calls/recordings';
+import { silentWav } from '../src/modules/calls/telephony';
+import { Vault } from '../src/modules/vault/vault';
 import { storageFor } from '../src/platform/storage/storage';
 import type { TestApp } from './app';
 
 /** Callers of the test set. `managerAlone` has lost the delegation; `liar` announces rights the table does not give. */
 export type Caller =
-  'nobody' | 'director' | 'manager' | 'managerAlone' | 'developer' | 'officerA' | 'officerB' | 'liar' | 'partnerA' | 'partnerB' | 'debtorA' | 'debtorB';
+  | 'nobody'
+  | 'director'
+  | 'manager'
+  | 'managerAlone'
+  | 'developer'
+  | 'officerA'
+  | 'officerB'
+  | 'liar'
+  | 'partnerA'
+  | 'partnerB'
+  | 'debtorA'
+  | 'debtorB'
+  /** n8n: a service account with its scope, and without it. */
+  | 'service'
+  | 'serviceWithout';
 
 export interface MatrixEntry {
   /** Real path, for a route with parameters. Computed for each caller: what one of them does changes nothing for the next. */
@@ -30,6 +47,8 @@ const everyone = (status: number): Record<Caller, number> => ({
   partnerB: status,
   debtorA: status,
   debtorB: status,
+  service: status,
+  serviceWithout: status,
 });
 type Some = Partial<Record<Caller, number>>;
 /** Nobody signs in with the cookie of another portal. */
@@ -94,6 +113,22 @@ const newCase = async (test: TestApp) => {
     debtor.rows[0]!.id,
   ]);
   return { id: rows[0]!.id, creditorId: test.s.creditorA };
+};
+
+/** A call of the manager on a case held by nobody, and its recording copied from 3CX (question 245). */
+const recordedCall = async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO calls (case_id, creditor_id, direction, taken_by, ended_at, recording_announced) VALUES ($1, $2, 'OUTBOUND', $3, now(), true) RETURNING id",
+    [made.id, made.creditorId, test.s.manager],
+  );
+  const id = randomUUID();
+  const stored = await storageFor(test.config).put(new Vault(test.config).sealBytesFor(recordingBinding(id), silentWav(1)));
+  await test.database.admin.query(
+    'INSERT INTO call_recordings (id, call_id, case_id, creditor_id, storage_key, size_bytes, seconds) VALUES ($1, $2, $3, $4, $5, $6, 1)',
+    [id, rows[0]!.id, made.id, made.creditorId, stored.key, stored.size],
+  );
+  return `/staff/calls/recordings/${rows[0]!.id}`;
 };
 
 /** A request of the firm waiting for its answer, on a case of creditor A held by nobody. */
@@ -362,6 +397,14 @@ const CASE = {
 };
 let settingTurn = 0;
 const technical = only({ director: 204, developer: 204 });
+/** A live service account, held by nobody's token. */
+const serviceAccount = (then: string) => async (test: TestApp) => {
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO service_accounts (name, scopes, token_hash, created_by) VALUES ($1, '{STATUS}', $2, $3) RETURNING id",
+    [`n8n ${randomUUID()}`, randomBytes(32), test.s.director],
+  );
+  return `/staff/service-accounts/${rows[0]!.id}/${then}`;
+};
 const hidden = { ...technical, liar: 404 };
 
 /** A function mailbox, done at OVH, with what a route needs on it. */
@@ -811,6 +854,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ name: 'TCX_API_CLIENT_ID', value: 'valeur-fictive', rotation: 'MANUAL' }),
     expect: technical,
   },
+  // Service accounts (lot X): the token is shown once; the liar is let in by the guard, then refused by PostgreSQL.
+  'GET /staff/service-accounts': { expect: only({ director: 200, developer: 200, liar: 200 }) },
+  'POST /staff/service-accounts': {
+    body: () => ({ name: `n8n ${randomUUID().slice(0, 8)}`, scopes: ['STATUS'] }),
+    expect: only({ director: 200, developer: 200 }),
+  },
+  'POST /staff/service-accounts/:id/renew': { path: serviceAccount('renew'), expect: { ...only({ director: 200, developer: 200 }), liar: 404 } },
+  'POST /staff/service-accounts/:id/revoke': { path: serviceAccount('revoke'), expect: hidden },
+  // n8n itself: its account, with the scope of the route; no cookie opens it.
+  'GET /service/whoami': { expect: only({ service: 200 }) },
   'POST /staff/secrets/:id/rotate': { path: secret('rotate'), body: () => ({ value: 'valeur-fictive' }), expect: hidden },
   'POST /staff/secrets/:id/revoke': { path: secret('revoke'), expect: hidden },
   // OVH mailboxes (lot R): read by the Director and the Developer, changed by the Director or under the technical delegation.
@@ -1128,6 +1181,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
+  // The recording of a call (question 245): the Director and the manager, on a case they read; the liar reads none.
+  'GET /staff/calls/recordings/:id': { path: recordedCall, expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
   // The summary of the last call by the assistant: whoever acts on the case; off in the tests (409).
   'POST /staff/calls/:id/ai-summary': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-summary`,

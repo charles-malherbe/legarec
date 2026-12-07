@@ -210,7 +210,7 @@ export function CreditorPage() {
                                 caption={`Factures de ${companyName(debtor.name)}`}
                                 hideCaption
                                 dense
-                                narrowCards="wide"
+                                narrowCards="medium"
                                 rows={debtor.invoices}
                                 rowId={(row) => row.number}
                                 columns={[

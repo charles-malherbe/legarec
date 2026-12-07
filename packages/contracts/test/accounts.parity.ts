@@ -37,6 +37,8 @@ import {
   searchHit,
   sendingOutcome,
   secretsData,
+  serviceAccountsData,
+  issuedServiceToken,
   mailboxesData,
   mailboxData,
   smsData,
@@ -529,6 +531,15 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'director', request: `POST /secrets/${UNKNOWN}/rotate`, body: { value: 'valeur-fictive' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /secrets/${UNKNOWN}/revoke`, status: 404, answer: code('NOT_FOUND') },
+  // Service accounts of n8n (lot X): the token answered once.
+  ...each(['director', 'developer'], () => ({ request: 'GET /service-accounts', status: 200, answer: serviceAccountsData })),
+  ...each(['manager', 'officer'], () => ({ request: 'GET /service-accounts', status: 403, answer: code('FORBIDDEN') })),
+  { as: 'developer', request: 'POST /service-accounts', body: { name: 'parite', scopes: ['STATUS'] }, status: 200, answer: issuedServiceToken },
+  { as: 'director', request: 'POST /service-accounts', body: { name: 'n8n', scopes: ['STATUS'] }, status: 409, answer: code('NAME_TAKEN') },
+  { as: 'manager', request: 'POST /service-accounts', body: { name: 'parite2', scopes: ['STATUS'] }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /service-accounts', body: { name: 'parite3', scopes: ['TOUT'] }, status: 422, answer: refused('INVALID') },
+  { as: 'director', request: `POST /service-accounts/${UNKNOWN}/renew`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'developer', request: `POST /service-accounts/${UNKNOWN}/revoke`, status: 404, answer: code('NOT_FOUND') },
   // OVH mailboxes (lot R).
   ...each(['director', 'developer'], () => ({ request: 'GET /mailboxes', status: 200, answer: mailboxesData })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /mailboxes', status: 403, answer: code('FORBIDDEN') })),
@@ -701,11 +712,11 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: `POST /deposits/${UNKNOWN}/accept`, body: { expectedTotal: 100 }, status: 404, answer: code('NOT_FOUND') },
   { as: 'manager', request: `POST /deposits/${UNKNOWN}/refuse`, body: { reason: 'Motif du refus' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /deposits/${UNKNOWN}/refuse`, body: { reason: 'Motif du refus' }, status: 403, answer: code('FORBIDDEN') },
-  // A reminder from a case: texts are not open yet (lot R); refused before anything is read.
+  // A reminder from a case by SMS (07/12/2026, question 387): a formal notice never goes by SMS, refused before anything is read.
   {
     as: 'manager',
     request: 'POST /cases/{caseOfManager}/reminders',
-    body: { channel: 'SMS', template: 'FRIENDLY', recipient: 'compta@exemple.test', message: 'Bonjour' },
+    body: { channel: 'SMS', template: 'FORMAL_NOTICE', recipient: 'compta@exemple.test', message: 'Bonjour' },
     status: 409,
     answer: code('NOT_AVAILABLE'),
   },
@@ -750,6 +761,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /calls/{caseOfManager}/hangup', status: 204 },
   { as: 'director', request: 'POST /calls/{caseOfManager}/hangup', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `POST /calls/${UNKNOWN}/hangup`, status: 404, answer: code('NOT_FOUND') },
+  // The recording of a call (question 245): the Director and the manager; none for an unknown call.
+  ...each(['director', 'manager'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
+  ...each(['officer', 'developer'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') })),
+  { as: 'nobody', request: `GET /calls/recordings/${UNKNOWN}`, status: 401, answer: code('UNAUTHORIZED') },
   {
     as: 'manager',
     request: 'POST /calls/{caseOfManager}/qualification',

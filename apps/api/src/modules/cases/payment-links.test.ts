@@ -188,3 +188,120 @@ describe('a payment link from the case', () => {
     expect((await send('director', mine.id, { channel: 'SMS', recipient: mine.mobile })).status).toBe(403);
   });
 });
+
+describe('the recap of a call by e-mail (07/12/2026)', () => {
+  const sheetOf = (recipient: string, more: Record<string, unknown> = {}) => ({
+    outcome: 'PROMISE_TO_PAY',
+    tcxCode: 'PROMESSE',
+    interlocutor: 'Comptabilité',
+    notes: 'Notes internes à ne jamais envoyer',
+    promise: { amount: 125_050, date: '2026-12-31', method: 'CHEQUE', invoices: ['F-2026-0001'] },
+    alreadyPaid: null,
+    dispute: null,
+    absent: null,
+    months: null,
+    recall: null,
+    announced: false,
+    sendRecap: true,
+    recapRecipient: recipient,
+    ...more,
+  });
+  const qualify = (id: string, sheet: Record<string, unknown>) =>
+    test.call('POST', `/staff/calls/${id}/qualification`, { as: 'officerA', body: sheet, headers: { 'idempotency-key': randomUUID() } });
+
+  it('leaves from the mailbox of the colleague with what the sheet says, never the notes, and is noted', async () => {
+    const mine = await caseOf();
+    expect((await qualify(mine.id, sheetOf(mine.email))).status).toBe(204);
+    await worker.run();
+    const sent = worker.mailServer.sent.at(-1)!;
+    expect(sent.address).toBe('alba@legarec.fr');
+    expect(sent.mail).toMatchObject({ to: mine.email, subject: `Dossier ${mine.reference} : confirmation de votre promesse de paiement` });
+    expect(sent.mail.html).toMatch(/vous vous êtes engagé à régler 1\s250,50\s€ le 31\/12\/2026, par chèque/u);
+    expect(sent.mail.html).not.toContain('Notes internes');
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'CALL_RECAP_SENT'", [mine.id])).toEqual([
+      { title: 'Récapitulatif d’appel envoyé', detail: 'E-mail' },
+    ]);
+  });
+
+  it('is refused with its reason, and the whole sheet with it: address, first letter, dispute, hours', async () => {
+    const mine = await caseOf();
+    expect((await qualify(mine.id, sheetOf('autre@exemple.fr'))).body).toEqual({ code: 'UNKNOWN_RECIPIENT' });
+    await rows("UPDATE case_contacts SET status = 'INVALID', invalidated_at = now(), is_primary = false WHERE case_id = $1 AND kind = 'EMAIL'", [mine.id]);
+    expect((await qualify(mine.id, sheetOf(mine.email))).body).toEqual({ code: 'UNKNOWN_RECIPIENT' });
+    const early = await caseOf('COMPANY', 'REMINDER', false);
+    expect((await qualify(early.id, sheetOf(early.email))).body).toEqual({ code: 'NO_FIRST_LETTER' });
+    // A dispute that suspends the reminders suspends the recap too: nothing of the sheet is written.
+    const disputed = await caseOf();
+    const dispute = { reason: 'Montant erroné', suspendReminders: true, askCreditor: false };
+    const disputeSheet = (suspendReminders: boolean) =>
+      sheetOf(disputed.email, { outcome: 'DISPUTE', tcxCode: 'LITIGE', promise: null, dispute: { ...dispute, suspendReminders } });
+    expect((await qualify(disputed.id, disputeSheet(true))).body).toEqual({ code: 'CASE_DISPUTED' });
+    expect(await rows('SELECT outcome FROM calls WHERE case_id = $1', [disputed.id])).toEqual([]);
+    expect((await qualify(disputed.id, disputeSheet(false))).status).toBe(204);
+    await worker.run();
+    expect(worker.mailServer.sent.at(-1)!.mail.html).toContain('vous contestez la créance (motif : montant erroné)');
+    const late = await caseOf();
+    clock(at(WORKING, '22:30'));
+    expect((await qualify(late.id, sheetOf(late.email))).body).toEqual({ code: 'OUTSIDE_HOURS' });
+    clock(at(WORKING, '10:30'));
+    expect(await rows('SELECT outcome FROM calls WHERE case_id = $1', [late.id])).toEqual([]);
+  });
+});
+
+describe('a reminder by SMS from the case (07/12/2026)', () => {
+  const remind = (as: string, id: string, body: Record<string, unknown>) =>
+    test.call('POST', `/staff/cases/${id}/reminders`, {
+      as,
+      body: { channel: 'SMS', template: 'FRIENDLY', ...body },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+  /** A case of `caseOf`, with an invoice still due. */
+  const owing = async (...args: Parameters<typeof caseOf>) => {
+    const made = await caseOf(...args);
+    await rows(
+      `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents)
+       SELECT id, creditor_id, 'F-2026-0712', '2026-08-15', '2026-09-14', 1860000, 1860000 FROM cases WHERE id = $1`,
+      [made.id],
+    );
+    return made;
+  };
+
+  it('leaves through SMS Partner (simulated) with the published template and the STOP mention, and is noted', async () => {
+    const mine = await owing('INDIVIDUAL');
+    expect((await remind('officerA', mine.id, { recipient: mine.mobile })).status).toBe(204);
+    await worker.run();
+    const sms = worker.smsApi.sent.at(-1)!;
+    expect(sms.text).toMatch(
+      new RegExp(`18\\s600,00\\s€ dus \\(dossier ${mine.reference}\\), courrier LR-2026-0001 du 15/09/2026\\. Infos : localhost:5175`, 'u'),
+    );
+    expect(sms.text.endsWith('STOP : répondez STOP')).toBe(true);
+    expect(sms.text).not.toMatch(/\{\{|\[/u);
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [mine.id])).toEqual([
+      { title: 'Relance envoyée', detail: 'SMS · Relance SMS J+21' },
+    ]);
+  });
+
+  it('keeps the rules of an e-mail reminder: formal notice, dispute, first letter, mobile, hours, cap, STOP', async () => {
+    const mine = await owing();
+    expect((await remind('officerA', mine.id, { recipient: mine.mobile, template: 'FORMAL_NOTICE' })).body).toEqual({ code: 'NOT_AVAILABLE' });
+    expect((await remind('officerA', mine.id, { recipient: '0699999999' })).body).toEqual({ code: 'UNKNOWN_RECIPIENT' });
+    const disputed = await owing('COMPANY', 'DISPUTE');
+    expect((await remind('officerA', disputed.id, { recipient: disputed.mobile })).body).toEqual({ code: 'CASE_DISPUTED' });
+    const early = await owing('COMPANY', 'REMINDER', false);
+    expect((await remind('officerA', early.id, { recipient: early.mobile })).body).toEqual({ code: 'NO_FIRST_LETTER' });
+    const nothing = await caseOf();
+    expect((await remind('officerA', nothing.id, { recipient: nothing.mobile })).body).toEqual({ code: 'NOTHING_DUE' });
+    clock(at(WORKING, '22:30'));
+    expect((await remind('officerA', mine.id, { recipient: mine.mobile })).body).toEqual({ code: 'OUTSIDE_HOURS' });
+    clock(at(WORKING, '10:30'));
+    let answer = await remind('officerA', mine.id, { recipient: mine.mobile });
+    while (answer.status === 204) answer = await remind('officerA', mine.id, { recipient: mine.mobile });
+    expect(answer.body).toEqual({ code: 'CONTACT_CAP' });
+    expect((await remind('officerA', mine.id, { recipient: mine.mobile, capOverride: 'Demandé par le débiteur au téléphone' })).status).toBe(403);
+    expect((await remind('manager', mine.id, { recipient: mine.mobile, capOverride: 'Demandé par le débiteur au téléphone' })).status).toBe(204);
+    const stopped = await owing();
+    await rows('INSERT INTO phone_opt_outs (phone) VALUES ($1)', [stopped.mobile]);
+    expect((await remind('officerA', stopped.id, { recipient: stopped.mobile })).body).toEqual({ code: 'STOPPED' });
+    expect((await remind('director', stopped.id, { recipient: stopped.mobile })).status).toBe(403);
+  });
+});

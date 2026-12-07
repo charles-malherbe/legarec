@@ -25,10 +25,10 @@ interface IncomingSms {
 
 export interface SmsParts {
   vault: Vault;
-  /** `SMSPARTNER_ENV=production`, said in so many words: the real SMS account. Simulated otherwise, whatever the vault holds. */
-  real: boolean;
-  /** `API_PUBLIC_URL`: where SMS Partner posts the answers. */
-  api: string;
+  /** « Production » in Paramètres techniques › SMS (was SMSPARTNER_ENV), read again each minute: the real SMS account. Simulated otherwise, whatever the vault holds. */
+  real: () => boolean;
+  /** « Adresse de l’API » of Paramètres techniques › Secrets et clés (was API_PUBLIC_URL): where SMS Partner posts the answers. */
+  api: () => string;
   simulated: SmsApi;
   client: JsonClient;
   /** The debtor space (`DEBTOR_PORTAL_URL`), named in the notice of a new message. */
@@ -55,11 +55,11 @@ const INBOX_AT_ONCE = 200;
 
 /** The SMS account: simulated, or the key of the vault (TryLater without it: nothing has left). */
 async function accountOf(asApplication: Run, parts: Omit<SmsParts, 'portal'>): Promise<SmsApi> {
-  if (!parts.real) return parts.simulated;
+  if (!parts.real()) return parts.simulated;
   const [row] = await asApplication((tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.sms_partner_key()`);
   const apiKey = row?.id && row.value_cipher ? parts.vault.open(row.id, row.value_cipher) : null;
   if (!apiKey) throw new TryLater('NO_KEY');
-  return new SmsPartnerClient(parts.client, apiKey, `${parts.api}/hooks/smspartner/${replyToken(apiKey)}`);
+  return new SmsPartnerClient(parts.client, apiKey, `${parts.api()}/hooks/smspartner/${replyToken(apiKey)}`);
 }
 
 /** The code of the debtor and the mobile it goes to, read by the worker; null when there is none to send. */

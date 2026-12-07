@@ -17,6 +17,7 @@ import { Outbox } from '../../platform/queue/outbox';
 import { Vault } from '../vault/vault';
 import { sendingDeadline } from './contact-rules';
 import { settleUnanswered, sweepSendings } from './sendings.jobs';
+import { MessageCaps } from './message-caps';
 import { SendingsService } from './sendings.service';
 import { contactHours } from '@legarec/contracts';
 
@@ -217,8 +218,8 @@ describe('a reminder from a case', () => {
 
   it('is refused with its reason: channel, individual, first letter, closed case, address', async () => {
     const made = await eligible(test.s.officerA);
-    // Texts are with lot R; a registered letter needs the postal address of the case (letters.test.ts).
-    expect((await remind('officerA', made, { channel: 'SMS' })).body).toEqual({ code: 'NOT_AVAILABLE' });
+    // An SMS goes to a mobile of the case only (payment-links.test.ts); a registered letter needs the postal address (letters.test.ts).
+    expect((await remind('officerA', made, { channel: 'SMS' })).body).toEqual({ code: 'UNKNOWN_RECIPIENT' });
     expect((await remind('officerA', made, { channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'NO_ADDRESS' });
     expect((await remind('officerA', made, { channel: 'E-mail' })).status).toBe(422);
     expect((await remind('officerA', made, { recipient: 'autre@resend.dev' })).body).toEqual({ code: 'UNKNOWN_RECIPIENT' });
@@ -1827,6 +1828,7 @@ describe('with a key, the guard of the recipients', () => {
       test.app.get(Clock),
       new Audit(test.pool),
       test.app.get(Ledgers),
+      test.app.get(MessageCaps),
     );
     const asOfficer = <T>(work: () => Promise<T>) => test.pool.run({ kind: 'staff', userId: test.s.officerA, role: 'CLAIMS_OFFICER', delegations: [] }, work);
     const ask = () =>

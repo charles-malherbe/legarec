@@ -3,6 +3,7 @@ import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
+import { SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
 
@@ -111,7 +112,7 @@ export const firmGroups = (): SettingGroup[] => [
           value('funds', 'Compte dédié aux fonds encaissés', 'Voir Identifiants et compte dédié', ''),
           value('prosecutor', 'Déclaration au procureur', 'Justificatif à déposer', ''),
         ]),
-        // Both are required for a real letter: the server (`MYSENDINGBOX_ENV=production`) and this choice (05/12/2026).
+        // Both are required for a real letter: the server (Paramètres techniques › Courriers) and this choice (05/12/2026).
         block('letters', 'Courriers MySendingBox', 'Choisi par le Directeur seulement, après confirmation. Le serveur doit aussi être en production.', [
           select('letters', 'Mode des courriers', 'Test : aucun courrier réel ne part. Production : les lettres et LRAR sont postées et facturées.', [
             'Test',
@@ -340,7 +341,7 @@ export const firmGroups = (): SettingGroup[] => [
               'models',
               'Modèles',
               'Un modèle rapide et économique pour le tri et l’extraction, un modèle avancé pour les synthèses et les brouillons.',
-              'Choisis par l’API',
+              'Choisis dans Paramètres techniques › Assistant IA',
             ),
             select('hosting', 'Hébergement des traitements', 'Où les données envoyées à l’IA sont traitées.', ['À choisir', 'Europe']),
             text('budget', 'Budget mensuel', 'Au-delà, les fonctions passent en pause jusqu’au mois suivant ; alerte à 80 %.', '40 €'),
@@ -431,6 +432,13 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('resend', 'E-mails transactionnels · Resend', 'Envoi par API et suivi de la distribution, rattaché automatiquement au dossier.', [
+            // Was RESEND_ENV in the files of the server (07/12/2026): typed here, Test until the firm says otherwise.
+            select(
+              'mode',
+              'Mode des e-mails automatiques',
+              'Test : seules les adresses d’essai reçoivent les e-mails automatiques. Production : les relances partent vers les débiteurs.',
+              SERVICE_MODE_OPTIONS.test,
+            ),
             value('state', 'Statut', 'Clé API de production dans Secrets et clés', '—'),
             value('domain', 'Domaine d’envoi', 'Enregistrements SPF et DKIM vérifiés chez Resend', 'mail.legarec.fr'),
             value('from', 'Expéditeur', 'Adresse sans réponse', 'LEGAREC <ne-pas-repondre@mail.legarec.fr>'),
@@ -448,6 +456,13 @@ export const technicalGroups = (): SettingGroup[] => [
             sw('e2', 'Suivi des clics', 'Coupé : chaque lien passerait par une adresse de suivi, liens des e-mails de compte compris', false, true),
           ]),
           block('ovh', 'Messagerie de l’équipe · OVH MX Plan', 'Boîtes e-mail du service, en SMTP pour l’envoi et en IMAP pour la réception.', [
+            // Was OVH_ENV (07/12/2026): OVH has no test mode, so « Simulé » until the mailboxes are put in service.
+            select(
+              'ovh-mode',
+              'Mode des boîtes OVH',
+              'Simulé : aucune boîte de legarec.fr n’est lue ni modifiée chez OVH. Production : les vraies boîtes, avec les clés de Secrets et clés.',
+              SERVICE_MODE_OPTIONS.simulated,
+            ),
             value('shared', 'Boîte partagée', 'Réception seule : personne n’écrit depuis cette boîte', 'recouvrement@legarec.fr'),
             value('smtp', 'Serveur d’envoi (SMTP)', 'Envoi depuis l’adresse de chaque collaborateur', 'smtp.mail.ovh.net · port 465 · SSL/TLS'),
             value('imap', 'Serveur de réception (IMAP)', 'Synchronisation toutes les 1 à 2 minutes', 'ssl0.ovh.net · port 993 · SSL/TLS'),
@@ -480,6 +495,29 @@ export const technicalGroups = (): SettingGroup[] => [
           'DNS : Resend envoie depuis le sous-domaine mail.legarec.fr, qui porte ses propres enregistrements SPF, DKIM et MX de retour. Le SPF et le DKIM d’OVH restent sur legarec.fr. Les deux configurations sont indépendantes : ne pas ajouter Resend au SPF de legarec.fr.',
         ],
       ),
+      // Was MYSENDINGBOX_ENV (07/12/2026). Both are still required for a real letter: this mode, and « Production » chosen by
+      // the Director in Paramètres › Cabinet.
+      section('courriers', 'Courriers', 'MySendingBox : mode du serveur pour les lettres et les LRAR', 'file', '', 'neutral', [
+        block('mysendingbox', 'Courriers · MySendingBox', 'Lettres simples et recommandées, postées par MySendingBox.', [
+          select(
+            'mode',
+            'Mode du serveur',
+            'Test : le compte test de MySendingBox, aucun courrier réel. Production : les courriers partent pour de bon si le Directeur choisit aussi « Production » dans Paramètres › Cabinet.',
+            SERVICE_MODE_OPTIONS.test,
+          ),
+        ]),
+      ]),
+      // Was SMSPARTNER_ENV (07/12/2026); the address SMS Partner calls back is « Adresse de l’API », in Secrets et clés.
+      section('smspartner', 'SMS', 'SMS Partner : mode des envois', 'sms', '', 'neutral', [
+        block('smspartner', 'SMS · SMS Partner', 'SMS des collaborateurs, codes d’accès et alertes du Directeur.', [
+          select(
+            'mode',
+            'Mode des SMS',
+            'Simulé : aucun SMS ne part. Production : les SMS partent par SMS Partner, avec la clé de Secrets et clés ; les réponses arrivent à l’adresse de l’API.',
+            SERVICE_MODE_OPTIONS.simulated,
+          ),
+        ]),
+      ]),
       section('boites', 'Boîtes e-mail', 'Boîtes OVH MX Plan : création, mots de passe, redirections, départs', 'send', '', 'neutral'),
     ],
   },
@@ -538,6 +576,61 @@ export const technicalGroups = (): SettingGroup[] => [
           ),
         ],
       ),
+      // Were AI_ENABLED, AI_PROVIDER, AI_BASE_URL, IA_MODELE_RAPIDE, IA_MODELE_AVANCE, AI_PRICE_INPUT, AI_PRICE_OUTPUT,
+      // AI_TRANSCRIPTION_MODEL and AI_PRICE_TRANSCRIPTION (07/12/2026). The key stays in Secrets et clés (AI_API_KEY).
+      section(
+        'assistant',
+        'Assistant IA',
+        'Fournisseur, modèles et prix de l’IA',
+        'sparkle',
+        '',
+        'neutral',
+        [
+          block(
+            'provider',
+            'Fournisseur',
+            'Sans fournisseur, modèles et prix complets, l’IA reste coupée, quels que soient les choix de Paramètres › Assistant IA.',
+            [
+              sw('enabled', 'Assistant IA en service', 'Coupé : aucune donnée n’est envoyée à un fournisseur d’IA.', false),
+              select('provider', 'Fournisseur', 'Compatible OpenAI : OVHcloud AI Endpoints ou le serveur du cabinet.', [
+                'Compatible OpenAI',
+                'Anthropic',
+                'Simulé (hors production)',
+              ]),
+              text('base-url', 'Adresse du fournisseur', 'Compatible OpenAI seulement, en https.', ''),
+            ],
+          ),
+          block('models', 'Modèles et prix', 'Noms exacts des modèles chez le fournisseur ; prix en euros, d’après son tarif.', [
+            text('fast', 'Modèle rapide', 'Tri des e-mails et colonnes des imports', ''),
+            text('advanced', 'Modèle avancé', 'Synthèses, brouillons et résumés d’appels', ''),
+            text('price-input', 'Prix d’un million de jetons envoyés', 'En euros : sans lui, aucun budget ne peut être tenu', ''),
+            text('price-output', 'Prix d’un million de jetons reçus', 'En euros', ''),
+          ]),
+          block('transcription', 'Transcription des appels', 'Les deux ensemble, sinon aucun appel n’est transcrit.', [
+            text('transcription-model', 'Modèle de transcription', 'Whisper large-v3 chez OVHcloud, par exemple', ''),
+            text('price-transcription', 'Prix d’une minute de son', 'En euros', ''),
+          ]),
+        ],
+        [],
+        ['La clé du fournisseur se saisit dans Paramètres techniques › Secrets et clés (AI_API_KEY).'],
+      ),
+      // Were S3_DOCUMENTS_BUCKET and S3_REGION (07/12/2026): production only, with the two keys of Secrets et clés.
+      section(
+        'stockage',
+        'Stockage des fichiers',
+        'OVHcloud Object Storage : bucket des documents',
+        'box',
+        '',
+        'neutral',
+        [
+          block('bucket', 'Bucket des documents', 'En production seulement, avec les clés S3_ACCESS_KEY et S3_SECRET_KEY de Secrets et clés.', [
+            text('bucket', 'Nom du bucket', 'Vide : les fichiers restent sur le disque du serveur', ''),
+            text('region', 'Région', 'Paris : eu-west-par', 'eu-west-par'),
+          ]),
+        ],
+        [],
+        ['Un fichier écrit sur le disque avant le bucket y reste lisible.'],
+      ),
       section('securite', 'Sécurité', 'Connexion et accès', 'lock', 'Double authentification obligatoire pour le Développeur', 'success', [
         block('facts', 'Connexion', '', [
           value('passwords', 'Mots de passe', 'Stockés uniquement hachés (Argon2)', '12 caractères minimum'),
@@ -556,8 +649,14 @@ export const technicalGroups = (): SettingGroup[] => [
       ]),
       section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
         // Not a secret (06/12/2026): the address the keys of the API go with, moved here from Intégrations et API; shown.
+        // Typed since 07/12/2026 (was API_PUBLIC_URL): SMS Partner posts the answers of the debtors there.
         block('api', 'API Legarec', 'L’adresse de l’API va avec les clés d’accès des créanciers et des intégrations ; elle reste affichée.', [
-          value('url', 'Adresse de l’API', 'Back-end utilisé par l’application, l’espace créancier et les intégrations', 'https://api.legarec.fr'),
+          text(
+            'url',
+            'Adresse de l’API',
+            'Back-end utilisé par l’application, l’espace créancier et les intégrations ; SMS Partner y envoie les réponses des débiteurs',
+            'https://api.legarec.fr',
+          ),
         ]),
         // Not a secret: shown, next to the two keys of 3CX that it goes with (05/12/2026).
         block('pbx', 'Standard 3CX', 'L’adresse va avec les clés TCX_API_CLIENT_ID et TCX_API_CLIENT_SECRET ; elle reste affichée.', [
@@ -597,7 +696,7 @@ const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
 /**
  * Paramètres techniques › Intégrations et API (05/12/2026): the state of each tool from the keys recorded in Secrets, never
  * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read. `letters` is the
- * mode of the server (`MYSENDINGBOX_ENV`): real letters need it in production and the production key; in test, the test
+ * mode of the server (Paramètres techniques › Courriers): real letters need it in production and the production key; in test, the test
  * key alone is used, whatever else is typed. `chosen` is « Production » chosen in Paramètres › Cabinet: both are required.
  */
 export function integrationStates(
@@ -691,6 +790,9 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
       if (problem) problems[id] = problem;
     } else if (section.id === 'ia' && id === 'budget') {
       if (aiBudgetMicro(next) === null) problems[id] = 'Saisissez un montant en euros, par exemple 40.';
+    } else if (serviceFieldProblem(section.id, id, next) !== undefined) {
+      const problem = serviceFieldProblem(section.id, id, next);
+      if (problem) problems[id] = problem;
     } else if (section.id === 'secrets' && id === 'instance') {
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
@@ -701,6 +803,11 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
     else if (section.id === 'cabinet' && id === 'hours' && (openingParts(next)?.opens ?? '') >= (openingParts(next)?.closes ?? '~'))
       problems[id] = 'L’heure de fermeture doit suivre l’heure d’ouverture.';
     else if (MAY_BE_EMPTY.includes(id) && !GOAL.test(next)) problems[id] = 'Saisissez un nombre entier.';
+  }
+  // A bucket goes with its region: one without the other leaves the files on the disk, which nobody would notice.
+  if (section.id === 'stockage' && !problems.bucket && !problems.region) {
+    const now = (id: string) => String(changes[id] ?? fields.get(id)?.value ?? '').trim();
+    if (now('bucket') && !now('region')) problems.region = 'Saisissez la région du bucket, par exemple eu-west-par.';
   }
   return problems;
 }

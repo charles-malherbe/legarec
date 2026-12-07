@@ -34,8 +34,8 @@ const arrive = async (sender: string, text: string, type: 'response' | 'stop' = 
 const reports = () =>
   readSmsReports(worker.asWorker, {
     vault: new Vault(test.config),
-    real: false,
-    api: test.config.API_PUBLIC_URL,
+    real: () => false,
+    api: () => 'https://api.legarec.fr',
     simulated: worker.smsApi,
     client: () => Promise.reject(new Error('never')),
     logger: createLogger('silent'),
@@ -260,6 +260,22 @@ describe('an unknown number', () => {
     expect(linked.messages.map((item) => item.text)).toEqual(['Qui êtes-vous ?']);
     expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'SMS_LINKED'", [test.s.cases.ofA])).toHaveLength(1);
   });
+
+  it('is read again without the access code of the debtor of the case it is linked to (07/12/2026)', async () => {
+    const { code } = (await test.call('GET', `/staff/cases/${test.s.cases.ofA}/access-code`, { as: 'officerA' })).body as { code: string };
+    // Nobody knew whose code it was when it arrived: only the net after the word « code » held.
+    await arrive('+33699000606', `Bonjour, j'ai tapé ${code} puis code ${code} sans succès`);
+    expect(await read()).toBe(1);
+    const id = (await threadOf('0699000606'))!;
+    const texts = () => rows<{ text: string }>("SELECT text FROM exchanges WHERE conversation_id = $1 AND direction = 'IN'", [id]);
+    expect(await texts()).toEqual([{ text: `Bonjour, j'ai tapé ${code} puis code •••• sans succès` }]);
+    expect((await call('manager', 'POST', `/${id}/link`, { caseId: test.s.cases.ofA })).status).toBe(204);
+    expect(await rows("SELECT name FROM outbox WHERE name = 'linked-sms-codes' AND payload->>'conversation' = $1", [id])).toEqual([
+      { name: 'linked-sms-codes' },
+    ]);
+    await worker.run();
+    expect(await texts()).toEqual([{ text: "Bonjour, j'ai tapé •••• puis code •••• sans succès" }]);
+  });
 });
 
 describe('the access code asked again', () => {
@@ -364,8 +380,8 @@ describe('the alerts of the Director', () => {
   const alerts = () =>
     sendDirectorAlerts(worker.asWorker, {
       vault: new Vault(test.config),
-      real: false,
-      api: test.config.API_PUBLIC_URL,
+      real: () => false,
+      api: () => 'https://api.legarec.fr',
       simulated: worker.smsApi,
       client: () => Promise.reject(new Error('never')),
       logger: createLogger('silent'),

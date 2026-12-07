@@ -22,7 +22,8 @@ describe('the registers of the kit (07/12/2026)', () => {
   const decisions = lines('DECISIONS.md').filter((line) => /^\|\s*\d{2}\/\d{2}\/\d{4}\s*\|/u.test(line));
 
   it('give each open question its own number: the lot merged last renumbers its own', () => {
-    expect(questions.length).toBeGreaterThan(0);
+    // The register may be empty once every question is answered (07/12/2026): its table must still be there.
+    expect(lines('QUESTIONS.md').some((line) => line.startsWith('| # |'))).toBe(true);
     expect(repeated(questions.map((row) => cells(row)[0]!))).toEqual([]);
   });
 

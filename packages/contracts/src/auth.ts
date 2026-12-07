@@ -57,6 +57,9 @@ export const SENSITIVE_ACTIONS = {
   'POST /secrets': 'Ajouter un secret',
   'POST /secrets/:id/rotate': 'Renouveler un secret',
   'POST /secrets/:id/revoke': 'Révoquer un secret',
+  'POST /service-accounts': 'Créer un compte de service',
+  'POST /service-accounts/:id/renew': 'Renouveler le jeton d’un compte de service',
+  'POST /service-accounts/:id/revoke': 'Révoquer un compte de service',
 } as const;
 export type SensitiveAction = keyof typeof SENSITIVE_ACTIONS;
 /** Model of a real path; null when it is not one of them. */

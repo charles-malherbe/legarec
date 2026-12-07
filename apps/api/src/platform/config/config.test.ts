@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { assertTestUrl } from '../../../test/globalSetup';
-import { ConfigError, readConfig, readMigrationUrl, readWorkerConfig } from './config';
+import { ConfigError, readConfig, readMigrationUrl, readWorkerConfig, RETIRED_VARIABLES, retiredIn } from './config';
 
 const base = () => ({
   NODE_ENV: 'development',
@@ -41,10 +41,8 @@ describe('startup values', () => {
     expect(() => readConfig({ ...base(), [name]: value })).toThrow(name);
   });
 
-  it('refuses a live key, the real bucket and real letters outside production', () => {
+  it('refuses a live key outside production', () => {
     expect(() => readConfig({ ...base(), MYSENDINGBOX_API_KEY: 'live_x' })).toThrow('MYSENDINGBOX_API_KEY');
-    expect(() => readConfig({ ...base(), S3_DOCUMENTS_BUCKET: 'legarec-documents' })).toThrow('S3_DOCUMENTS_BUCKET');
-    expect(() => readConfig({ ...base(), MYSENDINGBOX_ENV: 'production' })).toThrow('MYSENDINGBOX_ENV');
   });
 
   it('requires the three portals over https in production', () => {
@@ -55,7 +53,7 @@ describe('startup values', () => {
       VALKEY_URL: 'redis://:pw@valkey:6379/0',
     };
     expect(() => readConfig(production)).toThrow('STAFF_PORTAL_URL, PARTNER_PORTAL_URL, DEBTOR_PORTAL_URL');
-    expect(readConfig({ ...production, ...portals })).toMatchObject({ STAFF_PORTAL_URL: 'https://espace.legarec.fr', MYSENDINGBOX_ENV: 'test' });
+    expect(readConfig({ ...production, ...portals })).toMatchObject({ STAFF_PORTAL_URL: 'https://espace.legarec.fr' });
   });
 
   it('lists the addresses a test key of the provider may write to, never in production', () => {
@@ -90,24 +88,6 @@ describe('startup values', () => {
     } catch (error) {
       expect((error as Error).message).not.toContain('recette');
     }
-  });
-
-  it('sends real e-mails only when RESEND_ENV says production, which only production may say', () => {
-    const { DATABASE_URL: _api, ...rest } = base();
-    const worker = { ...rest, JOBS_DATABASE_URL: 'postgresql://jobs:pw@127.0.0.1:55432/legarec_dev' };
-    expect(readWorkerConfig(worker).RESEND_ENV).toBe('test');
-    for (const NODE_ENV of ['development', 'test']) expect(() => readWorkerConfig({ ...worker, NODE_ENV, RESEND_ENV: 'production' })).toThrow('RESEND_ENV');
-    expect(() => readWorkerConfig({ ...worker, RESEND_ENV: 'live' })).toThrow('Missing or invalid startup values: RESEND_ENV');
-    const deployed = {
-      ...worker,
-      ...portals,
-      NODE_ENV: 'production',
-      JOBS_DATABASE_URL: 'postgresql://jobs:pw@postgres:5432/legarec',
-      VALKEY_URL: 'redis://:pw@valkey:6379/0',
-    };
-    // Production alone is not enough: the guard of the recipients holds until it is said.
-    expect(readWorkerConfig(deployed).RESEND_ENV).toBe('test');
-    expect(readWorkerConfig({ ...deployed, RESEND_ENV: 'production' }).RESEND_ENV).toBe('production');
   });
 
   it('writes the simulated messages in a folder of this machine, never in production', () => {
@@ -146,62 +126,30 @@ describe('startup values', () => {
     expect(() => readWorkerConfig({ ...worker, CLAMAV_URL: 'http://clamav' })).toThrow('CLAMAV_URL');
   });
 
-  it('takes the bucket of the documents with its region, in production, and a line left empty for no bucket', () => {
-    const production = {
-      ...base(),
-      ...portals,
-      NODE_ENV: 'production',
-      DATABASE_URL: 'postgresql://app:pw@postgres:5432/legarec',
-      VALKEY_URL: 'redis://:pw@valkey:6379/0',
-    };
-    for (const env of [production, { ...production, S3_DOCUMENTS_BUCKET: '', S3_REGION: '' }, { ...base(), S3_DOCUMENTS_BUCKET: '', S3_REGION: '' }]) {
-      const { S3_DOCUMENTS_BUCKET: bucket, S3_REGION: region } = readConfig(env);
-      expect([bucket, region]).toEqual([undefined, undefined]);
-    }
-    // The region alone: the files stay on the disk.
-    const alone = readConfig({ ...production, S3_DOCUMENTS_BUCKET: '', S3_REGION: 'eu-west-par' });
-    expect([alone.S3_DOCUMENTS_BUCKET, alone.S3_REGION]).toEqual([undefined, 'eu-west-par']);
-    const both = { S3_DOCUMENTS_BUCKET: 'legarec-documents', S3_REGION: 'eu-west-par' };
-    expect(readConfig({ ...production, ...both })).toMatchObject(both);
-    for (const region of [undefined, '']) {
-      const read = () => readConfig({ ...production, S3_DOCUMENTS_BUCKET: 'legarec-documents', ...(region === undefined ? {} : { S3_REGION: region }) });
-      expect(read).toThrow('Missing or invalid startup values: S3_REGION');
-    }
-    for (const bucket of ['Legarec', 'ab', '-legarec', 'legarec-', 'legarec.essai', 'legarec/essai', 'legarec essai', 'x'.repeat(64)]) {
-      const read = () => readConfig({ ...production, ...both, S3_DOCUMENTS_BUCKET: bucket });
-      expect(read).toThrow('S3_DOCUMENTS_BUCKET');
-      expect(read).not.toThrow(bucket);
-    }
-    for (const region of ['eu-west-par.example.com', 'eu/west', 'EU-WEST-PAR', 'a', 'eu west'])
-      expect(() => readConfig({ ...production, ...both, S3_REGION: region })).toThrow('S3_REGION');
-    // The worker and the purge read the same two values.
-    const { DATABASE_URL: _api, ...rest } = production;
-    const worker = { ...rest, JOBS_DATABASE_URL: 'postgresql://jobs:pw@postgres:5432/legarec' };
-    expect(readWorkerConfig({ ...worker, ...both })).toMatchObject(both);
-    expect(() => readWorkerConfig({ ...worker, S3_DOCUMENTS_BUCKET: 'legarec-documents' })).toThrow('S3_REGION');
-  });
+  it.each(RETIRED_VARIABLES.map((name) => [name]))(
+    'ignores %s, moved to Paramètres techniques, whatever is left of it in a file of the server',
+    (name) => {
+      const production = {
+        ...base(),
+        ...portals,
+        NODE_ENV: 'production',
+        DATABASE_URL: 'postgresql://app:pw@postgres:5432/legarec',
+        VALKEY_URL: 'redis://:pw@valkey:6379/0',
+      };
+      for (const env of [base(), production])
+        for (const value of ['production', '', 'n’importe quoi', 'true']) {
+          const config = readConfig({ ...env, [name]: value });
+          expect(Object.keys(config)).not.toContain(name);
+          // Named for the journal, never with its value.
+          expect(retiredIn({ ...env, [name]: value })).toEqual([name]);
+        }
+      const { DATABASE_URL: _api, ...rest } = production;
+      expect(Object.keys(readWorkerConfig({ ...rest, JOBS_DATABASE_URL: 'postgresql://jobs:pw@postgres:5432/legarec', [name]: 'production' }))).not.toContain(name);
+    },
+  );
 
-  it('refuses any bucket outside production, whatever its name: the provider is never called from there', () => {
-    for (const NODE_ENV of ['development', 'test'])
-      for (const bucket of ['legarec-documents', 'legarec-essai', 'anything']) {
-        const read = () => readConfig({ ...base(), NODE_ENV, S3_DOCUMENTS_BUCKET: bucket, S3_REGION: 'eu-west-par' });
-        expect(read).toThrow('Bucket refused outside production: S3_DOCUMENTS_BUCKET');
-        expect(read).not.toThrow(bucket);
-      }
-    const { NODE_ENV: _none, ...unsaid } = base();
-    expect(() => readConfig({ ...unsaid, S3_DOCUMENTS_BUCKET: 'legarec-essai', S3_REGION: 'eu-west-par' })).toThrow('Bucket refused outside production');
-    // Without its region too, and for the worker.
-    expect(() => readConfig({ ...base(), S3_DOCUMENTS_BUCKET: 'legarec-essai' })).toThrow('Bucket refused outside production');
-    const { DATABASE_URL: _api, ...rest } = base();
-    const worker = { ...rest, JOBS_DATABASE_URL: 'postgresql://jobs:pw@127.0.0.1:55432/legarec_dev' };
-    expect(() => readWorkerConfig({ ...worker, S3_DOCUMENTS_BUCKET: 'legarec-essai', S3_REGION: 'eu-west-par' })).toThrow('Bucket refused outside production');
-    // The region alone calls nothing.
-    expect(readConfig({ ...base(), S3_REGION: 'eu-west-par' }).S3_REGION).toBe('eu-west-par');
-  });
-
-  it('keeps the AI off unless it is explicitly on', () => {
-    expect(readConfig(base()).AI_ENABLED).toBeUndefined();
-    expect(() => readConfig({ ...base(), AI_ENABLED: '1' })).toThrow('AI_ENABLED');
+  it('names nothing when no retired line is left', () => {
+    expect(retiredIn(base())).toEqual([]);
   });
 });
 
@@ -344,7 +292,6 @@ describe('values that protect', () => {
     ['LOG_LEVEL', 'trace'],
     ['NODE_ENV', 'prod'],
     ['PORT', '70000'],
-    ['MYSENDINGBOX_ENV', 'live'],
   ])('are refused when they do not: %s', (name, value) => {
     expect(() => readConfig({ ...base(), [name]: value })).toThrow(`Missing or invalid startup values: ${name}`);
   });
@@ -353,13 +300,11 @@ describe('values that protect', () => {
     const { NODE_ENV: _unset, ...rest } = base();
     expect(readConfig(rest).NODE_ENV).toBe('development');
     expect(() => readConfig({ ...rest, DATABASE_URL: 'postgresql://app:pw@postgres:5432/legarec' })).toThrow('DATABASE_URL');
-    expect(() => readConfig({ ...rest, MYSENDINGBOX_ENV: 'production' })).toThrow('MYSENDINGBOX_ENV');
   });
 
   it('apply to the tests like to development', () => {
     const tests = { ...base(), NODE_ENV: 'test' };
     expect(() => readConfig({ ...tests, VALKEY_URL: 'redis://127.0.0.1:6379' })).toThrow('VALKEY_URL');
-    expect(() => readConfig({ ...tests, MYSENDINGBOX_ENV: 'production' })).toThrow('MYSENDINGBOX_ENV');
   });
 
   it('refuse a live key under any name, and name it without showing it', () => {
@@ -374,11 +319,11 @@ describe('values that protect', () => {
 
   it('cannot be changed once read', () => {
     const config = readConfig(base());
-    expect(() => Object.assign(config, { MYSENDINGBOX_ENV: 'production' })).toThrow(TypeError);
-    expect(config.MYSENDINGBOX_ENV).toBe('test');
+    expect(() => Object.assign(config, { NODE_ENV: 'production' })).toThrow(TypeError);
+    expect(config.NODE_ENV).toBe('development');
   });
 
-  it('in production: exact https origins only, and real letters only when asked for', () => {
+  it('in production: exact https origins only', () => {
     const production = {
       ...base(),
       ...portals,
@@ -391,8 +336,6 @@ describe('values that protect', () => {
       expect(() => readConfig({ ...production, [name]: 'http://espace.legarec.fr' }), name).toThrow(name);
       expect(() => readConfig({ ...production, [name]: undefined }), name).toThrow(name);
     }
-    expect(readConfig(production).MYSENDINGBOX_ENV).toBe('test');
-    expect(readConfig({ ...production, MYSENDINGBOX_ENV: 'production' }).MYSENDINGBOX_ENV).toBe('production');
     expect(Object.isFrozen(readConfig(production))).toBe(true);
   });
 });

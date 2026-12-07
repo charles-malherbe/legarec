@@ -1,4 +1,3 @@
-import type { Config } from '../platform/config/config';
 import { CALL_SUMMARY_SYSTEM } from './prompts/call-summary';
 import { EMAIL_DRAFT_SYSTEM } from './prompts/email-draft';
 import { EMAIL_TRIAGE_SYSTEM } from './prompts/email-triage';
@@ -185,19 +184,24 @@ export interface AiSetup {
   /** The transcription of the calls: null without its model, its price, or a provider that transcribes. */
   transcription: { model: string; perMinute: number } | null;
 }
-type AiConfig = Pick<
-  Config,
-  | 'AI_ENABLED'
-  | 'IA_MODELE_RAPIDE'
-  | 'IA_MODELE_AVANCE'
-  | 'AI_PROVIDER'
-  | 'AI_BASE_URL'
-  | 'AI_PRICE_INPUT'
-  | 'AI_PRICE_OUTPUT'
-  | 'AI_TRANSCRIPTION_MODEL'
-  | 'AI_PRICE_TRANSCRIPTION'
-  | 'NODE_ENV'
->;
+/**
+ * What the AI runs with, typed in Paramètres techniques › Assistant IA (07/12/2026), by the names of the variables of the
+ * server they replace (services.ts). Every value must be there, the switch first.
+ */
+export interface AiConfig {
+  NODE_ENV: string;
+  AI_ENABLED?: 'true' | undefined;
+  IA_MODELE_RAPIDE?: string | undefined;
+  IA_MODELE_AVANCE?: string | undefined;
+  AI_PROVIDER?: 'anthropic' | 'openai-compatible' | 'simulated' | undefined;
+  AI_BASE_URL?: string | undefined;
+  /** Euros per million tokens, sent and received. */
+  AI_PRICE_INPUT?: number | undefined;
+  AI_PRICE_OUTPUT?: number | undefined;
+  AI_TRANSCRIPTION_MODEL?: string | undefined;
+  /** Euros per minute of sound. */
+  AI_PRICE_TRANSCRIPTION?: number | undefined;
+}
 /** Null, the AI is off: every value must be there, the switch of the server first. */
 export function aiSetup(config: AiConfig, simulated?: SimulatedProvider): AiSetup | null {
   const { AI_ENABLED, IA_MODELE_RAPIDE, IA_MODELE_AVANCE, AI_PROVIDER, AI_BASE_URL, AI_PRICE_INPUT, AI_PRICE_OUTPUT } = config;

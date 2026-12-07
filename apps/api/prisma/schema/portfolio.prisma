@@ -292,6 +292,7 @@ model Case {
   sendings         Sending[]
   sealedLetters    SealedLetter[]
   calls            Call[]
+  callRecordings   CallRecording[]
   insolvencies     CaseInsolvency[]
   litigation LitigationFile[]
 
@@ -779,10 +780,32 @@ model Call {
   createdAt          DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
   case Case @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  recording CallRecording?
 
   @@index([caseId, startedAt], map: "calls_case")
   @@index([takenBy, startedAt], map: "calls_taken_by")
   @@map("calls")
+}
+
+/// The recording of a call, copied from 3CX once its announcement is confirmed (question 245): encrypted by the API, kept
+/// 6 months by the storage of the files, never changed. Written by the worker alone.
+model CallRecording {
+  id         String    @id @db.Uuid
+  callId     String?   @unique @map("call_id") @db.Uuid
+  caseId     String    @map("case_id") @db.Uuid
+  creditorId String    @map("creditor_id") @db.Uuid
+  storageKey String    @unique @map("storage_key")
+  sizeBytes  Int       @map("size_bytes")
+  seconds    Int
+  createdAt  DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  expiresOn  DateTime  @default(dbgenerated("(((now() AT TIME ZONE 'Europe/Paris'::text))::date + '6 mons'::interval)::date")) @map("expires_on") @db.Date
+
+  call Call? @relation(fields: [callId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  case Case  @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId, createdAt], map: "call_recordings_case")
+  @@index([expiresOn], map: "call_recordings_expires")
+  @@map("call_recordings")
 }
 
 enum CallDirection {

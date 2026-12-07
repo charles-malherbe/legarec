@@ -108,8 +108,8 @@ export interface TemplateTestParts {
   /** The folder `templates/pdf`: the blocks of a letter (`en_tete`, `mentions_recouvrement`) an e-mail of the catalogue quotes. */
   templates: string;
   production: boolean;
-  /** `RESEND_ENV=production`, said in so many words: without it, a key only writes to the test addresses. */
-  real: boolean;
+  /** « Production » in Paramètres techniques › E-mails (was RESEND_ENV), read again each minute: without it, a key only writes to the test addresses. */
+  real: () => boolean;
   devRecipients: readonly string[];
   simulate(message: AutomaticMessage): Promise<void>;
 }
@@ -169,7 +169,7 @@ export function templateTestJobs({
         );
         const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
         if (!key && production) throw new TryLater('NO_KEY');
-        if (key && !real && !allowedOutsideProduction(me.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
+        if (key && !real() && !allowedOutsideProduction(me.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
         const message: AutomaticMessage = { from: AUTOMATIC_SENDER, to: me.email, subject: `Test – ${subject}`, html };
         if (!key) return simulate(message);
         try {

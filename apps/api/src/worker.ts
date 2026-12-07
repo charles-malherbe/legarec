@@ -11,12 +11,14 @@ import { accountJobs } from './modules/auth/auth.jobs';
 import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
+import { LiveServices, readServices } from './modules/settings/services';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
 import { callAiJobs } from './ai/call.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
 import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
+import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
@@ -51,7 +53,7 @@ import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
-import { readWorkerConfig } from './platform/config/config';
+import { readWorkerConfig, retiredIn } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
 import { startWorkers, type JobHandlers, type ScheduledHandlers, type Workers } from './platform/queue/jobs';
@@ -61,6 +63,8 @@ import { connectValkey, whenReady } from './platform/queue/valkey';
 
 const config = readWorkerConfig(process.env);
 const logger = createLogger(config.LOG_LEVEL);
+// Moved to Paramètres techniques (07/12/2026): a line left in worker.env is ignored, and said, without its value.
+for (const name of retiredIn(process.env)) logger.warn({ context: name }, 'retired startup value ignored, set in Paramètres techniques');
 const database = new Database(config.JOBS_DATABASE_URL, { poolSize: 8, timeoutMs: 60_000 });
 const connection = connectValkey(config.VALKEY_URL, 'jobs');
 // The publisher prefers a refusal to a wait: its tasks stay in the table.
@@ -68,6 +72,14 @@ const publishing = connectValkey(config.VALKEY_URL, 'api');
 for (const link of [connection, publishing]) link.on('error', () => logger.warn('valkey unreachable'));
 
 const publisher = new OutboxPublisher(database, logger, publishing);
+// The modes of the services, the AI and the bucket, typed in Paramètres techniques: read again every minute, no restart.
+const services = new LiveServices(
+  () => database.run({ kind: 'worker', job: 'service-settings' }, (tx) => readServices(tx, config.NODE_ENV)),
+  logger,
+  config.NODE_ENV,
+);
+const live = () => services.current;
+const ai = () => aiSetup(live().ai);
 const emailSettings = () => database.run({ kind: 'worker', job: 'email-settings' }, async (tx) => emailConfigOf(await SettingValues.read(tx), config));
 // Next to the folder of the sources, as to that of the programs once built.
 const templates = fileURLToPath(new URL('../templates/emails/', import.meta.url));
@@ -82,6 +94,7 @@ const clamd = config.CLAMAV_URL ? new URL(config.CLAMAV_URL) : null;
 const scanner = clamd ? new ClamavScanner(clamd.hostname, Number(clamd.port)) : config.NODE_ENV === 'production' ? null : new SimulatedScanner();
 // The keys of the bucket, read with the rights of the worker, outside of any task.
 const storage = storageFor(config, {
+  place: () => Promise.resolve(live().bucket),
   keys: storageKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work)),
   left: fileLeft(logger),
 });
@@ -96,32 +109,32 @@ const bodacc = new BodaccClient((url, init) => fetch(url, { ...init, redirect: '
 // The proofs of MySendingBox, on its storage: the signed acknowledgment of a registered letter (question 316), no redirect.
 const proofs = new ProofDownloader((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
-const letterTracking: LetterTracking = { vault, mysendingbox, laposte, proofs, storage, real: config.MYSENDINGBOX_ENV === 'production', logger };
+const letterTracking: LetterTracking = { vault, mysendingbox, laposte, proofs, storage, real: () => live().letters, logger };
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T).
 const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production' };
-// SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with OVH_ENV=production.
+// SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with the mailboxes in « Production ».
 const mail = {
   vault,
-  real: config.OVH_ENV === 'production',
+  real: () => live().ovh,
   simulated: new SimulatedMailServer(),
   server: new OvhMailServer(),
   renderer: new EmailRenderer(templates),
   settings: emailSettings,
   statements: { pdf, templates: pdfTemplates },
 };
-// The SMS account of SMS Partner (07/12/2026): only with SMSPARTNER_ENV=production; simulated otherwise.
+// The SMS account of SMS Partner (07/12/2026): only in « Production » (Paramètres techniques › SMS); simulated otherwise.
 const sms: SmsParts = {
   vault,
-  real: config.SMSPARTNER_ENV === 'production',
-  api: config.API_PUBLIC_URL,
+  real: () => live().sms,
+  api: () => live().api,
   simulated: new SimulatedSmsApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
   portal: config.DEBTOR_PORTAL_URL,
 };
-// The mailboxes of legarec.fr at OVH (lot R): OVH has no test mode, so only with OVH_ENV=production; simulated otherwise.
+// The mailboxes of legarec.fr at OVH (lot R): OVH has no test mode, so only in « Production »; simulated otherwise.
 const mailboxes: MailboxParts = {
   vault,
-  real: config.OVH_ENV === 'production',
+  real: () => live().ovh,
   simulated: new SimulatedMailApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
 };
@@ -151,7 +164,7 @@ const handlers: JobHandlers = {
         emails,
         resend,
         production: config.NODE_ENV === 'production',
-        real: config.RESEND_ENV === 'production',
+        real: () => live().resend,
         devRecipients: config.DEV_RECIPIENTS ?? [],
         simulate: (message) => simulated.send(message),
         failed: () => operationsAlert(database, logger, 'ACCOUNT_EMAIL_FAILED'),
@@ -165,7 +178,7 @@ const handlers: JobHandlers = {
       resend,
       staffPortal: config.STAFF_PORTAL_URL,
       production: config.NODE_ENV === 'production',
-      real: config.RESEND_ENV === 'production',
+      real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
@@ -177,7 +190,7 @@ const handlers: JobHandlers = {
       resend,
       partnerPortal: config.PARTNER_PORTAL_URL,
       production: config.NODE_ENV === 'production',
-      real: config.RESEND_ENV === 'production',
+      real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
@@ -189,7 +202,7 @@ const handlers: JobHandlers = {
       resend,
       partnerPortal: config.PARTNER_PORTAL_URL,
       production: config.NODE_ENV === 'production',
-      real: config.RESEND_ENV === 'production',
+      real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
@@ -201,7 +214,7 @@ const handlers: JobHandlers = {
       resend,
       partnerPortal: config.PARTNER_PORTAL_URL,
       production: config.NODE_ENV === 'production',
-      real: config.RESEND_ENV === 'production',
+      real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
@@ -212,7 +225,7 @@ const handlers: JobHandlers = {
       resend,
       templates: pdfTemplates,
       production: config.NODE_ENV === 'production',
-      real: config.RESEND_ENV === 'production',
+      real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
@@ -227,7 +240,7 @@ const handlers: JobHandlers = {
       emails,
       resend,
       production: config.NODE_ENV === 'production',
-      real: config.RESEND_ENV === 'production',
+      real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
       // « E-mail avec PDF joint »: the letter of the level, as the post would carry it.
@@ -235,7 +248,7 @@ const handlers: JobHandlers = {
       // « E-mail avec lien vers l’espace débiteur »: the debtor space, where the proposal of a plan is accepted.
       portal: config.DEBTOR_PORTAL_URL,
     }),
-    // The registered letters by MySendingBox (question 210): the `live_` key only with MYSENDINGBOX_ENV=production.
+    // The registered letters by MySendingBox (question 210): the `live_` key only with the server in « Production ».
     ...letterJobs({
       database,
       vault,
@@ -245,7 +258,7 @@ const handlers: JobHandlers = {
       mysendingbox,
       asWorker: (work) => database.run({ kind: 'worker', job: 'case-letter' }, work),
       production: config.NODE_ENV === 'production',
-      real: config.MYSENDINGBOX_ENV === 'production',
+      real: () => live().letters,
       portal: config.DEBTOR_PORTAL_URL,
       // The access code only to an establishment of the company known at that address (question 112).
       companies: companyRegister((url, init) => fetch(url, { ...init, redirect: 'error' })),
@@ -258,15 +271,17 @@ const handlers: JobHandlers = {
     ...letterEventJobs(letterTracking),
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
+    // The recordings of the calls whose announcement is confirmed (question 245), copied from 3CX into the storage.
+    ...recordingJobs(telephony, storage),
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
   },
   ai: {
-    ...aiJobs(() => aiSetup(config), vault),
-    ...emailAiJobs(() => aiSetup(config), vault),
-    ...callAiJobs(() => aiSetup(config), vault, telephony),
-    ...importColumnsJobs(() => aiSetup(config), vault),
-    ...reportCommentJobs(() => aiSetup(config), vault),
+    ...aiJobs(ai, vault),
+    ...emailAiJobs(ai, vault),
+    ...callAiJobs(ai, vault, telephony),
+    ...importColumnsJobs(ai, vault),
+    ...reportCommentJobs(ai, vault),
   },
 };
 const resealAll = async () => {
@@ -286,6 +301,7 @@ async function stop(code = 0) {
   stopping = true;
   process.exitCode = code;
   clearInterval(hourly);
+  services.stop();
   await Promise.all([publisher.stop(), workers?.stop()]);
   await pdf.close();
   await database.close();
@@ -299,6 +315,8 @@ async function main() {
   // A queue whose reader starts without Valkey is never read again: waited for, however long it takes.
   await Promise.all([whenReady(connection), whenReady(publishing)]);
   if (stopping) return;
+  // Read before the first task: until then, everything is simulated.
+  await services.start();
   // Started again by its container, in a clean state.
   const onDead = () => void stop(1);
   const night = maintenance(database, logger, storage, resealAll);
@@ -365,11 +383,11 @@ async function main() {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
       'case-events': async () => {
         await sweepCaseEvents(
-          () => aiSetup(config),
+          ai,
           (work) => database.run({ kind: 'worker', job: 'ai-case-events' }, work),
         );
         await sweepIncomingEmails(
-          () => aiSetup(config),
+          ai,
           (work) => database.run({ kind: 'worker', job: 'ai-email-triage' }, work),
         );
       },

@@ -11,7 +11,7 @@ import { Outbox } from '../platform/queue/outbox';
 import type { StaffActor } from '../modules/account/account.service';
 import { SettingValues } from '../modules/settings/values';
 import { aiSettings } from './ai.jobs';
-import { aiSetup } from './provider';
+import { readAiSetup } from '../modules/settings/services';
 
 /** The summary of a case (docs/ia.md): asked again by whoever acts on it, reported when it is wrong. */
 @ApiTags('ai')
@@ -38,7 +38,7 @@ export class AiController {
   @ApiNoContentResponse()
   async regenerate(@Param('id') id: string) {
     await this.actsOn(id);
-    if (!aiSetup(this.config) || !aiSettings(await SettingValues.read(this.database.tx), 'ia4').on) throw new ApiError(409, 'AI_OFF');
+    if (!(await readAiSetup(this.database.tx, this.config.NODE_ENV)) || !aiSettings(await SettingValues.read(this.database.tx), 'ia4').on) throw new ApiError(409, 'AI_OFF');
     const by = (currentActor() as StaffActor).userId;
     // The budget is the firm's: twenty an hour per colleague; nothing new on the case, the worker does not call.
     await this.limits.take({ name: 'ai-summary', max: 20, seconds: 3600 }, by);

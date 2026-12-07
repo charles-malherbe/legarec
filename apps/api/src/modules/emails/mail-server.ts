@@ -98,7 +98,7 @@ export class SimulatedMailServer implements MailServer {
 
 const cut = (value: string | undefined | null, max: number) => (value ?? '').slice(0, max);
 
-/** SMTP and IMAP of MX Plan, with the password of each mailbox. Used only with OVH_ENV=production. */
+/** SMTP and IMAP of MX Plan, with the password of each mailbox. Used only with « Production » in Paramètres techniques › E-mails (was OVH_ENV). */
 export class OvhMailServer implements MailServer {
   constructor(private readonly host = OVH_MAIL_HOST) {}
 

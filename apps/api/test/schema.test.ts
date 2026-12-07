@@ -173,7 +173,8 @@ describe('rights of the roles that face the outside', () => {
       'webhook_events SELECT (id, provider, provider_event_id)',
     ],
     legarec_public: [],
-    legarec_service: IDEMPOTENCY,
+    // n8n (lot X): the name and the scopes of its own account, never a digest.
+    legarec_service: [...IDEMPOTENCY, 'service_accounts SELECT (id, name, revoked_at, scopes)'],
     legarec_partner: [
       'case_events SELECT (actor_kind, actor_label, case_id, creditor_id, detail, id, kind, occurred_at, title, tone, visible_to_creditor)',
       'cases SELECT (anonymized_at, closed_on, creditor_id, debtor_id, deposited_name, external_reference, id, opened_on, reference, status)',
@@ -255,6 +256,8 @@ describe('rights of the roles inside', () => {
       'notifications UPDATE (read_at)',
       'retention_runs SELECT (id, kind, ran_at, removed)',
       // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
+      // Service accounts of n8n (lot X): read in Paramètres techniques, never the digest of the token; written by their functions.
+      'service_accounts SELECT (created_at, created_by, id, last_used_at, name, renewed_at, revoked_at, revoked_by, scopes)',
       'scheduled_reports INSERT (active, frequency, recipients, title)',
       'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, title, updated_at)',
       'scheduled_reports UPDATE (active, frequency, recipients, title, updated_at)',
@@ -319,6 +322,8 @@ describe('rights of the roles inside', () => {
       'calls INSERT (case_id, creditor_id, direction, ended_at, recording_announced)',
       'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, taken_by, tcx_code)',
       'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
+      // The recordings of the calls (question 245): read with the case, written by the worker alone.
+      'call_recordings SELECT (call_id, case_id, created_at, creditor_id, expires_on, id, seconds, size_bytes, storage_key)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
       'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
       'sendings SELECT (acknowledgment_id, cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, presented_at, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
@@ -455,6 +460,9 @@ describe('rights of the roles inside', () => {
       'planned_reminders SELECT (case_id, creditor_id, done_at, due_on, due_time, id, kind, title)',
       // What 3CX is told of a call: never its sheet.
       'calls SELECT (case_id, creditor_id, direction, ended_at, id, outcome, taken_by, tcx_call_id, tcx_code)',
+      // The recording of a call copied from 3CX, once (question 245).
+      'call_recordings INSERT (call_id, case_id, creditor_id, id, seconds, size_bytes, storage_key)',
+      'call_recordings SELECT (call_id, id, size_bytes)',
       // What it sends, and what happened to it.
       'sendings SELECT (acknowledgment_id, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, presented_at, provider_ref, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
       'sendings UPDATE (acknowledgment_id, complained_at, confirmed_at, delivered_at, document_id, failure, presented_at, provider_ref, sent_at, simulated, status, tracking_number, undelivered_at, undelivered_reason)',
@@ -534,6 +542,9 @@ describe('rights of the roles inside', () => {
       'webhook_events SELECT (id, received_at, status)',
       // The files of the documents erased with their case, removed from the disk.
       'documents SELECT (id, purged_at, storage_key)',
+      // The recordings of the calls after 6 months, their files first (question 245).
+      'call_recordings DELETE (*)',
+      'call_recordings SELECT (expires_on, id, storage_key)',
       // The days read at the BODACC, after a year.
       'insolvency_reads DELETE (*)',
       'insolvency_reads SELECT (day, read_at)',
@@ -678,10 +689,15 @@ describe('rights of the roles inside', () => {
       'calls INSERT (case_id, creditor_id, direction, extension, phone, taken_by, tcx_call_id)',
       'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, outcome, qualified_at, seen_at, started_at, status_before_dispute, taken_by, tcx_call_id)',
       'calls UPDATE (answered_at, seen_at, status_before_dispute, taken_by)',
+      // The keys of the recordings, for the sweep of the files without a row.
+      'call_recordings SELECT (storage_key)',
       // Counted for the caps of a debtor, whatever the creditor (app.sent_contacts); who asked, to be told of a failure;
       // an uncertain e-mail decided by a person (app.settle_sending).
       'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (failure, sent_at, status)',
+      'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
+      'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
+      'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
       // Remittances and invoices of the firm: their functions only.
       'billing_documents INSERT (*)',
       'billing_documents SELECT (*)',
@@ -764,7 +780,7 @@ describe('rights of the roles inside', () => {
       'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
       'exchanges INSERT (author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, in_reply_to, mailbox_id, on_behalf_of_id, state, subject, text)',
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
-      'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, with_statement)',
+      'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, text, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
       'creditor_contacts SELECT (creditor_id, email, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
@@ -838,6 +854,9 @@ describe('rights of the roles inside', () => {
       'planned_reminders SELECT (case_id)',
       'calls DELETE (*)',
       'calls SELECT (case_id)',
+      // The recordings of a forgotten case: no longer tied to its calls, due at once.
+      'call_recordings SELECT (case_id, expires_on)',
+      'call_recordings UPDATE (call_id, expires_on)',
       'sealed_letters DELETE (*)',
       'sealed_letters SELECT (case_id)',
       'sendings DELETE (*)',
@@ -991,6 +1010,8 @@ describe('rights on the functions', () => {
     ...['internal_key', 'first_internal_key'].map((name) => [name, ['staff', 'worker']] as [string, string[]]),
     // The two keys of the bucket of the documents, for whoever handles a file.
     ['storage_keys', ['debtor', 'partner', 'staff', 'worker']],
+    // The settings of the services (07/12/2026), for whoever handles a file or the AI: those keys alone, never a secret.
+    ['service_settings', ['debtor', 'partner', 'staff', 'worker']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     ['portal_officer', ['partner']],
@@ -1077,6 +1098,9 @@ describe('rights on the functions', () => {
     // The presence of the colleagues (question 243): written by the worker from 3CX, read by the team on the page Appels.
     ['record_presence', ['worker']],
     ['colleague_presence', ['staff']],
+    // Service accounts (lot X): managed by the team, resumed by the sign-in of /service alone.
+    ...['create_service_account', 'renew_service_account', 'revoke_service_account'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['resume_service_account', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
@@ -1104,6 +1128,8 @@ describe('rights on the functions', () => {
     ['receive_sms', ['hook']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
+    ['mask_received_text', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
     ['debtor_contacts', []],
     ['check_message_cap', ['staff']],
@@ -1178,9 +1204,9 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
@@ -1210,6 +1236,7 @@ describe('rights on the functions', () => {
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
+      'create_service_account renew_service_account revoke_service_account resume_service_account',
       'dispute_by_call undo_call_dispute lift_dispute',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
@@ -1256,7 +1283,7 @@ describe('database', () => {
 describe('files of the storage', () => {
   // A column that holds a key of the storage: its files are erased by the sweep (src/platform/storage/sweep.ts) unless
   // `app.referenced_files` reads it. A new one is added to this list AND to the function, in a new migration.
-  const HOLDING = ['creditor_agreements.storage_key', 'documents.storage_key'];
+  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'documents.storage_key'];
   // Columns named like a key that are something else. A new column whose name ends in `key` is put in one list or the other.
   const OTHER_KEYS = ['idempotency_keys.key', 'second_factors.public_key', 'setting_versions.key', 'settings.key', 'task_keys.key', 'task_marks.key'];
   // The whole value, and nothing around it.
@@ -1316,6 +1343,8 @@ describe('files of the storage', () => {
   it('are written by callers that are all known, each one with a row in a column of the list above', () => {
     // A new caller of `Storage.put` keeps its key in a row of HOLDING, or adds its column to HOLDING and to the function.
     expect(calling(/\bstorage\.put\(/u)).toEqual([
+      // call_recordings.storage_key, the recordings of the calls (question 245)
+      'modules/calls/recordings.ts',
       // creditor_agreements.storage_key, the signed mandate agreement (question 198)
       'modules/creditors/agreements.ts',
       // documents.storage_key, by app.debtor_upload
@@ -1337,6 +1366,7 @@ describe('files of the storage', () => {
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
+      'modules/calls/recordings.ts',
       'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
       'modules/documents/documents.service.ts',

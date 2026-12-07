@@ -42,7 +42,7 @@ const regenerate = async (as = 'officerA') => {
 };
 
 beforeAll(async () => {
-  test = await startApp([], { env: ON });
+  test = await startApp([], { services: ON });
   const provider = new SimulatedProvider((request) => (asked.push(request), answer(request)));
   worker = startMailWorker(test, { ai: aiSetup({ ...ON, NODE_ENV: 'test', AI_PRICE_INPUT: 1, AI_PRICE_OUTPUT: 2 } as never, provider)! });
   const [creditor] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('IA Delta') RETURNING id");

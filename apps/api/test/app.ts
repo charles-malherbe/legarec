@@ -1,3 +1,4 @@
+import { AI_PROVIDERS, SERVICE_SETTINGS, type ServiceSettingName } from '@legarec/contracts';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomBytes } from 'node:crypto';
@@ -49,15 +50,18 @@ export interface TestApp {
 interface Options {
   /** Startup values of the test. */
   env?: Record<string, string>;
+  /** Settings of the services, by the name of the variable they replace (`AI_ENABLED: 'true'`…): written as the screen would. */
+  services?: Partial<Record<ServiceSettingName, string>>;
   /** Application that keeps its database and its people: this one starts next to it, as after a deployment. */
   next?: TestApp;
   /** The sessions of the cookies, as in production, instead of the test header. */
   sessions?: boolean;
 }
 
-export async function startApp(controllers: Type[] = [], { env = {}, next, sessions = false }: Options = {}): Promise<TestApp> {
+export async function startApp(controllers: Type[] = [], { env = {}, services, next, sessions = false }: Options = {}): Promise<TestApp> {
   const database = next?.database ?? (await createTestDatabase());
   const s = next?.s ?? (await seed(database.admin));
+  if (services) await setServices(database, s.director, services);
   const logs: string[] = [];
   const config = readConfig({
     NODE_ENV: 'test',
@@ -84,6 +88,9 @@ export async function startApp(controllers: Type[] = [], { env = {}, next, sessi
     partnerB: { kind: 'partner', userId: s.partnerB, creditorId: s.creditorB },
     debtorA: { kind: 'debtor', debtorId: s.debtorA },
     debtorB: { kind: 'debtor', debtorId: s.debtorB },
+    // n8n (lot X): one account with its scope, and the same without any.
+    service: { kind: 'service', accountId: s.service, scopes: ['STATUS'] },
+    serviceWithout: { kind: 'service', accountId: s.service, scopes: [] },
   });
   const logger = createLogger('debug', new Writable({ write: (chunk: Buffer, _encoding, done) => (logs.push(chunk.toString()), done()) }));
   const pool = new Database(config.DATABASE_URL);
@@ -135,4 +142,20 @@ export async function startApp(controllers: Type[] = [], { env = {}, next, sessi
       await drop();
     },
   };
+}
+
+/**
+ * Writes settings of Paramètres techniques by the name of the variable they replace, as the screen records them: `true`
+ * for a switch, the label of the provider of the AI, the text of anything else.
+ */
+export async function setServices(database: TestDatabase, by: string, values: Partial<Record<ServiceSettingName, string>>): Promise<void> {
+  const labels = Object.fromEntries(Object.entries(AI_PROVIDERS).map(([label, name]) => [name, label]));
+  for (const [name, value] of Object.entries(values) as [ServiceSettingName, string][]) {
+    const stored = name === 'AI_ENABLED' ? value === 'true' : name === 'AI_PROVIDER' ? (labels[value] ?? value) : value;
+    await database.admin.query(
+      `INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, version = settings.version + 1`,
+      [SERVICE_SETTINGS[name], JSON.stringify(stored), by],
+    );
+  }
 }

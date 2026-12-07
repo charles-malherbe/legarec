@@ -10,6 +10,7 @@ import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
 import { callAiJobs } from '../src/ai/call.jobs';
 import { callJobs } from '../src/modules/calls/calls.jobs';
+import { recordingJobs } from '../src/modules/calls/recordings';
 import { SimulatedTelephony, type Telephony } from '../src/modules/calls/telephony';
 import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
@@ -105,7 +106,7 @@ export function startMailWorker(
     real?: boolean;
     realLetters?: boolean;
     now?: () => Date;
-    /** Stands for OVH with OVH_ENV=production: without it, the simulated OVH answers. */
+    /** Stands for OVH with the mailboxes in « Production »: without it, the simulated OVH answers. */
     ovh?: JsonClient;
     /** Stands for the register of companies (question 112): without it, no letter carries the access code. */
     companies?: CompanyRegister;
@@ -138,7 +139,7 @@ export function startMailWorker(
     laposte,
     proofs: proofDownloader,
     storage: storageFor(test.config),
-    real: realLetters,
+    real: () => realLetters,
     logger,
     ...(now ? { now } : {}),
   };
@@ -163,17 +164,17 @@ export function startMailWorker(
     undefined,
     environmentOf(test.config.STAFF_PORTAL_URL),
   );
-  /** OVH as the worker sees it, outside OVH_ENV=production. */
+  /** OVH as the worker sees it, outside « Production » of the mailboxes. */
   const mailboxes = new SimulatedMailApi();
-  /** SMTP and IMAP of the mailboxes, as the worker sees them outside OVH_ENV=production. */
+  /** SMTP and IMAP of the mailboxes, as the worker sees them outside « Production » of the mailboxes. */
   const mailServer = new SimulatedMailServer();
-  /** The SMS account of SMS Partner, as the worker sees it outside SMSPARTNER_ENV=production. */
+  /** The SMS account of SMS Partner, as the worker sees it outside « Production » of the SMS. */
   const smsApi = new SimulatedSmsApi();
   const handlers = {
     sms: smsJobs({
       vault,
-      real: false,
-      api: test.config.API_PUBLIC_URL,
+      real: () => false,
+      api: () => 'https://api.legarec.fr',
       simulated: smsApi,
       client: () => Promise.reject(new Error('a test never reaches a provider')),
       portal: test.config.DEBTOR_PORTAL_URL,
@@ -181,7 +182,7 @@ export function startMailWorker(
     }),
     'staff-email': staffEmailJobs({
       vault,
-      real: false,
+      real: () => false,
       simulated: mailServer,
       server: mailServer,
       renderer: new EmailRenderer(TEMPLATES_DIR),
@@ -198,7 +199,7 @@ export function startMailWorker(
           emails: composing,
           resend,
           production,
-          real,
+          real: () => real,
           devRecipients: DEV_RECIPIENTS,
           failed: () => operationsAlert(database, logger, 'ACCOUNT_EMAIL_FAILED'),
           // The page itself is left out of what a failed test prints.
@@ -216,7 +217,7 @@ export function startMailWorker(
         resend,
         templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
         production,
-        real,
+        real: () => real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void templateTests.push(message)),
       }),
@@ -227,7 +228,7 @@ export function startMailWorker(
         resend,
         staffPortal: test.config.STAFF_PORTAL_URL,
         production,
-        real,
+        real: () => real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message, attachment) => Promise.resolve(void scheduledReports.push({ message, attachment })),
       }),
@@ -238,7 +239,7 @@ export function startMailWorker(
         resend,
         partnerPortal: test.config.PARTNER_PORTAL_URL,
         production,
-        real,
+        real: () => real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
@@ -249,7 +250,7 @@ export function startMailWorker(
         resend,
         partnerPortal: test.config.PARTNER_PORTAL_URL,
         production,
-        real,
+        real: () => real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
@@ -260,7 +261,7 @@ export function startMailWorker(
         resend,
         partnerPortal: test.config.PARTNER_PORTAL_URL,
         production,
-        real,
+        real: () => real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
@@ -273,7 +274,7 @@ export function startMailWorker(
         emails,
         resend,
         production,
-        real,
+        real: () => real,
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
         ...(now ? { now } : {}),
@@ -297,7 +298,7 @@ export function startMailWorker(
         mysendingbox,
         asWorker: (work) => database.run({ kind: 'worker', job: 'case-letter' }, work),
         production,
-        real: realLetters,
+        real: () => realLetters,
         portal: test.config.DEBTOR_PORTAL_URL,
         ...(companies ? { companies } : {}),
         ...(now ? { now } : {}),
@@ -308,8 +309,9 @@ export function startMailWorker(
       ...accessCodeJobs(vault),
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
-      ...mailboxJobs({ vault, real: Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
+      ...mailboxJobs({ vault, real: () => Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
       ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
+      ...recordingJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }, storageFor(test.config)),
       ...bodaccJobs({
         bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
         logger,

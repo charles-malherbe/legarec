@@ -18,8 +18,8 @@ import { MailRefused, type IncomingMail, type MailAccount, type OutgoingMail, ty
 
 export interface EmailParts {
   vault: Vault;
-  /** `OVH_ENV=production`, said in so many words: the real mailboxes. Simulated otherwise, whatever the vault holds. */
-  real: boolean;
+  /** « Production » for the mailboxes in Paramètres techniques › E-mails (was OVH_ENV), read again each minute: the real mailboxes. Simulated otherwise, whatever the vault holds. */
+  real: () => boolean;
   simulated: MailServer;
   server: MailServer;
   renderer: EmailRenderer;
@@ -48,7 +48,7 @@ async function passwordOf(tx: Transaction, vault: Vault, mailboxId: string, ciph
  * Resend, not even when OVH refuses it. One try: it reaches a person.
  */
 export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition> {
-  const server = parts.real ? parts.server : parts.simulated;
+  const server = parts.real() ? parts.server : parts.simulated;
   const statementOf = parts.statements ? caseStatements(parts.statements) : null;
   const billingOf = parts.statements ? billingPdfWriter(parts.statements.pdf, parts.statements.templates) : null;
   return {
@@ -176,7 +176,7 @@ interface BoxToRead {
  * when exactly one open case knows that address.
  */
 export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'renderer' | 'settings'> & { logger: AppLogger }): Promise<number> {
-  const server = parts.real ? parts.server : parts.simulated;
+  const server = parts.real() ? parts.server : parts.simulated;
   const boxes = await asWorker(
     (tx) =>
       tx.$queryRaw<BoxToRead[]>`

@@ -1,4 +1,4 @@
-import { isFirmIdentity, isLetterMode, settingProblems, settingsSection, type SettingsSection, type SettingTable } from '@legarec/contracts';
+import { isFirmIdentity, isLetterMode, isServiceMode, SERVICE_MODES, settingProblems, turnsOn, settingsSection, type SettingsSection, type SettingTable } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, EtatListe, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { Fragment, useState } from 'react';
@@ -18,10 +18,21 @@ import { ScenarioStepsCard } from './ScenarioStepsCard';
 import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
+import { ServiceAccountsCard } from './ServiceAccountsCard';
 import css from './Settings.module.css';
 
 /** An example of the value expected, for the text settings that are empty until the firm types them. */
-const PLACEHOLDERS: Record<string, string> = { instance: 'https://votre-cabinet.3cx.fr' };
+const PLACEHOLDERS: Record<string, string> = {
+  instance: 'https://votre-cabinet.3cx.fr',
+  'base-url': 'https://exemple.endpoints.ovh.net/v1',
+  fast: 'Nom exact chez le fournisseur',
+  advanced: 'Nom exact chez le fournisseur',
+  'transcription-model': 'whisper-large-v3',
+  'price-input': '0,40',
+  'price-output': '1,60',
+  'price-transcription': '0,01',
+  bucket: 'legarec-documents',
+};
 
 export function SectionBody({ scope, id, label }: { scope: string; id: string; label: string }) {
   const path = `/settings/${scope}/${id}`;
@@ -49,10 +60,30 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   const identity = Object.keys(changed).filter((key) => scope === 'firm' && isFirmIdentity(id, key));
   const modeKey = Object.keys(changed).find((key) => scope === 'firm' && isLetterMode(id, key));
   const mode = modeKey === undefined ? null : String(changed[modeKey]);
+  // The modes of the services, in Paramètres techniques (07/12/2026): each one confirmed with its summary.
+  const services = Object.keys(changed).filter((key) => scope === 'techniques' && isServiceMode(id, key));
   const askSave = () => {
     const found = settingProblems(data, changed);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
+    if (services.length > 0) {
+      const on = services.filter((key) => turnsOn(changed[key]!));
+      const one = services.length === 1 ? SERVICE_MODES[`${id}.${services[0]}`] : undefined;
+      return confirm({
+        tone: on.length > 0 ? 'danger' : 'primary',
+        title: one ? (on.length > 0 ? one.on : one.off) : 'Changer le mode de ces services ?',
+        body:
+          on.length > 0
+            ? on.map((key) => SERVICE_MODES[`${id}.${key}`]!.body).join(' ')
+            : 'Plus rien de réel ne partira par ce service : les envois suivants seront simulés ou en test.',
+        details: services.map((key) => ({
+          k: SERVICE_MODES[`${id}.${key}`]!.label,
+          v: typeof changed[key] === 'boolean' ? (changed[key] ? 'En service' : 'Coupé') : String(changed[key]),
+        })),
+        confirmLabel: on.length > 0 ? 'Confirmer la mise en production' : 'Confirmer',
+        onConfirm: save,
+      });
+    }
     if (mode && identity.length === 0)
       return confirm({
         tone: 'danger',
@@ -70,7 +101,10 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       tone: 'danger',
       title: 'Modifier les identifiants du cabinet ?',
       body: 'Ces valeurs sont affichées aux débiteurs et sur les factures. Vérifiez chaque caractère : un IBAN erroné détourne les paiements.',
-      details: [...identity, ...(modeKey === undefined ? [] : [modeKey])].map((key) => ({ k: fields.find((item) => item.id === key)?.label ?? key, v: String(draft[key]) })),
+      details: [...identity, ...(modeKey === undefined ? [] : [modeKey])].map((key) => ({
+        k: fields.find((item) => item.id === key)?.label ?? key,
+        v: String(draft[key]),
+      })),
       confirmLabel: 'Enregistrer ces identifiants',
       onConfirm: save,
     });
@@ -90,7 +124,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
     try {
       await change(`${path}?version=${data.version}`, { method: 'PUT', body: changed });
       setDraft({});
-      const saved = identity.length > 0 || mode !== null ? null : await api(settingsSection, path).catch(() => null);
+      const saved = identity.length > 0 || mode !== null || services.length > 0 ? null : await api(settingsSection, path).catch(() => null);
       toast({
         message: `« ${label} » enregistré.`,
         // Bank details and the mode of the letters are only changed through their own confirmation.
@@ -113,6 +147,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'kit' && <MediaKit />}
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
+      {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
       {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
       {data.blocks.map((item) => {
         const sends = item.id === 'call-hours' ? data.blocks.find((other) => other.id === 'send-hours') : undefined;
