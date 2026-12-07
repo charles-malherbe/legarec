@@ -14,6 +14,7 @@ import { ApiError } from '@legarec/platform';
 import { Badge, Carte, EtatListe, Pagination, Tableau } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi } from '../../app/data';
+import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 
@@ -54,8 +55,18 @@ export function AiJournalCard({ title, description }: { title: string; descripti
   const [size, setSize] = useState(AI_JOURNAL_PAGE);
   const { data, error, refetch } = useApi(aiJournal, `/ai/journal?page=${page}&size=${size}`, { enabled: allowed });
   const refused = !allowed || (error instanceof ApiError && error.status === 403);
+  const { exportFile } = useExport();
+  // Every line kept, with the columns of the screen, written in the audit log (07/12/2026, question 178).
+  const exportable = !refused && data !== undefined && data.total > 0;
   return (
-    <Carte title={title} description={data && !refused ? `${description}${journalSummary(data)}` : description} padding="none">
+    <Carte
+      title={title}
+      description={data && !refused ? `${description}${journalSummary(data)}` : description}
+      padding="none"
+      actionLabel={exportable ? 'Exporter le journal' : undefined}
+      actionIcon="download"
+      onAction={() => void exportFile('/ai/journal/export')}
+    >
       {refused ? (
         <EtatListe kind="empty" title="Accès réservé" text="Le journal de l’IA est réservé au Directeur et au Développeur." />
       ) : !data ? (

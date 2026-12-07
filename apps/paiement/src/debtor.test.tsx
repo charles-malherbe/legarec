@@ -1,9 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { DebtorCase, PaymentInfo } from '@legarec/contracts';
 import { PUBLIC_DATA } from '@legarec/platform';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import QRCode from 'qrcode';
 import { MemoryRouter } from 'react-router';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { App } from './app/App';
@@ -199,6 +201,43 @@ it('offers the RIB in PDF once the bank details are typed, and says when it is s
     expect(ready).toBeEnabled();
     await userEvent.click(ready);
     expect(await screen.findByText(/Le RIB est en cours de préparation/u)).toBeVisible();
+  } finally {
+    server.resetHandlers();
+  }
+});
+/** Bank details of the firm once typed in Paramètres › Cabinet: an IBAN with a valid key, not the account of the firm. */
+const TYPED = { beneficiary: 'LEGAREC – compte dédié', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP' };
+it('draws in « Virement » the transfer QR code of the balance, once the bank details are typed (07/12/2026)', async () => {
+  openSession('durand');
+  const seeded = (await (await call('/cases/c1')).json()) as DebtorCase;
+  server.use(http.get('/api/debtor/cases/c1', () => HttpResponse.json({ ...seeded, payment: { ...seeded.payment, ...TYPED } })));
+  try {
+    open('/espace/payer', 'durand');
+    const qr = await screen.findByRole('img', { name: /^QR code de virement : 5\s320,00\s€ à LEGAREC – compte dédié, référence LGR-2026-00181$/u });
+    // What a banking app reads: the account of the firm, the balance and the reference of the case, nothing else.
+    const epc = ['BCD', '002', '1', 'SCT', 'AGRIFRPP', 'LEGAREC – compte dédié', 'FR7630006000011234567890189', 'EUR5320.00', '', '', 'LGR-2026-00181'];
+    const drawn = decodeURIComponent(qr.getAttribute('src')!.replace(/^data:image\/svg\+xml;charset=utf-8,/u, ''));
+    expect(drawn).toBe(await QRCode.toString(epc.join('\n'), { type: 'svg', errorCorrectionLevel: 'M', margin: 2 }));
+    expect(screen.getByText(/^Scannez ce code avec l’application de votre banque/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: 'Chèque' }));
+    expect(screen.queryByRole('img', { name: /QR code/u })).toBeNull();
+  } finally {
+    server.resetHandlers();
+  }
+});
+it('draws no transfer QR code while a bank detail is between brackets, nor in the limited access (07/12/2026)', async () => {
+  const first = open('/espace/payer', 'durand');
+  expect(await screen.findByText('[IBAN DU COMPTE DÉDIÉ]')).toBeVisible();
+  expect(screen.queryByRole('img', { name: /QR code/u })).toBeNull();
+  first.unmount();
+  // Without the code, neither the amount nor the case is known: the details only, as written on the letter.
+  const limited: PaymentInfo = { ...TYPED, reference: null, chequeOrder: 'LEGAREC', chequeAddress: '10 rue de la Paix, 75002 Paris' };
+  server.use(http.get('/api/debtor/limited/payment', () => HttpResponse.json(limited)));
+  try {
+    open('/acces-limite');
+    expect(await screen.findByText('FR76 3000 6000 0112 3456 7890 189')).toBeVisible();
+    expect(screen.queryByRole('img', { name: /QR code/u })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Scannez/u);
   } finally {
     server.resetHandlers();
   }

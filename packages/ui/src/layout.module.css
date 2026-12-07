@@ -27,9 +27,11 @@
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
+/* Cards of at least 20rem: 320 px at the usual size of text, wider as the text grows (sizes in rem, DECISIONS.md,
+   04/12/2026), so that fewer cards share a row rather than their content leave them (Mandants, 1024 px, at 150 %). */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: var(--sp-4);
 }
 .stack {
@@ -105,6 +107,9 @@
 }
 .danger {
   color: var(--danger-fg);
+}
+.warning {
+  color: var(--warning-fg);
 }
 .success {
   color: var(--success-fg);

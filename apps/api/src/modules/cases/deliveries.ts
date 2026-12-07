@@ -1,7 +1,8 @@
 import type { CaseDetail, Exchange } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { longDay } from '../../platform/format';
-import { condemnation, condemnationNote, reminderState, type ReminderState } from '../reminders/delivery-facts';
+import { condemnation, condemnationNote, letterState, reminderState, type LetterState, type ReminderState } from '../reminders/delivery-facts';
+import { detailOf } from '../reminders/sendings.jobs';
 
 /**
  * What Resend said of a case, for its page (lot Q, question 226): the addresses the application marked as wrong after
@@ -90,6 +91,74 @@ export async function reminderExchanges(tx: Transaction, caseId: string, take: n
       when: longDay(at),
       delivery: state,
       acknowledgmentId: null,
+      verified: true,
+      at,
+    };
+  });
+}
+
+/** What the line of a letter says besides its badge and its number. */
+const LETTER_TEXT: Partial<Record<LetterState, string>> = {
+  QUEUED: 'En cours d’envoi',
+  FAILED: 'Non envoyé',
+};
+
+/**
+ * Each letter of the case, simple or registered, with where it stands (06/12/2026): the number La Poste tracks a
+ * registered letter by, the notice left by the postman, its delivery or its return, as MySendingBox and La Poste said
+ * them, and its signed acknowledgment once filed and found clean by ClamAV (question 316). The most recent first; read
+ * with the rights of the person who opens the case.
+ */
+export async function letterExchanges(tx: Transaction, caseId: string, take: number): Promise<(Exchange & { at: Date })[]> {
+  const lines = await tx.sending.findMany({
+    where: { caseId, channel: { in: ['LETTER', 'REGISTERED_LETTER'] } },
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: {
+      id: true,
+      channel: true,
+      template: true,
+      status: true,
+      simulated: true,
+      createdAt: true,
+      sentAt: true,
+      trackingNumber: true,
+      presentedAt: true,
+      deliveredAt: true,
+      undeliveredAt: true,
+      undeliveredReason: true,
+      acknowledgmentId: true,
+    },
+  });
+  // An acknowledgment is shown once it may be opened: neither waiting for ClamAV, nor refused, nor erased.
+  const waiting = lines.flatMap((line) => (line.acknowledgmentId ? [line.acknowledgmentId] : []));
+  const readable = new Set(
+    waiting.length === 0
+      ? []
+      : (await tx.document.findMany({ where: { id: { in: waiting }, scanStatus: 'CLEAN' }, select: { id: true } })).map((document) => document.id),
+  );
+  return lines.map((line) => {
+    const { state, detail } = letterState(line);
+    const acknowledgment = line.acknowledgmentId && readable.has(line.acknowledgmentId) ? line.acknowledgmentId : null;
+    const registered = line.channel === 'REGISTERED_LETTER';
+    // A registered letter without any answer waits in « Envois incertains »; a simple one is never listed there.
+    const unsure = `Sans réponse de MySendingBox${registered ? ' : à trancher dans Relances, encart « Envois incertains »' : ''}`;
+    const at = line.sentAt ?? line.createdAt;
+    const text = [
+      line.trackingNumber ? `N° ${line.trackingNumber}` : null,
+      detail ?? (state === 'UNCERTAIN' ? unsure : (LETTER_TEXT[state] ?? null)),
+      line.simulated ? 'envoi simulé' : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      id: `sending-${line.id}`,
+      channel: registered ? ('REGISTERED_LETTER' as const) : ('LETTER' as const),
+      title: detailOf({ channel: line.channel, template: line.template, level: null }),
+      text,
+      when: longDay(at),
+      delivery: acknowledgment ? ('ACKNOWLEDGED' as const) : state,
+      acknowledgmentId: acknowledgment,
       verified: true,
       at,
     };

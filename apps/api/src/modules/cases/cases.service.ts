@@ -12,7 +12,7 @@ import {
   type CaseListItem,
   type NewCase,
 } from '@legarec/contracts';
-import type { addedInvoices, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
+import type { addedInvoices, addressConfirmation, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
@@ -24,12 +24,14 @@ import { containing, nothing, sql, type Sql } from '../../platform/database/sql'
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
-import { creditorContactOf } from './creditor-requests';
-import { invalidEmailsOf, reminderExchanges } from './deliveries';
+import { creditorAccountsOf, creditorRequestsOf } from './creditor-requests';
+import { invalidEmailsOf, letterExchanges, reminderExchanges } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
+import { brokenPromises, riskOf } from './risk';
+import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
 import { Ledgers, owedOf } from '../payments/ledger';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
@@ -181,6 +183,27 @@ export class CasesService {
     await this.audit.log({ action: 'DEBTOR_DETAILS_CHANGED', entity: { type: 'case', id } });
   }
 
+  /**
+   * « Confirmer l'adresse » (lot 7, 07/12/2026): the address a letter came back from is right after all, and letters may
+   * leave for it again. PostgreSQL checks who may, from a case they act on, that the letter is still the one shown, and
+   * notes it in the history of the case.
+   */
+  async confirmAddress(id: string, body: z.infer<typeof addressConfirmation>): Promise<void> {
+    const [row] = await this.database.tx.$queryRaw<{ done: string | null }[]>`
+      SELECT app.confirm_debtor_address(${id}::uuid, ${body.sending}::uuid) AS done`;
+    if (!row?.done) throw notFound();
+    // Confirmed or changed by someone else meanwhile, or another letter came back: what was shown no longer applies.
+    if (row.done !== 'DONE') throw conflict('CHANGED');
+    await this.audit.log({ action: 'DEBTOR_ADDRESS_CONFIRMED', entity: { type: 'case', id } });
+  }
+
+  /** The letter that made the address « à vérifier » (lot 7): the day it came back and why; null when nothing is to check. */
+  private async addressCheck(since: Date | null, sending: string | null, caseId: string): Promise<CaseDetail['addressCheck']> {
+    if (!since || !sending) return null;
+    const line = await this.database.tx.sending.findFirst({ where: { id: sending, caseId }, select: { undeliveredReason: true } });
+    return { since: dayOf(since), reason: line?.undeliveredReason === 'WRONG_ADDRESS' ? 'WRONG_ADDRESS' : 'RETURNED', sending };
+  }
+
   async detail(actor: StaffActor, id: string): Promise<CaseDetail> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
@@ -197,6 +220,7 @@ export class CasesService {
       where: { id },
       select: {
         externalReference: true,
+        closedOn: true,
         anonymizedAt: true,
         debtorId: true,
         debtorSiret: true,
@@ -207,9 +231,11 @@ export class CasesService {
         contactTitle: true,
         firstLetterReference: true,
         firstLetterOn: true,
+        addressCheckSince: true,
+        addressCheckSending: true,
         mandate: true,
         creditor: { select: { sector: true } },
-        debtor: { select: { name: true, kind: true, siren: true, anonymizedAt: true } },
+        debtor: { select: { name: true, kind: true, siren: true, anonymizedAt: true, legalFormCode: true } },
         invoices: { orderBy: [{ dueOn: 'asc' }, { number: 'asc' }] },
         contacts: { where: { status: { not: 'INVALID' } }, orderBy: [{ kind: 'desc' }, { isPrimary: 'desc' }, { createdAt: 'asc' }] },
         events: { orderBy: { occurredAt: 'desc' }, take: SHOWN, include: { onBehalfOf: { select: { firstName: true, lastName: true } } } },
@@ -220,8 +246,16 @@ export class CasesService {
     const others = await this.others(found.debtorId, id);
     const ledger = await this.ledgers.read(id, now, actor.role === 'DIRECTOR');
     const owed = ledger ? owedOf(ledger) : { principal: Number(row.amount), interest: 0, fees: 0 };
+    const item = itemOf(row, now);
+    // Watch of the BODACC: the collective procedure of the debtor not lifted for this open case; lifted by the manager, or
+    // by the Director on a case of their own (PostgreSQL asks it again).
+    const shut = Boolean(found.closedOn || found.anonymizedAt);
+    const insolvency = shut ? null : await insolvencyOf(tx, id, found.debtor.siren, INSOLVENCY_LIFTERS.has(actor.role) && row.can_act);
+    // A company whose legal form is known, never a sole trader (questions 62 and 80), while the case is open.
+    const form = found.debtor.legalFormCode;
+    const scored = !shut && found.debtor.kind === 'COMPANY' && form !== null && !form.startsWith('1');
     return {
-      ...itemOf(row, now),
+      ...item,
       creditorRef: found.externalReference ?? '—',
       isIndividual: row.kind === 'INDIVIDUAL',
       principal: owed.principal,
@@ -231,7 +265,13 @@ export class CasesService {
       // does not count, one that Resend has shown to have left after all does (question 223).
       remindersSent: await tx.sending.count({ where: { caseId: id, OR: [{ status: { not: 'FAILED' } }, { confirmedAt: { not: null } }] } }),
       remindersTotal: 0,
-      risk: null,
+      risk: riskOf({
+        scored,
+        broken: scored ? await brokenPromises(tx, id, now) : 0,
+        daysLate: item.daysLate ?? 0,
+        amount: item.amount,
+        insolvent: insolvency !== null,
+      }),
       contacts: found.contacts.map(({ id: contactId, kind, value, status }) => ({ id: contactId, kind, value, verified: status === 'VERIFIED' })),
       invalidEmails: await invalidEmailsOf(tx, id),
       mainContact: {
@@ -275,6 +315,7 @@ export class CasesService {
               },
             }
           : null,
+      addressCheck: await this.addressCheck(found.addressCheckSince, found.addressCheckSending, id),
       // The register is read by the browser, from the SIRET alone (06/12/2026).
       register:
         found.debtor.kind !== 'INDIVIDUAL' && found.debtorSiret && /^\d{14}$/u.test(found.debtorSiret) && !found.anonymizedAt && !found.debtor.anonymizedAt
@@ -304,6 +345,8 @@ export class CasesService {
         ...(await callExchanges(tx, id, SHOWN)),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
+        // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
+        ...(await letterExchanges(tx, id, SHOWN)),
       ]
         .toSorted((a, b) => b.at.getTime() - a.at.getTime())
         .slice(0, SHOWN)
@@ -315,7 +358,9 @@ export class CasesService {
       scenario: [],
       firstLetter: found.firstLetterReference && found.firstLetterOn ? { reference: found.firstLetterReference, date: dayText(found.firstLetterOn) } : null,
       contactLimit: null,
-      creditorContact: await creditorContactOf(tx, row.creditor_id),
+      insolvency,
+      creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
+      creditorRequests: await creditorRequestsOf(tx, id),
     };
   }
 

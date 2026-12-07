@@ -21,6 +21,7 @@ import { DepositPage } from '../features/DepositPage';
 import { DocumentsPage } from '../features/DocumentsPage';
 import { HelpPage } from '../features/HelpPage';
 import { PayoutsPage } from '../features/PayoutsPage';
+import { RequestsPage } from '../features/RequestsPage';
 import { CurrentPartner, SESSION_KEY, useSession, useSessionEnd } from './data';
 import { Shell } from './Shell';
 
@@ -75,6 +76,7 @@ export function App() {
               <Route element={<Shell />}>
                 <Route index element={<DashboardPage />} />
                 <Route path="dossiers" element={<CasesPage />} />
+                <Route path="demandes" element={<RequestsPage />} />
                 <Route path="depot" element={<DepositPage />} />
                 <Route path="reversements" element={<PayoutsPage />} />
                 <Route path="releves" element={<DocumentsPage />} />

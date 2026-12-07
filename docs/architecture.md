@@ -9,12 +9,12 @@ Décisions du 24/11/2026, reprises de l'annexe « Architecture » de `PROMPT-FRO
   avant l'envoi, le worker vérifie que la relance est toujours due et qu'elle respecte les plages et les plafonds.
 - Plafonds de contact : comptés par débiteur, tous créanciers confondus, sur tous les canaux ; au-delà, blocage, avec
   dérogation motivée du Responsable, ou du Directeur sur ses dossiers (question 74).
-- Envois : une file par canal (e-mail Resend, e-mail OVH des collaborateurs, SMS OVH, courrier MySendingBox),
+- Envois : une file par canal (e-mail Resend, e-mail OVH des collaborateurs, SMS Partner, courrier MySendingBox),
   limiteur de débit par fournisseur (et par boîte OVH : quota MX Plan),
   nouvelles tentatives espacées, flows pour les envois groupés ; clé d'idempotence Resend ;
   aucune nouvelle tentative automatique d'un LRAR au statut incertain : vérification manuelle.
 - PDF : file dédiée à faible concurrence, un seul Chromium réutilisé, conteneur à mémoire plafonnée ;
-  polices Roboto et Lora locales.
+  polices Poppins incluses dans la page (`apps/api/templates/pdf/charte`, charte des modèles du cabinet du 06/12/2026).
 - E-mails entrants : synchronisation IMAP par interrogation toutes les 1 à 2 minutes, une seule à la fois par boîte
   (ImapFlow) ; état de synchronisation (UIDVALIDITY, dernier UID) en base ; pièces jointes dans S3 ;
   réponses des collaborateurs par SMTP OVH de leur propre boîte (MX Plan, un mot de passe par boîte, chiffré) ;
@@ -22,8 +22,9 @@ Décisions du 24/11/2026, reprises de l'annexe « Architecture » de `PROMPT-FRO
 - Boîtes OVH : gestion par l'API OVHcloud (appels signés, sans le paquet ovh, qui date de 2019), clé d'application dédiée
   limitée à /email/domain/legarec.fr/* ; aucune action OVH
   lancée par un worker sans demande d'un utilisateur.
-- SMS : OVHcloud ; expéditeur sous forme de numéro (et non le nom « LEGAREC ») pour recevoir les réponses,
-  rattachées au dossier par numéro de téléphone ; numéro mobile virtuel d'un compte dédié (question 70).
+- SMS : SMS Partner (07/12/2026, OVHcloud avant) ; expéditeur sous forme de numéro (et non le nom « LEGAREC ») pour recevoir les réponses,
+  rattachées au dossier par numéro de téléphone ; numéro court de SMS Partner (question 380 ; avant : numéro
+  mobile virtuel d'un compte OVH dédié, question 70). Réponses poussées par SMS Partner vers `/hooks/smspartner/:token`.
 - Téléphonie : API Call Control de 3CX (question 71) ; enregistrements repris dans S3 et supprimés à 6 mois
   (supprimés de 3CX après copie ; appel sans annonce jamais repris et supprimé dans 3CX : question 117).
 - Contrats : schémas Zod de packages/contracts → OpenAPI produit par NestJS 12 (@nestjs/swagger ; nestjs-zod abandonné, question 66) → types des routes générés

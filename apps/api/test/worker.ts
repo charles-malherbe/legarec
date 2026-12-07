@@ -8,6 +8,10 @@ import { ResendClient, type HttpClient } from '../src/emails/resend';
 import { environmentOf } from '../src/emails/resend-webhook';
 import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
+import { callAiJobs } from '../src/ai/call.jobs';
+import { callJobs } from '../src/modules/calls/calls.jobs';
+import { SimulatedTelephony, type Telephony } from '../src/modules/calls/telephony';
+import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
 import { reportCommentJobs } from '../src/ai/report-comment.jobs';
 import type { AiSetup } from '../src/ai/provider';
@@ -24,6 +28,8 @@ import { receiptJobs } from '../src/modules/payments/receipts.jobs';
 import { templatePreviewJobs } from '../src/modules/templates/template-preview.jobs';
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
+import { reportNoticeJobs } from '../src/modules/partners/report-notices.jobs';
+import { creditorRequestJobs } from '../src/modules/cases/creditor-requests.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { reportPdfJobs } from '../src/modules/reports/report-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
@@ -31,7 +37,8 @@ import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/l
 import type { CompanyRegister } from '../src/letters/companies';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
-import { MySendingBoxClient, type FormClient } from '../src/letters/mysendingbox';
+import { LaPosteClient, type TrackingClient } from '../src/letters/laposte';
+import { MySendingBoxClient, ProofDownloader, type FormClient, type ProofClient } from '../src/letters/mysendingbox';
 import { PdfRenderer } from '../src/platform/pdf/pdf';
 import { fileURLToPath } from 'node:url';
 import { SimulatedScanner } from '../src/platform/scanner/scanner';
@@ -42,10 +49,12 @@ import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi, type JsonClient } from '../src/modules/mailboxes/ovh';
 import { staffEmailJobs } from '../src/modules/emails/emails.jobs';
 import { SimulatedMailServer } from '../src/modules/emails/mail-server';
-import { SimulatedSmsApi } from '../src/modules/sms/ovh-sms';
+import { SimulatedSmsApi } from '../src/modules/sms/sms-api';
 import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
+import { BodaccClient, type BodaccFetch } from '../src/insolvency/bodacc';
+import { bodaccJobs } from '../src/modules/insolvency/bodacc.jobs';
 import { startWorkers } from '../src/platform/queue/jobs';
 import { operationsAlert } from '../src/platform/queue/maintenance';
 import { OutboxPublisher } from '../src/platform/queue/publisher';
@@ -74,16 +83,24 @@ export function startMailWorker(
     ai,
     http,
     letters,
+    postal,
+    proofs,
     production = false,
     real = false,
     realLetters = false,
     now,
     ovh,
     companies,
+    bodacc,
+    telephony,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
     letters?: FormClient;
+    /** Stands for La Poste (API Suivi v2): without it, La Poste cannot be reached. */
+    postal?: TrackingClient;
+    /** Stands for the storage of the proofs of MySendingBox (question 316): without it, no proof can be downloaded. */
+    proofs?: ProofClient;
     production?: boolean;
     real?: boolean;
     realLetters?: boolean;
@@ -92,6 +109,10 @@ export function startMailWorker(
     ovh?: JsonClient;
     /** Stands for the register of companies (question 112): without it, no letter carries the access code. */
     companies?: CompanyRegister;
+    /** Stands for the BODACC (watch of the collective procedures), and the day it is in Paris: without it, it cannot be reached. */
+    bodacc?: { http: BodaccFetch; today?: () => string };
+    /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
+    telephony?: Telephony;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -109,7 +130,18 @@ export function startMailWorker(
   const letterPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const vault = new Vault(test.config);
-  const letterTracking: LetterTracking = { vault, mysendingbox, real: realLetters, logger, ...(now ? { now } : {}) };
+  const laposte = new LaPosteClient(postal ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
+  const proofDownloader = new ProofDownloader(proofs ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
+  const letterTracking: LetterTracking = {
+    vault,
+    mysendingbox,
+    laposte,
+    proofs: proofDownloader,
+    storage: storageFor(test.config),
+    real: realLetters,
+    logger,
+    ...(now ? { now } : {}),
+  };
   const pdf = new PdfRenderer();
   const settings = () => database.run({ kind: 'worker', job: 'email-settings' }, async (tx) => emailConfigOf(await SettingValues.read(tx), test.config));
   const emails = new EmailsService(
@@ -135,12 +167,13 @@ export function startMailWorker(
   const mailboxes = new SimulatedMailApi();
   /** SMTP and IMAP of the mailboxes, as the worker sees them outside OVH_ENV=production. */
   const mailServer = new SimulatedMailServer();
-  /** The SMS account of OVH, as the worker sees it outside OVH_ENV=production. */
+  /** The SMS account of SMS Partner, as the worker sees it outside SMSPARTNER_ENV=production. */
   const smsApi = new SimulatedSmsApi();
   const handlers = {
     sms: smsJobs({
       vault,
       real: false,
+      api: test.config.API_PUBLIC_URL,
       simulated: smsApi,
       client: () => Promise.reject(new Error('a test never reaches a provider')),
       portal: test.config.DEBTOR_PORTAL_URL,
@@ -209,6 +242,28 @@ export function startMailWorker(
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
+      ...reportNoticeJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'report-notice' }, work),
+        vault,
+        emails,
+        resend,
+        partnerPortal: test.config.PARTNER_PORTAL_URL,
+        production,
+        real,
+        devRecipients: DEV_RECIPIENTS,
+        simulate: (message) => Promise.resolve(void simulated.push(message)),
+      }),
+      ...creditorRequestJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'creditor-request' }, work),
+        vault,
+        emails,
+        resend,
+        partnerPortal: test.config.PARTNER_PORTAL_URL,
+        production,
+        real,
+        devRecipients: DEV_RECIPIENTS,
+        simulate: (message) => Promise.resolve(void simulated.push(message)),
+      }),
     },
     reminders: {
       ...sendingJobs({
@@ -254,6 +309,12 @@ export function startMailWorker(
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
       ...mailboxJobs({ vault, real: Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
+      ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
+      ...bodaccJobs({
+        bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
+        logger,
+        ...(bodacc?.today ? { today: bodacc.today } : {}),
+      }),
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
     pdf: {
@@ -264,7 +325,13 @@ export function startMailWorker(
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
-    ai: { ...aiJobs(() => ai ?? null, vault), ...importColumnsJobs(() => ai ?? null, vault), ...reportCommentJobs(() => ai ?? null, vault) },
+    ai: {
+      ...aiJobs(() => ai ?? null, vault),
+      ...emailAiJobs(() => ai ?? null, vault),
+      ...callAiJobs(() => ai ?? null, vault, { vault, production, telephony: telephony ?? new SimulatedTelephony() }),
+      ...importColumnsJobs(() => ai ?? null, vault),
+      ...reportCommentJobs(() => ai ?? null, vault),
+    },
   };
   const workers = startWorkers({ database, logger, connection: valkey, handlers, prefix });
   const publisher = new OutboxPublisher(database, logger, valkey, prefix);

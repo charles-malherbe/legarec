@@ -1,10 +1,12 @@
 import type { CaseDetail, LetterTemplate, ReminderChannel } from '@legarec/contracts';
 import { companyName, emailText, formatCents, formatDate, fullName, phoneText, reminderAmount, SENDING_REFUSALS, sendingRefusal } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Champ, useConfirm, useToast, type ConfirmDetail } from '@legarec/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import { registerComparison, sireneQuery } from './RegisterCard';
 import layout from '@legarec/ui/layout.module.css';
 
 /** The labels of the screen, and the codes the API reads. */
@@ -34,12 +36,31 @@ const OVERRIDERS = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
  * Before the first letter, the rule of the first letter is said instead, the button disabled.
  */
 const SMS_SOON = 'la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
+/** How long the confirmation of a registered letter waits for the register before saying it out of reach (lot 8). */
+const REGISTER_WAIT = 4000;
+/** The answer of `promise`, or null once `ms` have passed. */
+const within = <T,>(promise: Promise<T>, ms: number) =>
+  new Promise<T | null>((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    void promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
+  });
 
 export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const user = useCurrentUser();
+  const queryClient = useQueryClient();
+  const [comparing, setComparing] = useState(false);
   // Before the first letter, the only reminder is the friendly one by registered letter (question 83): offered first.
   const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
   const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
@@ -60,6 +81,27 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
    * firm reminder. Every reminder after it recalls its reference and date.
    */
   const blocked = !data.firstLetter && !(registered && template === 'FRIENDLY');
+  const register = data.register;
+  // The register of a company is read as soon as a registered letter is chosen, for its confirmation (lot 8).
+  useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: registered && register?.kind === 'COMPANY' });
+  /**
+   * What the register says of the address of the case, for the confirmation of a registered letter (lot 8, 07/12/2026):
+   * for a company, or a sole trader once the register was asked from the card (decision of 28/11/2026); nothing for an
+   * individual nor without a SIRET. Information only: an address that differs, a closed establishment or a register out
+   * of reach never stop the letter.
+   */
+  const comparison = async (): Promise<ConfirmDetail[]> => {
+    if (!registered || !register) return [];
+    const query = sireneQuery(register.siret);
+    if (register.kind !== 'COMPANY' && queryClient.getQueryState(query.queryKey)?.status !== 'success') return [];
+    setComparing(true);
+    try {
+      const record = await within(queryClient.fetchQuery(query), REGISTER_WAIT);
+      return [{ k: 'Répertoire Sirene', v: registerComparison(record, data.mainContact.address) }];
+    } finally {
+      setComparing(false);
+    }
+  };
   const pickChannel = (next: string) => {
     const picked = CHANNELS.find((item) => item.value === next)?.value ?? 'EMAIL';
     setChannel(picked);
@@ -67,11 +109,12 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
     const { email, phone, address } = data.mainContact;
     setRecipient(picked === 'SMS' ? phone : picked === 'EMAIL' ? email : address);
   };
-  const details = () => [
+  const details = (address: ConfirmDetail[] = []) => [
     { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
     { k: 'Canal', v: labelOf(CHANNELS, channel) },
     { k: 'Modèle', v: labelOf(TEMPLATES, template) },
     { k: 'Destinataire', v: byEmail ? emailText(recipient) : channel === 'SMS' ? phoneText(recipient) : recipient },
+    ...address,
     // What the e-mail or the letter of this level announces (question 213). For texts, not open yet, nothing exact to show.
     ...(validated ? [{ k: 'Montant', v: formatCents(reminderAmount(LEVELS[template], data)) }] : []),
     { k: 'Premier courrier', v: data.firstLetter ? `${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}` : 'Cette relance' },
@@ -107,15 +150,17 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
       reasonMinLength: 10,
       onConfirm: (reason) => post(reason.trim()),
     });
-  const send = () =>
+  const send = async () => {
+    const address = await comparison();
     confirm({
       title: 'Envoyer cette relance ?',
       tone: registered ? 'danger' : 'primary',
       body: `${registered ? 'Une lettre recommandée ne peut plus être annulée une fois envoyée. ' : ''}La relance part immédiatement ; l’envoi est ajouté à l’historique du dossier. Les mentions obligatoires du modèle sont ajoutées automatiquement.`,
       confirmLabel: 'Envoyer la relance',
-      details: details(),
+      details: details(address),
       onConfirm: () => post(),
     });
+  };
   return (
     <Carte title={`Nouvelle relance — niveau ${data.remindersSent + 1}`} actionLabel="Fermer" onAction={onClose}>
       <div className={layout.stack}>
@@ -170,9 +215,10 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
           {mayOverride && <Bouton variant="secondary" label="Déroger au plafond" onPress={override} />}
           <Bouton
             label="Envoyer la relance"
+            loading={comparing}
             disabled={blocked || !recipient.trim() || (!validated && !message.trim())}
             soon={channel === 'SMS' && !blocked ? SMS_SOON : undefined}
-            onPress={send}
+            onPress={() => void send()}
           />
         </div>
       </div>

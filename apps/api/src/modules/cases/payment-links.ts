@@ -11,6 +11,7 @@ import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform
 import { dayOf, timeOf } from '../../platform/format';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Outbox } from '../../platform/queue/outbox';
+import { isInsolvent } from '../insolvency/insolvency';
 import { suspensionOf } from '../reminders/contact-rules';
 import { MessageCaps } from '../reminders/message-caps';
 import { SettingValues } from '../settings/values';
@@ -26,8 +27,9 @@ const MOBILE = /^(0[67][0-9]{8}|\+[1-9][0-9]{6,14})$/u;
  * « Envoyer un lien de paiement » from the case or during a call (lot T): the address of the payment portal, and how to
  * sign in, to a contact of the case. By e-mail, from the OVH mailbox of the colleague (as E-mails); by SMS, through the
  * SMS account of OVH (simulated without its keys), as an answer of SMS. The rules of a message to a debtor hold: the case
- * open, no dispute nor litigation, the first letter sent, the hours of the channel, the cap of contacts (overridden with
- * a reason by the manager, or the Director on their cases), a number that answered STOP. Refused before anything leaves.
+ * open, no collective procedure of the debtor (watch of the BODACC), no dispute nor litigation, the first letter sent, the
+ * hours of the channel, the cap of contacts (overridden with a reason by the manager, or the Director on their cases), a
+ * number that answered STOP. Refused before anything leaves.
  */
 @Injectable()
 export class PaymentLinks {
@@ -60,9 +62,10 @@ export class PaymentLinks {
     const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.can_act_on_case(${found.officerId}::uuid) AS may`;
     if (row?.may !== true) throw forbidden();
     if (found.closedOn || found.anonymizedAt) throw refused('CASE_CLOSED');
-    // Nothing asks for a payment during a dispute or a litigation. A promise of payment stops nothing: the link is how the
-    // debtor keeps it (question 218).
-    if (suspensionOf(found.status, 0, null)) throw refused('CASE_DISPUTED');
+    // Nothing asks for a payment during a collective procedure of the debtor, a dispute or a litigation. A promise of payment
+    // stops nothing: the link is how the debtor keeps it (question 218).
+    const suspended = suspensionOf(found.status, 0, null, await isInsolvent(tx, found.id));
+    if (suspended) throw refused(suspended);
     // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
     if (!found.firstLetterOn || !found.firstLetterReference) throw refused('NO_FIRST_LETTER');
     const now = this.clock.now();

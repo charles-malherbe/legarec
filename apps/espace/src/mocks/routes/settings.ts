@@ -1,5 +1,6 @@
 import {
   AI_JOURNAL_PAGE,
+  aiJournalCsv,
   newMailbox,
   canAccessTechnicalSettings,
   firmGroups,
@@ -21,7 +22,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit, auditEntries, resetAudit } from '../audit';
-import { done, forbidden, guarded, notFound } from '../http';
+import { csvFile, done, forbidden, guarded, notFound } from '../http';
 import { closeMailboxRequest, mailboxRequests, resetMailboxRequests } from '../mailboxRequests';
 import { asInMockup } from '../settingsDemo';
 import { administers, administersTeam } from './steering';
@@ -61,7 +62,7 @@ const seedSecrets = (): SecretItem[] =>
       ['k-ovh', 'OVH_API_APP_SECRET', 'API OVHcloud (boîtes e-mail)', 'il y a 1 h', '24/08/2026', 'VALID'],
       ['k-msb', 'MYSENDINGBOX_API_KEY', 'MySendingBox (lettres recommandées)', 'il y a 4 min', '15/09/2026', 'VALID'],
       ['k-s3', 'S3_SECRET_KEY', 'OVHcloud Object Storage (fichiers)', 'il y a 3 min', '15/09/2026', 'VALID'],
-      ['k-sms', 'OVH_SMS_APP_SECRET', 'OVHcloud SMS', 'il y a 14 min', '30/09/2026', 'VALID'],
+      ['k-sms', 'SMSPARTNER_API_KEY', 'SMS Partner', 'il y a 14 min', '30/09/2026', 'VALID'],
       ['k-3cx', 'TCX_API_CLIENT_SECRET', '3CX (API Call Control)', 'en continu', '01/09/2026', 'EXPIRING'],
       ['k-access', 'ACCESS_CODE_KEY', INTERNAL_SECRETS.ACCESS_CODE_KEY, 'en continu', '06/11/2026', 'VALID'],
     ] as const
@@ -261,7 +262,9 @@ export const settingsHandlers = [
       const blocks =
         session.role === 'DIRECTOR'
           ? item.blocks
-          : item.blocks.map((entry) => (entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry));
+          : item.blocks.map((entry) =>
+              entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry,
+            );
       const tables = (item.tables ?? []).map((entry) =>
         entry.id === 'audit'
           ? { ...entry, rows: [...auditEntries().map((line) => [line.date, line.who, line.onBehalfOf, line.what, '—']), ...entry.rows] }
@@ -518,6 +521,15 @@ export const settingsHandlers = [
         },
         monthSpentMicro: 6_400_000,
       });
+    }),
+  ),
+  http.get(
+    '/api/ai/journal/export',
+    guarded(canAccessTechnicalSettings, (_info, session) => {
+      // Every line, as the screen shows it to this person: the Developer reads no case.
+      const items = AI_JOURNAL.map((item) => (session.role === 'DIRECTOR' ? item : { ...item, caseReference: null }));
+      audit(session, `Export CSV du journal de l’IA : ${items.length} lignes`);
+      return csvFile(aiJournalCsv(items), 'journal-ia');
     }),
   ),
   http.get(

@@ -34,10 +34,10 @@ describe('members', () => {
     await userEvent.type(screen.getByLabelText(/Prénom/), 'Zoé');
     await userEvent.type(screen.getByLabelText(/^Nom/), 'Marchand');
     await userEvent.type(screen.getByLabelText(/Adresse professionnelle/), 'zm@legarec.fr');
-    await userEvent.selectOptions(screen.getByLabelText('Rôle'), 'DEVELOPER');
+    await userEvent.selectOptions(screen.getByLabelText('Rôle'), 'COLLECTION_MANAGER');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer l’invitation' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer l’invitation' }));
-    expect(await screen.findByText(/unique et déjà attribué à Nora PETIT/)).toBeInTheDocument();
+    expect(await screen.findByText(/unique et déjà attribué à Camille LAURENT/)).toBeInTheDocument();
   });
   it('disables an account with a reason and reassigns its cases', async () => {
     openAs('cl', '/equipe');

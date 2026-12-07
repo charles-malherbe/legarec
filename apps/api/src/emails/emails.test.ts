@@ -105,6 +105,22 @@ describe('kit', () => {
   });
 });
 
+describe('notice of a request to the creditor', () => {
+  it('says that a request waits in the space, and nothing of the case', async () => {
+    const { subject, html } = kit.renderCreditorRequest({ action_url: 'https://partenaires.legarec.fr/demandes', recipient: { first_name: 'Claire' } }, config);
+    expect(subject).toBe('Une demande du cabinet vous attend dans votre espace');
+    expect(html).toContain('Bonjour Claire,');
+    expect(html).toContain('href="https://partenaires.legarec.fr/demandes"');
+    expect(html).toContain('onglet « Demandes »');
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/creditor-request.html');
+    expect(kit.renderCreditorRequest({ action_url: 'https://partenaires.legarec.fr/demandes' }, config).html).toContain('Bonjour,');
+  });
+  it('refuses a link that is not https', () => {
+    expect(() => kit.renderCreditorRequest({ action_url: 'javascript:alert(1)' }, config)).toThrow();
+  });
+});
+
 describe('automatic e-mails', () => {
   const collect = () => {
     const messages: AutomaticMessage[] = [];

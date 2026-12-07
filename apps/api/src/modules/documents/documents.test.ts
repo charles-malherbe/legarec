@@ -364,6 +364,27 @@ describe('the list of documents (06/12/2026)', () => {
     expect((await item(kept))?.tracking).toMatch(/^Lettre recommandée · envoi à vérifier, demandé le \d{2}\/\d{2}\/\d{4}$/u);
     await rows("UPDATE sendings SET status = 'SENT', sent_at = '2026-11-18T10:00:00Z' WHERE id = $1", [sending!.id]);
     expect((await item(kept))?.tracking).toBe('Lettre recommandée · envoyée le 18/11/2026');
+    // Then as MySendingBox and La Poste say it (06/12/2026): the number of the letter, a notice left, the delivery.
+    await rows(
+      "UPDATE sendings SET confirmed_at = '2026-11-19T08:00:00Z', tracking_number = '1A01234567890', presented_at = '2026-11-20T09:00:00Z' WHERE id = $1",
+      [sending!.id],
+    );
+    expect((await item(kept))?.tracking).toBe('Lettre recommandée n° 1A01234567890 · avisée le 20/11/2026, en instance au bureau de poste');
+    await rows("UPDATE sendings SET delivered_at = '2026-11-23T09:00:00Z' WHERE id = $1", [sending!.id]);
+    expect((await item(kept))?.tracking).toBe('Lettre recommandée n° 1A01234567890 · distribuée le 23/11/2026');
+    // A letter that came back says so, and why.
+    const back = await file(id, 'Retour.pdf');
+    const [returned] = await rows<{ id: string }>(
+      `INSERT INTO sendings (case_id, creditor_id, channel, template, document_id, created_by) VALUES ($1, $2, 'REGISTERED_LETTER', 'FRIENDLY', $3, $4) RETURNING id`,
+      [id, creditor, back, test.s.officerA],
+    );
+    await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [returned!.id]);
+    await rows(
+      `UPDATE sendings SET status = 'SENT', sent_at = '2026-11-18T10:00:00Z', confirmed_at = '2026-11-19T08:00:00Z',
+         undelivered_at = '2026-12-04T09:00:00Z', undelivered_reason = 'RETURNED' WHERE id = $1`,
+      [returned!.id],
+    );
+    expect((await item(back))?.tracking).toBe('Lettre recommandée · non distribuée le 04/12/2026 (retour à l’expéditeur)');
     // To be filed: seen by its author and the manager.
     const loose = await file(null, 'Sans dossier.pdf');
     for (const as of ['manager', 'officerA'])

@@ -56,15 +56,13 @@ export const SERVICE_SECRETS = {
   RESEND_WEBHOOK_SECRET: 'Resend (webhooks)',
   MYSENDINGBOX_API_KEY: 'MySendingBox (lettres recommandées)',
   MYSENDINGBOX_TEST_API_KEY: 'MySendingBox (test)',
+  LAPOSTE_API_KEY: 'La Poste (suivi des lettres recommandées)',
   S3_ACCESS_KEY: 'OVHcloud Object Storage (fichiers)',
   S3_SECRET_KEY: 'OVHcloud Object Storage (fichiers)',
   OVH_API_APP_KEY: 'API OVHcloud (boîtes e-mail)',
   OVH_API_APP_SECRET: 'API OVHcloud (boîtes e-mail)',
   OVH_API_CONSUMER_KEY: 'API OVHcloud (boîtes e-mail)',
-  OVH_SMS_APP_KEY: 'OVHcloud SMS',
-  OVH_SMS_APP_SECRET: 'OVHcloud SMS',
-  OVH_SMS_CONSUMER_KEY: 'OVHcloud SMS',
-  OVH_SMS_SERVICE_NAME: 'OVHcloud SMS',
+  SMSPARTNER_API_KEY: 'SMS Partner',
   COLLECTION_MAILBOX_PASSWORD: 'Boîte recouvrement@ (lecture)',
   TCX_API_CLIENT_ID: '3CX (API Call Control)',
   TCX_API_CLIENT_SECRET: '3CX (API Call Control)',
@@ -206,7 +204,14 @@ export const aiJournalQuery = z.object({
   /** Lines per page, as the other lists offer them. */
   size: z.enum(['25', '50', '100']).transform(Number).optional(),
 });
-export const AI_FEATURE_LABELS = { CASE_SUMMARY: 'Synthèse du dossier', IMPORT_COLUMNS: 'Colonnes d’un import', REPORT_COMMENT: 'Commentaire du rapport' } as const;
+export const AI_FEATURE_LABELS = {
+  CASE_SUMMARY: 'Synthèse du dossier',
+  EMAIL_TRIAGE: 'Tri d’un e-mail',
+  EMAIL_DRAFT: 'Brouillon de réponse',
+  CALL_SUMMARY: 'Résumé d’un appel',
+  IMPORT_COLUMNS: 'Colonnes d’un import',
+  REPORT_COMMENT: 'Commentaire du rapport',
+} as const;
 export const AI_OUTCOME_LABELS = {
   SUGGESTED: 'Proposée',
   REFUSED_BY_GUARD: 'Refusée par un garde-fou',
@@ -225,7 +230,7 @@ export const aiJournal = z.object({
     z.object({
       id: z.string(),
       at: z.string(),
-      feature: z.enum(['CASE_SUMMARY', 'IMPORT_COLUMNS', 'REPORT_COMMENT']),
+      feature: z.enum(['CASE_SUMMARY', 'EMAIL_TRIAGE', 'EMAIL_DRAFT', 'CALL_SUMMARY', 'IMPORT_COLUMNS', 'REPORT_COMMENT']),
       /** Null for whoever may not read the case (the Developer). */
       caseReference: z.string().nullable(),
       /** What was sent, in short: counts, never the text. */

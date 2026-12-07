@@ -3,85 +3,96 @@
 <head>
 <meta charset="utf-8">
 <title>{{document.title}} n° {{document.number}}</title>
+{{> charte}}
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #1d2433; line-height: 1.45; }
-  p { margin: 0 0 3mm; }
-  h1 { font-size: 17pt; margin: 0 0 2mm; color: #14284b; }
-  .firm { font-size: 9pt; color: #555555; margin-bottom: 8mm; }
-  .head { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 8mm; }
-  .client { width: 80mm; border: 0.3mm solid #d8dce5; padding: 3mm 4mm; }
-  .client .label, .meta .label { font-size: 8.5pt; color: #555555; }
-  table { width: 100%; border-collapse: collapse; margin: 4mm 0 6mm; }
-  th, td { text-align: left; padding: 2mm 1mm; border-bottom: 0.3mm solid #d8dce5; vertical-align: top; }
-  th { font-size: 9pt; color: #555555; font-weight: normal; }
-  .amount { text-align: right; white-space: nowrap; }
-  .totals { width: 80mm; margin-left: auto; }
-  .totals td { border-bottom: none; padding: 1mm; }
-  .totals .total td { font-weight: bold; border-top: 0.3mm solid #1d2433; padding-top: 2mm; }
-  ol { padding-left: 5mm; }
-  li { margin-bottom: 2mm; }
-  .signatures { display: flex; justify-content: space-between; gap: 10mm; margin-top: 10mm; }
-  .signatures div { width: 80mm; min-height: 30mm; border: 0.3mm solid #d8dce5; padding: 3mm 4mm; }
-  .signatures .label { font-size: 8.5pt; color: #555555; }
-  .note { margin-top: 4mm; }
-  .legal { font-size: 8.5pt; color: #555555; margin-top: 10mm; border-top: 0.3mm solid #d8dce5; padding-top: 3mm; }
-  .legal p { margin: 0 0 2mm; }
+  /*
+    Quote or contract of the firm (question 300), laid out as the cabinet's models of quote and of contract (06/12/2026): the
+    logo and the kind of the document, the band of its number and days, the two parties and the subject; the lines and totals
+    of a quote, or the articles of a contract, numbered by the page (« Article 1 – Objet ») ; the conditions, then the boxes
+    « Date et signature », the firm first. No electronic signature (question 299). Pages after the first are numbered.
+  */
+  @page {
+    size: A4;
+    margin: 16mm 16mm 20mm;
+    @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
+  }
+  @page :first {
+    @bottom-right { content: none; }
+  }
+  .articles { counter-reset: article; }
+  .articles h3 { margin: 4mm 0 1.2mm; font-size: 10pt; line-height: 1.3; break-after: avoid; }
+  .articles h3::before { counter-increment: article; content: 'Article ' counter(article) ' – '; }
+  .sign .slot p { margin: 0 0 1.4mm; }
+  .identity { margin: 6mm 0 0; padding-top: 2.4mm; border-top: 0.26mm solid var(--line); }
 </style>
 </head>
 <body>
-  <div class="firm">
-    <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
-    {{firm.address}} · {{firm.phone}}<br>
-    SIREN {{firm.siren}} · TVA intracommunautaire {{firm.vat}}
-  </div>
-  <div class="head">
-    <div class="meta">
-      <h1>{{document.title}} n° {{document.number}}</h1>
-      <p><span class="label">Date d’émission</span><br>{{document.issuedOn}}</p>
-      {{#if quote}}<p><span class="label">Valable jusqu’au</span><br>{{document.validUntil}}</p>{{/if}}
+  <header class="doc-head">
+    <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+    <div class="kind">{{document.title}}</div>
+  </header>
+  <table class="meta">
+    <tr>
+      <td><span class="label">{{#if quote}}N° de devis{{else}}N° de contrat{{/if}}</span><span class="value">{{document.number}}</span></td>
+      <td><span class="label">Date d’émission</span><span class="value">{{document.issuedOn}}</span></td>
+      {{#if quote}}<td><span class="label">Valable jusqu’au</span><span class="value">{{document.validUntil}}</span></td>{{/if}}
+    </tr>
+  </table>
+  <div class="parties">
+    <div class="party">
+      <h3>{{#if quote}}Émetteur{{else}}Cabinet{{/if}}</h3>
+      <div class="name">{{firm.name}}</div>
+      Cabinet de recouvrement amiable<br>
+      {{firm.address}}<br>
+      {{firm.phone}}<br>
+      SIREN {{firm.siren}}<br>
+      TVA intracommunautaire {{firm.vat}}
     </div>
-    <div class="client">
-      <span class="label">{{#if quote}}Client{{else}}Créancier{{/if}}</span><br>
-      <strong>{{client.legalName}}</strong><br>
+    <div class="party">
+      <h3>{{#if quote}}Client{{else}}Créancier{{/if}}</h3>
+      <div class="name">{{client.legalName}}</div>
       {{#each client.address}}{{this}}<br>{{/each}}
       {{#if client.siren}}SIREN {{client.siren}}<br>{{/if}}
       {{#if client.vatNumber}}TVA intracommunautaire {{client.vatNumber}}{{/if}}
     </div>
   </div>
-  <p><strong>Objet : {{subject}}</strong></p>
+  <div class="box"><p><b>Objet</b> : {{subject}}</p></div>
   {{#if quote}}
-  <table>
+  <h2>Détail de la prestation</h2>
+  <table class="lines">
     <thead>
-      <tr><th>Désignation</th><th class="amount">Montant HT</th><th class="amount">TVA</th><th class="amount">Montant TTC</th></tr>
+      <tr><th>Désignation</th><th class="num">Montant HT</th><th class="num">TVA</th><th class="num">Montant TTC</th></tr>
     </thead>
     <tbody>
-      {{#each lines}}<tr><td>{{label}}</td><td class="amount">{{net}}</td><td class="amount">{{vat}}</td><td class="amount">{{gross}}</td></tr>{{/each}}
+      {{#each lines}}<tr><td>{{label}}</td><td class="num">{{net}}</td><td class="num">{{vat}}</td><td class="num">{{gross}}</td></tr>{{/each}}
     </tbody>
   </table>
-  <table class="totals">
-    <tr><td>Total HT</td><td class="amount">{{totals.net}}</td></tr>
-    <tr><td>TVA 20 %</td><td class="amount">{{totals.vat}}</td></tr>
-    <tr class="total"><td>Total TTC</td><td class="amount">{{totals.gross}}</td></tr>
-  </table>
+  <div class="totals">
+    <table>
+      <tr><td>Total HT</td><td>{{totals.net}}</td></tr>
+      <tr><td>TVA 20 %</td><td>{{totals.vat}}</td></tr>
+    </table>
+    <div class="grand"><span>Total TTC</span><span>{{totals.gross}}</span></div>
+  </div>
+  <h2>Conditions</h2>
   {{else}}
-  <ol>
-    {{#each articles}}<li><strong>{{title}}.</strong> {{text}}</li>{{/each}}
-  </ol>
+  <div class="articles">
+    {{#each articles}}<h3>{{title}}</h3><p>{{text}}</p>{{/each}}
+  </div>
   {{/if}}
-  {{#each notes}}<p class="note">{{this}}</p>{{/each}}
-  <div class="signatures">
-    <div>
-      <span class="label">{{#if quote}}Bon pour accord, pour le client{{else}}Pour le créancier{{/if}}</span><br>
-      {{#if client.signer}}{{client.signer}}<br>{{/if}}
-      <span class="label">Date et signature</span>
+  <p>{{terms}}</p>
+  {{#if notes.length}}<div class="box">{{#each notes}}<p>{{this}}</p>{{/each}}</div>{{/if}}
+  <div class="sign">
+    <div class="slot">
+      <p class="label">Pour {{firm.name}}</p>
+      <p class="label">Date et signature</p>
     </div>
-    <div>
-      <span class="label">Pour {{firm.name}}</span><br>
-      <span class="label">Date et signature</span>
+    <div class="slot">
+      <p class="label">{{#if quote}}Bon pour accord, pour le client{{else}}Pour le créancier{{/if}}</p>
+      {{#if client.signer}}<p>{{client.signer}}</p>{{/if}}
+      <p class="label">Date et signature</p>
     </div>
   </div>
-  <div class="legal">
-    {{#each legal}}<p>{{this}}</p>{{/each}}
-  </div>
+  <p class="small identity">{{identity}}</p>
 </body>
 </html>

@@ -368,8 +368,11 @@ describe('the page of the PDF', () => {
     expect(view.totals.vatLabel).toBe('TVA 20 %');
     expect(view.subject).toBe('Commission sur les sommes encaissées pour votre compte jusqu’au 14/11/2026.');
     expect(view.notes).toEqual(['Facture réglée le 15/11/2026 par déduction du reversement.']);
-    expect(view.legal[0]).toContain('Pénalités de retard : trois fois le taux d’intérêt légal.');
-    expect(view.legal[1]).toBe('LEGAREC, SAS au capital de 10 000 €. RCS Paris 732 829 007');
+    expect(view.credit).toBe(false);
+    // « Net à payer TTC » of the cabinet's model of invoice (06/12/2026).
+    expect(view.totals.label).toBe('Net à payer TTC');
+    expect(view.terms).toContain('Pénalités de retard : trois fois le taux d’intérêt légal.');
+    expect(view.identity).toBe('LEGAREC, SAS au capital de 10 000 €. RCS Paris 732 829 007');
   });
 
   it('prints an invoice of commission with the firm and the client kept at the validation, or those of the day without (question 249)', () => {
@@ -402,6 +405,8 @@ describe('the page of the PDF', () => {
     expect(view.corrected).toEqual({ number: 'FA-2026-0012', issuedOn: '15/11/2026' });
     expect(view.notes).toEqual(['Motif : Erreur de taux', 'Montant déduit de la facture FA-2026-0012.']);
     expect(view.totals.label).toBe('Total de l’avoir TTC');
+    expect(view.credit).toBe(true);
+    expect(view.terms).toBe('');
   });
 
   it('prints an invoice typed by hand with its due day, how it was settled, and the firm kept at its issuance', () => {
@@ -419,7 +424,7 @@ describe('the page of the PDF', () => {
     expect(view.client.legalName).toBe('Imprimerie ancienne SAS');
     expect(view.subject).toBe('');
     expect(view.notes).toEqual(['Échéance : 15/12/2026.']);
-    expect(view.legal[0]).toMatch(/^Paiement à 30 jours, par virement ou par chèque\. /u);
+    expect(view.terms).toMatch(/^Paiement à 30 jours, par virement ou par chèque\. /u);
     expect(billingView({ ...typed, settledOn: '2026-12-02', settledBy: 'CHEQUE' }, FIRM).notes).toEqual([
       'Échéance : 15/12/2026.',
       'Facture réglée le 02/12/2026 par chèque.',

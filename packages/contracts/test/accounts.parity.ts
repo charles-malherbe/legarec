@@ -55,6 +55,7 @@ import {
   portalReports,
   portalPayouts,
   portalBilling,
+  portalRequests,
   remittanceClawbacks,
   remittanceLines,
   statementPdfAsked,
@@ -145,6 +146,8 @@ const CASE = {
 };
 /** Example IBAN of the international standard, not a real account. */
 const ACCOUNT = { holder: 'X', iban: 'GB82 WEST 1234 5698 7654 32', bic: 'PSSTFRPPXXX' };
+/** « Lever la suspension » of a collective procedure, for a notice neither test set has. */
+const LIFT = { notice: UNKNOWN, count: 1, reason: 'Accord écrit du mandataire judiciaire' };
 const STAFF = ['director', 'manager', 'developer', 'officer'] as const;
 const each = <T extends ParityRole>(roles: readonly T[], of: (as: T) => Omit<Parity, 'as'>): Parity[] => roles.map((as) => ({ as, ...of(as) }));
 
@@ -233,7 +236,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /members', body: { ...person, role: 'CLAIMS_OFFICER', email: 'iris@legarec.fr' }, status: 204 },
   { as: 'manager', request: 'POST /members', body: { ...person, role: 'CREDITOR', email: 'iris@client.example', creditorId: '{creditorId}' }, status: 204 },
   { as: 'director', request: 'POST /members', body: { ...person, role: 'CLAIMS_OFFICER', email: 'HB@legarec.fr' }, status: 409, answer: code('EMAIL_TAKEN') },
-  { as: 'director', request: 'POST /members', body: { ...person, role: 'DEVELOPER', email: 'iris2@legarec.fr' }, status: 409, answer: refused('ROLE_TAKEN') },
+  {
+    as: 'director',
+    request: 'POST /members',
+    body: { ...person, role: 'COLLECTION_MANAGER', email: 'iris2@legarec.fr' },
+    status: 409,
+    answer: refused('ROLE_TAKEN'),
+  },
   {
     as: 'director',
     request: 'POST /members',
@@ -274,7 +283,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'manager', request: 'PUT /members/{manager}/role', body: { role: 'DIRECTOR' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'PUT /members/{creditor}/role', body: { role: 'CLAIMS_OFFICER' }, status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'DEVELOPER' }, status: 409, answer: refused('ROLE_TAKEN') },
+  { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'COLLECTION_MANAGER' }, status: 409, answer: refused('ROLE_TAKEN') },
   { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'CREDITOR' }, status: 422, answer: refused('INVALID') },
   { as: 'developer', request: 'PUT /members/{officer}/extension', body: { extension: '118' }, status: 204 },
   { as: 'developer', request: 'PUT /members/{officer}/extension', body: { extension: '1' }, status: 422, answer: refused('INVALID') },
@@ -501,6 +510,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   // The journal of the assistant: the Director and the Developer (question 178).
   ...each(['director', 'developer'], () => ({ request: 'GET /ai/journal', status: 200, answer: aiJournal })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /ai/journal', status: 403, answer: code('FORBIDDEN') })),
+  // Its file (07/12/2026): for the same two, refused to the others.
+  ...each(['director', 'developer'], () => ({ request: 'GET /ai/journal/export', status: 200 })),
+  ...each(['manager', 'officer'], () => ({ request: 'GET /ai/journal/export', status: 403, answer: code('FORBIDDEN') })),
   ...each(['director', 'developer'], () => ({ request: 'GET /secrets', status: 200, answer: secretsData })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /secrets', status: 403, answer: code('FORBIDDEN') })),
   { as: 'director', request: 'POST /secrets', body: { name: 'AI_API_KEY', value: 'valeur-fictive', rotation: '90' }, status: 204 },
@@ -720,6 +732,15 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 404,
     answer: code('NOT_FOUND'),
   },
+  // « Lever la suspension » of a collective procedure (07/12/2026): the manager, or the Director on a case of their own, with
+  // a reason; refused before the body is read; nothing to lift on a case without a notice.
+  ...each(['developer', 'officer'], () => ({ request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') })),
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: { ...LIFT, reason: 'Accord' }, status: 422, answer: refused('INVALID') },
+  { as: 'manager', request: `POST /cases/${UNKNOWN}/insolvency-lift`, body: LIFT, status: 404, answer: code('NOT_FOUND') },
+  { as: 'manager', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, ...CHANGED },
+  { as: 'director', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, ...CHANGED },
   // Calls (lot T).
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /calls', status: 200, answer: callsData })),
   { as: 'developer', request: 'GET /calls', status: 403, answer: code('FORBIDDEN') },
@@ -811,6 +832,47 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 204,
   },
   { as: 'manager', request: 'DELETE /calls/{caseOfManager}/qualification', status: 204 },
+  // « Demander l'avis du créancier » of a dispute (07/12/2026): the number of accounts the confirmation said, and no other.
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'DISPUTE',
+      tcxCode: 'LITIGE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: { reason: 'Montant erroné', suspendReminders: false, askCreditor: true },
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 422,
+    answer: refused('INVALID'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'DISPUTE',
+      tcxCode: 'LITIGE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: { reason: 'Montant erroné', suspendReminders: false, askCreditor: true, accounts: 999 },
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 409,
+    answer: code('CHANGED'),
+  },
   // A promise of payment holds the reminders of the case until its day, e-mail or letter (question 218), before any rule of
   // the debtor or of the address; « Annuler » of its sheet takes it back.
   {
@@ -894,6 +956,42 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /cases/{caseOfManager}/notes', body: { text: 'Rappeler après le 5.' }, status: 204 },
   { as: 'director', request: 'POST /cases/{caseOfManager}/notes', body: { text: 'Rappeler après le 5.' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'POST /cases/{caseOfDirector}/notes', body: { text: 'Rappeler après le 5.' }, status: 404, answer: code('NOT_FOUND') },
+  // « Demander au créancier » (07/12/2026): nothing from a case of someone else, nor with another number of accounts.
+  {
+    as: 'director',
+    request: 'POST /cases/{caseOfManager}/creditor-requests',
+    body: { topic: 'OTHER', text: 'Avez-vous émis un avoir ?', accounts: 1 },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfDirector}/creditor-requests',
+    body: { topic: 'OTHER', text: 'Avez-vous émis un avoir ?', accounts: 1 },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/{caseOfManager}/creditor-requests',
+    body: { topic: 'OTHER', text: 'Avez-vous émis un avoir ?', accounts: 999 },
+    status: 409,
+    answer: code('CHANGED'),
+  },
+  {
+    as: 'manager',
+    request: `PUT /cases/{caseOfManager}/creditor-requests/${UNKNOWN}/cancel`,
+    body: { cancelled: true },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'developer',
+    request: `PUT /cases/{caseOfManager}/creditor-requests/${UNKNOWN}/cancel`,
+    body: { cancelled: true },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
   // The debtor, corrected by the Director and the manager (question 138): the name shown must be the one known.
   ...each(['officer', 'developer'], () => ({
     request: 'PUT /cases/{caseOfManager}/debtor',
@@ -1071,6 +1169,16 @@ export const PARTNER_PARITY: Parity[] = [
   { as: 'partner', request: `GET /portal/cases/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   { as: 'nobody', request: 'GET /portal/cases', status: 401, answer: code('UNAUTHORIZED') },
   { as: 'partner', request: `POST /portal/plans/${UNKNOWN}/decision`, body: { accepted: true }, status: 404, answer: code('NOT_FOUND') },
+  // « Demandes » (07/12/2026): its own requests; one unknown, or of another creditor, is nothing.
+  { as: 'partner', request: 'GET /portal/requests', status: 200, answer: portalRequests },
+  { as: 'nobody', request: 'GET /portal/requests', status: 401, answer: code('UNAUTHORIZED') },
+  {
+    as: 'partner',
+    request: `POST /portal/requests/${UNKNOWN}/answer`,
+    body: { text: 'Voici le bon de livraison.', attachments: [] },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
 ];
 
 /** Same request with the identifiers of one side. */

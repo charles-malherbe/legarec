@@ -1,23 +1,33 @@
 import {
   CREDITOR_REQUEST_TOPICS,
+  callDisputeRequest,
+  type CallDisputeReason,
   creditorRequestBody,
+  disputeLiftBody,
+  creditorRequestCancel,
+  todayInParis,
+  type CreditorRequestItem,
   casesCsv,
   allocatePayment,
   isValidSiret,
   debtorDetails,
+  addressConfirmation,
   siretText,
   sirenOfNumber,
   type CaseInvoice,
   type NewCase,
   canActOnCase,
   canReadCase,
+  claimDeadline,
   contactHours,
   hasDelegation,
+  insolvencyLiftBody,
   newPayment,
   paymentLinkBody,
   REMINDER_GAP_DAYS,
   type BatchTemplate,
   type CaseDetail,
+  type CaseInsolvency,
   type CaseFilter,
   type CaseListItem,
   type GdprRequest,
@@ -271,8 +281,19 @@ export const resetCases = () => {
   lettered.clear();
   firstLetters.clear();
   formalNotices.clear();
+  insolvencies = INSOLVENCIES();
+  creditorRequests.clear();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
+  addressChecks.clear();
 };
+/** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
+const creditorRequests = new Map<string, (CreditorRequestItem & { cancelled: boolean })[]>();
+/** Open ones first; a cancelled one is not shown. */
+const requestsOf = (caseId: string): CreditorRequestItem[] =>
+  (creditorRequests.get(caseId) ?? [])
+    .filter((item) => !item.cancelled)
+    .toSorted((a, b) => Number(a.state === 'ANSWERED') - Number(b.state === 'ANSWERED'))
+    .map(({ cancelled: _cancelled, ...item }) => item);
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
 const emailed = new Map<string, number>();
 /** Texts sent here to each debtor (payment links), all creditors together: the cap of the week, without its week. */
@@ -286,6 +307,31 @@ const FIRST_LETTER = { reference: 'LR-2026-0142', date: '2026-09-15' };
 const firstLetters = new Map<string, NonNullable<CaseDetail['firstLetter']>>();
 /** Cases whose formal notice has left here by registered letter: nothing more for them in a grouped reminder. */
 const formalNotices = new Set<string>();
+/** A notice of collective procedure as the simulated API keeps it for a case (watch of the BODACC, 07/12/2026). */
+type Notice = Omit<CaseInsolvency, 'notice' | 'count' | 'claimDeadline' | 'canLift'> & { id: string };
+/**
+ * The notices of the BODACC not lifted for each case, the latest first. Garage Valmont is in receivership: a fictitious
+ * notice. As the API, any of them suspends every sending of the case, until the manager lifts them.
+ */
+const INSOLVENCIES = (): Map<string, Notice[]> =>
+  new Map([
+    [
+      'valmont',
+      [
+        {
+          id: 'avis-valmont-1',
+          kind: 'ANNOUNCEMENT',
+          family: 'OPENING',
+          nature: 'OPENING_RECOVERY',
+          judgedOn: '2026-11-17',
+          publishedOn: '2026-11-20',
+          court: 'Tribunal de commerce de Grenoble',
+          url: 'https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000001',
+        },
+      ],
+    ],
+  ]);
+let insolvencies = INSOLVENCIES();
 /**
  * Whether a case has a running plan, as the simulated plans say (Échéanciers): set by the plans themselves, which read the
  * cases (no import the other way).
@@ -296,6 +342,13 @@ export const readPlansWith = (read: (caseId: string) => boolean) => {
 };
 const closed = (item: Stored) => item.status === 'SETTLED' || item.status === 'LOST';
 const disputed = (item: Stored) => item.status === 'DISPUTE' || item.status === 'LITIGATION';
+/** As `insolventCases` of the API: a notice of the BODACC not lifted for an open case. */
+const insolvent = (item: Stored) => !closed(item) && (insolvencies.get(item.id)?.length ?? 0) > 0;
+/** For the queue of the page Appels, as the API: nobody is offered to call a debtor in a collective procedure. */
+export const insolventCase = (caseId: string) => {
+  const item = find(caseId);
+  return item !== undefined && insolvent(item);
+};
 /**
  * As `promisedUntil` of the API (question 218): the day of the last promise of payment noted on a call sheet of the case,
  * while it has not passed on the simulated day (the reminders wait until that day, included); null otherwise.
@@ -305,12 +358,20 @@ const promisedUntil = (item: Stored): string | null => {
   return day !== undefined && day >= TODAY ? day : null;
 };
 /**
- * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a dispute or a litigation, then a
- * plan its debtor accepted, on time or in default (the API suspends under any active plan, and never writes a default),
- * then a promise of payment until its day.
+ * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a collective procedure of the debtor
+ * (watch of the BODACC), a dispute or a litigation, then a plan its debtor accepted, on time or in default (the API
+ * suspends under any active plan, and never writes a default), then a promise of payment until its day.
  */
 const suspensionOf = (item: Stored): SendingRefusal | null =>
-  disputed(item) ? 'CASE_DISPUTED' : planRunning(item.id) ? 'PLAN_RESPECTED' : promisedUntil(item) ? 'PROMISE_PENDING' : null;
+  insolvent(item)
+    ? 'DEBTOR_INSOLVENT'
+    : disputed(item)
+      ? 'CASE_DISPUTED'
+      : planRunning(item.id)
+        ? 'PLAN_RESPECTED'
+        : promisedUntil(item)
+          ? 'PROMISE_PENDING'
+          : null;
 const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
 /** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
 const emailsOf = (item: Stored) => {
@@ -359,11 +420,13 @@ const nextInBatch = (item: Stored): BatchTemplate | SendingRefusal => {
 /** As a grouped reminder of the API, before the cap: the case, then the firm, then the level. */
 const batchChoiceOf = (item: Stored) => caseRefusal(item) ?? firmRefusal() ?? nextInBatch(item);
 /**
- * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, in dispute or litigation, under a promise
- * of payment until its day (its own plan suspends nothing), without first letter or e-mail address. An individual receives it.
+ * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, its debtor in a collective procedure, in
+ * dispute or litigation, under a promise of payment until its day (its own plan suspends nothing), without first letter
+ * or e-mail address. An individual receives it.
  */
 const planCaseRefusal = (item: Stored): SendingRefusal | null => {
   if (closed(item)) return 'CASE_CLOSED';
+  if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputed(item)) return 'CASE_DISPUTED';
   if (promisedUntil(item)) return 'PROMISE_PENDING';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
@@ -444,6 +507,22 @@ export const disputeByCall = (id: string, session: Session, reason: string): boo
   log(id, session, 'Passage en litige', reason, 'warning');
   return true;
 };
+/**
+ * « Demander l'avis du créancier » of a sheet « Litige » (07/12/2026), as `app.ask_creditor`: why it is refused (nobody to
+ * read it, another number of accounts than the confirmation said), or null when it may be asked.
+ */
+export const creditorRefusal = (id: string, accounts: number | undefined): 'NO_CREDITOR_ACCOUNT' | 'CHANGED' | null => {
+  const item = find(id);
+  const counted = item ? creditorFacts.accountsOf(item.creditorId) : 0;
+  if (counted === 0) return 'NO_CREDITOR_ACCOUNT';
+  return counted === accounts ? null : 'CHANGED';
+};
+/** The request of that sheet, after `creditorRefusal`: « Autre demande », in the words of the API, after the dispute. */
+export const askByCall = (id: string, session: Session, reason: CallDisputeReason) => {
+  const asked = { id: crypto.randomUUID(), topic: 'OTHER' as const, text: callDisputeRequest(reason), author: `${session.firstName} ${session.lastName}` };
+  creditorRequests.set(id, [{ ...asked, askedOn: todayInParis(), state: 'OPEN', answer: null, cancelled: false }, ...(creditorRequests.get(id) ?? [])]);
+  log(id, session, 'Demande au créancier', 'Avis sur la contestation', 'info');
+};
 /** « Annuler » of that sheet, as `app.undo_call_dispute`: the status the case had, if it is still in dispute. */
 export const undoCallDispute = (id: string, session: Session) => {
   const before = disputedByCall.get(id);
@@ -499,6 +578,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
+  addressCheck: addressChecks.get(item.id) ?? null,
   register: registerOf(item),
   principal: left(invoices),
   interest: 0,
@@ -532,13 +612,37 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   scenario: [],
   firstLetter: firstLetters.get(item.id) ?? null,
   contactLimit: null,
-  creditorContact: creditorFacts.contactOf(item.creditorId),
+  insolvency: insolvencyOf(item, session),
+  creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+  creditorRequests: requestsOf(item.id),
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+/**
+ * As `insolvencyOf` of the API: the latest notice not lifted for an open case, how many, the day the claim is declared
+ * before; lifted by the manager, or by the Director on a case of their own.
+ */
+const insolvencyOf = (item: Stored, session: Session): CaseDetail['insolvency'] => {
+  const pending = insolvencies.get(item.id) ?? [];
+  const [latest] = pending;
+  if (!latest || closed(item)) return null;
+  const { id, ...notice } = latest;
+  return {
+    ...notice,
+    notice: id,
+    count: pending.length,
+    claimDeadline: pending.map((one) => claimDeadline(one)).find((day) => day !== null) ?? null,
+    canLift: opens(session) && canActOnCase(session, ownership(item)),
+  };
+};
 /** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
 type Details = NonNullable<CaseDetail['correctable']>['details'];
 /** « Modifier le débiteur » (06/12/2026): what the case knows of its debtor, as typed here. */
 const changedDetails: Record<string, Details> = {};
+/**
+ * As the API (lot 7, 07/12/2026): the letter that came back from the address of a case, until the address is confirmed or
+ * changed. Empty in the simulation: no letter of the mockup came back.
+ */
+export const addressChecks = new Map<string, NonNullable<CaseDetail['addressCheck']>>();
 const detailsOf = (item: Stored): Details =>
   changedDetails[item.id] ?? {
     siret: /^SIRET /u.test(item.identifier) ? item.identifier.replace(/\D/gu, '') : '',
@@ -577,13 +681,14 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
+    addressCheck: addressChecks.get(item.id) ?? null,
     register: registerOf(item),
     principal: item.amount,
     interest,
     fees,
     remindersSent: 2,
     remindersTotal: 4,
-    risk: item.identifier === 'Particulier' ? null : { label: 'Élevé', reason: 'Deux promesses non tenues et retard supérieur à 60 jours' },
+    risk: item.identifier === 'Particulier' ? null : { level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' },
     contacts: [
       { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true },
       { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false },
@@ -630,7 +735,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'h2',
         title: 'Relance n°2 envoyée par e-mail',
-        detail: 'Modèle « Relance ferme » · ouvert le 13 nov.',
+        detail: 'Modèle « Relance ferme » · distribué le 13 nov.',
         date: '12 nov. 2026',
         actor: 'automatique',
         onBehalfOf: null,
@@ -726,6 +831,17 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         acknowledgmentId: null,
         verified: true,
       },
+      // A registered letter, as MySendingBox and La Poste follow it (06/12/2026; a made-up number).
+      {
+        id: 'x8',
+        channel: 'REGISTERED_LETTER',
+        title: 'Courrier recommandé · relance ferme',
+        text: 'N° 1A01234567890 · avisé le 14/11, en instance au bureau de poste',
+        when: '12/11 10:30',
+        delivery: 'SENT',
+        acknowledgmentId: null,
+        verified: true,
+      },
       {
         id: 'x6',
         channel: 'SMS_OUT',
@@ -782,7 +898,9 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     ],
     firstLetter: FIRST_LETTER,
     contactLimit: null,
-    creditorContact: creditorFacts.contactOf(item.creditorId),
+    insolvency: insolvencyOf(item, session),
+    creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+    creditorRequests: requestsOf(item.id),
   };
 }
 
@@ -1133,6 +1251,10 @@ export const caseHandlers = [
       const siren = sirenOf(item);
       if (siret && siren && item.identifier !== 'SIRET à compléter' && !siret.startsWith(siren))
         return HttpResponse.json({ code: 'INVALID', fields: ['siret'] }, { status: 422 });
+      // As the API: a new address is checked anew; the check of the old one is lifted.
+      const before = detailsOf(item);
+      if (before.address !== parsed.data.address.trim() || before.postalCode !== parsed.data.postalCode || before.city !== parsed.data.city.trim())
+        addressChecks.delete(item.id);
       changedDetails[item.id] = {
         siret,
         address: parsed.data.address.trim(),
@@ -1143,6 +1265,18 @@ export const caseHandlers = [
       };
       if (siret) item.identifier = `SIRET ${siretText(siret)}`;
       log(item.id, session, 'Coordonnées du débiteur modifiées', 'SIRET, adresse ou interlocuteur');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/address/confirm',
+    // As the API (lot 7): whoever acts on the case; the letter shown, or 409.
+    acting(async (item, session, { request }) => {
+      const parsed = addressConfirmation.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['sending'] }, { status: 422 });
+      if (addressChecks.get(item.id)?.sending !== parsed.data.sending) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      addressChecks.delete(item.id);
+      log(item.id, session, 'Adresse confirmée', 'Après un courrier revenu : les courriers peuvent repartir');
       return done();
     }),
   ),
@@ -1176,6 +1310,7 @@ export const caseHandlers = [
         const detail = detailOf(item, session);
         if (template !== 'FRIENDLY' && !detail.firstLetter) return refuse('NO_FIRST_LETTER');
         if (!detail.mainContact.address.trim()) return refuse('NO_ADDRESS');
+        if (detail.addressCheck) return refuse('ADDRESS_TO_CHECK');
         // As the API: without a valid key of the service in the vault, nothing is asked of it (the values of the firm between
         // brackets are not simulated, as for an e-mail).
         if (!serviceReady('MYSENDINGBOX_API_KEY')) return refuse('SERVICE_NOT_READY');
@@ -1259,6 +1394,26 @@ export const caseHandlers = [
     }),
   ),
   http.post(
+    '/api/cases/:id/insolvency-lift',
+    // As `app.lift_insolvency`: the manager, or the Director on a case of their own; every notice not lifted at once, as the
+    // page showed them (the latest and how many), with a reason kept in the history.
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      if (!opens(session)) return forbidden();
+      const parsed = insolvencyLiftBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const item = find(String(params.id));
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      const pending = insolvencies.get(item.id) ?? [];
+      if (closed(item) || pending[0]?.id !== parsed.data.notice || pending.length !== parsed.data.count)
+        return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      insolvencies.delete(item.id);
+      audit(session, `Suspension pour procédure collective levée : ${pending.length} avis du BODACC`);
+      log(item.id, session, 'Suspension levée malgré la procédure collective', parsed.data.reason, 'warning');
+      return done();
+    }),
+  ),
+  http.post(
     '/api/cases/:id/payment-links',
     // As `PaymentLinks.send` of the API, in the order of its rules.
     guarded<Info>(staffWithCases, async ({ request, params }, session) => {
@@ -1272,7 +1427,9 @@ export const caseHandlers = [
       if (!canActOnCase(session, ownership(item))) return forbidden();
       const refuse = (code: string) => HttpResponse.json({ code }, { status: 409 });
       if (closed(item)) return refuse('CASE_CLOSED');
-      // Nothing asks for a payment during a dispute or a litigation; a plan stops nothing here.
+      // Nothing asks for a payment during a collective procedure of the debtor, a dispute or a litigation; a plan stops
+      // nothing here.
+      if (insolvent(item)) return refuse('DEBTOR_INSOLVENT');
       if (disputed(item)) return refuse('CASE_DISPUTED');
       // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
       if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
@@ -1305,10 +1462,41 @@ export const caseHandlers = [
     '/api/cases/:id/creditor-requests',
     acting(async (item, session, { request }) => {
       const body = creditorRequestBody.parse(await request.json());
-      const contact = creditorFacts.contactOf(item.creditorId);
-      if (!contact) return HttpResponse.json({ code: 'NO_CREDITOR_CONTACT' }, { status: 409 });
-      if (contact.email.toLowerCase() !== body.to.toLowerCase()) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      // As the API: nobody to read it, or another number of accounts than the confirmation said.
+      const accounts = creditorFacts.accountsOf(item.creditorId);
+      if (accounts === 0) return HttpResponse.json({ code: 'NO_CREDITOR_ACCOUNT' }, { status: 409 });
+      if (accounts !== body.accounts) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const asked = { id: crypto.randomUUID(), topic: body.topic, text: body.text, author: `${session.firstName} ${session.lastName}` };
+      creditorRequests.set(item.id, [
+        { ...asked, askedOn: todayInParis(), state: 'OPEN', answer: null, cancelled: false },
+        ...(creditorRequests.get(item.id) ?? []),
+      ]);
       log(item.id, session, 'Demande au créancier', CREDITOR_REQUEST_TOPICS[body.topic], 'info');
+      return done();
+    }),
+  ),
+  // « Lever le litige » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
+  http.post(
+    '/api/cases/:id/dispute/lift',
+    acting(async (item, session, { request }) => {
+      const body = disputeLiftBody.parse(await request.json());
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (item.status !== 'DISPUTE') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      disputedByCall.delete(item.id);
+      Object.assign(item, { status: 'REMINDER', statusLabel: 'En relance', group: 'reminder' });
+      log(item.id, session, 'Litige levé', body.reason, 'success');
+      return done();
+    }),
+  ),
+  // « Annuler la demande », and the « Annuler » of its toast: an open request only.
+  http.put(
+    '/api/cases/:id/creditor-requests/:requestId/cancel',
+    acting(async (item, _session, { request, params }) => {
+      const body = creditorRequestCancel.parse(await request.json());
+      const found = (creditorRequests.get(item.id) ?? []).find((entry) => entry.id === params.requestId);
+      if (!found) return notFound();
+      if (found.state !== 'OPEN' || found.cancelled === body.cancelled) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      found.cancelled = body.cancelled;
       return done();
     }),
   ),

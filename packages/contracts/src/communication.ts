@@ -26,11 +26,14 @@ export const SOURCE_LABELS: Record<z.infer<typeof coordinateSource>, string> = {
 
 export const callTarget = z.object({
   caseId: z.string(),
-  kind: z.enum(['CALL', 'CALLBACK', 'MISSED']),
+  /** PROMISE: the last promise of payment of the case, its day passed without the money (07/12/2026). */
+  kind: z.enum(['CALL', 'CALLBACK', 'MISSED', 'PROMISE']),
   debtor: z.string(),
   siret: z.string(),
   creditor: z.string(),
   creditorId: z.string(),
+  /** The active accounts of the creditor's space, told of « Demander l'avis du créancier » (07/12/2026): 0, nobody to ask. */
+  creditorAccounts: z.number().int().nonnegative(),
   contact: z.string(),
   role: z.string(),
   amount: cents,
@@ -45,6 +48,12 @@ export const callTarget = z.object({
   note: z.string(),
   doneOutcome: callOutcome.nullable(),
   history: z.array(z.object({ channel: z.string(), text: z.string(), when: z.string() })),
+  /**
+   * The assistant is preparing the summary of the last call of the caller on this case (07/12/2026): its recording was
+   * announced, it has ended, and no proposal has come yet. The screen waits for `ai`.
+   */
+  aiPending: z.boolean(),
+  /** The sheet proposed by the assistant after the last call of the caller on this case, while nobody has decided on it. */
   ai: z
     .object({
       lines: z.array(z.object({ who: z.string(), text: z.string() })),
@@ -66,6 +75,11 @@ export const callsData = z.object({
   /** Paramètres techniques › Secrets et clés: the address of the 3CX instance, null until typed. */
   pbxUrl: z.url({ protocol: /^https$/u }).nullable(),
   tcx: z.enum(['CONNECTED', 'DOWN']),
+  /**
+   * After a call whose recording was announced, the assistant transcribes it and proposes its sheet (Paramètres ›
+   * Assistant IA, « Transcription et résumé des appels »; the AI and its transcription configured, 3CX reached).
+   */
+  aiAfterCall: z.boolean(),
   targets: z.array(callTarget),
   active: z.object({ caseId: z.string(), seconds: z.number().int(), announced: z.boolean(), phone: z.string() }).nullable(),
   colleagues: z.array(z.object({ extension: z.string(), name: z.string(), state: z.string(), available: z.boolean() })),
@@ -177,8 +191,19 @@ export const emailThread = z.object({
   archived: z.boolean(),
   canAct: z.boolean().optional(),
   replies: z.array(z.object({ id: z.string(), text: z.string(), status: z.enum(['SENT', 'FAILED']), when: z.string() })),
+  /** The sorting of the last message received, proposed by the assistant (docs/ia.md): shown, never applied. */
   ai: z
-    .object({ summary: z.string(), facts: z.array(z.object({ k: z.string(), v: z.string() })), actions: z.array(z.string()), draft: z.string().nullable() })
+    .object({
+      summary: z.string(),
+      facts: z.array(z.object({ k: z.string(), v: z.string() })),
+      actions: z.array(z.string()),
+      /** The last draft of an answer to this message, asked by a colleague. */
+      draft: z.string().nullable(),
+      /** The category shown is the one the assistant proposed: nobody has chosen it, nothing has recorded it. */
+      categoryProposed: z.boolean().optional(),
+      /** A draft may be asked now (`POST /emails/:id/ai-draft`): drafts switched on, a case acted on, none refused for this message. */
+      draftable: z.boolean().optional(),
+    })
     .nullable(),
 });
 export type EmailThread = z.infer<typeof emailThread>;

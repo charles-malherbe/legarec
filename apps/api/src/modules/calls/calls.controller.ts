@@ -68,12 +68,22 @@ export class CallsController {
     await this.calls.unqualify(me(), id);
   }
 
+  /** After a call whose recording was announced: the assistant transcribes it and proposes its sheet (docs/ia.md, « Appels »). */
+  @Post(':id/ai-summary')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async aiSummary(@Param('id') id: string) {
+    await this.calls.aiSummary(me(), id);
+  }
+
   @Post(':id/ai-decision')
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
-  async aiDecision(@Param('id') id: string, @Body({ schema: bodies['POST /calls/:id/ai-decision'] }) _body: In<'POST /calls/:id/ai-decision'>) {
-    await this.calls.aiDecision(me(), id);
+  async aiDecision(@Param('id') id: string, @Body({ schema: bodies['POST /calls/:id/ai-decision'] }) body: In<'POST /calls/:id/ai-decision'>) {
+    await this.calls.aiDecision(me(), id, body.decision);
   }
 }

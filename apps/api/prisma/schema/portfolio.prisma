@@ -68,6 +68,8 @@ model Creditor {
   version       Int            @default(1)
   updatedBy     String?        @map("updated_by") @db.Uuid
   updatedAt     DateTime       @default(now()) @map("updated_at") @db.Timestamptz(3)
+  /// The last month whose « rapport disponible » notice was queued (proposition 13): written by the clock alone.
+  reportNoticeMonth DateTime?  @map("report_notice_month") @db.Date
 
   users        User[]                @relation("AccountsOfCreditor")
   manager      User?                 @relation("ManagedCreditors", fields: [managerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -262,6 +264,12 @@ model Case {
   anonymizedAt         DateTime?  @map("anonymized_at") @db.Timestamptz(3)
   /// Shown only: computed by PostgreSQL from `closedOn`.
   purgeAfter           DateTime?  @map("purge_after") @db.Date
+  /// A letter came back for want of a right address (lot 7): no letter leaves until the address is confirmed or changed.
+  addressCheckSince    DateTime?  @map("address_check_since") @db.Timestamptz(3)
+  /// The letter that came back, named by « Confirmer l'adresse ».
+  addressCheckSending  String?    @map("address_check_sending") @db.Uuid
+  /// The last time a person typed or confirmed the address (trigger `cases_address_changed`, « Confirmer l'adresse »).
+  addressCheckedAt     DateTime?  @map("address_checked_at") @db.Timestamptz(3)
 
   mandate  Mandate?    @relation(fields: [mandateId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   invoices CaseInvoice[]
@@ -279,10 +287,12 @@ model Case {
   installments Installment[]
   documents Document[]
   portalMessages PortalMessage[]
+  creditorRequests CreditorRequest[]
   plannedReminders PlannedReminder[]
   sendings         Sending[]
   sealedLetters    SealedLetter[]
   calls            Call[]
+  insolvencies     CaseInsolvency[]
   litigation LitigationFile[]
 
   @@unique([id, creditorId], map: "cases_id_creditor")
@@ -567,6 +577,13 @@ model Sending {
   undeliveredAt DateTime?      @map("undelivered_at") @db.Timestamptz(3)
   undeliveredReason String?    @map("undelivered_reason")
   complainedAt  DateTime?      @map("complained_at") @db.Timestamptz(3)
+  /// What La Poste says of a registered letter (API Suivi v2, 06/12/2026): the number it is tracked by, as MySendingBox
+  /// gives it, and the day a notice was left because nobody signed for it. Written once each, by the worker alone.
+  trackingNumber String?       @map("tracking_number")
+  presentedAt   DateTime?      @map("presented_at") @db.Timestamptz(3)
+  /// The signed acknowledgment of receipt of a registered letter (question 316): the document of the case that holds the
+  /// proof MySendingBox gave, filed by the worker once. Read by the team, never by the creditor.
+  acknowledgmentId String?     @map("acknowledgment_id") @db.Uuid
 
   case     Case      @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   contact  CaseContact? @relation(fields: [contactId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
@@ -638,6 +655,9 @@ model LitigationFile {
 
 enum AiFeature {
   CASE_SUMMARY
+  EMAIL_TRIAGE
+  EMAIL_DRAFT
+  CALL_SUMMARY
 
   @@map("ai_feature")
 }
@@ -681,6 +701,10 @@ model AiSuggestion {
   decidedAt     DateTime?  @map("decided_at") @db.Timestamptz(3)
   decidedFor    String?    @map("decided_for") @db.Uuid
   askedBy       String?    @map("asked_by") @db.Uuid
+  /// The message received that a sorting or a draft answers (EMAIL_TRIAGE, EMAIL_DRAFT).
+  exchangeId    String?    @map("exchange_id") @db.Uuid
+  /// The call summarized (CALL_SUMMARY).
+  callId        String?    @map("call_id") @db.Uuid
   createdAt     DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
   @@index([caseId, createdAt(sort: Desc)], map: "ai_suggestions_case")
@@ -710,6 +734,16 @@ model AiImportColumns {
   @@index([importId, createdAt(sort: Desc)], map: "ai_import_columns_import")
   @@index([createdAt], map: "ai_import_columns_month")
   @@map("ai_import_columns")
+}
+
+/// The state of an extension at the last reading of 3CX (question 243): written by app.record_presence(), read by
+/// app.colleague_presence() only.
+model ExtensionPresence {
+  extension String   @id
+  state     String
+  readAt    DateTime @default(dbgenerated("now()")) @map("read_at") @db.Timestamptz(3)
+
+  @@map("extension_presence")
 }
 
 /// A call of the team (lot T), placed from a case or received from a known number, and its sheet.

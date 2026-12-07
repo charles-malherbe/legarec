@@ -139,3 +139,15 @@ model PhoneOptOut {
 
   @@map("phone_opt_outs")
 }
+
+/// An answer posted by SMS Partner (`POST /hooks/smspartner/:token`), until the worker files it in its conversation.
+model SmsInbox {
+  id         String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  digest     String   @unique
+  sender     String
+  body       String
+  stop       Boolean
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@map("sms_inbox")
+}

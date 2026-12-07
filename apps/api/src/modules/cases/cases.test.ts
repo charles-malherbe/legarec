@@ -1275,3 +1275,133 @@ describe('what Resend said of a case (question 226)', () => {
     expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
   });
 });
+
+describe('the letters of a case (06/12/2026)', () => {
+  it('are lines of the exchanges, with the number of a registered letter and what MySendingBox and La Poste said of it', async () => {
+    const { id } = await open('manager');
+    /** A letter as the worker leaves it, then what MySendingBox and La Poste said of it. */
+    const letter = async (channel: 'LETTER' | 'REGISTERED_LETTER', template: string, day: number, status: string, facts = '') => {
+      const [made] = await rows<{ id: string }>(
+        `INSERT INTO sendings (case_id, creditor_id, channel, template, created_by, created_at)
+         SELECT c.id, c.creditor_id, $2::sending_channel, $3, $4, '2026-11-${day}T07:00:00Z' FROM cases c WHERE c.id = $1 RETURNING id`,
+        [id, channel, template, test.s.manager],
+      );
+      if (status === 'QUEUED') return;
+      if (status === 'FAILED') {
+        await rows("UPDATE sendings SET status = 'FAILED', failure = 'REFUSED' WHERE id = $1", [made!.id]);
+        return;
+      }
+      await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [made!.id]);
+      if (status === 'SENT')
+        await rows(
+          `UPDATE sendings SET status = 'SENT', sent_at = created_at + interval '1 second', confirmed_at = created_at + interval '1 day'${facts ? `, ${facts}` : ''} WHERE id = $1`,
+          [made!.id],
+        );
+    };
+    await letter(
+      'REGISTERED_LETTER',
+      'FORMAL_NOTICE',
+      10,
+      'SENT',
+      "tracking_number = '1A01234567890', presented_at = '2026-11-12T09:00:00Z', delivered_at = '2026-11-13T09:00:00Z'",
+    );
+    await letter('REGISTERED_LETTER', 'FIRM', 11, 'SENT', "tracking_number = '1A01234567891', presented_at = '2026-11-13T09:00:00Z'");
+    await letter(
+      'REGISTERED_LETTER',
+      'FIRM',
+      12,
+      'SENT',
+      "presented_at = '2026-11-14T09:00:00Z', undelivered_at = '2026-11-28T09:00:00Z', undelivered_reason = 'RETURNED'",
+    );
+    await letter('LETTER', 'FRIENDLY', 13, 'SENT');
+    await letter('REGISTERED_LETTER', 'FRIENDLY', 14, 'UNCERTAIN');
+    await letter('LETTER', 'FRIENDLY', 15, 'FAILED');
+    await letter('REGISTERED_LETTER', 'FIRM', 16, 'QUEUED');
+    const seen = await detail('manager', id);
+    const letters = seen.exchanges.filter((item) => item.channel === 'LETTER' || item.channel === 'REGISTERED_LETTER');
+    expect(letters.map(({ channel, title, text, delivery }) => ({ channel, title, text, delivery }))).toEqual([
+      { channel: 'REGISTERED_LETTER', title: 'Courrier recommandé · relance ferme', text: 'En cours d’envoi', delivery: 'QUEUED' },
+      { channel: 'LETTER', title: 'Courrier · relance amiable', text: 'Non envoyé', delivery: 'FAILED' },
+      {
+        channel: 'REGISTERED_LETTER',
+        title: 'Courrier recommandé · relance amiable',
+        text: 'Sans réponse de MySendingBox : à trancher dans Relances, encart « Envois incertains »',
+        delivery: 'UNCERTAIN',
+      },
+      { channel: 'LETTER', title: 'Courrier · relance amiable', text: '', delivery: 'SENT' },
+      { channel: 'REGISTERED_LETTER', title: 'Courrier recommandé · relance ferme', text: 'retourné à l’expéditeur le 28/11', delivery: 'UNDELIVERED' },
+      {
+        channel: 'REGISTERED_LETTER',
+        title: 'Courrier recommandé · relance ferme',
+        text: 'N° 1A01234567891 · avisé le 13/11, en instance au bureau de poste',
+        delivery: 'SENT',
+      },
+      { channel: 'REGISTERED_LETTER', title: 'Courrier recommandé · mise en demeure', text: 'N° 1A01234567890 · distribué le 13/11', delivery: 'DELIVERED' },
+    ]);
+    // Each one is a proof of sending (filter « Preuves d’envoi »), and nobody else sees any of it.
+    expect(letters.every((item) => item.delivery !== null && item.acknowledgmentId === null)).toBe(true);
+    expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
+  });
+});
+
+describe('the score of risk (questions 102 and 360)', () => {
+  /** A promise of payment noted on a call 20 days ago, for a day `dueAgo` days ago (negative: still to come). */
+  const promise = (id: string, cents: number, dueAgo: number) =>
+    rows(
+      `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, promise_cents, promise_on, promise_method, qualified_at)
+       SELECT id, creditor_id, 'OUTBOUND', $2, now() - interval '20 days', now() - interval '20 days', 'PROMISE_TO_PAY', 'PROMESSE', $3, $4::date,
+         'TRANSFER', now() - interval '20 days' FROM cases WHERE id = $1`,
+      [id, test.s.manager, cents, daysAgo(dueAgo)],
+    );
+  let cheque = 9_100_000;
+  /** A cheque received `ago` days ago; a bounced one is reversed by its own line. */
+  const pay = (id: string, cents: number, ago: number, status: 'CASHED' | 'BOUNCED' = 'CASHED') =>
+    rows(
+      `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, settled_at, bounced_at, cheque_number, bank, recorded_by)
+         SELECT id, creditor_id, 'CHEQUE', $2, $3::payment_status, $4::date, CASE WHEN $3 = 'CASHED' THEN now() END, CASE WHEN $3 = 'BOUNCED' THEN now() END,
+           $5, 'BNP', $6 FROM cases WHERE id = $1 RETURNING id, case_id, creditor_id)
+       , a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT p.case_id, p.creditor_id, p.id, 'OVERPAYMENT', $2 FROM p
+         RETURNING id, payment_id, case_id, creditor_id)
+       INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
+       SELECT a.case_id, a.creditor_id, a.payment_id, 'OVERPAYMENT', -$2, a.id FROM a WHERE $3 = 'BOUNCED'`,
+      [id, cents, status, daysAgo(ago), String((cheque += 1)), test.s.manager],
+    );
+  const small = () => [invoice({ issuedOn: daysAgo(40), dueOn: daysAgo(10), amount: 50_000, left: 50_000 })];
+
+  it('counts the promises not kept on the case: their day has passed without what was promised, a bounced cheque apart', async () => {
+    const { id } = await open('manager', { invoices: small() });
+    expect((await detail('manager', id)).risk).toEqual({ level: 'LOW', label: 'Faible', reason: 'Retard de 10 jours, aucune promesse non tenue' });
+    await promise(id, 20_000, 5);
+    // A promise whose day is still to come is no promise not kept.
+    await promise(id, 20_000, -3);
+    expect((await detail('manager', id)).risk).toEqual({ level: 'MEDIUM', label: 'Moyen', reason: 'Une promesse non tenue' });
+    await promise(id, 20_000, 2);
+    expect((await detail('manager', id)).risk).toEqual({ level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' });
+    // A cheque returned unpaid keeps nothing; one received before the second day keeps that one, too late for the first.
+    await pay(id, 20_000, 3, 'BOUNCED');
+    expect((await detail('manager', id)).risk?.level).toBe('HIGH');
+    await pay(id, 20_000, 3);
+    expect((await detail('manager', id)).risk).toEqual({ level: 'MEDIUM', label: 'Moyen', reason: 'Une promesse non tenue' });
+  });
+
+  it('weighs a long delay with a large amount, and a collective procedure published at the BODACC', async () => {
+    const late = await open('manager', { invoices: [invoice({ issuedOn: daysAgo(150), dueOn: daysAgo(120), amount: 1_500_000, left: 1_200_000 })] });
+    expect((await detail('manager', late.id)).risk).toMatchObject({ level: 'HIGH', reason: expect.stringMatching(/^Retard de 120 jours et 12\s000\s€ dus$/u) });
+    const number = siren();
+    const { id } = await open('manager', { number, invoices: small() });
+    await rows(
+      `INSERT INTO insolvency_notices (siren, bodacc_id, kind, published_on, family, nature, judged_on, court, url)
+       VALUES ($1, 'B202699000001', 'ANNOUNCEMENT', '2026-12-04', 'OPENING', 'OPENING_RECOVERY', '2026-12-01', 'Tribunal de commerce de Lyon',
+         'https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:B202699000001')`,
+      [number],
+    );
+    expect((await detail('manager', id)).risk).toEqual({ level: 'HIGH', label: 'Élevé', reason: 'Procédure collective publiée au BODACC' });
+  });
+
+  it('is never given to an individual, a sole trader or a company whose legal form is unknown', async () => {
+    const individual = await open('manager', { kind: 'INDIVIDUAL', number: '', legalForm: '', name: 'Julie Mercier', contacts: [], invoices: small() });
+    const soleTrader = await open('manager', { kind: 'SOLE_TRADER', legalForm: '1000', invoices: small() });
+    const unknown = await open('manager', { legalForm: '', invoices: small() });
+    for (const { id } of [individual, soleTrader, unknown]) expect((await detail('manager', id)).risk).toBeNull();
+  });
+});

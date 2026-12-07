@@ -240,10 +240,10 @@ export const firmGroups = (): SettingGroup[] => [
   {
     label: 'Communication',
     items: [
-      section('sms', 'SMS', 'OVHcloud : expéditeur, plages, crédits', 'sms', '', 'neutral', [
-        block('sending', 'Envoi des SMS · OVHcloud', 'Les SMS de relance partent par l’API SMS d’OVHcloud. Paramètres communs à tous les envois.', [
-          value('provider', 'Fournisseur', 'Compte SMS OVHcloud, clé d’API dans Secrets et clés', 'OVHcloud SMS'),
-          value('sender', 'Expéditeur', 'Numéro qui reçoit les réponses des débiteurs', '[NUMÉRO SMS]'),
+      section('sms', 'SMS', 'SMS Partner : expéditeur, plages, crédits', 'sms', '', 'neutral', [
+        block('sending', 'Envoi des SMS · SMS Partner', 'Les SMS de relance partent par l’API de SMS Partner. Paramètres communs à tous les envois.', [
+          value('provider', 'Fournisseur', 'Compte SMS Partner, clé d’API dans Secrets et clés', 'SMS Partner'),
+          value('sender', 'Expéditeur', 'Numéro qui reçoit les réponses des débiteurs', 'Numéro court de SMS Partner'),
           value('stop', 'Désinscription', 'Mention « STOP : répondez STOP » ajoutée à chaque SMS', 'Réponse STOP'),
           value('sms-hours', 'Plages d’envoi', 'Aucun envoi les dimanches et jours fériés', 'Celles des e-mails et SMS (Paramètres › Relances)'),
           value('credits', 'Crédits disponibles', 'Rechargement automatique sous 2 000 crédits', '—'),
@@ -435,9 +435,17 @@ export const technicalGroups = (): SettingGroup[] => [
             value('domain', 'Domaine d’envoi', 'Enregistrements SPF et DKIM vérifiés chez Resend', 'mail.legarec.fr'),
             value('from', 'Expéditeur', 'Adresse sans réponse', 'LEGAREC <ne-pas-repondre@mail.legarec.fr>'),
             value('reply', 'Adresse de réponse', 'Relances 1 à 3 seulement : les réponses arrivent dans « E-mails » (OVH)', 'recouvrement@legarec.fr'),
-            value('events', 'Événements suivis', 'Reçus par webhook et affichés dans l’historique du dossier', 'Distribué, ouvert, clic, rebond, plainte'),
-            sw('e1', 'Suivi des ouvertures', 'Affiche « ouvert le… » dans l’historique du dossier'),
-            sw('e2', 'Suivi des clics', 'Indique si le lien de paiement a été ouvert'),
+            value('events', 'Événements suivis', 'Reçus par webhook et affichés dans l’historique du dossier', 'Distribué, rebond, plainte'),
+            // Off and locked (question 225, 07/12/2026): a tracking pixel needs the consent of whoever receives the e-mail (CNIL,
+            // 12/03/2026), and Resend tracks a whole domain, the e-mails of the accounts included.
+            sw(
+              'e1',
+              'Suivi des ouvertures',
+              'Coupé : un pixel de suivi demande le consentement du destinataire (recommandation de la CNIL du 12/03/2026)',
+              false,
+              true,
+            ),
+            sw('e2', 'Suivi des clics', 'Coupé : chaque lien passerait par une adresse de suivi, liens des e-mails de compte compris', false, true),
           ]),
           block('ovh', 'Messagerie de l’équipe · OVH MX Plan', 'Boîtes e-mail du service, en SMTP pour l’envoi et en IMAP pour la réception.', [
             value('shared', 'Boîte partagée', 'Réception seule : personne n’écrit depuis cette boîte', 'recouvrement@legarec.fr'),
@@ -501,6 +509,8 @@ export const technicalGroups = (): SettingGroup[] => [
               ['Resend', 'E-mails transactionnels : quittances, liens de paiement, relances automatiques, codes', off],
               ['OVH MX Plan', 'Messagerie de l’équipe en SMTP / IMAP', off],
               ['MySendingBox', 'Lettres recommandées et courriers postaux · comptes test et production', off],
+              // Added to the mockup (06/12/2026): La Poste tells what became of a registered letter posted for real.
+              ['La Poste', 'Suivi des lettres recommandées (API Suivi v2)', off],
               ['OVHcloud Object Storage', 'Stockage S3 des documents, pièces et courriers', off],
               ['Signature électronique', 'Signature des échéanciers par le débiteur', off],
               ['Données entreprises', 'Vérification SIREN, procédures collectives', off],
@@ -608,11 +618,18 @@ export function integrationStates(
         : all('MYSENDINGBOX_TEST_API_KEY')
           ? { text: 'Test seulement · aucun courrier réel', tone: 'warning' }
           : { text: 'Serveur en test · clé de test à saisir', tone: 'warning' };
+  // La Poste follows only the registered letters posted for real (06/12/2026); its key may be typed beforehand.
+  const laPoste: Cell = !all('LAPOSTE_API_KEY')
+    ? KEY_MISSING
+    : letters === 'production' && chosen
+      ? CONNECTED
+      : { text: 'Inactif tant que les courriers sont en test', tone: 'neutral' };
   const states: Record<string, Cell> = {
     'Logiciel comptable des créanciers': { text: 'Non connecté', tone: 'neutral' },
     Resend: all('RESEND_API_KEY') ? CONNECTED : KEY_MISSING,
     'OVH MX Plan': all('OVH_API_APP_KEY', 'OVH_API_APP_SECRET', 'OVH_API_CONSUMER_KEY') ? CONNECTED : KEY_MISSING,
     MySendingBox: mySendingBox,
+    'La Poste': laPoste,
     // Without both keys, the files stay on the disk of the server (storage-keys.ts).
     'OVHcloud Object Storage': all('S3_ACCESS_KEY', 'S3_SECRET_KEY') ? CONNECTED : { text: 'Fichiers sur le serveur', tone: 'warning' },
     // Replaced by « Accepter cet échéancier » in the debtor's space (DECISIONS.md, 25/11/2026).

@@ -3,38 +3,51 @@
 <head>
 <meta charset="utf-8">
 <title>Échéancier {{case.reference}}</title>
+{{> charte}}
 <style>
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; color: #1d2433; line-height: 1.5; }
-  h1 { font-size: 18pt; margin: 0 0 4mm; color: #14284b; }
-  h2 { font-size: 12pt; margin: 8mm 0 2mm; color: #14284b; }
-  .firm { font-size: 9pt; color: #555555; margin-bottom: 10mm; }
-  table { width: 100%; border-collapse: collapse; margin: 4mm 0; }
-  th, td { text-align: left; padding: 2mm 0; border-bottom: 0.3mm solid #d8dce5; }
-  td.amount, th.amount { text-align: right; white-space: nowrap; }
-  .total td { font-weight: bold; border-bottom: none; }
-  .legal { font-size: 8.5pt; color: #555555; margin-top: 12mm; }
+  /*
+    Payment plan proposed to a debtor (question 76), at the charte of the cabinet's models (06/12/2026), its texts unchanged:
+    the logo and the firm, the title, the installments and their total, the means of payment in a box, then the legal line.
+  */
+  @page {
+    size: A4;
+    margin: 16mm 16mm 20mm;
+    @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
+  }
+  @page :first {
+    @bottom-right { content: none; }
+  }
+  .lines { margin: 4mm 0; }
 </style>
 </head>
 <body>
-  <div class="firm">
-    <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
-    {{firm.address}} · {{firm.phone}}<br>
-    SIREN {{firm.siren}}
-  </div>
-  <h1>Échéancier de paiement</h1>
-  <p>Dossier {{case.reference}}, pour le compte de <strong>{{creditor.name}}</strong>.</p>
+  <header class="doc-head">
+    <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+    <div class="issuer">
+      <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
+      {{firm.address}} · {{firm.phone}}<br>
+      SIREN {{firm.siren}}
+    </div>
+  </header>
+  <h1 class="title">Échéancier de paiement</h1>
+  <div class="rule"></div>
+  <p>Dossier <span class="ref">{{case.reference}}</span>, pour le compte de <strong>{{creditor.name}}</strong>.</p>
   <p>Proposé à <strong>{{debtor.name}}</strong> : {{plan.total}} en {{plan.count}} mensualités.</p>
-  <table>
-    <tr><th>N°</th><th>Échéance</th><th class="amount">Montant</th></tr>
-    {{#each installments}}<tr><td>{{number}}</td><td>{{dueOn}}</td><td class="amount">{{amount}}</td></tr>{{/each}}
-    <tr class="total"><td colspan="2">Total</td><td class="amount">{{plan.total}}</td></tr>
+  <table class="lines">
+    <thead><tr><th>N°</th><th>Échéance</th><th class="num">Montant</th></tr></thead>
+    <tbody>
+      {{#each installments}}<tr><td>{{number}}</td><td>{{dueOn}}</td><td class="num">{{amount}}</td></tr>{{/each}}
+      <tr class="total"><td colspan="3"><div class="sum"><span>Total</span><span>{{plan.total}}</span></div></td></tr>
+    </tbody>
   </table>
   <h2>Moyen de paiement</h2>
-  {{#if plan.transfer}}
-  <p>Par virement à l’ordre de {{payment.holder}}<br>IBAN {{payment.iban}} · BIC {{payment.bic}}<br>Indiquez la référence {{case.reference}} dans le libellé.</p>
-  {{else}}
-  <p>Par chèque à l’ordre de {{payment.chequePayee}}, envoyé à {{payment.chequeAddress}}.<br>Indiquez la référence {{case.reference}} au dos du chèque.</p>
-  {{/if}}
-  <p class="legal">Cet échéancier prend effet lorsque vous l’acceptez dans votre espace de paiement : la date de votre accord et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.</p>
+  <div class="box">
+    {{#if plan.transfer}}
+    <p>Par virement à l’ordre de {{payment.holder}}<br>IBAN {{payment.iban}} · BIC {{payment.bic}}<br>Indiquez la référence <span class="ref">{{case.reference}}</span> dans le libellé.</p>
+    {{else}}
+    <p>Par chèque à l’ordre de {{payment.chequePayee}}, envoyé à {{payment.chequeAddress}}.<br>Indiquez la référence <span class="ref">{{case.reference}}</span> au dos du chèque.</p>
+    {{/if}}
+  </div>
+  <p class="small foot">Cet échéancier prend effet lorsque vous l’acceptez dans votre espace de paiement : la date de votre accord et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.</p>
 </body>
 </html>

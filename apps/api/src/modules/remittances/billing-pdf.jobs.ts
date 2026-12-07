@@ -1,11 +1,9 @@
 import { formatCents, formatSiren } from '@legarec/contracts';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
+import { charteTemplate } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
@@ -85,6 +83,7 @@ export function billingView(print: BillingPrint, current: Firm) {
   } else if (print.settledOn) notes.push(`Facture réglée le ${day(print.settledOn)} par déduction du reversement.`);
   const identity = `${firm.name}, ${firm.legalForm}. ${firm.rcs}`;
   return {
+    credit,
     firm: { ...firm, siren: formatSiren(firm.siren) },
     document: { title: credit ? 'Avoir' : 'Facture', number: print.number, issuedOn: day(print.issuedOn) },
     corrected: print.corrected ? { number: print.corrected.number, issuedOn: day(print.corrected.issuedOn) } : null,
@@ -101,16 +100,27 @@ export function billingView(print: BillingPrint, current: Firm) {
       vat: money(print.vat),
       vatLabel: vatLabel(print.net, print.vat),
       gross: money(print.gross),
-      label: credit ? 'Total de l’avoir TTC' : 'Total TTC',
+      // « Net à payer TTC » of the cabinet's model of invoice (06/12/2026).
+      label: credit ? 'Total de l’avoir TTC' : 'Net à payer TTC',
     },
     notes,
-    // The mentions of the screen « Facturation » (maquette), with the values of the firm.
-    legal: credit
-      ? [identity]
-      : [
-          `${byHand ? 'Paiement à 30 jours, par virement ou par chèque.' : 'Paiement à 30 jours, ou par déduction du reversement.'} Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
-          identity,
-        ],
+    // The mentions of the screen « Facturation » (maquette), with the values of the firm: the terms of payment of an invoice
+    // (none for a credit note), then the identity of the firm.
+    terms: credit
+      ? ''
+      : `${byHand ? 'Paiement à 30 jours, par virement ou par chèque.' : 'Paiement à 30 jours, ou par déduction du reversement.'} Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
+    identity,
+  };
+}
+
+/**
+ * The templates of Facturation (`billing.hbs`, `commercial.hbs`), laid out as the cabinet's models of invoice, quote and
+ * contract (06/12/2026): the charte, its fonts and the logo of the media kit, inside the page.
+ */
+export function billingTemplates(templates: string) {
+  return {
+    invoice: charteTemplate<ReturnType<typeof billingView>>(templates, 'billing.hbs'),
+    offer: charteTemplate<ReturnType<typeof commercialView>>(templates, 'commercial.hbs'),
   };
 }
 
@@ -163,8 +173,7 @@ export const billingFileName = (print: Pick<BillingPrint, 'kind' | 'number'>) =>
  * message, written as it leaves; a value of the firm empty or between brackets: `FIRM_INCOMPLETE`, and it does not leave.
  */
 export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: string) {
-  const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
-  const offerTemplate = Handlebars.compile(readFileSync(join(templates, 'commercial.hbs'), 'utf8'), { strict: true });
+  const render = billingTemplates(templates);
   return async (asAuthor: Run, id: string): Promise<{ bytes: Buffer; name: string } | 'FIRM_INCOMPLETE'> => {
     const facts = await asAuthor(async (tx) => {
       const settings = await SettingValues.read(tx);
@@ -175,8 +184,8 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
     });
     if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) return 'FIRM_INCOMPLETE';
     try {
-      if (facts.offer) return { bytes: await pdf.render(offerTemplate(commercialView(facts.offer, facts.firm))), name: commercialFileName(facts.offer) };
-      return { bytes: await pdf.render(template(billingView(facts.print!, facts.firm))), name: billingFileName(facts.print!) };
+      if (facts.offer) return { bytes: await pdf.render(render.offer(commercialView(facts.offer, facts.firm))), name: commercialFileName(facts.offer) };
+      return { bytes: await pdf.render(render.invoice(billingView(facts.print!, facts.firm))), name: billingFileName(facts.print!) };
     } catch (error) {
       if (error instanceof FirmIncomplete) return 'FIRM_INCOMPLETE';
       throw error;
@@ -189,8 +198,7 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
  * whoever asked and may still read the billing. A value of the firm still between brackets: no PDF (`FIRM_INCOMPLETE`).
  */
 export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = Handlebars.compile(readFileSync(join(templates, 'billing.hbs'), 'utf8'), { strict: true });
-  const offerTemplate = Handlebars.compile(readFileSync(join(templates, 'commercial.hbs'), 'utf8'), { strict: true });
+  const render = billingTemplates(templates);
   return {
     'billing-pdf': {
       // The team in Facturation, or a creditor for its own documents in its space (lot S).
@@ -228,8 +236,8 @@ export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<stri
         try {
           if ('offer' in read) {
             if (!read.offer) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-            else await done({ status: 'READY', pdf: await pdf.render(offerTemplate(commercialView(read.offer, facts.firm))) });
-          } else await done({ status: 'READY', pdf: await pdf.render(template(billingView(read.print, facts.firm))) });
+            else await done({ status: 'READY', pdf: await pdf.render(render.offer(commercialView(read.offer, facts.firm))) });
+          } else await done({ status: 'READY', pdf: await pdf.render(render.invoice(billingView(read.print, facts.firm))) });
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });

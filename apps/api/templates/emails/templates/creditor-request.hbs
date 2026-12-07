@@ -1,0 +1,19 @@
+{{!--
+  creditor-request.hbs : Une demande du cabinet vous attend (ajout du 07/12/2026, hors du kit)
+  Destinataire : compte actif de l'espace créancier
+  Gabarit : layout.hbs (mention « Merci de ne pas répondre »)
+  Objet : « Une demande du cabinet vous attend dans votre espace », écrit par l'API
+  Données :
+    - action_url : Lien vers l'onglet « Demandes » de l'espace créancier
+    - recipient.first_name (facultatif) : Prénom du destinataire
+  Ni le dossier, ni le débiteur, ni le texte de la demande : ils se lisent dans l'espace seulement.
+  Configuration : config.firm_name
+--}}
+{{#> layout}}
+{{#*inline "accent"}}#002B74{{/inline}}
+{{#*inline "preheader"}}Une demande vous attend dans l'onglet « Demandes » de votre espace créancier.{{/inline}}
+{{#*inline "content"}}
+<tr><td style="padding-top:28px;padding-right:40px;padding-bottom:8px;padding-left:40px;"><h1 style="margin-top:0;margin-right:0;margin-bottom:20px;margin-left:0;font-family:Arial, Helvetica, sans-serif;font-size:22px;line-height:1.3;font-weight:bold;color:#002B74;">Une demande du cabinet vous attend</h1><p style="margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:1.65;color:#374151;">{{#if recipient.first_name}}Bonjour {{recipient.first_name}},{{else}}Bonjour,{{/if}}</p><p style="margin-top:0;margin-right:0;margin-bottom:16px;margin-left:0;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:1.65;color:#374151;">Le cabinet {{config.firm_name}} a besoin de vous sur l'un de vos dossiers : une pièce, un accord ou une précision.</p><p style="margin-top:0;margin-right:0;margin-bottom:24px;margin-left:0;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:1.65;color:#374151;">Par confidentialité, la demande ne figure pas dans cet e-mail : vous la lisez et y répondez dans l'onglet « Demandes » de votre espace créancier.</p><table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin-top:0;margin-right:auto;margin-bottom:0;margin-left:auto;"><tr><td align="center" bgcolor="#002B74" style="border-radius:6px;padding-top:15px;padding-right:28px;padding-bottom:15px;padding-left:28px;background-color:#002B74;"><a href="{{action_url}}" target="_blank" style="display:block;font-family:Arial, Helvetica, sans-serif;font-size:17px;line-height:20px;font-weight:bold;color:#FFFFFF;text-decoration:none;">Voir la demande</a></td></tr></table></td></tr>
+<tr><td style="padding-top:24px;padding-right:40px;padding-bottom:36px;padding-left:40px;"><p style="margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:1.65;color:#374151;">Cordialement,</p><p style="margin-top:0;margin-right:0;margin-bottom:0;margin-left:0;font-family:Arial, Helvetica, sans-serif;font-size:15px;line-height:1.6;color:#111827;"><strong>L'équipe {{config.firm_name}}</strong></p></td></tr>
+{{/inline}}
+{{/layout}}

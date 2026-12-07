@@ -1,0 +1,91 @@
+[
+  {
+    "id": "A202600000101",
+    "dateparution": "2026-12-04",
+    "registre": ["900000002", "900 000 002"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Jugement d'ouverture\", \"nature\": \"Jugement d'ouverture d'une procédure de redressement judiciaire\", \"date\": \"2026-12-01\", \"complementJugement\": \"Les créanciers déclarent leurs créances au mandataire judiciaire dans les deux mois de la présente publication.\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000101"
+  },
+  {
+    "id": "A202600000102",
+    "dateparution": "2026-12-04",
+    "registre": ["900 000 003"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Jugement d'ouverture\", \"nature\": \"Jugement d'ouverture de liquidation judiciaire\", \"date\": \"2026-12-02\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Vienne",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000102"
+  },
+  {
+    "id": "A202600000103",
+    "dateparution": "2026-12-04",
+    "registre": ["900000004", "900 000 004"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Jugement de clôture\", \"nature\": \"Jugement de clôture pour insuffisance d'actif\", \"date\": \"2026-11-20\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Grenoble",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000103"
+  },
+  {
+    "id": "A202600000104",
+    "dateparution": "2026-12-04",
+    "registre": ["900000005"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Avis de dépôt\", \"nature\": \"Liste des créances nées après le jugement d'ouverture d'une procédure de liquidation judiciaire\", \"date\": \"2026-11-28\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000104"
+  },
+  {
+    "id": "A202600000105",
+    "dateparution": "2026-12-04",
+    "registre": ["900000006"],
+    "jugement": "{\"type\": \"rectificatif\", \"famille\": \"Jugement prononçant\", \"nature\": \"Jugement de conversion en liquidation judiciaire\", \"date\": \"2026-11-30\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "rectificatif",
+    "url_complete": "http://www.bodacc.fr/annonce/A202600000105"
+  },
+  {
+    "id": "A202600000106",
+    "dateparution": "2026-12-04",
+    "registre": ["900000007"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Extrait de jugement\", \"nature\": \"Jugement arrêtant un plan de cession\", \"date\": \"2026-11-25\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon (chambre des procédures collectives, audience du matin) (chambre des procédures collectives, audience du matin) (chambre des procédures collectives, audience du matin) ",
+    "typeavis": "annulation",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000106"
+  },
+  {
+    "id": "A202600000107",
+    "dateparution": "2026-12-04",
+    "registre": [],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Jugement d'ouverture\", \"nature\": \"Jugement d'ouverture de liquidation judiciaire\", \"date\": \"2026-12-01\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000107"
+  },
+  {
+    "id": "A202600000108",
+    "dateparution": "2026-12-03",
+    "registre": ["900000008"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Jugement d'ouverture\", \"nature\": \"Jugement d'ouverture de liquidation judiciaire\", \"date\": \"2026-11-29\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000108"
+  },
+  {
+    "id": "avis-sans-numero",
+    "dateparution": "2026-12-04",
+    "registre": ["900000009"],
+    "jugement": "{\"type\": \"initial\", \"famille\": \"Jugement d'ouverture\", \"nature\": \"Jugement d'ouverture de liquidation judiciaire\", \"date\": \"2026-12-01\"}",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "annonce"
+  },
+  {
+    "id": "A202600000110",
+    "dateparution": "2026-12-04",
+    "registre": ["900000010"],
+    "jugement": "jugement illisible",
+    "tribunal": "Greffe du Tribunal de Commerce de Lyon",
+    "typeavis": "annonce",
+    "url_complete": "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000110"
+  }
+]

@@ -38,7 +38,7 @@ const listTime = (date: Date, now: Date) => {
 const masked = (phone: string) =>
   /^0[1-9][0-9]{8}$/u.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 4)} •• •• ${phone.slice(8)}` : `${phone.slice(0, 4)} •• •• ${phone.slice(-2)}`;
 const STATES = { QUEUED: 'envoi en cours', SENT: 'envoyé', FAILED: 'non distribué', RECEIVED: '' } as const;
-/** As the mock-up says it, once OVH reported the delivery. */
+/** As the mock-up says it, once SMS Partner reported the delivery. */
 const DELIVERED = 'distribué';
 const statusOf = (status: string): SmsThread['status'] => {
   if (status === 'OVERDUE') return 'OVERDUE';
@@ -66,7 +66,7 @@ interface ThreadRow {
 }
 
 /**
- * SMS of the team (lot R): what arrived on the SMS account of OVH, read by the worker, and the answers of the collaborators,
+ * SMS of the team (lot R): the answers SMS Partner posts, filed by the worker, and the answers of the collaborators,
  * sent by the worker. PostgreSQL decides who reads and acts on each conversation: through its case, or, without one, the
  * manager alone, who links it to a case. A number that answered STOP receives nothing more.
  */

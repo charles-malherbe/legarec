@@ -1,0 +1,59 @@
+enum CreditorRequestTopic {
+  MISSING_ATTACHMENT
+  PLAN_AGREEMENT
+  OTHER
+
+  @@map("creditor_request_topic")
+}
+
+enum CreditorRequestState {
+  OPEN
+  ANSWERED
+  CANCELLED
+
+  @@map("creditor_request_state")
+}
+
+/// « Demandes » (07/12/2026): what the firm asks the creditor from a case, and its answer, in the creditor's space.
+/// Written by `app.ask_creditor()`, `app.cancel_creditor_request()` and `app.answer_creditor_request()` only.
+model CreditorRequest {
+  id          String               @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId      String               @map("case_id") @db.Uuid
+  creditorId  String               @map("creditor_id") @db.Uuid
+  topic       CreditorRequestTopic
+  text        String
+  authorId    String               @map("author_id") @db.Uuid
+  state       CreditorRequestState @default(OPEN)
+  answer      String?
+  answeredBy  String?              @map("answered_by") @db.Uuid
+  answeredAt  DateTime?            @map("answered_at") @db.Timestamptz(3)
+  cancelledBy String?              @map("cancelled_by") @db.Uuid
+  cancelledAt DateTime?            @map("cancelled_at") @db.Timestamptz(3)
+  createdAt   DateTime             @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  case        Case                        @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  author      User                        @relation("creditorRequestAuthor", fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  answerer    User?                       @relation("creditorRequestAnswerer", fields: [answeredBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  canceller   User?                       @relation("creditorRequestCanceller", fields: [cancelledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  attachments CreditorRequestAttachment[]
+
+  @@unique([id, caseId], map: "creditor_requests_id_case_id_key")
+  @@index([caseId, createdAt(sort: Desc)], map: "creditor_requests_case")
+  @@index([creditorId, createdAt(sort: Desc)], map: "creditor_requests_creditor")
+  @@map("creditor_requests")
+}
+
+/// The files of an answer: documents of the case, analysed by ClamAV as any file of the creditor.
+model CreditorRequestAttachment {
+  id         String @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId     String @map("case_id") @db.Uuid
+  creditorId String @map("creditor_id") @db.Uuid
+  requestId  String @map("request_id") @db.Uuid
+  documentId String @unique @map("document_id") @db.Uuid
+
+  request  CreditorRequest @relation(fields: [requestId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
+  document Document        @relation(fields: [documentId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([requestId], map: "creditor_request_attachments_request")
+  @@map("creditor_request_attachments")
+}

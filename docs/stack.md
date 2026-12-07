@@ -12,7 +12,7 @@
 - **cmdk** pour la recherche rapide (« / ») et la palette de commandes, dans une `Modal` Mantine.
 - TanStack Query (appels API), React Router, MSW (données simulées tant que l'API n'existe pas).
 - Types : `packages/contracts` (schémas Zod) est la seule source ; MSW, formulaires et API s'appuient dessus.
-- Police Roboto hébergée dans `packages/tokens` (woff2), jamais chargée depuis un service externe ; Lora y reste pour les courriers.
+- Police Roboto hébergée dans `packages/tokens` (woff2), jamais chargée depuis un service externe ; les PDF (courriers compris) ont la leur, Poppins, dans `apps/api/templates/pdf/charte` (décision du 06/12/2026).
 
 ## Aspect
 Deux ambiances sur les mêmes composants, en deux thèmes dérivés du thème de base :
@@ -27,7 +27,8 @@ Deux ambiances sur les mêmes composants, en deux thèmes dérivés du thème de
 - **E-mails** : kit `kits/emails-handlebars` (25 modèles) et ajout `staff-message`, rendus par handlebars 4.x dans `apps/api/templates/emails/` ; envoi par Resend (automatiques) ou par SMTP OVH de la boîte du collaborateur (nodemailer).
 - **Fichiers** : **OVHcloud Object Storage** (API S3 par `@aws-sdk/client-s3`, région Paris ; décision du 26/11/2026) ; disque du serveur tant que le bucket des documents n'est pas en service (`docs/deploiement.md`, « Bucket des documents »).
 - **IA** : OVHcloud AI Endpoints, services hébergés en France (option C, décision du 26/11/2026) ; couche fournisseur (adaptateurs Anthropic et compatible OpenAI pour Scaleway et OVH), deux niveaux de modèle configurables ; voir `docs/ia.md`.
-- **OVH** : API OVHcloud (gestion des boîtes MX Plan, SMS), appels signés sans le paquet `ovh`, clés aux droits limités.
+- **OVH** : API OVHcloud (gestion des boîtes MX Plan), appels signés sans le paquet `ovh`, clés aux droits limités.
+- **SMS Partner** (depuis le 07/12/2026, à la place du compte SMS d'OVH) : API `https://api.smspartner.fr/v1` (`/send`, `/multi-status`), clé dans le coffre, réponses poussées vers `POST /hooks/smspartner/:token` ; simulé sauf `SMSPARTNER_ENV=production`.
 - **Développement** : PostgreSQL et Valkey des paquets Debian, lancés par `infra/dev/services.mjs` (utilisateur courant, 127.0.0.1) ; Node 26 par nvm.
 
 ## Services externes
@@ -35,6 +36,6 @@ Voir `docs/domaines-et-services.md`.
 
 ## Hébergement, code, qualité
 - Conteneurs **Docker** sur un **VPS** : réservé à Legarec : un `docker-compose.yml` (api, worker, trois fronts, PostgreSQL, Valkey, Loki, ClamAV, **Caddy** ; n8n à venir). Caddy est le seul service exposé (HTTPS automatique) ; `infra/caddy/Caddyfile`, d'après `kits/caddy/Caddyfile.exemple`. Guide : `docs/deploiement.md`.
-- Code sur **GitHub, avec GitHub Actions** pour les vérifications : `.github/workflows/` lance `pnpm verifier` sur chaque pull request. Aucun secret de production ni déploiement dans GitHub Actions ; le déploiement reste `pnpm deployer`, lancé par le cabinet.
+- Code sur **GitHub, avec GitHub Actions** pour les vérifications : `.github/workflows/` lance `pnpm verifier` sur chaque pull request, et `pnpm e2e` (`e2e.yml`) sur celles qui touchent un portail, un paquet partagé ou les tests de bout en bout. Ces tests tournent sur les données simulées (MSW) des trois portails, sans API ni base. En cas d'échec, `e2e-test-results` garde une semaine ce que la page montrait. Aucun secret de production ni déploiement dans GitHub Actions ; le déploiement reste `pnpm deployer`, lancé par le cabinet.
 - Mises à jour : versions exactes figées ; Renovate propose les mises à jour, vérifiées par GitHub Actions avant fusion.
 - Tests : **Vitest** (logique), **Playwright** (parcours + comparaison visuelle avec `maquette/captures/`), **axe** (accessibilité).

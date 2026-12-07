@@ -1,10 +1,10 @@
-import { CALL_DISPUTE_REASONS, callsData, incomingCall } from '@legarec/contracts';
+import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { Database, type Transaction } from '../../platform/database/database';
 import { createLogger } from '../../platform/logging/logger';
-import { readRinging, telephonyOf } from './calls.jobs';
+import { readPresence, readRinging, telephonyOf } from './calls.jobs';
 import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
 
 let test: TestApp;
@@ -154,6 +154,107 @@ describe('the queue of the calls', () => {
     await asWorker((tx) => tx.$queryRaw`SELECT app.record_incoming_call(${mine.phone}, '201', ${`missed-${reference}`})`);
     const missed = (await queue('officerA')).targets.find((item) => item.caseId === mine.id);
     expect(missed).toMatchObject({ kind: 'MISSED', priority: 'HIGH', slot: 'Maintenant' });
+  });
+
+  describe('offers back a promise of payment whose day has passed without the money (07/12/2026)', () => {
+    /** A day of Paris, `ago` days before today, at noon: the same day whatever the hour of the test. */
+    const noonAgo = (ago: number) => `((now() AT TIME ZONE 'Europe/Paris')::date - ${ago} + time '12:00') AT TIME ZONE 'Europe/Paris'`;
+    const dayAgo = (ago: number) =>
+      new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' }).format(
+        new Date(Date.parse(`${today()}T12:00:00Z`) - ago * 86_400_000),
+      );
+    /**
+     * A case of `officer` with no call planned, and a promise of `cents` noted `madeAgo` days ago for `dueAgo` days ago.
+     * Noted a week ago or more, the promise is out of the week: it never counts in the cap of calls of these tests.
+     */
+    const promised = async (name: string, cents: number, madeAgo: number, dueAgo: number, officer = test.s.officerA) => {
+      const made = await caseOf(officer, name);
+      await rows('DELETE FROM planned_reminders WHERE case_id = $1', [made.id]);
+      await promise(made.id, cents, madeAgo, dueAgo, officer);
+      return made;
+    };
+    const promise = (id: string, cents: number, madeAgo: number, dueAgo: number, officer = test.s.officerA) =>
+      rows(
+        `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, promise_cents, promise_on, promise_method, qualified_at)
+         SELECT id, creditor_id, 'OUTBOUND', $2, ${noonAgo(madeAgo)}, ${noonAgo(madeAgo)}, 'PROMISE_TO_PAY', 'PROMESSE', $3,
+           (now() AT TIME ZONE 'Europe/Paris')::date - $4::int, 'TRANSFER', ${noonAgo(madeAgo)} FROM cases WHERE id = $1`,
+        [id, officer, cents, dueAgo],
+      );
+    let cheque = 4_000_000;
+    /** A cheque received `ago` days ago; returned unpaid, its allocation is reversed, as the API does. */
+    const pay = (id: string, cents: number, ago: number, status: 'RECEIVED' | 'BOUNCED' = 'RECEIVED') =>
+      rows(
+        `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, bounced_at, cheque_number, bank, recorded_by)
+           SELECT id, creditor_id, 'CHEQUE', $2, $3::payment_status, (now() AT TIME ZONE 'Europe/Paris')::date - $4::int,
+             CASE WHEN $3::payment_status = 'BOUNCED' THEN now() END, $5, 'BNP', $6 FROM cases WHERE id = $1 RETURNING id, case_id, creditor_id),
+         a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents)
+           SELECT p.case_id, p.creditor_id, p.id, 'OVERPAYMENT', $2 FROM p RETURNING id, case_id, creditor_id, payment_id)
+         INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
+         SELECT a.case_id, a.creditor_id, a.payment_id, 'OVERPAYMENT', -$2::int, a.id FROM a WHERE $3::payment_status = 'BOUNCED'`,
+        [id, cents, status, ago, String((cheque += 1)), test.s.manager],
+      );
+    const entryOf = async (id: string, as = 'officerA') => (await queue(as)).targets.find((item) => item.caseId === id);
+
+    it('the day after the promised day, in high priority, with what came since the call', async () => {
+      const nothing = await promised('Promesse Rien Appels', 100_000, 8, 2);
+      const entry = await entryOf(nothing.id);
+      expect(entry).toMatchObject({ kind: 'PROMISE', priority: 'HIGH', slot: 'Maintenant' });
+      expect(entry?.reason.replace(/\s/gu, ' ')).toBe(`Promesse non tenue : 1 000 € pour le ${dayAgo(2)} · rappeler`);
+      const part = await promised('Promesse Partielle Appels', 100_000, 8, 1);
+      await pay(part.id, 40_000, 3);
+      expect((await entryOf(part.id))?.reason.replace(/\s/gu, ' ')).toBe(`Promesse non tenue : 1 000 € pour le ${dayAgo(1)}, 400 € reçus · rappeler`);
+      // A cheque returned unpaid brings nothing.
+      const bounced = await promised('Promesse Impayé Appels', 100_000, 8, 1);
+      await pay(bounced.id, 100_000, 3, 'BOUNCED');
+      expect((await entryOf(bounced.id))?.kind).toBe('PROMISE');
+      // Only to whoever acts on the case.
+      expect(await entryOf(nothing.id, 'officerB')).toBeUndefined();
+    });
+
+    it('not before the day has passed, nor once the money came, even late, nor a month after', async () => {
+      const due = await promised('Promesse Du Jour Appels', 100_000, 8, 0);
+      const kept = await promised('Promesse Tenue Appels', 100_000, 8, 2);
+      await pay(kept.id, 100_000, 3);
+      const late = await promised('Promesse En Retard Appels', 100_000, 8, 3);
+      await pay(late.id, 100_000, 1);
+      const old = await promised('Promesse Ancienne Appels', 100_000, 40, 31);
+      const shown = (await queue('officerA')).targets.map((item) => item.caseId);
+      for (const made of [due, kept, late, old]) expect(shown).not.toContain(made.id);
+      // Thirty days after the day, still offered.
+      expect((await entryOf((await promised('Promesse Trente Jours Appels', 100_000, 35, 30)).id))?.kind).toBe('PROMISE');
+    });
+
+    it('not once called back after the day, replaced by a later promise, in dispute, under a plan, or closed', async () => {
+      const called = await promised('Promesse Rappelée Appels', 100_000, 8, 3);
+      await rows(
+        `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, qualified_at)
+         SELECT id, creditor_id, 'OUTBOUND', $2, ${noonAgo(1)}, ${noonAgo(1)}, 'NO_ANSWER', 'NON_REPONSE', ${noonAgo(1)} FROM cases WHERE id = $1`,
+        [called.id, test.s.officerA],
+      );
+      const replaced = await promised('Promesse Remplacée Appels', 100_000, 8, 3);
+      await promise(replaced.id, 100_000, 1, -5);
+      const disputed = await promised('Promesse Litige Appels', 100_000, 8, 3);
+      await rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [disputed.id]);
+      const planned = await promised('Promesse Échéancier Appels', 100_000, 8, 3);
+      await rows(
+        `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+         SELECT id, creditor_id, 482000, 6, 'TRANSFER', (now() AT TIME ZONE 'Europe/Paris')::date + 10, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1`,
+        [planned.id, test.s.officerA],
+      );
+      const closed = await promised('Promesse Close Appels', 100_000, 8, 3);
+      await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [closed.id]);
+      const shown = (await queue('officerA')).targets.map((item) => item.caseId);
+      for (const made of [called, replaced, disputed, planned, closed]) expect(shown).not.toContain(made.id);
+    });
+
+    it('counts in the cap of calls of the debtor: not exempt', async () => {
+      const mine = await promised('Promesse Plafond Appels', 100_000, 9, 2);
+      const theirs = await caseOf(test.s.officerB, '', mine.debtor, test.s.creditorB);
+      expect((await entryOf(mine.id))?.kind).toBe('PROMISE');
+      expect((await call('officerB', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+      expect((await call('manager', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+      expect(await entryOf(mine.id)).toBeUndefined();
+    });
   });
 });
 
@@ -330,6 +431,62 @@ describe('a dispute said on the phone', () => {
     expect(await statusOf(mine.id)).toBe('DISPUTE');
   });
 
+  it('asks the creditor in « Demandes » with « Demander l’avis du créancier », or refuses the whole sheet (07/12/2026)', async () => {
+    const mine = await caseOf(test.s.officerA, 'Avis Créancier Appels');
+    await rows("UPDATE cases SET status = 'REMINDER' WHERE id = $1", [mine.id]);
+    // The queue says how many accounts of the creditor's space a request tells, as app.ask_creditor counts them.
+    const accounts = (await queue('officerA')).targets.find((item) => item.caseId === mine.id)?.creditorAccounts ?? 0;
+    expect(accounts).toBeGreaterThan(0);
+    const asking = (count?: number) => ({
+      ...dispute('Montant erroné', true),
+      dispute: { reason: 'Montant erroné', suspendReminders: true, askCreditor: true, accounts: count },
+    });
+    // Without the number the confirmation said, or with another one: nothing is written, the case is not in dispute.
+    expect(await call('officerA', 'POST', `/calls/${mine.id}/qualification`, asking())).toMatchObject({ status: 422, body: { code: 'INVALID' } });
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, asking(accounts + 1))).body).toEqual({ code: 'CHANGED' });
+    expect(await rows('SELECT id FROM calls WHERE case_id = $1 AND qualified_at IS NOT NULL', [mine.id])).toEqual([]);
+    expect(await statusOf(mine.id)).toBe('REMINDER');
+    expect(await rows('SELECT id FROM creditor_requests WHERE case_id = $1', [mine.id])).toEqual([]);
+    // Taken: the request waits in « Demandes », each account is told by the outbox, the history says it after the dispute.
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, asking(accounts))).status).toBe(204);
+    expect(await rows('SELECT topic, text, state FROM creditor_requests WHERE case_id = $1', [mine.id])).toEqual([
+      { topic: 'OTHER', text: callDisputeRequest('Montant erroné'), state: 'OPEN' },
+    ]);
+    expect(await rows("SELECT count(*)::int AS told FROM outbox WHERE name = 'creditor-request' AND payload->>'case' = $1", [mine.id])).toEqual([
+      { told: accounts },
+    ]);
+    expect(await statusOf(mine.id)).toBe('DISPUTE');
+    expect(
+      await rows(
+        "SELECT title, detail FROM case_events WHERE case_id = $1 AND kind IN ('CALL_QUALIFIED', 'CALL_DISPUTE', 'CREDITOR_REQUEST') ORDER BY occurred_at, id",
+        [mine.id],
+      ),
+    ).toEqual([
+      { title: 'Appel', detail: 'Litige' },
+      { title: 'Passage en litige', detail: 'Montant erroné' },
+      { title: 'Demande au créancier', detail: 'Avis sur la contestation' },
+    ]);
+  });
+
+  it('refuses the request, and the sheet with it, when the space of the creditor has no active account', async () => {
+    const theirs = await caseOf(test.s.officerA, 'Avis Sans Compte Appels', undefined, test.s.creditorB);
+    await rows('UPDATE creditors SET portal_enabled = false WHERE id = $1', [test.s.creditorB]);
+    try {
+      expect((await queue('officerA')).targets.find((item) => item.caseId === theirs.id)?.creditorAccounts).toBe(0);
+      const sheet = {
+        ...dispute('Facture non reçue', false),
+        dispute: { reason: 'Facture non reçue', suspendReminders: false, askCreditor: true, accounts: 1 },
+      };
+      expect((await call('officerA', 'POST', `/calls/${theirs.id}/qualification`, sheet)).body).toEqual({ code: 'NO_CREDITOR_ACCOUNT' });
+      expect(await rows('SELECT id FROM calls WHERE case_id = $1 AND qualified_at IS NOT NULL', [theirs.id])).toEqual([]);
+      expect(await rows('SELECT id FROM creditor_requests WHERE case_id = $1', [theirs.id])).toEqual([]);
+      // Unticked, the sheet is saved: nothing leaves.
+      expect((await call('officerA', 'POST', `/calls/${theirs.id}/qualification`, dispute('Facture non reçue', false))).status).toBe(204);
+    } finally {
+      await rows('UPDATE creditors SET portal_enabled = true WHERE id = $1', [test.s.creditorB]);
+    }
+  });
+
   it('stays when « Annuler » comes after a contestation of the debtor, or after another sheet « Litige »', async () => {
     const contested = await caseOf(test.s.officerA, 'Contestation Appels');
     expect((await call('officerA', 'POST', `/calls/${contested.id}/qualification`, dispute('Montant erroné', true))).status).toBe(204);
@@ -417,6 +574,8 @@ describe('an incoming call', () => {
         // Unknown numbers open nothing.
         { id: `unknown-${reference}`, caller: '0999999999', extension: '211' },
       ],
+      recording: async () => null,
+      presence: async () => [],
     };
     const logger = createLogger('silent');
     expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(1);
@@ -434,12 +593,86 @@ describe('an incoming call', () => {
   });
 });
 
+describe('the presence of the colleagues (question 243)', () => {
+  const as = (presence: Telephony['presence']): Telephony => ({
+    simulated: false,
+    drop: async () => undefined,
+    ringing: async () => [],
+    recording: async () => null,
+    presence,
+  });
+  const setup = (telephony: Telephony) => ({ vault: undefined as never, production: true, telephony });
+  const colleagues = async () => (await queue('officerA')).colleagues.filter((item) => ['221', '222', '223', '224'].includes(item.extension));
+
+  it('names the state of each extension as the worker last read it at 3CX, and greys a transfer to whoever is busy or away', async () => {
+    const people = [test.s.officerB, test.s.manager, test.s.director];
+    for (const [index, id] of people.entries()) await rows('UPDATE users SET extension = $2 WHERE id = $1', [id, String(221 + index)]);
+    try {
+      expect((await colleagues()).map((item) => [item.extension, item.state, item.available])).toEqual([
+        ['221', 'Statut inconnu', true],
+        ['222', 'Statut inconnu', true],
+        ['223', 'Statut inconnu', true],
+      ]);
+      const logger = createLogger('silent');
+      const read = as(async () => [
+        { extension: '221', state: 'ON_CALL' },
+        { extension: '222', state: 'PAUSE' },
+        { extension: '223', state: 'AVAILABLE' },
+        { extension: '224', state: 'ABSENT' },
+      ]);
+      expect(await readPresence(asWorker, setup(read), logger)).toBe(4);
+      expect((await colleagues()).map((item) => [item.extension, item.state, item.available])).toEqual([
+        ['221', 'En appel', false],
+        ['222', 'En pause', true],
+        ['223', 'Disponible', true],
+      ]);
+      // Each reading replaces the last one: an extension no longer read is unknown again.
+      expect(await readPresence(asWorker, setup(as(async () => [{ extension: '223', state: 'ABSENT' }])), logger)).toBe(1);
+      expect((await colleagues()).map((item) => [item.extension, item.state, item.available])).toEqual([
+        ['221', 'Statut inconnu', true],
+        ['222', 'Statut inconnu', true],
+        ['223', 'Absent', false],
+      ]);
+      // 3CX unreachable: nothing is written, and what was read is no longer shown after a minute.
+      const unreachable = as(async () => {
+        throw new TelephonyError('status 503');
+      });
+      expect(await readPresence(asWorker, setup(unreachable), logger)).toBeNull();
+      expect((await colleagues()).find((item) => item.extension === '223')?.state).toBe('Absent');
+      await rows("UPDATE extension_presence SET read_at = now() - interval '61 seconds'");
+      expect((await colleagues()).find((item) => item.extension === '223')).toMatchObject({ state: 'Statut inconnu', available: true });
+      // Simulated, as outside production: nothing is known.
+      expect(await readPresence(asWorker, { vault: undefined as never, production: false }, logger)).toBe(0);
+      expect(await rows('SELECT * FROM extension_presence')).toEqual([]);
+    } finally {
+      for (const id of people) await rows('UPDATE users SET extension = NULL WHERE id = $1', [id]);
+    }
+  });
+
+  it('keeps only the lines that are states of an extension (the worker alone may write them: rights of the functions)', async () => {
+    const [row] = await asWorker(
+      (tx) =>
+        tx.$queryRaw<{ kept: number }[]>`SELECT app.record_presence(${JSON.stringify([
+          { extension: '231', state: 'AVAILABLE' },
+          { extension: '231', state: 'PAUSE' },
+          { extension: '2 31', state: 'AVAILABLE' },
+          { extension: '232', state: 'Disponible' },
+          'x',
+        ])}::jsonb) AS kept`,
+    );
+    expect(row?.kept).toBe(1);
+    expect(await rows('SELECT extension FROM extension_presence')).toEqual([{ extension: '231' }]);
+    await rows('DELETE FROM extension_presence');
+  });
+});
+
 describe('the adapter of 3CX', () => {
   it('is simulated outside production, whatever the vault holds', async () => {
     expect(await telephonyOf(asWorker, { vault: undefined as never, production: false })).toBeInstanceOf(SimulatedTelephony);
     // In production, nothing while its keys and the address of the instance are missing.
     expect(await telephonyOf(asWorker, { vault: undefined as never, production: true })).toBeNull();
     expect(await new SimulatedTelephony().ringing()).toEqual([]);
+    expect(await new SimulatedTelephony().presence()).toEqual([]);
   });
 
   it('asks a token, reads the ringing calls and drops the call of an extension, never following a redirection', async () => {
@@ -469,5 +702,44 @@ describe('the adapter of 3CX', () => {
     const refusing = new CallControlTelephony('https://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' }, async () => answer({ secret: 'x' }, 401));
     await expect(refusing.ringing()).rejects.toThrow(new TelephonyError('status 401'));
     expect(() => new CallControlTelephony('http://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' })).toThrow(TelephonyError);
+  });
+
+  it('reads the presence: in a call from Call Control, the status chosen from the users, unknown without a registered phone', async () => {
+    const asked: string[] = [];
+    const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    let users: Response | null = null;
+    const fake = async (url: string) => {
+      asked.push(url);
+      if (url.endsWith('/connect/token')) return answer({ access_token: 'jeton', expires_in: 3600 });
+      if (url.endsWith('/callcontrol'))
+        return answer([{ dn: '201', participants: [{ id: 7, status: 'Connected' }] }, { dn: '202', participants: [] }, { dn: '203' }]);
+      if (url.includes('/xapi/v1/Users'))
+        return (
+          users ??
+          answer({
+            value: [
+              { Number: '201', CurrentProfileName: 'Available', IsRegistered: true },
+              { Number: '202', CurrentProfileName: 'Away', IsRegistered: true },
+              { Number: '203', CurrentProfileName: 'Out of office', IsRegistered: true },
+              { Number: '204', CurrentProfileName: 'Available', IsRegistered: false },
+              { Number: '205', CurrentProfileName: 'Available', IsRegistered: true },
+            ],
+          })
+        );
+      return answer({});
+    };
+    const tcx = new CallControlTelephony('https://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' }, fake);
+    expect(await tcx.presence()).toEqual([
+      { extension: '201', state: 'ON_CALL' },
+      { extension: '202', state: 'PAUSE' },
+      { extension: '203', state: 'ABSENT' },
+      { extension: '205', state: 'AVAILABLE' },
+    ]);
+    expect(asked).toContain('https://cabinet.3cx.fr/xapi/v1/Users?$select=Number,CurrentProfileName,IsRegistered&$top=200');
+    // The users unreadable: only the calls are known.
+    users = answer({}, 403);
+    expect(await tcx.presence()).toEqual([{ extension: '201', state: 'ON_CALL' }]);
+    users = answer({ value: [{ Number: 201 }] });
+    expect(await tcx.presence()).toEqual([{ extension: '201', state: 'ON_CALL' }]);
   });
 });

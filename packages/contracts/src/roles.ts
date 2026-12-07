@@ -12,8 +12,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   CREDITOR: 'Créancier',
 };
 
-/** Roles held by a single person; the API refuses a second holder. */
-export const UNIQUE_ROLES: readonly Role[] = ['DEVELOPER', 'DIRECTOR', 'COLLECTION_MANAGER'];
+/** Roles held by a single person; the API refuses a second holder. Several Directors and Developers since 07/12/2026. */
+export const UNIQUE_ROLES: readonly Role[] = ['COLLECTION_MANAGER'];
 
 /**
  * The two delegations of the Director (04/12/2026): technical, to the Developer; administrative, to the Developer and to

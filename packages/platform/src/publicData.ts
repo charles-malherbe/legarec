@@ -187,6 +187,51 @@ function officeOf(office: Office): { line: string; postalCode: string; city: str
   };
 }
 
+/** Words a typed address abbreviates, as the register spells them out; the repetition indices, as their letter. */
+const SPELLED: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(STREET_TYPES).map(([code, word]) => [code.toLowerCase(), word])),
+  bld: 'boulevard',
+  bvd: 'boulevard',
+  ch: 'chemin',
+  r: 'rue',
+  fg: 'faubourg',
+  fbg: 'faubourg',
+  sq: 'square',
+  crs: 'cours',
+  st: 'saint',
+  ste: 'sainte',
+  bis: 'b',
+  ter: 't',
+  quater: 'q',
+};
+/** Small words an address may carry or drop: « 14 rue de la Paix » and « 14 rue Paix » name the same street. */
+const SMALL_WORDS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'et', 'a', 'au', 'aux', 'en', 'sur', 'sous']);
+const bare = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** The words of an address, without capitals, accents, punctuation nor small words: « 14B Av. de l’Europe » → 14 b avenue europe. */
+const wordsOf = (text: string) =>
+  bare(text)
+    .replace(/(\d)([a-z])/gu, '$1 $2')
+    .split(/[^a-z0-9]+/u)
+    .filter(Boolean)
+    .map((word) => bare(SPELLED[word] ?? word))
+    .filter((word) => !SMALL_WORDS.has(word));
+
+/**
+ * Whether the postal address typed on a case is the one the register gives an establishment (lot 8, 07/12/2026): the
+ * same postal code (the last one typed), and each word of its street and of its commune in what is typed, whatever the
+ * capitals, the accents, the small words and the usual abbreviations (« av. », « bd », « 14B »). A complement of the
+ * register (« Bâtiment B ») is left out, and the typed address may say more: never another number, street or commune.
+ * Nothing leaves the browser: both addresses are already in it.
+ */
+export function sameAddress(typed: string, place: { line: string; postalCode: string; city: string }): boolean {
+  const code = typed.match(/\b\d{5}\b/gu)?.at(-1);
+  if (!code || code !== place.postalCode) return false;
+  const street = wordsOf(place.line.split(', ')[0] ?? '');
+  if (street.length === 0) return false;
+  const typedWords = new Set(wordsOf(typed));
+  return [...street, ...wordsOf(place.city)].every((word) => typedWords.has(word));
+}
+
 export interface CompanyHit {
   siren: string;
   name: string;

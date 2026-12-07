@@ -81,13 +81,39 @@ interface LastSending {
   status: 'QUEUED' | 'SENT' | 'FAILED' | 'UNCERTAIN';
   createdAt: Date;
   sentAt: Date | null;
+  presentedAt: Date | null;
   deliveredAt: Date | null;
+  undeliveredAt: Date | null;
+  undeliveredReason: string | null;
+  trackingNumber: string | null;
 }
-/** « Suivi »: the last sending of the document, as `sendings` says it. */
-const trackingOf = (last: LastSending | undefined): string => {
+/** Why a sending did not arrive, as MySendingBox, La Poste or Resend said it. */
+const UNDELIVERED: Record<string, string> = {
+  RETURNED: 'retour à l’expéditeur',
+  WRONG_ADDRESS: 'adresse erronée',
+  LOST: 'perte par La Poste',
+  CANCELED: 'annulation chez MySendingBox',
+  HARD_BOUNCE: 'adresse rejetée',
+  BOUNCE: 'rejet temporaire',
+  SUPPRESSED: 'adresse écartée par Resend',
+};
+/**
+ * « Suivi »: the last sending of the document, as `sendings` says it; a registered letter with the number La Poste tracks
+ * it by (06/12/2026), to be copied, never a link.
+ */
+export const trackingOf = (last: LastSending | undefined): string => {
   if (!last) return '—';
-  const [channel, e] = CHANNELS[last.channel];
+  const [name, e] = CHANNELS[last.channel];
+  const channel = last.trackingNumber ? `${name} n° ${last.trackingNumber}` : name;
   if (last.deliveredAt) return `${channel} · distribué${e} le ${dayText(last.deliveredAt)}`;
+  if (last.undeliveredAt) {
+    const why =
+      last.undeliveredReason === 'PROVIDER_FAILED'
+        ? `échec chez ${last.channel === 'EMAIL' ? 'Resend' : 'MySendingBox'}`
+        : (UNDELIVERED[last.undeliveredReason ?? ''] ?? null);
+    return `${channel} · non distribué${e} le ${dayText(last.undeliveredAt)}${why ? ` (${why})` : ''}`;
+  }
+  if (last.presentedAt) return `${channel} · avisé${e} le ${dayText(last.presentedAt)}, en instance au bureau de poste`;
   if (last.status === 'SENT') return `${channel} · envoyé${e} le ${dayText(last.sentAt ?? last.createdAt)}`;
   if (last.status === 'FAILED') return `${channel} · envoi échoué le ${dayText(last.createdAt)}`;
   if (last.status === 'UNCERTAIN') return `${channel} · envoi à vérifier, demandé le ${dayText(last.createdAt)}`;
@@ -95,11 +121,13 @@ const trackingOf = (last: LastSending | undefined): string => {
 };
 
 /** Documents of the cases. PostgreSQL decides which ones are shown; a file is read only once ClamAV found it clean. */
-const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR', string> = {
+const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR' | 'PROVIDER', string> = {
   UPLOAD: 'Document importé',
   GENERATED: 'Document généré',
   CREDITOR: 'Reçu du créancier',
   DEBTOR: 'Reçu du débiteur',
+  // The signed acknowledgment of a registered letter (question 316).
+  PROVIDER: 'Reçu de MySendingBox',
 };
 const SCANS = {
   CLEAN: { title: 'Analysé : aucune menace', tone: 'success' },
@@ -171,7 +199,21 @@ export class DocumentsService {
         source: true,
         author: { select: { firstName: true, lastName: true } },
         case: { select: { debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
-        sendings: { orderBy: { createdAt: 'desc' }, take: 1, select: { channel: true, status: true, createdAt: true, sentAt: true, deliveredAt: true } },
+        sendings: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: {
+            channel: true,
+            status: true,
+            createdAt: true,
+            sentAt: true,
+            presentedAt: true,
+            deliveredAt: true,
+            undeliveredAt: true,
+            undeliveredReason: true,
+            trackingNumber: true,
+          },
+        },
       },
     });
     const [totals] = await tx.$queryRaw<{ count: bigint; size: bigint | null }[]>`SELECT count(*) AS count, sum(size_bytes) AS size FROM documents`;

@@ -960,6 +960,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/ai/journal/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AiJournalController_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/reminders": {
         parameters: {
             query?: never;
@@ -1098,6 +1114,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["HooksController_letterEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/hooks/smspartner/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HooksController_smsReply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2176,6 +2208,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/{id}/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_aiDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/{id}/replies": {
         parameters: {
             query?: never;
@@ -2768,6 +2816,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/address/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_confirmAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/coordinates": {
         parameters: {
             query?: never;
@@ -2816,6 +2880,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/creditor-requests/{requestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CreditorRequestsController_cancel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/dispute/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DisputeLiftController_lift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/payment-links": {
         parameters: {
             query?: never;
@@ -2826,6 +2922,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PaymentLinksController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/insolvency-lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InsolvencyController_lift"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2891,6 +3003,22 @@ export interface paths {
         put?: never;
         post: operations["CallsController_qualify"];
         delete: operations["CallsController_unqualify"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/calls/{id}/ai-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CallsController_aiSummary"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3978,6 +4106,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PortalController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/portal/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalRequestsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/portal/requests/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRequestsController_answer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5771,7 +5931,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -5797,6 +5957,24 @@ export interface operations {
                         monthSpentMicro: number;
                     };
                 };
+            };
+        };
+    };
+    AiJournalController_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -6055,7 +6233,7 @@ export interface operations {
                         skipped: {
                             id: string;
                             /** @enum {string} */
-                            reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED";
+                            reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK";
                         }[];
                     };
                 };
@@ -6097,6 +6275,23 @@ export interface operations {
         };
     };
     HooksController_letterEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HooksController_smsReply: {
         parameters: {
             query?: never;
             header?: never;
@@ -7919,7 +8114,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "OVH_SMS_APP_KEY" | "OVH_SMS_APP_SECRET" | "OVH_SMS_CONSUMER_KEY" | "OVH_SMS_SERVICE_NAME" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "AI_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "AI_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -8303,6 +8498,8 @@ export interface operations {
                                 }[];
                                 actions: string[];
                                 draft: string | null;
+                                categoryProposed?: boolean;
+                                draftable?: boolean;
                             } | null;
                         }[];
                         total: number;
@@ -8412,6 +8609,23 @@ export interface operations {
         };
     };
     EmailsController_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_aiDraft: {
         parameters: {
             query?: never;
             header?: never;
@@ -9352,7 +9566,7 @@ export interface operations {
                             /** @enum {string|null} */
                             template: "FRIENDLY" | "FIRM" | null;
                             /** @enum {string|null} */
-                            reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | null;
+                            reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | null;
                         }[];
                     };
                 };
@@ -9378,7 +9592,7 @@ export interface operations {
                         skipped: {
                             id: string;
                             /** @enum {string} */
-                            reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED";
+                            reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK";
                         }[];
                     };
                 };
@@ -9447,6 +9661,8 @@ export interface operations {
                         remindersSent: number;
                         remindersTotal: number;
                         risk: {
+                            /** @enum {string} */
+                            level: "HIGH" | "MEDIUM" | "LOW";
                             label: string;
                             reason: string;
                         } | null;
@@ -9509,6 +9725,13 @@ export interface operations {
                                 contactName: string;
                                 contactTitle: string;
                             };
+                        } | null;
+                        addressCheck: {
+                            /** Format: date */
+                            since: string;
+                            /** @enum {string} */
+                            reason: "WRONG_ADDRESS" | "RETURNED";
+                            sending: string;
                         } | null;
                         register: {
                             /** @enum {string} */
@@ -9580,10 +9803,44 @@ export interface operations {
                             date: string;
                         } | null;
                         contactLimit: string | null;
-                        creditorContact: {
-                            name: string;
-                            email: string;
+                        insolvency: {
+                            notice: string;
+                            count: number;
+                            /** @enum {string} */
+                            kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
+                            /** @enum {string} */
+                            family: "OPENING" | "RULING" | "CLOSURE" | "EXTRACT" | "FILING" | "APPEAL" | "OTHER";
+                            /** @enum {string} */
+                            nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER";
+                            /** Format: date */
+                            judgedOn: string | null;
+                            /** Format: date */
+                            publishedOn: string;
+                            court: string | null;
+                            url: string;
+                            /** Format: date */
+                            claimDeadline: string | null;
+                            canLift: boolean;
                         } | null;
+                        creditorAccounts: number;
+                        creditorRequests: {
+                            id: string;
+                            /** @enum {string} */
+                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER";
+                            text: string;
+                            author: string;
+                            /** Format: date */
+                            askedOn: string;
+                            /** @enum {string} */
+                            state: "OPEN" | "ANSWERED";
+                            answer: {
+                                text: string;
+                                author: string;
+                                /** Format: date */
+                                on: string;
+                                files: number;
+                            } | null;
+                        }[];
                     };
                 };
             };
@@ -9714,6 +9971,23 @@ export interface operations {
             };
         };
     };
+    CasesController_confirmAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CasesController_addContact: {
         parameters: {
             query?: never;
@@ -9765,7 +10039,58 @@ export interface operations {
             };
         };
     };
+    CreditorRequestsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DisputeLiftController_lift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     PaymentLinksController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    InsolvencyController_lift: {
         parameters: {
             query?: never;
             header?: never;
@@ -9804,14 +10129,16 @@ export interface operations {
                         pbxUrl: string | null;
                         /** @enum {string} */
                         tcx: "CONNECTED" | "DOWN";
+                        aiAfterCall: boolean;
                         targets: {
                             caseId: string;
                             /** @enum {string} */
-                            kind: "CALL" | "CALLBACK" | "MISSED";
+                            kind: "CALL" | "CALLBACK" | "MISSED" | "PROMISE";
                             debtor: string;
                             siret: string;
                             creditor: string;
                             creditorId: string;
+                            creditorAccounts: number;
                             contact: string;
                             role: string;
                             amount: number;
@@ -9850,6 +10177,7 @@ export interface operations {
                                 text: string;
                                 when: string;
                             }[];
+                            aiPending: boolean;
                             ai: {
                                 lines: {
                                     who: string;
@@ -9975,6 +10303,23 @@ export interface operations {
         };
     };
     CallsController_unqualify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_aiSummary: {
         parameters: {
             query?: never;
             header?: never;
@@ -11803,6 +12148,62 @@ export interface operations {
                         pending: number;
                     };
                 };
+            };
+        };
+    };
+    PortalRequestsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            reference: string;
+                            debtor: string;
+                            /** @enum {string} */
+                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER";
+                            text: string;
+                            /** Format: date */
+                            askedOn: string;
+                            /** @enum {string} */
+                            state: "OPEN" | "ANSWERED";
+                            closed: boolean;
+                            answer: {
+                                text: string;
+                                /** Format: date */
+                                on: string;
+                                files: number;
+                            } | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    PortalRequestsController_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

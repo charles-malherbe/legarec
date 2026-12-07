@@ -86,7 +86,8 @@ const seed = (): DocumentItem[] => [
     '2026-11-12',
     '96 Ko',
     'RECEIVED',
-    'E-mail · distribué le 13/11/2026',
+    // Its last sending: by registered letter, followed by La Poste (06/12/2026; a made-up number).
+    'Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste',
     'Automatique',
   ),
   d(
@@ -213,6 +214,8 @@ const seed = (): DocumentItem[] => [
   ),
 ];
 let ITEMS = seed();
+/** The signed acknowledgment of the exchange « Premier courrier recommandé » of the demonstration case (mocks/routes/cases.ts). */
+const DEMO_ACKNOWLEDGMENT = 'ar-0142';
 /** Who filed a document of the demonstration, and when (« Rattacher à un dossier »): its history says it. */
 const filed = new Map<string, { at: string; who: string }>();
 /** Back to the demonstration as it was: a document filed by a test is to be filed again. */
@@ -450,6 +453,20 @@ export const documentHandlers = [
   http.get(
     '/api/documents/:id/file',
     guarded<Info>(staffWithCases, ({ params }, session) => {
+      // The signed acknowledgment of the first registered letter of the demonstration (« Échanges », question 316).
+      if (params.id === DEMO_ACKNOWLEDGMENT)
+        return readable(session).some((entry) => entry.id === 'demo')
+          ? new HttpResponse(
+              demoPdf([
+                [
+                  [20, 'LEGAREC'],
+                  [16, 'AVIS DE RÉCEPTION SIGNÉ'],
+                  [11, 'Débiteur : Bâtiplus SAS'],
+                ],
+              ]),
+              { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' } },
+            )
+          : notFound();
       const item = ITEMS.find((entry) => entry.id === params.id);
       if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
       // As the API: nothing before the antivirus found it clean.

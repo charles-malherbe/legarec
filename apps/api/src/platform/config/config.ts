@@ -25,6 +25,13 @@ const common = {
    * (docs/api.md): otherwise, and always outside production, a simulated OVH answers.
    */
   OVH_ENV: z.enum(['simulated', 'production']).default('simulated'),
+  /**
+   * `production`: the SMS leave through SMS Partner, with the key of the vault (07/12/2026). Otherwise, and always outside
+   * production, a simulated account answers.
+   */
+  SMSPARTNER_ENV: z.enum(['simulated', 'production']).default('simulated'),
+  /** Where SMS Partner posts the answers of the debtors (`/hooks/smspartner/<token>`). */
+  API_PUBLIC_URL: origin.default('https://api.legarec.fr'),
   /** Absent: the AI is off, whatever the settings say. */
   AI_ENABLED: z.literal('true').optional(),
   /** The two levels of model (docs/ia.md): absent, the AI is off. Never a name in the code. */
@@ -43,6 +50,15 @@ const common = {
   /** What a million tokens costs, in euros, sent and received: without it, no budget can be kept, and the AI stays off. */
   AI_PRICE_INPUT: z.coerce.number().min(0).max(1000).optional(),
   AI_PRICE_OUTPUT: z.coerce.number().min(0).max(1000).optional(),
+  /**
+   * The model that transcribes a call, at the provider compatible with OpenAI (Whisper large-v3 at OVHcloud AI Endpoints,
+   * decision of 26/11/2026), and what a minute of sound costs it, in euros: without both, no call is transcribed.
+   */
+  AI_TRANSCRIPTION_MODEL: z
+    .string()
+    .regex(/^[\w.:/-]{1,120}$/u)
+    .optional(),
+  AI_PRICE_TRANSCRIPTION: z.coerce.number().min(0).max(100).optional(),
   /** Folder of the documents (a volume in production): all of them without a bucket, those written before it otherwise. Required in production. */
   DOCUMENTS_DIR: z.string().startsWith('/').optional(),
   /**
@@ -112,7 +128,7 @@ export class ConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 /** Reads the startup values. An error names the variables, never their content. */
-function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'MYSENDINGBOX_ENV' | 'RESEND_ENV' | 'OVH_ENV'>>>(
+function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'MYSENDINGBOX_ENV' | 'RESEND_ENV' | 'OVH_ENV' | 'SMSPARTNER_ENV'>>>(
   schema: T,
   env: Env,
 ): Readonly<z.infer<T>> {
@@ -145,6 +161,7 @@ function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'M
   if (config.MYSENDINGBOX_ENV === 'production') throw new ConfigError('Real letters refused outside production: MYSENDINGBOX_ENV');
   if (config.RESEND_ENV === 'production') throw new ConfigError('Real e-mails refused outside production: RESEND_ENV');
   if (config.OVH_ENV === 'production') throw new ConfigError('Real mailboxes refused outside production: OVH_ENV');
+  if (config.SMSPARTNER_ENV === 'production') throw new ConfigError('Real SMS refused outside production: SMSPARTNER_ENV');
   return Object.freeze(config);
 }
 

@@ -1,12 +1,36 @@
 {{!--
-  Mentions d'un courrier de recouvrement (article R. 124-4 du CPCE) : le cabinet, le créancier, le détail de la créance,
-  les modalités de paiement et la citation de l'article L. 111-8 du CPCE, validée pour les e-mails. Le code d'accès seulement
-  pour un établissement connu du registre (`acces`, question 112) : la copie gardée au dossier n'en a jamais (question 118).
+  Mentions d'un courrier de recouvrement (article R. 124-4 du CPCE), avec les mots validés pour les e-mails : le cabinet et le
+  créancier, le détail de la créance (facture par facture, puis principal, intérêts et indemnités), les modalités de paiement
+  et la citation de l'article L. 111-8 du CPCE. Mises en page comme les modèles du cabinet (06/12/2026) : un tableau, un
+  encadré de paiement, un cadre légal ; jamais de paiement par carte. BIC et banque seulement s'ils sont saisis dans
+  Paramètres › Cabinet. Le QR code de virement (07/12/2026) dans les courriers seulement (`paiement.qr`, ni dans un e-mail,
+  ni dans l'aperçu d'un modèle) : compte dédié, montant demandé (la première mensualité d'une proposition d'échéancier,
+  question 345), référence du dossier, jamais le code d'accès. Le code d'accès seulement pour un établissement connu du
+  registre (`acces`, question 112) : la copie gardée au dossier n'en a jamais (question 118).
 --}}
-<div class="legal">
-  <p>Courrier adressé par {{cabinet.nom}}, {{cabinet.adresse}}, SIREN {{cabinet.siren}}, pour le compte de {{creancier.nom}}{{#if creancier.adresse}}, {{creancier.adresse}}{{/if}}{{#if creancier.siren}}, SIREN {{creancier.siren}}{{/if}}. Dossier n° {{dossier.reference}}.</p>
-  <p>Détail de la créance : principal {{creance.principal}} ; intérêts {{creance.interets}} ; indemnités forfaitaires et accessoires {{creance.indemnites}}.</p>
-  <p>Paiement par virement sur le compte dédié {{paiement.iban}} (titulaire {{cabinet.titulaire}}), en indiquant la référence {{dossier.reference}}, ou par chèque à l'ordre de {{cabinet.ordre_cheques}}, adressé à {{cabinet.adresse_cheques}}. Modalités en ligne : {{paiement.lien}}.</p>
-  {{#if acces}}<p>Consultez votre dossier sur {{paiement.lien}} en vous identifiant avec votre SIREN et votre code de paiement : SIREN {{acces.siren}} · Code de paiement {{acces.code}}.</p>{{/if}}
-  <p>Rappel légal (article L111-8 du Code des procédures civiles d'exécution) : « Les frais de recouvrement entrepris sans titre exécutoire restent à la charge du créancier, sauf s'ils concernent un acte dont l'accomplissement est prescrit par la loi au créancier. Toute clause contraire est réputée non écrite, sauf disposition législative contraire. Cependant, le créancier peut demander au juge de l'exécution de mettre à la charge du débiteur de mauvaise foi tout ou partie des frais directement causés par l'acte de recouvrement. »</p>
+<div class="mentions">
+  <p class="sent">Courrier adressé par {{cabinet.nom}}, {{cabinet.adresse}}, SIREN {{cabinet.siren}}, pour le compte de {{creancier.nom}}{{#if creancier.adresse}}, {{creancier.adresse}}{{/if}}{{#if creancier.siren}}, SIREN {{creancier.siren}}{{/if}}. Dossier n° {{dossier.reference}}.</p>
+  <table class="lines claim">
+    <caption>Détail de la créance</caption>
+    <thead><tr><th>N° de facture</th><th>Date d’émission</th><th>Date d’échéance</th><th class="num">Reste dû</th></tr></thead>
+    <tbody>
+      {{#each creance.factures}}<tr><td>{{facture.numero}}</td><td>{{facture.date}}</td><td>{{facture.echeance}}</td><td class="num">{{facture.montant}}</td></tr>{{/each}}
+    </tbody>
+    <tfoot>
+      <tr><td colspan="3">Principal</td><td class="num">{{creance.principal}}</td></tr>
+      <tr><td colspan="3">Intérêts</td><td class="num">{{creance.interets}}</td></tr>
+      <tr><td colspan="3">Indemnités forfaitaires et accessoires</td><td class="num">{{creance.indemnites}}</td></tr>
+    </tfoot>
+  </table>
+  <div class="box payment">
+    {{#if paiement.qr}}<div class="qr" role="img" aria-label="QR code de virement">{{{paiement.qr}}}</div>{{/if}}
+    <p><b>Par virement</b> sur le compte dédié {{paiement.iban}} (titulaire {{cabinet.titulaire}}{{#if cabinet.banque}}, {{cabinet.banque}}{{/if}}{{#if cabinet.bic}}, BIC {{cabinet.bic}}{{/if}}), en indiquant la référence {{dossier.reference}}.</p>
+    {{#if paiement.qr}}<p>Ou scannez le code ci-contre avec l'application de votre banque : bénéficiaire, IBAN, montant et référence sont déjà remplis. Vérifiez-les avant de valider.</p>{{/if}}
+    <p><b>Par chèque</b> à l'ordre de {{cabinet.ordre_cheques}}, adressé à {{cabinet.adresse_cheques}}.</p>
+    <p>Modalités en ligne : {{paiement.lien}}.</p>
+    {{#if acces}}<p>Consultez votre dossier sur {{paiement.lien}} en vous identifiant avec votre SIREN et votre code de paiement : SIREN {{acces.siren}} · Code de paiement {{acces.code}}.</p>{{/if}}
+  </div>
+  <div class="frame law">
+    <p>Rappel légal (article L111-8 du Code des procédures civiles d'exécution) : « Les frais de recouvrement entrepris sans titre exécutoire restent à la charge du créancier, sauf s'ils concernent un acte dont l'accomplissement est prescrit par la loi au créancier. Toute clause contraire est réputée non écrite, sauf disposition législative contraire. Cependant, le créancier peut demander au juge de l'exécution de mettre à la charge du débiteur de mauvaise foi tout ou partie des frais directement causés par l'acte de recouvrement. »</p>
+  </div>
 </div>

@@ -1,7 +1,5 @@
 import { previewable, TEMPLATE_SAMPLES } from '@legarec/contracts/templateCatalogue';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { letterBlocks, letterLayout } from '../../letters/layout';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
@@ -13,13 +11,13 @@ const MODES: Record<string, string> = { LETTER: 'Courrier simple', EMAIL: 'E-mai
 
 /**
  * « Télécharger l’aperçu (PDF) » of a template: its version in service, filled with an example of the preview and the values
- * of the firm, written by Chromium as a letter is (layout `letter.hbs`), an e-mail as it is.
+ * of the firm, written by Chromium as a letter is (layout `letter.hbs`, signature and charte), an e-mail as it is.
  * Nothing of a real case. The row of the request says when it is written, or why it is not.
  */
 export const templatePreviewJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const engine = Handlebars.create();
-  for (const name of ['en_tete', 'mentions_recouvrement']) engine.registerPartial(name, readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8'));
-  const layout = engine.compile(readFileSync(join(templates, 'letter.hbs'), 'utf8'), { strict: true });
+  const letters = letterLayout(templates);
+  // An e-mail quotes the blocks without the signature of a letter.
+  const emails = letterBlocks(templates);
   return {
     'template-preview': {
       from: ['STAFF'],
@@ -49,6 +47,8 @@ export const templatePreviewJobs = (pdf: PdfRenderer, templates: string): Record
         }
         const data = exampleData(row.sample, (field) => settings.text('firm', 'cabinet', field));
         let html: string;
+        const email = served.item.kind === 'EMAIL';
+        const engine = email ? emails : letters.engine;
         try {
           const subject = engine.compile((served.item.subject ?? served.item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'), { noEscape: true })(data);
           const address = (TEMPLATE_SAMPLES[row.sample]!.values['debiteur.adresse'] ?? '').split('\n');
@@ -56,7 +56,13 @@ export const templatePreviewJobs = (pdf: PdfRenderer, templates: string): Record
             ...data,
             lettre: { objet: subject, mode: MODES[served.item.kind] ?? MODES.LETTER, adresse: address },
           });
-          html = served.item.kind === 'EMAIL' ? filled : layout({ content: bodyOf(filled), lettre: { objet: subject } });
+          html = email
+            ? filled
+            : letters.page({
+                content: bodyOf(filled),
+                lettre: { objet: subject },
+                dossier: { reference: TEMPLATE_SAMPLES[row.sample]!.values['dossier.reference'] ?? '' },
+              });
         } catch {
           await done({ status: 'FAILED', failure: 'UNREADABLE_MESSAGE' });
           return;

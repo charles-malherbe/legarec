@@ -428,12 +428,17 @@ describe('journal of the assistant', () => {
     openAs('dev', '/parametres/ia');
     const table = await screen.findByRole('table', { name: 'Journal de l’IA' });
     expect(within(table).queryByText(/DOS-2026/)).toBeNull();
+    // Nor in the file.
+    const file = await (await call('dev', '/ai/journal/export')).text();
+    expect(file).toContain('Synthèse du dossier');
+    expect(file).not.toMatch(/DOS-2026/u);
   });
   it('is refused to the other roles, on the screen and by the API', async () => {
     openAs('hb', '/parametres/ia');
     expect(await screen.findByText('Le journal de l’IA est réservé au Directeur et au Développeur.')).toBeVisible();
     expect(screen.queryByRole('table', { name: 'Journal de l’IA' })).toBeNull();
-    for (const who of ['hb', 'cl']) expect((await call(who, '/ai/journal')).status).toBe(403);
+    for (const who of ['hb', 'cl']) for (const path of ['/ai/journal', '/ai/journal/export']) expect((await call(who, path)).status).toBe(403);
+    expect(screen.queryByRole('button', { name: 'Exporter le journal' })).toBeNull();
   });
   it('takes the budget as an amount in euros, with what the month has cost beside it', async () => {
     openAs('ad', '/parametres/ia');
@@ -463,6 +468,8 @@ describe('journal of the assistant', () => {
     server.use(http.get('/api/ai/journal', () => HttpResponse.json(empty)));
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText('Aucune suggestion pour le moment')).toBeVisible();
+    // Nothing to export.
+    expect(screen.queryByRole('button', { name: 'Exporter le journal' })).toBeNull();
   });
 });
 

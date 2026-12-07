@@ -192,6 +192,22 @@
   font-size: var(--fs-xs);
   color: var(--text-3);
 }
+/* The transfer QR code (07/12/2026): beside its caption, under it on a narrow screen. */
+.qr {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+.qr img {
+  width: calc(4 * var(--sp-10));
+  height: calc(4 * var(--sp-10));
+  flex: none;
+}
+.qr figcaption {
+  flex: 1 1 calc(5 * var(--sp-10));
+}
 .inline {
   display: flex;
   flex-wrap: wrap;

@@ -102,6 +102,10 @@ enum NotificationKind {
   RESEND_HOOK_REFUSED
   RESEND_HOOK_BUSY
   ACCOUNT_EMAIL_FAILED
+  EMAIL_BOUNCED
+  EMAIL_COMPLAINED
+  DEBTOR_INSOLVENT
+  CREDITOR_ANSWERED
 
   @@map("notification_kind")
 }
@@ -116,7 +120,7 @@ enum SupportAction {
   @@map("support_action")
 }
 
-/// One holder at most for DIRECTOR, COLLECTION_MANAGER and DEVELOPER (partial unique index in SQL).
+/// One holder at most for COLLECTION_MANAGER (partial unique index in SQL); several Directors and Developers (07/12/2026).
 model User {
   id                String      @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   role              UserRole
@@ -184,6 +188,9 @@ model User {
   documents            Document[]               @relation("documentAuthor")
   templateVersions     TemplateVersion[]        @relation("templateImporter")
   portalMessages       PortalMessage[]          @relation("portalAuthor")
+  creditorRequests     CreditorRequest[]        @relation("creditorRequestAuthor")
+  creditorAnswers      CreditorRequest[]        @relation("creditorRequestAnswerer")
+  creditorCancels      CreditorRequest[]        @relation("creditorRequestCanceller")
 
   @@map("users")
 }

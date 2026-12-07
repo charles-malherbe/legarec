@@ -547,6 +547,56 @@ describe('first Director', () => {
   });
 });
 
+describe('several Directors and Developers (07/12/2026)', () => {
+  it('keeps the delegations of each Director in office, tells each of them, and keeps the manager alone', async () => {
+    const empty = await createTestDatabase();
+    const app = new Database(empty.url('app'));
+    const one = async (sql: string, values: unknown[] = []) => (await empty.admin.query<{ id: string }>(sql, values)).rows[0]!.id;
+    const person = (role: string, first: string) =>
+      one("INSERT INTO users (role, status, first_name, last_name, email) VALUES ($1, 'ACTIVE', $2, 'Test', $3) RETURNING id", [
+        role,
+        first,
+        `${first}@exemple.test`,
+      ]);
+    const open = async () =>
+      (await empty.admin.query('SELECT kind::text, delegate_role::text, granted_by FROM delegations WHERE withdrawn_at IS NULL ORDER BY 1, 2')).rows;
+    try {
+      const first = await person('DIRECTOR', 'premier');
+      const second = await person('DIRECTOR', 'second');
+      // The second one takes office: those of the first stay open.
+      expect(await open()).toEqual([
+        { kind: 'ADMINISTRATIVE', delegate_role: 'COLLECTION_MANAGER', granted_by: first },
+        { kind: 'ADMINISTRATIVE', delegate_role: 'DEVELOPER', granted_by: first },
+        { kind: 'TECHNICAL', delegate_role: 'DEVELOPER', granted_by: first },
+      ]);
+      const developer = await person('DEVELOPER', 'dev1');
+      await person('DEVELOPER', 'dev2');
+      await person('COLLECTION_MANAGER', 'resp1');
+      await expect(person('COLLECTION_MANAGER', 'resp2')).rejects.toThrow(/users_single_manager/u);
+      // Told to each Director in office.
+      await empty.admin.query("SELECT app.tell_director('PASSWORD_RESET', $1, $1)", [developer]);
+      expect((await empty.admin.query("SELECT user_id FROM notifications WHERE kind = 'PASSWORD_RESET' ORDER BY user_id")).rows).toEqual(
+        [first, second].sort().map((id) => ({ user_id: id })),
+      );
+      // On behalf of the Director who gave it.
+      const technical = staff(developer, 'DEVELOPER', { actingFor: 'TECHNICAL' });
+      const behalf = () => app.run(technical, (tx) => tx.$queryRaw<{ id: string }[]>`SELECT app.on_behalf_of() AS id`);
+      expect(await behalf()).toEqual([{ id: first }]);
+      // The first one leaves: their delegations stop, and the second one gives them again.
+      await empty.admin.query("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [first]);
+      await expect(behalf()).rejects.toThrow(/withdrawn/u);
+      await app.run(staff(second, 'DIRECTOR'), (tx) => tx.$queryRaw`SELECT app.set_delegation('TECHNICAL', 'DEVELOPER', true)`);
+      expect(await behalf()).toEqual([{ id: second }]);
+      expect((await empty.admin.query("SELECT count(*)::int AS n FROM delegations WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL")).rows).toEqual([
+        { n: 1 },
+      ]);
+    } finally {
+      await app.close();
+      await empty.drop();
+    }
+  });
+});
+
 describe('what is done to the account of someone else', () => {
   const ACTORS: [string, () => Actor][] = [
     ['a claims officer', () => staff(s.officerA, 'CLAIMS_OFFICER')],
@@ -800,13 +850,13 @@ describe('what is done to the account of someone else', () => {
         run(actor, (tx) => tx.$queryRawUnsafe(statement)),
         statement,
       ).rejects.toThrow(/refused/u);
-    // A second holder of a unique role, even by a defect of the API.
-    for (const role of ['DIRECTOR', 'COLLECTION_MANAGER', 'DEVELOPER']) {
-      await expect(run(director, (tx) => tx.$queryRawUnsafe(`SELECT app.set_member_role('${s.officerB}', '${role}')`))).rejects.toThrow(/users_single_role/u);
-      await expect(run(director, (tx) => tx.$queryRawUnsafe(`SELECT app.invite_member('${role}', 'A', 'B', 'x@legarec.fr', NULL)`))).rejects.toThrow(
-        /users_single_role/u,
-      );
-    }
+    // A second manager, even by a defect of the API (several Directors and Developers since 07/12/2026).
+    await expect(run(director, (tx) => tx.$queryRawUnsafe(`SELECT app.set_member_role('${s.officerB}', 'COLLECTION_MANAGER')`))).rejects.toThrow(
+      /users_single_manager/u,
+    );
+    await expect(run(director, (tx) => tx.$queryRawUnsafe(`SELECT app.invite_member('COLLECTION_MANAGER', 'A', 'B', 'x@legarec.fr', NULL)`))).rejects.toThrow(
+      /users_single_manager/u,
+    );
   });
 
   it('opens a question for a collaborator, who is still one, and for nobody else', async () => {

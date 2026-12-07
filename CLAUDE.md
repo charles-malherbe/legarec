@@ -19,7 +19,7 @@ Cabinet de recouvrement amiable (Paris, 01 87 88 02 98). Ce dépôt transforme u
 En cas de doute : regarder `QUESTIONS.md`. Si la réponse n'y est pas, **ajouter la question** avec une option par défaut, ne pas inventer.
 
 ## Stack (détail : `docs/stack.md`)
-TypeScript strict · pnpm + Turborepo · React 19.2 + Vite + **Mantine 9.8** · TanStack Table 9 · FullCalendar · @mantine/charts · cmdk · TanStack Query · MSW · NestJS + PostgreSQL + Prisma · **Valkey** + BullMQ · Handlebars + Playwright (PDF, e-mails) · OVHcloud Object Storage (S3) · MySendingBox · Resend · OVH (MX Plan, SMS, API) · 3CX · IA par couche fournisseur · Docker sur VPS derrière **Caddy** · GitHub avec **GitHub Actions** (vérifications seulement).
+TypeScript strict · pnpm + Turborepo · React 19.2 + Vite + **Mantine 9.8** · TanStack Table 9 · FullCalendar · @mantine/charts · cmdk · TanStack Query · MSW · NestJS + PostgreSQL + Prisma · **Valkey** + BullMQ · Handlebars + Playwright (PDF, e-mails) · OVHcloud Object Storage (S3) · MySendingBox · Resend · OVH (MX Plan, API) · SMS Partner (SMS, 07/12/2026) · 3CX · IA par couche fournisseur · Docker sur VPS derrière **Caddy** · GitHub avec **GitHub Actions** (vérifications seulement).
 
 Mantine 9 est récent : consulte le serveur MCP `mantine` (déclaré dans `.mcp.json`) avant d'utiliser un composant ou une API, plutôt que ta mémoire des versions 7 ou 8.
 
@@ -38,9 +38,9 @@ kits/              → modèles d'e-mails et Caddyfile de référence
 Règles détaillées chargées automatiquement selon les fichiers touchés : `.claude/rules/`.
 
 ## Rôles (détail : `PROMPT-FRONT.md`, section « Rôles »)
-- Développeur (unique), Directeur (unique), Responsable du recouvrement (unique), Gestionnaire de créances, Créancier. Le débiteur n'a pas de compte.
+- Développeur (un ou plusieurs), Directeur (un ou plusieurs, 07/12/2026), Responsable du recouvrement (unique), Gestionnaire de créances, Créancier. Le débiteur n'a pas de compte.
 - Directeur : lecture de tous les dossiers, actions sur les siens, chiffres globaux. Responsable : ses dossiers, ceux des gestionnaires et les dossiers sans gestionnaire. Gestionnaire : les siens. Développeur : aucun dossier.
-- Délégations du Directeur, actives dès la mise en service, deux types seulement (04/12/2026) : technique → Développeur ; administrative → Responsable et Développeur. L'administrative du Développeur ne lit aucun dossier (équipe, Paramètres du cabinet, modèles, taux). Bandeau « Pour le compte du Directeur », double nom dans l'historique.
+- Délégations du Directeur (données par l'un des Directeurs actifs, valables pour tout le cabinet tant qu'il reste actif), actives dès la mise en service, deux types seulement (04/12/2026) : technique → Développeur ; administrative → Responsable et Développeur. L'administrative du Développeur ne lit aucun dossier (équipe, Paramètres du cabinet, modèles, taux). Bandeau « Pour le compte du Directeur », double nom dans l'historique.
 
 ## Règles non négociables
 - Un créancier ne voit **que ses dossiers**, et chaque rôle n'accède qu'aux dossiers prévus : filtrage dans l'API, jamais seulement dans l'interface.
@@ -62,7 +62,9 @@ Règles détaillées chargées automatiquement selon les fichiers touchés : `.c
 - Écran : `/ecran <Nom>`. Composant : `/composant <Nom>`. Comparaison visuelle : `/comparer <Nom>`. Avant une PR : `/verifier`.
 - Données simulées (MSW) tirées de `maquette/donnees-demo/<Ecran>.json` (données métier uniquement) tant que l'API n'existe pas.
 - **Aide à jour** : toute PR qui change un écran, un libellé, un parcours ou une règle visible met à jour, dans la même PR, l'article d'aide du thème concerné (`apps/espace/src/features/help/articles.ts`, date `updated` comprise). `help.test.ts` vérifie que chaque thème a un article et que chaque lien mène à une route existante.
+- **Registres** : `DECISIONS.md` et `QUESTIONS.md` se fusionnent par union (`.gitattributes`), les lignes des deux branches sont gardées. Une nouvelle question prend le numéro qui suit le plus grand cité dans les deux registres. Si `scripts/registres.test.ts` trouve un numéro en double à l'intégration, le lot fusionné en dernier renumérote ses questions et leurs renvois.
 - Les contrôles automatiques (`.claude/settings.json`) formatent chaque fichier modifié et bloquent la fin d'une tâche si `pnpm verifier` échoue.
+- **Questions du cabinet** : `node scripts/questions-cabinet.mjs <page.html>` écrit la page « Questions du cabinet » (artifact claude.ai) depuis `QUESTIONS.md` ; la republier quand `QUESTIONS.md` change. Une réponse du cabinet passe dans `DECISIONS.md`, et sa question sort de `QUESTIONS.md`.
 
 ## Commandes du projet (à créer dès l'initialisation)
 - `pnpm dev` · `pnpm build`

@@ -1,9 +1,9 @@
+import { formatCents, sirenGroups } from '@legarec/contracts';
 import { customTemplate, sourceOf, TEMPLATE_CATALOGUE, TEMPLATE_SAMPLES, type StoredTemplate } from '@legarec/contracts/templateCatalogue';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { AUTOMATIC_SENDER, type AutomaticMessage } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type ResendClient } from '../../emails/resend';
+import { letterBlocks } from '../../letters/layout';
+import { postalOf } from '../../letters/postal';
 import type { Transaction } from '../../platform/database/database';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
@@ -50,22 +50,49 @@ function sampleData(index = 0): Record<string, Record<string, string>> {
   return data;
 }
 
+/**
+ * The invoices of an example as a letter reads them in a loop (« Détail de la créance »), and as their numbers in a sentence:
+ * the principal of the example shared between them, the dates of the example.
+ */
+function sampleInvoices(sample: Record<string, Record<string, string>>) {
+  const text = sample.creance?.factures ?? '';
+  const numbers = text.split(/\s*(?:,|\set\s)\s*/u).filter(Boolean);
+  const principal = Math.round(Number((sample.creance?.principal ?? '0').replace(/[^\d,]/gu, '').replace(',', '.')) * 100) || 0;
+  const share = Math.floor(principal / Math.max(numbers.length, 1));
+  const items = numbers.map((numero, index) => ({
+    facture: {
+      numero,
+      date: sample.facture?.date ?? '',
+      echeance: sample.facture?.echeance ?? '',
+      montant: formatCents(index === 0 ? principal - share * (numbers.length - 1) : share, { decimals: 'always' }),
+    },
+  }));
+  return Object.defineProperty(items, 'toString', { value: () => text, enumerable: false });
+}
+
+/** A field of the firm the letters may do without (the bank, the BIC): left out while between brackets. */
+const typed = (value: string) => (PLACEHOLDER.test(value) ? '' : value);
+
 /** An example of the preview with the values of the firm, as Paramètres gives them: what a test or a preview shows. */
 export function exampleData(index: number, firm: (field: string) => string) {
   const sample = sampleData(index);
   return {
     ...sample,
+    creance: { ...sample.creance, factures: sampleInvoices(sample) },
     cabinet: {
       ...sample.cabinet,
       nom: firm('name'),
       adresse: firm('address'),
       telephone: firm('phone'),
       email: firm('email'),
-      siren: firm('siren'),
+      siren: sirenGroups(firm('siren')),
       tva: firm('vat'),
       titulaire: firm('holder'),
       ordre_cheques: firm('chequePayee'),
       adresse_cheques: firm('chequeAddress'),
+      ville: postalOf(firm('address'))?.city ?? '',
+      banque: typed(firm('bankName')),
+      bic: typed(firm('bic')),
     },
     paiement: { ...sample.paiement, iban: firm('iban') },
   };
@@ -102,8 +129,7 @@ export function templateTestJobs({
   devRecipients,
   simulate,
 }: TemplateTestParts): Record<string, JobDefinition> {
-  const engine = Handlebars.create();
-  for (const name of ['en_tete', 'mentions_recouvrement']) engine.registerPartial(name, readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8'));
+  const engine = letterBlocks(templates);
   return {
     'template-test': {
       from: ['STAFF'],

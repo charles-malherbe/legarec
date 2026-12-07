@@ -72,6 +72,7 @@ export function Shell() {
           items: [
             { href: '/', label: 'Tableau de bord' },
             { href: '/dossiers', label: 'Mes dossiers' },
+            { href: '/demandes', label: 'Demandes' },
             { href: '/depot', label: 'Déposer des créances' },
             { href: '/reversements', label: 'Reversements' },
             { href: '/releves', label: 'Relevés et rapports' },

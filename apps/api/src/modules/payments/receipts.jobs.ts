@@ -1,8 +1,6 @@
 import { formatCents } from '@legarec/contracts';
-import Handlebars from 'handlebars';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Transaction } from '../../platform/database/database';
+import { charteTemplate } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition } from '../../platform/queue/jobs';
@@ -18,7 +16,7 @@ const LABELS = { INTEREST: 'Intérêts de retard', PRINCIPAL: 'Principal', FEES:
  */
 /** `templates`: the folder `templates/pdf`, next to the sources as to the built programs. */
 export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const template = Handlebars.compile(readFileSync(join(templates, 'receipt.hbs'), 'utf8'), { strict: true });
+  const template = charteTemplate(templates, 'receipt.hbs');
   return {
     'receipt-pdf': {
       from: ['STAFF'],

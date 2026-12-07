@@ -364,6 +364,38 @@ describe('the journal of the assistant', () => {
     expect(second.items).toHaveLength(first.total - first.pageSize);
     expect(second.items.map((item) => item.id)).not.toContain(first.items[0]!.id);
   });
+
+  it('is exported whole, with the columns of the screen, by the Director and the Developer, and written in the audit log (07/12/2026)', async () => {
+    const decode = (body: unknown) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(body as Uint8Array);
+    for (const as of ['manager', 'officerA']) expect((await call(as, 'GET', '/ai/journal/export')).status).toBe(403);
+    const { total, pageSize } = aiJournal.parse((await journal('director')).body);
+    expect(total).toBeGreaterThan(pageSize);
+    const answer = await call('director', 'GET', '/ai/journal/export');
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toMatch(/^text\/csv; charset=utf-8/u);
+    expect(answer.headers.get('content-disposition')).toMatch(/^attachment; filename="journal-ia-\d{4}-\d{2}-\d{2}\.csv"$/u);
+    const text = decode(answer.body);
+    expect(text.startsWith('\uFEFF')).toBe(true);
+    const lines = text.slice(1).split('\r\n').filter(Boolean);
+    expect(lines[0]).toBe('Date;Fonction;Dossier;Collaborateur;Résultat;Décision;Entrée envoyée;Modèle;Version du prompt;Jetons;Coût (€)');
+    // Every line kept, beyond the page of the screen; a decision only for a suggestion that was made.
+    expect(lines).toHaveLength(total + 1);
+    expect(lines.some((line) => /;LGR-2026-77001;.*;Proposée;Signalée;\d+ factures, \d+ événements, \d+ caractères;modele-avance;/u.test(line))).toBe(true);
+    expect(lines.some((line) => line.includes(';Budget atteint;;'))).toBe(true);
+    // Neither the suggestion, nor what was sent, nor the debtor.
+    expect(text.replaceAll('Synthèse du dossier', '')).not.toMatch(/synthèse|Bâtiplus|IA Delta|MASQUÉ|48 200/iu);
+    expect(
+      (
+        await rows<{ actor_id: string; params: unknown }>(
+          "SELECT actor_id, params FROM audit_log WHERE action = 'AI_JOURNAL_EXPORTED' ORDER BY occurred_at DESC LIMIT 1",
+        )
+      )[0],
+    ).toEqual({ actor_id: test.s.director, params: { count: total } });
+    // The Developer reads no case.
+    const developer = decode((await call('developer', 'GET', '/ai/journal/export')).body);
+    expect(developer.split('\r\n').filter(Boolean)).toHaveLength(total + 1);
+    expect(developer).not.toContain('LGR-2026');
+  });
 });
 
 describe('the columns of an imported file (06/12/2026)', () => {

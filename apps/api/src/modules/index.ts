@@ -14,7 +14,9 @@ import { CallsController } from './calls/calls.controller';
 import { CallsService } from './calls/calls.service';
 import { CasesController } from './cases/cases.controller';
 import { CreditorRequestsController } from './cases/creditor-requests';
+import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
+import { InsolvencyController } from './insolvency/insolvency.controller';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
 import { CreditorsController } from './creditors/creditors.controller';
@@ -31,6 +33,7 @@ import { LimitedSpace } from './debtor-access/limited';
 import { PortalMessages } from './debtor-access/portal-messages';
 import { DebtorViews } from './debtor-access/debtor-views';
 import { PortalController } from './partners/portal.controller';
+import { PortalRequestsController } from './partners/portal-requests';
 import { ClaimImports } from './partners/imports';
 import { PortalService } from './partners/portal.service';
 import { DelegationsController } from './delegations/delegations.controller';
@@ -48,6 +51,7 @@ import { RemittancesController } from './remittances/remittances.controller';
 import { HooksController } from './reminders/hooks.controller';
 import { RemindersController } from './reminders/reminders.controller';
 import { LetterEventsService } from './reminders/letter-events.service';
+import { SmsRepliesService } from './sms/sms-replies.service';
 import { ResendEventsService } from './reminders/resend-events.service';
 import { RemindersService } from './reminders/reminders.service';
 import { ComposeController } from './reminders/compose.controller';
@@ -115,7 +119,9 @@ export const controllers: Type[] = [
   CreditorsController,
   CasesController,
   CreditorRequestsController,
+  DisputeLiftController,
   PaymentLinksController,
+  InsolvencyController,
   CallsController,
   PaymentsController,
   PlansController,
@@ -125,6 +131,7 @@ export const controllers: Type[] = [
   DebtorController,
   StaffPortalController,
   PortalController,
+  PortalRequestsController,
   ShellController,
 ];
 export const providers: Provider[] = [
@@ -156,6 +163,7 @@ export const providers: Provider[] = [
   UncertainSendingsService,
   ResendEventsService,
   LetterEventsService,
+  SmsRepliesService,
   Clock,
   LitigationService,
   DepositsService,

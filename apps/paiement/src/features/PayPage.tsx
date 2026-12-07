@@ -11,7 +11,7 @@ export function PayPage() {
       <section aria-labelledby="payer-titre" className={css.panel}>
         <h2 id="payer-titre">Payer {formatCents(item.balance, { decimals: 'always' })}</h2>
         <p>Vous pouvez régler la totalité ou une partie ; le solde restant reste dû.</p>
-        <PaymentMeans payment={item.payment} />
+        <PaymentMeans payment={item.payment} cents={item.balance} />
       </section>
       <aside className={css.stack}>
         <section className={css.panel}>
