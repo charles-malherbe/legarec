@@ -74,9 +74,12 @@ services:
     build:
       context: .
       dockerfile: infra/docker/portail.Dockerfile
-      # Parts of the portal in service (decision 194): the e-mails, the mailboxes and the SMS (06/12/2026). Another shows once
-      # named here and the portal deployed: docs/deploiement.md, « Avant la mise en service : écrans encore sans API ».
-      args: { PORTAL: espace, VITE_API_URL: 'https://api.legarec.fr/staff', VITE_FEATURES: 'emails,mailboxes,sms,calls' }
+      # Parts of the portal in service (decision 194): all of them since 07/12/2026 (e-mails, mailboxes and SMS on 06/12, calls,
+      # letters, document sending and template tests on 07/12): docs/deploiement.md, « Avant la mise en service ».
+      args:
+        PORTAL: espace
+        VITE_API_URL: 'https://api.legarec.fr/staff'
+        VITE_FEATURES: 'emails,mailboxes,sms,calls,letters,document-sending,template-tests'
 
   partenaires:
     <<: *portal
