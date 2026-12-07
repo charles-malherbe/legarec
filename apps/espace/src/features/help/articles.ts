@@ -1448,12 +1448,38 @@ export const ARTICLES: Article[] = [
             ],
           },
           {
+            kind: 'note',
+            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé.',
+          },
+        ],
+      },
+      {
+        id: 'ia',
+        title: 'Analyse IA et brouillon de réponse',
+        blocks: [
+          {
             kind: 'p',
-            text: 'Si l’assistant IA est activé, une « Analyse IA » propose une catégorie, le dossier rattaché et un brouillon. Rien ne part sans votre clic.',
+            text: 'Quand « Tri et analyse des e-mails » est activé dans [Paramètres › Assistant IA](/parametres/ia), le dernier e-mail reçu d’une conversation rattachée à un dossier ouvert est analysé dans les minutes qui suivent son arrivée, s’il a moins de deux jours. L’« Analyse IA » s’affiche sous le message, encadrée en violet : un résumé, le dossier rattaché, quelques faits (promesse, demande, facture citée…) et des actions proposées, qui ouvrent l’écran concerné (« Créer un échéancier » ouvre les échéanciers du dossier, les autres sa fiche).',
+          },
+          {
+            kind: 'p',
+            text: 'Un e-mail sans dossier n’est jamais envoyé à l’IA. Avant l’envoi, le nom du débiteur et de l’expéditeur, leurs adresses, leurs téléphones et les données bancaires sont masqués.',
+          },
+          {
+            kind: 'p',
+            text: 'Tant que personne n’a choisi de catégorie, la liste montre celle que propose l’IA, marquée d’une étincelle (« Catégorie proposée par l’IA ») ; elle n’est pas enregistrée. Choisir une catégorie dans le menu de l’analyse l’enregistre (« Catégorie corrigée ») ; le journal de l’IA note la proposition comme acceptée ou modifiée.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Si « Brouillons de réponse » est activé, cliquez sur « Brouillon IA » : le bouton indique « Brouillon IA en préparation… » pendant quelques secondes.',
+              'Une fois le brouillon prêt, cliquez de nouveau sur « Brouillon IA » : il s’insère dans « Votre réponse », jamais tout seul.',
+              'Relisez-le et complétez-le, puis « Envoyer ». Il commence par « Bonjour, », sans signature (la vôtre est ajoutée à l’envoi), sans mention légale ni coordonnée bancaire.',
+            ],
           },
           {
             kind: 'note',
-            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé.',
+            text: '« Brouillon IA indisponible » : brouillons désactivés, dossier en lecture seule, ou brouillon écarté par un garde-fou ou par le budget du mois. Le journal de l’IA note si le brouillon est parti tel quel, modifié ou laissé de côté.',
           },
         ],
       },
@@ -2206,8 +2232,8 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé.',
-              'Tri et analyse des e-mails.',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi.',
+              'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails), demandés par « Brouillon IA ».',
               'Synthèse des dossiers en tête de la fiche débiteur.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',

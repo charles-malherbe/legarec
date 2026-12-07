@@ -11,7 +11,7 @@ import { csvFile } from '../platform/http/csv';
 interface Line {
   id: string;
   created_at: Date;
-  feature: 'CASE_SUMMARY' | 'IMPORT_COLUMNS' | 'REPORT_COMMENT';
+  feature: z.infer<typeof aiJournal>['items'][number]['feature'];
   outcome: z.infer<typeof aiJournal>['items'][number]['outcome'];
   decision: z.infer<typeof aiJournal>['items'][number]['decision'];
   model: string | null;

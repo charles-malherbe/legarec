@@ -178,8 +178,19 @@ export const emailThread = z.object({
   archived: z.boolean(),
   canAct: z.boolean().optional(),
   replies: z.array(z.object({ id: z.string(), text: z.string(), status: z.enum(['SENT', 'FAILED']), when: z.string() })),
+  /** The sorting of the last message received, proposed by the assistant (docs/ia.md): shown, never applied. */
   ai: z
-    .object({ summary: z.string(), facts: z.array(z.object({ k: z.string(), v: z.string() })), actions: z.array(z.string()), draft: z.string().nullable() })
+    .object({
+      summary: z.string(),
+      facts: z.array(z.object({ k: z.string(), v: z.string() })),
+      actions: z.array(z.string()),
+      /** The last draft of an answer to this message, asked by a colleague. */
+      draft: z.string().nullable(),
+      /** The category shown is the one the assistant proposed: nobody has chosen it, nothing has recorded it. */
+      categoryProposed: z.boolean().optional(),
+      /** A draft may be asked now (`POST /emails/:id/ai-draft`): drafts switched on, a case acted on, none refused for this message. */
+      draftable: z.boolean().optional(),
+    })
     .nullable(),
 });
 export type EmailThread = z.infer<typeof emailThread>;

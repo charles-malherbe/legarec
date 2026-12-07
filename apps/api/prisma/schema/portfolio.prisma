@@ -655,6 +655,8 @@ model LitigationFile {
 
 enum AiFeature {
   CASE_SUMMARY
+  EMAIL_TRIAGE
+  EMAIL_DRAFT
 
   @@map("ai_feature")
 }
@@ -698,6 +700,8 @@ model AiSuggestion {
   decidedAt     DateTime?  @map("decided_at") @db.Timestamptz(3)
   decidedFor    String?    @map("decided_for") @db.Uuid
   askedBy       String?    @map("asked_by") @db.Uuid
+  /// The message received that a sorting or a draft answers (EMAIL_TRIAGE, EMAIL_DRAFT).
+  exchangeId    String?    @map("exchange_id") @db.Uuid
   createdAt     DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
   @@index([caseId, createdAt(sort: Desc)], map: "ai_suggestions_case")

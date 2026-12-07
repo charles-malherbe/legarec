@@ -12,6 +12,7 @@ import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
+import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
 import { callJobs, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
@@ -258,7 +259,12 @@ const handlers: JobHandlers = {
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
   },
-  ai: { ...aiJobs(() => aiSetup(config), vault), ...importColumnsJobs(() => aiSetup(config), vault), ...reportCommentJobs(() => aiSetup(config), vault) },
+  ai: {
+    ...aiJobs(() => aiSetup(config), vault),
+    ...emailAiJobs(() => aiSetup(config), vault),
+    ...importColumnsJobs(() => aiSetup(config), vault),
+    ...reportCommentJobs(() => aiSetup(config), vault),
+  },
 };
 const resealAll = async () => {
   const { resealed, unreadable } = await reseal((work) => database.run({ kind: 'worker', job: 'reseal' }, work), vault);
@@ -351,11 +357,17 @@ async function main() {
       },
     },
     ai: {
-      'case-events': async () =>
-        void (await sweepCaseEvents(
+      // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
+      'case-events': async () => {
+        await sweepCaseEvents(
           () => aiSetup(config),
           (work) => database.run({ kind: 'worker', job: 'ai-case-events' }, work),
-        )),
+        );
+        await sweepIncomingEmails(
+          () => aiSetup(config),
+          (work) => database.run({ kind: 'worker', job: 'ai-email-triage' }, work),
+        );
+      },
     },
   };
   workers = startWorkers({ database, logger, connection, handlers, scheduled, onDead });

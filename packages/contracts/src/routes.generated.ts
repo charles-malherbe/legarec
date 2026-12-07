@@ -2192,6 +2192,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/{id}/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_aiDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/{id}/replies": {
         parameters: {
             query?: never;
@@ -5883,7 +5899,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -8433,6 +8449,8 @@ export interface operations {
                                 }[];
                                 actions: string[];
                                 draft: string | null;
+                                categoryProposed?: boolean;
+                                draftable?: boolean;
                             } | null;
                         }[];
                         total: number;
@@ -8542,6 +8560,23 @@ export interface operations {
         };
     };
     EmailsController_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_aiDraft: {
         parameters: {
             query?: never;
             header?: never;

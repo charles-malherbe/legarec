@@ -305,7 +305,7 @@ describe('rights of the roles inside', () => {
       // The journal of the assistant: read with the case; the decision said by whoever acts on it.
       'ai_import_columns SELECT (asked_by, created_at, decision, id, import_id, outcome, output)',
       'ai_import_columns UPDATE (decision)',
-      'ai_suggestions SELECT (case_id, created_at, creditor_id, decision, events, feature, id, model, outcome, output, prompt_version)',
+      'ai_suggestions SELECT (case_id, created_at, creditor_id, decision, events, exchange_id, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
       // The comments of the reports (06/12/2026): one's own, applied, ignored or undone.
       'ai_report_comments SELECT (asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period)',
@@ -444,8 +444,8 @@ describe('rights of the roles inside', () => {
       // The suggestions of the assistant it writes, and what the month has cost.
       'ai_import_columns INSERT (asked_by, cost_micro, decision, import_id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
-      'ai_suggestions INSERT (asked_by, case_id, cost_micro, creditor_id, decision, events, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
-      'ai_suggestions SELECT (case_id, cost_micro, created_at, creditor_id, decision, events, feature, id, outcome)',
+      'ai_suggestions INSERT (asked_by, case_id, cost_micro, creditor_id, decision, events, exchange_id, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
+      'ai_suggestions SELECT (case_id, cost_micro, created_at, creditor_id, decision, events, exchange_id, feature, id, outcome)',
       'ai_report_comments INSERT (asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version)',
       'ai_report_comments SELECT (created_at, creditor_id, decision, id, outcome, period)',
       // The reminders it will send (lot Q).

@@ -2,8 +2,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { api, ApiError } from './api';
 
-/** Reads from the API; `refetchInterval` asks again while the page is in front (never in the background). */
-export function useApi<T extends z.ZodType>(schema: T, path: string, options: { enabled?: boolean; refetchInterval?: number } = {}) {
+/**
+ * Reads from the API; `refetchInterval` asks again while the page is in front (never in the background), or, as a
+ * function of what was read last, until it has what it waits for (false: no more).
+ */
+export function useApi<T extends z.ZodType>(
+  schema: T,
+  path: string,
+  options: { enabled?: boolean; refetchInterval?: number | ((query: { state: { data?: z.infer<T> | undefined } }) => number | false) } = {},
+) {
   return useQuery({ queryKey: [path], queryFn: () => api(schema, path), ...options });
 }
 
