@@ -2014,7 +2014,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Durées de conservation : dossiers soldés ou irrécouvrables, 5 ans après clôture ; factures et pièces comptables, 10 ans ; enregistrements d’appels, 6 mois ; journal d’audit, 1 an. L’anonymisation est automatique à leur expiration.',
+            text: 'Durées de conservation, les mêmes que sur la page Confidentialité des portails : dossiers soldés ou irrécouvrables et leur historique, 5 ans après clôture ; factures, quittances, paiements, reversements et pièces comptables, 10 ans ; enregistrements et transcriptions d’appels, SMS non rattachés et messages non vérifiés, 6 mois ; journal d’audit et journal de l’IA, 1 an ; imports jamais confirmés, 30 jours. L’anonymisation est automatique à leur expiration.',
           },
         ],
       },
