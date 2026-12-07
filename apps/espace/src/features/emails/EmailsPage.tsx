@@ -30,6 +30,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
+import { ApiError } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
@@ -67,9 +68,23 @@ const FOLDERS = [
   ['archive', 'Archivés'],
 ] as const;
 
+/** After this long without a draft, the screen stops reading again: the worker may be stopped. */
+const DRAFT_WAIT_MS = 90_000;
+/** The draft is there, or the assistant will not write one (refused by a guard, budget spent): nothing more to wait for. */
+const settled = (item: EmailThread | undefined) => !item?.ai || item.ai.draft !== null || item.ai.draftable === false;
+
 export function EmailsPage() {
   const scope = useCreditorScope();
-  const { data, isPending, error, refetch } = useApi(mailboxData, '/emails');
+  /** The message whose draft was asked to the assistant: the mailbox is read again until it comes. */
+  const [awaiting, setAwaiting] = useState<string | null>(null);
+  const { data, isPending, error, refetch } = useApi(mailboxData, '/emails', {
+    refetchInterval: (query) => (awaiting && !settled(query.state.data?.threads.find((item) => item.id === awaiting)) ? 4_000 : false),
+  });
+  useEffect(() => {
+    if (!awaiting) return;
+    const timer = window.setTimeout(() => setAwaiting((current) => (current === awaiting ? null : current)), DRAFT_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [awaiting]);
   const change = useChange();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -273,8 +288,8 @@ export function EmailsPage() {
                           <Badge
                             label={EMAIL_CATEGORIES[item.category].tag}
                             tone={TONE[item.category]}
-                            icon={item.ai ? 'sparkle' : undefined}
-                            title={item.ai ? 'Catégorie proposée par l’IA' : undefined}
+                            icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
+                            title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
                           />
                           {item.creditor && <Badge label={companyName(item.creditor)} />}
                           {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace débiteur" tone="teal" />}
@@ -297,7 +312,14 @@ export function EmailsPage() {
               )}
             </section>
             {current && data ? (
-              <Reader key={current.id} mail={current} sender={data.sender} templates={data.templates.filter((item) => item.use !== 'NEW')} />
+              <Reader
+                key={current.id}
+                mail={current}
+                sender={data.sender}
+                templates={data.templates.filter((item) => item.use !== 'NEW')}
+                drafting={awaiting === current.id && !settled(current)}
+                onDraftAsked={() => setAwaiting(current.id)}
+              />
             ) : (
               <div className={layout.card}>
                 <EtatListe kind="empty" compact title="Aucun message sélectionné" text="Choisissez un message pour le lire." />
@@ -387,7 +409,20 @@ function Automatic({ items, searching, onClear }: ListSearch & { items: z.infer<
   );
 }
 
-function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infer<typeof mailboxData>['sender']; templates: MessageTemplate[] }) {
+function Reader({
+  mail,
+  sender,
+  templates,
+  drafting,
+  onDraftAsked,
+}: {
+  mail: EmailThread;
+  sender: z.infer<typeof mailboxData>['sender'];
+  templates: MessageTemplate[];
+  /** The draft of the assistant is asked and not written yet. */
+  drafting: boolean;
+  onDraftAsked: () => void;
+}) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -435,13 +470,33 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
       },
     });
   const post = async (text: string, capOverride?: string) => {
-    await change(`/emails/${mail.id}/replies`, { body: { text, statement, ...(capOverride ? { capOverride } : {}) } });
+    // Said with the answer: whether it starts from the draft of the assistant (its journal, docs/ia.md).
+    await change(`/emails/${mail.id}/replies`, { body: { text, statement, ...(capOverride ? { capOverride } : {}), ...(drafted ? { aiDraft: true } : {}) } });
     setCapped(null);
     setReply('');
     setTemplate('');
     setStatement(false);
     setDrafted(false);
     toast({ message: capOverride ? 'Réponse envoyée, en dérogation au plafond de contacts.' : 'Réponse envoyée.' });
+  };
+  /** « Brouillon IA » without a draft yet: asked to the assistant, written by the worker, shown here a moment later. */
+  const askDraft = async () => {
+    try {
+      await change(`/emails/${mail.id}/ai-draft`);
+      onDraftAsked();
+      toast({ message: 'Brouillon IA demandé : il s’affiche ici dans quelques instants.' });
+    } catch (error) {
+      const code = error instanceof ApiError ? (error.body as { code?: string } | null)?.code : null;
+      toast({
+        tone: 'danger',
+        message:
+          code === 'AI_OFF'
+            ? 'Les brouillons de l’IA sont désactivés.'
+            : error instanceof ApiError && error.status === 429
+              ? 'Trop de demandes en une heure : réessayez plus tard.'
+              : 'La demande n’a pas abouti. Réessayez dans un instant.',
+      });
+    }
   };
   const recategorize = async (category: string) => {
     const before = mail.category;
@@ -532,7 +587,7 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
             </span>
           </span>
         )}
-        {mail.ai && (
+        {mail.ai?.summary && (
           <SuggestionIA
             title="Analyse IA"
             facts={mail.ai.facts}
@@ -599,10 +654,22 @@ function Reader({ mail, sender, templates }: { mail: EmailThread; sender: z.infe
                   variant="secondary"
                   size="sm"
                   icon="sparkle"
-                  label={mail.ai.draft ? (drafted ? 'Brouillon IA inséré' : 'Brouillon IA') : 'Brouillon IA indisponible'}
-                  disabled={!mail.ai.draft || drafted}
+                  label={
+                    mail.ai.draft
+                      ? drafted
+                        ? 'Brouillon IA inséré'
+                        : 'Brouillon IA'
+                      : drafting
+                        ? 'Brouillon IA en préparation…'
+                        : mail.ai.draftable
+                          ? 'Brouillon IA'
+                          : 'Brouillon IA indisponible'
+                  }
+                  disabled={mail.ai.draft ? drafted : drafting || !mail.ai.draftable}
                   onPress={() => {
-                    setReply(mail.ai?.draft ?? '');
+                    // Asked first, then inserted by a click once written: never put in the answer by itself.
+                    if (!mail.ai?.draft) return void askDraft();
+                    setReply(mail.ai.draft);
                     setDrafted(true);
                     setTemplate('');
                   }}

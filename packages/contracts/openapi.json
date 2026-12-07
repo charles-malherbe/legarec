@@ -4010,6 +4010,8 @@
                             "type": "string",
                             "enum": [
                               "CASE_SUMMARY",
+                              "EMAIL_TRIAGE",
+                              "EMAIL_DRAFT",
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT"
                             ]
@@ -10737,6 +10739,12 @@
                               "draft": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "categoryProposed": {
+                                "type": "boolean"
+                              },
+                              "draftable": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -10996,6 +11004,28 @@
     "/staff/emails/{id}/category": {
       "put": {
         "operationId": "EmailsController_category",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/emails/{id}/ai-draft": {
+      "post": {
+        "operationId": "EmailsController_aiDraft",
         "parameters": [],
         "responses": {
           "204": {

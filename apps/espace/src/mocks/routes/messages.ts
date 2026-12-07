@@ -60,6 +60,7 @@ const seedMails = (): EmailThread[] => [
         { k: 'Demande', v: 'Échéancier 4 × 7 400 € pour 29 600 €' },
       ],
       actions: ['Créer un échéancier', 'Enregistrer la promesse'],
+      categoryProposed: true,
       draft:
         'Bonjour Monsieur Ferrand,\n\nMerci pour votre message. Je note votre virement de 18 600 € pour la facture F-2026-0712, attendu au plus tard le 28 novembre.\n\nPour le solde de 29 600 €, je soumets votre demande de quatre mensualités de 7 400 € à Matériaux Delta et reviens vers vous dès sa réponse.\n\nBien cordialement,\nCamille Laurent',
     },
@@ -91,6 +92,7 @@ const seedMails = (): EmailThread[] => [
         { k: 'Point à vérifier', v: 'Quantités livrées auprès de Matériaux Delta' },
       ],
       actions: ['Ouvrir un litige', 'Demander un avoir'],
+      categoryProposed: true,
       draft:
         'Bonjour Madame Arnaud,\n\nNous avons bien reçu votre contestation de la facture F-2026-0874 et le bon de livraison. Nous transmettons ces éléments à Matériaux Delta pour vérification des quantités livrées.\n\nLes relances sur cette facture sont suspendues pendant l’examen. Nous revenons vers vous dès la réponse du créancier.\n\nCordialement,\nCamille Laurent',
     },
@@ -138,6 +140,7 @@ const seedMails = (): EmailThread[] => [
         { k: 'Promesse', v: '8 900 € le 15/12/2026' },
       ],
       actions: ['Rapprocher le paiement', 'Accuser réception'],
+      categoryProposed: true,
       draft:
         'Bonjour,\n\nMerci pour l’avis de virement de 12 500 €. Nous vous confirmerons sa bonne réception dès son rapprochement.\n\nNous notons le règlement du solde de 8 900 € le 15 décembre.\n\nCordialement,\nCamille Laurent',
     },
@@ -166,6 +169,7 @@ const seedMails = (): EmailThread[] => [
         { k: 'Prochaine action', v: 'Rappel le 01/12 si rien n’est reçu' },
       ],
       actions: ['Enregistrer la promesse', 'Programmer un rappel'],
+      categoryProposed: true,
       draft:
         'Bonjour Madame Roussel,\n\nMerci pour votre retour. Je note un règlement de 36 750 € prévu pour le 30 novembre.\n\nBien cordialement,\nCamille Laurent',
     },
@@ -193,6 +197,7 @@ const seedMails = (): EmailThread[] => [
         { k: 'Proposition', v: 'Chercher une autre adresse ou passer au courrier' },
       ],
       actions: ['Mettre à jour le contact', 'Envoyer par courrier'],
+      categoryProposed: false,
       draft: null,
     },
   }),
@@ -219,6 +224,7 @@ const seedMails = (): EmailThread[] => [
         { k: 'Réponse attendue', v: 'Lien vers l’espace débiteur (RIB, consignes chèque)' },
       ],
       actions: ['Envoyer le RIB'],
+      categoryProposed: true,
       draft:
         'Bonjour Monsieur Durand,\n\nVous trouverez le RIB et les consignes pour les chèques dans votre espace sur paiement.legarec.fr. Indiquez la référence LGR-2026-00181 dans le libellé de votre virement.\n\nMerci et bonne journée,\nCamille Laurent',
     },
@@ -389,6 +395,13 @@ let sms = seedSms();
 /** A reason to go beyond the cap of contacts is for the manager or the Director (question 214); the API counts the cap. */
 const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
 export const mailState = { failNext: false, sentThisHour: 12 };
+/** The draft the worker writes for a message whose draft is asked (demonstration and tests). */
+const LATER_DRAFT = 'Bonjour,\n\nMerci pour votre message, bien reçu. Nous l’étudions et revenons vers vous rapidement au sujet de votre dossier.';
+/** For the tests: a message sorted by the assistant, without a draft yet, for which one may be asked. */
+export const draftLater = (id: string) => {
+  const item = mails.find((entry) => entry.id === id);
+  if (item?.ai) item.ai = { ...item.ai, draft: null, draftable: true };
+};
 export const resetMessages = () => {
   drafts.clear();
   mails = seedMails();
@@ -601,6 +614,17 @@ export const messageHandlers = [
         ...item.replies.filter((entry) => entry.status === 'SENT'),
         { id: `r${item.replies.length}`, text, status: failed ? 'FAILED' : 'SENT', when: 'à l’instant' },
       ];
+      return done();
+    }, true),
+  ),
+  // As the API: asked for a conversation with a case acted on, written by the worker a moment later (here at once).
+  http.post(
+    '/api/emails/:id/ai-draft',
+    onMail((item) => {
+      if (item.source !== 'EMAIL') return notFound();
+      if (!item.caseId) return HttpResponse.json({ code: 'NO_CASE' }, { status: 422 });
+      if (!item.ai?.draftable) return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      item.ai = { ...item.ai, draft: LATER_DRAFT, draftable: false };
       return done();
     }, true),
   ),

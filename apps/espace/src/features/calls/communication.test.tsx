@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
-import { mailState, resetMessages } from '../../mocks/routes/messages';
+import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
 import { call, mockApi, openAs } from '../../testing';
 import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
 
@@ -124,6 +124,18 @@ describe('e-mails', () => {
     expect(dialog.queryByText(/recouvrement@/)).toBeNull();
     await userEvent.click(dialog.getByRole('button', { name: 'Envoyer' }));
     expect(await screen.findByText(/Votre réponse · à l’instant/)).toBeVisible();
+  });
+  it('asks the assistant for a draft, then inserts it by a click, never by itself', async () => {
+    draftLater('m1');
+    openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: 'Brouillon IA' }));
+    expect(await screen.findByText('Brouillon IA demandé : il s’affiche ici dans quelques instants.')).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Votre réponse' })).not.toHaveTextContent('Merci pour votre message');
+    const ready = screen.getByRole('button', { name: 'Brouillon IA' });
+    await waitFor(() => expect(ready).toBeEnabled());
+    await userEvent.click(ready);
+    expect(screen.getByRole('textbox', { name: 'Votre réponse' })).toHaveTextContent('Merci pour votre message, bien reçu');
+    expect(screen.getByRole('button', { name: 'Brouillon IA inséré' })).toBeDisabled();
   });
   it('shows an OVH failure with a retry, without falling back to another service', async () => {
     mailState.failNext = true;

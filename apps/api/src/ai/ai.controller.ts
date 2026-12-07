@@ -53,9 +53,9 @@ export class AiController {
   async report(@Param('id') id: string) {
     await this.actsOn(id);
     const { tx } = this.database;
-    // The one shown: the last suggested, unless already reported.
+    // The one shown: the last summary suggested, unless already reported; never the sorting of an e-mail of the case.
     const last = await tx.aiSuggestion.findFirst({
-      where: { caseId: id, outcome: 'SUGGESTED' },
+      where: { caseId: id, feature: 'CASE_SUMMARY', outcome: 'SUGGESTED' },
       orderBy: { createdAt: 'desc' },
       select: { id: true, decision: true },
     });

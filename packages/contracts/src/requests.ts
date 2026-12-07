@@ -206,7 +206,13 @@ export const emailDraftBody = z.object({
 });
 export const archiveBody = z.object({ archived: z.boolean() });
 export const emailCategoryBody = z.object({ category: emailCategory });
-export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false), capOverride: capOverride.optional() });
+export const emailReplyBody = z.object({
+  text: line(20_000),
+  statement: z.boolean().default(false),
+  capOverride: capOverride.optional(),
+  /** The answer starts from the draft of the assistant: kept in its journal as accepted, or modified when the text differs. */
+  aiDraft: z.boolean().optional(),
+});
 /** Forwarded to a colleague who may read the case of the message, with a note of the author's if they wish. */
 export const emailForwardBody = z.object({ to: id, note: z.string().trim().max(2000).optional() });
 /** A value left between brackets (`[DATE]` of a quick answer) never leaves for a debtor. */
