@@ -975,6 +975,11 @@ describe('a document of a case posted as it is (« Envoyer » of Documents, ques
 });
 
 describe('a letter that carries the access code (questions 112 and 118)', () => {
+  /**
+   * What the page of a letter gives to read: without its stylesheets, nor what it embeds as a `data:` URL. The fonts and the
+   * logo of the charte are pages of base64, where the four letters of an access code turn up by chance.
+   */
+  const readable = (page: string) => page.replace(/<style\b[^>]*>[\s\S]*?<\/style>/giu, '').replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/gu, '');
   /** What the register of companies says of each SIRET it is asked about. */
   const register = new Map<string, Establishment>();
   const companies: CompanyRegister = (siret) => Promise.resolve(register.get(siret) ?? null);
@@ -1012,8 +1017,8 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     const { document, pages, posted } = await sent(found.id);
     // Two letters written: the copy, then the original that leaves.
     expect(pages).toHaveLength(2);
-    expect(pages[0]).not.toContain(found.code);
-    expect(pages[1]).toContain(`SIREN ${found.siret.slice(0, 9)} · Code de paiement ${found.code}`);
+    expect(readable(pages[0]!)).not.toContain(found.code);
+    expect(readable(pages[1]!)).toContain(`SIREN ${found.siret.slice(0, 9)} · Code de paiement ${found.code}`);
     expect(document.contains_access_code).toBe(false);
     const [kept] = await rows<{ storage_key: string }>('SELECT storage_key FROM documents WHERE id = $1', [document.id]);
     expect(posted.equals(await storageFor(test.config).read(kept!.storage_key))).toBe(false);
@@ -1052,7 +1057,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     await worker.run();
     const pages = worker.letterPages.splice(0);
     expect(pages).toHaveLength(1);
-    expect(pages[0]).not.toContain(found.code);
+    expect(readable(pages[0]!)).not.toContain(found.code);
     expect(await rows('SELECT 1 FROM sealed_letters WHERE case_id = $1', [found.id])).toEqual([]);
     await setFirm('letters', 'Production');
   });
@@ -1062,7 +1067,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
       const found = await known(establishment);
       const { document, pages } = await sent(found.id);
       expect(pages).toHaveLength(1);
-      expect(pages[0]).not.toContain(found.code);
+      expect(readable(pages[0]!)).not.toContain(found.code);
       expect(await rows('SELECT 1 FROM sealed_letters WHERE document_id = $1', [document.id])).toEqual([]);
       expect((await test.call('GET', `/staff/documents/${document.id}/original`, { as: 'director' })).status).toBe(404);
     }
