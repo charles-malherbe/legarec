@@ -61,6 +61,12 @@ export default tseslint.config(
     },
   },
   {
+    // CommonJS, loaded by `node --require` before anything else (scripts/nopreload.cjs): require is its way to import.
+    files: ['**/*.cjs'],
+    languageOptions: { sourceType: 'commonjs', globals: { require: 'readonly', process: 'readonly' } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: ['**/*.mjs'],
     languageOptions: {
       globals: {
