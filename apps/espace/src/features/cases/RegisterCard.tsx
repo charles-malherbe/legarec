@@ -1,8 +1,8 @@
 import { companyName, formatDate, siretText, type CaseDetail } from '@legarec/contracts';
-import { findDebtorCompany } from '@legarec/platform';
+import { findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
 import { Alerte, Bouton, Carte } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 /** Letters and digits only, without accents or legal form: « SAS Batiplus » and « BATIPLUS » are the same name. */
@@ -14,6 +14,33 @@ const plain = (text: string) =>
     .replace(/\b(?:SAS|SASU|SARL|EURL|SA|SNC|SCI|SELARL|SELAS|EI)\b/gu, '')
     .replace(/[^\p{L}\p{N}]/gu, '');
 const postalCodeOf = (address: string) => /\b(\d{5})\b/u.exec(address)?.[1] ?? '';
+
+/**
+ * What the register says of a SIRET, for the card of the case and the confirmation of a registered letter (lot 8): read
+ * once an hour at most, the SIRET alone leaving the browser. Null when the SIRET is unknown or the register out of reach.
+ */
+export const sireneQuery = (siret: string) =>
+  queryOptions({
+    queryKey: ['sirene', siret],
+    queryFn: ({ signal }) => findDebtorCompany(siret, signal),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+
+/**
+ * The line of the confirmation of a registered letter that compares the address of the case with the register (lot 8,
+ * 07/12/2026). Information only: the letter may leave whatever it says.
+ */
+export function registerComparison(record: DebtorCompany | null, address: string): string {
+  if (!record) return 'Répertoire injoignable ou SIRET inconnu : adresse non comparée';
+  const place = record.establishment;
+  if (!record.active) return `Entreprise cessée au répertoire${record.ceasedOn ? ` depuis le ${formatDate(record.ceasedOn)}` : ''}`;
+  if (!place) return 'Établissement absent du répertoire : adresse non comparée';
+  if (!place.active) return `Établissement fermé au répertoire${place.closedOn ? ` depuis le ${formatDate(place.closedOn)}` : ''}`;
+  if (sameAddress(address, place)) return 'Adresse identique au répertoire';
+  const shown = [place.line, [place.postalCode, place.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return `Adresse différente du répertoire : ${shown}`;
+}
 
 export interface RegisterCardProps {
   data: CaseDetail;
@@ -29,17 +56,7 @@ export interface RegisterCardProps {
 export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
   const register = data.register;
   const [asked, setAsked] = useState(register?.kind === 'COMPANY');
-  const {
-    data: record,
-    isFetching,
-    isFetched,
-  } = useQuery({
-    queryKey: ['sirene', register?.siret],
-    queryFn: ({ signal }) => findDebtorCompany(register?.siret ?? '', signal),
-    enabled: !!register && asked,
-    staleTime: 60 * 60 * 1000,
-    retry: false,
-  });
+  const { data: record, isFetching, isFetched } = useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: !!register && asked });
   if (!register) return null;
   const title = 'Entreprise (répertoire Sirene)';
   if (!asked)

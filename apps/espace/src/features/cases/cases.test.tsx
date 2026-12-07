@@ -709,4 +709,63 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).toBeNull();
   });
+
+  describe('the confirmation of a registered letter compares the address of the case with the register (lot 8)', () => {
+    /** Opens the confirmation of a registered letter from the case, and gives what its summary says of the register. */
+    const confirmation = async () => {
+      if (!screen.queryByLabelText('Canal')) await userEvent.click(await screen.findByRole('button', { name: 'Envoyer une relance' }));
+      await userEvent.selectOptions(await screen.findByLabelText('Canal'), 'REGISTERED_LETTER');
+      await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
+      const dialog = await screen.findByRole('alertdialog', { name: 'Envoyer cette relance ?' });
+      return within(dialog).queryByText('Répertoire Sirene')?.parentElement?.textContent ?? null;
+    };
+    const place = (fields: Record<string, unknown>) => ({ matching_etablissements: [{ siret: '51233487100088', etat_administratif: 'A', ...fields }] });
+
+    it('says the address is the one of the register, and the letter leaves', async () => {
+      register(company());
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneAdresse identique au répertoire');
+      await confirmWith('Envoyer la relance');
+      expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    });
+    it('shows the address of the register when it differs, without stopping the letter', async () => {
+      register(company(place({ numero_voie: '3', type_voie: 'RUE', libelle_voie: 'DES LILAS', code_postal: '75011', libelle_commune: 'PARIS' })));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneAdresse différente du répertoire : 3 Rue des Lilas, 75011 Paris');
+      await confirmWith('Envoyer la relance');
+      expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    });
+    it('says a closed establishment or a ceased company', async () => {
+      register(company(place({ etat_administratif: 'F', date_fermeture: '2024-01-31', code_postal: '69007', libelle_commune: 'LYON' })));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneÉtablissement fermé au répertoire depuis le 31/01/2024');
+    });
+    it('says the register out of reach, and the letter may leave all the same', async () => {
+      server.use(http.get(PUBLIC_DATA.companies, () => HttpResponse.error()));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneRépertoire injoignable ou SIRET inconnu : adresse non comparée');
+      await confirmWith('Envoyer la relance');
+      expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    });
+    it('has no line for an individual, nor for a sole trader until the register is asked from the card', async () => {
+      const detail = (await (await call('cl', '/cases/demo')).json()) as { register: { siret: string } };
+      server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
+      const asked: string[] = [];
+      register(company(), asked);
+      const individual = openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBeNull();
+      individual.unmount();
+      // A sole trader: the number names a person, the register is read on a click of the card only (28/11/2026).
+      server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: { kind: 'SOLE_TRADER', siret: detail.register.siret } })));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBeNull();
+      expect(asked).toEqual([]);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await userEvent.click(screen.getByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
+      expect(await screen.findByText('10 à 19 salariés')).toBeVisible();
+      expect(await confirmation()).toBe('Répertoire SireneAdresse identique au répertoire');
+      expect(asked).toEqual(['51233487100088']);
+    });
+  });
 });
