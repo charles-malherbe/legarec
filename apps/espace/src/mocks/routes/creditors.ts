@@ -322,6 +322,9 @@ const fileOf = (id: unknown): Stored | null => {
   files.set(item.id, known);
   return known;
 };
+/** The contacts of every creditor, as the API reads them for « Destinataire » (07/12/2026). */
+export const creditorContactList = () =>
+  listed().flatMap((item) => (fileOf(item.id)?.contacts ?? []).map((contact) => ({ creditorId: item.id, creditor: item.name, name: contact.name, email: contact.email })));
 const onFile = (allow: (session: Session) => boolean, resolve: (file: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
   guarded<Info>(allow, (info, session) => {
     const file = fileOf(info.params.id);

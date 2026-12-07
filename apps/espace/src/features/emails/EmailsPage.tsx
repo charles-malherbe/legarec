@@ -569,6 +569,11 @@ function Reader({
               <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
             </span>
           </div>
+        ) : mail.creditorId ? (
+          // No case, but a creditor's contact picked in « Destinataire » (07/12/2026).
+          <span className={layout.hint}>
+            Créancier lié : <Link to={`/creanciers/${mail.creditorId}`}>{companyName(mail.creditor)}</Link>
+          </span>
         ) : (
           // No case: a reference the sender typed is shown as they typed it, never checked nor linked.
           mail.reference && (

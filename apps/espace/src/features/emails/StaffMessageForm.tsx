@@ -1,8 +1,9 @@
-import { companyName, emailText, fullName, phoneText, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
+import { companyName, emailText, fullName, phoneText, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast } from '@legarec/ui';
+import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { ApiError } from '../../app/api';
+import { api, ApiError } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
 import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
@@ -10,6 +11,13 @@ import layout from '@legarec/ui/layout.module.css';
 
 const draftSaved = z.object({ id: z.string() });
 type Sender = z.infer<typeof mailboxData>['sender'];
+/** A known address picked in « Destinataire »: the message is filed with its case, or with its creditor (07/12/2026). */
+type Known = z.infer<typeof recipientSuggestions>['items'][number];
+const keyOf = (item: Known) => `${item.kind}:${item.caseId ?? item.creditorId}:${item.email}`;
+const hintOf = (item: Known) =>
+  item.kind === 'DEBTOR'
+    ? `Débiteur · ${companyName(item.label)} · ${item.reference ?? ''}`
+    : `Créancier · ${companyName(item.label)}${item.name ? ` · ${fullName(item.name)}` : ''}`;
 export interface MessageRecipient {
   email: string;
   name: string;
@@ -45,6 +53,28 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const [failure, setFailure] = useState<string | null>(null);
   /** Stopped by the cap of contacts of the debtor (question 241): nothing has left. */
   const [capped, setCapped] = useState(false);
+  const [known, setKnown] = useState<Known | null>(null);
+  /** The known addresses matching what is typed, searched by the API (never in the address bar). */
+  const [found, setFound] = useState<{ query: string; items: Known[] }>({ query: '', items: [] });
+  const [typed] = useDebouncedValue(to.trim(), 250);
+  const searching = !recipient && !attachment && !draft?.caseId && !known && typed.length >= 2;
+  useEffect(() => {
+    if (!searching) return;
+    let live = true;
+    api(recipientSuggestions, '/emails/recipients', { method: 'POST', body: { query: typed } }).then(
+      (answer) => {
+        if (live) setFound({ query: typed, items: answer.items });
+      },
+      // No proposal: the address can still be typed whole.
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [searching, typed]);
+  const proposals = searching && found.query === typed ? found.items : [];
+  const caseId = recipient?.caseId ?? draft?.caseId ?? (known?.kind === 'DEBTOR' ? known.caseId : null);
+  const creditorId = known?.kind === 'CREDITOR' ? known.creditorId : null;
   // The form opens below the button: bring the keyboard to it.
   useEffect(() => document.getElementById('message-to')?.focus(), []);
   const left = sender.hourlyQuota - sender.sentThisHour;
@@ -58,6 +88,8 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     { k: 'À', v: emailText(to) },
     { k: 'Objet', v: subject },
     ...(recipient ? [{ k: 'Dossier', v: `${companyName(recipient.name)} · ${recipient.reference}` }] : []),
+    ...(known?.kind === 'DEBTOR' ? [{ k: 'Dossier', v: `${companyName(known.label)} · ${known.reference ?? ''}` }] : []),
+    ...(known?.kind === 'CREDITOR' ? [{ k: 'Créancier', v: companyName(known.label) }] : []),
     ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
     ...(attachment ? [{ k: 'Pièce jointe', v: attachment.fileName }] : []),
   ];
@@ -70,7 +102,8 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
           to,
           subject,
           paragraphs,
-          caseId: recipient?.caseId ?? draft?.caseId ?? null,
+          caseId,
+          ...(creditorId ? { creditorId } : {}),
           statement,
           ...(attachment ? { documentId: attachment.id } : {}),
           ...(capOverride ? { capOverride } : {}),
@@ -128,7 +161,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   };
   const saveDraft = async () => {
     try {
-      await change('/emails/drafts', { body: { id: draft?.id, to, subject, text, caseId: recipient?.caseId ?? draft?.caseId ?? null }, schema: draftSaved });
+      await change('/emails/drafts', { body: { id: draft?.id, to, subject, text, caseId }, schema: draftSaved });
       toast({ message: 'Brouillon enregistré.' });
       onClose();
     } catch {
@@ -157,11 +190,37 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
               required
               autoFocus
               readOnly={!!recipient}
-              help={recipient ? 'Adresse du contact du dossier. Choisissez un autre contact depuis la fiche débiteur.' : undefined}
+              help={
+                recipient
+                  ? 'Adresse du contact du dossier. Choisissez un autre contact depuis la fiche débiteur.'
+                  : known
+                    ? known.kind === 'DEBTOR'
+                      ? `Rattaché au dossier ${companyName(known.label)} · ${known.reference ?? ''}.`
+                      : `Rattaché au créancier ${companyName(known.label)}.`
+                    : 'Cherchez une adresse connue (débiteur, créancier, nom ou référence de dossier), ou saisissez une adresse libre.'
+              }
               fieldId="message-to"
               value={to}
               placeholder="nom@entreprise.fr"
-              onChange={setTo}
+              suggestions={
+                recipient
+                  ? undefined
+                  : {
+                      label: 'Adresses connues',
+                      items: proposals.map((item) => ({ value: keyOf(item), label: emailText(item.email), hint: hintOf(item) })),
+                      onPick: (value) => {
+                        const picked = proposals.find((item) => keyOf(item) === value);
+                        if (!picked) return;
+                        setKnown(picked);
+                        setTo(picked.email);
+                      },
+                    }
+              }
+              onChange={(next) => {
+                // Another address: no longer the one picked, nor its case or its creditor.
+                setKnown(null);
+                setTo(next);
+              }}
             />
           )}
           {templates.length > 0 && (

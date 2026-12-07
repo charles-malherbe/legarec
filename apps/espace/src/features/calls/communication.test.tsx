@@ -8,7 +8,7 @@ import { call, mockApi, openAs } from '../../testing';
 import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
-mockApi();
+const server = mockApi();
 beforeEach(() => {
   resetCalls();
   resetMessages();
@@ -164,6 +164,42 @@ describe('e-mails', () => {
     const signature = within(screen.getByRole('group', { name: 'Aperçu de la signature' }));
     expect(signature.getByText(/01 87 88 02 98 · poste 101/)).toBeVisible();
     expect(signature.queryByText(/06 |07 /)).toBeNull();
+  });
+  it('finds a known address in « Destinataire » and files the message with its case or its creditor (07/12/2026)', async () => {
+    const sent: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/emails/messages'))
+        void request
+          .clone()
+          .json()
+          .then((body) => sent.push(body));
+    });
+    const write = async (search: string, option: RegExp) => {
+      await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
+      const form = within((await screen.findByRole('heading', { name: 'Nouveau message' })).closest('section')!);
+      await userEvent.type(form.getByLabelText(/^Destinataire/), search);
+      await userEvent.click((await form.findAllByRole('option', { name: option }))[0]!);
+      await userEvent.type(form.getByLabelText(/^Objet/), 'Point');
+      await userEvent.type(form.getByLabelText(/^Message/), 'Bonjour');
+      await userEvent.click(form.getByRole('button', { name: 'Envoyer' }));
+      return within(await screen.findByRole('alertdialog'));
+    };
+    openAs('cl', '/e-mails');
+    // A debtor: the address of a case acted on, filed with that case.
+    let dialog = await write('batiplus', /compta@batiplus\.example/);
+    expect(screen.getByText(/^Rattaché au dossier/)).toBeVisible();
+    expect(dialog.getByText('Dossier')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer' }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ to: 'compta@batiplus.example', caseId: 'demo' }));
+    // A creditor: its contact, filed with it, outside any case.
+    dialog = await write('besson', /c\.besson@materiauxdelta\.example/);
+    expect(dialog.getByText('Créancier')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer' }));
+    await waitFor(() => expect(sent.at(-1)).toMatchObject({ to: 'c.besson@materiauxdelta.example', caseId: null, creditorId: expect.any(String) }));
+    // The API keeps a creditor's link to its own contacts.
+    const body = { to: 'x@exemple.fr', subject: 'a', paragraphs: ['b'], caseId: null, creditorId: 'md' };
+    expect((await call('cl', '/emails/messages', body)).status).toBe(422);
+    expect((await call('cl', '/emails/recipients', { query: 'b' })).status).toBe(422);
   });
   it('forwards a message to a colleague after confirmation, never outside the firm', async () => {
     openAs('cl', '/e-mails');

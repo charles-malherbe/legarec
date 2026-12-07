@@ -212,6 +212,28 @@ describe('the messages of a collaborator', () => {
     expect(cases).toEqual([{ case_id: null }]);
   });
 
+  it('find the known addresses typed in « Destinataire », and are filed with the creditor whose contact was picked (07/12/2026)', async () => {
+    await rows("INSERT INTO creditor_contacts (creditor_id, name, email, is_main) VALUES ($1, 'Lucie Vidal', 'compta@creancier-a.example', false)", [test.s.creditorA]);
+    const search = async (query: string, as = 'officerA') => {
+      const answer = await call(as, 'POST', '/recipients', { query });
+      expect(answer.status).toBe(200);
+      return (answer.body as { items: { kind: string; email: string; caseId: string | null; creditorId: string }[] }).items;
+    };
+    // The contacts of the cases acted on only: never the debtor of a case of B.
+    expect((await search('debiteur')).map((item) => [item.kind, item.email, item.caseId])).toEqual([['DEBTOR', DEBTOR, test.s.cases.ofA]]);
+    expect(await search('creancier-a')).toEqual([expect.objectContaining({ kind: 'CREDITOR', email: 'compta@creancier-a.example', caseId: null, creditorId: test.s.creditorA })]);
+    // What is typed stays in the body; too short, refused.
+    expect((await call('officerA', 'POST', '/recipients', { query: 'c' })).status).toBe(422);
+    // Filed with the creditor, to one of its contacts only, outside any case.
+    expect((await message('officerA', { to: 'tiers@exemple.test', creditorId: test.s.creditorA })).body).toMatchObject({ code: 'NOT_A_CONTACT' });
+    expect((await message('officerA', { caseId: test.s.cases.ofA, creditorId: test.s.creditorA })).status).toBe(422);
+    expect((await message('officerA', { to: 'compta@creancier-a.example', creditorId: test.s.creditorA })).status).toBe(204);
+    expect(await rows("SELECT case_id, creditor_id FROM conversations WHERE counterpart = 'compta@creancier-a.example'")).toEqual([
+      { case_id: null, creditor_id: test.s.creditorA },
+    ]);
+    expect(await rows("SELECT creditor_id FROM exchanges WHERE counterpart = 'compta@creancier-a.example'")).toEqual([{ creditor_id: test.s.creditorA }]);
+  });
+
   it('carry the account statement of their case when asked, written as they leave, never outside a case (question 240)', async () => {
     const setFirm = (field: string, value: string) =>
       rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [

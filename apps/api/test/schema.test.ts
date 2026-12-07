@@ -1134,7 +1134,7 @@ describe('rights on the functions', () => {
     ['debtor_contacts', []],
     ['check_message_cap', ['staff']],
     ['attach_statement', ['staff']],
-    ...['billing_creditor', 'attach_billing_document'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['billing_creditor', 'attach_billing_document', 'link_email_creditor'].map((name) => [name, ['staff']] as [string, string[]]),
     // The alerts of the Director by SMS: their mobile, their own; taken by the worker alone.
     ...['my_alert_phone', 'save_alert_phone'].map((name) => [name, ['staff']] as [string, string[]]),
     ['take_director_alerts', ['worker']],

@@ -313,7 +313,11 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { ...letter, template: 'FRIENDLY', caseIds: null, filters: null, expected: 38 },
     ],
     'POST /documents/compose/draft': [{ template: 'FRIENDLY', caseId: 'demo' }],
-    'POST /emails/messages': [{ to: 'compta@batiplus.example', subject: 'Votre dossier', paragraphs: ['Bonjour'], caseId: 'demo', statement: false }],
+    'POST /emails/messages': [
+      { to: 'compta@batiplus.example', subject: 'Votre dossier', paragraphs: ['Bonjour'], caseId: 'demo', statement: false },
+      { to: 'contact@mediatel.example', subject: 'Point mensuel', paragraphs: ['Bonjour'], caseId: null, creditorId: 'md' },
+    ],
+    'POST /emails/recipients': [{ query: 'bati' }],
     'POST /emails/drafts': [
       { to: '', subject: 'Confirmation de votre engagement', text: 'Bonjour,\n\nMerci.', caseId: null },
       { id: 'd1', to: 'compta@batiplus.example', subject: 'Point', text: 'Bonjour', caseId: 'demo' },

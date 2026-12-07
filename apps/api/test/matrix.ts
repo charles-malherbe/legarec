@@ -899,6 +899,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ to: 'prospect@exemple.test', subject: 'Bonjour', paragraphs: ['Bonjour.'], caseId: null, statement: false }),
     expect: withCases(409),
   },
+  'POST /staff/emails/recipients': { body: () => ({ query: 'test' }), expect: withCases(200) },
   'POST /staff/emails/:id/read': { path: conversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
   'PUT /staff/emails/:id/archive': {
     path: conversation('/archive'),
