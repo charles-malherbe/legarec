@@ -276,8 +276,19 @@ describe('a call and its sheet', () => {
         })
       ).status,
     ).toBe(422);
-    // What would leave for someone comes with its own lot: nothing is written.
-    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, { ...SHEET, sendRecap: true })).body).toEqual({ code: 'NOT_AVAILABLE' });
+    // A recap tells what was said: not after a call nobody answered, nor without the address the confirmation showed.
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, { ...SHEET, sendRecap: true, recapRecipient: 'a@b.fr' })).status).toBe(422);
+    expect(
+      (
+        await call('officerA', 'POST', `/calls/${mine.id}/qualification`, {
+          ...SHEET,
+          outcome: 'CALLBACK',
+          tcxCode: 'RAPPEL',
+          recall: 'tomorrow',
+          sendRecap: true,
+        })
+      ).status,
+    ).toBe(422);
     const promise = { amount: 1860000, date: '2026-12-31', method: 'TRANSFER', invoices: [`F-${reference}`] };
     expect(
       (

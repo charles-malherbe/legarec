@@ -537,6 +537,20 @@ export const undoCallDispute = (id: string, session: Session) => {
  * 218): as `LAST_PROMISE` of the API, the last one holds the reminders until its day.
  */
 const promisedByCall = new Map<string, string[]>();
+/**
+ * « Envoyer un récapitulatif de l’échange par e-mail » of a sheet (07/12/2026), as `PaymentLinks.recap`: why it is refused
+ * (the rules of a payment link by e-mail, the case as the sheet leaves it), or null once it is noted in the history.
+ */
+export const recapByCall = (id: string, session: Session, disputing: boolean): SendingRefusal | null => {
+  const item = find(id);
+  if (!item || closed(item)) return 'CASE_CLOSED';
+  if (insolvent(item)) return 'DEBTOR_INSOLVENT';
+  if (disputing || disputed(item)) return 'CASE_DISPUTED';
+  if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
+  if (contactHours(relancesText).outsideHours('EMAIL', TODAY, SENT_AT)) return 'OUTSIDE_HOURS';
+  log(id, session, 'Récapitulatif d’appel envoyé', 'E-mail');
+  return null;
+};
 export const promiseByCall = (id: string, day: string) => {
   promisedByCall.set(id, [...(promisedByCall.get(id) ?? []), day]);
 };
@@ -1324,8 +1338,30 @@ export const caseHandlers = [
         log(item.id, session, 'Relance envoyée', `Courrier recommandé · ${names[template]}`);
         return done();
       }
-      // As the API: texts come with lot R.
-      if (channel !== 'EMAIL') return refuse('NOT_AVAILABLE');
+      if (channel === 'SMS') {
+        // As `remindBySms` of the API (07/12/2026): « Relance SMS J+21 » to a mobile of the case, the rules of an e-mail
+        // reminder but the SIREN, the hours of SMS and the cap of SMS; never a formal notice.
+        if (capOverride !== undefined && session.role !== 'COLLECTION_MANAGER' && session.role !== 'DIRECTOR') return forbidden();
+        if (template === 'FORMAL_NOTICE') return refuse('NOT_AVAILABLE');
+        if (closed(item)) return refuse('CASE_CLOSED');
+        const suspended = suspensionOf(item);
+        if (suspended) return refuse(suspended);
+        if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');
+        const digits = (value: string) => value.replace(/[\s.]/gu, '');
+        const phone = digits(recipient);
+        const phones = detailOf(item, session)
+          .contacts.filter((contact) => contact.kind === 'PHONE')
+          .map((contact) => digits(contact.value));
+        if (!/^(0[67]\d{8}|\+[1-9]\d{6,14})$/u.test(phone) || !phones.includes(phone)) return refuse('UNKNOWN_RECIPIENT');
+        if (contactHours(relancesText).outsideHours('SMS', TODAY, SENT_AT)) return refuse('OUTSIDE_HOURS');
+        const sent = texted.get(item.name) ?? 0;
+        const over = sent >= contactCap('sms');
+        if (over && capOverride === undefined) return refuse('CONTACT_CAP');
+        texted.set(item.name, sent + 1);
+        if (over) log(item.id, session, 'Dérogation au plafond de contacts', 'SMS · relance');
+        log(item.id, session, 'Relance envoyée', 'SMS · Relance SMS J+21');
+        return done();
+      }
       const stopped = caseRefusal(item);
       if (stopped) return refuse(stopped);
       if (!emailsOf(item).includes(recipient.trim().toLowerCase())) return refuse('UNKNOWN_RECIPIENT');

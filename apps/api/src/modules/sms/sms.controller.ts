@@ -248,6 +248,8 @@ export class SmsController {
       if (code === '22P02') throw notFound();
       throw error;
     }
+    // Its received messages are read again by the worker without the access code of the debtor of that case (07/12/2026).
+    await this.outbox.add({ queue: 'maintenance', name: 'linked-sms-codes', payload: { conversation: id }, dedupeKey: `linked-sms-codes:${id}` });
     // A line of history only where the manager acts (never on a case of the Director): a refusal would end the transaction.
     await this.database.tx.$executeRaw`
       SELECT app.add_case_event(c.id, 'SMS_LINKED', 'SMS rattaché au dossier', NULL, 'info'::event_tone, false)

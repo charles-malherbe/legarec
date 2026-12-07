@@ -1,8 +1,8 @@
-import { callQualification, type CallQualification, type CallTarget, type Coordinate, type Session } from '@legarec/contracts';
+import { callQualification, RECAP_OUTCOMES, type CallQualification, type CallTarget, type Coordinate, type Session } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { askByCall, creditorRefusal, disputeByCall, insolventCase, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
+import { askByCall, creditorRefusal, disputeByCall, insolventCase, promiseByCall, readable, recapByCall, undoCallDispute, undoCallPromise } from './cases';
 import { creditorFacts } from './creditorFacts';
 import { pbxUrl } from './settings';
 
@@ -335,11 +335,22 @@ export const callHandlers = [
     onTarget(async (item, { request }, session) => {
       const parsed = callQualification.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      // As the API: a recap by e-mail is not made yet, and refuses the whole sheet; so does a request to the creditor that
-      // nobody would read, or told to another number of accounts than the confirmation said.
-      if (parsed.data.sendRecap) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      // As the API: a recap only after a call where somebody answered, to the address the confirmation showed, an address of
+      // the case not marked invalid (07/12/2026).
+      const { sendRecap, recapRecipient } = parsed.data;
+      if (sendRecap && (!RECAP_OUTCOMES.includes(parsed.data.outcome) || !recapRecipient))
+        return HttpResponse.json({ code: 'INVALID', fields: [recapRecipient ? 'sendRecap' : 'recapRecipient'] }, { status: 422 });
+      const wanted = recapRecipient?.trim().toLowerCase();
+      if (sendRecap && !item.coordinates.some((entry) => entry.kind === 'EMAIL' && entry.status !== 'INVALID' && entry.value.toLowerCase() === wanted))
+        return HttpResponse.json({ code: 'UNKNOWN_RECIPIENT' }, { status: 409 });
+      // A request to the creditor that nobody would read, or told to another number of accounts than the confirmation said,
+      // refuses the whole sheet.
       const refusal = parsed.data.dispute?.askCreditor ? creditorRefusal(item.caseId, parsed.data.dispute.accounts) : null;
       if (refusal) return HttpResponse.json({ code: refusal }, { status: 409 });
+      // The recap leaves last, as the case stands after the sheet: a dispute that suspends the reminders refuses it, and the
+      // whole sheet with it. Asked here before anything is written.
+      const recapRefusal = sendRecap ? recapByCall(item.caseId, session, parsed.data.dispute?.suspendReminders === true) : null;
+      if (recapRefusal) return HttpResponse.json({ code: recapRefusal }, { status: 409 });
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
       // As the API: the call qualified, its summary is no longer proposed.

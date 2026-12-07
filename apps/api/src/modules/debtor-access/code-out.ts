@@ -57,3 +57,27 @@ export async function codesOfSender(tx: Transaction, vault: Vault, from: { caseI
     }
   });
 }
+
+/**
+ * An SMS conversation linked to a case by hand (`app.link_sms`, 07/12/2026): its received messages read again without the
+ * codes of the debtors it may now come from (the debtor of that case, and those whose contact is the number). Run by the
+ * worker, which alone opens the codes; answers how many messages changed.
+ */
+export async function maskLinkedSms(tx: Transaction, vault: Vault, conversationId: string): Promise<number> {
+  const conversation = await tx.conversation.findFirst({
+    where: { id: conversationId, kind: 'SMS', caseId: { not: null } },
+    select: { caseId: true, counterpart: true },
+  });
+  if (!conversation) return 0;
+  const received = await tx.exchange.findMany({ where: { conversationId, direction: 'IN' }, select: { id: true, text: true } });
+  if (!received.length) return 0;
+  const codes = await codesOfSender(tx, vault, { caseId: conversation.caseId, kind: 'PHONE', value: conversation.counterpart });
+  let changed = 0;
+  for (const message of received) {
+    const clean = withoutCodes(message.text, codes);
+    if (clean === message.text) continue;
+    const [row] = await tx.$queryRaw<{ done: boolean }[]>`SELECT app.mask_received_text(${message.id}::uuid, ${clean}) AS done`;
+    if (row?.done) changed += 1;
+  }
+  return changed;
+}

@@ -250,16 +250,23 @@ describe('case file', () => {
           .json()
           .then((body) => sent.push(body));
     });
-    // A text is not linked yet (the API refuses it): the button says so, without a confirmation; nothing leaves.
+    // By SMS (07/12/2026): the published template, nothing typed, to a mobile of the case; never a formal notice.
     expect(await screen.findByLabelText('Canal')).toHaveValue('EMAIL');
     expect(screen.queryByLabelText('Message')).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
-    expect(screen.getByLabelText('Message')).toBeVisible();
-    const soon = 'Bientôt disponible : la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
-    expect(screen.getByRole('button', { name: 'Envoyer la relance' })).toHaveAccessibleDescription(soon);
+    expect(screen.queryByLabelText('Message')).toBeNull();
+    expect(screen.getByText(/^Par SMS, la relance part avec le texte du modèle « Relance SMS J\+21 »/u)).toBeVisible();
+    expect(screen.getByLabelText('Destinataire')).toHaveValue('06 12 48 77 03');
+    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'FORMAL_NOTICE');
+    expect(screen.getByText('Une mise en demeure ne part pas par SMS : choisissez l’e-mail ou le courrier recommandé.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Envoyer la relance' })).toBeDisabled();
+    await userEvent.selectOptions(screen.getByLabelText('Modèle'), 'FIRM');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
-    expect(await screen.findByText(soon, { selector: '[role="status"] span' })).toBeVisible();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    const texted = await screen.findByRole('alertdialog', { name: 'Envoyer cette relance ?' });
+    expect(within(texted).getByText('Modèle « Relance SMS J+21 » en service, avec « STOP : répondez STOP »')).toBeVisible();
+    expect(within(texted).getByText('06 12 48 77 03')).toBeVisible();
+    await userEvent.click(within(texted).getByRole('button', { name: 'Annuler' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     // By e-mail, to an address of the case.
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'EMAIL');
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
@@ -276,10 +283,16 @@ describe('case file', () => {
     expect(sent[0]).toMatchObject({ channel: 'EMAIL', template: 'FIRM', recipient: expect.stringContaining('@') as string });
     // An e-mail leaves with the validated text of its template: it carries no typed text.
     expect(sent[0]).not.toHaveProperty('message');
-    // A reminder by SMS is refused by the API all the same, with the words of the firm.
-    expect(
-      await (await call('cl', '/cases/demo/reminders', { channel: 'SMS', template: 'FIRM', recipient: '06 12 34 56 78', message: 'Bonjour' })).json(),
-    ).toEqual({ code: 'NOT_AVAILABLE' });
+    // By SMS, only to a mobile of the case, and never a formal notice: refused by the simulated API as by the API.
+    expect(await (await call('cl', '/cases/demo/reminders', { channel: 'SMS', template: 'FIRM', recipient: '06 12 34 56 78' })).json()).toEqual({
+      code: 'UNKNOWN_RECIPIENT',
+    });
+    expect(await (await call('cl', '/cases/demo/reminders', { channel: 'SMS', template: 'FORMAL_NOTICE', recipient: '06 12 48 77 03' })).json()).toEqual({
+      code: 'NOT_AVAILABLE',
+    });
+    expect((await call('cl', '/cases/demo/reminders', { channel: 'SMS', template: 'FIRM', recipient: '06 12 48 77 03' })).status).toBe(204);
+    const history = ((await (await call('cl', '/cases/demo')).json()) as { history: { title: string; detail: string }[] }).history;
+    expect(history.some((entry) => entry.title === 'Relance envoyée' && entry.detail === 'SMS · Relance SMS J+21')).toBe(true);
   });
   it('sends a registered letter with the validated text, to the postal address of the case (question 210)', async () => {
     const sent: unknown[] = [];
