@@ -173,3 +173,15 @@
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
+
+/* Figures above the mailboxes, as those of Équipe. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1px;
+  background: var(--surface-3);
+}
+.figure {
+  min-width: 0;
+  background: var(--surface);
+}

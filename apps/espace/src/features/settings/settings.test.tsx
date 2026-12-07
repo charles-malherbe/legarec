@@ -360,6 +360,20 @@ describe('mailboxes', () => {
     expect(await (await call('dev', '/mailboxes')).text()).not.toContain(password);
     expect(await screen.findByText(/Nora PETIT, pour le compte de Marie DUBREUIL/)).toBeVisible();
   });
+  it('sums up the mailboxes and brings forward those that need the Developer (07/12/2026)', async () => {
+    openAs('dev', '/parametres/techniques/boites');
+    const summary = await screen.findByRole('region', { name: 'Synthèse des boîtes' });
+    expect(within(summary).getByText('6')).toBeVisible();
+    expect(within(summary).getByText('5 / 6')).toBeVisible();
+    const alert = screen.getByText('1 boîte à surveiller').closest('[role="alert"], [role="status"], div') as HTMLElement;
+    expect(within(alert).getByText('mot de passe à mettre à jour')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Gérer la boîte hb@legarec.fr, à surveiller' }));
+    const panel = await screen.findByRole('region', { name: 'Boîte hb@legarec.fr' });
+    expect(panel).toHaveFocus();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('region', { name: 'Boîte hb@legarec.fr' })).toBeNull();
+    expect(screen.getByRole('progressbar', { name: /hb@|640 Mo sur 5 Go \(13 %\)/ })).toBeInTheDocument();
+  });
   it('protects the shared mailbox', async () => {
     openAs('dev', '/parametres/techniques/boites');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : recouvrement@legarec.fr' }));
