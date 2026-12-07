@@ -16,7 +16,7 @@ import { callAiJobs } from './ai/call.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
-import { callJobs, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
+import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
@@ -311,6 +311,8 @@ async function main() {
       ...(scanner ? { 'antivirus-check': async () => void (await checkAntivirus(database, logger, scanner)) } : {}),
       // The calls ringing at 3CX, read every 5 seconds: the window of the incoming call (lot T).
       'tcx-ringing': async () => void (await readRinging((work) => database.run({ kind: 'worker', job: 'tcx-ringing' }, work), telephony, logger)),
+      // The state of the extensions at 3CX, read every 15 seconds: the presence of the colleagues on the page Appels (question 243).
+      'tcx-presence': async () => void (await readPresence((work) => database.run({ kind: 'worker', job: 'tcx-presence' }, work), telephony, logger)),
       // The watch of the BODACC, at 7:15: the reading of the collective procedures queued once a day.
       'bodacc-watch': async () => {
         if (await queueBodaccRead((work) => database.run({ kind: 'worker', job: 'bodacc-watch' }, work)))
@@ -387,6 +389,9 @@ async function main() {
         : []),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'tcx-ringing', pattern: '*/5 * * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the incoming calls not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'tcx-presence', pattern: '*/15 * * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the presence not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'mailbox-census', pattern: '50 4 * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the mailboxes at ovh not scheduled'),

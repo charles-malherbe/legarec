@@ -92,3 +92,24 @@ export async function readRinging(asWorker: AsWorker, setup: TelephonySetup, log
   }
   return recorded;
 }
+
+/**
+ * The state of the extensions of the firm, read at 3CX for the page Appels (question 243): run by the clock every 15
+ * seconds. Unreachable, nothing is written, and what was read goes stale after a minute; simulated, nothing is known.
+ */
+export async function readPresence(asWorker: AsWorker, setup: TelephonySetup, logger: AppLogger): Promise<number | null> {
+  const telephony = await telephonyOf(asWorker, setup);
+  if (!telephony) return null;
+  let presence;
+  try {
+    presence = await telephony.presence();
+  } catch (error) {
+    if (!(error instanceof TelephonyError)) throw error;
+    // Never what 3CX answered.
+    logger.warn({ kind: 'tcx', errorType: error.name }, 'telephony unreachable');
+    return null;
+  }
+  const states = JSON.stringify(presence.slice(0, 500).map(({ extension, state }) => ({ extension, state })));
+  const [row] = await asWorker((tx) => tx.$queryRaw<{ kept: number }[]>`SELECT app.record_presence(${states}::jsonb) AS kept`);
+  return row?.kept ?? 0;
+}

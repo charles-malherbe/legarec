@@ -539,6 +539,10 @@ describe('rights of the roles inside', () => {
       'insolvency_reads SELECT (day, read_at)',
     ],
     legarec_definer: [
+      // The presence of the colleagues read at 3CX (question 243), replaced at each reading.
+      'extension_presence DELETE (*)',
+      'extension_presence INSERT (extension, state)',
+      'extension_presence SELECT (extension, read_at, state)',
       // The clock of the scheduled reports: the day each one was last queued.
       'scheduled_reports SELECT (*)',
       'scheduled_reports UPDATE (last_run_on)',
@@ -1070,6 +1074,9 @@ describe('rights on the functions', () => {
     ['service_ready', ['staff']],
     ...['calls_over_cap', 'take_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['record_incoming_call', 'telephony_key'].map((name) => [name, ['worker']] as [string, string[]]),
+    // The presence of the colleagues (question 243): written by the worker from 3CX, read by the team on the page Appels.
+    ['record_presence', ['worker']],
+    ['colleague_presence', ['staff']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
@@ -1202,6 +1209,7 @@ describe('rights on the functions', () => {
       'ai_journal_export',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
+      'record_presence colleague_presence',
       'dispute_by_call undo_call_dispute lift_dispute',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',

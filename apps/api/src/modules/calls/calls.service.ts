@@ -18,7 +18,7 @@ import { callProposal } from '../../ai/prompts/call-summary';
 import { aiSetup } from '../../ai/provider';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
-import { Database } from '../../platform/database/database';
+import { Database, type Transaction } from '../../platform/database/database';
 import { conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { RateLimits } from '../../platform/limits/rate-limits';
@@ -241,15 +241,7 @@ export class CallsService {
         lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
           ? { caseId: lastOpen.caseId, seconds: Math.max(0, Math.round((now.getTime() - lastOpen.startedAt.getTime()) / 1000)), announced: false, phone: '' }
           : null,
-      // Presence comes from 3CX: none is known here yet (question 243).
-      colleagues: (
-        await tx.user.findMany({
-          where: { status: 'ACTIVE', extension: { not: null }, id: { not: actor.userId }, role: { not: 'CREDITOR' } },
-          orderBy: { extension: 'asc' },
-          take: 50,
-          select: { extension: true, firstName: true, lastName: true },
-        })
-      ).map((person) => ({ extension: person.extension!, name: `${person.firstName} ${person.lastName}`, state: 'Statut inconnu', available: true })),
+      colleagues: await colleaguesOf(tx, actor.userId),
       stats: {
         calls: today_.length,
         // Goals are those of Paramètres › Règles et validations; none for the calls yet (question 97).
@@ -725,4 +717,32 @@ export class CallsService {
     if (actor.role === 'DEVELOPER') return;
     await this.database.tx.$queryRaw`SELECT app.take_incoming_call(${answered}) AS taken`;
   }
+}
+
+/** How the page Appels names the state of an extension read at 3CX (question 243), and whether a transfer may go to it. */
+const PRESENCE: Record<string, { state: string; available: boolean }> = {
+  AVAILABLE: { state: 'Disponible', available: true },
+  ON_CALL: { state: 'En appel', available: false },
+  PAUSE: { state: 'En pause', available: true },
+  ABSENT: { state: 'Absent', available: false },
+};
+/**
+ * The colleagues one may transfer a call to: the team with an extension, with the state of their extension as the worker
+ * last read it at 3CX. Unread for a minute (3CX not connected, or not answering), « Statut inconnu », and a transfer stays
+ * possible: 3CX itself says when nobody answers.
+ */
+async function colleaguesOf(tx: Transaction, me: string) {
+  const people = await tx.user.findMany({
+    where: { status: 'ACTIVE', extension: { not: null }, id: { not: me }, role: { not: 'CREDITOR' } },
+    orderBy: { extension: 'asc' },
+    take: 50,
+    select: { extension: true, firstName: true, lastName: true },
+  });
+  const read = await tx.$queryRaw<{ extension: string; state: string }[]>`SELECT * FROM app.colleague_presence()`;
+  const states = new Map(read.map((row) => [row.extension, row.state]));
+  return people.map((person) => ({
+    extension: person.extension!,
+    name: `${person.firstName} ${person.lastName}`,
+    ...(PRESENCE[states.get(person.extension!) ?? ''] ?? { state: 'Statut inconnu', available: true }),
+  }));
 }

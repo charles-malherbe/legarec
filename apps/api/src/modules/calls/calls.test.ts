@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { Database, type Transaction } from '../../platform/database/database';
 import { createLogger } from '../../platform/logging/logger';
-import { readRinging, telephonyOf } from './calls.jobs';
+import { readPresence, readRinging, telephonyOf } from './calls.jobs';
 import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
 
 let test: TestApp;
@@ -575,6 +575,7 @@ describe('an incoming call', () => {
         { id: `unknown-${reference}`, caller: '0999999999', extension: '211' },
       ],
       recording: async () => null,
+      presence: async () => [],
     };
     const logger = createLogger('silent');
     expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(1);
@@ -592,12 +593,86 @@ describe('an incoming call', () => {
   });
 });
 
+describe('the presence of the colleagues (question 243)', () => {
+  const as = (presence: Telephony['presence']): Telephony => ({
+    simulated: false,
+    drop: async () => undefined,
+    ringing: async () => [],
+    recording: async () => null,
+    presence,
+  });
+  const setup = (telephony: Telephony) => ({ vault: undefined as never, production: true, telephony });
+  const colleagues = async () => (await queue('officerA')).colleagues.filter((item) => ['221', '222', '223', '224'].includes(item.extension));
+
+  it('names the state of each extension as the worker last read it at 3CX, and greys a transfer to whoever is busy or away', async () => {
+    const people = [test.s.officerB, test.s.manager, test.s.director];
+    for (const [index, id] of people.entries()) await rows('UPDATE users SET extension = $2 WHERE id = $1', [id, String(221 + index)]);
+    try {
+      expect((await colleagues()).map((item) => [item.extension, item.state, item.available])).toEqual([
+        ['221', 'Statut inconnu', true],
+        ['222', 'Statut inconnu', true],
+        ['223', 'Statut inconnu', true],
+      ]);
+      const logger = createLogger('silent');
+      const read = as(async () => [
+        { extension: '221', state: 'ON_CALL' },
+        { extension: '222', state: 'PAUSE' },
+        { extension: '223', state: 'AVAILABLE' },
+        { extension: '224', state: 'ABSENT' },
+      ]);
+      expect(await readPresence(asWorker, setup(read), logger)).toBe(4);
+      expect((await colleagues()).map((item) => [item.extension, item.state, item.available])).toEqual([
+        ['221', 'En appel', false],
+        ['222', 'En pause', true],
+        ['223', 'Disponible', true],
+      ]);
+      // Each reading replaces the last one: an extension no longer read is unknown again.
+      expect(await readPresence(asWorker, setup(as(async () => [{ extension: '223', state: 'ABSENT' }])), logger)).toBe(1);
+      expect((await colleagues()).map((item) => [item.extension, item.state, item.available])).toEqual([
+        ['221', 'Statut inconnu', true],
+        ['222', 'Statut inconnu', true],
+        ['223', 'Absent', false],
+      ]);
+      // 3CX unreachable: nothing is written, and what was read is no longer shown after a minute.
+      const unreachable = as(async () => {
+        throw new TelephonyError('status 503');
+      });
+      expect(await readPresence(asWorker, setup(unreachable), logger)).toBeNull();
+      expect((await colleagues()).find((item) => item.extension === '223')?.state).toBe('Absent');
+      await rows("UPDATE extension_presence SET read_at = now() - interval '61 seconds'");
+      expect((await colleagues()).find((item) => item.extension === '223')).toMatchObject({ state: 'Statut inconnu', available: true });
+      // Simulated, as outside production: nothing is known.
+      expect(await readPresence(asWorker, { vault: undefined as never, production: false }, logger)).toBe(0);
+      expect(await rows('SELECT * FROM extension_presence')).toEqual([]);
+    } finally {
+      for (const id of people) await rows('UPDATE users SET extension = NULL WHERE id = $1', [id]);
+    }
+  });
+
+  it('keeps only the lines that are states of an extension (the worker alone may write them: rights of the functions)', async () => {
+    const [row] = await asWorker(
+      (tx) =>
+        tx.$queryRaw<{ kept: number }[]>`SELECT app.record_presence(${JSON.stringify([
+          { extension: '231', state: 'AVAILABLE' },
+          { extension: '231', state: 'PAUSE' },
+          { extension: '2 31', state: 'AVAILABLE' },
+          { extension: '232', state: 'Disponible' },
+          'x',
+        ])}::jsonb) AS kept`,
+    );
+    expect(row?.kept).toBe(1);
+    expect(await rows('SELECT extension FROM extension_presence')).toEqual([{ extension: '231' }]);
+    await rows('DELETE FROM extension_presence');
+  });
+});
+
 describe('the adapter of 3CX', () => {
   it('is simulated outside production, whatever the vault holds', async () => {
     expect(await telephonyOf(asWorker, { vault: undefined as never, production: false })).toBeInstanceOf(SimulatedTelephony);
     // In production, nothing while its keys and the address of the instance are missing.
     expect(await telephonyOf(asWorker, { vault: undefined as never, production: true })).toBeNull();
     expect(await new SimulatedTelephony().ringing()).toEqual([]);
+    expect(await new SimulatedTelephony().presence()).toEqual([]);
   });
 
   it('asks a token, reads the ringing calls and drops the call of an extension, never following a redirection', async () => {
@@ -627,5 +702,44 @@ describe('the adapter of 3CX', () => {
     const refusing = new CallControlTelephony('https://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' }, async () => answer({ secret: 'x' }, 401));
     await expect(refusing.ringing()).rejects.toThrow(new TelephonyError('status 401'));
     expect(() => new CallControlTelephony('http://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' })).toThrow(TelephonyError);
+  });
+
+  it('reads the presence: in a call from Call Control, the status chosen from the users, unknown without a registered phone', async () => {
+    const asked: string[] = [];
+    const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    let users: Response | null = null;
+    const fake = async (url: string) => {
+      asked.push(url);
+      if (url.endsWith('/connect/token')) return answer({ access_token: 'jeton', expires_in: 3600 });
+      if (url.endsWith('/callcontrol'))
+        return answer([{ dn: '201', participants: [{ id: 7, status: 'Connected' }] }, { dn: '202', participants: [] }, { dn: '203' }]);
+      if (url.includes('/xapi/v1/Users'))
+        return (
+          users ??
+          answer({
+            value: [
+              { Number: '201', CurrentProfileName: 'Available', IsRegistered: true },
+              { Number: '202', CurrentProfileName: 'Away', IsRegistered: true },
+              { Number: '203', CurrentProfileName: 'Out of office', IsRegistered: true },
+              { Number: '204', CurrentProfileName: 'Available', IsRegistered: false },
+              { Number: '205', CurrentProfileName: 'Available', IsRegistered: true },
+            ],
+          })
+        );
+      return answer({});
+    };
+    const tcx = new CallControlTelephony('https://cabinet.3cx.fr', { clientId: 'id', secret: 'secret' }, fake);
+    expect(await tcx.presence()).toEqual([
+      { extension: '201', state: 'ON_CALL' },
+      { extension: '202', state: 'PAUSE' },
+      { extension: '203', state: 'ABSENT' },
+      { extension: '205', state: 'AVAILABLE' },
+    ]);
+    expect(asked).toContain('https://cabinet.3cx.fr/xapi/v1/Users?$select=Number,CurrentProfileName,IsRegistered&$top=200');
+    // The users unreadable: only the calls are known.
+    users = answer({}, 403);
+    expect(await tcx.presence()).toEqual([{ extension: '201', state: 'ON_CALL' }]);
+    users = answer({ value: [{ Number: 201 }] });
+    expect(await tcx.presence()).toEqual([{ extension: '201', state: 'ON_CALL' }]);
   });
 });

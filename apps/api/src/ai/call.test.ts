@@ -69,6 +69,7 @@ const telephony: Telephony = {
   drop: () => Promise.resolve(),
   ringing: () => Promise.resolve([]),
   recording: (query) => (searched.push(query), recording()),
+  presence: () => Promise.resolve([]),
 };
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const call = (as: string, method: string, path: string, body?: unknown) =>
