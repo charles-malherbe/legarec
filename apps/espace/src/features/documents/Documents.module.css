@@ -191,6 +191,10 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+/* As in the mockup, the main action takes the rest of the line, beside the others while they fit. */
+.actions > :last-child {
+  flex: 1 1 auto;
+}
 .previewHead {
   display: flex;
   flex-wrap: wrap;
