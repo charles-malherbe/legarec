@@ -826,6 +826,47 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 204,
   },
   { as: 'manager', request: 'DELETE /calls/{caseOfManager}/qualification', status: 204 },
+  // « Demander l'avis du créancier » of a dispute (07/12/2026): the number of accounts the confirmation said, and no other.
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'DISPUTE',
+      tcxCode: 'LITIGE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: { reason: 'Montant erroné', suspendReminders: false, askCreditor: true },
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 422,
+    answer: refused('INVALID'),
+  },
+  {
+    as: 'manager',
+    request: 'POST /calls/{caseOfManager}/qualification',
+    body: {
+      outcome: 'DISPUTE',
+      tcxCode: 'LITIGE',
+      interlocutor: 'standard',
+      notes: '',
+      promise: null,
+      alreadyPaid: null,
+      dispute: { reason: 'Montant erroné', suspendReminders: false, askCreditor: true, accounts: 999 },
+      absent: null,
+      months: null,
+      recall: null,
+      announced: true,
+      sendRecap: false,
+    },
+    status: 409,
+    answer: code('CHANGED'),
+  },
   // A promise of payment holds the reminders of the case until its day, e-mail or letter (question 218), before any rule of
   // the debtor or of the address; « Annuler » of its sheet takes it back.
   {

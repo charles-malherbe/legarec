@@ -29,6 +29,12 @@ export const CALL_DISPUTE_REASONS = [
   'Autre motif',
 ] as const;
 export type CallDisputeReason = (typeof CALL_DISPUTE_REASONS)[number];
+/**
+ * The request « Demander l'avis du créancier » of the sheet of a dispute (07/12/2026), as the creditor reads it in
+ * « Demandes », under « Autre demande »: the reason of the list, nothing of the notes of the call.
+ */
+export const callDisputeRequest = (reason: CallDisputeReason) =>
+  `Le débiteur a contesté la créance lors de notre appel${reason === 'Autre motif' ? '' : ` (motif : ${reason.charAt(0).toLowerCase()}${reason.slice(1)})`}. Pouvez-vous nous donner votre avis, avec les pièces utiles ?`;
 
 /** Qualification sheet sent at the end of a call. */
 export const callQualification = z.object({
@@ -45,7 +51,17 @@ export const callQualification = z.object({
     })
     .nullable(),
   alreadyPaid: z.object({ paidOn: z.iso.date(), reference: z.string().min(1).max(100, atMost(100)) }).nullable(),
-  dispute: z.object({ reason: z.enum(CALL_DISPUTE_REASONS), suspendReminders: z.boolean(), askCreditor: z.boolean() }).nullable(),
+  dispute: z
+    .object({
+      reason: z.enum(CALL_DISPUTE_REASONS),
+      suspendReminders: z.boolean(),
+      /** « Demander l'avis du créancier dans son espace » (07/12/2026): a request in « Demandes », as from the case. */
+      askCreditor: z.boolean(),
+      /** With `askCreditor`: the accounts of the creditor's space told, as the confirmation said; another number since, 409 `CHANGED`. */
+      accounts: z.number().int().min(1).max(1000).optional(),
+    })
+    .refine((value) => !value.askCreditor || value.accounts !== undefined, { path: ['accounts'], error: 'Le nombre de comptes avertis manque.' })
+    .nullable(),
   absent: z.object({ voicemail: z.boolean(), smsLink: z.boolean() }).nullable(),
   months: z.number().int().min(1).max(60).nullable(),
   recall: z.enum(['1h', 'tomorrow', 'friday', 'custom']).nullable(),

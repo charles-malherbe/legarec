@@ -1,4 +1,4 @@
-import { CREDITOR_REQUEST_TOPICS, REQUEST_BODIES } from '@legarec/contracts';
+import { CREDITOR_REQUEST_TOPICS, REQUEST_BODIES, type CreditorRequestTopic } from '@legarec/contracts';
 import { Body, Controller, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -16,6 +16,33 @@ type CancelBody = z.infer<(typeof REQUEST_BODIES)['staff']['PUT /cases/:id/credi
 /** The accounts of the creditor's space told of a request: active, in a space open. As `app.ask_creditor` counts them. */
 export async function creditorAccountsOf(tx: Transaction, creditorId: string): Promise<number> {
   return tx.user.count({ where: { creditorId, role: 'CREDITOR', status: 'ACTIVE', creditor: { portalEnabled: true } } });
+}
+
+/**
+ * Asks the creditor of a case (`app.ask_creditor`): the request waits in « Demandes », each active account of the space is
+ * told by an e-mail of the outbox, and the history says « Demande au créancier », then `detail` (the topic by default). A
+ * case closed since, a space nobody reads, or another number of accounts than the confirmation said: 409, nothing asked.
+ * From the case (« Demander au créancier ») and from the sheet of a dispute (« Demander l'avis du créancier »).
+ */
+export async function askCreditor(
+  tx: Transaction,
+  outbox: Outbox,
+  request: { caseId: string; topic: CreditorRequestTopic; text: string; accounts: number; detail?: string },
+): Promise<void> {
+  let asked: { outcome: string; asked: string | null; recipients: string[] | null } | undefined;
+  try {
+    [asked] = await tx.$queryRaw<{ outcome: string; asked: string | null; recipients: string[] | null }[]>`
+      SELECT * FROM app.ask_creditor(${request.caseId}::uuid, ${request.topic}::creditor_request_topic, ${request.text}, ${request.accounts}::integer)`;
+  } catch (error) {
+    if (databaseCode(error) === '42501') throw forbidden();
+    throw error;
+  }
+  if (asked?.outcome === 'CASE_CLOSED' || asked?.outcome === 'NO_CREDITOR_ACCOUNT') throw conflict(asked.outcome);
+  if (asked?.outcome !== 'ASKED' || !asked.asked || !asked.recipients?.length) throw conflict('CHANGED');
+  for (const recipient of asked.recipients)
+    await outbox.add({ queue: 'email', name: 'creditor-request', payload: { request: asked.asked, case: request.caseId, recipient } });
+  const detail = request.detail ?? CREDITOR_REQUEST_TOPICS[request.topic];
+  await tx.$executeRaw`SELECT app.add_case_event(${request.caseId}::uuid, 'CREDITOR_REQUEST', 'Demande au créancier', ${detail}, 'info'::event_tone, false)`;
 }
 
 /** The requests of a case, as the team reads them: open ones first, then those answered, the latest first. */
@@ -80,20 +107,7 @@ export class CreditorRequestsController {
     if (!found) throw notFound();
     const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.can_act_on_case(${found.officerId}::uuid) AS may`;
     if (row?.may !== true) throw forbidden();
-    let asked: { outcome: string; asked: string | null; recipients: string[] | null } | undefined;
-    try {
-      [asked] = await tx.$queryRaw<{ outcome: string; asked: string | null; recipients: string[] | null }[]>`
-        SELECT * FROM app.ask_creditor(${found.id}::uuid, ${body.topic}::creditor_request_topic, ${body.text}, ${body.accounts}::integer)`;
-    } catch (error) {
-      if (databaseCode(error) === '42501') throw forbidden();
-      throw error;
-    }
-    // A case closed since, a space nobody reads, or another number of accounts than the confirmation said: nothing is asked.
-    if (asked?.outcome === 'CASE_CLOSED' || asked?.outcome === 'NO_CREDITOR_ACCOUNT') throw conflict(asked.outcome);
-    if (asked?.outcome !== 'ASKED' || !asked.asked || !asked.recipients?.length) throw conflict('CHANGED');
-    for (const recipient of asked.recipients)
-      await this.outbox.add({ queue: 'email', name: 'creditor-request', payload: { request: asked.asked, case: found.id, recipient } });
-    await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CREDITOR_REQUEST', 'Demande au créancier', ${CREDITOR_REQUEST_TOPICS[body.topic]}, 'info'::event_tone, false)`;
+    await askCreditor(tx, this.outbox, { caseId: found.id, topic: body.topic, text: body.text, accounts: body.accounts });
   }
 
   /** « Annuler la demande », and the « Annuler » of its toast: reversible, so nothing is confirmed first. */

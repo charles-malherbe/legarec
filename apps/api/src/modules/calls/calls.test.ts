@@ -1,4 +1,4 @@
-import { CALL_DISPUTE_REASONS, callsData, incomingCall } from '@legarec/contracts';
+import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -429,6 +429,62 @@ describe('a dispute said on the phone', () => {
     // The same call, by the one who took it, with a reason of the list: taken.
     await test.pool.run(officer, (tx) => tx.$executeRaw`SELECT app.dispute_by_call(${line!.id}::uuid, 'Montant erroné')`);
     expect(await statusOf(mine.id)).toBe('DISPUTE');
+  });
+
+  it('asks the creditor in « Demandes » with « Demander l’avis du créancier », or refuses the whole sheet (07/12/2026)', async () => {
+    const mine = await caseOf(test.s.officerA, 'Avis Créancier Appels');
+    await rows("UPDATE cases SET status = 'REMINDER' WHERE id = $1", [mine.id]);
+    // The queue says how many accounts of the creditor's space a request tells, as app.ask_creditor counts them.
+    const accounts = (await queue('officerA')).targets.find((item) => item.caseId === mine.id)?.creditorAccounts ?? 0;
+    expect(accounts).toBeGreaterThan(0);
+    const asking = (count?: number) => ({
+      ...dispute('Montant erroné', true),
+      dispute: { reason: 'Montant erroné', suspendReminders: true, askCreditor: true, accounts: count },
+    });
+    // Without the number the confirmation said, or with another one: nothing is written, the case is not in dispute.
+    expect(await call('officerA', 'POST', `/calls/${mine.id}/qualification`, asking())).toMatchObject({ status: 422, body: { code: 'INVALID' } });
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, asking(accounts + 1))).body).toEqual({ code: 'CHANGED' });
+    expect(await rows('SELECT id FROM calls WHERE case_id = $1 AND qualified_at IS NOT NULL', [mine.id])).toEqual([]);
+    expect(await statusOf(mine.id)).toBe('REMINDER');
+    expect(await rows('SELECT id FROM creditor_requests WHERE case_id = $1', [mine.id])).toEqual([]);
+    // Taken: the request waits in « Demandes », each account is told by the outbox, the history says it after the dispute.
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, asking(accounts))).status).toBe(204);
+    expect(await rows('SELECT topic, text, state FROM creditor_requests WHERE case_id = $1', [mine.id])).toEqual([
+      { topic: 'OTHER', text: callDisputeRequest('Montant erroné'), state: 'OPEN' },
+    ]);
+    expect(await rows("SELECT count(*)::int AS told FROM outbox WHERE name = 'creditor-request' AND payload->>'case' = $1", [mine.id])).toEqual([
+      { told: accounts },
+    ]);
+    expect(await statusOf(mine.id)).toBe('DISPUTE');
+    expect(
+      await rows(
+        "SELECT title, detail FROM case_events WHERE case_id = $1 AND kind IN ('CALL_QUALIFIED', 'CALL_DISPUTE', 'CREDITOR_REQUEST') ORDER BY occurred_at, id",
+        [mine.id],
+      ),
+    ).toEqual([
+      { title: 'Appel', detail: 'Litige' },
+      { title: 'Passage en litige', detail: 'Montant erroné' },
+      { title: 'Demande au créancier', detail: 'Avis sur la contestation' },
+    ]);
+  });
+
+  it('refuses the request, and the sheet with it, when the space of the creditor has no active account', async () => {
+    const theirs = await caseOf(test.s.officerA, 'Avis Sans Compte Appels', undefined, test.s.creditorB);
+    await rows('UPDATE creditors SET portal_enabled = false WHERE id = $1', [test.s.creditorB]);
+    try {
+      expect((await queue('officerA')).targets.find((item) => item.caseId === theirs.id)?.creditorAccounts).toBe(0);
+      const sheet = {
+        ...dispute('Facture non reçue', false),
+        dispute: { reason: 'Facture non reçue', suspendReminders: false, askCreditor: true, accounts: 1 },
+      };
+      expect((await call('officerA', 'POST', `/calls/${theirs.id}/qualification`, sheet)).body).toEqual({ code: 'NO_CREDITOR_ACCOUNT' });
+      expect(await rows('SELECT id FROM calls WHERE case_id = $1 AND qualified_at IS NOT NULL', [theirs.id])).toEqual([]);
+      expect(await rows('SELECT id FROM creditor_requests WHERE case_id = $1', [theirs.id])).toEqual([]);
+      // Unticked, the sheet is saved: nothing leaves.
+      expect((await call('officerA', 'POST', `/calls/${theirs.id}/qualification`, dispute('Facture non reçue', false))).status).toBe(204);
+    } finally {
+      await rows('UPDATE creditors SET portal_enabled = true WHERE id = $1', [test.s.creditorB]);
+    }
   });
 
   it('stays when « Annuler » comes after a contestation of the debtor, or after another sheet « Litige »', async () => {

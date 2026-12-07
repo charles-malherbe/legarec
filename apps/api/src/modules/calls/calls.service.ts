@@ -1,5 +1,6 @@
 import {
   CALL_OUTCOMES,
+  callDisputeRequest,
   contactHours,
   formatPhone,
   TCX_CODES,
@@ -23,6 +24,7 @@ import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../account/account.service';
+import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
 import { insolventCases } from '../insolvency/insolvency';
@@ -345,6 +347,9 @@ export class CallsService {
       take: 500,
       select: { contactId: true, deliveredAt: true, undeliveredAt: true, undeliveredReason: true, complainedAt: true },
     });
+    // « Demander l'avis du créancier » (07/12/2026): the accounts of each creditor's space, as app.ask_creditor counts them.
+    const creditorIds = [...new Set(cases.map((row) => row.creditorId))];
+    const accounts = new Map(await Promise.all(creditorIds.map(async (id) => [id, await creditorAccountsOf(tx, id)] as const)));
     const byId = new Map(cases.map((row) => [row.id, row]));
     const proposals = await this.proposals(
       cases.map((row) => row.id),
@@ -395,6 +400,7 @@ export class CallsService {
           siret: found.debtorSiret ?? found.debtor.siren ?? '',
           creditor: found.creditor.name,
           creditorId: found.creditorId,
+          creditorAccounts: accounts.get(found.creditorId) ?? 0,
           contact: found.contactName ?? 'Aucun interlocuteur',
           role: found.contactTitle ?? '',
           amount: open.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0),
@@ -510,10 +516,11 @@ export class CallsService {
 
   /**
    * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
-   * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. What would
-   * leave for someone (recap by e-mail, request to the creditor) comes with its own lot: refused before anything is
-   * written. The SMS with the payment link leaves, by the rules of a payment link. A dispute with the reminders suspended
-   * puts the case in dispute, with its reason in the history (app.dispute_by_call); otherwise only the call is noted.
+   * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. The recap
+   * by e-mail comes with its own lot: refused before anything is written. The SMS with the payment link leaves, by the
+   * rules of a payment link. A dispute with the reminders suspended puts the case in dispute, with its reason in the
+   * history (app.dispute_by_call); otherwise only the call is noted. « Demander l'avis du créancier » of a dispute asks the
+   * creditor in « Demandes » of its space, as from the case (07/12/2026); refused, the whole sheet is.
    */
   async qualify(actor: StaffActor, caseId: string, sheet: CallQualification): Promise<void> {
     if (sheet.tcxCode !== TCX_CODES[sheet.outcome]) throw invalid({ fields: ['tcxCode'] });
@@ -526,7 +533,7 @@ export class CallsService {
       (sheet.outcome === 'ABSENT' || sheet.absent === null);
     if (!matches) throw invalid({ fields: ['outcome'] });
     const found = await this.acting(actor, caseId);
-    if (sheet.sendRecap || sheet.dispute?.askCreditor) throw conflict('NOT_AVAILABLE');
+    if (sheet.sendRecap) throw conflict('NOT_AVAILABLE');
     // The SMS with the link to the payment portal (lot T): its rules hold, and refuse the sheet with it.
     if (sheet.absent?.smsLink) await this.links.toMobile(found.id);
     const { tx } = this.database;
@@ -569,6 +576,12 @@ export class CallsService {
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
     if (sheet.dispute?.suspendReminders) await tx.$executeRaw`SELECT app.dispute_by_call(${call.id}::uuid, ${sheet.dispute.reason})`;
+    // After the dispute in the history: a case closed, a space nobody reads or another number of accounts refuses it all.
+    // The schema of the sheet asks for `accounts` with `askCreditor`.
+    if (sheet.dispute?.askCreditor && sheet.dispute.accounts !== undefined) {
+      const { reason, accounts } = sheet.dispute;
+      await askCreditor(tx, this.outbox, { caseId: found.id, topic: 'OTHER', text: callDisputeRequest(reason), accounts, detail: 'Avis sur la contestation' });
+    }
   }
 
   /** The callback asked: in an hour, tomorrow at 10:00, next Friday at 9:00, on a day of the firm; « Autre date » is chosen in the agenda. */
@@ -602,7 +615,8 @@ export class CallsService {
   /**
    * « Annuler » of the toast: the last sheet of the caller on the case is taken back, with the callback it planned and the
    * dispute it started (app.undo_call_dispute), a few minutes after at most. The history says so; the calls planned and
-   * done stay done.
+   * done stay done. What left stays: the SMS, the request to the creditor (« Annuler la demande » on the case); the screen
+   * offers no « Annuler » after either.
    */
   async unqualify(actor: StaffActor, caseId: string): Promise<void> {
     const found = await this.acting(actor, caseId);

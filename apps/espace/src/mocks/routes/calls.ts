@@ -2,7 +2,8 @@ import { callQualification, type CallQualification, type CallTarget, type Coordi
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { disputeByCall, insolventCase, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
+import { askByCall, creditorRefusal, disputeByCall, insolventCase, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
+import { creditorFacts } from './creditorFacts';
 import { pbxUrl } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -68,6 +69,8 @@ const base = (
   >,
 ): CallTarget => ({
   ...item,
+  // Counted when the queue is read, as the API (`creditorFacts`): the space of a creditor may close in between.
+  creditorAccounts: 0,
   coordinateHistory: [],
   invoices: [{ number: `F-${item.reference.slice(4)}`, due: '2026-10-12', amount: item.amount }],
   note: '',
@@ -271,7 +274,12 @@ export const callHandlers = [
         .filter((item) => allowed.includes(item.caseId) && !insolventCase(item.caseId))
         .map((item) => {
           const asked = summarized.has(item.caseId);
-          return { ...item, aiPending: asked && callState.summary === 'pending', ai: asked && callState.summary === 'ready' ? item.ai : null };
+          return {
+            ...item,
+            creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+            aiPending: asked && callState.summary === 'pending',
+            ai: asked && callState.summary === 'ready' ? item.ai : null,
+          };
         });
       return HttpResponse.json({
         campaign: 'Retards 60 j +',
@@ -327,8 +335,11 @@ export const callHandlers = [
     onTarget(async (item, { request }, session) => {
       const parsed = callQualification.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      // As the API: a recap by e-mail or a request to the creditor is not made yet, and refuses the whole sheet.
-      if (parsed.data.sendRecap || parsed.data.dispute?.askCreditor) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      // As the API: a recap by e-mail is not made yet, and refuses the whole sheet; so does a request to the creditor that
+      // nobody would read, or told to another number of accounts than the confirmation said.
+      if (parsed.data.sendRecap) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      const refusal = parsed.data.dispute?.askCreditor ? creditorRefusal(item.caseId, parsed.data.dispute.accounts) : null;
+      if (refusal) return HttpResponse.json({ code: refusal }, { status: 409 });
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
       // As the API: the call qualified, its summary is no longer proposed.
@@ -342,6 +353,8 @@ export const callHandlers = [
         promiseByCall(item.caseId, promise.date);
         promisedBySheet.add(item.caseId);
       } else promisedBySheet.delete(item.caseId);
+      // As the API: the request waits in « Demandes » of the creditor's space, after the dispute in the history.
+      if (dispute?.askCreditor) askByCall(item.caseId, session, dispute.reason);
       return done();
     }),
   ),

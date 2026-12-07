@@ -149,7 +149,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
         ...qualification,
         outcome: 'DISPUTE',
         tcxCode: 'LITIGE',
-        dispute: { reason: 'Marchandise ou prestation non conforme', suspendReminders: true, askCreditor: true },
+        dispute: { reason: 'Marchandise ou prestation non conforme', suspendReminders: true, askCreditor: true, accounts: 2 },
       },
       { ...qualification, outcome: 'PAYMENT_PLAN', tcxCode: 'ECHEANCIER', months: 4 },
       { ...qualification, outcome: 'CALLBACK', tcxCode: 'RAPPEL', recall: 'tomorrow' },
