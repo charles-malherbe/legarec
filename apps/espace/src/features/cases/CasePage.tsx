@@ -19,6 +19,7 @@ import { DebtorCorrection } from './DebtorCorrection';
 import { DisputeLift } from './DisputeLift';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
+import { InsolvencyAlert } from './InsolvencyAlert';
 import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
 import { AddressCheck, RegisterCard } from './RegisterCard';
@@ -111,6 +112,8 @@ function CaseView({ data }: { data: CaseDetail }) {
           text={`Ce dossier est suivi par ${officerName ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique.`}
         />
       )}
+      {/* Watch of the BODACC: above everything, as nothing more may be asked of the debtor. */}
+      {data.insolvency && <InsolvencyAlert caseId={data.id} insolvency={data.insolvency} />}
       {data.status === 'DISPUTE' && (
         <Alerte
           tone="warning"

@@ -25,6 +25,7 @@ import { normalized } from '../cases/cases.service';
 import { Ledgers } from '../payments/ledger';
 import { nextInstallment, PLAN_INSTALLMENTS, respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
+import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod, LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
@@ -93,6 +94,8 @@ interface Found {
   _count: { plans: number };
   /** The promise of payment that holds, if any (`LAST_PROMISE`). */
   calls: { promiseOn: Date | null }[];
+  /** A collective procedure of the debtor not lifted for the case (`insolventCases`, watch of the BODACC). */
+  insolvent: boolean;
 }
 /** What has been asked for a case so far, whatever became of it. */
 interface Line {
@@ -286,7 +289,7 @@ export class SendingsService {
     const now = this.clock.now();
     // A promise of payment holds every letter until its day, but the proposal of a plan, which answers the debtor (question 218).
     const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, dayOf(now));
-    const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised);
+    const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised, found.insolvent);
     if (suspended) throw refused(suspended);
     // A plain letter never is the first one: its friendly reminder would be a reminder before it (question 83).
     const quotes = QUOTES_FIRST_LETTER.has(template) || (channel === 'LETTER' && template === 'FRIENDLY');
@@ -417,17 +420,29 @@ export class SendingsService {
   /** What the case forbids for the reminder of an installment: its plan runs, and it may go to an individual. */
   private ofPlanCase(found: Found, now: Date): SendingRefusal | null {
     if (found.closedOn || found.anonymizedAt) return 'CASE_CLOSED';
-    // Its own plan suspends nothing; a dispute, a litigation or a promise of payment until its day do (question 218).
-    const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, dayOf(now)));
+    // Its own plan suspends nothing; a collective procedure, a dispute, a litigation or a promise of payment until its day
+    // do (question 218).
+    const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, dayOf(now)), found.insolvent);
     if (suspended) return suspended;
     if (!found.firstLetterReference || !found.firstLetterOn) return 'NO_FIRST_LETTER';
     return found.contacts.length === 0 ? 'NO_EMAIL' : null;
   }
 
+  /** The cases with what the rules read of them, and whether a collective procedure of their debtor suspends them. */
+  private async found(ids: readonly string[]): Promise<Found[]> {
+    const { tx } = this.database;
+    const rows = await tx.case.findMany({ where: { id: { in: [...ids] } }, select: CASE });
+    const insolvent = await insolventCases(
+      tx,
+      rows.map((row) => row.id),
+    );
+    return rows.map((row) => ({ ...row, insolvent: insolvent.has(row.id) }));
+  }
+
   /** The cases of a grouped action: all read (404) and acted on (403) by the caller, or nothing is done. */
   private async all(ids: readonly string[]): Promise<Found[]> {
     const { tx } = this.database;
-    const found = await tx.case.findMany({ where: { id: { in: [...ids] } }, select: CASE });
+    const found = await this.found(ids);
     if (found.length !== ids.length) throw notFound();
     // One question for the whole batch.
     const [rights] = await tx.$queryRaw<{ every: boolean | null }[]>`
@@ -436,10 +451,13 @@ export class SendingsService {
     return Promise.all(found.map((item) => this.respecting(item)));
   }
 
-  /** The case, null when it is not shown, its plans counted as they suspend the reminders (`respecting`). */
+  /**
+   * The case, null when it is not shown, its plans counted as they suspend the reminders (`respecting`), and its debtor's
+   * collective procedure (watch of the BODACC).
+   */
   private async caseOf(caseId: string): Promise<Found | null> {
-    const found = await this.database.tx.case.findFirst({ where: { id: caseId }, select: CASE });
-    return found && this.respecting(found);
+    const [found] = await this.found([caseId]);
+    return found ? this.respecting(found) : null;
   }
 
   /** In `_count.plans`, only the plans that suspend the reminders: respected, not in default (question 303). */
@@ -531,10 +549,10 @@ export class SendingsService {
   /** What the case itself forbids, in the order of the rules, at `now`, for an e-mail of `template` (a reminder by default). */
   private ofCase(found: Found, now: Date, template?: Template): SendingRefusal | null {
     if (found.closedOn || found.anonymizedAt) return 'CASE_CLOSED';
-    // Nothing leaves during a dispute or a litigation, while a plan is respected, nor until the day of a promise of payment;
-    // the proposal of a plan answers the debtor: a promise does not hold it (question 218).
+    // Nothing leaves during a collective procedure of the debtor, a dispute or a litigation, while a plan is respected, nor
+    // until the day of a promise of payment; the proposal of a plan answers the debtor: a promise does not hold it (question 218).
     const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, dayOf(now));
-    const suspended = suspensionOf(found.status, found._count.plans, promised);
+    const suspended = suspensionOf(found.status, found._count.plans, promised, found.insolvent);
     if (suspended) return suspended;
     // The reminders of the kit name a company by its SIREN: never an individual.
     if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return 'INDIVIDUAL';

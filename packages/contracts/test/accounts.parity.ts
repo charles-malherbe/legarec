@@ -145,6 +145,8 @@ const CASE = {
 };
 /** Example IBAN of the international standard, not a real account. */
 const ACCOUNT = { holder: 'X', iban: 'GB82 WEST 1234 5698 7654 32', bic: 'PSSTFRPPXXX' };
+/** « Lever la suspension » of a collective procedure, for a notice neither test set has. */
+const LIFT = { notice: UNKNOWN, count: 1, reason: 'Accord écrit du mandataire judiciaire' };
 const STAFF = ['director', 'manager', 'developer', 'officer'] as const;
 const each = <T extends ParityRole>(roles: readonly T[], of: (as: T) => Omit<Parity, 'as'>): Parity[] => roles.map((as) => ({ as, ...of(as) }));
 
@@ -723,6 +725,15 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 404,
     answer: code('NOT_FOUND'),
   },
+  // « Lever la suspension » of a collective procedure (07/12/2026): the manager, or the Director on a case of their own, with
+  // a reason; refused before the body is read; nothing to lift on a case without a notice.
+  ...each(['developer', 'officer'], () => ({ request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') })),
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: { ...LIFT, reason: 'Accord' }, status: 422, answer: refused('INVALID') },
+  { as: 'manager', request: `POST /cases/${UNKNOWN}/insolvency-lift`, body: LIFT, status: 404, answer: code('NOT_FOUND') },
+  { as: 'manager', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') },
+  { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, ...CHANGED },
+  { as: 'director', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, ...CHANGED },
   // Calls (lot T).
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /calls', status: 200, answer: callsData })),
   { as: 'developer', request: 'GET /calls', status: 403, answer: code('FORBIDDEN') },

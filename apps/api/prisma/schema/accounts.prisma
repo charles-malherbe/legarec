@@ -104,6 +104,7 @@ enum NotificationKind {
   ACCOUNT_EMAIL_FAILED
   EMAIL_BOUNCED
   EMAIL_COMPLAINED
+  DEBTOR_INSOLVENT
 
   @@map("notification_kind")
 }

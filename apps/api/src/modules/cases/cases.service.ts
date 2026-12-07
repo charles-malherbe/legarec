@@ -30,6 +30,7 @@ import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
+import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
 import { Ledgers, owedOf } from '../payments/ledger';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
@@ -218,6 +219,7 @@ export class CasesService {
       where: { id },
       select: {
         externalReference: true,
+        closedOn: true,
         anonymizedAt: true,
         debtorId: true,
         debtorSiret: true,
@@ -341,6 +343,10 @@ export class CasesService {
       scenario: [],
       firstLetter: found.firstLetterReference && found.firstLetterOn ? { reference: found.firstLetterReference, date: dayText(found.firstLetterOn) } : null,
       contactLimit: null,
+      // Watch of the BODACC: the collective procedure of the debtor not lifted for this open case; lifted by the manager, or
+      // by the Director on a case of their own (PostgreSQL asks it again).
+      insolvency:
+        found.closedOn || found.anonymizedAt ? null : await insolvencyOf(tx, id, found.debtor.siren, INSOLVENCY_LIFTERS.has(actor.role) && row.can_act),
       creditorContact: await creditorContactOf(tx, row.creditor_id),
     };
   }

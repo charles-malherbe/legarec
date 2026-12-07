@@ -31,6 +31,8 @@ import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
+import { BodaccClient } from './insolvency/bodacc';
+import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
@@ -85,6 +87,8 @@ const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url)
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // Nor does La Poste (API Suivi v2): asked about the registered letters posted for real, with the key typed in Secrets.
 const laposte = new LaPosteClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
+// Nor does the BODACC (open API of the DILA, without a key): a whole day of collective procedures, never a SIREN asked.
+const bodacc = new BodaccClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
 const letterTracking: LetterTracking = { vault, mysendingbox, laposte, real: config.MYSENDINGBOX_ENV === 'production', logger };
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T).
@@ -223,6 +227,8 @@ const handlers: JobHandlers = {
     ...letterEventJobs(letterTracking),
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
+    // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
+    ...bodaccJobs({ bodacc, logger }),
   },
   ai: { ...aiJobs(() => aiSetup(config), vault), ...importColumnsJobs(() => aiSetup(config), vault), ...reportCommentJobs(() => aiSetup(config), vault) },
 };
@@ -268,6 +274,11 @@ async function main() {
       ...(scanner ? { 'antivirus-check': async () => void (await checkAntivirus(database, logger, scanner)) } : {}),
       // The calls ringing at 3CX, read every 5 seconds: the window of the incoming call (lot T).
       'tcx-ringing': async () => void (await readRinging((work) => database.run({ kind: 'worker', job: 'tcx-ringing' }, work), telephony, logger)),
+      // The watch of the BODACC, at 7:15: the reading of the collective procedures queued once a day.
+      'bodacc-watch': async () => {
+        if (await queueBodaccRead((work) => database.run({ kind: 'worker', job: 'bodacc-watch' }, work)))
+          logger.info({ kind: 'bodacc' }, 'bodacc reading queued');
+      },
       // The scheduled reports whose day it is, from 8:00: queued once, one task per recipient.
       // The mailboxes as OVH has them: size, space used, and those made outside the application (question 239).
       'mailbox-census': async () =>
@@ -331,6 +342,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'mailbox-census', pattern: '50 4 * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the mailboxes at ovh not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'bodacc-watch', pattern: '15 7 * * *', attempts: 1 }).catch(() =>
+        logger.warn('watch of the bodacc not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),

@@ -483,9 +483,32 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'procedure-collective',
+        title: 'Procédure collective publiée au BODACC',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Chaque matin, Legarec lit au BODACC les avis de procédures collectives publiés ces derniers jours (sauvegarde, redressement, liquidation judiciaire, plans, clôtures) et les compare aux SIREN des débiteurs dont un dossier est ouvert. Aucun SIREN de vos débiteurs n’est envoyé au BODACC : tous les avis du jour sont téléchargés, puis comparés dans Legarec. Un entrepreneur individuel est concerné comme une société, dès que son SIREN est connu.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
+              'Le gestionnaire du dossier reçoit une notification ; sans gestionnaire, c’est le Responsable du recouvrement. Le créancier ne voit pas la procédure dans son espace.',
+              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ».',
+              'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Lever la suspension » (Responsable du recouvrement, et Directeur sur ses dossiers) rend les envois possibles malgré la procédure, par exemple sur accord du mandataire judiciaire. Le récapitulatif reprend l’avis, sa date de publication et le tribunal ; le motif, de 10 caractères au moins, est conservé dans l’historique du dossier, et la levée est notée au journal d’audit. Elle vaut pour les avis affichés : un nouvel avis publié pour ce débiteur suspend de nouveau le dossier. Une clôture de la procédure ne lève rien d’elle-même : c’est à vous de décider.',
+          },
+        ],
+      },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   // Créanciers
   {
@@ -816,11 +839,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
-            text: 'Seule compte la dernière promesse notée, même si sa date est plus proche que celle de la précédente. « Annuler » sur la fiche de l’appel la retire : la promesse notée avant reprend effet. La proposition d’échéancier, l’attestation de solde et les liens de paiement partent toujours.',
+            text: 'Seule compte la dernière promesse notée, même si sa date est plus proche que celle de la précédente. « Annuler » sur la fiche de l’appel la retire : la promesse notée avant reprend effet. La proposition d’échéancier, l’attestation de solde et les liens de paiement partent toujours, sauf pendant une procédure collective : seule l’attestation de solde part encore.',
           },
         ],
       },
@@ -909,7 +932,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   // Paiements
   {
@@ -1105,13 +1128,13 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le panneau indique la raison, par exemple : dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
+            text: 'Le panneau indique la raison, par exemple : dossier clos, débiteur qui fait l’objet d’une procédure collective publiée au BODACC, dossier en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
           },
         ],
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   // Facturation
   {
@@ -1279,7 +1302,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
-              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui.',
+              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
@@ -1350,7 +1373,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',

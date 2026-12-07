@@ -1,0 +1,98 @@
+/// The kind of a notice of the BODACC (« typeavis »): a notice, its correction, its cancellation.
+enum InsolvencyKind {
+  ANNOUNCEMENT
+  CORRECTION
+  CANCELLATION
+
+  @@map("insolvency_kind")
+}
+
+/// The family of the judgment (« jugement.famille »).
+enum InsolvencyFamily {
+  OPENING
+  RULING
+  CLOSURE
+  EXTRACT
+  FILING
+  APPEAL
+  OTHER
+
+  @@map("insolvency_family")
+}
+
+/// The nature of the judgment (« jugement.nature »), read from its words by the worker; any other one is OTHER.
+enum InsolvencyNature {
+  OPENING_SAFEGUARD
+  OPENING_RECOVERY
+  OPENING_LIQUIDATION
+  EXTENSION
+  CONVERSION_RECOVERY
+  CONVERSION_LIQUIDATION
+  RESOLUTION_RECOVERY
+  RESOLUTION_LIQUIDATION
+  PLAN_SAFEGUARD
+  PLAN_RECOVERY
+  PLAN_TRANSFER
+  PLAN_CHANGE
+  END_OF_PROCEDURE
+  CLOSURE_NO_ASSETS
+  CLOSURE_PAID
+  CLAIMS_FILED
+  DISTRIBUTION_FILED
+  PERSONAL_BANKRUPTCY
+  MANAGEMENT_BAN
+  APPEAL_REVERSAL
+  OTHER
+
+  @@map("insolvency_nature")
+}
+
+/// A notice of collective procedure read at the BODACC, kept because it names a debtor with an open case: one line per
+/// SIREN named. Neither a name nor an address. Written once by the worker (migration 20261207120000_insolvency_watch).
+model InsolvencyNotice {
+  id          String           @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  siren       String
+  bodaccId    String           @map("bodacc_id")
+  kind        InsolvencyKind
+  publishedOn DateTime         @map("published_on") @db.Date
+  family      InsolvencyFamily
+  nature      InsolvencyNature
+  judgedOn    DateTime?        @map("judged_on") @db.Date
+  court       String?
+  url         String
+  recordedAt  DateTime         @default(dbgenerated("now()")) @map("recorded_at") @db.Timestamptz(3)
+
+  cases CaseInsolvency[]
+
+  @@unique([bodaccId, siren], map: "insolvency_notices_once")
+  @@index([siren], map: "insolvency_notices_siren")
+  @@map("insolvency_notices")
+}
+
+/// A day of publication read at the BODACC: how many notices of collective procedures, how many lines kept.
+model InsolvencyRead {
+  day     DateTime @id @db.Date
+  notices Int
+  matched Int
+  readAt  DateTime @default(dbgenerated("now()")) @map("read_at") @db.Timestamptz(3)
+
+  @@map("insolvency_reads")
+}
+
+/// What a case knows of a notice of its debtor: told (history, notification), then perhaps lifted, by whom, why.
+model CaseInsolvency {
+  caseId     String    @map("case_id") @db.Uuid
+  creditorId String    @map("creditor_id") @db.Uuid
+  noticeId   String    @map("notice_id") @db.Uuid
+  createdAt  DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  liftedAt   DateTime? @map("lifted_at") @db.Timestamptz(3)
+  liftedBy   String?   @map("lifted_by") @db.Uuid
+  liftReason String?   @map("lift_reason")
+
+  case   Case             @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  notice InsolvencyNotice @relation(fields: [noticeId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([caseId, noticeId])
+  @@index([noticeId], map: "case_insolvencies_notice")
+  @@map("case_insolvencies")
+}

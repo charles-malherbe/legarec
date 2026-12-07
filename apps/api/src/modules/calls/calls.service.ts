@@ -20,6 +20,7 @@ import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../account/account.service';
 import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
+import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
 import { SettingValues } from '../settings/values';
@@ -85,7 +86,7 @@ export class CallsService {
    * The queue of the day and the session of the caller: the calls planned in the agenda up to today, the calls missed
    * this week not called back, the promises of payment not kept (`brokenPromises`), and the cases called today. A debtor
    * whose cap of calls is reached this week is left out, whatever the creditor; calling back a missed call answers it,
-   * and is exempt.
+   * and is exempt. A debtor in a collective procedure not lifted for the case is left out too (watch of the BODACC).
    */
   async queue(actor: StaffActor): Promise<Data> {
     const { tx } = this.database;
@@ -129,9 +130,15 @@ export class CallsService {
       where: { direction: 'OUTBOUND', caseId: { in: missed.map((row) => row.caseId) } },
       select: { caseId: true, startedAt: true },
     });
+    // Nobody is offered to call a debtor in a collective procedure (watch of the BODACC), neither as planned, nor to call
+    // back, nor for a promise not kept; the calls of the day stay in the session.
+    const insolvent = await insolventCases(
+      tx,
+      [...missed, ...planned, ...broken].map((row) => row.caseId),
+    );
     const entries: Entry[] = [
       ...missed
-        .filter((row) => !placed.some((call) => call.caseId === row.caseId && call.startedAt > row.startedAt))
+        .filter((row) => !insolvent.has(row.caseId) && !placed.some((call) => call.caseId === row.caseId && call.startedAt > row.startedAt))
         .map((row) => ({
           caseId: row.caseId,
           kind: 'MISSED' as const,
@@ -140,27 +147,31 @@ export class CallsService {
           priority: 'HIGH' as const,
           exempt: true,
         })),
-      ...planned.map((row) => {
-        const late = dayOf(row.dueOn) < today;
-        return {
+      ...planned
+        .filter((row) => !insolvent.has(row.caseId))
+        .map((row) => {
+          const late = dayOf(row.dueOn) < today;
+          return {
+            caseId: row.caseId,
+            kind: callbacks.has(row.id) ? ('CALLBACK' as const) : ('CALL' as const),
+            reason: row.title,
+            slot: late || !row.dueTime || row.dueTime <= timeOf(now) ? 'Maintenant' : row.dueTime,
+            priority: late ? ('HIGH' as const) : row.dueTime && row.dueTime > timeOf(now) ? ('NORMAL' as const) : ('MEDIUM' as const),
+            exempt: false,
+          };
+        }),
+      ...broken
+        .filter((row) => !insolvent.has(row.caseId))
+        .map((row) => ({
           caseId: row.caseId,
-          kind: callbacks.has(row.id) ? ('CALLBACK' as const) : ('CALL' as const),
-          reason: row.title,
-          slot: late || !row.dueTime || row.dueTime <= timeOf(now) ? 'Maintenant' : row.dueTime,
-          priority: late ? ('HIGH' as const) : row.dueTime && row.dueTime > timeOf(now) ? ('NORMAL' as const) : ('MEDIUM' as const),
+          kind: 'PROMISE' as const,
+          reason: `Promesse non tenue : ${euros(Number(row.promised))} pour le ${row.promiseOn.slice(8, 10)}/${row.promiseOn.slice(5, 7)}${
+            Number(row.received) > 0 ? `, ${euros(Number(row.received))} reçus` : ''
+          } · rappeler`,
+          slot: 'Maintenant',
+          priority: 'HIGH' as const,
           exempt: false,
-        };
-      }),
-      ...broken.map((row) => ({
-        caseId: row.caseId,
-        kind: 'PROMISE' as const,
-        reason: `Promesse non tenue : ${euros(Number(row.promised))} pour le ${row.promiseOn.slice(8, 10)}/${row.promiseOn.slice(5, 7)}${
-          Number(row.received) > 0 ? `, ${euros(Number(row.received))} reçus` : ''
-        } · rappeler`,
-        slot: 'Maintenant',
-        priority: 'HIGH' as const,
-        exempt: false,
-      })),
+        })),
       ...today_.map((row) => ({
         caseId: row.caseId,
         kind: 'CALL' as const,

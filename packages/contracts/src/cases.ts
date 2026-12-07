@@ -5,6 +5,7 @@ import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
 import { formatDate } from './format';
+import { caseInsolvency } from './insolvency';
 import { atMost, EMAIL_MAX, ID_MAX } from './limits';
 import { cents, enteredAmount } from './money';
 
@@ -200,6 +201,8 @@ export const caseDetail = caseListItem.extend({
   scenario: z.array(z.object({ label: z.string(), when: z.string(), state: z.enum(['DONE', 'NEXT', 'TODO']) })),
   firstLetter: z.object({ reference: z.string(), date: z.iso.date() }).nullable(),
   contactLimit: z.string().nullable(),
+  /** A collective procedure of the debtor published at the BODACC and not lifted for the case: nothing asks for a payment. */
+  insolvency: caseInsolvency.nullable(),
   /** The main contact of the creditor, to whom « Demander au créancier » writes (lot T); null without one. */
   creditorContact: z.object({ name: z.string(), email: z.string() }).nullable(),
 });

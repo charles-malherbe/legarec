@@ -107,6 +107,7 @@ export const AUDIT_ACTIONS = {
   DEBTOR_DETAILS_CHANGED: 'SIRET, adresse ou interlocuteur d’un débiteur modifiés',
   DEBTOR_ADDRESS_CONFIRMED: 'Adresse d’un débiteur confirmée après un courrier revenu',
   CASE_NOTE_ADDED: 'Note ajoutée à un dossier',
+  INSOLVENCY_SUSPENSION_LIFTED: 'Suspension pour procédure collective levée : {count} avis du BODACC',
   SETTING_CHANGED: 'Paramètres modifiés : {count}',
   FIRM_IDENTITY_CHANGED: 'Identifiants du cabinet modifiés : {count}',
   LETTERS_SET_TO_PRODUCTION: 'Courriers MySendingBox passés en production',

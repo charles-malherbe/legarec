@@ -22,6 +22,7 @@ import { Outbox } from '../../platform/queue/outbox';
 import { Ledgers, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
+import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
 import { LETTER_DELAYS } from './letters.jobs';
 import { SendingsService } from './sendings.service';
@@ -288,11 +289,11 @@ export class ComposeService {
     if (template === 'CLEARANCE') {
       await this.settled(caseId);
     } else {
-      // The PDF of a reminder could be posted by hand: a promise of payment holds it until its day, as the letter; not the
-      // proposal of a plan, which answers the debtor (question 218).
+      // The PDF of a reminder could be posted by hand: a collective procedure of the debtor holds it as the letter, and a
+      // promise of payment until its day; not the proposal of a plan, which answers the debtor (question 218).
       const today = dayOf(this.clock.now());
       const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, today);
-      const suspended = suspensionOf(found.status, await respectedOf(tx, caseId, found._count.plans, today), promised);
+      const suspended = suspensionOf(found.status, await respectedOf(tx, caseId, found._count.plans, today), promised, await isInsolvent(tx, caseId));
       if (suspended) throw conflict(suspended);
       if (QUOTES_FIRST_LETTER.has(template) && (!found.firstLetterReference || !found.firstLetterOn)) throw conflict('NO_FIRST_LETTER');
       if (template === 'PAYMENT_PLAN' && !(await tx.paymentPlan.count({ where: { caseId, status: 'WAITING_DEBTOR' } }))) throw conflict('NO_PLAN_PROPOSED');
