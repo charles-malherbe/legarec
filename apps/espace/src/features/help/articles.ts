@@ -75,7 +75,7 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
-const UPDATED = '06/12/2026';
+const UPDATED = '07/12/2026';
 const SOON =
   'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
@@ -289,7 +289,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
           },
-          { kind: 'p', text: 'Dès 150 %, les tableaux s’affichent en fiches pour rester lisibles sans défilement horizontal.' },
+          {
+            kind: 'p',
+            text: 'Dès 150 %, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+          },
         ],
       },
       {
