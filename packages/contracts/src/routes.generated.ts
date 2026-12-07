@@ -9577,6 +9577,8 @@ export interface operations {
                         remindersSent: number;
                         remindersTotal: number;
                         risk: {
+                            /** @enum {string} */
+                            level: "HIGH" | "MEDIUM" | "LOW";
                             label: string;
                             reason: string;
                         } | null;

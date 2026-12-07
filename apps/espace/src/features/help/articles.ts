@@ -434,7 +434,7 @@ export const ARTICLES: Article[] = [
     slug: 'statuts-dossier',
     category: 'cases',
     title: 'Comprendre les statuts d’un dossier',
-    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche et ce qu’un Directeur voit en lecture seule.',
+    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche, le score de risque et ce qu’un Directeur voit en lecture seule.',
     audience: 'Tous les collaborateurs qui ont des dossiers',
     popular: true,
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
@@ -474,6 +474,28 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: '« Demander au créancier » (pièce manquante, accord sur un échéancier ou autre demande) dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif, la demande ne part pas : invitez un compte depuis Équipe, ou appelez le créancier. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse ; « Annuler » dans le message qui suit la rétablit.',
+          },
+        ],
+      },
+      {
+        id: 'score-risque',
+        title: 'Score de risque',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Pour une entreprise dont la forme juridique est connue, la synthèse de la fiche affiche un score de risque avec les faits qui l’expliquent, par exemple « Élevé · 2 promesses non tenues ». Il est indicatif et n’entraîne aucune décision automatique. Il n’existe ni pour un particulier, ni pour un entrepreneur individuel, ni quand la forme juridique est inconnue, ni pour un dossier clos.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Élevé », en rouge : une procédure collective publiée au BODACC, deux promesses de paiement non tenues, ou plus de 90 jours de retard avec plus de 10 000 € dus.',
+              '« Moyen » : une promesse non tenue, ou plus de 60 jours de retard.',
+              '« Faible » : dans les autres cas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Une promesse est non tenue quand son jour est passé sans que le dossier ait reçu, depuis l’appel, le montant promis ; un chèque impayé ne compte pas. Le retard part de l’échéance de la plus ancienne facture impayée, et le montant est ce qui reste dû en principal.',
           },
         ],
       },

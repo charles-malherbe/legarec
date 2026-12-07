@@ -30,6 +30,7 @@ import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
+import { brokenPromises, riskOf } from './risk';
 import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
 import { Ledgers, owedOf } from '../payments/ledger';
 
@@ -234,7 +235,7 @@ export class CasesService {
         addressCheckSending: true,
         mandate: true,
         creditor: { select: { sector: true } },
-        debtor: { select: { name: true, kind: true, siren: true, anonymizedAt: true } },
+        debtor: { select: { name: true, kind: true, siren: true, anonymizedAt: true, legalFormCode: true } },
         invoices: { orderBy: [{ dueOn: 'asc' }, { number: 'asc' }] },
         contacts: { where: { status: { not: 'INVALID' } }, orderBy: [{ kind: 'desc' }, { isPrimary: 'desc' }, { createdAt: 'asc' }] },
         events: { orderBy: { occurredAt: 'desc' }, take: SHOWN, include: { onBehalfOf: { select: { firstName: true, lastName: true } } } },
@@ -245,8 +246,16 @@ export class CasesService {
     const others = await this.others(found.debtorId, id);
     const ledger = await this.ledgers.read(id, now, actor.role === 'DIRECTOR');
     const owed = ledger ? owedOf(ledger) : { principal: Number(row.amount), interest: 0, fees: 0 };
+    const item = itemOf(row, now);
+    // Watch of the BODACC: the collective procedure of the debtor not lifted for this open case; lifted by the manager, or
+    // by the Director on a case of their own (PostgreSQL asks it again).
+    const shut = Boolean(found.closedOn || found.anonymizedAt);
+    const insolvency = shut ? null : await insolvencyOf(tx, id, found.debtor.siren, INSOLVENCY_LIFTERS.has(actor.role) && row.can_act);
+    // A company whose legal form is known, never a sole trader (questions 62 and 80), while the case is open.
+    const form = found.debtor.legalFormCode;
+    const scored = !shut && found.debtor.kind === 'COMPANY' && form !== null && !form.startsWith('1');
     return {
-      ...itemOf(row, now),
+      ...item,
       creditorRef: found.externalReference ?? '—',
       isIndividual: row.kind === 'INDIVIDUAL',
       principal: owed.principal,
@@ -256,7 +265,13 @@ export class CasesService {
       // does not count, one that Resend has shown to have left after all does (question 223).
       remindersSent: await tx.sending.count({ where: { caseId: id, OR: [{ status: { not: 'FAILED' } }, { confirmedAt: { not: null } }] } }),
       remindersTotal: 0,
-      risk: null,
+      risk: riskOf({
+        scored,
+        broken: scored ? await brokenPromises(tx, id, now) : 0,
+        daysLate: item.daysLate ?? 0,
+        amount: item.amount,
+        insolvent: insolvency !== null,
+      }),
       contacts: found.contacts.map(({ id: contactId, kind, value, status }) => ({ id: contactId, kind, value, verified: status === 'VERIFIED' })),
       invalidEmails: await invalidEmailsOf(tx, id),
       mainContact: {
@@ -343,10 +358,7 @@ export class CasesService {
       scenario: [],
       firstLetter: found.firstLetterReference && found.firstLetterOn ? { reference: found.firstLetterReference, date: dayText(found.firstLetterOn) } : null,
       contactLimit: null,
-      // Watch of the BODACC: the collective procedure of the debtor not lifted for this open case; lifted by the manager, or
-      // by the Director on a case of their own (PostgreSQL asks it again).
-      insolvency:
-        found.closedOn || found.anonymizedAt ? null : await insolvencyOf(tx, id, found.debtor.siren, INSOLVENCY_LIFTERS.has(actor.role) && row.can_act),
+      insolvency,
       creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
       creditorRequests: await creditorRequestsOf(tx, id),
     };
