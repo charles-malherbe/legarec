@@ -33,7 +33,7 @@ import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
 import { BodaccClient } from './insolvency/bodacc';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
-import { MySendingBoxClient } from './letters/mysendingbox';
+import { MySendingBoxClient, ProofDownloader } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
@@ -89,8 +89,10 @@ const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init,
 const laposte = new LaPosteClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // Nor does the BODACC (open API of the DILA, without a key): a whole day of collective procedures, never a SIREN asked.
 const bodacc = new BodaccClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
+// The proofs of MySendingBox, on its storage: the signed acknowledgment of a registered letter (question 316), no redirect.
+const proofs = new ProofDownloader((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
-const letterTracking: LetterTracking = { vault, mysendingbox, laposte, real: config.MYSENDINGBOX_ENV === 'production', logger };
+const letterTracking: LetterTracking = { vault, mysendingbox, laposte, proofs, storage, real: config.MYSENDINGBOX_ENV === 'production', logger };
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T).
 const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production' };
 // SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with OVH_ENV=production.

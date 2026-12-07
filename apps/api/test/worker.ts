@@ -32,7 +32,7 @@ import type { CompanyRegister } from '../src/letters/companies';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
 import { LaPosteClient, type TrackingClient } from '../src/letters/laposte';
-import { MySendingBoxClient, type FormClient } from '../src/letters/mysendingbox';
+import { MySendingBoxClient, ProofDownloader, type FormClient, type ProofClient } from '../src/letters/mysendingbox';
 import { PdfRenderer } from '../src/platform/pdf/pdf';
 import { fileURLToPath } from 'node:url';
 import { SimulatedScanner } from '../src/platform/scanner/scanner';
@@ -78,6 +78,7 @@ export function startMailWorker(
     http,
     letters,
     postal,
+    proofs,
     production = false,
     real = false,
     realLetters = false,
@@ -91,6 +92,8 @@ export function startMailWorker(
     letters?: FormClient;
     /** Stands for La Poste (API Suivi v2): without it, La Poste cannot be reached. */
     postal?: TrackingClient;
+    /** Stands for the storage of the proofs of MySendingBox (question 316): without it, no proof can be downloaded. */
+    proofs?: ProofClient;
     production?: boolean;
     real?: boolean;
     realLetters?: boolean;
@@ -119,7 +122,17 @@ export function startMailWorker(
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const vault = new Vault(test.config);
   const laposte = new LaPosteClient(postal ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
-  const letterTracking: LetterTracking = { vault, mysendingbox, laposte, real: realLetters, logger, ...(now ? { now } : {}) };
+  const proofDownloader = new ProofDownloader(proofs ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
+  const letterTracking: LetterTracking = {
+    vault,
+    mysendingbox,
+    laposte,
+    proofs: proofDownloader,
+    storage: storageFor(test.config),
+    real: realLetters,
+    logger,
+    ...(now ? { now } : {}),
+  };
   const pdf = new PdfRenderer();
   const settings = () => database.run({ kind: 'worker', job: 'email-settings' }, async (tx) => emailConfigOf(await SettingValues.read(tx), test.config));
   const emails = new EmailsService(

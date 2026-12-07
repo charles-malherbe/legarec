@@ -1,11 +1,11 @@
-import { firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
+import { caseDetail, firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { CompanyRegister, Establishment } from '../../letters/companies';
 import type { TrackingClient } from '../../letters/laposte';
-import type { FormClient } from '../../letters/mysendingbox';
+import type { FormClient, ProofClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { sweepLetters } from './letter-events.jobs';
@@ -39,6 +39,13 @@ let postalAnswer: () => Promise<{ status: number; json(): Promise<unknown> }> = 
 const postal: TrackingClient = (url, init) => {
   postalAsked.push({ url, headers: init.headers });
   return postalAnswer();
+};
+/** What the storage of the proofs of MySendingBox was asked (question 316), and the file it gives next. */
+const proofsAsked: { url: string; init: object }[] = [];
+let proofAnswer: () => Response = () => new Response(null, { status: 404 });
+const proofs: ProofClient = (url, init) => {
+  proofsAsked.push({ url, init });
+  return Promise.resolve(proofAnswer());
 };
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const call = (as: string, method: string, path: string, body?: unknown) =>
@@ -567,7 +574,7 @@ describe('with the test key of MySendingBox', () => {
 describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
   beforeAll(async () => {
     await worker.stop();
-    worker = startMailWorker(test, { letters, postal, realLetters: true });
+    worker = startMailWorker(test, { letters, postal, proofs, realLetters: true });
     await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
     await setFirm('letters', 'Production');
   });
@@ -681,11 +688,138 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     await sweepLetters(worker.asWorker, worker.letterTracking);
     expect(await facts(found.id)).toEqual([{ posted: true, delivered: true, undelivered: null }]);
     expect(await tracked(found.id)).toEqual([{ title: 'Courrier distribué', detail: 'Courrier recommandé · relance amiable' }]);
-    // Delivered, it is no longer asked about by the clock.
+    // Delivered, it is asked about by the clock for its signed acknowledgment alone (question 316): nothing more is written.
     asked.splice(0);
     await sweepLetters(worker.asWorker, worker.letterTracking);
-    expect(asked.filter((call) => call.url.endsWith('ltr_track_1'))).toEqual([]);
+    expect(asked.filter((call) => call.url.endsWith('ltr_track_1'))).toHaveLength(1);
+    expect(await tracked(found.id)).toEqual([{ title: 'Courrier distribué', detail: 'Courrier recommandé · relance amiable' }]);
     for (const line of test.logs) expect(line).not.toContain('Tilleuls');
+  });
+
+  describe('its signed acknowledgment (question 316)', () => {
+    const PROOF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
+    const LINK = 'https://lifebot.s3.amazonaws.com/proofs/delivery_proof_ltr.pdf?X-Amz-Signature=0123abcd';
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    /** MySendingBox says the letter `ref` was delivered, with the link of its proof when it has one. */
+    const delivered = (ref: string, proof?: string) => {
+      answer = () =>
+        Promise.resolve({
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              _id: ref,
+              mode: 'live',
+              events: [
+                { name: 'letter.sent', created_at: ago(60) },
+                { name: 'letter.distributed', created_at: ago(30) },
+                ...(proof ? [{ name: 'letter.delivery_proof', created_at: ago(1) }] : []),
+              ],
+              ...(proof ? { delivery_proof: { _id: 'file_proof_1', url: proof, path: 'proofs/delivery_proof_ltr.pdf' } } : {}),
+            }),
+        });
+    };
+    const acknowledgment = async (caseId: string) =>
+      (
+        await rows<{ id: string; category: string; kind: string; title: string; name: string; source: string; scan: string; shared: boolean }>(
+          `SELECT d.id, d.category, d.kind, d.title, d.original_name AS name, d.source, d.scan_status AS scan, d.shared_with_creditor_at IS NOT NULL AS shared
+           FROM sendings s JOIN documents d ON d.id = s.acknowledgment_id WHERE s.case_id = $1`,
+          [caseId],
+        )
+      )[0];
+    const exchange = async (caseId: string) =>
+      caseDetail.parse((await call('officerA', 'GET', `/cases/${caseId}`)).body).exchanges.find((item) => item.channel === 'REGISTERED_LETTER')!;
+
+    it('is downloaded once given, filed in the documents of the case, and shown once ClamAV found it clean', async () => {
+      const found = await sentLetter('ltr_ack_1');
+      // Delivered, without its proof yet: nothing is downloaded.
+      delivered('ltr_ack_1');
+      proofsAsked.splice(0);
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(await facts(found.id)).toEqual([{ posted: true, delivered: true, undelivered: null }]);
+      expect(proofsAsked).toEqual([]);
+      expect(await acknowledgment(found.id)).toBeUndefined();
+      // MySendingBox tells it has the proof: the letter is asked again, its proof downloaded without any key.
+      delivered('ltr_ack_1', LINK);
+      proofAnswer = () => new Response(PROOF, { status: 200, headers: { 'content-type': 'application/pdf' } });
+      expect((await hook({ event: { name: 'letter.delivery_proof', letter: 'ltr_ack_1' } })).status).toBe(204);
+      await worker.run();
+      expect(proofsAsked.map((call) => call.url)).toEqual([LINK]);
+      expect(Object.keys(proofsAsked[0]!.init).sort()).toEqual(['method', 'signal']);
+      const filed = await acknowledgment(found.id);
+      expect(filed).toMatchObject({
+        category: 'EVIDENCE',
+        kind: 'PDF',
+        title: 'AR signé · Courrier recommandé · relance amiable',
+        name: `ar-signe-${today()}.pdf`,
+        source: 'PROVIDER',
+        scan: 'PENDING',
+        shared: false,
+      });
+      // Read by ClamAV before anyone may open it: until then, the line says « distributed ».
+      expect(await exchange(found.id)).toMatchObject({ delivery: 'DELIVERED', acknowledgmentId: null });
+      await worker.run();
+      expect(await acknowledgment(found.id)).toMatchObject({ scan: 'CLEAN' });
+      expect(await exchange(found.id)).toMatchObject({ delivery: 'ACKNOWLEDGED', acknowledgmentId: filed!.id });
+      const file = await test.call('GET', `/staff/documents/${filed!.id}/file`, { as: 'officerA' });
+      expect(file.status).toBe(200);
+      expect(Buffer.from(file.body as Uint8Array).equals(PROOF)).toBe(true);
+      // Said in the history of the case, never to the creditor.
+      expect(
+        await rows("SELECT title, detail, visible_to_creditor FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_ACKNOWLEDGED'", [found.id]),
+      ).toEqual([
+        { title: 'Accusé de réception reçu', detail: 'Courrier recommandé · relance amiable · AR signé rangé dans les documents', visible_to_creditor: false },
+      ]);
+      // Filed once: neither the webhook nor the clock asks about it again, and the line keeps it.
+      asked.splice(0);
+      expect((await hook({ event: { name: 'letter.delivery_proof', letter: 'ltr_ack_1' } })).status).toBe(204);
+      await worker.run();
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(proofsAsked).toHaveLength(1);
+      expect(asked.filter((call) => call.url.endsWith('ltr_ack_1')).length).toBeLessThanOrEqual(1);
+      await expect(test.database.admin.query('UPDATE sendings SET acknowledgment_id = NULL WHERE case_id = $1', [found.id])).rejects.toThrow(
+        'what the provider said of a sending is written once',
+      );
+      // Neither the link nor its signature in the journals.
+      for (const line of test.logs) expect(line).not.toMatch(/lifebot|X-Amz-Signature|0123abcd/u);
+    });
+
+    it('is never asked elsewhere, nor kept when the file is not a PDF or an image; the next run tries again', async () => {
+      const found = await sentLetter('ltr_ack_2');
+      proofsAsked.splice(0);
+      // Another host, plain http, a name or a port in the link: never asked.
+      for (const link of [
+        'https://lifebot.s3.amazonaws.com.example.net/proof.pdf',
+        'http://lifebot.s3.amazonaws.com/proof.pdf',
+        'https://user@lifebot.s3.amazonaws.com/proof.pdf',
+        'https://lifebot.s3.amazonaws.com:8443/proof.pdf',
+        'https://169.254.169.254/latest/meta-data/',
+      ]) {
+        delivered('ltr_ack_2', link);
+        await sweepLetters(worker.asWorker, worker.letterTracking);
+      }
+      expect(proofsAsked).toEqual([]);
+      expect(await facts(found.id)).toEqual([{ posted: true, delivered: true, undelivered: null }]);
+      // A page instead of the proof: refused, and said by its code alone.
+      delivered('ltr_ack_2', 'https://seeuletter.s3-eu-west-1.amazonaws.com/proofs/ar.pdf?X-Amz-Signature=0123abcd');
+      proofAnswer = () => new Response('<!doctype html><title>Accès refusé</title>', { status: 200, headers: { 'content-type': 'application/pdf' } });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(proofsAsked).toHaveLength(1);
+      expect(await acknowledgment(found.id)).toBeUndefined();
+      expect(test.logs.some((line) => line.includes('acknowledgment not filed') && line.includes('PROVIDER_FILE_REFUSED'))).toBe(true);
+      // A PDF that would run something: refused too. A refusal of the host: said as such.
+      proofAnswer = () => new Response(`%PDF-1.4\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF\n`, { status: 200 });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      proofAnswer = () => new Response('expired', { status: 403 });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(test.logs.some((line) => line.includes('acknowledgment not filed') && line.includes('PROVIDER_FAILED'))).toBe(true);
+      expect(await acknowledgment(found.id)).toBeUndefined();
+      // The card scanned as an image, the next time: filed.
+      const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+      proofAnswer = () => new Response(PNG, { status: 200 });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(await acknowledgment(found.id)).toMatchObject({ kind: 'PNG', name: `ar-signe-${today()}.png`, source: 'PROVIDER' });
+      for (const line of test.logs) expect(line).not.toMatch(/seeuletter|X-Amz-Signature|0123abcd/u);
+    });
   });
 
   it('says when a letter came back, and leaves a letter it does not know, or of the other mode', async () => {

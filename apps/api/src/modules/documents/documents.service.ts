@@ -121,11 +121,13 @@ export const trackingOf = (last: LastSending | undefined): string => {
 };
 
 /** Documents of the cases. PostgreSQL decides which ones are shown; a file is read only once ClamAV found it clean. */
-const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR', string> = {
+const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR' | 'PROVIDER', string> = {
   UPLOAD: 'Document importé',
   GENERATED: 'Document généré',
   CREDITOR: 'Reçu du créancier',
   DEBTOR: 'Reçu du débiteur',
+  // The signed acknowledgment of a registered letter (question 316).
+  PROVIDER: 'Reçu de MySendingBox',
 };
 const SCANS = {
   CLEAN: { title: 'Analysé : aucune menace', tone: 'success' },
