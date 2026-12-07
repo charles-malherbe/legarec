@@ -37,8 +37,8 @@ export function NotificationsPage() {
     toast({ message: 'Toutes les notifications sont lues.', undo: () => void set(ids, true) });
   };
   const chip = (id: typeof kind, label: string, count: number) => (
-    <button key={id} type="button" className={layout.chip} aria-pressed={kind === id} onClick={() => setKind(id)}>
-      {label} <span className={layout.num}>{count}</span>
+    <button key={id} type="button" className={`${layout.chip} ${styles.chip}`} aria-pressed={kind === id} onClick={() => setKind(id)}>
+      {label} <span className={`${layout.num} ${styles.count}`}>{count}</span>
     </button>
   );
   return (

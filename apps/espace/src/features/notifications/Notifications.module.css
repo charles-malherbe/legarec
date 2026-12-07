@@ -33,8 +33,7 @@
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-4) var(--sp-5);
-}
-.items > li + li {
+  /* As in the mockup, the first line too: the list starts one pixel lower. */
   border-top: 1px solid var(--surface-3);
 }
 .items > li[data-unread] {
@@ -96,4 +95,18 @@
   color: var(--text-3);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+/* Category chips as in the mockup: the count smaller and lighter, a little apart from the label. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1h);
+  padding: 0 var(--sp-3h);
+}
+.count {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.chip[aria-pressed='true'] .count {
+  color: var(--marine-text);
 }
