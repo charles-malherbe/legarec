@@ -2,7 +2,7 @@ import { callQualification, type CallQualification, type CallTarget, type Coordi
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { disputeByCall, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
+import { disputeByCall, insolventCase, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
 import { pbxUrl } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -236,7 +236,10 @@ export const callHandlers = [
     '/api/calls',
     guarded(staffWithCases, (_info, session) => {
       const allowed = session.role === 'DIRECTOR' ? [] : readable(session).map((item) => item.id);
-      const visible = targets.filter((item) => allowed.includes(item.caseId)).map((item) => (callState.aiEnabled ? item : { ...item, ai: null }));
+      // As the API: nobody is offered to call a debtor in a collective procedure (watch of the BODACC).
+      const visible = targets
+        .filter((item) => allowed.includes(item.caseId) && !insolventCase(item.caseId))
+        .map((item) => (callState.aiEnabled ? item : { ...item, ai: null }));
       return HttpResponse.json({
         campaign: 'Retards 60 j +',
         line: '01 87 88 02 98',

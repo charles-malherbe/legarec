@@ -11,13 +11,16 @@ import {
   type NewCase,
   canActOnCase,
   canReadCase,
+  claimDeadline,
   contactHours,
   hasDelegation,
+  insolvencyLiftBody,
   newPayment,
   paymentLinkBody,
   REMINDER_GAP_DAYS,
   type BatchTemplate,
   type CaseDetail,
+  type CaseInsolvency,
   type CaseFilter,
   type CaseListItem,
   type GdprRequest,
@@ -271,6 +274,7 @@ export const resetCases = () => {
   lettered.clear();
   firstLetters.clear();
   formalNotices.clear();
+  insolvencies = INSOLVENCIES();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
 };
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
@@ -286,6 +290,31 @@ const FIRST_LETTER = { reference: 'LR-2026-0142', date: '2026-09-15' };
 const firstLetters = new Map<string, NonNullable<CaseDetail['firstLetter']>>();
 /** Cases whose formal notice has left here by registered letter: nothing more for them in a grouped reminder. */
 const formalNotices = new Set<string>();
+/** A notice of collective procedure as the simulated API keeps it for a case (watch of the BODACC, 07/12/2026). */
+type Notice = Omit<CaseInsolvency, 'notice' | 'count' | 'claimDeadline' | 'canLift'> & { id: string };
+/**
+ * The notices of the BODACC not lifted for each case, the latest first. Garage Valmont is in receivership: a fictitious
+ * notice. As the API, any of them suspends every sending of the case, until the manager lifts them.
+ */
+const INSOLVENCIES = (): Map<string, Notice[]> =>
+  new Map([
+    [
+      'valmont',
+      [
+        {
+          id: 'avis-valmont-1',
+          kind: 'ANNOUNCEMENT',
+          family: 'OPENING',
+          nature: 'OPENING_RECOVERY',
+          judgedOn: '2026-11-17',
+          publishedOn: '2026-11-20',
+          court: 'Tribunal de commerce de Grenoble',
+          url: 'https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202600000001',
+        },
+      ],
+    ],
+  ]);
+let insolvencies = INSOLVENCIES();
 /**
  * Whether a case has a running plan, as the simulated plans say (Échéanciers): set by the plans themselves, which read the
  * cases (no import the other way).
@@ -296,6 +325,13 @@ export const readPlansWith = (read: (caseId: string) => boolean) => {
 };
 const closed = (item: Stored) => item.status === 'SETTLED' || item.status === 'LOST';
 const disputed = (item: Stored) => item.status === 'DISPUTE' || item.status === 'LITIGATION';
+/** As `insolventCases` of the API: a notice of the BODACC not lifted for an open case. */
+const insolvent = (item: Stored) => !closed(item) && (insolvencies.get(item.id)?.length ?? 0) > 0;
+/** For the queue of the page Appels, as the API: nobody is offered to call a debtor in a collective procedure. */
+export const insolventCase = (caseId: string) => {
+  const item = find(caseId);
+  return item !== undefined && insolvent(item);
+};
 /**
  * As `promisedUntil` of the API (question 218): the day of the last promise of payment noted on a call sheet of the case,
  * while it has not passed on the simulated day (the reminders wait until that day, included); null otherwise.
@@ -305,12 +341,20 @@ const promisedUntil = (item: Stored): string | null => {
   return day !== undefined && day >= TODAY ? day : null;
 };
 /**
- * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a dispute or a litigation, then a
- * plan its debtor accepted, on time or in default (the API suspends under any active plan, and never writes a default),
- * then a promise of payment until its day.
+ * What suspends every sending of a case (question 218), as `suspensionOf` of the API: a collective procedure of the debtor
+ * (watch of the BODACC), a dispute or a litigation, then a plan its debtor accepted, on time or in default (the API
+ * suspends under any active plan, and never writes a default), then a promise of payment until its day.
  */
 const suspensionOf = (item: Stored): SendingRefusal | null =>
-  disputed(item) ? 'CASE_DISPUTED' : planRunning(item.id) ? 'PLAN_RESPECTED' : promisedUntil(item) ? 'PROMISE_PENDING' : null;
+  insolvent(item)
+    ? 'DEBTOR_INSOLVENT'
+    : disputed(item)
+      ? 'CASE_DISPUTED'
+      : planRunning(item.id)
+        ? 'PLAN_RESPECTED'
+        : promisedUntil(item)
+          ? 'PROMISE_PENDING'
+          : null;
 const firstLetterOf = (item: Stored) => (opened[item.id] ? (firstLetters.get(item.id) ?? null) : FIRST_LETTER);
 /** The e-mail addresses of a case, as the API compares them: those typed when it was opened here, or those of the mockup. */
 const emailsOf = (item: Stored) => {
@@ -359,11 +403,13 @@ const nextInBatch = (item: Stored): BatchTemplate | SendingRefusal => {
 /** As a grouped reminder of the API, before the cap: the case, then the firm, then the level. */
 const batchChoiceOf = (item: Stored) => caseRefusal(item) ?? firmRefusal() ?? nextInBatch(item);
 /**
- * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, in dispute or litigation, under a promise
- * of payment until its day (its own plan suspends nothing), without first letter or e-mail address. An individual receives it.
+ * As `ofPlanCase` of the API, for the reminder of an installment: the case closed, its debtor in a collective procedure, in
+ * dispute or litigation, under a promise of payment until its day (its own plan suspends nothing), without first letter
+ * or e-mail address. An individual receives it.
  */
 const planCaseRefusal = (item: Stored): SendingRefusal | null => {
   if (closed(item)) return 'CASE_CLOSED';
+  if (insolvent(item)) return 'DEBTOR_INSOLVENT';
   if (disputed(item)) return 'CASE_DISPUTED';
   if (promisedUntil(item)) return 'PROMISE_PENDING';
   if (!firstLetterOf(item)) return 'NO_FIRST_LETTER';
@@ -532,9 +578,27 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   scenario: [],
   firstLetter: firstLetters.get(item.id) ?? null,
   contactLimit: null,
+  insolvency: insolvencyOf(item, session),
   creditorContact: creditorFacts.contactOf(item.creditorId),
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+/**
+ * As `insolvencyOf` of the API: the latest notice not lifted for an open case, how many, the day the claim is declared
+ * before; lifted by the manager, or by the Director on a case of their own.
+ */
+const insolvencyOf = (item: Stored, session: Session): CaseDetail['insolvency'] => {
+  const pending = insolvencies.get(item.id) ?? [];
+  const [latest] = pending;
+  if (!latest || closed(item)) return null;
+  const { id, ...notice } = latest;
+  return {
+    ...notice,
+    notice: id,
+    count: pending.length,
+    claimDeadline: pending.map((one) => claimDeadline(one)).find((day) => day !== null) ?? null,
+    canLift: opens(session) && canActOnCase(session, ownership(item)),
+  };
+};
 /** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
 type Details = NonNullable<CaseDetail['correctable']>['details'];
 /** « Modifier le débiteur » (06/12/2026): what the case knows of its debtor, as typed here. */
@@ -793,6 +857,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     ],
     firstLetter: FIRST_LETTER,
     contactLimit: null,
+    insolvency: insolvencyOf(item, session),
     creditorContact: creditorFacts.contactOf(item.creditorId),
   };
 }
@@ -1270,6 +1335,26 @@ export const caseHandlers = [
     }),
   ),
   http.post(
+    '/api/cases/:id/insolvency-lift',
+    // As `app.lift_insolvency`: the manager, or the Director on a case of their own; every notice not lifted at once, as the
+    // page showed them (the latest and how many), with a reason kept in the history.
+    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+      if (!opens(session)) return forbidden();
+      const parsed = insolvencyLiftBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const item = find(String(params.id));
+      if (!item || !canReadCase(session, ownership(item))) return notFound();
+      if (!canActOnCase(session, ownership(item))) return forbidden();
+      const pending = insolvencies.get(item.id) ?? [];
+      if (closed(item) || pending[0]?.id !== parsed.data.notice || pending.length !== parsed.data.count)
+        return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      insolvencies.delete(item.id);
+      audit(session, `Suspension pour procédure collective levée : ${pending.length} avis du BODACC`);
+      log(item.id, session, 'Suspension levée malgré la procédure collective', parsed.data.reason, 'warning');
+      return done();
+    }),
+  ),
+  http.post(
     '/api/cases/:id/payment-links',
     // As `PaymentLinks.send` of the API, in the order of its rules.
     guarded<Info>(staffWithCases, async ({ request, params }, session) => {
@@ -1283,7 +1368,9 @@ export const caseHandlers = [
       if (!canActOnCase(session, ownership(item))) return forbidden();
       const refuse = (code: string) => HttpResponse.json({ code }, { status: 409 });
       if (closed(item)) return refuse('CASE_CLOSED');
-      // Nothing asks for a payment during a dispute or a litigation; a plan stops nothing here.
+      // Nothing asks for a payment during a collective procedure of the debtor, a dispute or a litigation; a plan stops
+      // nothing here.
+      if (insolvent(item)) return refuse('DEBTOR_INSOLVENT');
       if (disputed(item)) return refuse('CASE_DISPUTED');
       // The debtor signs in with the code of the first letter: nothing before it has left (question 83).
       if (!firstLetterOf(item)) return refuse('NO_FIRST_LETTER');

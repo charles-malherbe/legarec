@@ -18,6 +18,7 @@ import { CreditorRequest } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
+import { InsolvencyAlert } from './InsolvencyAlert';
 import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
 import { RegisterCard } from './RegisterCard';
@@ -110,6 +111,8 @@ function CaseView({ data }: { data: CaseDetail }) {
           text={`Ce dossier est suivi par ${officerName ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique.`}
         />
       )}
+      {/* Watch of the BODACC: above everything, as nothing more may be asked of the debtor. */}
+      {data.insolvency && <InsolvencyAlert caseId={data.id} insolvency={data.insolvency} />}
       <section aria-label="Débiteur" className={layout.card}>
         <div className={layout.fiche}>
           {/* As in the mockup: the initials stay beside the name, the actions go under them when they lack room. */}
