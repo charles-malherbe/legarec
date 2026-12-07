@@ -13877,6 +13877,14 @@
                       "nullable": true,
                       "type": "object",
                       "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "HIGH",
+                            "MEDIUM",
+                            "LOW"
+                          ]
+                        },
                         "label": {
                           "type": "string"
                         },
@@ -13885,6 +13893,7 @@
                         }
                       },
                       "required": [
+                        "level",
                         "label",
                         "reason"
                       ],

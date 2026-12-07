@@ -154,8 +154,11 @@ export const caseDetail = caseListItem.extend({
   fees: cents,
   remindersSent: z.number().int(),
   remindersTotal: z.number().int(),
-  /** Companies only, computed from plain rules; never for an individual. */
-  risk: z.object({ label: z.string(), reason: z.string() }).nullable(),
+  /**
+   * Companies whose legal form is known only, computed from plain rules (questions 102 and 350), with the facts that gave
+   * its level; never for an individual nor a sole trader.
+   */
+  risk: z.object({ level: z.enum(['HIGH', 'MEDIUM', 'LOW']), label: z.string(), reason: z.string() }).nullable(),
   contacts: z.array(z.object({ id: z.string(), kind: z.enum(['PHONE', 'EMAIL']), value: z.string(), verified: z.boolean() })),
   /**
    * The e-mail addresses that the application marked as wrong after Resend (question 224) and that nobody touched since,

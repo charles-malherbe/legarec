@@ -106,6 +106,9 @@
 .danger {
   color: var(--danger-fg);
 }
+.warning {
+  color: var(--warning-fg);
+}
 .success {
   color: var(--success-fg);
 }

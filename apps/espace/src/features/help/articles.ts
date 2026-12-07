@@ -434,7 +434,7 @@ export const ARTICLES: Article[] = [
     slug: 'statuts-dossier',
     category: 'cases',
     title: 'Comprendre les statuts d’un dossier',
-    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche et ce qu’un Directeur voit en lecture seule.',
+    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche, le score de risque et ce qu’un Directeur voit en lecture seule.',
     audience: 'Tous les collaborateurs qui ont des dossiers',
     popular: true,
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
@@ -470,6 +470,28 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement et Directeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
+          },
+        ],
+      },
+      {
+        id: 'score-risque',
+        title: 'Score de risque',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Pour une entreprise dont la forme juridique est connue, la synthèse de la fiche affiche un score de risque avec les faits qui l’expliquent, par exemple « Élevé · 2 promesses non tenues ». Il est indicatif et n’entraîne aucune décision automatique. Il n’existe ni pour un particulier, ni pour un entrepreneur individuel, ni quand la forme juridique est inconnue, ni pour un dossier clos.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Élevé », en rouge : une procédure collective publiée au BODACC, deux promesses de paiement non tenues, ou plus de 90 jours de retard avec plus de 10 000 € dus.',
+              '« Moyen » : une promesse non tenue, ou plus de 60 jours de retard.',
+              '« Faible » : dans les autres cas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Une promesse est non tenue quand son jour est passé sans que le dossier ait reçu, depuis l’appel, le montant promis ; un chèque impayé ne compte pas. Le retard part de l’échéance de la plus ancienne facture impayée, et le montant est ce qui reste dû en principal.',
           },
         ],
       },

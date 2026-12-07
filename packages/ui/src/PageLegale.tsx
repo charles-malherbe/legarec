@@ -61,7 +61,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
       ],
       [
         'Priorité des dossiers d’entreprises',
-        'Un indicateur de risque, calculé par des règles simples (montant, ancienneté, promesses non tenues), peut aider à organiser le travail. Il est indicatif, n’existe pas pour les particuliers et n’entraîne aucune décision automatique.',
+        'Un indicateur de risque, calculé par des règles simples (montant, ancienneté, promesses non tenues, procédure collective publiée au BODACC), peut aider à organiser le travail. Il est indicatif, n’existe ni pour les particuliers ni pour les entrepreneurs individuels, et n’entraîne aucune décision automatique.',
       ],
       [
         'Comptes des créanciers et des collaborateurs',

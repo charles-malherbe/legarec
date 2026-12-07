@@ -29,6 +29,8 @@ import { EmailLink } from '../../app/EmailLink';
 type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
 /** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
 const SLUGS: Record<Tab, string> = { overview: 'vue-d-ensemble', invoices: 'factures', history: 'historique', exchanges: 'echanges', documents: 'documents' };
+/** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
+const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
 /** « Bâtiplus SAS » → « BS ». */
 const initialsOf = (name: string) =>
@@ -225,7 +227,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             <div>
               <dt>Score de risque</dt>
               <dd>
-                <span className={layout.danger}>{data.risk.label}</span>
+                <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
                 <span className={layout.hint}> · {data.risk.reason}. Indicatif, aucune décision automatique</span>
               </dd>
             </div>

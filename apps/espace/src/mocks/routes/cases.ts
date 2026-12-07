@@ -657,7 +657,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     fees,
     remindersSent: 2,
     remindersTotal: 4,
-    risk: item.identifier === 'Particulier' ? null : { label: 'Élevé', reason: 'Deux promesses non tenues et retard supérieur à 60 jours' },
+    risk: item.identifier === 'Particulier' ? null : { level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' },
     contacts: [
       { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true },
       { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false },
