@@ -6,6 +6,7 @@ import { sameEstablishment, type CompanyRegister } from '../../letters/companies
 import { letterLayout } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
+import { transferQrSvg } from '../../letters/transferQr';
 import { Audit } from '../../platform/audit/audit';
 import { Keyring } from '../../platform/crypto/keyring';
 import { databaseCode } from '../../platform/database/codes';
@@ -103,7 +104,20 @@ export type Prepared =
     };
 type Facts =
   | { refusal: string }
-  | { refusal: undefined; to: PostalAddress; siret: string; reference: string; data: Record<string, unknown>; source: string; subject: string };
+  | {
+      refusal: undefined;
+      to: PostalAddress;
+      siret: string;
+      reference: string;
+      /**
+       * What the letter asks to be paid by transfer, the amount of its transfer QR code: its total, or the first installment
+       * of the plan it proposes (question 345).
+       */
+      amountCents: number;
+      data: Record<string, unknown>;
+      source: string;
+      subject: string;
+    };
 /** What a letter tells the debtor to open their space with: their SIREN and the access code. */
 export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
@@ -192,6 +206,8 @@ async function factsOf(
     to: { name: found.debtor.name, lines: street, postalCode: found.debtorPostalCode, city: found.debtorCity.trim() },
     siret: found.debtorSiret ?? '',
     reference: found.reference,
+    // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
+    amountCents: plan ? plan.installments[0]!.amountCents : total,
     source: published?.source ?? sourceOf(item),
     subject: (item.subject ?? item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'),
     data: {
@@ -365,7 +381,19 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
         banque: typed(firmText('bankName')),
         bic: typed(firmText('bic')),
       },
-      paiement: { ...(facts.data.paiement as object), iban: firmText('iban') },
+      paiement: {
+        ...(facts.data.paiement as object),
+        iban: firmText('iban'),
+        // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as
+        // the label, never the access code; none while the BIC is between brackets.
+        qr: await transferQrSvg({
+          holder: firmText('holder'),
+          iban: firmText('iban'),
+          bic: firmText('bic'),
+          cents: facts.amountCents,
+          reference: facts.reference,
+        }),
+      },
     };
     // Asked after the case was read, outside its transaction: the register is a service of the State.
     const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
