@@ -2226,7 +2226,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment.',
+            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter ; « Boîtes à surveiller » liste celles qui attendent un mot de passe, ne se connectent pas ou sont pleines à 90 % ou plus, chacune avec « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
           },
         ],
       },
