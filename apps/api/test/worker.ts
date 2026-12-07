@@ -49,7 +49,7 @@ import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi, type JsonClient } from '../src/modules/mailboxes/ovh';
 import { staffEmailJobs } from '../src/modules/emails/emails.jobs';
 import { SimulatedMailServer } from '../src/modules/emails/mail-server';
-import { SimulatedSmsApi } from '../src/modules/sms/ovh-sms';
+import { SimulatedSmsApi } from '../src/modules/sms/sms-api';
 import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
@@ -167,12 +167,13 @@ export function startMailWorker(
   const mailboxes = new SimulatedMailApi();
   /** SMTP and IMAP of the mailboxes, as the worker sees them outside OVH_ENV=production. */
   const mailServer = new SimulatedMailServer();
-  /** The SMS account of OVH, as the worker sees it outside OVH_ENV=production. */
+  /** The SMS account of SMS Partner, as the worker sees it outside SMSPARTNER_ENV=production. */
   const smsApi = new SimulatedSmsApi();
   const handlers = {
     sms: smsJobs({
       vault,
       real: false,
+      api: test.config.API_PUBLIC_URL,
       simulated: smsApi,
       client: () => Promise.reject(new Error('a test never reaches a provider')),
       portal: test.config.DEBTOR_PORTAL_URL,

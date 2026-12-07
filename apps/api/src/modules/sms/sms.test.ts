@@ -5,7 +5,8 @@ import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { createLogger } from '../../platform/logging/logger';
 import { Vault } from '../vault/vault';
-import { nationalOf, reportOf } from './ovh-sms';
+import { nationalOf } from './sms-api';
+import { replyToken, reportOf } from './sms-partner';
 import { accessCodeText, directorAlertText, isStop, readSms, readSmsReports, sendDirectorAlerts } from './sms.jobs';
 
 let test: TestApp;
@@ -18,18 +19,23 @@ const rows = async <T extends object = Record<string, unknown>>(sql: string, val
 const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff/sms${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
 const list = async (as = 'officerA') => smsData.parse((await call(as, 'GET', '')).body);
-const read = () =>
-  readSms(worker.asWorker, {
-    vault: new Vault(test.config),
-    real: false,
-    simulated: worker.smsApi,
-    client: () => Promise.reject(new Error('never')),
-    logger: createLogger('silent'),
+const read = () => readSms(worker.asWorker, { vault: new Vault(test.config), logger: createLogger('silent') });
+/** The key of the SMS Partner account of the tests: the address of the answers is drawn from it. */
+const API_KEY = 'cle-de-test-sms-partner';
+let replies = 0;
+/** Someone answers the short number: SMS Partner posts it to the address given with the sending. */
+const arrive = async (sender: string, text: string, type: 'response' | 'stop' = isStop(text) ? 'stop' : 'response') => {
+  const answer = await test.call('POST', `/hooks/smspartner/${replyToken(API_KEY)}`, {
+    file: Buffer.from(JSON.stringify({ type, phone_number: sender, text, message_id: 1000 + (replies += 1) })),
+    headers: { 'content-type': 'application/json' },
   });
+  expect(answer.status).toBe(204);
+};
 const reports = () =>
   readSmsReports(worker.asWorker, {
     vault: new Vault(test.config),
     real: false,
+    api: test.config.API_PUBLIC_URL,
     simulated: worker.smsApi,
     client: () => Promise.reject(new Error('never')),
     logger: createLogger('silent'),
@@ -47,6 +53,8 @@ beforeAll(async () => {
   await contact(test.s.cases.ofA, test.s.creditorA, PHONE_A);
   await contact(test.s.cases.ofB, test.s.creditorB, PHONE_B);
   await contact(test.s.cases.ofA, test.s.creditorA, STOPPING);
+  const keyId = randomUUID();
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'SMSPARTNER_API_KEY', $2)", [keyId, new Vault(test.config).seal(keyId, API_KEY)]);
 });
 afterAll(async () => {
   await worker.stop();
@@ -67,8 +75,8 @@ describe('the numbers', () => {
 
 describe('the SMS received', () => {
   it('go to the case whose phone it is, once, seen by those who read it', async () => {
-    worker.smsApi.arrive('+33699000101', 'Bonjour, je paie vendredi.');
-    worker.smsApi.arrive('+33699000202', 'Bien reçu.');
+    await arrive('+33699000101', 'Bonjour, je paie vendredi.');
+    await arrive('+33699000202', 'Bien reçu.');
     expect(await read()).toBe(2);
     expect(await read()).toBe(0);
     const mine = await list('officerA');
@@ -86,7 +94,7 @@ describe('the SMS received', () => {
     const shown = await test.call('GET', `/staff/cases/${test.s.cases.ofB}/access-code`, { as: 'officerB' });
     const { code } = shown.body as { code: string };
     expect(code).toMatch(/^[A-Z]{4}$/u);
-    worker.smsApi.arrive('+33699000202', `Je n'arrive pas a entrer ${code.toLowerCase()} sur le site`);
+    await arrive('+33699000202', `Je n'arrive pas a entrer ${code.toLowerCase()} sur le site`);
     expect(await read()).toBe(1);
     const [stored] = await rows<{ text: string }>("SELECT text FROM exchanges WHERE channel = 'SMS' AND direction = 'IN' ORDER BY occurred_at DESC LIMIT 1");
     expect(stored!.text).toBe("Je n'arrive pas a entrer •••• sur le site");
@@ -114,7 +122,7 @@ describe('an answer by SMS', () => {
       [id],
     );
     expect(sent?.state).toBe('SENT');
-    expect(sent?.message_id).toMatch(/^ovh-sms-out:/u);
+    expect(sent?.message_id).toMatch(/^smspartner-out:/u);
     expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'SMS_SENT'", [test.s.cases.ofA])).toHaveLength(1);
     const last = (await list('officerA')).threads.find((item) => item.id === id)!.messages.at(-1)!;
     expect(last).toMatchObject({ direction: 'OUT', failed: false });
@@ -131,28 +139,26 @@ describe('an answer by SMS', () => {
     expect(worker.smsApi.sent).toHaveLength(before);
   });
 
-  it('reads what OVH says of each SMS sent: delivered, not delivered, or still on its way', async () => {
+  it('reads what SMS Partner says of each SMS sent: delivered, not delivered, or still on its way', async () => {
     const now = new Date('2026-12-04T10:00:00Z');
-    expect(reportOf({ deliveryReceipt: 1, ptt: 4, deliveredAt: '2026-12-04T09:58:00Z' }, now)).toEqual({
-      state: 'DELIVERED',
-      at: new Date('2026-12-04T09:58:00Z'),
-    });
-    expect(reportOf({ deliveryReceipt: 0, ptt: 4 }, now)).toEqual({ state: 'DELIVERED', at: now });
-    expect(reportOf({ deliveryReceipt: 2, ptt: 24 }, now)).toEqual({ state: 'FAILED' });
-    expect(reportOf({ deliveryReceipt: 16 }, now)).toEqual({ state: 'FAILED' });
-    expect(reportOf({ deliveryReceipt: 0, ptt: 23 }, now)).toEqual({ state: 'FAILED' });
-    expect(reportOf({ deliveryReceipt: 4, ptt: 1 }, now)).toEqual({ state: 'PENDING' });
-    expect(reportOf(null, now)).toEqual({ state: 'PENDING' });
+    expect(reportOf('Delivered', 1764842280, now)).toEqual({ state: 'DELIVERED', at: new Date(1764842280 * 1000) });
+    expect(reportOf('Delivered', '2026-12-04 09:58:00', now)).toEqual({ state: 'DELIVERED', at: new Date('2026-12-04T09:58:00') });
+    expect(reportOf('Not delivered', 1764842280, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf('ko', undefined, now)).toEqual({ state: 'FAILED' });
+    expect(reportOf('Waiting', undefined, now)).toEqual({ state: 'PENDING' });
+    expect(reportOf('Numéro introuvable', undefined, now)).toEqual({ state: 'PENDING' });
+    expect(reportOf(undefined, undefined, now)).toEqual({ state: 'PENDING' });
     // A date to come, or none that can be read: the moment of the reading.
-    expect(reportOf({ deliveryReceipt: 1, deliveredAt: '2027-01-01T00:00:00Z' }, now)).toEqual({ state: 'DELIVERED', at: now });
+    expect(reportOf('Delivered', 1798761600, now)).toEqual({ state: 'DELIVERED', at: now });
+    expect(reportOf('Delivered', 'jamais', now)).toEqual({ state: 'DELIVERED', at: now });
 
     const id = (await threadOf(PHONE_A))!;
     for (const text of ['Premier envoi suivi.', 'Deuxième envoi suivi.', 'Troisième envoi suivi.'])
       expect((await call('officerA', 'POST', `/${id}/messages`, { text })).status).toBe(204);
     await worker.run();
     const [first, second, third] = worker.smsApi.sent.slice(-3);
-    worker.smsApi.reports.set(first!.id, { state: 'DELIVERED', at: new Date(Date.now() - 60_000) });
-    worker.smsApi.reports.set(second!.id, { state: 'FAILED' });
+    worker.smsApi.states.set(first!.id, { state: 'DELIVERED', at: new Date(Date.now() - 60_000) });
+    worker.smsApi.states.set(second!.id, { state: 'FAILED' });
     expect(third).toBeDefined();
     expect(await reports()).toBe(2);
     // Read once: nothing more is said of them.
@@ -177,9 +183,9 @@ describe('an answer by SMS', () => {
     expect((await list('manager')).stats?.delivered).toBeGreaterThan(0);
   });
 
-  it('refused by OVH says so on the message', async () => {
+  it('refused by SMS Partner says so on the message', async () => {
     const id = (await threadOf(PHONE_A))!;
-    worker.smsApi.refuseNext = true;
+    worker.smsApi.refuseNext = 'SMS_REFUSED';
     expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Second message.' })).status).toBe(204);
     await worker.run();
     const last = (await list('officerA')).threads.find((item) => item.id === id)!.messages.at(-1)!;
@@ -188,7 +194,7 @@ describe('an answer by SMS', () => {
   });
 
   it('never leaves for a number that answered STOP', async () => {
-    worker.smsApi.arrive('+33699000404', 'STOP');
+    await arrive('+33699000404', 'STOP');
     expect(await read()).toBe(1);
     const id = (await threadOf(STOPPING))!;
     const thread = (await list('officerA')).threads.find((item) => item.id === id)!;
@@ -229,7 +235,7 @@ describe('an answer by SMS', () => {
     // The officer writes again: the SMS leaves.
     expect((await call('officerA', 'POST', `/${id}/messages`, { text: 'Bonjour, merci de votre retour.' })).status).toBe(204);
     // A new STOP stops the number again, and clears the lifting.
-    worker.smsApi.arrive('+33699000404', 'Stop');
+    await arrive('+33699000404', 'Stop');
     expect(await read()).toBe(1);
     expect(await rows('SELECT lifted_by, lifted_at FROM phone_opt_outs WHERE phone = $1', [STOPPING])).toEqual([{ lifted_by: null, lifted_at: null }]);
     expect((await list('manager')).threads.find((item) => item.id === id)).toMatchObject({ stopped: true, canLift: true });
@@ -238,7 +244,7 @@ describe('an answer by SMS', () => {
 
 describe('an unknown number', () => {
   it('is seen by the manager alone, who links it to a case', async () => {
-    worker.smsApi.arrive('+33699000303', 'Qui êtes-vous ?');
+    await arrive('+33699000303', 'Qui êtes-vous ?');
     expect(await read()).toBe(1);
     const id = (await threadOf(UNKNOWN))!;
     expect((await list('officerA')).threads.some((item) => item.id === id)).toBe(false);
@@ -359,6 +365,7 @@ describe('the alerts of the Director', () => {
     sendDirectorAlerts(worker.asWorker, {
       vault: new Vault(test.config),
       real: false,
+      api: test.config.API_PUBLIC_URL,
       simulated: worker.smsApi,
       client: () => Promise.reject(new Error('never')),
       logger: createLogger('silent'),
@@ -409,7 +416,7 @@ describe('the figures of the firm', () => {
     const rate = async () => (await list('manager')).stats!.answerRate;
     const before = await rate();
     // A debtor who writes first: nobody wrote to them, the rate does not move.
-    worker.smsApi.arrive('+33699000909', 'Bonjour, qui êtes-vous ?');
+    await arrive('+33699000909', 'Bonjour, qui êtes-vous ?');
     expect(await read()).toBe(1);
     expect(await rate()).toBe(before);
     // The officer answers: written to, not answered yet.
@@ -419,10 +426,53 @@ describe('the figures of the firm', () => {
     const written = await rate();
     expect(written).toBeLessThanOrEqual(before);
     // The debtor answers after it: the conversation counts as answered.
-    worker.smsApi.arrive('+33699000909', 'Merci, je vous rappelle.');
+    await arrive('+33699000909', 'Merci, je vous rappelle.');
     expect(await read()).toBe(1);
     const answered = await rate();
     expect(answered).toBeGreaterThan(written);
     expect(answered).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('the address SMS Partner posts the answers to', () => {
+  const post = (token: string, body: unknown) =>
+    test.call('POST', `/hooks/smspartner/${token}`, {
+      file: Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)),
+      headers: { 'content-type': 'application/json' },
+    });
+  const inbox = async () => (await rows<{ n: number }>('SELECT count(*)::int AS n FROM sms_inbox'))[0]!.n;
+
+  it('refuses another token, and writes nothing', async () => {
+    await read();
+    const answer = { type: 'response', phone_number: '+33699000101', text: 'Bonjour', message_id: 5 };
+    for (const token of [replyToken('une autre clé'), 'x', 'a'.repeat(200)]) expect((await post(token, answer)).status, token).toBe(401);
+    expect(await inbox()).toBe(0);
+  });
+
+  it('writes the same answer once, and leaves what it cannot read', async () => {
+    const token = replyToken(API_KEY);
+    const answer = { type: 'response', phone_number: '+33 6 99 00 01 01', text: 'Je paie demain.', message_id: 77 };
+    expect((await post(token, answer)).status).toBe(204);
+    expect((await post(token, answer)).status).toBe(204);
+    for (const other of ['pas du JSON', { type: 'survey', phone_number: '+33699000101', text: 'x' }, { type: 'response', phone_number: 'inconnu', text: 'x' }])
+      expect((await post(token, other)).status).toBe(204);
+    expect(await inbox()).toBe(1);
+    expect(await read()).toBe(1);
+    expect(await inbox()).toBe(0);
+    const id = (await threadOf(PHONE_A))!;
+    expect((await list('officerA')).threads.find((item) => item.id === id)!.messages.some((item) => item.text === 'Je paie demain.')).toBe(true);
+  });
+
+  it('is refused to everyone while the vault holds no key', async () => {
+    await rows("UPDATE vault_secrets SET status = 'REVOKED', value_cipher = NULL WHERE name = 'SMSPARTNER_API_KEY'");
+    try {
+      expect((await post(replyToken(API_KEY), { type: 'stop', phone_number: '+33699000101', text: 'STOP' })).status).toBe(401);
+    } finally {
+      const keyId = randomUUID();
+      await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'SMSPARTNER_API_KEY', $2)", [
+        keyId,
+        new Vault(test.config).seal(keyId, API_KEY),
+      ]);
+    }
   });
 });

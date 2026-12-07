@@ -52,7 +52,8 @@ export class SecretsController {
         const ending = status === 'VALID' && days !== null && rotatedAt.getTime() + (days - WARNING_DAYS) * DAY_MS <= now.getTime();
         return {
           id,
-          name,
+          // The names of the OVH SMS account stay in the type, never in the vault (migration 20261208010000_sms_partner).
+          name: name as SecretItem['name'],
           internal: kind === 'INTERNAL',
           service: SERVICE[name] ?? name,
           environment,

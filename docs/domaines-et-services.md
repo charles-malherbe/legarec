@@ -34,7 +34,7 @@ Seul service exposé sur Internet (ports 80 et 443) : HTTPS automatique, en-têt
 - Signature des messages des collaborateurs : nom, rôle, e-mail, numéro 3CX (standard par défaut) suivi du poste s'il existe, adresse, site. Jamais de numéro de portable.
 
 ## Autres services
-- **SMS** : OVHcloud, à double sens ; compte dédié avec un numéro mobile virtuel (question 70) pour recevoir les réponses ; mention STOP (`{{> mention_sms}}`).
+- **SMS** : SMS Partner (depuis le 07/12/2026, OVHcloud avant), à double sens ; envoi depuis un numéro court de SMS Partner, sans nom d'émetteur, pour recevoir les réponses (question 380) ; mention STOP (`{{> mention_sms}}`).
 - **Téléphonie** : 3CX, à l'adresse saisie dans Paramètres techniques › Téléphonie (aucune adresse écrite dans le code), par l'API Call Control (question 71) : appels, files, qualification (codes PROMESSE, ECHEANCIER, RAPPEL, LITIGE, DEJA_PAYE, ABSENT, NON_REPONSE, FAUX_NUMERO). Poste du collaborateur dans son profil ; renvoi vers le mobile réglé dans 3CX.
 - **Lettres recommandées et courriers** : MySendingBox. Deux comptes : test et production, choisis par variable d'environnement. Jamais de bascule implicite vers la production.
 - **Paiement** : chèque et virement sur le compte dédié uniquement (RIB, référence du dossier). Aucun paiement en ligne.

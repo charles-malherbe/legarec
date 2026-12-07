@@ -51,6 +51,7 @@ import { RemittancesController } from './remittances/remittances.controller';
 import { HooksController } from './reminders/hooks.controller';
 import { RemindersController } from './reminders/reminders.controller';
 import { LetterEventsService } from './reminders/letter-events.service';
+import { SmsRepliesService } from './sms/sms-replies.service';
 import { ResendEventsService } from './reminders/resend-events.service';
 import { RemindersService } from './reminders/reminders.service';
 import { ComposeController } from './reminders/compose.controller';
@@ -162,6 +163,7 @@ export const providers: Provider[] = [
   UncertainSendingsService,
   ResendEventsService,
   LetterEventsService,
+  SmsRepliesService,
   Clock,
   LitigationService,
   DepositsService,

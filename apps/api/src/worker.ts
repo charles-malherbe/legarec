@@ -43,7 +43,7 @@ import { censusMailboxes, mailboxJobs, resealMailboxPasswords, type MailboxParts
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
-import { SimulatedSmsApi } from './modules/sms/ovh-sms';
+import { SimulatedSmsApi } from './modules/sms/sms-api';
 import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
@@ -109,10 +109,11 @@ const mail = {
   settings: emailSettings,
   statements: { pdf, templates: pdfTemplates },
 };
-// The SMS account of OVH (lot R): no test mode either, so only with OVH_ENV=production; simulated otherwise.
+// The SMS account of SMS Partner (07/12/2026): only with SMSPARTNER_ENV=production; simulated otherwise.
 const sms: SmsParts = {
   vault,
-  real: config.OVH_ENV === 'production',
+  real: config.SMSPARTNER_ENV === 'production',
+  api: config.API_PUBLIC_URL,
   simulated: new SimulatedSmsApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
   portal: config.DEBTOR_PORTAL_URL,
@@ -340,9 +341,9 @@ async function main() {
     imap: {
       'imap-read': async () => void (await readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), { ...mail, logger })),
     },
-    // What arrived on the SMS account, every few minutes.
+    // The answers SMS Partner posted, every minute.
     sms: {
-      // And what became of the SMS sent (delivery reports of OVH).
+      // And what became of the SMS sent, asked of SMS Partner in one call.
       'sms-read': async () => {
         const asWorker: Parameters<typeof readSms>[0] = (work) => database.run({ kind: 'worker', job: 'sms-read' }, work);
         await readSms(asWorker, { ...sms, logger });
@@ -409,7 +410,7 @@ async function main() {
       scheduleRepeated(connection, { queue: 'imap', name: 'imap-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the mailboxes not scheduled'),
       ),
-      scheduleRepeated(connection, { queue: 'sms', name: 'sms-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
+      scheduleRepeated(connection, { queue: 'sms', name: 'sms-read', pattern: '* * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the sms not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'sms', name: 'director-alerts', pattern: '* * * * *', attempts: 1 }).catch(() =>
