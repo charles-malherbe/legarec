@@ -20,7 +20,7 @@ const KEYS = [
   ['Liste des raccourcis', '?'],
 ];
 const MESSAGE_MAX = 5000;
-const SERVICES = ['Application', 'E-mails automatiques (Resend)', 'Messagerie (OVH)', 'Envoi des SMS', 'Téléphonie 3CX'];
+const SERVICES = ['Application', 'E-mails automatiques (Resend)', 'Messagerie (OVH)', 'Envoi des SMS (SMS Partner)', 'Téléphonie 3CX'];
 const SUBJECTS = ['Question sur une fonctionnalité', 'Signaler un problème', 'Accès et compte', 'Facturation'];
 
 export function HelpPage() {

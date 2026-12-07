@@ -240,10 +240,10 @@ export const firmGroups = (): SettingGroup[] => [
   {
     label: 'Communication',
     items: [
-      section('sms', 'SMS', 'OVHcloud : expéditeur, plages, crédits', 'sms', '', 'neutral', [
-        block('sending', 'Envoi des SMS · OVHcloud', 'Les SMS de relance partent par l’API SMS d’OVHcloud. Paramètres communs à tous les envois.', [
-          value('provider', 'Fournisseur', 'Compte SMS OVHcloud, clé d’API dans Secrets et clés', 'OVHcloud SMS'),
-          value('sender', 'Expéditeur', 'Numéro qui reçoit les réponses des débiteurs', '[NUMÉRO SMS]'),
+      section('sms', 'SMS', 'SMS Partner : expéditeur, plages, crédits', 'sms', '', 'neutral', [
+        block('sending', 'Envoi des SMS · SMS Partner', 'Les SMS de relance partent par l’API de SMS Partner. Paramètres communs à tous les envois.', [
+          value('provider', 'Fournisseur', 'Compte SMS Partner, clé d’API dans Secrets et clés', 'SMS Partner'),
+          value('sender', 'Expéditeur', 'Numéro qui reçoit les réponses des débiteurs', 'Numéro court de SMS Partner'),
           value('stop', 'Désinscription', 'Mention « STOP : répondez STOP » ajoutée à chaque SMS', 'Réponse STOP'),
           value('sms-hours', 'Plages d’envoi', 'Aucun envoi les dimanches et jours fériés', 'Celles des e-mails et SMS (Paramètres › Relances)'),
           value('credits', 'Crédits disponibles', 'Rechargement automatique sous 2 000 crédits', '—'),

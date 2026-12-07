@@ -38,7 +38,7 @@ const refusalOf = (error: unknown) => {
 
 /**
  * « Envoyer un lien de paiement » (lot T): the address of the payment portal and how to sign in, to an address or a mobile
- * of the case. By e-mail from the colleague's OVH mailbox, by SMS through OVH. The rules of the firm hold (dispute, first
+ * of the case. By e-mail from the colleague's OVH mailbox, by SMS through SMS Partner. The rules of the firm hold (dispute, first
  * letter, hours, cap of contacts, STOP): the API says why nothing has left.
  */
 export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {

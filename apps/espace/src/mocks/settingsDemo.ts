@@ -21,7 +21,7 @@ const STATUS: Record<string, [string, Tone]> = {
   // As the API says it from the recorded values (03/12/2026).
   scenarios: ['5 étapes actives sur 6', 'success'],
   modeles: ['12 modèles', 'neutral'],
-  sms: ['OVHcloud connecté · 1 196 SMS ce mois', 'success'],
+  sms: ['SMS Partner connecté · 1 196 SMS ce mois', 'success'],
   reversements: ['Fréquence : mensuelle, le 15', 'neutral'],
   ia: ['4 fonctions choisies', 'neutral'],
   telephonie: ['3CX connecté · 4 postes', 'success'],

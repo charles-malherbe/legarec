@@ -6,18 +6,29 @@ import { dayOf, timeOf } from '../../platform/format';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
-import { OvhRefused, type JsonClient } from '../mailboxes/ovh';
 import { bindingOf } from '../debtor-access/access-codes';
 import { codesOfSender, withoutCodes } from '../debtor-access/code-out';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
-import { internationalOf, nationalOf, OvhSmsClient, type IncomingSms, type SmsApi } from './ovh-sms';
+import { internationalOf, nationalOf, SmsRefused, type JsonClient, type SmsApi } from './sms-api';
+import { REPORTS_AT_ONCE, replyToken, SmsPartnerClient } from './sms-partner';
+
+/** An answer posted by SMS Partner, as the route wrote it in `sms_inbox`. */
+interface IncomingSms {
+  id: string;
+  sender: string;
+  text: string;
+  date: Date;
+  stop: boolean;
+}
 
 export interface SmsParts {
   vault: Vault;
-  /** `OVH_ENV=production`, said in so many words: the real SMS account. Simulated otherwise, whatever the vault holds. */
+  /** `SMSPARTNER_ENV=production`, said in so many words: the real SMS account. Simulated otherwise, whatever the vault holds. */
   real: boolean;
+  /** `API_PUBLIC_URL`: where SMS Partner posts the answers. */
+  api: string;
   simulated: SmsApi;
   client: JsonClient;
   /** The debtor space (`DEBTOR_PORTAL_URL`), named in the notice of a new message. */
@@ -37,20 +48,18 @@ export const accessCodeText = (code: string) =>
  */
 export const portalNoticeText = (reference: string, portal: string) =>
   `Legarec : nouveau message dans votre espace, dossier ${reference}. Lisez-le sur ${new URL(portal).host} avec la référence du dossier et votre code d'accès.`;
-/** What arrived in the last days is asked again each time: each SMS is still written once. */
+/** The SMS sent in the last days are asked about until their fate is known. */
 const LOOK_BACK_MS = 3 * 86_400_000;
+/** What the worker files at once. */
+const INBOX_AT_ONCE = 200;
 
-/** The SMS account: simulated, or the keys of the vault (TryLater without them: nothing has left). */
+/** The SMS account: simulated, or the key of the vault (TryLater without it: nothing has left). */
 async function accountOf(asApplication: Run, parts: Omit<SmsParts, 'portal'>): Promise<SmsApi> {
   if (!parts.real) return parts.simulated;
-  const rows = await asApplication((tx) => tx.$queryRaw<{ name: string; id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.ovh_sms_keys()`);
-  const value = (name: string) => {
-    const row = rows.find((item) => item.name === name);
-    return row ? parts.vault.open(row.id, row.value_cipher) : null;
-  };
-  const [appKey, appSecret, consumerKey, service] = ['OVH_SMS_APP_KEY', 'OVH_SMS_APP_SECRET', 'OVH_SMS_CONSUMER_KEY', 'OVH_SMS_SERVICE_NAME'].map(value);
-  if (!appKey || !appSecret || !consumerKey || !service) throw new TryLater('NO_KEY');
-  return new OvhSmsClient(parts.client, { appKey, appSecret, consumerKey }, service);
+  const [row] = await asApplication((tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.sms_partner_key()`);
+  const apiKey = row?.id && row.value_cipher ? parts.vault.open(row.id, row.value_cipher) : null;
+  if (!apiKey) throw new TryLater('NO_KEY');
+  return new SmsPartnerClient(parts.client, apiKey, `${parts.api}/hooks/smspartner/${replyToken(apiKey)}`);
 }
 
 /** The code of the debtor and the mobile it goes to, read by the worker; null when there is none to send. */
@@ -99,11 +108,11 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         try {
           providerId = await api.send(internationalOf(exchange.counterpart), exchange.text);
         } catch (error) {
-          const code = error instanceof OvhRefused ? error.code : 'OVH_UNREACHABLE';
+          const code = error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE';
           await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'FAILED', errorCode: code } }));
           throw new GiveUp(code);
         }
-        await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'SENT', messageId: `ovh-sms-out:${providerId}` } }));
+        await asApplication((tx) => tx.exchange.updateMany({ where: { id: exchangeId }, data: { state: 'SENT', messageId: `smspartner-out:${providerId}` } }));
       },
     },
     // Queued by the answer of a colleague in the space of an individual (SendingsService.noticeOfAnswer). Read again here:
@@ -126,7 +135,7 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         try {
           await api.send(internationalOf(found.phone), portalNoticeText(found.reference, parts.portal));
         } catch (error) {
-          throw new GiveUp(error instanceof OvhRefused ? error.code : 'OVH_UNREACHABLE');
+          throw new GiveUp(error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE');
         }
         // Neither the number nor the text. In the name of the colleague who answered while the case is theirs.
         const note = (tx: Transaction) =>
@@ -154,60 +163,80 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         try {
           await api.send(internationalOf(found.phone), accessCodeText(found.code));
         } catch (error) {
-          throw new GiveUp(error instanceof OvhRefused ? error.code : 'OVH_UNREACHABLE');
+          throw new GiveUp(error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE');
         }
       },
     },
   };
 }
 
-/** Every few minutes, what arrived on the SMS account: each SMS once, in the conversation of its number. */
-export async function readSms(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
+/**
+ * Every minute, the answers SMS Partner posted (`sms_inbox`): each one filed once in the conversation of its number, then
+ * taken out of the inbox. Answers the number filed.
+ */
+export async function readSms(asWorker: Run, parts: { logger: AppLogger; vault: Vault }): Promise<number> {
   try {
-    const api = await accountOf(asWorker, parts);
-    const received = await api.incoming(new Date(Date.now() - LOOK_BACK_MS));
+    const rows = await asWorker((tx) =>
+      tx.smsInbox.findMany({
+        orderBy: { receivedAt: 'asc' },
+        take: INBOX_AT_ONCE,
+        select: { id: true, sender: true, body: true, stop: true, receivedAt: true },
+      }),
+    );
     let read = 0;
-    for (const sms of received) if (await asWorker((tx) => record(tx, parts.vault, sms))) read += 1;
+    for (const row of rows) {
+      const sms = { id: row.id, sender: row.sender, text: row.body, date: row.receivedAt, stop: row.stop };
+      const filed = await asWorker(async (tx) => {
+        const done = await record(tx, parts.vault, sms);
+        await tx.smsInbox.deleteMany({ where: { id: row.id } });
+        return done;
+      });
+      if (filed) read += 1;
+    }
     return read;
-  } catch (error) {
-    parts.logger.warn({ errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'sms not read');
+  } catch {
+    parts.logger.warn({ errorType: 'SMS_FAILED' }, 'sms not read');
     return 0;
   }
 }
 
-/** SMS whose delivery is asked again at each reading, the oldest first. */
-const REPORTS_AT_ONCE = 100;
-
 /**
- * With the reading, what became of the SMS of the team sent in the last 3 days (lot R): delivered, or not delivered
- * (`FAILED`, `UNDELIVERED`). OVH is asked through the signed API, never by an address it would call. Answers the number of
- * SMS whose fate is now known.
+ * With the reading, what became of the SMS of the team sent in the last 3 days: delivered, or not delivered (`FAILED`,
+ * `UNDELIVERED`). SMS Partner is asked, in one call, for those still on their way. Answers the number of SMS whose fate is
+ * now known.
  */
 export async function readSmsReports(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
   try {
     const waiting = await asWorker((tx) =>
       tx.exchange.findMany({
-        where: { channel: 'SMS', direction: 'OUT', state: 'SENT', deliveredAt: null, occurredAt: { gte: new Date(Date.now() - LOOK_BACK_MS) } },
+        where: {
+          channel: 'SMS',
+          direction: 'OUT',
+          state: 'SENT',
+          deliveredAt: null,
+          occurredAt: { gte: new Date(Date.now() - LOOK_BACK_MS) },
+          messageId: { startsWith: 'smspartner-out:' },
+        },
         orderBy: { occurredAt: 'asc' },
         take: REPORTS_AT_ONCE,
-        select: { id: true, messageId: true },
+        select: { id: true, messageId: true, counterpart: true },
       }),
     );
     if (!waiting.length) return 0;
     const api = await accountOf(asWorker, parts);
+    const asked = waiting.map((item) => ({ exchange: item.id, id: item.messageId!.slice('smspartner-out:'.length), to: internationalOf(item.counterpart) }));
+    const reports = await api.reports(asked);
     let known = 0;
-    for (const item of waiting) {
-      const providerId = item.messageId?.startsWith('ovh-sms-out:') ? item.messageId.slice('ovh-sms-out:'.length) : null;
-      if (!providerId) continue;
-      const report = await api.report(providerId);
-      if (report.state === 'PENDING') continue;
+    for (const item of asked) {
+      const report = reports.get(item.id);
+      if (!report || report.state === 'PENDING') continue;
       const data = report.state === 'DELIVERED' ? { deliveredAt: report.at } : { state: 'FAILED' as const, errorCode: 'UNDELIVERED' };
-      const { count } = await asWorker((tx) => tx.exchange.updateMany({ where: { id: item.id, state: 'SENT', deliveredAt: null }, data }));
+      const { count } = await asWorker((tx) => tx.exchange.updateMany({ where: { id: item.exchange, state: 'SENT', deliveredAt: null }, data }));
       known += count;
     }
     return known;
   } catch (error) {
-    parts.logger.warn({ errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'sms reports not read');
+    parts.logger.warn({ errorType: error instanceof SmsRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'sms reports not read');
     return 0;
   }
 }
@@ -215,7 +244,7 @@ export async function readSmsReports(asWorker: Run, parts: Omit<SmsParts, 'porta
 async function record(tx: Transaction, vault: Vault, sms: IncomingSms): Promise<boolean> {
   const phone = nationalOf(sms.sender);
   if (!phone) return false;
-  const messageId = `ovh-sms-in:${sms.id}`;
+  const messageId = `smspartner-in:${sms.id}`;
   if (await tx.exchange.findFirst({ where: { channel: 'SMS', messageId }, select: { id: true } })) return false;
   let conversation = await tx.conversation.findFirst({
     where: { kind: 'SMS', counterpart: phone },
@@ -259,7 +288,7 @@ async function record(tx: Transaction, vault: Vault, sms: IncomingSms): Promise<
     select: { id: true },
   });
   await tx.conversation.updateMany({ where: { id: conversation.id }, data: { unread: true, lastMessageAt: sms.date } });
-  if (isStop(sms.text)) {
+  if (sms.stop || isStop(sms.text)) {
     const known = await tx.phoneOptOut.findFirst({ where: { phone }, select: { phone: true } });
     if (known) await tx.phoneOptOut.updateMany({ where: { phone }, data: { stoppedAt: sms.date, liftedAt: null, liftedBy: null } });
     else await tx.phoneOptOut.create({ data: { phone, stoppedAt: sms.date }, select: { phone: true } });
@@ -279,7 +308,7 @@ export function directorAlertText(kinds: readonly string[]): string {
 
 /**
  * Every minute, the alerts of the Director not yet sent by SMS (questions 113 and 114): taken once in the database, then
- * sent once; one that OVH refuses stays in the application, where it was told first.
+ * sent once; one that SMS Partner refuses stays in the application, where it was told first.
  */
 export async function sendDirectorAlerts(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
   const taken = await asWorker((tx) => tx.$queryRaw<{ phone: string; kind: string }[]>`SELECT * FROM app.take_director_alerts()`);
@@ -292,7 +321,7 @@ export async function sendDirectorAlerts(asWorker: Run, parts: Omit<SmsParts, 'p
     for (const [phone, kinds] of byPhone) await api.send(internationalOf(phone), directorAlertText(kinds));
     return taken.length;
   } catch (error) {
-    parts.logger.warn({ errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'director alert not sent');
+    parts.logger.warn({ errorType: error instanceof SmsRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'director alert not sent');
     return 0;
   }
 }

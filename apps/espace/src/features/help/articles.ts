@@ -1514,7 +1514,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les SMS non distribués apparaissent en rouge dans la conversation : l’état de distribution est relu auprès d’OVH toutes les 5 minutes.',
+            text: 'Les SMS non distribués apparaissent en rouge dans la conversation : l’état de distribution est relu auprès de SMS Partner chaque minute.',
           },
           {
             kind: 'p',
@@ -1535,12 +1535,12 @@ export const ARTICLES: Article[] = [
             items: [
               'S’il demande à recevoir de nouveau des SMS, ouvrez sa conversation et cliquez sur « Lever le STOP ».',
               'Cochez « Le débiteur a demandé à recevoir de nouveau des SMS » (obligatoire) et confirmez.',
-              'Les SMS peuvent de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt.',
+              'Les SMS peuvent de nouveau partir vers ce numéro. Un nouveau STOP les arrête aussitôt. SMS Partner garde aussi sa propre liste STOP : si l’envoi reste refusé, le numéro est à retirer de cette liste dans l’espace SMS Partner.',
             ],
           },
           {
             kind: 'note',
-            text: 'Les SMS partent par le compte SMS OVH du cabinet. Tant que ses clés ne sont pas saisies dans Paramètres techniques › Secrets et clés, les envois attendent et rien ne part.',
+            text: 'Les SMS partent par le compte SMS Partner du cabinet, depuis son numéro court : le débiteur peut y répondre, et ses réponses arrivent dans la conversation du numéro en moins d’une minute. Tant que la clé « SMS Partner » n’est pas saisie dans Paramètres techniques › Secrets et clés, les envois attendent et rien ne part.',
           },
         ],
       },

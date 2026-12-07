@@ -27,7 +27,8 @@ Deux ambiances sur les mêmes composants, en deux thèmes dérivés du thème de
 - **E-mails** : kit `kits/emails-handlebars` (25 modèles) et ajout `staff-message`, rendus par handlebars 4.x dans `apps/api/templates/emails/` ; envoi par Resend (automatiques) ou par SMTP OVH de la boîte du collaborateur (nodemailer).
 - **Fichiers** : **OVHcloud Object Storage** (API S3 par `@aws-sdk/client-s3`, région Paris ; décision du 26/11/2026) ; disque du serveur tant que le bucket des documents n'est pas en service (`docs/deploiement.md`, « Bucket des documents »).
 - **IA** : OVHcloud AI Endpoints, services hébergés en France (option C, décision du 26/11/2026) ; couche fournisseur (adaptateurs Anthropic et compatible OpenAI pour Scaleway et OVH), deux niveaux de modèle configurables ; voir `docs/ia.md`.
-- **OVH** : API OVHcloud (gestion des boîtes MX Plan, SMS), appels signés sans le paquet `ovh`, clés aux droits limités.
+- **OVH** : API OVHcloud (gestion des boîtes MX Plan), appels signés sans le paquet `ovh`, clés aux droits limités.
+- **SMS Partner** (depuis le 07/12/2026, à la place du compte SMS d'OVH) : API `https://api.smspartner.fr/v1` (`/send`, `/multi-status`), clé dans le coffre, réponses poussées vers `POST /hooks/smspartner/:token` ; simulé sauf `SMSPARTNER_ENV=production`.
 - **Développement** : PostgreSQL et Valkey des paquets Debian, lancés par `infra/dev/services.mjs` (utilisateur courant, 127.0.0.1) ; Node 26 par nvm.
 
 ## Services externes
