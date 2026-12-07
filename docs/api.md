@@ -443,8 +443,9 @@ Tâche née d'un utilisateur : `outbox.actor_kind`, `actor_id` et `acting_for`, 
 
 ### Points posés en SQL dans les migrations
 ```sql
-CREATE UNIQUE INDEX users_single_role ON users (role)
-  WHERE role IN ('DIRECTOR','COLLECTION_MANAGER','DEVELOPER') AND status <> 'DISABLED';
+-- Le Responsable seul est unique : plusieurs Directeurs et Développeurs depuis le 07/12/2026
+CREATE UNIQUE INDEX users_single_manager ON users (role)
+  WHERE role = 'COLLECTION_MANAGER' AND status <> 'DISABLED';
 -- LGR-AAAA-NNNNN : compteur annuel, verrouillé dans la transaction qui crée le dossier
 INSERT INTO number_sequences (kind, year, last_value) VALUES ('CASE', $1, 1)
   ON CONFLICT (kind, year) DO UPDATE SET last_value = number_sequences.last_value + 1 RETURNING last_value;

@@ -397,6 +397,32 @@ describe('the alerts of the Director', () => {
     expect(await alerts()).toBe(0);
     expect(worker.smsApi.sent).toHaveLength(before + 1);
   });
+
+  it('leave for each Director in office who gave a mobile (07/12/2026)', async () => {
+    const [second] = await rows<{ id: string }>(
+      "INSERT INTO users (role, status, first_name, last_name, email, alert_phone) VALUES ('DIRECTOR', 'ACTIVE', 'Deux', 'Test', 'deux.directeur@exemple.test', '0699000808') RETURNING id",
+    );
+    try {
+      // What app.tell_director writes for each Director in office.
+      await support(test.s.manager);
+      await rows("INSERT INTO notifications (user_id, kind, action, actor_id, target_id) VALUES ($1, 'SUPPORT_ACTION', 'ACCOUNT_UNLOCKED', $2, $3)", [
+        second!.id,
+        test.s.manager,
+        test.s.officerA,
+      ]);
+      const before = worker.smsApi.sent.length;
+      expect(await alerts()).toBe(2);
+      expect(
+        worker.smsApi.sent
+          .slice(before)
+          .map((item) => item.to)
+          .sort(),
+      ).toEqual(['+33699000707', '+33699000808']);
+    } finally {
+      await rows('DELETE FROM notifications WHERE user_id = $1', [second!.id]);
+      await rows('DELETE FROM users WHERE id = $1', [second!.id]);
+    }
+  });
 });
 
 describe('the figures of the firm', () => {

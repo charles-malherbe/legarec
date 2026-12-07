@@ -286,7 +286,10 @@ export async function sendDirectorAlerts(asWorker: Run, parts: Omit<SmsParts, 'p
   if (!taken.length) return 0;
   try {
     const api = await accountOf(asWorker, parts);
-    await api.send(internationalOf(taken[0]!.phone), directorAlertText(taken.map((row) => row.kind)));
+    // Each Director in office who gave a number gets their own (several Directors, 07/12/2026).
+    const byPhone = new Map<string, string[]>();
+    for (const row of taken) byPhone.set(row.phone, [...(byPhone.get(row.phone) ?? []), row.kind]);
+    for (const [phone, kinds] of byPhone) await api.send(internationalOf(phone), directorAlertText(kinds));
     return taken.length;
   } catch (error) {
     parts.logger.warn({ errorType: error instanceof OvhRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'director alert not sent');
