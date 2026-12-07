@@ -300,3 +300,14 @@ export const reportNoticeEmail = z.object({
   report: z.object({ month_label: text, period_label: text }),
 });
 export type ReportNoticeEmailData = z.infer<typeof reportNoticeEmail>;
+
+/**
+ * « Une demande du cabinet vous attend » (07/12/2026): to each account of the creditor's space when the firm asks it
+ * something from a case. An addition outside the kit, on its layout, by Resend. Neither the case, nor the debtor, nor what
+ * is asked: the request is read in the tab « Demandes » only.
+ */
+export const creditorRequestEmail = z.object({
+  action_url: url,
+  recipient: z.object({ first_name: optional }).optional(),
+});
+export type CreditorRequestEmailData = z.infer<typeof creditorRequestEmail>;

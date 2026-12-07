@@ -25,6 +25,7 @@ import { templatePreviewJobs } from '../src/modules/templates/template-preview.j
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
 import { reportNoticeJobs } from '../src/modules/partners/report-notices.jobs';
+import { creditorRequestJobs } from '../src/modules/cases/creditor-requests.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { reportPdfJobs } from '../src/modules/reports/report-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
@@ -235,6 +236,17 @@ export function startMailWorker(
       }),
       ...reportNoticeJobs({
         asWorker: (work) => database.run({ kind: 'worker', job: 'report-notice' }, work),
+        vault,
+        emails,
+        resend,
+        partnerPortal: test.config.PARTNER_PORTAL_URL,
+        production,
+        real,
+        devRecipients: DEV_RECIPIENTS,
+        simulate: (message) => Promise.resolve(void simulated.push(message)),
+      }),
+      ...creditorRequestJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'creditor-request' }, work),
         vault,
         emails,
         resend,

@@ -134,6 +134,8 @@ describe('what a route receives', () => {
       // The window of an incoming call on one's own extension, answered or declined.
       'PUT /staff/calls/incoming',
       'PUT /staff/cases/:id/coordinates/:coordinateId',
+      // « Annuler la demande » and the « Annuler » of its toast (07/12/2026): nothing leaves, and the request comes back.
+      'PUT /staff/cases/:id/creditor-requests/:requestId/cancel',
       'PUT /staff/credit-notes/drafts/:id',
       'PUT /staff/dashboard/priorities/:id',
       'PUT /staff/delegations/:holder/:kind',

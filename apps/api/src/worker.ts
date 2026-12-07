@@ -46,6 +46,7 @@ import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } f
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
+import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -180,6 +181,18 @@ const handlers: JobHandlers = {
     // « Votre rapport mensuel est disponible » to the accounts of a creditor on its reporting day (proposition 13).
     ...reportNoticeJobs({
       asWorker: (work) => database.run({ kind: 'worker', job: 'report-notice' }, work),
+      vault,
+      emails,
+      resend,
+      partnerPortal: config.PARTNER_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: config.RESEND_ENV === 'production',
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
+    }),
+    // « Une demande du cabinet vous attend » to the accounts of the creditor's space (07/12/2026).
+    ...creditorRequestJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'creditor-request' }, work),
       vault,
       emails,
       resend,

@@ -24,7 +24,7 @@ import { containing, nothing, sql, type Sql } from '../../platform/database/sql'
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
-import { creditorContactOf } from './creditor-requests';
+import { creditorAccountsOf, creditorRequestsOf } from './creditor-requests';
 import { invalidEmailsOf, letterExchanges, reminderExchanges } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
@@ -347,7 +347,8 @@ export class CasesService {
       // by the Director on a case of their own (PostgreSQL asks it again).
       insolvency:
         found.closedOn || found.anonymizedAt ? null : await insolvencyOf(tx, id, found.debtor.siren, INSOLVENCY_LIFTERS.has(actor.role) && row.can_act),
-      creditorContact: await creditorContactOf(tx, row.creditor_id),
+      creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
+      creditorRequests: await creditorRequestsOf(tx, id),
     };
   }
 

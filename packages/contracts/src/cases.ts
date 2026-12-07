@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { checkCoordinate, coordinateKind } from './communication';
+import { creditorRequestItem } from './creditorRequests';
 import { scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
 import { formatDate } from './format';
 import { caseInsolvency } from './insolvency';
-import { atMost, EMAIL_MAX, ID_MAX } from './limits';
+import { atMost, ID_MAX } from './limits';
 import { cents, enteredAmount } from './money';
 
 export const caseListItem = z.object({
@@ -203,8 +204,10 @@ export const caseDetail = caseListItem.extend({
   contactLimit: z.string().nullable(),
   /** A collective procedure of the debtor published at the BODACC and not lifted for the case: nothing asks for a payment. */
   insolvency: caseInsolvency.nullable(),
-  /** The main contact of the creditor, to whom « Demander au créancier » writes (lot T); null without one. */
-  creditorContact: z.object({ name: z.string(), email: z.string() }).nullable(),
+  /** « Demander au créancier » (07/12/2026): the active accounts of the creditor's space, each told by e-mail; 0, nobody could read it. */
+  creditorAccounts: z.number().int().nonnegative(),
+  /** The requests of the case, open ones first; a cancelled one is not shown. */
+  creditorRequests: z.array(creditorRequestItem),
 });
 export type CaseDetail = z.infer<typeof caseDetail>;
 /** No code when none of the keys opens it any more. */
@@ -387,23 +390,6 @@ export const debtorDetails = z.object({
 });
 /** A note of the team in the history of a case, never shown to the creditor (« + Ajouter une note » of the mockup). */
 export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
-
-// ---------------------------------------------------------------- Request to the creditor (lot T)
-
-/** What the firm asks the creditor from the case: the portal has no messaging (question 162), the e-mail leaves from the OVH mailbox of the colleague. */
-export const creditorRequestTopic = z.enum(['MISSING_ATTACHMENT', 'PLAN_AGREEMENT', 'OTHER']);
-export type CreditorRequestTopic = z.infer<typeof creditorRequestTopic>;
-export const CREDITOR_REQUEST_TOPICS: Record<CreditorRequestTopic, string> = {
-  MISSING_ATTACHMENT: 'Pièce manquante',
-  PLAN_AGREEMENT: 'Accord sur un échéancier',
-  OTHER: 'Autre demande',
-};
-/** `to`: the address shown in the confirmation; another main contact since, it is refused (409). */
-export const creditorRequestBody = z.object({
-  topic: creditorRequestTopic,
-  text: z.string().trim().min(1, { error: 'Écrivez votre demande.' }).max(5000, atMost(5000)),
-  to: z.email().max(EMAIL_MAX, atMost(EMAIL_MAX)),
-});
 
 // ---------------------------------------------------------------- « Lever le litige » (question 305, 07/12/2026)
 

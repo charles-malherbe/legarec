@@ -87,6 +87,7 @@ model Document {
   receipts Receipt[]
   sendings Sending[]
   attachedTo PortalMessageAttachment[]
+  answerOf   CreditorRequestAttachment[]
   sealedLetters SealedLetter[]
 
   @@unique([id, caseId], map: "documents_id_case_id_key")

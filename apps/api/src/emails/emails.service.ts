@@ -2,6 +2,7 @@ import {
   REPLY_ACCEPTED,
   ROLE_LABELS,
   type AutomaticEmail,
+  type CreditorRequestEmailData,
   type EmailConfig,
   type ReportNoticeEmailData,
   type Role,
@@ -62,6 +63,13 @@ export class EmailsService {
   async composeReportNotice(to: string, data: ReportNoticeEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
     const { subject, html } = this.renderer.renderReportNotice(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html };
+  }
+
+  /** The notice of a request of the firm to an account of a creditor, as it would leave (07/12/2026). */
+  async composeCreditorRequest(to: string, data: CreditorRequestEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const { subject, html } = this.renderer.renderCreditorRequest(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 

@@ -27,7 +27,7 @@ const call = (account: string, path: string, body?: unknown) => {
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
 it('isolates each creditor in the API', async () => {
-  for (const path of ['/portal/dashboard', '/portal/cases', '/portal/payouts', '/portal/documents']) {
+  for (const path of ['/portal/dashboard', '/portal/cases', '/portal/payouts', '/portal/documents', '/portal/requests']) {
     const other = await (await call('pr', path)).text();
     expect(other).not.toMatch(/Bâtiplus|Charpentes|Matériaux Delta|38 420/);
     expect(await (await call('cb', path)).text()).not.toMatch(/Fromagerie Durand|Énergies Rhône/);
@@ -35,6 +35,7 @@ it('isolates each creditor in the API', async () => {
   }
   expect((await call('pr', '/portal/cases/f1')).status).toBe(404);
   expect((await call('pr', '/portal/plans/p1/decision', { accepted: true, reason: '' })).status).toBe(404);
+  expect((await call('pr', '/portal/requests/q1/answer', { text: 'Voici.', attachments: [] })).status).toBe(404);
   await call('cb', '/portal/imports', {});
   expect((await call('pr', '/portal/imports/i1/confirm', {})).status).toBe(404);
 });
@@ -107,6 +108,45 @@ it('requires a reason to refuse a plan', async () => {
   const dialog = await inDialog();
   expect(dialog.getByRole('button', { name: 'Refuser l’échéancier' })).toBeDisabled();
   expect((await call('cb', '/portal/plans/p1/decision', { accepted: false, reason: '' })).status).toBe(422);
+});
+it('answers a request of the firm in « Demandes », after a confirmation with its summary', async () => {
+  openAs('cb');
+  const nav = within(await screen.findByRole('navigation', { name: "Sections de l'espace créancier" }));
+  expect(nav.getAllByRole('link').map((item) => item.textContent)).toEqual([
+    'Tableau de bord',
+    'Mes dossiers',
+    'Demandes',
+    'Déposer des créances',
+    'Reversements',
+    'Relevés et rapports',
+  ]);
+  await userEvent.click(nav.getByRole('link', { name: 'Demandes' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Demandes' })).toBeVisible();
+  const waiting = within(screen.getByRole('region', { name: 'En attente de votre réponse' }));
+  expect(waiting.getByText('Bâtiplus SAS · Dossier LGR-2026-00142 · demandée le 03/12/2026')).toBeVisible();
+  // A case closed since: the request stays, without an answer possible.
+  expect(waiting.getByText('Ce dossier est clos : cette demande ne peut plus recevoir de réponse.')).toBeVisible();
+  expect(waiting.getAllByRole('form')).toHaveLength(1);
+  const answered = within(screen.getByRole('region', { name: 'Demandes répondues' }));
+  expect(answered.getByText('Votre réponse du 21/11/2026')).toBeVisible();
+  expect(answered.getByText('1 pièce jointe')).toBeVisible();
+  const send = waiting.getByRole('button', { name: 'Envoyer la réponse : Pièce manquante · LGR-2026-00142' });
+  await userEvent.click(send);
+  expect(waiting.getByText('Écrivez votre réponse.')).toBeVisible();
+  await userEvent.type(waiting.getByLabelText(/^Votre réponse/), 'Voici le bon de livraison signé.');
+  await userEvent.upload(waiting.getByLabelText('Pièces jointes (facultatif)'), new File(['%PDF'], 'bon-livraison.pdf', { type: 'application/pdf' }));
+  await userEvent.click(send);
+  const dialog = await inDialog();
+  expect(dialog.getByText('Bâtiplus SAS · LGR-2026-00142')).toBeVisible();
+  expect(dialog.getByText('Voici le bon de livraison signé.')).toBeVisible();
+  expect(dialog.getByText('1 pièce jointe')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la réponse' }));
+  expect(await screen.findByText('Réponse envoyée au cabinet.')).toBeVisible();
+  await waitFor(() => expect(waiting.queryAllByRole('form')).toHaveLength(0));
+  expect(answered.getByText('Voici le bon de livraison signé.')).toBeVisible();
+  // Once only, and never on a closed case.
+  expect((await call('cb', '/portal/requests/q1/answer', { text: 'Encore.', attachments: [] })).status).toBe(409);
+  expect(await (await call('cb', '/portal/requests/q4/answer', { text: 'Oui.', attachments: [] })).json()).toEqual({ code: 'CASE_CLOSED' });
 });
 it('creates nothing before the confirmation of an import', async () => {
   openAs('cb', '/depot');
@@ -185,6 +225,7 @@ it('helps whoever cannot sign in, as the staff portal does', async () => {
     'Mot de passe oublié',
     'Compte bloqué',
     'Invitation',
+    'Une demande du cabinet vous attend',
     'Double authentification',
     'Toujours bloqué ?',
     'Déconnexion automatique',

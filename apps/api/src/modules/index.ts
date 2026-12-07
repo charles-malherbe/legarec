@@ -33,6 +33,7 @@ import { LimitedSpace } from './debtor-access/limited';
 import { PortalMessages } from './debtor-access/portal-messages';
 import { DebtorViews } from './debtor-access/debtor-views';
 import { PortalController } from './partners/portal.controller';
+import { PortalRequestsController } from './partners/portal-requests';
 import { ClaimImports } from './partners/imports';
 import { PortalService } from './partners/portal.service';
 import { DelegationsController } from './delegations/delegations.controller';
@@ -129,6 +130,7 @@ export const controllers: Type[] = [
   DebtorController,
   StaffPortalController,
   PortalController,
+  PortalRequestsController,
   ShellController,
 ];
 export const providers: Provider[] = [

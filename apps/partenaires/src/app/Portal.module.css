@@ -373,6 +373,48 @@
   flex-direction: column;
   gap: var(--sp-5);
 }
+/* « Demandes » (07/12/2026): one request after the other, its text and its answer marked by a rule. */
+.requests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-block: var(--sp-5);
+  border-top: 1px solid var(--surface-3);
+}
+.request:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.request:last-child {
+  padding-bottom: 0;
+}
+.request h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.request p {
+  margin: 0;
+}
+.quote {
+  padding-left: var(--sp-3);
+  border-left: 2px solid var(--bleu-200);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.quote[data-answer] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border-left-color: var(--success);
+}
 .conversations {
   list-style: none;
   margin: 0;

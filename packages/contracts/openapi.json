@@ -14620,22 +14620,86 @@
                       ],
                       "additionalProperties": false
                     },
-                    "creditorContact": {
-                      "nullable": true,
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
+                    "creditorAccounts": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "creditorRequests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "MISSING_ATTACHMENT",
+                              "PLAN_AGREEMENT",
+                              "OTHER"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "askedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ANSWERED"
+                            ]
+                          },
+                          "answer": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "files": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "author",
+                              "on",
+                              "files"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
-                        "email": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name",
-                        "email"
-                      ],
-                      "additionalProperties": false
+                        "required": [
+                          "id",
+                          "topic",
+                          "text",
+                          "author",
+                          "askedOn",
+                          "state",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -14681,7 +14745,8 @@
                     "firstLetter",
                     "contactLimit",
                     "insolvency",
-                    "creditorContact"
+                    "creditorAccounts",
+                    "creditorRequests"
                   ],
                   "additionalProperties": false
                 }
@@ -14949,6 +15014,28 @@
     "/staff/cases/{id}/creditor-requests": {
       "post": {
         "operationId": "CreditorRequestsController_ask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/creditor-requests/{requestId}/cancel": {
+      "put": {
+        "operationId": "CreditorRequestsController_cancel",
         "parameters": [],
         "responses": {
           "204": {
@@ -19580,6 +19667,133 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/requests": {
+      "get": {
+        "operationId": "PortalRequestsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "MISSING_ATTACHMENT",
+                              "PLAN_AGREEMENT",
+                              "OTHER"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "askedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ANSWERED"
+                            ]
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "answer": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "files": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "on",
+                              "files"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "debtor",
+                          "topic",
+                          "text",
+                          "askedOn",
+                          "state",
+                          "closed",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/requests/{id}/answer": {
+      "post": {
+        "operationId": "PortalRequestsController_answer",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": [

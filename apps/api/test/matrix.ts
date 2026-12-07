@@ -96,6 +96,16 @@ const newCase = async (test: TestApp) => {
   return { id: rows[0]!.id, creditorId: test.s.creditorA };
 };
 
+/** A request of the firm waiting for its answer, on a case of creditor A held by nobody. */
+const openRequest = async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO creditor_requests (case_id, creditor_id, topic, text, author_id) VALUES ($1, $2, 'OTHER', 'Bonjour', $3) RETURNING id",
+    [made.id, made.creditorId, test.s.manager],
+  );
+  return { caseId: made.id, requestId: rows[0]!.id };
+};
+
 /** Held by nobody, with one invoice of 100 € left to pay: an individual, so no interest nor indemnity. */
 const owingCase = async (test: TestApp) => {
   const made = await newCase(test);
@@ -1369,10 +1379,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ notice: randomUUID(), count: 1, reason: 'Accord écrit du mandataire judiciaire' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
   },
-  // Held by nobody, and its creditor has no contact in the test set: the manager is told so; the Director does not act on it.
+  // Held by nobody, with another number of accounts than the confirmation said: the manager is told so; the Director does not act on it.
   'POST /staff/cases/:id/creditor-requests': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,
-    body: () => ({ topic: 'OTHER', text: 'Bonjour', to: 'contact@creancier.example' }),
+    body: () => ({ topic: 'OTHER', text: 'Bonjour', accounts: 999 }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
   // Held by nobody and not in dispute: the manager is told it changed; the Director does not act on it.
@@ -1380,6 +1390,15 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/dispute/lift`,
     body: () => ({ reason: 'Contestation non fondée' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // « Annuler la demande »: whoever acts on the case; the Director does not act on it, the officers do not see it.
+  'PUT /staff/cases/:id/creditor-requests/:requestId/cancel': {
+    path: async (test) => {
+      const { caseId, requestId } = await openRequest(test);
+      return `/staff/cases/${caseId}/creditor-requests/${requestId}/cancel`;
+    },
+    body: () => ({ cancelled: true }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
   // Creditors: their own cases only; the cases of A are not those of B.
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
@@ -1412,6 +1431,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/cases': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/cases/:id': { path: (test) => `/partner/portal/cases/${test.s.cases.ofA}`, expect: only({ partnerA: 200, partnerB: 404 }) },
   'POST /partner/portal/plans/:id/decision': { path: creditorPlan, body: () => ({ accepted: true }), expect: only({ partnerA: 204, partnerB: 404 }) },
+  // « Demandes »: its own requests only; a request of creditor A is nothing to creditor B.
+  'GET /partner/portal/requests': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  'POST /partner/portal/requests/:id/answer': {
+    path: async (test) => `/partner/portal/requests/${(await openRequest(test)).requestId}/answer`,
+    body: () => ({ text: 'Voici la pièce.', attachments: [] }),
+    expect: only({ partnerA: 204, partnerB: 404 }),
+  },
   // Without a mandate in force (the test set has none), a deposit is refused alike for both creditors.
   'POST /partner/portal/claims': {
     body: () => ({
