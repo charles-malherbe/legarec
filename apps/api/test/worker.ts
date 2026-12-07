@@ -47,6 +47,8 @@ import { SimulatedSmsApi } from '../src/modules/sms/ovh-sms';
 import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
+import { BodaccClient, type BodaccFetch } from '../src/insolvency/bodacc';
+import { bodaccJobs } from '../src/modules/insolvency/bodacc.jobs';
 import { startWorkers } from '../src/platform/queue/jobs';
 import { operationsAlert } from '../src/platform/queue/maintenance';
 import { OutboxPublisher } from '../src/platform/queue/publisher';
@@ -82,6 +84,7 @@ export function startMailWorker(
     now,
     ovh,
     companies,
+    bodacc,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -96,6 +99,8 @@ export function startMailWorker(
     ovh?: JsonClient;
     /** Stands for the register of companies (question 112): without it, no letter carries the access code. */
     companies?: CompanyRegister;
+    /** Stands for the BODACC (watch of the collective procedures), and the day it is in Paris: without it, it cannot be reached. */
+    bodacc?: { http: BodaccFetch; today?: () => string };
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -259,6 +264,11 @@ export function startMailWorker(
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
       ...mailboxJobs({ vault, real: Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
+      ...bodaccJobs({
+        bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
+        logger,
+        ...(bodacc?.today ? { today: bodacc.today } : {}),
+      }),
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
     pdf: {

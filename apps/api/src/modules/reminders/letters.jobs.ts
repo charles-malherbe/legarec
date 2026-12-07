@@ -21,6 +21,7 @@ import { Ledgers, owedOf } from '../payments/ledger';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
+import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
 import { markFailed, sentNote } from './sendings.jobs';
 
@@ -154,10 +155,11 @@ async function factsOf(
   if (template === 'PAYMENT_PLAN' && (!plan || plan.installments.length === 0)) return { refusal: 'NO_PLAN_PROPOSED' };
   const { level, code } = LETTERS[template];
   const clearance = template === 'CLEARANCE';
-  // A dispute, a plan or a promise of payment until its day stops a reminder; the proposal of a plan answers the debtor,
-  // a promise does not hold it (question 218). The certificate that everything is paid stops at nothing but a balance.
+  // A collective procedure of the debtor, a dispute, a plan or a promise of payment until its day stops a reminder; the
+  // proposal of a plan answers the debtor, a promise does not hold it (question 218). The certificate that everything is
+  // paid stops at nothing but a balance.
   const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, today);
-  const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised);
+  const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised, await isInsolvent(tx, caseId));
   if (suspended) return { refusal: suspended };
   if (level > 1 && (!found.firstLetterReference || !found.firstLetterOn)) return { refusal: 'NO_FIRST_LETTER' };
   const street = streetLinesOf(found.debtorAddress);
@@ -257,7 +259,7 @@ async function documentOf(
   today: string,
 ): Promise<{ refusal: string } | { refusal: undefined; bytes: Buffer; to: PostalAddress; from: PostalAddress }> {
   if (typeof documentId !== 'string') throw new GiveUp('NO_IDENTIFIER');
-  const [found, document] = await asAuthor(
+  const [found, document, insolvent] = await asAuthor(
     async (tx) =>
       [
         await tx.case.findFirst({
@@ -276,10 +278,11 @@ async function documentOf(
           where: { id: documentId, caseId },
           select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true },
         }),
+        await isInsolvent(tx, caseId),
       ] as const,
   );
   if (!found) return { refusal: 'CASE_CLOSED' };
-  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
+  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today), insolvent);
   if (suspended) return { refusal: suspended };
   const street = streetLinesOf(found.debtorAddress);
   if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };

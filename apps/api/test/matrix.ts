@@ -1348,6 +1348,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ channel: 'SMS', recipient: '06 12 48 77 03' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // Held by nobody, its debtor in no procedure: nothing to lift for the manager; the Director does not act on it; a claims
+  // officer is stopped by the guard, the liar by PostgreSQL.
+  'POST /staff/cases/:id/insolvency-lift': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/insolvency-lift`,
+    body: () => ({ notice: randomUUID(), count: 1, reason: 'Accord écrit du mandataire judiciaire' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
+  },
   // Held by nobody, and its creditor has no contact in the test set: the manager is told so; the Director does not act on it.
   'POST /staff/cases/:id/creditor-requests': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,

@@ -4829,6 +4829,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
                               "SERVICE_NOT_READY",
@@ -13567,6 +13568,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
                               "SERVICE_NOT_READY",
@@ -13651,6 +13653,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
                               "SERVICE_NOT_READY",
@@ -14465,6 +14468,107 @@
                       "nullable": true,
                       "type": "string"
                     },
+                    "insolvency": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "notice": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ANNOUNCEMENT",
+                            "CORRECTION",
+                            "CANCELLATION"
+                          ]
+                        },
+                        "family": {
+                          "type": "string",
+                          "enum": [
+                            "OPENING",
+                            "RULING",
+                            "CLOSURE",
+                            "EXTRACT",
+                            "FILING",
+                            "APPEAL",
+                            "OTHER"
+                          ]
+                        },
+                        "nature": {
+                          "type": "string",
+                          "enum": [
+                            "OPENING_SAFEGUARD",
+                            "OPENING_RECOVERY",
+                            "OPENING_LIQUIDATION",
+                            "EXTENSION",
+                            "CONVERSION_RECOVERY",
+                            "CONVERSION_LIQUIDATION",
+                            "RESOLUTION_RECOVERY",
+                            "RESOLUTION_LIQUIDATION",
+                            "PLAN_SAFEGUARD",
+                            "PLAN_RECOVERY",
+                            "PLAN_TRANSFER",
+                            "PLAN_CHANGE",
+                            "END_OF_PROCEDURE",
+                            "CLOSURE_NO_ASSETS",
+                            "CLOSURE_PAID",
+                            "CLAIMS_FILED",
+                            "DISTRIBUTION_FILED",
+                            "PERSONAL_BANKRUPTCY",
+                            "MANAGEMENT_BAN",
+                            "APPEAL_REVERSAL",
+                            "OTHER"
+                          ]
+                        },
+                        "judgedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "publishedOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "court": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "claimDeadline": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "canLift": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "notice",
+                        "count",
+                        "kind",
+                        "family",
+                        "nature",
+                        "judgedOn",
+                        "publishedOn",
+                        "court",
+                        "url",
+                        "claimDeadline",
+                        "canLift"
+                      ],
+                      "additionalProperties": false
+                    },
                     "creditorContact": {
                       "nullable": true,
                       "type": "object",
@@ -14524,6 +14628,7 @@
                     "scenario",
                     "firstLetter",
                     "contactLimit",
+                    "insolvency",
                     "creditorContact"
                   ],
                   "additionalProperties": false
@@ -14807,6 +14912,27 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/insolvency-lift": {
+      "post": {
+        "operationId": "InsolvencyController_lift",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
           ]
         }
       }

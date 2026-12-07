@@ -142,6 +142,7 @@ export const sendingRefusal = z.enum([
   'NOT_AVAILABLE',
   'UNKNOWN_RECIPIENT',
   'CASE_DISPUTED',
+  'DEBTOR_INSOLVENT',
   'PLAN_RESPECTED',
   'PROMISE_PENDING',
   'SERVICE_NOT_READY',
@@ -168,6 +169,8 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   NOT_AVAILABLE: 'ce mode d’envoi n’est pas encore disponible',
   UNKNOWN_RECIPIENT: 'le destinataire n’est pas une adresse e-mail du dossier',
   CASE_DISPUTED: 'le dossier est en litige ou au contentieux',
+  // A collective procedure of the debtor published at the BODACC, not lifted for the case (watch of the BODACC, 07/12/2026).
+  DEBTOR_INSOLVENT: 'le débiteur fait l’objet d’une procédure collective',
   PLAN_RESPECTED: 'l’échéancier du dossier est respecté',
   // A promise of payment noted on a call sheet, until its day (question 218): a text to validate.
   PROMISE_PENDING: 'une promesse de paiement suspend les relances jusqu’à la date promise incluse',

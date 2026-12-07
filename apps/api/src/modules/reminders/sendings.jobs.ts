@@ -12,6 +12,7 @@ import { bindingOf } from '../debtor-access/access-codes';
 import { Ledgers, owedOf } from '../payments/ledger';
 import { nextInstallment, PLAN_INSTALLMENTS } from '../payments/plans';
 import { SettingValues } from '../settings/values';
+import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
 import { keysIn } from '../vault/internal-keys';
 import type { Storage } from '../../platform/storage/storage';
@@ -86,8 +87,9 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
   const contact = found?.contacts[0];
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
   if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
-  // What has changed since the request stops it as it would have then: a promise of payment noted meanwhile too (question 218).
-  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
+  // What has changed since the request stops it as it would have then: a promise of payment noted meanwhile too (question
+  // 218), a collective procedure published at the BODACC since.
+  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today), await isInsolvent(tx, caseId));
   if (suspended) return { refusal: suspended } as const;
   const ledger = await new Ledgers(database, new Audit(database)).read(caseId, dayOf(new Date()));
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
@@ -176,7 +178,7 @@ async function proposalFactsOf(tx: Transaction, caseId: string, contactId: strin
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
   if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
   // The proposal answers the debtor: a promise of payment does not hold it (question 218).
-  const suspended = suspensionOf(found.status, found._count.plans, null);
+  const suspended = suspensionOf(found.status, found._count.plans, null, await isInsolvent(tx, caseId));
   if (suspended) return { refusal: suspended } as const;
   if (found.plans.length === 0) return { refusal: 'NO_PLAN_PROPOSED' } as const;
   return {
@@ -242,8 +244,9 @@ async function installmentFactsOf(database: Database, tx: Transaction, caseId: s
   });
   const contact = found?.contacts[0];
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
-  // A dispute or a promise of payment until its day stops it (question 218); the running plan is what it is about.
-  const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, today));
+  // A collective procedure, a dispute or a promise of payment until its day stops it (question 218); the running plan is
+  // what it is about.
+  const suspended = suspensionOf(found.status, 0, promisedUntil(found.calls, today), await isInsolvent(tx, caseId));
   if (suspended) return { refusal: suspended } as const;
   const plan = found.plans[0];
   const next = plan && (await nextInstallment(new Ledgers(database, new Audit(database)), plan, dayOf(new Date())));

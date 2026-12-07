@@ -720,6 +720,8 @@ describe('purge', () => {
       'ai-report-comments': 0,
       'gdpr-requests': 0,
       cases: 0,
+      'insolvency-notices': 0,
+      'insolvency-reads': 0,
       remittances: 0,
       invoices: 0,
       payments: 0,
@@ -728,7 +730,7 @@ describe('purge', () => {
     };
     expect(await purge(jobs, logger, storage)).toEqual(counts);
     expect(await rows('SELECT action FROM audit_log')).toEqual([{ action: 'KEPT_ENTRY' }]);
-    const kept = await rows<{ kind: string; removed: number }>('SELECT kind, removed FROM retention_runs ORDER BY ran_at DESC LIMIT 28');
+    const kept = await rows<{ kind: string; removed: number }>('SELECT kind, removed FROM retention_runs ORDER BY ran_at DESC LIMIT 30');
     expect(Object.fromEntries(kept.map((row) => [row.kind, row.removed]))).toEqual(counts);
     // The key of a task still to come is kept, however old it is.
     expect(await rows('SELECT right(key, 1) AS key FROM task_keys ORDER BY key')).toEqual([{ key: '2' }, { key: '3' }]);
@@ -752,7 +754,7 @@ describe('purge', () => {
     // The purge, and the sweep of the files without a row.
     expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(2);
     await queue().add('purge', {});
-    await until(() => logged('purge done') === 28);
+    await until(() => logged('purge done') === 30);
   });
 
   it('is out of reach of the HTTP API', async () => {

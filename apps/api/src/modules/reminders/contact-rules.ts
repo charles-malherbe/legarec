@@ -69,15 +69,19 @@ export function promisedUntil(promises: readonly { promiseOn: Date | null }[], t
 }
 
 /**
- * Why no reminder leaves on a case in that state (question 218): a dispute or a litigation, a plan that is respected
- * (maquette/HANDOFF.md: « Les relances sont suspendues tant que le plan est respecté »), then a promise of payment until its
- * day (`promisedUntil`). The caller passes null where a promise stops nothing (the proposal of a plan, a payment link).
+ * Why no reminder leaves on a case in that state (question 218): a collective procedure of the debtor published at the
+ * BODACC and not lifted for the case (`insolventCases`, watch of the BODACC, 07/12/2026), a dispute or a litigation, a plan
+ * that is respected (maquette/HANDOFF.md: « Les relances sont suspendues tant que le plan est respecté »), then a promise
+ * of payment until its day (`promisedUntil`). The caller passes null where a promise stops nothing (the proposal of a plan,
+ * a payment link).
  */
 export function suspensionOf(
   status: string,
   activePlans: number,
   promised: string | null,
-): Extract<SendingRefusal, 'CASE_DISPUTED' | 'PLAN_RESPECTED' | 'PROMISE_PENDING'> | null {
+  insolvent: boolean,
+): Extract<SendingRefusal, 'DEBTOR_INSOLVENT' | 'CASE_DISPUTED' | 'PLAN_RESPECTED' | 'PROMISE_PENDING'> | null {
+  if (insolvent) return 'DEBTOR_INSOLVENT';
   if (status === 'DISPUTE' || status === 'LITIGATION') return 'CASE_DISPUTED';
   if (activePlans > 0) return 'PLAN_RESPECTED';
   return promised === null ? null : 'PROMISE_PENDING';

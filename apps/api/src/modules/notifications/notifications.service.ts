@@ -117,6 +117,15 @@ export class NotificationsService {
                   cta: 'Ouvrir le dossier',
                 }
               : { text: 'Accès d’un débiteur au portail de paiement bloqué après dix codes faux', meta: 'Accès débiteur', ...HERE };
+          case 'DEBTOR_INSOLVENT':
+            return about
+              ? {
+                  text: `${about.debtor.name} fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus`,
+                  meta: `Dossier ${about.reference}`,
+                  href: `/debiteurs/${about.id}`,
+                  cta: 'Ouvrir le dossier',
+                }
+              : { text: 'Un débiteur fait l’objet d’une procédure collective publiée au BODACC', meta: 'Veille BODACC', ...HERE };
           case 'SENDING_FAILED':
             return about
               ? {

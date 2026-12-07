@@ -283,6 +283,7 @@ model Case {
   sendings         Sending[]
   sealedLetters    SealedLetter[]
   calls            Call[]
+  insolvencies     CaseInsolvency[]
   litigation LitigationFile[]
 
   @@unique([id, creditorId], map: "cases_id_creditor")

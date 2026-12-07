@@ -18,6 +18,7 @@ import {
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody } from './communication';
+import { insolvencyLiftBody } from './insolvency';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';
 import { depositAcceptance, depositRefusal } from './deposits';
@@ -349,6 +350,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
     'POST /cases/:id/payment-links': paymentLinkBody,
+    // « Lever la suspension » of a collective procedure (watch of the BODACC, 07/12/2026).
+    'POST /cases/:id/insolvency-lift': insolvencyLiftBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
     'PUT /cases/:id/payments/:paymentId': paymentStatusBody,

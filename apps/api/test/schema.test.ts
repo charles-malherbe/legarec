@@ -368,6 +368,9 @@ describe('rights of the roles inside', () => {
       'message_templates SELECT (id, name, position, subject, text, use)',
       // Who answered STOP (lot R, SMS).
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
+      // Watch of the BODACC: the notices of the debtors one reads, and what each case knows of them; lifted by its function.
+      'case_insolvencies SELECT (case_id, created_at, creditor_id, lift_reason, lifted_at, lifted_by, notice_id)',
+      'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
     ],
     legarec_worker: [
       // The links leave with the e-mails that it sends, and are kept nowhere.
@@ -465,6 +468,13 @@ describe('rights of the roles inside', () => {
       'mailboxes SELECT (address, holder_id, id, imap_last_uid, imap_uidvalidity, kind, ovh_state, password_changed_at, password_cipher, protected, size_mb)',
       'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_state, password_cipher, used_mb)',
       'users SELECT (creditor_id, email, extension, first_name, id, invited_by, last_name, role, status, two_factor_required)',
+      // Watch of the BODACC: the notices kept and the days read; what a case knows of them, told by its function.
+      'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
+      'insolvency_notices INSERT (bodacc_id, court, family, judged_on, kind, nature, published_on, siren, url)',
+      'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
+      'insolvency_reads INSERT (day, matched, notices)',
+      'insolvency_reads SELECT (day, matched, notices, read_at)',
+      'insolvency_reads UPDATE (matched, notices, read_at)',
     ],
     legarec_retention: [
       // The journal of the assistant, after a year.
@@ -515,6 +525,9 @@ describe('rights of the roles inside', () => {
       'webhook_events SELECT (id, received_at, status)',
       // The files of the documents erased with their case, removed from the disk.
       'documents SELECT (id, purged_at, storage_key)',
+      // The days read at the BODACC, after a year.
+      'insolvency_reads DELETE (*)',
+      'insolvency_reads SELECT (day, read_at)',
     ],
     legarec_definer: [
       // The clock of the scheduled reports: the day each one was last queued.
@@ -732,6 +745,13 @@ describe('rights of the roles inside', () => {
       'phone_opt_outs SELECT (lifted_at, phone)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
+      // Watch of the BODACC: a notice told to a case, a suspension lifted (app.tell_insolvency, app.lift_insolvency), the
+      // notices nobody needs any more (app.purge_insolvency_notices).
+      'case_insolvencies INSERT (case_id, creditor_id, lift_reason, lifted_at, lifted_by, notice_id)',
+      'case_insolvencies SELECT (case_id, lifted_at, notice_id)',
+      'case_insolvencies UPDATE (lift_reason, lifted_at, lifted_by)',
+      'insolvency_notices DELETE (*)',
+      'insolvency_notices SELECT (id, published_on, recorded_at, siren)',
     ],
     // What a case and its debtor hold, and the pieces of accounting ten years old: erased by the forget_* functions only.
     legarec_forgetter: [
@@ -812,6 +832,8 @@ describe('rights of the roles inside', () => {
       'email_drafts SELECT (case_id)',
       'exchanges DELETE (*)',
       'exchanges SELECT (case_id)',
+      'case_insolvencies DELETE (*)',
+      'case_insolvencies SELECT (case_id)',
     ],
   };
   it.each(Object.entries(expected))('%s', async (role, rights) => {
@@ -1053,6 +1075,10 @@ describe('rights on the functions', () => {
     ['queue_scheduled_reports', ['worker']],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
+    // Watch of the BODACC: told by the worker, lifted by the team (the function asks who again), purged by the retention.
+    ['tell_insolvency', ['worker']],
+    ['lift_insolvency', ['staff']],
+    ['purge_insolvency_notices', ['retention']],
     ['hook_secret', ['hook']],
     ['letter_named', ['hook']],
     ['hook_alert', ['hook']],
@@ -1135,6 +1161,7 @@ describe('rights on the functions', () => {
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'my_display save_display',
+      'tell_insolvency lift_insolvency purge_insolvency_notices',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",
