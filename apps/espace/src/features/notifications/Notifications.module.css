@@ -1,0 +1,99 @@
+/* The notification centre as the mockup draws it (maquette/Notifications.dc.html): each day a small title above its
+   list, each notification a round mark of its kind. */
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+/* Written as typed, without forced capitals nor spaced letters (DECISIONS.md, 05/12/2026). */
+.dayTitle {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.items > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+}
+.items > li + li {
+  border-top: 1px solid var(--surface-3);
+}
+.items > li[data-unread] {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--marine);
+}
+.mark {
+  width: var(--control-md);
+  height: var(--control-md);
+  border-radius: var(--r-full);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+.mark[data-kind='PAYMENT'] {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.mark[data-kind='MESSAGE'] {
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+.mark[data-kind='REMINDER'] {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.mark[data-kind='LITIGATION'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.mark[data-kind='CREDITOR'] {
+  background: var(--bleu-200);
+  /* The marine of the mockup, kept readable in the dark theme. */
+  color: var(--marine-text);
+}
+.mark[data-kind='SYSTEM'] {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.text {
+  flex: 1;
+  min-width: min(15rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.title {
+  font-size: var(--fs-base);
+  line-height: 1.4;
+}
+.items > li[data-unread] .title {
+  font-weight: 600;
+}
+.meta {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

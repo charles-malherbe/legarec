@@ -1,17 +1,20 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Case, EtatListe, PageHeader, useToast, type Tone } from '@legarec/ui';
+import { Bouton, Case, EtatListe, PageHeader, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
+import styles from './Notifications.module.css';
 
-const KIND: Record<NotificationItem['kind'], { label: string; plural: string; tone: Tone }> = {
-  PAYMENT: { label: 'Paiement', plural: 'Paiements', tone: 'success' },
-  MESSAGE: { label: 'Message', plural: 'Messages', tone: 'info' },
-  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', tone: 'warning' },
-  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', tone: 'danger' },
-  CREDITOR: { label: 'Créancier', plural: 'Créanciers', tone: 'marine' },
-  SYSTEM: { label: 'Système', plural: 'Système', tone: 'neutral' },
+// Each kind as the mockup draws it: its name, written again under the text, and the sign of its round mark (colours in
+// Notifications.module.css). The mark only repeats the name, so screen readers skip it.
+const KIND: Record<NotificationItem['kind'], { label: string; plural: string; sign: string }> = {
+  PAYMENT: { label: 'Paiement', plural: 'Paiements', sign: '€' },
+  MESSAGE: { label: 'Message', plural: 'Messages', sign: '@' },
+  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', sign: 'J' },
+  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', sign: '!' },
+  CREDITOR: { label: 'Créancier', plural: 'Créanciers', sign: 'M' },
+  SYSTEM: { label: 'Système', plural: 'Système', sign: 'i' },
 };
 const DAYS = [
   ['TODAY', 'Aujourd’hui'],
@@ -66,46 +69,51 @@ export function NotificationsPage() {
           />
         </div>
       ) : (
-        DAYS.map(([id, label]) => {
-          const items = rows.filter((item) => item.day === id);
-          return items.length === 0 ? null : (
-            <Carte key={id} title={label} padding="none">
-              <ul className={layout.list}>
-                {items.map((item) => (
-                  <li key={item.id} style={item.unread ? { boxShadow: 'inset 3px 0 0 var(--marine)', background: 'var(--surface-2)' } : undefined}>
-                    <Badge label={KIND[item.kind].label} tone={KIND[item.kind].tone} />
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span style={{ fontWeight: item.unread ? 600 : 400 }}>
-                        {item.text}
-                        {item.unread && <span className={layout.hidden}> (non lue)</span>}
+        <div className={styles.days}>
+          {DAYS.map(([id, label]) => {
+            const items = rows.filter((item) => item.day === id);
+            return items.length === 0 ? null : (
+              <section key={id} className={styles.day}>
+                <h2 className={styles.dayTitle}>{label}</h2>
+                <ul className={styles.items}>
+                  {items.map((item) => (
+                    <li key={item.id} data-unread={item.unread || undefined}>
+                      <span className={styles.mark} data-kind={item.kind} aria-hidden="true">
+                        {KIND[item.kind].sign}
                       </span>
-                      <span className={layout.hint}>
-                        {item.meta} · {item.time}
+                      <span className={styles.text}>
+                        <span className={styles.title}>
+                          {item.text}
+                          {item.unread && <span className={layout.hidden}> (non lue)</span>}
+                        </span>
+                        <span className={styles.meta}>
+                          {KIND[item.kind].label} · {item.meta} · {item.time}
+                        </span>
                       </span>
-                    </span>
-                    <span className={layout.inline}>
-                      <Bouton
-                        variant="secondary"
-                        size="sm"
-                        label={item.cta}
-                        ariaLabel={`${item.cta} : ${item.text}`}
-                        href={item.href}
-                        onPress={() => void set([item.id], false)}
-                      />
-                      <Bouton
-                        variant="link"
-                        size="sm"
-                        label={item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'}
-                        ariaLabel={`${item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'} : ${item.text}`}
-                        onPress={() => void set([item.id], !item.unread)}
-                      />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Carte>
-          );
-        })
+                      <span className={layout.inline}>
+                        <Bouton
+                          variant="secondary"
+                          size="sm"
+                          label={item.cta}
+                          ariaLabel={`${item.cta} : ${item.text}`}
+                          href={item.href}
+                          onPress={() => void set([item.id], false)}
+                        />
+                        <Bouton
+                          variant="link"
+                          size="sm"
+                          label={item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'}
+                          ariaLabel={`${item.unread ? 'Marquer comme lue' : 'Marquer comme non lue'} : ${item.text}`}
+                          onPress={() => void set([item.id], !item.unread)}
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
     </>
   );

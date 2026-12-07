@@ -37,6 +37,13 @@
 .bar[data-tone='info'] {
   background: var(--info);
 }
+.bar[data-tone='teal'] {
+  background: var(--teal);
+}
+/* A share that is neither won nor lost, such as a claim returned to its creditor (Rapports). */
+.bar[data-tone='neutral'] {
+  background: var(--text-3);
+}
 .value {
   font-size: var(--fs-xs);
   font-weight: 600;

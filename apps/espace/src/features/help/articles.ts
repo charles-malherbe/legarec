@@ -1873,9 +1873,12 @@ export const ARTICLES: Article[] = [
     slug: 'mon-compte',
     category: 'security',
     title: 'Mon compte : profil, notifications et absence',
-    summary: 'Les quatre onglets de Mon compte, et le remplacement pendant une absence.',
+    summary: 'Les quatre onglets de Mon compte, le centre de notifications et le remplacement pendant une absence.',
     audience: 'Tous les collaborateurs',
-    screens: [{ label: 'Mon compte', href: '/compte' }],
+    screens: [
+      { label: 'Mon compte', href: '/compte' },
+      { label: 'Centre de notifications', href: '/notifications' },
+    ],
     sections: [
       {
         id: 'onglets',
@@ -1893,6 +1896,24 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Modifier mon profil », puis Mon profil, Sécurité et connexion, Préférences de notification, Préférences d’affichage et Paramètres du cabinet.',
+          },
+        ],
+      },
+      {
+        id: 'centre-de-notifications',
+        title: 'Le centre de notifications',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'La cloche, en haut à droite, montre les dernières notifications ; « Toutes les notifications » ouvre le [centre de notifications](/notifications) (Compte › Notifications) : celles des 7 derniers jours, rangées sous Aujourd’hui, Hier et Plus tôt.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Un rond de couleur annonce le type de chaque notification : € Paiement, @ Message, J Échéance, ! Contentieux, M Créancier, i Système. Sous le texte : le type, le créancier ou le contexte, puis l’heure.',
+              'Une notification non lue est en gras, avec un filet à gauche. Son bouton (« Rapprocher », « Répondre »…) ouvre la page concernée et la marque comme lue ; « Marquer comme lue » ou « Marquer comme non lue » change seulement son état.',
+              'Les catégories et « Non lues uniquement » filtrent la liste ; « Tout marquer comme lu » se défait avec « Annuler ».',
+            ],
           },
         ],
       },
