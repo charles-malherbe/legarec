@@ -4166,6 +4166,27 @@
         }
       }
     },
+    "/staff/ai/journal/export": {
+      "get": {
+        "operationId": "AiJournalController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "ai"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      }
+    },
     "/staff/reminders": {
       "get": {
         "operationId": "RemindersController_agenda",

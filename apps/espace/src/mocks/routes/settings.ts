@@ -1,5 +1,6 @@
 import {
   AI_JOURNAL_PAGE,
+  aiJournalCsv,
   newMailbox,
   canAccessTechnicalSettings,
   firmGroups,
@@ -21,7 +22,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit, auditEntries, resetAudit } from '../audit';
-import { done, forbidden, guarded, notFound } from '../http';
+import { csvFile, done, forbidden, guarded, notFound } from '../http';
 import { closeMailboxRequest, mailboxRequests, resetMailboxRequests } from '../mailboxRequests';
 import { asInMockup } from '../settingsDemo';
 import { administers, administersTeam } from './steering';
@@ -261,7 +262,9 @@ export const settingsHandlers = [
       const blocks =
         session.role === 'DIRECTOR'
           ? item.blocks
-          : item.blocks.map((entry) => (entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry));
+          : item.blocks.map((entry) =>
+              entry.id === 'bank' || entry.id === 'letters' ? { ...entry, fields: entry.fields.map((field) => ({ ...field, locked: true })) } : entry,
+            );
       const tables = (item.tables ?? []).map((entry) =>
         entry.id === 'audit'
           ? { ...entry, rows: [...auditEntries().map((line) => [line.date, line.who, line.onBehalfOf, line.what, '—']), ...entry.rows] }
@@ -518,6 +521,15 @@ export const settingsHandlers = [
         },
         monthSpentMicro: 6_400_000,
       });
+    }),
+  ),
+  http.get(
+    '/api/ai/journal/export',
+    guarded(canAccessTechnicalSettings, (_info, session) => {
+      // Every line, as the screen shows it to this person: the Developer reads no case.
+      const items = AI_JOURNAL.map((item) => (session.role === 'DIRECTOR' ? item : { ...item, caseReference: null }));
+      audit(session, `Export CSV du journal de l’IA : ${items.length} lignes`);
+      return csvFile(aiJournalCsv(items), 'journal-ia');
     }),
   ),
   http.get(
