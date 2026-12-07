@@ -18,6 +18,9 @@ export class Vault {
   /** Anything else kept under the same key: bound to its own line and column. */
   sealFor = (binding: Binding, value: string): Buffer => this.keys.encrypt(value, binding);
   openFor = (binding: Binding, cipher: Uint8Array): string => this.keys.decrypt(cipher, binding).toString();
+  /** A file kept under the same key (a recording of a call): bound to its row, as the values. */
+  sealBytesFor = (binding: Binding, bytes: Uint8Array): Buffer => this.keys.encrypt(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), binding);
+  openBytesFor = (binding: Binding, cipher: Uint8Array): Buffer => this.keys.decrypt(cipher, binding);
 
   private binding(id: string) {
     return { table: 'vault_secrets', id, column: 'value_cipher' };

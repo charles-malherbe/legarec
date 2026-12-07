@@ -39,7 +39,7 @@ export interface Telephony {
   ringing(): Promise<Ringing[]>;
   /**
    * The recording of a call, WAV, in memory only (proposal 19 of 07/12/2026): null when 3CX has none, or not yet. It is
-   * neither copied nor deleted at 3CX here (question 366).
+   * never deleted at 3CX (questions 366 and 384): the summary keeps it in memory, `call-recording` copies it (question 245).
    */
   recording(query: RecordingQuery): Promise<Uint8Array | null>;
   /** The state of the extensions whose state is known; the others are left out (« Statut inconnu »). */
@@ -92,6 +92,22 @@ export class SimulatedTelephony implements Telephony {
   async presence(): Promise<Presence[]> {
     return [];
   }
+}
+
+/** How long a WAV lasts, from its header; null when it is not one. */
+export function wavSeconds(sound: Uint8Array): number | null {
+  if (sound.byteLength < 44) return null;
+  const view = new DataView(sound.buffer, sound.byteOffset, sound.byteLength);
+  const tag = (at: number) => String.fromCharCode(...sound.subarray(at, at + 4));
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  let byteRate = 0;
+  for (let at = 12; at + 8 <= sound.byteLength;) {
+    const size = view.getUint32(at + 4, true);
+    if (tag(at) === 'fmt ' && size >= 16 && at + 20 <= sound.byteLength) byteRate = view.getUint32(at + 16, true);
+    if (tag(at) === 'data') return byteRate > 0 ? Math.max(1, Math.ceil(Math.min(size, sound.byteLength - at - 8) / byteRate)) : null;
+    at += 8 + size + (size % 2);
+  }
+  return null;
 }
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;

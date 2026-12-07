@@ -16,6 +16,7 @@ import { aiSettings } from '../../ai/ai.jobs';
 import { CALL_SUMMARY_SETTING } from '../../ai/call.jobs';
 import { callProposal } from '../../ai/prompts/call-summary';
 import { aiSetup } from '../../ai/provider';
+import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -23,6 +24,7 @@ import { conflict, forbidden, invalid, notFound } from '../../platform/errors/ap
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
+import { Storage } from '../../platform/storage/storage';
 import type { StaffActor } from '../account/account.service';
 import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
@@ -31,6 +33,8 @@ import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
 import { SettingValues } from '../settings/values';
+import { Vault } from '../vault/vault';
+import { recordingBinding } from './recordings';
 
 const DAY_MS = 86_400_000;
 const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -69,6 +73,7 @@ const UNDO_MS = 10 * 60_000;
 const SUMMARY_WAIT_MS = 5 * 60_000;
 /** What the assistant asks of a colleague: thirty summaries an hour at most (question 367). */
 const SUMMARY_LIMIT = { name: 'ai-call-summary', max: 30, seconds: 3600 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** Who speaks in the lines quoted: never a name, the transcription does not know who is who (question 365). */
 const SPEAKERS = { COLLABORATEUR: 'Vous', INTERLOCUTEUR: 'Interlocuteur' } as const;
 
@@ -97,6 +102,9 @@ export class CallsService {
     @Inject(CONFIG) private readonly config: Config,
     @Inject(PaymentLinks) private readonly links: PaymentLinks,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(Storage) private readonly storage: Storage,
+    @Inject(Vault) private readonly vault: Vault,
+    @Inject(Audit) private readonly audit: Audit,
   ) {}
 
   /**
@@ -565,6 +573,9 @@ export class CallsService {
       where: { callId: call.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED', decision: 'PENDING' },
       data: { decision: 'IGNORED' },
     });
+    // The recording announced is copied from 3CX into the storage of the files, once per call (question 245).
+    if (sheet.announced)
+      await this.outbox.add({ queue: 'maintenance', name: 'call-recording', payload: { call: call.id }, dedupeKey: `call-recording:${call.id}` });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
     if (sheet.dispute?.suspendReminders) await tx.$executeRaw`SELECT app.dispute_by_call(${call.id}::uuid, ${sheet.dispute.reason})`;
@@ -679,6 +690,20 @@ export class CallsService {
     if (!proposed) throw notFound();
     if (proposed.decision !== 'PENDING') return;
     await tx.aiSuggestion.updateMany({ where: { id: proposed.id, decision: 'PENDING' }, data: { decision } });
+  }
+
+  /**
+   * The recording of a call (Équipe › Appels passés, « Écouter »), decrypted for whoever reads its case: the Director and the
+   * manager only (the route says who). Each listening goes in the audit (decision of 25/11/2026, question 117). None, or a
+   * case one does not read: 404.
+   */
+  async recording(callId: string): Promise<Buffer> {
+    if (!UUID.test(callId)) throw notFound();
+    const row = await this.database.tx.callRecording.findFirst({ where: { callId }, select: { id: true, storageKey: true } });
+    if (!row) throw notFound();
+    const sound = this.vault.openBytesFor(recordingBinding(row.id), await this.storage.read(row.storageKey));
+    await this.audit.log({ action: 'CALL_RECORDING_PLAYED', entity: { type: 'call', id: callId } });
+    return sound;
   }
 
   /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */

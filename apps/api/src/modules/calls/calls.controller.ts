@@ -1,5 +1,5 @@
 import { callsData, incomingCall, REQUEST_BODIES } from '@legarec/contracts';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { AnyStaff, Staff } from '../../platform/access/access';
@@ -39,6 +39,18 @@ export class CallsController {
   @ApiNoContentResponse()
   async takeIncoming(@Body({ schema: bodies['PUT /calls/incoming'] }) body: In<'PUT /calls/incoming'>) {
     await this.calls.takeIncoming(me(), body.answered);
+  }
+
+  /**
+   * The recording of a call (Équipe › Appels passés, « Écouter »; question 245): `id` is the call. The Director and the
+   * manager, on a case they read; each listening goes in the audit.
+   */
+  @Get('recordings/:id')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ApiOkResponse({ description: 'L’enregistrement de l’appel (WAV), sous un nom neutre.' })
+  async recording(@Param('id') id: string) {
+    const sound = await this.calls.recording(id);
+    return new StreamableFile(sound, { type: 'audio/wav', disposition: 'inline; filename="enregistrement.wav"', length: sound.byteLength });
   }
 
   @Post(':id/hangup')

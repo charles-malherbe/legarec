@@ -750,6 +750,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /calls/{caseOfManager}/hangup', status: 204 },
   { as: 'director', request: 'POST /calls/{caseOfManager}/hangup', status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `POST /calls/${UNKNOWN}/hangup`, status: 404, answer: code('NOT_FOUND') },
+  // The recording of a call (question 245): the Director and the manager; none for an unknown call.
+  ...each(['director', 'manager'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') })),
+  ...each(['officer', 'developer'], () => ({ request: `GET /calls/recordings/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') })),
+  { as: 'nobody', request: `GET /calls/recordings/${UNKNOWN}`, status: 401, answer: code('UNAUTHORIZED') },
   {
     as: 'manager',
     request: 'POST /calls/{caseOfManager}/qualification',

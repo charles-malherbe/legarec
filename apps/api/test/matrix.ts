@@ -1,6 +1,9 @@
 import { STANDARD_DISPLAY } from '@legarec/contracts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { AuthKeys } from '../src/modules/auth/keys';
+import { recordingBinding } from '../src/modules/calls/recordings';
+import { silentWav } from '../src/modules/calls/telephony';
+import { Vault } from '../src/modules/vault/vault';
 import { storageFor } from '../src/platform/storage/storage';
 import type { TestApp } from './app';
 
@@ -94,6 +97,22 @@ const newCase = async (test: TestApp) => {
     debtor.rows[0]!.id,
   ]);
   return { id: rows[0]!.id, creditorId: test.s.creditorA };
+};
+
+/** A call of the manager on a case held by nobody, and its recording copied from 3CX (question 245). */
+const recordedCall = async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO calls (case_id, creditor_id, direction, taken_by, ended_at, recording_announced) VALUES ($1, $2, 'OUTBOUND', $3, now(), true) RETURNING id",
+    [made.id, made.creditorId, test.s.manager],
+  );
+  const id = randomUUID();
+  const stored = await storageFor(test.config).put(new Vault(test.config).sealBytesFor(recordingBinding(id), silentWav(1)));
+  await test.database.admin.query(
+    'INSERT INTO call_recordings (id, call_id, case_id, creditor_id, storage_key, size_bytes, seconds) VALUES ($1, $2, $3, $4, $5, $6, 1)',
+    [id, rows[0]!.id, made.id, made.creditorId, stored.key, stored.size],
+  );
+  return `/staff/calls/recordings/${rows[0]!.id}`;
 };
 
 /** A request of the firm waiting for its answer, on a case of creditor A held by nobody. */
@@ -1128,6 +1147,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
+  // The recording of a call (question 245): the Director and the manager, on a case they read; the liar reads none.
+  'GET /staff/calls/recordings/:id': { path: recordedCall, expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
   // The summary of the last call by the assistant: whoever acts on the case; off in the tests (409).
   'POST /staff/calls/:id/ai-summary': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-summary`,

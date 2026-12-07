@@ -17,6 +17,7 @@ import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
 import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
+import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
@@ -258,6 +259,8 @@ const handlers: JobHandlers = {
     ...letterEventJobs(letterTracking),
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
+    // The recordings of the calls whose announcement is confirmed (question 245), copied from 3CX into the storage.
+    ...recordingJobs(telephony, storage),
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
   },

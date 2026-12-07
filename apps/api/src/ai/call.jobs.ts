@@ -3,7 +3,8 @@ import type { Transaction } from '../platform/database/database';
 import { GiveUp, TryLater } from '../platform/queue/errors';
 import { mayActOn, type JobDefinition } from '../platform/queue/jobs';
 import { telephonyOf, type TelephonySetup } from '../modules/calls/calls.jobs';
-import { RecordingTooLong, TelephonyError } from '../modules/calls/telephony';
+import { recordingWindow, RECORDING_WAIT_MS } from '../modules/calls/recordings';
+import { RecordingTooLong, TelephonyError, wavSeconds } from '../modules/calls/telephony';
 import { SettingValues } from '../modules/settings/values';
 import type { Vault } from '../modules/vault/vault';
 import { aiSettings } from './ai.jobs';
@@ -22,10 +23,6 @@ import { costOf, costOfSound, type AiSetup } from './provider';
 /** Paramètres › Assistant IA: « Transcription et résumé des appels ». */
 export const CALL_SUMMARY_SETTING = 'ia1';
 const MAX_TOKENS = 900;
-/** 3CX writes the recording when the call ends: after this, a recording it does not have is taken as missing. */
-const RECORDING_WAIT_MS = 60_000;
-/** A call lasts less than an hour: its recording started in the hour before its end. */
-const CALL_MAX_MS = 60 * 60_000;
 
 type Run = <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
 type Outcome = 'SUGGESTED' | 'REFUSED_BY_GUARD' | 'FAILED' | 'OVER_BUDGET';
@@ -104,22 +101,6 @@ async function callFacts(tx: Transaction, callId: string): Promise<Read | null> 
       plan: plan ? `${plan.months} mensualités, ${formatCents(plan.totalCents)}` : null,
     },
   };
-}
-
-/** How long a WAV lasts, from its header; null when it is not one. */
-export function wavSeconds(sound: Uint8Array): number | null {
-  if (sound.byteLength < 44) return null;
-  const view = new DataView(sound.buffer, sound.byteOffset, sound.byteLength);
-  const tag = (at: number) => String.fromCharCode(...sound.subarray(at, at + 4));
-  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
-  let byteRate = 0;
-  for (let at = 12; at + 8 <= sound.byteLength;) {
-    const size = view.getUint32(at + 4, true);
-    if (tag(at) === 'fmt ' && size >= 16 && at + 20 <= sound.byteLength) byteRate = view.getUint32(at + 16, true);
-    if (tag(at) === 'data') return byteRate > 0 ? Math.max(1, Math.ceil(Math.min(size, sound.byteLength - at - 8) / byteRate)) : null;
-    at += 8 + size + (size % 2);
-  }
-  return null;
 }
 
 const identifier = (value: unknown): string => {
@@ -226,8 +207,7 @@ async function summarize({
     sound = await phone.recording({
       extension: read.extension,
       numbers: read.numbers,
-      from: new Date(read.endedAt.getTime() - CALL_MAX_MS),
-      to: new Date(read.endedAt.getTime() + RECORDING_WAIT_MS),
+      ...recordingWindow(read.endedAt),
     });
   } catch (error) {
     if (error instanceof RecordingTooLong) {

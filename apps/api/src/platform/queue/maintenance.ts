@@ -107,6 +107,28 @@ async function eraseFiles(database: Database, storage: Storage): Promise<number>
   }
 }
 
+/**
+ * The recordings of the calls whose 6 months have passed, or whose case was forgotten (question 245): the file first,
+ * then the row, a thousand at a time. A file already gone is not a failure; a storage out of reach is, and the rows stay
+ * for the next night.
+ */
+async function eraseRecordings(database: Database, storage: Storage): Promise<number> {
+  let removed = 0;
+  for (;;) {
+    const due = await database.run(
+      { kind: 'retention' },
+      (tx) => tx.$queryRaw<{ id: string; key: string }[]>`
+        SELECT id, storage_key AS key FROM call_recordings WHERE expires_on <= (now() AT TIME ZONE 'Europe/Paris')::date ORDER BY id LIMIT ${FILES_AT_ONCE}`,
+    );
+    for (const { key } of due) await storage.erase(key);
+    const gone = due.length
+      ? await database.run({ kind: 'retention' }, (tx) => tx.$executeRaw`DELETE FROM call_recordings WHERE id = ANY (${due.map((row) => row.id)}::uuid[])`)
+      : 0;
+    removed += gone;
+    if (due.length < FILES_AT_ONCE || gone < due.length) return removed;
+  }
+}
+
 const HELD = 'orphan-files-held';
 const RESUMED = 'orphan-files-resumed';
 const noted = (database: Database, kind: string, removed: number) =>
@@ -217,6 +239,7 @@ export async function purge(database: Database, logger: AppLogger, storage: Stor
       () => database.run({ kind: 'retention' }, async (tx) => count(kind, await remove(tx))(tx)),
     ]),
     ['document-files', async () => database.run({ kind: 'retention' }, count('document-files', await eraseFiles(database, storage)))],
+    ['call-recordings', async () => database.run({ kind: 'retention' }, count('call-recordings', await eraseRecordings(database, storage)))],
   ];
   for (const [kind, run] of steps) {
     try {

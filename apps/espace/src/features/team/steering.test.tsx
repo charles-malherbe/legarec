@@ -2,7 +2,7 @@ import { billingTotals, vatNumber, type Member } from '@legarec/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
@@ -354,6 +354,34 @@ it('limits reports to the officer’s own results', async () => {
   expect(data.scope).toBe('PERSONAL');
   expect(data.team.map((item) => item.id)).toEqual(['hb']);
   expect((await call('dev', '/reports?creditor=all')).status).toBe(403);
+});
+
+describe('the recordings of the calls (question 245)', () => {
+  it('plays the recording read from the API, then stops it', async () => {
+    const played: string[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:enregistrement');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (this: HTMLMediaElement) {
+      played.push(this.src);
+      return Promise.resolve();
+    });
+    const paused = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Écouter : appel 11:42, Groupe Hélio' }));
+    expect(await screen.findByRole('button', { name: 'Pause : appel 11:42, Groupe Hélio' })).toHaveAttribute('aria-pressed', 'true');
+    expect(played).toEqual(['blob:enregistrement']);
+    await userEvent.click(screen.getByRole('button', { name: 'Pause : appel 11:42, Groupe Hélio' }));
+    expect(await screen.findByRole('button', { name: 'Écouter : appel 11:42, Groupe Hélio' })).toBeVisible();
+    expect(paused).toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+  it('says when the recording cannot be read', async () => {
+    server.use(http.get('/api/calls/recordings/:id', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Écouter : appel 11:42, Groupe Hélio' }));
+    expect(await screen.findByText('Enregistrement indisponible.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Écouter : appel 11:42, Groupe Hélio' })).toHaveAttribute('aria-pressed', 'false');
+  });
 });
 
 describe('what the API answers before the telephony', () => {

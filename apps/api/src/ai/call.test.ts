@@ -243,6 +243,8 @@ describe('the summary of a call', () => {
 
   it('says it could not be prepared when 3CX has no recording a minute after the end of the call', async () => {
     const caseId = await newCase();
+    // The recordings of the sheets saved before are copied first (question 245), while 3CX still has them.
+    await worker.run();
     recording = () => Promise.resolve(null);
     try {
       await callAndAsk(caseId);

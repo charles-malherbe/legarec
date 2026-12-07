@@ -31,6 +31,34 @@ export function saveFile(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Plays a sound received from the API (the recording of a call), kept in memory only: never a link to it. Gives what stops
+ * it; `ended` is told when it has played to its end.
+ */
+export async function playSound(blob: Blob, ended: () => void): Promise<() => void> {
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  const stop = () => {
+    audio.pause();
+    URL.revokeObjectURL(url);
+  };
+  audio.addEventListener(
+    'ended',
+    () => {
+      stop();
+      ended();
+    },
+    { once: true },
+  );
+  try {
+    await audio.play();
+  } catch (error) {
+    stop();
+    throw error;
+  }
+  return stop;
+}
+
 export function openExternal(url: string): void {
   const { protocol, hostname } = new URL(url);
   // The other portal of a development machine.

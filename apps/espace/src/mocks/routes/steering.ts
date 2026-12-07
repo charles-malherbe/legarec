@@ -330,6 +330,26 @@ const c = (
   tone,
   recording,
 });
+/** A second of silence, WAV 8 kHz 16 bits mono: what the simulated recordings hold. */
+const silence = () => {
+  const data = 16_000;
+  const view = new DataView(new ArrayBuffer(44 + data));
+  const text = (at: number, value: string) => [...value].forEach((char, index) => view.setUint8(at + index, char.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + data, true);
+  text(8, 'WAVE');
+  text(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 16_000, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  text(36, 'data');
+  view.setUint32(40, data, true);
+  return view.buffer;
+};
 const CALLS = [
   c('c1', '11:48', 'cl', 'Bâtiplus SAS', 'demo', 'Matériaux Delta', '512 334 871 00088', 'OUT', 'En cours', 'En cours', 'success', 'LIVE'),
   c('c2', '11:42', 'hb', 'Groupe Hélio', 'helio', 'Médiatel', '319 935 185 00011', 'OUT', '6 min 12', 'Échéancier', 'warning', 'AVAILABLE'),
@@ -853,6 +873,15 @@ export const steeringHandlers = [
   http.get(
     '/api/team',
     guarded<Info>(steers, ({ request }) => HttpResponse.json(teamOf(new URL(request.url).searchParams.get('period') ?? 'day'))),
+  ),
+  // « Écouter » (question 245): the recording of a call of the list, a second of silence here; each listening audited.
+  http.get(
+    '/api/calls/recordings/:id',
+    guarded<Info>(steers, ({ params }, session) => {
+      if (!CALLS.some((item) => item.id === params.id && item.recording === 'AVAILABLE')) return notFound();
+      audit(session, 'Enregistrement d’un appel écouté');
+      return new HttpResponse(silence(), { headers: { 'content-type': 'audio/wav', 'content-disposition': 'inline; filename="enregistrement.wav"' } });
+    }),
   ),
   http.get(
     '/api/team/export',

@@ -75,6 +75,7 @@ export const AUDIT_ACTIONS = {
   DOCUMENT_SHARED: 'Document partagé au créancier',
   DOCUMENT_DOWNLOADED: 'Document téléchargé hors de ses dossiers',
   SEALED_LETTER_READ: 'Original d’un courrier avec code d’accès consulté',
+  CALL_RECORDING_PLAYED: 'Enregistrement d’un appel écouté',
   // Templates
   TEMPLATE_IMPORTED: 'Modèle importé',
   TEMPLATE_RESTORED: 'Version d’un modèle restaurée',

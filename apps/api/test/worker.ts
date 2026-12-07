@@ -10,6 +10,7 @@ import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
 import { callAiJobs } from '../src/ai/call.jobs';
 import { callJobs } from '../src/modules/calls/calls.jobs';
+import { recordingJobs } from '../src/modules/calls/recordings';
 import { SimulatedTelephony, type Telephony } from '../src/modules/calls/telephony';
 import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
@@ -310,6 +311,7 @@ export function startMailWorker(
       ...letterEventJobs(letterTracking),
       ...mailboxJobs({ vault, real: Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
       ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
+      ...recordingJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }, storageFor(test.config)),
       ...bodaccJobs({
         bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
         logger,

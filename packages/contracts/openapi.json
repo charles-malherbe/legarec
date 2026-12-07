@@ -15749,6 +15749,27 @@
         }
       }
     },
+    "/staff/calls/recordings/{id}": {
+      "get": {
+        "operationId": "CallsController_recording",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "L’enregistrement de l’appel (WAV), sous un nom neutre."
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
     "/staff/calls/{id}/hangup": {
       "post": {
         "operationId": "CallsController_hangup",
