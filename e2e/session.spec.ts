@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('signs out, signs back in and reaches a page with the keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Compte de Camille Laurent/ }).click();
+  // « Prénom NOM », as every name shown on the portals (DECISIONS.md, 05/12/2026).
+  await page.getByRole('button', { name: /Compte de Camille LAURENT/ }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Se déconnecter' }).click();
   await page.getByLabel('Adresse e-mail').fill('cl@legarec.fr');
