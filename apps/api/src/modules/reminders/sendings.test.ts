@@ -1095,6 +1095,47 @@ describe('a reminder that had to wait', () => {
 });
 
 describe('the state of the case (question 218)', () => {
+  it('lets the reminders resume while a plan is in default, and stops them again once it is caught up (question 303)', async () => {
+    const made = await eligible(test.s.officerA);
+    const said = async () =>
+      (
+        (await test.call('POST', '/staff/cases/reminders/preview', { as: 'officerA', body: { ids: [made.id] } })).body as {
+          items: { reason: string | null }[];
+        }
+      ).items[0]?.reason;
+    // Three installments, the first one due two days ago in Paris, nothing paid: « En défaut », nothing suspended.
+    const [{ id: plan, creditor_id: creditor }] = (await rows<{ id: string; creditor_id: string }>(
+      `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+       SELECT id, creditor_id, 1860000, 3, 'TRANSFER', (now() AT TIME ZONE 'Europe/Paris')::date - 2, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1
+       RETURNING id, creditor_id`,
+      [made.id, test.s.officerA],
+    )) as [{ id: string; creditor_id: string }];
+    await rows(
+      `INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents)
+       SELECT $1, $2, $3, n, (now() AT TIME ZONE 'Europe/Paris')::date - 2 + (n - 1) * 30, 620000 FROM generate_series(1, 3) n`,
+      [made.id, creditor, plan],
+    );
+    expect(await said()).toBeNull();
+    // A cheque returned unpaid catches nothing up.
+    const cheque = (status: 'RECEIVED' | 'BOUNCED', number: string) =>
+      rows(
+        `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, bounced_at, cheque_number, bank, recorded_by)
+           VALUES ($1, $2, 'CHEQUE', 620000, $3::payment_status, (now() AT TIME ZONE 'Europe/Paris')::date,
+             CASE WHEN $3::payment_status = 'BOUNCED' THEN now() END, $4, 'BNP', $5) RETURNING id),
+         a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT $1, $2, p.id, 'OVERPAYMENT', 620000 FROM p
+           RETURNING id, payment_id)
+         INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
+         SELECT $1, $2, a.payment_id, 'OVERPAYMENT', -620000, a.id FROM a WHERE $3::payment_status = 'BOUNCED'`,
+        [made.id, creditor, status, number, test.s.manager],
+      );
+    await cheque('BOUNCED', '7000001');
+    expect(await said()).toBeNull();
+    // The first installment paid: the plan is respected again, and holds the reminders.
+    await cheque('RECEIVED', '7000002');
+    expect(await said()).toBe('PLAN_RESPECTED');
+    expect(await sendings(made.id)).toEqual([]);
+  });
+
   it('refuses a reminder during a dispute or a litigation and while a plan is respected; the status « Promesse » alone suspends nothing', async () => {
     for (const status of ['DISPUTE', 'LITIGATION']) {
       const made = await eligible(test.s.officerA);

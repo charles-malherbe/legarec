@@ -10,7 +10,7 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { bindingOf } from '../debtor-access/access-codes';
 import { Ledgers, owedOf } from '../payments/ledger';
-import { nextInstallment, PLAN_INSTALLMENTS } from '../payments/plans';
+import { nextInstallment, PLAN_INSTALLMENTS, respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
 import { keysIn } from '../vault/internal-keys';
@@ -87,7 +87,7 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
   if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
   // What has changed since the request stops it as it would have then: a promise of payment noted meanwhile too (question 218).
-  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
+  const suspended = suspensionOf(found.status, await respectedOf(tx, caseId, found._count.plans, today), promisedUntil(found.calls, today));
   if (suspended) return { refusal: suspended } as const;
   const ledger = await new Ledgers(database, new Audit(database)).read(caseId, dayOf(new Date()));
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
@@ -176,7 +176,7 @@ async function proposalFactsOf(tx: Transaction, caseId: string, contactId: strin
   if (!found || !contact) return { refusal: found ? 'NO_EMAIL' : 'CASE_CLOSED' } as const;
   if (found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren) return { refusal: 'INDIVIDUAL' } as const;
   // The proposal answers the debtor: a promise of payment does not hold it (question 218).
-  const suspended = suspensionOf(found.status, found._count.plans, null);
+  const suspended = suspensionOf(found.status, await respectedOf(tx, caseId, found._count.plans, dayOf(new Date())), null);
   if (suspended) return { refusal: suspended } as const;
   if (found.plans.length === 0) return { refusal: 'NO_PLAN_PROPOSED' } as const;
   return {
