@@ -99,7 +99,7 @@ const sortedMessage = async () => {
 };
 
 beforeAll(async () => {
-  test = await startApp([], { env: ON });
+  test = await startApp([], { services: ON });
   worker = startMailWorker(test, { ai: on()! });
   jobs = new Database(test.database.url('jobs'));
   const [creditor] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('IA Delta') RETURNING id");

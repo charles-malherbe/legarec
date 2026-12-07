@@ -6,6 +6,7 @@ import { resumeSweep, sweepFiles, sweepHeld } from './platform/queue/maintenance
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { storageFor } from './platform/storage/storage';
+import { readServices } from './modules/settings/services';
 import { ORPHAN_DELAY_MS, ORPHANS_PER_RUN, SweepInterrupted, SweepRefused, type Swept } from './platform/storage/sweep';
 
 /**
@@ -41,7 +42,8 @@ if (!valid) {
       process.stdout.write('Effacement des fichiers sans ligne repris : il aura lieu chaque nuit.\n');
     } else {
       const keys = storageKeys(new Vault(config), (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work));
-      const found = await sweepFiles(database, logger, storageFor(config, { keys }), expected === null ? 'count' : 'force', expected ?? undefined);
+      const place = async () => (await database.run({ kind: 'worker', job: 'service-settings' }, (tx) => readServices(tx, config.NODE_ENV))).bucket;
+      const found = await sweepFiles(database, logger, storageFor(config, { place, keys }), expected === null ? 'count' : 'force', expected ?? undefined);
       const left = found.orphans + found.parts - found.erased;
       process.stdout.write(
         said(found) +

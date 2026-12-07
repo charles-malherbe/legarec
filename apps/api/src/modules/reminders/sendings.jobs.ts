@@ -29,10 +29,10 @@ interface Parts {
   /** In production, a missing key makes the sending wait; elsewhere it is simulated and nothing leaves the machine. */
   production: boolean;
   /**
-   * `RESEND_ENV=production`, said in so many words: the reminders leave for the debtors. Without it, whatever NODE_ENV says,
+   * « Production » in Paramètres techniques › E-mails (was RESEND_ENV), read again each minute: the reminders leave for the debtors. Without it, whatever NODE_ENV says,
    * a key only writes to the test addresses.
    */
-  real: boolean;
+  real: () => boolean;
   /** Addresses of the firm a test key may write to, outside production. */
   devRecipients: readonly string[];
   /** What a simulated sending does with the message (a private folder in development, nothing in the tests). */
@@ -553,7 +553,7 @@ export function sendingJobs({
         );
         const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
         if (!key && production) throw new TryLater('NO_KEY');
-        if (key && !real && !allowedOutsideProduction(facts.to, devRecipients)) return fail(asApplication, sending, caseId, 'DEV_RECIPIENT');
+        if (key && !real() && !allowedOutsideProduction(facts.to, devRecipients)) return fail(asApplication, sending, caseId, 'DEV_RECIPIENT');
         // From here on, a second run sends nothing. A joined letter is kept in the case with the line, at the same moment.
         let attachment: Attachment | undefined;
         if (letter && letters) {

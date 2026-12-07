@@ -15,7 +15,7 @@ import type { z } from 'zod';
 import { aiSettings } from '../../ai/ai.jobs';
 import { CALL_SUMMARY_SETTING } from '../../ai/call.jobs';
 import { callProposal } from '../../ai/prompts/call-summary';
-import { aiSetup } from '../../ai/provider';
+import { readAiSetup } from '../settings/services';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database, type Transaction } from '../../platform/database/database';
@@ -216,7 +216,7 @@ export class CallsService {
     );
     const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
     const tcx = await this.reachable();
-    const aiAfterCall = tcx === 'CONNECTED' && this.summaries(settings);
+    const aiAfterCall = tcx === 'CONNECTED' && (await this.summaries(settings));
     const targets = await this.targets(kept, today, actor, aiAfterCall);
     const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
     const lastOpen = today_.findLast((row) => row.endedAt === null);
@@ -289,8 +289,8 @@ export class CallsService {
   }
 
   /** The assistant summarizes the calls: the AI and its transcription configured on the server, and on in Paramètres › Assistant IA. */
-  private summaries(settings: SettingValues): boolean {
-    return aiSetup(this.config)?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
+  private async summaries(settings: SettingValues): Promise<boolean> {
+    return (await readAiSetup(this.database.tx, this.config.NODE_ENV))?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
   }
 
   /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
@@ -653,7 +653,7 @@ export class CallsService {
   async aiSummary(actor: StaffActor, caseId: string): Promise<void> {
     const found = await this.acting(actor, caseId);
     const { tx } = this.database;
-    if (!this.summaries(await SettingValues.read(tx)) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
+    if (!(await this.summaries(await SettingValues.read(tx))) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
     const call = await this.lastCall(found.id, actor);
     if (!call?.endedAt) throw conflict('NO_CALL');
     await this.limits.take(SUMMARY_LIMIT, actor.userId);

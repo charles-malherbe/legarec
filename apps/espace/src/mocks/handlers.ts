@@ -4,6 +4,8 @@ import {
   dashboardExportQuery,
   hasDelegation,
   isDirectorField,
+  isServiceMode,
+  turnsOn,
   loginRequest,
   PROOF_MINUTES,
   sensitiveAction,
@@ -151,12 +153,17 @@ const checkProof = http.all('/api/*', async ({ request }) => {
   const path = new URL(request.url).pathname.replace('/api', '');
   const action = sensitiveAction(request.method, path);
   if (!session || !action || Date.now() - state.provedAt <= PROOF_MINUTES * 60_000) return undefined;
+  // A service put in production in Paramètres techniques asks for the proof too (07/12/2026), of whoever may change them.
+  let serviceOn = false;
   if (action === 'PUT /settings/:scope/:id') {
-    const sent = (await request.clone().json()) as Record<string, unknown>;
-    if (!Object.keys(sent).some((field) => isDirectorField(path.split('/').at(-1) ?? '', field))) return undefined;
+    const sent = (await request.clone().json()) as Record<string, string | boolean>;
+    const id = path.split('/').at(-1) ?? '';
+    serviceOn = path.includes('/techniques/') && Object.entries(sent).some(([field, value]) => isServiceMode(id, field) && turnsOn(value));
+    if (!serviceOn && !Object.keys(sent).some((field) => isDirectorField(id, field))) return undefined;
   }
   const mayDo =
     session.role === 'DIRECTOR' ||
+    (serviceOn && hasDelegation(session, 'TECHNICAL')) ||
     action.includes('/account/') ||
     (action.includes('/secrets')
       ? hasDelegation(session, 'TECHNICAL')

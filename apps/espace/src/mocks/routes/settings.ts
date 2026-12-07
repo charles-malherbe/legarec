@@ -7,6 +7,9 @@ import {
   hasDelegation,
   isFirmIdentity,
   isLetterMode,
+  isServiceMode,
+  SERVICE_MODES,
+  turnsOn,
   INTERNAL_SECRETS,
   secretValueIssue,
   SERVICE_SECRETS,
@@ -315,6 +318,13 @@ export const settingsHandlers = [
         if (session.role !== 'DIRECTOR') return forbidden();
         audit(session, `Courriers MySendingBox passés en ${changes[mode] === 'Production' ? 'production' : 'test'}`);
       }
+      // The modes of the services (07/12/2026): each change said in the journal, as the API does.
+      for (const field of Object.keys(changes).filter((id) => scope === 'technical' && isServiceMode(item.id, id)))
+        audit(
+          session,
+          `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${turnsOn(changes[field]!) ? 'en production' : 'hors production'}`,
+          'TECHNICAL',
+        );
       audit(session, `Paramètres modifiés : ${item.title}`, scope === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE');
       versions[key] = (versions[key] ?? 0) + Object.keys(changes).length;
       item.blocks = item.blocks.map((entry) => ({

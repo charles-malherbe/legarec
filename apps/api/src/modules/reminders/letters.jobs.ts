@@ -40,10 +40,10 @@ interface Parts {
   /** In production, a missing key makes the letter wait; elsewhere it is simulated and nothing leaves the machine. */
   production: boolean;
   /**
-   * `MYSENDINGBOX_ENV=production`, said in so many words: the letters are posted with the `live_` key. Without it, only the
+   * « Production » in Paramètres techniques › Courriers (was MYSENDINGBOX_ENV), read again each minute: the letters are posted with the `live_` key. Without it, only the
    * `test_` key is read, and MySendingBox posts nothing.
    */
-  real: boolean;
+  real: () => boolean;
   /** Where the address of the debtor's portal is read: never a personal link (question 112). */
   portal: string;
   /**
@@ -555,7 +555,7 @@ export function letterJobs({
       const settings = await asApplication((tx) => SettingValues.read(tx));
       const hours = contactHours((field) => settings.text('firm', 'relances', field));
       // Both are required for a real letter (05/12/2026): the server, and « Production » chosen by the Director.
-      const live = real && settings.text('firm', 'cabinet', 'letters') === 'Production';
+      const live = real() && settings.text('firm', 'cabinet', 'letters') === 'Production';
       const moment = now();
       // One that has waited too long never leaves (a key, a value of the firm).
       if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
@@ -587,7 +587,7 @@ export function letterJobs({
       );
       const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
       if (!key && production) throw new TryLater('NO_KEY');
-      // Outside `MYSENDINGBOX_ENV=production` and « Production », only a key that posts nothing.
+      // Outside « Production » of the server and of the Director, only a key that posts nothing.
       if (key && !live && !key.startsWith('test_')) return fail(asApplication, sending, caseId, 'TEST_KEY_REQUIRED');
       // The document is in the case already: the line names it as it is taken, once.
       if (template === 'DOCUMENT') {

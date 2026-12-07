@@ -21,6 +21,7 @@ import { RateLimits } from './platform/limits/rate-limits';
 import { LOGGER, type AppLogger } from './platform/logging/logger';
 import { Outbox } from './platform/queue/outbox';
 import { fileLeft, Storage, storageFor } from './platform/storage/storage';
+import { readServices } from './modules/settings/services';
 import { VALKEY, type Valkey } from './platform/queue/valkey';
 
 export interface AppParts {
@@ -58,9 +59,14 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
         Outbox,
         {
           provide: Storage,
-          // The keys of the bucket are read in the transaction of the request that handles a file, with its rights.
+          // The bucket (Paramètres techniques › Stockage des fichiers) and its keys are read in the transaction of the
+          // request that handles a file, with its rights.
           useFactory: (config: Config, database: Database, vault: Vault, logger: AppLogger) =>
-            storageFor(config, { keys: storageKeys(vault, (work) => work(database.tx)), left: fileLeft(logger) }),
+            storageFor(config, {
+              place: async () => (await readServices(database.tx, config.NODE_ENV)).bucket,
+              keys: storageKeys(vault, (work) => work(database.tx)),
+              left: fileLeft(logger),
+            }),
           inject: [CONFIG, Database, Vault, LOGGER],
         },
         RateLimits,

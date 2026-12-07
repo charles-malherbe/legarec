@@ -27,6 +27,11 @@ const STATUS: Record<string, [string, Tone]> = {
   telephonie: ['3CX connecté · 4 postes', 'success'],
   emails: ['Resend et OVH connectés', 'success'],
   boites: ['1 boîte à reconnecter', 'warning'],
+  // Paramètres techniques since 07/12/2026: as the API says it, a deployment where everything is in service.
+  courriers: ['Serveur en production', 'success'],
+  smspartner: ['En production', 'success'],
+  assistant: ['Coupé', 'warning'],
+  stockage: ['Disque du serveur', 'neutral'],
   integrations: ['5 intégrations actives', 'success'],
   secrets: ['2 secrets à renouveler', 'warning'],
   audit: ['Dernière action il y a 2 min', 'neutral'],

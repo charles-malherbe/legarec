@@ -113,7 +113,7 @@ const callAndAsk = async (caseId: string) => {
 };
 
 beforeAll(async () => {
-  test = await startApp([], { env: ON });
+  test = await startApp([], { services: ON });
   const setup = aiSetup(
     { ...ON, NODE_ENV: 'test', AI_PRICE_INPUT: 1, AI_PRICE_OUTPUT: 2, AI_PRICE_TRANSCRIPTION: 0.06 } as never,
     new SimulatedProvider(

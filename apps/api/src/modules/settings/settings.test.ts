@@ -1,10 +1,12 @@
-import { FIRM_IDENTITY_FIELDS, firmGroups, settingsHub, settingsSection, technicalGroups } from '@legarec/contracts';
+import { FIRM_IDENTITY_FIELDS, firmGroups, SERVICE_SETTINGS, settingsHub, settingsSection, technicalGroups } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { databaseCode } from '../../platform/database/codes';
 import { Database } from '../../platform/database/database';
 import { Vault } from '../vault/vault';
+import { aiSetup } from '../../ai/provider';
+import { LiveServices, readServices, serviceSetup } from './services';
 import { SettingValues } from './values';
 
 /** Example IBAN of the international standard, not a real account. */
@@ -412,5 +414,114 @@ describe('two changes', () => {
     expect(await rows("SELECT updated_by, on_behalf_of_id, version FROM settings WHERE key = 'firm.relances.calls'")).toEqual([
       { updated_by: who, on_behalf_of_id: behalf(who), version: 3 },
     ]);
+  });
+});
+
+describe('the settings of the services (07/12/2026)', () => {
+  const read = (actor: Parameters<Database['run']>[0]) => db.run(actor, (tx) => readServices(tx, 'production'));
+
+  it('are typed by the Director or the Developer, each change of a mode written in the journal', async () => {
+    expect((await field('director', 'techniques/emails', 'mode')).value).toBe('Test');
+    expect((await put('manager', 'techniques/emails', { mode: 'Production' })).status).toBe(403);
+    expect((await put('developer', 'techniques/emails', { mode: 'Production' })).status).toBe(204);
+    expect((await put('director', 'techniques/smspartner', { mode: 'Production' })).status).toBe(204);
+    expect((await put('director', 'techniques/assistant', { enabled: true, fast: 'modele-rapide' })).status).toBe(204);
+    expect((await put('director', 'techniques/emails', { mode: 'Test' })).status).toBe(204);
+    const actions = (await rows<{ action: string }>('SELECT action FROM audit_log ORDER BY occurred_at')).map((row) => row.action);
+    expect(actions).toEqual(expect.arrayContaining(['EMAILS_SET_TO_PRODUCTION', 'SMS_SET_TO_PRODUCTION', 'AI_SERVER_ENABLED', 'EMAILS_SET_TO_TEST']));
+  });
+
+  it.each([
+    ['assistant', { 'price-input': 'quarante' }],
+    ['assistant', { 'price-transcription': '150' }],
+    ['assistant', { 'base-url': 'http://ia.exemple.test' }],
+    ['assistant', { fast: 'modèle rapide' }],
+    ['assistant', { provider: 'OpenAI' }],
+    ['stockage', { bucket: 'Legarec_Documents' }],
+    ['stockage', { bucket: 'legarec-documents', region: '' }],
+    ['secrets', { url: 'http://api.legarec.fr' }],
+    ['emails', { mode: 'production' }],
+  ])('refuse what the screen refuses: %s %j', async (id, body) => {
+    expect((await put('director', `techniques/${id}`, body)).status).toBe(422);
+  });
+
+  it('are read by whoever handles a file or the AI, and nothing else of the technical settings', async () => {
+    await put('director', 'techniques/securite', { x5: false });
+    await put('director', 'techniques/stockage', { bucket: 'legarec-documents' });
+    for (const actor of [
+      { kind: 'staff', userId: test.s.officerA, role: 'CLAIMS_OFFICER', delegations: [] },
+      { kind: 'partner', userId: test.s.partnerA, creditorId: test.s.creditorA },
+      { kind: 'debtor', debtorId: test.s.debtorA },
+    ] as const) {
+      const keys = await db.run(actor, (tx) => tx.$queryRaw<{ key: string }[]>`SELECT key FROM app.service_settings()`);
+      expect(keys.map((row) => row.key)).toEqual(['technical.stockage.bucket']);
+      expect((await read(actor)).bucket).toEqual({ bucket: 'legarec-documents', region: 'eu-west-par' });
+    }
+  });
+});
+
+describe('what the services run with', () => {
+  const stored = (values: Record<string, string | boolean>) => (key: string) => values[key];
+
+  it('is the safe value when nothing is set: tests, simulations, no AI, no bucket', () => {
+    for (const nodeEnv of ['production', 'test'])
+      expect(serviceSetup(() => undefined, nodeEnv)).toMatchObject({
+        resend: false,
+        ovh: false,
+        letters: false,
+        sms: false,
+        api: 'https://api.legarec.fr',
+        bucket: null,
+        ai: { AI_ENABLED: undefined },
+      });
+  });
+
+  it('puts a service in production in production only, whatever is recorded elsewhere', () => {
+    const all = stored({
+      [SERVICE_SETTINGS.RESEND_ENV]: 'Production',
+      [SERVICE_SETTINGS.OVH_ENV]: 'Production',
+      [SERVICE_SETTINGS.MYSENDINGBOX_ENV]: 'Production',
+      [SERVICE_SETTINGS.SMSPARTNER_ENV]: 'Production',
+      [SERVICE_SETTINGS.S3_DOCUMENTS_BUCKET]: 'legarec-documents',
+    });
+    expect(serviceSetup(all, 'production')).toMatchObject({ resend: true, ovh: true, letters: true, sms: true, bucket: { bucket: 'legarec-documents' } });
+    for (const nodeEnv of ['development', 'test'])
+      expect(serviceSetup(all, nodeEnv)).toMatchObject({ resend: false, ovh: false, letters: false, sms: false, bucket: null });
+  });
+
+  it('turns the AI on only with everything, and never with the simulated provider in production', () => {
+    const on = {
+      [SERVICE_SETTINGS.AI_ENABLED]: true,
+      [SERVICE_SETTINGS.AI_PROVIDER]: 'Simulé (hors production)',
+      [SERVICE_SETTINGS.IA_MODELE_RAPIDE]: 'modele-rapide',
+      [SERVICE_SETTINGS.IA_MODELE_AVANCE]: 'modele-avance',
+      [SERVICE_SETTINGS.AI_PRICE_INPUT]: '0,40',
+      [SERVICE_SETTINGS.AI_PRICE_OUTPUT]: '2',
+    };
+    const setup = serviceSetup(stored(on), 'test');
+    expect(setup.ai).toMatchObject({ AI_ENABLED: 'true', AI_PROVIDER: 'simulated', AI_PRICE_INPUT: 0.4, AI_PRICE_OUTPUT: 2 });
+    expect(aiSetup(setup.ai)).not.toBeNull();
+    expect(aiSetup(serviceSetup(stored(on), 'production').ai)).toBeNull();
+    expect(aiSetup(serviceSetup(stored({ ...on, [SERVICE_SETTINGS.AI_ENABLED]: false }), 'test').ai)).toBeNull();
+    // A value the screen would have refused is no value: the AI stays off.
+    expect(aiSetup(serviceSetup(stored({ ...on, [SERVICE_SETTINGS.AI_PRICE_INPUT]: 'quarante' }), 'test').ai)).toBeNull();
+  });
+
+  it('is read again by the worker without a restart, and kept when a reading fails', async () => {
+    let next: Record<string, string> = {};
+    let fails = false;
+    const warned: string[] = [];
+    const live = new LiveServices(
+      () => (fails ? Promise.reject(new Error('down')) : Promise.resolve(serviceSetup(stored(next), 'production'))),
+      { warn: (_fields, message) => void warned.push(message) },
+      'production',
+    );
+    expect(live.current.resend).toBe(false);
+    next = { [SERVICE_SETTINGS.RESEND_ENV]: 'Production' };
+    await live.refresh();
+    expect(live.current.resend).toBe(true);
+    fails = true;
+    await live.refresh();
+    expect([live.current.resend, warned]).toEqual([true, ['service settings unreadable, previous ones kept']]);
   });
 });
