@@ -395,6 +395,7 @@ export const ARTICLES: Article[] = [
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
               '« Le dossier diffère du répertoire » : le nom ou le code postal du dossier n’est pas celui du répertoire. Rien n’est modifié de lui-même : « Modifier le débiteur » corrige le dossier après votre confirmation.',
               'Seul le SIRET part vers le répertoire. Pas de carte pour un particulier ni pour un débiteur sans SIRET.',
+              'Avant une lettre recommandée, le récapitulatif compare aussi l’adresse du dossier à celle du répertoire : voir [Envoyer une relance, un courrier ou une LRAR](/aide/envoyer-une-relance#fiche).',
             ],
           },
           {
@@ -804,6 +805,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Un e-mail et un courrier recommandé partent avec le texte validé de leur modèle. Une lettre recommandée ne peut plus être annulée une fois envoyée.',
+          },
+          {
+            kind: 'p',
+            text: 'Pour une lettre recommandée à une entreprise, le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier ni pour un débiteur sans SIRET, ni pour un entrepreneur individuel tant que le répertoire n’a pas été interrogé depuis sa carte.',
           },
           {
             kind: 'p',
