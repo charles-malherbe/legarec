@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '07/12/2026';
 const SOON =
-  'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
+  'Tant qu’une partie n’est pas reliée à l’espace (aujourd’hui la rédaction et l’envoi des courriers), son entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ». Appels est relié depuis le 07/12/2026 : un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques.';
 
 export const ARTICLES: Article[] = [
   // Prise en main
