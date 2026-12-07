@@ -50,10 +50,10 @@ const WORKING = (() => {
 })();
 /** That day at this hour in Paris, whatever the season. */
 const at = (day: string, time: string) => {
-  const guess = new Date(`${day}T${time}:00Z`);
-  const shown = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(guess);
-  const minutes = (text: string) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
-  return new Date(guess.getTime() - (minutes(shown) - minutes(time)) * 60_000);
+  const guess = Date.parse(`${day}T${time}:00Z`);
+  // The date too: late in the evening, Paris is already on the next day of the guess.
+  const shown = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' }).format(guess);
+  return new Date(2 * guess - Date.parse(`${shown.replace(' ', 'T')}:00Z`));
 };
 /** The hour it is for the worker: a working one, unless a test says otherwise. */
 let workerNow = at(WORKING, '10:30');
@@ -973,6 +973,9 @@ describe('the reminder leaves by the provider', () => {
     expect((await remind('officerA', made)).status).toBe(204);
     await worker.run();
     asked.splice(0);
+    // The day of a notice is counted from the date PostgreSQL gives it: the real hour for the answers. On a Monday that is
+    // a public holiday, the working hour of the tests is the next day, more than a day later.
+    clock(new Date());
     expect((await answer(made)).status).toBe(204);
     expect(await notices(made.id)).toEqual([{ status: 'QUEUED', level: null }]);
     // One for the answers of a day; it holds back no reminder, and no reminder holds it back.
@@ -1035,6 +1038,7 @@ describe('the reminder leaves by the provider', () => {
     for (const other of [stopped, silent]) expect((await answer(other)).status).toBe(204);
     await worker.run();
     expect(worker.smsApi.sent).toHaveLength(after);
+    clock(at(WORKING, '10:30'));
   });
 
   it('never writes, outside production, to an address that is neither a test one nor listed by the firm', async () => {
@@ -1191,7 +1195,7 @@ describe('a promise of payment noted on the sheet of a call (question 218)', () 
     const day = shift(WORKING, -1);
     clock(at(day, '10:30'));
     expect((await noteCall('officerA', made, day)).status).toBe(204);
-    // A minute before midnight in Paris, then a minute after (`at` reads no hour past midnight in UTC).
+    // A minute before midnight in Paris, then a minute after.
     const midnight = at(WORKING, '00:00');
     clock(new Date(midnight.getTime() - 60_000));
     expect((await remind('officerA', made)).body).toEqual({ code: 'PROMISE_PENDING' });

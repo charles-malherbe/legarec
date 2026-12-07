@@ -835,9 +835,11 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
       (await rows<{ on: string | null }>("SELECT to_char(formal_notice_on, 'YYYY-MM-DD') AS on FROM cases WHERE id = $1", [found.id]))[0]!.on;
     expect(await day()).toBe(today());
     // Posted three days ago, distributed now: the interest runs from the delivery.
-    // Past the guard of the lines, which never lets a date go back: for this test only.
+    // Past the guard of the lines, which never lets a date go back: for this test only. Days of Paris: three times 24 hours
+    // would fall on another day around a change of hour.
     await test.database.admin.query(
       `BEGIN; SET LOCAL session_replication_role = replica;
+       SET LOCAL TIME ZONE 'Europe/Paris';
        UPDATE sendings SET created_at = created_at - interval '3 days', sent_at = sent_at - interval '3 days' WHERE case_id = '${found.id}';
        UPDATE cases SET formal_notice_on = formal_notice_on - 3 WHERE id = '${found.id}'; COMMIT;`,
     );

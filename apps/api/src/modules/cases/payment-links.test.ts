@@ -22,10 +22,10 @@ const WORKING = (() => {
 })();
 /** That day at this hour in Paris, whatever the season. */
 const at = (day: string, time: string) => {
-  const guess = new Date(`${day}T${time}:00Z`);
-  const shown = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(guess);
-  const minutes = (text: string) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
-  return new Date(guess.getTime() - (minutes(shown) - minutes(time)) * 60_000);
+  const guess = Date.parse(`${day}T${time}:00Z`);
+  // The date too: late in the evening, Paris is already on the next day of the guess.
+  const shown = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' }).format(guess);
+  return new Date(2 * guess - Date.parse(`${shown.replace(' ', 'T')}:00Z`));
 };
 const clock = (now: Date) => vi.spyOn(test.app.get(Clock), 'now').mockReturnValue(now);
 const send = (as: string, id: string, body: Record<string, unknown>) =>
