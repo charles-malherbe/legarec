@@ -501,6 +501,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   // The journal of the assistant: the Director and the Developer (question 178).
   ...each(['director', 'developer'], () => ({ request: 'GET /ai/journal', status: 200, answer: aiJournal })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /ai/journal', status: 403, answer: code('FORBIDDEN') })),
+  // Its file (07/12/2026): for the same two, refused to the others.
+  ...each(['director', 'developer'], () => ({ request: 'GET /ai/journal/export', status: 200 })),
+  ...each(['manager', 'officer'], () => ({ request: 'GET /ai/journal/export', status: 403, answer: code('FORBIDDEN') })),
   ...each(['director', 'developer'], () => ({ request: 'GET /secrets', status: 200, answer: secretsData })),
   ...each(['manager', 'officer'], () => ({ request: 'GET /secrets', status: 403, answer: code('FORBIDDEN') })),
   { as: 'director', request: 'POST /secrets', body: { name: 'AI_API_KEY', value: 'valeur-fictive', rotation: '90' }, status: 204 },

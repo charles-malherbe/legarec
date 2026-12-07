@@ -2151,7 +2151,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 %. Le « Journal de l’IA » garde chaque suggestion avec la décision prise.',
+            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 %. Le « Journal de l’IA » garde chaque suggestion avec la décision prise, pendant un an. Réservé au Directeur et au Développeur, il s’exporte en CSV par « Exporter le journal », dans [Paramètres › Assistant IA](/parametres/ia) : toutes les lignes gardées, avec les colonnes de l’écran, jamais la suggestion ni le texte envoyé ; la référence d’un dossier seulement pour qui peut le lire. Chaque export est inscrit au journal d’audit.',
           },
         ],
       },

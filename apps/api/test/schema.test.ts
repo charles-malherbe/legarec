@@ -1066,6 +1066,8 @@ describe('rights on the functions', () => {
     ...['ai_key', 'ai_spent', 'ai_budget_alert'].map((name) => [name, ['worker']] as [string, string[]]),
     ['operations_alert', ['retention', 'worker']],
     ...['ai_journal', 'ai_journal_totals', 'ai_month_spent'].map((name) => [name, ['staff']] as [string, string[]]),
+    // The journal of the assistant as a file (07/12/2026): the Director and the Developer, checked again inside.
+    ['ai_journal_export', ['staff']],
     ['keep_done_reminder', []],
     ['litigation_rules', []],
     ...['remittance_core', 'remittance_sources', 'remittance_summary', 'note_settlement'].map((name) => [name, []] as [string, string[]]),
@@ -1132,6 +1134,7 @@ describe('rights on the functions', () => {
       'tell_substitute',
       // An address marked as wrong after a bounce or a complaint, told to the colleague in charge of the case (question 226).
       'tell_email_trouble',
+      'ai_journal_export',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'dispute_by_call undo_call_dispute lift_dispute',

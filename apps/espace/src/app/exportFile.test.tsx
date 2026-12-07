@@ -34,9 +34,34 @@ afterEach(() => {
 describe('Exporter, on each list', () => {
   it.each([
     ['ad', '/', 'Exporter', 'GET /api/dashboard/export?creditor=all&period=month', 'tableau-de-bord', 'Indicateurs clés', 'Export CSV du tableau de bord'],
-    ['hb', '/debiteurs', 'Exporter', 'POST /api/cases/export?creditor=all&status=all&age=all&officer=all', 'debiteurs', 'Référence;Débiteur', 'Export CSV des débiteurs'],
-    ['cl', '/rapports', 'Exporter Excel', 'GET /api/reports/export?creditor=all&period=year', 'rapports', 'Indicateur;Valeur;Évolution', 'Export CSV des rapports'],
+    [
+      'hb',
+      '/debiteurs',
+      'Exporter',
+      'POST /api/cases/export?creditor=all&status=all&age=all&officer=all',
+      'debiteurs',
+      'Référence;Débiteur',
+      'Export CSV des débiteurs',
+    ],
+    [
+      'cl',
+      '/rapports',
+      'Exporter Excel',
+      'GET /api/reports/export?creditor=all&period=year',
+      'rapports',
+      'Indicateur;Valeur;Évolution',
+      'Export CSV des rapports',
+    ],
     ['cl', '/equipe', 'Exporter le rapport', 'GET /api/team/export?period=day', 'equipe', 'Collaborateur;Rôle', 'Export CSV de l’équipe'],
+    [
+      'ad',
+      '/parametres/ia',
+      'Exporter le journal',
+      'GET /api/ai/journal/export',
+      'journal-ia',
+      'Date;Fonction;Dossier;Collaborateur',
+      'Export CSV du journal de l’IA',
+    ],
   ])('%s on %s: downloads the CSV the API builds, under a neutral name', async (account, path, label, request, name, start, journal) => {
     openAs(account, path);
     const button = await screen.findByRole('button', { name: label }, { timeout: 5000 });
