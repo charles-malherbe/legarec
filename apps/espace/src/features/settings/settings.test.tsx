@@ -381,6 +381,8 @@ describe('mailboxes', () => {
     expect((await call('dev', '/mailboxes', { ...box, local: 'nouvelle', sizeMb: 999999 })).status).toBe(422);
     expect((await call('dev', '/mailboxes', { ...box, local: 'nouvelle', requestId: 'perdue' })).status).toBe(409);
     expect((await call('cl', '/members', { ...person, email: 'AC@legarec.fr' })).status).toBe(204);
+    // Out of the reserved addresses since 07/12/2026, at the request of the firm.
+    expect((await call('cl', '/members', { ...person, firstName: 'Léa', email: 'administratif@legarec.fr' })).status).toBe(204);
     const asked = ((await (await call('dev', '/mailboxes')).json()) as { requests: { id: string }[] }).requests[0];
     // The address sent by the screen is ignored: the one of the request is created.
     expect((await call('dev', '/mailboxes', { ...box, local: 'autre', requestId: asked?.id })).status).toBe(200);
