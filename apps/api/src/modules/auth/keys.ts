@@ -13,6 +13,8 @@ export class AuthKeys {
   private readonly links: Buffer[];
   private readonly devices: Buffer;
   private readonly lookups: Buffer;
+  /** Tokens of the service accounts: from the master key, so that renewing the signing key does not cut n8n off. */
+  private readonly services: Buffer[];
   /** Key of the counters of the debtors, whatever their identifier (the sign-in of a debtor hashes their id with it). */
   readonly debtorCounters: Buffer;
   /** Secrets of the authentication applications. */
@@ -27,6 +29,7 @@ export class AuthKeys {
     // Not from the signing key: renewing it must not forget a lock.
     this.lookups = deriveKey(master, 'lookup');
     this.debtorCounters = deriveKey(master, 'debtor-counter');
+    this.services = [master, ...older].map((key) => deriveKey(key, 'service-account'));
     this.vault = new Keyring(
       deriveKey(master, 'second-factor'),
       older.map((key) => deriveKey(key, 'second-factor')),
@@ -38,6 +41,8 @@ export class AuthKeys {
   linkHash = (token: string): Buffer => digest(this.links[0]!, token);
   linkHashes = (token: string): string[] => this.links.map((key) => digest(key, token).toString('hex'));
   deviceHash = (token: string): Buffer => digest(this.devices, token);
+  serviceHash = (token: string): Buffer => digest(this.services[0]!, token);
+  serviceHashes = (token: string): string[] => this.services.map((key) => digest(key, token).toString('hex'));
   /** A link of a letter or a text message to the space of the debtor: from the master key, so that renewing the signing key keeps it. */
   debtorLink = (token: string): Buffer => digest(this.lookups, `debtor-link:${token}`);
   /** Keyed fingerprint of an access code: what the sign-in of a debtor compares, without the code being opened. */

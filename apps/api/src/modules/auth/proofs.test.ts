@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { SENSITIVE_ACTIONS, type SensitiveAction } from '@legarec/contracts';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHEAP, ORIGINS, startApp, type TestApp } from '../../../test/app';
@@ -36,6 +37,14 @@ const secret = async () => {
   await rows("DELETE FROM vault_secrets WHERE name = 'AI_API_KEY'");
   return (await rows<{ id: string }>("INSERT INTO vault_secrets (name, value_cipher) VALUES ('AI_API_KEY', '\\x00') RETURNING id"))[0]!.id;
 };
+const serviceAccount = async () =>
+  (
+    await rows<{ id: string }>("INSERT INTO service_accounts (name, scopes, token_hash, created_by) VALUES ($1, '{STATUS}', $2, $3) RETURNING id", [
+      `n8n-${Math.random()}`,
+      randomBytes(32),
+      test.s.director,
+    ])
+  )[0]!.id;
 
 beforeAll(async () => {
   freezeClock();
@@ -175,6 +184,28 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
     changed: audited('SECRET_RENEWED'),
   },
   'POST /secrets/:id/revoke': { method: 'post', path: async () => `/secrets/${await secret()}/revoke`, status: 204, changed: audited('SECRET_REVOKED') },
+  'POST /service-accounts': {
+    method: 'post',
+    path: async () => {
+      await rows("UPDATE service_accounts SET token_hash = NULL, revoked_at = now(), revoked_by = created_by WHERE name = 'n8n' AND revoked_at IS NULL");
+      return '/service-accounts';
+    },
+    body: { name: 'n8n', scopes: ['STATUS'] },
+    status: 200,
+    changed: audited('SERVICE_ACCOUNT_CREATED'),
+  },
+  'POST /service-accounts/:id/renew': {
+    method: 'post',
+    path: async () => `/service-accounts/${await serviceAccount()}/renew`,
+    status: 200,
+    changed: audited('SERVICE_ACCOUNT_RENEWED'),
+  },
+  'POST /service-accounts/:id/revoke': {
+    method: 'post',
+    path: async () => `/service-accounts/${await serviceAccount()}/revoke`,
+    status: 204,
+    changed: audited('SERVICE_ACCOUNT_REVOKED'),
+  },
 };
 
 describe('a sensitive action', () => {

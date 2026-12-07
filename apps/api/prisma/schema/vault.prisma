@@ -37,3 +37,26 @@ model VaultSecret {
 
   @@map("vault_secrets")
 }
+
+/// Rights of a service account (lot X): a closed list, one scope per family of `/service` routes.
+enum ServiceScope {
+  STATUS
+
+  @@map("service_scope")
+}
+
+/// Accounts with which n8n calls the API (`/service`). Only the keyed digest of the token is kept, and erased when revoked.
+model ServiceAccount {
+  id         String         @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  name       String
+  scopes     ServiceScope[]
+  tokenHash  Bytes?         @unique @map("token_hash")
+  createdBy  String         @map("created_by") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  renewedAt  DateTime       @default(now()) @map("renewed_at") @db.Timestamptz(3)
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokedBy  String?        @map("revoked_by") @db.Uuid
+  lastUsedAt DateTime?      @map("last_used_at") @db.Timestamptz(3)
+
+  @@map("service_accounts")
+}

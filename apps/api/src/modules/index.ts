@@ -77,6 +77,8 @@ import { SettingsController } from './settings/settings.controller';
 import { ShellController } from './shell/shell.controller';
 import { SupportController } from './support/support.controller';
 import { SecretsController } from './vault/secrets.controller';
+import { ServiceAccountsController, ServiceController } from './service-accounts/service-accounts.controller';
+import { ServiceTokens } from './auth/service-tokens';
 import { MailboxesController } from './mailboxes/mailboxes.controller';
 import { EmailsController } from './emails/emails.controller';
 import { SmsController } from './sms/sms.controller';
@@ -112,6 +114,8 @@ export const controllers: Type[] = [
   ReportsController,
   TeamController,
   SecretsController,
+  ServiceAccountsController,
+  ServiceController,
   MailboxesController,
   EmailsController,
   SmsController,
@@ -139,6 +143,7 @@ export const providers: Provider[] = [
   Accounts,
   Sessions,
   SessionResolver,
+  ServiceTokens,
   SecondFactors,
   SessionViews,
   SignIn,

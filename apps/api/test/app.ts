@@ -88,6 +88,9 @@ export async function startApp(controllers: Type[] = [], { env = {}, services, n
     partnerB: { kind: 'partner', userId: s.partnerB, creditorId: s.creditorB },
     debtorA: { kind: 'debtor', debtorId: s.debtorA },
     debtorB: { kind: 'debtor', debtorId: s.debtorB },
+    // n8n (lot X): one account with its scope, and the same without any.
+    service: { kind: 'service', accountId: s.service, scopes: ['STATUS'] },
+    serviceWithout: { kind: 'service', accountId: s.service, scopes: [] },
   });
   const logger = createLogger('debug', new Writable({ write: (chunk: Buffer, _encoding, done) => (logs.push(chunk.toString()), done()) }));
   const pool = new Database(config.DATABASE_URL);

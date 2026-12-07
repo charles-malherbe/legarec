@@ -18,6 +18,8 @@ import {
   type GdprRequest,
   type Mailbox,
   type SecretItem,
+  newServiceAccount,
+  type ServiceAccountItem,
   type Session,
   type SettingsHub,
   settingProblems,
@@ -128,6 +130,17 @@ const logBox = (session: Session, what: string) => {
 const drawPassword = () =>
   [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'[byte % 56]).join('');
 
+/** Service accounts of n8n (lot X): the token is drawn here and answered once, never kept. */
+const seedServiceAccounts = (): ServiceAccountItem[] => [
+  { id: 'sa-n8n', name: 'n8n', scopes: ['STATUS'], createdBy: 'Thomas Giraud', created: '2 déc. 2026', renewed: 'Hier à 09:12', used: 'il y a 3 min' },
+];
+let serviceAccounts = seedServiceAccounts();
+const drawServiceToken = () =>
+  `lgs_${[...crypto.getRandomValues(new Uint8Array(32))]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 43)}`;
+
 const seedRegistry = (): GdprRequest[] => [
   {
     id: 'g1',
@@ -196,6 +209,7 @@ export const resetSettings = () => {
   resetAudit();
   groups = seedGroups();
   secrets = seedSecrets();
+  serviceAccounts = seedServiceAccounts();
   boxes = seedBoxes();
   boxHistory = [];
   registry = seedRegistry();
@@ -403,6 +417,41 @@ export const settingsHandlers = [
         'TECHNICAL',
       );
       return done();
+    }),
+  ),
+  http.get(
+    '/api/service-accounts',
+    guarded(canAccessTechnicalSettings, () => HttpResponse.json({ items: serviceAccounts })),
+  ),
+  http.post(
+    '/api/service-accounts',
+    guarded<Info>(edits, async ({ request }, session) => {
+      const parsed = newServiceAccount.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { name, scopes } = parsed.data;
+      if (serviceAccounts.some((entry) => entry.name === name)) return HttpResponse.json({ code: 'NAME_TAKEN' }, { status: 409 });
+      serviceAccounts = [
+        ...serviceAccounts,
+        { id: `sa${serviceAccounts.length + 1}`, name, scopes, createdBy: 'Vous', created: 'Aujourd’hui', renewed: 'À l’instant', used: 'jamais' },
+      ];
+      audit(session, `Compte de service créé : ${scopes.length} portées`, 'TECHNICAL');
+      return HttpResponse.json({ token: drawServiceToken() });
+    }),
+  ),
+  http.post(
+    '/api/service-accounts/:id/:action',
+    guarded<Info>(edits, ({ params }, session) => {
+      const item = serviceAccounts.find((entry) => entry.id === params.id);
+      if (!item || !['renew', 'revoke'].includes(String(params.action))) return notFound();
+      if (params.action === 'revoke') {
+        // Revoked at once: it leaves the list, the audit keeps its trace.
+        serviceAccounts = serviceAccounts.filter((entry) => entry !== item);
+        audit(session, 'Compte de service révoqué', 'TECHNICAL');
+        return done();
+      }
+      serviceAccounts = serviceAccounts.map((entry) => (entry === item ? { ...entry, renewed: 'À l’instant' } : entry));
+      audit(session, 'Jeton d’un compte de service renouvelé', 'TECHNICAL');
+      return HttpResponse.json({ token: drawServiceToken() });
     }),
   ),
   http.get(
