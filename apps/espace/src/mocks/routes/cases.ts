@@ -704,7 +704,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'h2',
         title: 'Relance n°2 envoyée par e-mail',
-        detail: 'Modèle « Relance ferme » · ouvert le 13 nov.',
+        detail: 'Modèle « Relance ferme » · distribué le 13 nov.',
         date: '12 nov. 2026',
         actor: 'automatique',
         onBehalfOf: null,
