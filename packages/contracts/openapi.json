@@ -4838,7 +4838,8 @@
                               "LEVEL_CHANGED",
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
-                              "NO_PLAN_PROPOSED"
+                              "NO_PLAN_PROPOSED",
+                              "ADDRESS_TO_CHECK"
                             ]
                           }
                         },
@@ -13576,7 +13577,8 @@
                               "LEVEL_CHANGED",
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
-                              "NO_PLAN_PROPOSED"
+                              "NO_PLAN_PROPOSED",
+                              "ADDRESS_TO_CHECK"
                             ]
                           }
                         },
@@ -13660,7 +13662,8 @@
                               "LEVEL_CHANGED",
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
-                              "NO_PLAN_PROPOSED"
+                              "NO_PLAN_PROPOSED",
+                              "ADDRESS_TO_CHECK"
                             ]
                           }
                         },
@@ -14129,6 +14132,33 @@
                       ],
                       "additionalProperties": false
                     },
+                    "addressCheck": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "since": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "WRONG_ADDRESS",
+                            "RETURNED"
+                          ]
+                        },
+                        "sending": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "since",
+                        "reason",
+                        "sending"
+                      ],
+                      "additionalProperties": false
+                    },
                     "register": {
                       "nullable": true,
                       "type": "object",
@@ -14515,6 +14545,7 @@
                     "invoices",
                     "history",
                     "correctable",
+                    "addressCheck",
                     "register",
                     "exchanges",
                     "payments",
@@ -14719,6 +14750,28 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/address/confirm": {
+      "post": {
+        "operationId": "CasesController_confirmAddress",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
           ]
         }
       }

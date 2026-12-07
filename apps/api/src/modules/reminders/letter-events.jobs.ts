@@ -43,8 +43,31 @@ export interface LetterTracking {
 /** The code of a failure of La Poste for the journal, never its text. */
 const failureOf = (error: unknown) => (error instanceof Error && /^PROVIDER_[A-Z_]+$/u.test(error.message) ? error.message : 'UNEXPECTED');
 
-const note = (tx: Transaction, caseId: string, kind: string, title: string, detail: string, tone: 'success' | 'info' | 'danger') =>
+const note = (tx: Transaction, caseId: string, kind: string, title: string, detail: string, tone: 'success' | 'info' | 'warning' | 'danger') =>
   tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, ${kind}, ${title}, ${detail}, ${tone}::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
+
+/**
+ * A letter came back for want of a right address (lot 7, 07/12/2026): the address of the case is « à vérifier », and no
+ * letter leaves for it until a colleague confirms or changes it. Said wrong by MySendingBox or La Poste, or returned
+ * without any notice of the postman: a registered letter returned after a notice was not collected, its address is right.
+ * Only when nobody typed nor confirmed the address since the letter was asked, and once: the first letter back is kept.
+ * Neither the creditor nor anyone else is told (question 340); the history of the case says it.
+ */
+async function holdAddress(tx: Transaction, line: Line, at: Date, reason: string, about: string): Promise<void> {
+  const held = await tx.$executeRaw`
+    UPDATE cases SET address_check_since = ${at}, address_check_sending = ${line.id}::uuid
+    WHERE id = ${line.case_id}::uuid AND address_check_since IS NULL AND anonymized_at IS NULL
+      AND (address_checked_at IS NULL OR address_checked_at <= ${line.created_at})`;
+  if (held)
+    await note(
+      tx,
+      line.case_id,
+      'ADDRESS_TO_CHECK',
+      'Adresse à vérifier',
+      `${about} · ${reason} : aucun courrier ne part avant que l’adresse soit confirmée ou corrigée`,
+      'warning',
+    );
+}
 
 /**
  * Each fact once, on the line and in the history of the case; a fact already written never changes. True when one was.
@@ -64,6 +87,8 @@ async function apply(tx: Transaction, line: Line, track: LetterTrack, number: st
     await tx.sending.updateMany({ where: { id: line.id, confirmedAt: null }, data: { confirmedAt: within(track.posted) } });
     changed = true;
   }
+  // A notice of the postman, known before or said now: the address was found, whatever became of the letter.
+  const presented = line.presented_at !== null || track.presented !== undefined;
   // Nobody signed for it: a notice was left, and the letter waits at the post office. Written once; said in the history
   // unless the history already tells how it ended (learnt late, it would read as if it were waiting still).
   if (registered && track.presented && !line.presented_at && (track.posted || line.confirmed_at)) {
@@ -87,6 +112,7 @@ async function apply(tx: Transaction, line: Line, track: LetterTrack, number: st
     const { at, reason } = track.undelivered;
     await tx.sending.updateMany({ where: { id: line.id, undeliveredAt: null }, data: { undeliveredAt: within(at), undeliveredReason: reason } });
     await note(tx, line.case_id, 'REMINDER_UNDELIVERED', 'Courrier non distribué', `${about} · ${LETTER_UNDELIVERED[reason]}`, 'danger');
+    if (reason === 'WRONG_ADDRESS' || (reason === 'RETURNED' && !presented)) await holdAddress(tx, line, within(at), LETTER_UNDELIVERED[reason], about);
     changed = true;
   }
   return changed;

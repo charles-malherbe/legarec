@@ -524,6 +524,9 @@ export function letterJobs({
       const moment = now();
       // One that has waited too long never leaves (a key, a value of the firm).
       if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
+      // A letter came back for want of a right address since this one was asked: it waits for nobody, it fails (lot 7).
+      const held = await asApplication((tx) => tx.case.findFirst({ where: { id: caseId }, select: { addressCheckSince: true } }));
+      if (held?.addressCheckSince) return fail(asApplication, sending, caseId, 'ADDRESS_TO_CHECK');
       const today = dayOf(moment);
       const registered = line.channel === 'REGISTERED_LETTER';
       const prepared =

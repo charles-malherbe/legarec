@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { resetCases } from '../../mocks/routes/cases';
+import { addressChecks, resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
 import { call, openAs, mockApi } from '../../testing';
 
@@ -708,5 +708,38 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).toBeNull();
+  });
+
+  describe('address to check after a letter came back (lot 7)', () => {
+    const sending = '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90';
+    const returned = 'Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier';
+    it('is said above the card, and confirmed by whoever acts on the case', async () => {
+      register(company());
+      addressChecks.set('demo', { since: '2026-12-05', reason: 'WRONG_ADDRESS', sending });
+      openAs('cl', '/debiteurs/demo');
+      expect(await screen.findByText(returned)).toBeVisible();
+      expect(screen.getByText(/Aucun courrier ne part tant que l’adresse n’est pas confirmée ou corrigée/)).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Confirmer l’adresse' }));
+      const dialog = within(await screen.findByRole('alertdialog'));
+      expect(dialog.getByText('12 rue des Artisans, 69007 Lyon')).toBeVisible();
+      expect(dialog.getByText('05/12/2026 (adresse erronée)')).toBeVisible();
+      await confirmWith('Confirmer l’adresse');
+      expect(await screen.findByText('Adresse confirmée : les courriers peuvent repartir.')).toBeVisible();
+      await waitFor(() => expect(screen.queryByText(returned)).toBeNull());
+      expect(await screen.findByText('Adresse confirmée')).toBeVisible();
+    });
+    it('holds every letter meanwhile, and shows no button on a case read only', async () => {
+      register(company());
+      addressChecks.set('demo', { since: '2026-12-05', reason: 'RETURNED', sending });
+      const letter = { channel: 'REGISTERED_LETTER', template: 'FRIENDLY', recipient: '12 rue des Artisans, 69007 Lyon' };
+      const refused = await call('cl', '/cases/demo/reminders', letter);
+      expect([refused.status, await refused.json()]).toEqual([409, { code: 'ADDRESS_TO_CHECK' }]);
+      // Another letter shown than the one to check: nothing is confirmed.
+      expect((await call('cl', '/cases/demo/address/confirm', { sending: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a91' })).status).toBe(409);
+      openAs('ad', '/debiteurs/demo');
+      expect(await screen.findByText('Courrier retourné le 05/12/2026 (sans avis de passage) : adresse à vérifier')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Confirmer l’adresse' })).toBeNull();
+      expect((await call('ad', '/cases/demo/address/confirm', { sending })).status).toBe(403);
+    });
   });
 });

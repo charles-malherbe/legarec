@@ -210,6 +210,19 @@ export class CasesController {
     return this.cases.changeDebtorDetails(id, body);
   }
 
+  /**
+   * « Confirmer l'adresse » (lot 7, 07/12/2026): after a letter came back, whoever acts on the case says its address is
+   * right; letters may leave again. The letter shown is named: 409 once another one is to check, or none.
+   */
+  @Post(':id/address/confirm')
+  @WithCases()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  confirmAddress(@Param('id') id: string, @Body({ schema: bodies['POST /cases/:id/address/confirm'] }) body: In<'POST /cases/:id/address/confirm'>) {
+    return this.cases.confirmAddress(id, body);
+  }
+
   @Post(':id/coordinates')
   @WithCases()
   @Commits()
