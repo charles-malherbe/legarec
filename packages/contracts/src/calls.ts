@@ -77,7 +77,7 @@ export const RECAP_OUTCOMES: readonly CallOutcome[] = ['PROMISE_TO_PAY', 'PAYMEN
 const FR_DATE = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const FR_EUROS = (cents: number) => formatCents(cents, { decimals: 'always' });
 /**
- * The recap of a call by e-mail (question 383, texts to validate: the mock-up gives the label of the box only). What the
+ * The recap of a call by e-mail (question 386, texts to validate: the mock-up gives the label of the box only). What the
  * sheet says, in the words of the firm, never the notes nor the reference of a payment typed by the colleague; the payment
  * portal and how to sign in, as the payment link (question 265); never the access code, never a personal link.
  */

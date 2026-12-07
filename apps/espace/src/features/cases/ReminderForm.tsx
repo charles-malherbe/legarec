@@ -81,7 +81,7 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
   /**
    * Every reminder leaves with the text of its template, nothing typed (questions 212 and 210): the validated e-mail or
    * letter of its level; by SMS, « Relance SMS J+21 » as published in Paramètres › Modèles (07/12/2026), and never a
-   * formal notice (question 384).
+   * formal notice (question 387).
    */
   const smsNotice = bySms && template === 'FORMAL_NOTICE';
   /**

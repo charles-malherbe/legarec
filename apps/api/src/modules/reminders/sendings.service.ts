@@ -251,7 +251,7 @@ export class SendingsService {
   }
 
   /**
-   * A reminder by SMS (07/12/2026, question 384), through SMS Partner (simulated outside `SMSPARTNER_ENV=production`): the
+   * A reminder by SMS (07/12/2026, question 387), through SMS Partner (simulated outside `SMSPARTNER_ENV=production`): the
    * text of « Relance SMS J+21 » in service, filled with the case, to a mobile of the case, as an SMS of the team (the
    * conversation of the number, `app.queue_case_sms`, task `staff-sms`). The rules of an e-mail reminder: the case open, no
    * collective procedure, dispute, litigation, respected plan nor promise until its day, the first letter sent; then the

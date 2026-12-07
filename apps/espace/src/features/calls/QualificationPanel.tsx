@@ -101,7 +101,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const [suspend, setSuspend] = useState(true);
   // Ticked by default, as the mockup, once the creditor's space has someone to read the request (07/12/2026).
   const [askCreditor, setAskCreditor] = useState(true);
-  // Unticked by default (07/12/2026, question 383): a refusal of the recap refuses the whole sheet.
+  // Unticked by default (07/12/2026, question 386): a refusal of the recap refuses the whole sheet.
   const [recap, setRecap] = useState(false);
   const [editing, setEditing] = useState(false);
   const [tried, setTried] = useState(false);

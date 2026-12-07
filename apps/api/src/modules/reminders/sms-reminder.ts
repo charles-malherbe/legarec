@@ -33,7 +33,7 @@ export function renderSms(source: string, values: Readonly<Record<string, string
 }
 
 /**
- * The reminder by SMS of a case (07/12/2026, question 384): the version in service of « Relance SMS J+21 », or the validated
+ * The reminder by SMS of a case (07/12/2026, question 387): the version in service of « Relance SMS J+21 », or the validated
  * one of the catalogue, filled with the case as it stands, read with the rights of the colleague. `NOT_AVAILABLE` when the
  * template asks for a field an SMS does not carry; `FIRM_INCOMPLETE` when a value is still between brackets.
  */

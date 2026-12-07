@@ -58,7 +58,7 @@ export class PaymentLinks {
   }
 
   /**
-   * « Envoyer un récapitulatif de l’échange par e-mail » of the sheet of a call (07/12/2026, question 383): its texts written
+   * « Envoyer un récapitulatif de l’échange par e-mail » of the sheet of a call (07/12/2026, question 386): its texts written
    * by the caller (`callRecapTexts`), from the colleague's OVH mailbox, to a usable address of the case, with the rules of a
    * payment link (its last paragraph is one) and the cap of e-mails. Refused with its reason, and the sheet with it.
    */
