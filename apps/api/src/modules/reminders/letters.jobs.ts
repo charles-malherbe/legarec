@@ -18,6 +18,7 @@ import type { Storage } from '../../platform/storage/storage';
 import { bindingOf } from '../debtor-access/access-codes';
 import { sealedBinding } from '../documents/sealed';
 import { Ledgers, owedOf } from '../payments/ledger';
+import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
@@ -157,7 +158,7 @@ async function factsOf(
   // A dispute, a plan or a promise of payment until its day stops a reminder; the proposal of a plan answers the debtor,
   // a promise does not hold it (question 218). The certificate that everything is paid stops at nothing but a balance.
   const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, today);
-  const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised);
+  const suspended = clearance ? null : suspensionOf(found.status, await respectedOf(tx, caseId, found._count.plans, today), promised);
   if (suspended) return { refusal: suspended };
   if (level > 1 && (!found.firstLetterReference || !found.firstLetterOn)) return { refusal: 'NO_FIRST_LETTER' };
   const street = streetLinesOf(found.debtorAddress);
@@ -279,7 +280,8 @@ async function documentOf(
       ] as const,
   );
   if (!found) return { refusal: 'CASE_CLOSED' };
-  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
+  const respected = await asAuthor((tx) => respectedOf(tx, caseId, found._count.plans, today));
+  const suspended = suspensionOf(found.status, respected, promisedUntil(found.calls, today));
   if (suspended) return { refusal: suspended };
   const street = streetLinesOf(found.debtorAddress);
   if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };

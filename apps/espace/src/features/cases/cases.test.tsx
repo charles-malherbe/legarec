@@ -542,11 +542,13 @@ describe('the refusals of a reminder, as the API', () => {
     expect(await (await call('cl', '/cases/reminders', { items })).json()).toEqual({ queued: 1, skipped: [{ id, reason: 'CONTACT_CAP' }] });
     expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'CONTACT_CAP' }]);
   });
-  it('under a plan its debtor accepted, even in default, and after a formal notice by letter', async () => {
-    // Nordis Logistique has missed an installment: « En défaut » on the screen, the plan stays active for the API.
-    expect(await answer(await call('cl', '/cases/nordis/reminders', email('contact@nordis.example')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
-    expect(await answer(await call('cl', '/cases/nordis/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
-    expect(await preview('cl', 'nordis')).toEqual(['PLAN_RESPECTED']);
+  it('under a plan its debtor accepted and respects, not in default, and after a formal notice by letter', async () => {
+    // Cabinet Orsay pays its plan on time: the reminders wait.
+    expect(await answer(await call('cl', '/cases/orsay/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await preview('cl', 'orsay')).toEqual(['PLAN_RESPECTED']);
+    // Nordis Logistique has missed an installment: « En défaut », the plan suspends nothing any more (question 303).
+    expect(await answer(await call('cl', '/cases/nordis/reminders', email('contact@nordis.example')))).not.toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await preview('cl', 'nordis')).not.toEqual(['PLAN_RESPECTED']);
     // Nothing in a grouped reminder once a formal notice is in the story of the case, whatever its channel (question 220).
     expect(await answer(await call('cl', '/cases/durand/reminders', letter('FORMAL_NOTICE')))).toEqual([204, null]);
     expect(await preview('cl', 'durand')).toEqual(['NO_NEXT_REMINDER']);
