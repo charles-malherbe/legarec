@@ -1,6 +1,6 @@
 /* Local fonts only (no external service). Licences: ../fonts/LICENSE-Roboto.txt, ../fonts/LICENSE-Atkinson-Hyperlegible.txt */
 /* Roboto everywhere in the portals, titles of the brand screens included (DECISIONS.md, 27/11/2026): variable weight,
-   in two parts so that a page only loads the second for a rarer accent. Lora stays in ../fonts for the letters. */
+   in two parts so that a page only loads the second for a rarer accent. */
 @font-face {
   font-family: Roboto;
   font-style: normal;
