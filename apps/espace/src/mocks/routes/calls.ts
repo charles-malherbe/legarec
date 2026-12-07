@@ -203,6 +203,24 @@ const seed = (): CallTarget[] => [
     priority: 'NORMAL',
     coordinates: [phone('p0', 'Standard', '0156789012', 'VERIFIED', true), email('e0', 'Associée', 'l.martin@cabinet-orsay.example', 'VERIFIED', true)],
   }),
+  // A promise of payment whose day has passed without the money (07/12/2026): offered by the API, never typed.
+  base({
+    caseId: 'meunier',
+    kind: 'PROMISE',
+    debtor: 'Paul Meunier',
+    siret: '',
+    creditor: 'Crédit Horizon',
+    creditorId: 'ch',
+    contact: 'Paul Meunier',
+    role: '',
+    amount: 215000,
+    daysLate: 18,
+    reference: 'LGR-2026-00203',
+    reason: 'Promesse non tenue : 1 000 € pour le 04/12 · rappeler',
+    slot: 'Maintenant',
+    priority: 'HIGH',
+    coordinates: [phone('p0', 'Mobile', '0687451236', 'VERIFIED', true)],
+  }),
 ];
 let targets = seed();
 export const callState = {

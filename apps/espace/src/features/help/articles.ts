@@ -75,7 +75,7 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
-const UPDATED = '06/12/2026';
+const UPDATED = '07/12/2026';
 const SOON =
   'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
@@ -1262,6 +1262,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
+              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
@@ -1296,7 +1297,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Promesse de paiement',
-                'Montant, date et moyen sont notés dans les échanges du dossier. Jusqu’à la date promise incluse, les relances et rappels d’échéance du dossier sont suspendus ; les liens de paiement partent toujours. Aucune relance n’est planifiée : contrôlez le paiement à la date promise ; s’il manque, « Envoyer une relance » depuis la fiche du dossier dès le lendemain. « Annuler » retire la promesse, et celle notée avant reprend effet.',
+                'Montant, date et moyen sont notés dans les échanges du dossier. Jusqu’à la date promise incluse, les relances et rappels d’échéance du dossier sont suspendus ; les liens de paiement partent toujours. Aucune relance n’est planifiée. Le lendemain de la date promise, si le dossier n’a pas reçu le montant promis depuis l’appel (chèques impayés exclus), il revient dans la file d’appels avec le badge « Promesse non tenue », pendant 30 jours au plus : un paiement enregistré ensuite, un appel qualifié après la date promise, un litige ou un échéancier en cours l’en retirent. Vous pouvez aussi « Envoyer une relance » depuis la fiche du dossier dès le lendemain. « Annuler » retire la promesse, et celle notée avant reprend effet.',
               ],
               [
                 'Demande d’échéancier',

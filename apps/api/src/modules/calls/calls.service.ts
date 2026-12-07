@@ -40,6 +40,8 @@ const SHEET_MS = 12 * 3_600_000;
 const RINGING_MS = 2 * 60_000;
 /** The queue shows at most this many cases. */
 const SHOWN = 200;
+/** A promise of payment not kept is offered for a month after its day, then left to the agenda. */
+const PROMISE_DAYS = 30;
 /** What was done to a coordinate, after its kind (« Téléphone vérifié »). */
 const DONE: Record<string, string> = {
   ADDED: 'ajouté',
@@ -81,8 +83,9 @@ export class CallsService {
 
   /**
    * The queue of the day and the session of the caller: the calls planned in the agenda up to today, the calls missed
-   * this week not called back, and the cases called today. A debtor whose cap of calls is reached this week is left out,
-   * whatever the creditor; calling back a missed call answers it, and is exempt.
+   * this week not called back, the promises of payment not kept (`brokenPromises`), and the cases called today. A debtor
+   * whose cap of calls is reached this week is left out, whatever the creditor; calling back a missed call answers it,
+   * and is exempt.
    */
   async queue(actor: StaffActor): Promise<Data> {
     const { tx } = this.database;
@@ -92,7 +95,7 @@ export class CallsService {
     const relances = (field: string) => settings.text('firm', 'relances', field);
     const mine = actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {};
     const open = { closedOn: null, anonymizedAt: null, ...mine };
-    const [planned, missed, today_, me] = await Promise.all([
+    const [planned, missed, today_, me, broken] = await Promise.all([
       tx.plannedReminder.findMany({
         where: { kind: 'CALL', doneAt: null, dueOn: { lte: asDate(today) }, case: open },
         orderBy: [{ dueOn: 'asc' }, { dueTime: 'asc' }],
@@ -111,6 +114,7 @@ export class CallsService {
         select: { caseId: true, startedAt: true, outcome: true, endedAt: true, promiseCents: true },
       }),
       tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } }),
+      this.brokenPromises(today, actor.role === 'DIRECTOR' ? actor.userId : null),
     ]);
     const callbacks = new Set(
       (
@@ -147,6 +151,16 @@ export class CallsService {
           exempt: false,
         };
       }),
+      ...broken.map((row) => ({
+        caseId: row.caseId,
+        kind: 'PROMISE' as const,
+        reason: `Promesse non tenue : ${euros(Number(row.promised))} pour le ${row.promiseOn.slice(8, 10)}/${row.promiseOn.slice(5, 7)}${
+          Number(row.received) > 0 ? `, ${euros(Number(row.received))} reçus` : ''
+        } · rappeler`,
+        slot: 'Maintenant',
+        priority: 'HIGH' as const,
+        exempt: false,
+      })),
       ...today_.map((row) => ({
         caseId: row.caseId,
         kind: 'CALL' as const,
@@ -215,6 +229,40 @@ export class CallsService {
         corrected,
       },
     };
+  }
+
+  /**
+   * The promises of payment not kept (07/12/2026), on the open cases one reads. Only the last promise of a case counts
+   * (`LAST_PROMISE`): its day has passed in Paris, less than `PROMISE_DAYS` ago, and the case has received less than
+   * the promised amount since the call, cheques returned unpaid apart. A payment after the day takes the case out: there
+   * is nothing left to ask. So does a call qualified after the day, a dispute or a litigation, or a plan that runs. No
+   * table, no task: the entry is read with the queue, and counts in the cap of calls.
+   */
+  private brokenPromises(today: string, director: string | null) {
+    return this.database.tx.$queryRaw<{ caseId: string; promiseOn: string; promised: bigint; received: bigint }[]>`
+      SELECT b.case_id AS "caseId", b.promise_on::text AS "promiseOn", b.promise_cents AS promised, b.received
+      FROM (
+        SELECT l.case_id, l.promise_on, l.promise_cents,
+          (SELECT coalesce(sum(p.amount_cents), 0)::bigint FROM payments p WHERE p.case_id = l.case_id AND p.status <> 'BOUNCED'
+            AND p.received_on >= (l.qualified_at AT TIME ZONE 'Europe/Paris')::date) AS received
+        FROM cases c
+        CROSS JOIN LATERAL (
+          SELECT k.case_id, k.promise_on, k.promise_cents, k.qualified_at FROM calls k
+          WHERE k.case_id = c.id AND k.outcome = 'PROMISE_TO_PAY' AND k.promise_on IS NOT NULL
+          ORDER BY k.qualified_at DESC LIMIT 1
+        ) l
+        WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND c.status NOT IN ('DISPUTE', 'LITIGATION')
+          AND (${director}::uuid IS NULL OR c.officer_id = ${director}::uuid)
+          AND l.promise_cents IS NOT NULL
+          AND l.promise_on < ${today}::date AND l.promise_on >= ${today}::date - ${PROMISE_DAYS}::int
+          AND NOT EXISTS (SELECT 1 FROM payment_plans pp WHERE pp.case_id = c.id AND pp.status = 'ACTIVE')
+          AND NOT EXISTS (
+            SELECT 1 FROM calls q WHERE q.case_id = c.id AND q.qualified_at IS NOT NULL AND (q.qualified_at AT TIME ZONE 'Europe/Paris')::date > l.promise_on
+          )
+      ) b
+      WHERE b.received < b.promise_cents
+      ORDER BY b.promise_on ASC
+      LIMIT ${SHOWN}::int`;
   }
 
   /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
