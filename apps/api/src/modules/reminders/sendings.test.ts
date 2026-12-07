@@ -1107,17 +1107,18 @@ describe('the state of the case (question 218)', () => {
           items: { reason: string | null }[];
         }
       ).items[0]?.reason;
-    // Three installments, the first one due two days ago in Paris, nothing paid: « En défaut », nothing suspended.
+    // Three installments, the first one due two days before the day of the clock of these tests (`WORKING`, which may be
+    // days before what PostgreSQL dates today), nothing paid: « En défaut », nothing suspended.
     const [{ id: plan, creditor_id: creditor }] = (await rows<{ id: string; creditor_id: string }>(
       `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
-       SELECT id, creditor_id, 1860000, 3, 'TRANSFER', (now() AT TIME ZONE 'Europe/Paris')::date - 2, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1
+       SELECT id, creditor_id, 1860000, 3, 'TRANSFER', $3::date - 2, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1
        RETURNING id, creditor_id`,
-      [made.id, test.s.officerA],
+      [made.id, test.s.officerA, WORKING],
     )) as [{ id: string; creditor_id: string }];
     await rows(
       `INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents)
-       SELECT $1, $2, $3, n, (now() AT TIME ZONE 'Europe/Paris')::date - 2 + (n - 1) * 30, 620000 FROM generate_series(1, 3) n`,
-      [made.id, creditor, plan],
+       SELECT $1, $2, $3, n, $4::date - 2 + (n - 1) * 30, 620000 FROM generate_series(1, 3) n`,
+      [made.id, creditor, plan, WORKING],
     );
     expect(await said()).toBeNull();
     // A cheque returned unpaid catches nothing up.
