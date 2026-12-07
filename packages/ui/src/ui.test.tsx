@@ -235,7 +235,11 @@ describe('PageLegale', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Confidentialité (RGPD)' })).toBeVisible();
     expect(screen.getByText('Comment Legarec traite vos données personnelles, et comment exercer vos droits.')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Retour à la connexion' })).toHaveAttribute('href', '/connexion');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent)).toContain('Vos droits');
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((item) => item.textContent);
+    expect(headings).toContain('Vos droits');
+    // Completed on 07/12/2026 (proposition 30): every time of keeping, and what the providers tell of a message.
+    expect(headings).toContain('Suivi des e-mails et des courriers');
+    expect(screen.getByText(/Fichiers de créances importés mais jamais confirmés : 30 jours\./u)).toBeVisible();
   });
 
   it('stays a page of its own without the frame, its way back to the home of the portal', () => {

@@ -40,7 +40,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
       ],
       [
         'Quelles données et d’où elles viennent',
-        'Identité, coordonnées, factures, paiements, échanges et pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. S’y ajoutent les enregistrements d’appels, lorsqu’ils sont annoncés, et les données de connexion : adresse IP, date, actions sensibles.',
+        'Identité, coordonnées, factures, paiements, échanges et pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. S’y ajoutent les enregistrements d’appels, lorsqu’ils sont annoncés, et les données de connexion : adresse IP, date, actions sensibles. Pour une entreprise, le cabinet consulte aussi les données publiques du répertoire Sirene de l’Insee (dénomination, adresse, état administratif).',
       ],
       [
         'À qui elles sont communiquées',
@@ -49,7 +49,11 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
       ['Transferts hors de l’Union européenne', '[PRESTATAIRES CONCERNÉS ET GARANTIES].'],
       [
         'Combien de temps',
-        'Dossiers soldés ou irrécouvrables : 5 ans après leur clôture, en archive à accès restreint. Factures et pièces comptables : 10 ans. Enregistrements d’appels : 6 mois. Journal des actions : 1 an.',
+        'Dossiers soldés ou irrécouvrables, avec leur historique : 5 ans après leur clôture, en archive à accès restreint. Factures, quittances, paiements, reversements et pièces comptables : 10 ans. Enregistrements et transcriptions d’appels, SMS non rattachés à un dossier et messages dont l’expéditeur n’a pas été vérifié : 6 mois. Journal des actions et journal de l’assistance par IA : 1 an. Fichiers de créances importés mais jamais confirmés : 30 jours.',
+      ],
+      [
+        'Suivi des e-mails et des courriers',
+        'Pour chaque e-mail envoyé par le cabinet, son prestataire indique s’il a été remis, rejeté ou signalé comme indésirable ; une adresse rejetée ou signalée n’est plus utilisée et le dossier le mentionne. Pour une lettre recommandée, La Poste et le prestataire de courrier indiquent son dépôt, sa présentation et sa distribution. Ces informations restent dans le dossier et suivent sa durée de conservation.',
       ],
       [
         'Assistance par intelligence artificielle',
