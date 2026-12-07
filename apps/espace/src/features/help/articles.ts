@@ -421,11 +421,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les actions groupées (cases à cocher et barre « Actions groupées ») sont réservées au Directeur, sur les dossiers qui lui sont attribués : Débiteurs (relance, contentieux, attribution), Échéanciers (« Envoyer un rappel » de la prochaine échéance) et Documents (« Télécharger », « Partager au créancier »). Un envoi ou un partage demande toujours une confirmation ; une autre action, à partir de 10 éléments.',
+            text: 'Les actions groupées (cases à cocher et barre « Actions groupées ») sont réservées au Directeur, sur les dossiers qui lui sont attribués, sauf l’attribution, ouverte aussi au Responsable qui a la délégation administrative (ci-dessous) : Débiteurs (relance, contentieux, attribution), Échéanciers (« Envoyer un rappel » de la prochaine échéance) et Documents (« Télécharger », « Partager au créancier »). Un envoi ou un partage demande toujours une confirmation ; une autre action, à partir de 10 éléments.',
           },
           {
             kind: 'p',
-            text: 'Le Responsable du recouvrement voit aussi l’onglet « Sans gestionnaire » quand des dossiers attendent une attribution. Les factures importées en lot arrivent sans gestionnaire.',
+            text: 'Le Responsable du recouvrement voit aussi l’onglet « Sans gestionnaire » quand des dossiers attendent une attribution. Avec la délégation administrative du Directeur, il coche les dossiers qu’il lit (les siens, ceux des gestionnaires et ceux sans gestionnaire) et les attribue de la même façon, pour le compte du Directeur ; sa barre « Actions groupées » ne propose que l’attribution. Sans cette délégation, il ne peut pas attribuer. Les factures importées en lot arrivent sans gestionnaire.',
           },
         ],
       },
@@ -2211,7 +2211,10 @@ export const ARTICLES: Article[] = [
                 'E-mails (modes)',
                 '« Mode des e-mails automatiques » (Test : seules les adresses d’essai reçoivent ; Production : les relances partent vers les débiteurs) et « Mode des boîtes OVH » (Simulé ou Production)',
               ],
-              ['Courriers', 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet'],
+              [
+                'Courriers',
+                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
+              ],
               ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [

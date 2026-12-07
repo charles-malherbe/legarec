@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
 import { addressChecks, resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
+import { ALL_DELEGATIONS, state } from '../../mocks/state';
 import { call, openAs, mockApi } from '../../testing';
 
 const server = mockApi();
@@ -129,10 +130,35 @@ describe('case list', () => {
   it("are the Director's alone, and ask first from 10 items (06/12/2026)", async () => {
     const { BIG_GROUP } = await import('../../shared/groupAction');
     expect(BIG_GROUP).toBe(10);
-    // Below: a manager sees no group action any more.
+    // Below: a manager without the administrative delegation sees no group action.
+    state.delegations = [];
+    try {
+      openAs('cl', '/debiteurs');
+      expect(await screen.findByText('Bâtiplus SAS')).toBeVisible();
+      expect(screen.queryByLabelText('Sélectionner Bâtiplus SAS')).toBeNull();
+    } finally {
+      state.delegations = [...ALL_DELEGATIONS];
+    }
+  });
+
+  it('lets the manager with the administrative delegation assign the cases they read, and nothing else (07/12/2026)', async () => {
     openAs('cl', '/debiteurs');
-    expect(await screen.findByText('Bâtiplus SAS')).toBeVisible();
-    expect(screen.queryByLabelText('Sélectionner Bâtiplus SAS')).toBeNull();
+    await userEvent.click(await screen.findByLabelText('Sélectionner Bâtiplus SAS'));
+    const bar = screen.getByRole('region', { name: 'Actions groupées' });
+    expect(within(bar).queryByRole('button', { name: 'Envoyer une relance' })).toBeNull();
+    expect(within(bar).queryByRole('button', { name: 'Passer en contentieux' })).toBeNull();
+    let sent: unknown;
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith('/cases/assign'))
+        void request
+          .clone()
+          .json()
+          .then((body) => (sent = body));
+    });
+    await userEvent.selectOptions(within(bar).getByRole('combobox', { name: /^Attribuer à/ }), 'hb');
+    await userEvent.click(within(bar).getByRole('button', { name: 'Attribuer' }));
+    await waitFor(() => expect(sent).toMatchObject({ ids: ['demo'], officerId: 'hb' }));
+    expect(await screen.findByText('1 dossier attribué à Hugo BENALI.')).toBeVisible();
   });
 
   it('confirms grouped reminders level by level, sends what was confirmed, and keeps the cases left out selected', async () => {
