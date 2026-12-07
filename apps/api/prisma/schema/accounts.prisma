@@ -102,6 +102,8 @@ enum NotificationKind {
   RESEND_HOOK_REFUSED
   RESEND_HOOK_BUSY
   ACCOUNT_EMAIL_FAILED
+  EMAIL_BOUNCED
+  EMAIL_COMPLAINED
 
   @@map("notification_kind")
 }

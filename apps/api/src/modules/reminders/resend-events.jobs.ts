@@ -157,6 +157,8 @@ export async function applyResendEvent(tx: Transaction, event: Stored, logger: A
         'warning',
       );
       await tx.$executeRaw`SELECT app.log('CONTACT_CHANGED', 'case', ${caseId}::uuid, '{}'::jsonb)`;
+      // And the colleague in charge of the case is told in the application (question 226): another way to reach the debtor.
+      await tx.$executeRaw`SELECT app.tell_email_trouble(${id}::uuid, ${kind === 'COMPLAINED'})`;
     }
   }
   return acted || fact;
