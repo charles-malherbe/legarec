@@ -66,6 +66,12 @@
   max-width: 80%;
   max-height: 64px;
 }
+/* An icon of the portals, at the size a home screen shows it. */
+.logo img.icon {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--r-md);
+}
 /* The colour version on a light surface, the negative one in dark mode (rules of the kit). */
 .onDark {
   display: none;

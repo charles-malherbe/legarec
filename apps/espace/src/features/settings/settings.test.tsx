@@ -229,6 +229,22 @@ describe('media kit', () => {
     expect(await axeViolations(screen.getByRole('main'))).toEqual([]);
     opened.mockRestore();
   });
+
+  it('offers the favicon and the icons that the portals serve at their root (07/12/2026)', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    openAs('cl', '/parametres/kit');
+    const card = (await screen.findByRole('heading', { name: 'Favicon et icônes' })).closest('section') ?? document.body;
+    for (const button of within(card as HTMLElement).getAllByRole('button', { name: /^Télécharger : / })) await userEvent.click(button);
+    // The files of packages/ui/src/marque that vite-icons.ts serves, listed without loading them.
+    const served = Object.keys(import.meta.glob('../../../../../packages/ui/src/marque/{favicon.ico,apple-touch-icon.png,icon-*.png}')).map(
+      (path) => `${window.location.origin}/${path.split('/').pop()}`,
+    );
+    expect(served).toHaveLength(5);
+    expect(opened.mock.calls.map(([url]) => url).sort()).toEqual(served.sort());
+    const previews = within(card as HTMLElement).getAllByRole('img');
+    expect(previews.map((image) => `${window.location.origin}${image.getAttribute('src') ?? ''}`).sort()).toEqual(served.sort());
+    opened.mockRestore();
+  });
 });
 
 describe('firm identity', () => {

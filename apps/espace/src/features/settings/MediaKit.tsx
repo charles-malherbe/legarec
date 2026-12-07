@@ -19,6 +19,16 @@ const VERSIONS = [
   ['Monochrome marine', 'monochrome-marine'],
   ['Monochrome blanc', 'monochrome-blanc'],
 ] as const;
+// The favicon and the icons that each portal serves at its root (packages/tokens/vite-icons.ts, files of
+// packages/ui/src/marque): the emblem on night blue (07/12/2026).
+const ICONS = [
+  ['Favicon', 'ICO 16, 32, 48 et 96 px · onglets, favoris, barre d’adresse', 'favicon.ico'],
+  ['Icône iPhone et iPad', 'PNG 180 × 180 px · écran d’accueil', 'apple-touch-icon.png'],
+  ['Icône d’application', 'PNG 192 × 192 px · Android, application installée', 'icon-192.png'],
+  ['Icône d’application, grand format', 'PNG 512 × 512 px · écran de lancement', 'icon-512.png'],
+  ['Icône adaptative', 'PNG 512 × 512 px avec marge · Android, toutes formes de découpe', 'icon-maskable-512.png'],
+] as const;
+const iconUrl = (file: string) => new URL(`/${file}`, window.location.origin).href;
 // Brand values published in the kit: content to copy, shown as they are in both themes, not styles of the app.
 const COLORS = [
   ['Marine', '#002B74', 'rgb(0, 43, 116)', 'Couleur dominante : fonds, titres, logo'],
@@ -76,6 +86,35 @@ export function MediaKit() {
                   ariaLabel={`Copier l’URL : ${name}`}
                   onPress={() => void copy(`${BASE}/${file}-couleur.png`)}
                 />
+              </div>
+            </article>
+          ))}
+        </div>
+      </Carte>
+      <Carte
+        title="Favicon et icônes"
+        description="Emblème sur fond bleu nuit, servi par chaque portail. ICO pour les navigateurs ; PNG pour les téléphones et les applications installées."
+      >
+        <div className={layout.grid}>
+          {ICONS.map(([name, use, file]) => (
+            <article key={file} className={layout.stack}>
+              <div className={css.logo}>
+                <img className={css.icon} src={`/${file}`} alt={name} />
+              </div>
+              <div className={layout.text}>
+                <span className={layout.strong}>{name}</span>
+                <span className={layout.hint}>{use}</span>
+              </div>
+              <div className={layout.inline}>
+                <Bouton
+                  variant="secondary"
+                  size="xs"
+                  icon="download"
+                  label={file.endsWith('.ico') ? 'ICO' : 'PNG'}
+                  ariaLabel={`Télécharger : ${name}`}
+                  onPress={() => openExternal(iconUrl(file))}
+                />
+                <Bouton variant="ghost" size="xs" label="Copier l’URL" ariaLabel={`Copier l’URL : ${name}`} onPress={() => void copy(iconUrl(file))} />
               </div>
             </article>
           ))}

@@ -2124,7 +2124,7 @@ export const ARTICLES: Article[] = [
               ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox'],
               ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
               ['Rôles et permissions', 'Qui peut faire quoi'],
-              ['Kit média', 'Logos et couleurs à télécharger ou à partager'],
+              ['Kit média', 'Logos, favicon et icônes des portails, couleurs à télécharger ou à partager'],
               ['Scénarios de relance', 'Étapes automatiques après l’échéance'],
               ['Règles et validations', 'Frais, intérêts de retard, validations, objectifs'],
               ['Relances', 'Plafonds de contacts et plages horaires'],
