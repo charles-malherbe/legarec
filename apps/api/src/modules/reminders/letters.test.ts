@@ -8,6 +8,7 @@ import type { TrackingClient } from '../../letters/laposte';
 import type { FormClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
+import { qrCodeSvg } from '../../letters/transferQr';
 import { sweepLetters } from './letter-events.jobs';
 import { Clock } from '../../platform/clock';
 import { dayOf } from '../../platform/format';
@@ -107,6 +108,15 @@ const storeKey = async (name: string, value: string) => {
   await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, name, new Vault(test.config).seal(id, value)]);
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+/**
+ * The transfer QR code of a letter on a case (07/12/2026), as a banking app reads it: the holder, the IBAN and the BIC of
+ * Paramètres › Cabinet, `amount` (« EUR18600.00 ») and the reference of the case as the label.
+ */
+const transferQrOf = async (caseId: string, amount: string) => {
+  const [found] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [caseId]);
+  const text = ['BCD', '002', '1', 'SCT', 'BDFEFRPP', 'Valeur du cabinet', 'FR7630001007941234567890185', amount, '', '', found!.reference].join('\n');
+  return `<div class="qr" role="img" aria-label="QR code de virement">${await qrCodeSvg(text)}</div>`;
+};
 /**
  * Half past ten in Paris on a working day of this week: an e-mail leaves only within the hours of contact, whatever the
  * hour the tests run at.
@@ -222,6 +232,33 @@ describe('a registered letter from a case (question 210)', () => {
     expect(page).toContain("article L111-8 du Code des procédures civiles d'exécution");
     expect(page).toContain('Créancier');
     expect(page).not.toContain('{{');
+  });
+
+  it('carries the transfer QR code of what it asks, and none once the BIC is between brackets again (07/12/2026)', async () => {
+    await setFirm('address', '12 rue de la Paix, 75002 Paris');
+    const found = await made();
+    worker.letterPages.splice(0);
+    expect((await letter(found.id)).status).toBe(204);
+    await worker.run();
+    // The friendly reminder asks the principal, 18 600,00 €: the QR code asks the same, to the dedicated account.
+    const page = worker.letterPages.splice(0).at(-1)!;
+    expect(page).toContain(await transferQrOf(found.id, 'EUR18600.00'));
+    expect(page).toContain('Ou scannez le code ci-contre');
+    // A BIC between brackets refuses the request (FIRM_INCOMPLETE); put back between them after it, the letter leaves
+    // without the BIC, and without the QR code.
+    const other = await made();
+    expect((await letter(other.id)).status).toBe(204);
+    await setFirm('bic', '[BIC]');
+    try {
+      await worker.run();
+      const without = worker.letterPages.splice(0).at(-1)!;
+      expect(await lines(other.id)).toMatchObject([{ status: 'SENT' }]);
+      expect(without).toContain('<b>Par virement</b> sur le compte dédié');
+      expect(without).not.toContain('<svg');
+      expect(without).not.toContain('scannez');
+    } finally {
+      await setFirm('bic', 'BDFEFRPP');
+    }
   });
 
   it('counts in the monthly cap of letters of the debtor, without any override', async () => {
@@ -479,6 +516,8 @@ describe('Rédiger un courrier (question 210)', () => {
     const page = worker.letterPages.at(-1)!.replace(/\s/gu, ' ');
     expect(page).toContain('3 mensualités de 6 200,00');
     expect(page).toContain('18 600,00');
+    // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
+    expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([
       { detail: 'Courrier · proposition d’échéancier' },
     ]);
