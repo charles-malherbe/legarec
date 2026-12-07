@@ -63,6 +63,7 @@ Règles détaillées chargées automatiquement selon les fichiers touchés : `.c
 - Données simulées (MSW) tirées de `maquette/donnees-demo/<Ecran>.json` (données métier uniquement) tant que l'API n'existe pas.
 - **Aide à jour** : toute PR qui change un écran, un libellé, un parcours ou une règle visible met à jour, dans la même PR, l'article d'aide du thème concerné (`apps/espace/src/features/help/articles.ts`, date `updated` comprise). `help.test.ts` vérifie que chaque thème a un article et que chaque lien mène à une route existante.
 - Les contrôles automatiques (`.claude/settings.json`) formatent chaque fichier modifié et bloquent la fin d'une tâche si `pnpm verifier` échoue.
+- **Questions du cabinet** : `node scripts/questions-cabinet.mjs <page.html>` écrit la page « Questions du cabinet » (artifact claude.ai) depuis `QUESTIONS.md` ; la republier quand `QUESTIONS.md` change. Une réponse du cabinet passe dans `DECISIONS.md`, et sa question sort de `QUESTIONS.md`.
 
 ## Commandes du projet (à créer dès l'initialisation)
 - `pnpm dev` · `pnpm build`
