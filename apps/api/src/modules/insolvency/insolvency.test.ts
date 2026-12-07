@@ -233,7 +233,7 @@ describe('the reading of the BODACC', () => {
     expect(reads).toHaveLength(14);
     expect(reads[0]).toEqual({ day: '2026-11-21', notices: 0, matched: 0 });
     expect(reads.at(-1)).toEqual({ day: SAMPLE_DAY, notices: 10, matched: 2 });
-    // A line in the history of each open case of the debtor, whatever its creditor; never shown to the creditor (question 317).
+    // A line in the history of each open case of the debtor, whatever its creditor; never shown to the creditor (question 346).
     const opening = {
       title: 'Procédure collective publiée au BODACC',
       detail: 'Redressement judiciaire ouvert le 01/12/2026 (BODACC du 04/12/2026)',
