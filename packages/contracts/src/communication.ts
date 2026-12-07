@@ -26,7 +26,8 @@ export const SOURCE_LABELS: Record<z.infer<typeof coordinateSource>, string> = {
 
 export const callTarget = z.object({
   caseId: z.string(),
-  kind: z.enum(['CALL', 'CALLBACK', 'MISSED']),
+  /** PROMISE: the last promise of payment of the case, its day passed without the money (07/12/2026). */
+  kind: z.enum(['CALL', 'CALLBACK', 'MISSED', 'PROMISE']),
   debtor: z.string(),
   siret: z.string(),
   creditor: z.string(),

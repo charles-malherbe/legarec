@@ -9807,7 +9807,7 @@ export interface operations {
                         targets: {
                             caseId: string;
                             /** @enum {string} */
-                            kind: "CALL" | "CALLBACK" | "MISSED";
+                            kind: "CALL" | "CALLBACK" | "MISSED" | "PROMISE";
                             debtor: string;
                             siret: string;
                             creditor: string;

@@ -17,6 +17,7 @@ const KIND = {
   CALL: { label: 'Appel', tone: 'neutral' },
   CALLBACK: { label: 'Rappel', tone: 'warning' },
   MISSED: { label: 'Manqué', tone: 'danger' },
+  PROMISE: { label: 'Promesse non tenue', tone: 'danger' },
 } as const;
 const PRIORITY = { HIGH: 'Haute', MEDIUM: 'Moyenne', NORMAL: 'Normale' } as const;
 const TABS = [

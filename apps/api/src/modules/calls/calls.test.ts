@@ -155,6 +155,107 @@ describe('the queue of the calls', () => {
     const missed = (await queue('officerA')).targets.find((item) => item.caseId === mine.id);
     expect(missed).toMatchObject({ kind: 'MISSED', priority: 'HIGH', slot: 'Maintenant' });
   });
+
+  describe('offers back a promise of payment whose day has passed without the money (07/12/2026)', () => {
+    /** A day of Paris, `ago` days before today, at noon: the same day whatever the hour of the test. */
+    const noonAgo = (ago: number) => `((now() AT TIME ZONE 'Europe/Paris')::date - ${ago} + time '12:00') AT TIME ZONE 'Europe/Paris'`;
+    const dayAgo = (ago: number) =>
+      new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit' }).format(
+        new Date(Date.parse(`${today()}T12:00:00Z`) - ago * 86_400_000),
+      );
+    /**
+     * A case of `officer` with no call planned, and a promise of `cents` noted `madeAgo` days ago for `dueAgo` days ago.
+     * Noted a week ago or more, the promise is out of the week: it never counts in the cap of calls of these tests.
+     */
+    const promised = async (name: string, cents: number, madeAgo: number, dueAgo: number, officer = test.s.officerA) => {
+      const made = await caseOf(officer, name);
+      await rows('DELETE FROM planned_reminders WHERE case_id = $1', [made.id]);
+      await promise(made.id, cents, madeAgo, dueAgo, officer);
+      return made;
+    };
+    const promise = (id: string, cents: number, madeAgo: number, dueAgo: number, officer = test.s.officerA) =>
+      rows(
+        `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, promise_cents, promise_on, promise_method, qualified_at)
+         SELECT id, creditor_id, 'OUTBOUND', $2, ${noonAgo(madeAgo)}, ${noonAgo(madeAgo)}, 'PROMISE_TO_PAY', 'PROMESSE', $3,
+           (now() AT TIME ZONE 'Europe/Paris')::date - $4::int, 'TRANSFER', ${noonAgo(madeAgo)} FROM cases WHERE id = $1`,
+        [id, officer, cents, dueAgo],
+      );
+    let cheque = 4_000_000;
+    /** A cheque received `ago` days ago; returned unpaid, its allocation is reversed, as the API does. */
+    const pay = (id: string, cents: number, ago: number, status: 'RECEIVED' | 'BOUNCED' = 'RECEIVED') =>
+      rows(
+        `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, bounced_at, cheque_number, bank, recorded_by)
+           SELECT id, creditor_id, 'CHEQUE', $2, $3::payment_status, (now() AT TIME ZONE 'Europe/Paris')::date - $4::int,
+             CASE WHEN $3::payment_status = 'BOUNCED' THEN now() END, $5, 'BNP', $6 FROM cases WHERE id = $1 RETURNING id, case_id, creditor_id),
+         a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents)
+           SELECT p.case_id, p.creditor_id, p.id, 'OVERPAYMENT', $2 FROM p RETURNING id, case_id, creditor_id, payment_id)
+         INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
+         SELECT a.case_id, a.creditor_id, a.payment_id, 'OVERPAYMENT', -$2::int, a.id FROM a WHERE $3::payment_status = 'BOUNCED'`,
+        [id, cents, status, ago, String((cheque += 1)), test.s.manager],
+      );
+    const entryOf = async (id: string, as = 'officerA') => (await queue(as)).targets.find((item) => item.caseId === id);
+
+    it('the day after the promised day, in high priority, with what came since the call', async () => {
+      const nothing = await promised('Promesse Rien Appels', 100_000, 8, 2);
+      const entry = await entryOf(nothing.id);
+      expect(entry).toMatchObject({ kind: 'PROMISE', priority: 'HIGH', slot: 'Maintenant' });
+      expect(entry?.reason.replace(/\s/gu, ' ')).toBe(`Promesse non tenue : 1 000 € pour le ${dayAgo(2)} · rappeler`);
+      const part = await promised('Promesse Partielle Appels', 100_000, 8, 1);
+      await pay(part.id, 40_000, 3);
+      expect((await entryOf(part.id))?.reason.replace(/\s/gu, ' ')).toBe(`Promesse non tenue : 1 000 € pour le ${dayAgo(1)}, 400 € reçus · rappeler`);
+      // A cheque returned unpaid brings nothing.
+      const bounced = await promised('Promesse Impayé Appels', 100_000, 8, 1);
+      await pay(bounced.id, 100_000, 3, 'BOUNCED');
+      expect((await entryOf(bounced.id))?.kind).toBe('PROMISE');
+      // Only to whoever acts on the case.
+      expect(await entryOf(nothing.id, 'officerB')).toBeUndefined();
+    });
+
+    it('not before the day has passed, nor once the money came, even late, nor a month after', async () => {
+      const due = await promised('Promesse Du Jour Appels', 100_000, 8, 0);
+      const kept = await promised('Promesse Tenue Appels', 100_000, 8, 2);
+      await pay(kept.id, 100_000, 3);
+      const late = await promised('Promesse En Retard Appels', 100_000, 8, 3);
+      await pay(late.id, 100_000, 1);
+      const old = await promised('Promesse Ancienne Appels', 100_000, 40, 31);
+      const shown = (await queue('officerA')).targets.map((item) => item.caseId);
+      for (const made of [due, kept, late, old]) expect(shown).not.toContain(made.id);
+      // Thirty days after the day, still offered.
+      expect((await entryOf((await promised('Promesse Trente Jours Appels', 100_000, 35, 30)).id))?.kind).toBe('PROMISE');
+    });
+
+    it('not once called back after the day, replaced by a later promise, in dispute, under a plan, or closed', async () => {
+      const called = await promised('Promesse Rappelée Appels', 100_000, 8, 3);
+      await rows(
+        `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, qualified_at)
+         SELECT id, creditor_id, 'OUTBOUND', $2, ${noonAgo(1)}, ${noonAgo(1)}, 'NO_ANSWER', 'NON_REPONSE', ${noonAgo(1)} FROM cases WHERE id = $1`,
+        [called.id, test.s.officerA],
+      );
+      const replaced = await promised('Promesse Remplacée Appels', 100_000, 8, 3);
+      await promise(replaced.id, 100_000, 1, -5);
+      const disputed = await promised('Promesse Litige Appels', 100_000, 8, 3);
+      await rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [disputed.id]);
+      const planned = await promised('Promesse Échéancier Appels', 100_000, 8, 3);
+      await rows(
+        `INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+         SELECT id, creditor_id, 482000, 6, 'TRANSFER', (now() AT TIME ZONE 'Europe/Paris')::date + 10, 'ACTIVE', 6, false, $2 FROM cases WHERE id = $1`,
+        [planned.id, test.s.officerA],
+      );
+      const closed = await promised('Promesse Close Appels', 100_000, 8, 3);
+      await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [closed.id]);
+      const shown = (await queue('officerA')).targets.map((item) => item.caseId);
+      for (const made of [called, replaced, disputed, planned, closed]) expect(shown).not.toContain(made.id);
+    });
+
+    it('counts in the cap of calls of the debtor: not exempt', async () => {
+      const mine = await promised('Promesse Plafond Appels', 100_000, 9, 2);
+      const theirs = await caseOf(test.s.officerB, '', mine.debtor, test.s.creditorB);
+      expect((await entryOf(mine.id))?.kind).toBe('PROMISE');
+      expect((await call('officerB', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+      expect((await call('manager', 'POST', `/calls/${theirs.id}/hangup`)).status).toBe(204);
+      expect(await entryOf(mine.id)).toBeUndefined();
+    });
+  });
 });
 
 describe('a call and its sheet', () => {
