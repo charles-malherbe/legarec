@@ -82,9 +82,11 @@ export function PanneauAffichage({ value, onChange, buttonClassName }: PanneauAf
         data-lowvision={value.display.lowVision || undefined}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <span aria-hidden className={css.aa}>
-          Aa
-        </span>
+        {/* « Aa » is a symbol, like « B » for bold (WCAG 2.5.3), not a word to say: drawn by the style sheet, in the font
+            chosen, as an icon would be, it stays out of the text of the button. That text is the word shown beside it
+            with « Icônes avec libellé », « Affichage », the very name of the button: a voice command « Affichage » finds
+            it, and axe (label-content-name-mismatch) no longer reads « AaAffichage ». */}
+        <span aria-hidden className={css.aa} />
         <span data-icon-label>Affichage</span>
       </button>
       {open &&

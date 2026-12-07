@@ -234,7 +234,9 @@ export function Topbar(props: TopbarProps) {
               onClick={toggle('notif')}
             >
               <Icone icon="bell" size={18} />
-              <span data-icon-label>Notifications</span>
+              {/* Two words on the screen, two words in the text of the button: « Notifications 4 », found as such at the
+                  start of its name (WCAG 2.5.3; axe read « Notifications4 »). The flex box draws no space. */}
+              <span data-icon-label>Notifications</span>{' '}
               {unread > 0 && (
                 <span aria-hidden className={css.unread}>
                   {unread}
