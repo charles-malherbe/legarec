@@ -835,7 +835,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Personne n’est notifié.',
+            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Le gestionnaire du dossier est notifié, ou le Responsable pour un dossier sans gestionnaire : « La relance par e-mail de … n’a pas été distribuée : son adresse est marquée invalide », ou « … a signalé la relance par e-mail comme indésirable ». Au-delà de cinq dossiers dans l’heure, une seule notification dit que d’autres adresses ont été marquées invalides.',
           },
         ],
       },
@@ -1810,7 +1810,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La notification neutre dit « Absence de … : ses dossiers ont reçu une nouveauté », sans nommer de dossier : quand un dossier vous est attribué, qu’un créancier valide ou refuse un échéancier, que l’accès d’un débiteur au portail de paiement est bloqué ou qu’une relance n’est pas partie. Votre remplaçant n’en reçoit qu’une à la fois, tant qu’il ne l’a pas lue ; vous gardez les vôtres.',
+            text: 'La notification neutre dit « Absence de … : ses dossiers ont reçu une nouveauté », sans nommer de dossier : quand un dossier vous est attribué, qu’un créancier valide ou refuse un échéancier, que l’accès d’un débiteur au portail de paiement est bloqué, qu’une relance n’est pas partie ou qu’une adresse e-mail est marquée invalide. Votre remplaçant n’en reçoit qu’une à la fois, tant qu’il ne l’a pas lue ; vous gardez les vôtres.',
           },
         ],
       },

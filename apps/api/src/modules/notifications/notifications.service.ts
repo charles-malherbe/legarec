@@ -134,6 +134,32 @@ export class NotificationsService {
                     href: '/debiteurs',
                     cta: 'Voir les dossiers',
                   };
+          case 'EMAIL_BOUNCED':
+          case 'EMAIL_COMPLAINED': {
+            const complaint = kind === 'EMAIL_COMPLAINED';
+            if (about)
+              return {
+                text: complaint
+                  ? `${about.debtor.name} a signalé la relance par e-mail comme indésirable : son adresse est marquée invalide`
+                  : `La relance par e-mail de ${about.debtor.name} n’a pas été distribuée : son adresse est marquée invalide`,
+                meta: `Dossier ${about.reference}`,
+                href: `/debiteurs/${about.id}`,
+                cta: 'Ouvrir le dossier',
+              };
+            return caseCount
+              ? {
+                  text: complaint ? 'Une relance par e-mail a été signalée comme indésirable' : 'Une relance par e-mail n’a pas été distribuée',
+                  meta: 'Relances',
+                  ...HERE,
+                }
+              : // Beyond five in an hour, the cases are no longer named one by one.
+                {
+                  text: 'D’autres adresses e-mail ont été marquées invalides après un rebond ou un signalement : l’historique de chaque dossier le dit',
+                  meta: 'Relances',
+                  href: '/debiteurs',
+                  cta: 'Voir les dossiers',
+                };
+          }
           case 'FILES_SWEEP':
             return {
               text: 'Stockage des documents : le balayage de la nuit a trouvé des fichiers sans ligne en base, ou s’est arrêté. Le journal du worker (« orphan-files ») donne les nombres.',

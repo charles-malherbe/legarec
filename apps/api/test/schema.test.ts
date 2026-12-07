@@ -1055,6 +1055,7 @@ describe('rights on the functions', () => {
     ['queue_scheduled_reports', ['worker']],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
+    ['tell_email_trouble', ['worker']],
     ['hook_secret', ['hook']],
     ['letter_named', ['hook']],
     ['hook_alert', ['hook']],
@@ -1129,6 +1130,8 @@ describe('rights on the functions', () => {
       'recent_cases note_recent_case',
       // The news of the cases of a colleague away, told to their substitute (question 91).
       'tell_substitute',
+      // An address marked as wrong after a bounce or a complaint, told to the colleague in charge of the case (question 226).
+      'tell_email_trouble',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'dispute_by_call undo_call_dispute lift_dispute',
