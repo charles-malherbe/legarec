@@ -6,6 +6,7 @@ import { sameEstablishment, type CompanyRegister } from '../../letters/companies
 import { letterLayout } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
+import { transferQrSvg } from '../../letters/transferQr';
 import { Audit } from '../../platform/audit/audit';
 import { Keyring } from '../../platform/crypto/keyring';
 import { databaseCode } from '../../platform/database/codes';
@@ -18,9 +19,11 @@ import type { Storage } from '../../platform/storage/storage';
 import { bindingOf } from '../debtor-access/access-codes';
 import { sealedBinding } from '../documents/sealed';
 import { Ledgers, owedOf } from '../payments/ledger';
+import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
+import { isInsolvent } from '../insolvency/insolvency';
 import { LAST_PROMISE, promisedUntil, sendingDeadline, suspensionOf } from './contact-rules';
 import { markFailed, sentNote } from './sendings.jobs';
 
@@ -101,7 +104,20 @@ export type Prepared =
     };
 type Facts =
   | { refusal: string }
-  | { refusal: undefined; to: PostalAddress; siret: string; reference: string; data: Record<string, unknown>; source: string; subject: string };
+  | {
+      refusal: undefined;
+      to: PostalAddress;
+      siret: string;
+      reference: string;
+      /**
+       * What the letter asks to be paid by transfer, the amount of its transfer QR code: its total, or the first installment
+       * of the plan it proposes (question 345).
+       */
+      amountCents: number;
+      data: Record<string, unknown>;
+      source: string;
+      subject: string;
+    };
 /** What a letter tells the debtor to open their space with: their SIREN and the access code. */
 export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
@@ -154,10 +170,13 @@ async function factsOf(
   if (template === 'PAYMENT_PLAN' && (!plan || plan.installments.length === 0)) return { refusal: 'NO_PLAN_PROPOSED' };
   const { level, code } = LETTERS[template];
   const clearance = template === 'CLEARANCE';
-  // A dispute, a plan or a promise of payment until its day stops a reminder; the proposal of a plan answers the debtor,
-  // a promise does not hold it (question 218). The certificate that everything is paid stops at nothing but a balance.
+  // A collective procedure of the debtor, a dispute, a plan or a promise of payment until its day stops a reminder; the
+  // proposal of a plan answers the debtor, a promise does not hold it (question 218). The certificate that everything is
+  // paid stops at nothing but a balance.
   const promised = template === 'PAYMENT_PLAN' ? null : promisedUntil(found.calls, today);
-  const suspended = clearance ? null : suspensionOf(found.status, found._count.plans, promised);
+  const suspended = clearance
+    ? null
+    : suspensionOf(found.status, await respectedOf(tx, caseId, found._count.plans, today), promised, await isInsolvent(tx, caseId));
   if (suspended) return { refusal: suspended };
   if (level > 1 && (!found.firstLetterReference || !found.firstLetterOn)) return { refusal: 'NO_FIRST_LETTER' };
   const street = streetLinesOf(found.debtorAddress);
@@ -187,6 +206,8 @@ async function factsOf(
     to: { name: found.debtor.name, lines: street, postalCode: found.debtorPostalCode, city: found.debtorCity.trim() },
     siret: found.debtorSiret ?? '',
     reference: found.reference,
+    // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
+    amountCents: plan ? plan.installments[0]!.amountCents : total,
     source: published?.source ?? sourceOf(item),
     subject: (item.subject ?? item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'),
     data: {
@@ -257,7 +278,7 @@ async function documentOf(
   today: string,
 ): Promise<{ refusal: string } | { refusal: undefined; bytes: Buffer; to: PostalAddress; from: PostalAddress }> {
   if (typeof documentId !== 'string') throw new GiveUp('NO_IDENTIFIER');
-  const [found, document] = await asAuthor(
+  const [found, document, insolvent] = await asAuthor(
     async (tx) =>
       [
         await tx.case.findFirst({
@@ -276,10 +297,12 @@ async function documentOf(
           where: { id: documentId, caseId },
           select: { storageKey: true, kind: true, scanStatus: true, containsAccessCode: true },
         }),
+        await isInsolvent(tx, caseId),
       ] as const,
   );
   if (!found) return { refusal: 'CASE_CLOSED' };
-  const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, today));
+  const respected = await asAuthor((tx) => respectedOf(tx, caseId, found._count.plans, today));
+  const suspended = suspensionOf(found.status, respected, promisedUntil(found.calls, today), insolvent);
   if (suspended) return { refusal: suspended };
   const street = streetLinesOf(found.debtorAddress);
   if (!street || !found.debtorPostalCode || !found.debtorCity?.trim()) return { refusal: 'NO_ADDRESS' };
@@ -358,7 +381,19 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
         banque: typed(firmText('bankName')),
         bic: typed(firmText('bic')),
       },
-      paiement: { ...(facts.data.paiement as object), iban: firmText('iban') },
+      paiement: {
+        ...(facts.data.paiement as object),
+        iban: firmText('iban'),
+        // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as
+        // the label, never the access code; none while the BIC is between brackets.
+        qr: await transferQrSvg({
+          holder: firmText('holder'),
+          iban: firmText('iban'),
+          bic: firmText('bic'),
+          cents: facts.amountCents,
+          reference: facts.reference,
+        }),
+      },
     };
     // Asked after the case was read, outside its transaction: the register is a service of the State.
     const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
@@ -524,6 +559,9 @@ export function letterJobs({
       const moment = now();
       // One that has waited too long never leaves (a key, a value of the firm).
       if (moment >= sendingDeadline(line.createdAt, hours)) return fail(asApplication, sending, caseId, 'EXPIRED');
+      // A letter came back for want of a right address since this one was asked: it waits for nobody, it fails (lot 7).
+      const held = await asApplication((tx) => tx.case.findFirst({ where: { id: caseId }, select: { addressCheckSince: true } }));
+      if (held?.addressCheckSince) return fail(asApplication, sending, caseId, 'ADDRESS_TO_CHECK');
       const today = dayOf(moment);
       const registered = line.channel === 'REGISTERED_LETTER';
       const prepared =

@@ -75,7 +75,7 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
-const UPDATED = '06/12/2026';
+const UPDATED = '07/12/2026';
 const SOON =
   'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
@@ -289,7 +289,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
           },
-          { kind: 'p', text: 'Dès 150 %, les tableaux s’affichent en fiches pour rester lisibles sans défilement horizontal.' },
+          {
+            kind: 'p',
+            text: 'Dès 150 %, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+          },
         ],
       },
       {
@@ -395,7 +398,12 @@ export const ARTICLES: Article[] = [
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
               '« Le dossier diffère du répertoire » : le nom ou le code postal du dossier n’est pas celui du répertoire. Rien n’est modifié de lui-même : « Modifier le débiteur » corrige le dossier après votre confirmation.',
               'Seul le SIRET part vers le répertoire. Pas de carte pour un particulier ni pour un débiteur sans SIRET.',
+              'Avant une lettre recommandée, le récapitulatif compare aussi l’adresse du dossier à celle du répertoire : voir [Envoyer une relance, un courrier ou une LRAR](/aide/envoyer-une-relance#fiche).',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Au-dessus de cette carte, « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » signale un courrier revenu : aucun courrier ne part tant que l’adresse n’est pas confirmée (« Confirmer l’adresse ») ou corrigée (« Modifier le débiteur »). Voir [Suivre un courrier ou une lettre recommandée](/aide/envoyer-une-relance#suivi-courrier).',
           },
         ],
       },
@@ -429,7 +437,7 @@ export const ARTICLES: Article[] = [
     slug: 'statuts-dossier',
     category: 'cases',
     title: 'Comprendre les statuts d’un dossier',
-    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche et ce qu’un Directeur voit en lecture seule.',
+    summary: 'Les onglets de la liste Débiteurs, les sections d’une fiche, le score de risque et ce qu’un Directeur voit en lecture seule.',
     audience: 'Tous les collaborateurs qui ont des dossiers',
     popular: true,
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
@@ -466,6 +474,32 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement et Directeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
           },
+          {
+            kind: 'p',
+            text: '« Demander au créancier » (pièce manquante, accord sur un échéancier ou autre demande) dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif, la demande ne part pas : invitez un compte depuis Équipe, ou appelez le créancier. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse ; « Annuler » dans le message qui suit la rétablit.',
+          },
+        ],
+      },
+      {
+        id: 'score-risque',
+        title: 'Score de risque',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Pour une entreprise dont la forme juridique est connue, la synthèse de la fiche affiche un score de risque avec les faits qui l’expliquent, par exemple « Élevé · 2 promesses non tenues ». Il est indicatif et n’entraîne aucune décision automatique. Il n’existe ni pour un particulier, ni pour un entrepreneur individuel, ni quand la forme juridique est inconnue, ni pour un dossier clos.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Élevé », en rouge : une procédure collective publiée au BODACC, deux promesses de paiement non tenues, ou plus de 90 jours de retard avec plus de 10 000 € dus.',
+              '« Moyen » : une promesse non tenue, ou plus de 60 jours de retard.',
+              '« Faible » : dans les autres cas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Une promesse est non tenue quand son jour est passé sans que le dossier ait reçu, depuis l’appel, le montant promis ; un chèque impayé ne compte pas. Le retard part de l’échéance de la plus ancienne facture impayée, et le montant est ce qui reste dû en principal.',
+          },
         ],
       },
       {
@@ -478,9 +512,32 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'procedure-collective',
+        title: 'Procédure collective publiée au BODACC',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Chaque matin, Legarec lit au BODACC les avis de procédures collectives publiés ces derniers jours (sauvegarde, redressement, liquidation judiciaire, plans, clôtures) et les compare aux SIREN des débiteurs dont un dossier est ouvert. Aucun SIREN de vos débiteurs n’est envoyé au BODACC : tous les avis du jour sont téléchargés, puis comparés dans Legarec. Un entrepreneur individuel est concerné comme une société, dès que son SIREN est connu.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
+              'Le gestionnaire du dossier reçoit une notification ; sans gestionnaire, c’est le Responsable du recouvrement. Le créancier ne voit pas la procédure dans son espace.',
+              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ».',
+              'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Lever la suspension » (Responsable du recouvrement, et Directeur sur ses dossiers) rend les envois possibles malgré la procédure, par exemple sur accord du mandataire judiciaire. Le récapitulatif reprend l’avis, sa date de publication et le tribunal ; le motif, de 10 caractères au moins, est conservé dans l’historique du dossier, et la levée est notée au journal d’audit. Elle vaut pour les avis affichés : un nouvel avis publié pour ce débiteur suspend de nouveau le dossier. Une clôture de la procédure ne lève rien d’elle-même : c’est à vous de décider.',
+          },
+        ],
+      },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   // Créanciers
   {
@@ -723,7 +780,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Suspensions : aucune étape ne part pendant un litige ou un contentieux, tant qu’un échéancier est respecté, ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
+            text: 'Suspensions : aucune étape ne part pendant un litige ou un contentieux, tant qu’un échéancier est respecté (pas en défaut), ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
           },
         ],
       },
@@ -803,15 +860,19 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Pour une lettre recommandée à une entreprise, le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier ni pour un débiteur sans SIRET, ni pour un entrepreneur individuel tant que le répertoire n’a pas été interrogé depuis sa carte.',
+          },
+          {
+            kind: 'p',
             text: 'Le premier courrier d’un dossier est toujours le Rappel amiable par courrier recommandé : tant qu’il n’est pas parti, le formulaire s’ouvre sur ce choix et aucune autre relance ne part, ni par e-mail ni par SMS. Toute relance suivante rappelle sa référence et sa date.',
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier en litige, « Lever le litige » dans le bandeau « Dossier en litige » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Litige levé » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
-            text: 'Seule compte la dernière promesse notée, même si sa date est plus proche que celle de la précédente. « Annuler » sur la fiche de l’appel la retire : la promesse notée avant reprend effet. La proposition d’échéancier, l’attestation de solde et les liens de paiement partent toujours.',
+            text: 'Seule compte la dernière promesse notée, même si sa date est plus proche que celle de la précédente. « Annuler » sur la fiche de l’appel la retire : la promesse notée avant reprend effet. La proposition d’échéancier, l’attestation de solde et les liens de paiement partent toujours, sauf pendant une procédure collective : seule l’attestation de solde part encore.',
           },
         ],
       },
@@ -831,11 +892,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Le filtre « Preuves d’envoi » les regroupe.',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Le filtre « Preuves d’envoi » les regroupe. Ni l’ouverture de l’e-mail ni les clics sur ses liens ne sont suivis : dans Paramètres techniques › E-mails, « Suivi des ouvertures » et « Suivi des clics » sont coupés et verrouillés (recommandation de la CNIL du 12/03/2026 sur les pixels de suivi).',
           },
           {
             kind: 'p',
-            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Personne n’est notifié.',
+            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Le gestionnaire du dossier est notifié, ou le Responsable pour un dossier sans gestionnaire : « La relance par e-mail de … n’a pas été distribuée : son adresse est marquée invalide », ou « … a signalé la relance par e-mail comme indésirable ». Au-delà de cinq dossiers dans l’heure, une seule notification dit que d’autres adresses ont été marquées invalides.',
           },
         ],
       },
@@ -853,11 +914,23 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » télécharge le fichier. Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
+          },
+          {
+            kind: 'p',
             text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
           },
           {
             kind: 'note',
-            text: 'La Poste n’est interrogée que pour les lettres recommandées réellement envoyées, avec la clé « La Poste (suivi des lettres recommandées) » saisie dans Paramètres techniques › Secrets et clés. Sans cette clé, MySendingBox seul dit le dépôt, la distribution ou le retour. Le créancier ne voit ni le numéro ni l’avis de passage.',
+            text: 'La Poste n’est interrogée que pour les lettres recommandées réellement envoyées, avec la clé « La Poste (suivi des lettres recommandées) » saisie dans Paramètres techniques › Secrets et clés. Sans cette clé, MySendingBox seul dit le dépôt, la distribution ou le retour. Le créancier ne voit ni le numéro, ni l’avis de passage, ni l’accusé de réception signé, sauf si un collaborateur partage ce dernier depuis Documents.',
+          },
+          {
+            kind: 'p',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Entreprise (répertoire Sirene) » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés.',
+          },
+          {
+            kind: 'note',
+            text: 'Une fois l’adresse vérifiée, « Confirmer l’adresse » (qui agit sur le dossier : son gestionnaire, le Responsable, le Directeur sur ses dossiers) laisse repartir les courriers et note « Adresse confirmée » dans l’historique. Corriger l’adresse avec « Modifier le débiteur » lève aussi le blocage. Une lettre recommandée revenue après un avis de passage n’a pas été retirée : son adresse est bonne, rien n’est bloqué. Le créancier n’est pas prévenu.',
           },
         ],
       },
@@ -887,12 +960,16 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo, puis à gauche le cabinet et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement », le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
+          {
+            kind: 'p',
+            text: 'Dans l’encadré du paiement, un QR code de virement reprend le titulaire, l’IBAN et le BIC du compte dédié, le montant que demande le courrier (pour une proposition d’échéancier, la première mensualité) et la référence du dossier : l’application de la banque du débiteur remplit le virement en le scannant. Il ne porte rien d’autre, ni le code d’accès ni le nom du débiteur. Il n’apparaît qu’une fois le titulaire, l’IBAN et le BIC saisis dans Paramètres › Cabinet ; sans lui, le virement reste écrit en toutes lettres.',
+          },
           { kind: 'note', text: SOON },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   // Paiements
   {
@@ -1088,13 +1165,13 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le panneau indique la raison, par exemple : dossier clos, en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
+            text: 'Le panneau indique la raison, par exemple : dossier clos, débiteur qui fait l’objet d’une procédure collective publiée au BODACC, dossier en litige ou au contentieux, aucun premier courrier postal envoyé, envoi hors des plages autorisées, plafond de contacts atteint. Pour le plafond, le panneau propose, selon votre rôle, d’envoyer en dérogation avec un motif.',
           },
         ],
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   // Facturation
   {
@@ -1262,14 +1339,16 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
+              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher.',
-              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. Le récapitulatif par e-mail et la demande d’avis au créancier restent grisés (« Bientôt disponible ») : pour solliciter le créancier, utilisez « Demander au créancier » depuis la fiche du dossier.',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. Le récapitulatif par e-mail reste grisé (« Bientôt disponible »).',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
+              'Avec « Litige », « Demander l’avis du créancier dans son espace » est cochée quand l’espace du créancier a au moins un compte actif : à l’enregistrement, une confirmation récapitule l’envoi (« Demande d’avis dans l’espace créancier », avec le nombre de comptes avertis par e-mail), puis la demande attend dans l’onglet « Demandes » de son espace, sous « Autre demande », avec le motif de la contestation (jamais vos notes d’appel). Elle apparaît dans la carte « Demandes au créancier » de la fiche du dossier, comme une demande faite depuis la fiche, et l’historique note « Demande au créancier » (« Avis sur la contestation »). Sans compte actif, la case est grisée ; décochée, rien ne part, et « Demander au créancier » reste possible depuis la fiche. Si le nombre de comptes a changé entre-temps, ou si le dossier a été clos, la fiche n’est pas enregistrée et le motif s’affiche ; vos saisies sont conservées. Une fois la demande partie, la fiche ne s’annule plus : « Annuler la demande » se fait depuis la fiche du dossier.',
             ],
           },
           {
             kind: 'p',
-            text: 'Si l’assistant IA est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : la transcription, ce qu’elle relève et un résumé sont alors proposés dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat proposé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : au raccrochage, ou quand vous cochez l’annonce après l’appel (« L’annonce a été faite »), l’enregistrement est lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. Ni l’enregistrement ni la transcription complète ne sont gardés par Legarec ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois.',
           },
           {
             kind: 'p',
@@ -1296,7 +1375,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Promesse de paiement',
-                'Montant, date et moyen sont notés dans les échanges du dossier. Jusqu’à la date promise incluse, les relances et rappels d’échéance du dossier sont suspendus ; les liens de paiement partent toujours. Aucune relance n’est planifiée : contrôlez le paiement à la date promise ; s’il manque, « Envoyer une relance » depuis la fiche du dossier dès le lendemain. « Annuler » retire la promesse, et celle notée avant reprend effet.',
+                'Montant, date et moyen sont notés dans les échanges du dossier. Jusqu’à la date promise incluse, les relances et rappels d’échéance du dossier sont suspendus ; les liens de paiement partent toujours. Aucune relance n’est planifiée. Le lendemain de la date promise, si le dossier n’a pas reçu le montant promis depuis l’appel (chèques impayés exclus), il revient dans la file d’appels avec le badge « Promesse non tenue », pendant 30 jours au plus : un paiement enregistré ensuite, un appel qualifié après la date promise, un litige ou un échéancier en cours l’en retirent. Vous pouvez aussi « Envoyer une relance » depuis la fiche du dossier dès le lendemain. « Annuler » retire la promesse, et celle notée avant reprend effet.',
               ],
               [
                 'Demande d’échéancier',
@@ -1308,7 +1387,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Litige',
-                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier.',
+                'Avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (étapes ci-dessus). Rien n’est transmis au créancier : « Demander au créancier » depuis la fiche du dossier. Pour l’en sortir, « Lever le litige » sur la fiche du dossier.',
               ],
               [
                 'Déjà payé',
@@ -1332,7 +1411,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: UPDATED,
+    updated: '07/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -1370,12 +1449,38 @@ export const ARTICLES: Article[] = [
             ],
           },
           {
+            kind: 'note',
+            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé.',
+          },
+        ],
+      },
+      {
+        id: 'ia',
+        title: 'Analyse IA et brouillon de réponse',
+        blocks: [
+          {
             kind: 'p',
-            text: 'Si l’assistant IA est activé, une « Analyse IA » propose une catégorie, le dossier rattaché et un brouillon. Rien ne part sans votre clic.',
+            text: 'Quand « Tri et analyse des e-mails » est activé dans [Paramètres › Assistant IA](/parametres/ia), le dernier e-mail reçu d’une conversation rattachée à un dossier ouvert est analysé dans les minutes qui suivent son arrivée, s’il a moins de deux jours. L’« Analyse IA » s’affiche sous le message, encadrée en violet : un résumé, le dossier rattaché, quelques faits (promesse, demande, facture citée…) et des actions proposées, qui ouvrent l’écran concerné (« Créer un échéancier » ouvre les échéanciers du dossier, les autres sa fiche).',
+          },
+          {
+            kind: 'p',
+            text: 'Un e-mail sans dossier n’est jamais envoyé à l’IA. Avant l’envoi, le nom du débiteur et de l’expéditeur, leurs adresses, leurs téléphones et les données bancaires sont masqués.',
+          },
+          {
+            kind: 'p',
+            text: 'Tant que personne n’a choisi de catégorie, la liste montre celle que propose l’IA, marquée d’une étincelle (« Catégorie proposée par l’IA ») ; elle n’est pas enregistrée. Choisir une catégorie dans le menu de l’analyse l’enregistre (« Catégorie corrigée ») ; le journal de l’IA note la proposition comme acceptée ou modifiée.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Si « Brouillons de réponse » est activé, cliquez sur « Brouillon IA » : le bouton indique « Brouillon IA en préparation… » pendant quelques secondes.',
+              'Une fois le brouillon prêt, cliquez de nouveau sur « Brouillon IA » : il s’insère dans « Votre réponse », jamais tout seul.',
+              'Relisez-le et complétez-le, puis « Envoyer ». Il commence par « Bonjour, », sans signature (la vôtre est ajoutée à l’envoi), sans mention légale ni coordonnée bancaire.',
+            ],
           },
           {
             kind: 'note',
-            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé.',
+            text: '« Brouillon IA indisponible » : brouillons désactivés, dossier en lecture seule, ou brouillon écarté par un garde-fou ou par le budget du mois. Le journal de l’IA note si le brouillon est parti tel quel, modifié ou laissé de côté.',
           },
         ],
       },
@@ -1619,7 +1724,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque et le rappel légal. Dans un e-mail, ces blocs restent sans logo ni signature.',
+            text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, ces blocs restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
         ],
       },
@@ -1768,9 +1873,12 @@ export const ARTICLES: Article[] = [
     slug: 'mon-compte',
     category: 'security',
     title: 'Mon compte : profil, notifications et absence',
-    summary: 'Les quatre onglets de Mon compte, et le remplacement pendant une absence.',
+    summary: 'Les quatre onglets de Mon compte, le centre de notifications et le remplacement pendant une absence.',
     audience: 'Tous les collaborateurs',
-    screens: [{ label: 'Mon compte', href: '/compte' }],
+    screens: [
+      { label: 'Mon compte', href: '/compte' },
+      { label: 'Centre de notifications', href: '/notifications' },
+    ],
     sections: [
       {
         id: 'onglets',
@@ -1792,6 +1900,24 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'centre-de-notifications',
+        title: 'Le centre de notifications',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'La cloche, en haut à droite, montre les dernières notifications ; « Toutes les notifications » ouvre le [centre de notifications](/notifications) (Compte › Notifications) : celles des 7 derniers jours, rangées sous Aujourd’hui, Hier et Plus tôt.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Un rond de couleur annonce le type de chaque notification : € Paiement, @ Message, J Échéance, ! Contentieux, M Créancier, i Système. Sous le texte : le type, le créancier ou le contexte, puis l’heure.',
+              'Une notification non lue est en gras, avec un filet à gauche. Son bouton (« Rapprocher », « Répondre »…) ouvre la page concernée et la marque comme lue ; « Marquer comme lue » ou « Marquer comme non lue » change seulement son état.',
+              'Les catégories et « Non lues uniquement » filtrent la liste ; « Tout marquer comme lu » se défait avec « Annuler ».',
+            ],
+          },
+        ],
+      },
+      {
         id: 'absence',
         title: 'Absence et remplacement',
         blocks: [
@@ -1809,7 +1935,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La notification neutre dit « Absence de … : ses dossiers ont reçu une nouveauté », sans nommer de dossier : quand un dossier vous est attribué, qu’un créancier valide ou refuse un échéancier, que l’accès d’un débiteur au portail de paiement est bloqué ou qu’une relance n’est pas partie. Votre remplaçant n’en reçoit qu’une à la fois, tant qu’il ne l’a pas lue ; vous gardez les vôtres.',
+            text: 'La notification neutre dit « Absence de … : ses dossiers ont reçu une nouveauté », sans nommer de dossier : quand un dossier vous est attribué, qu’un créancier valide ou refuse un échéancier, que l’accès d’un débiteur au portail de paiement est bloqué, qu’une relance n’est pas partie ou qu’une adresse e-mail est marquée invalide. Votre remplaçant n’en reçoit qu’une à la fois, tant qu’il ne l’a pas lue ; vous gardez les vôtres.',
           },
         ],
       },
@@ -1969,7 +2095,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Durées de conservation : dossiers soldés ou irrécouvrables, 5 ans après clôture ; factures et pièces comptables, 10 ans ; enregistrements d’appels, 6 mois ; journal d’audit, 1 an. L’anonymisation est automatique à leur expiration.',
+            text: 'Durées de conservation, les mêmes que sur la page Confidentialité des portails : dossiers soldés ou irrécouvrables et leur historique, 5 ans après clôture ; factures, quittances, paiements, reversements et pièces comptables, 10 ans ; enregistrements et transcriptions d’appels, SMS non rattachés et messages non vérifiés, 6 mois ; journal d’audit et journal de l’IA, 1 an ; imports jamais confirmés, 30 jours. L’anonymisation est automatique à leur expiration.',
           },
         ],
       },
@@ -2023,7 +2149,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs.',
+            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets.',
           },
         ],
       },
@@ -2073,7 +2199,10 @@ export const ARTICLES: Article[] = [
             head: ['Section', 'Contenu'],
             rows: [
               ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
-              ['E-mails', 'Resend pour les e-mails automatiques, OVH MX Plan pour la messagerie, répartition des envois'],
+              [
+                'E-mails',
+                'Resend pour les e-mails automatiques (suivi des ouvertures et des clics coupé), OVH MX Plan pour la messagerie, répartition des envois',
+              ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
                 'Intégrations et API',
@@ -2124,9 +2253,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé.',
-              'Tri et analyse des e-mails.',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi.',
+              'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
+              'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails), demandés par « Brouillon IA ».',
               'Synthèse des dossiers en tête de la fiche débiteur.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
@@ -2150,7 +2279,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 %. Le « Journal de l’IA » garde chaque suggestion avec la décision prise.',
+            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 %. Le « Journal de l’IA » garde chaque suggestion avec la décision prise, pendant un an. Réservé au Directeur et au Développeur, il s’exporte en CSV par « Exporter le journal », dans [Paramètres › Assistant IA](/parametres/ia) : toutes les lignes gardées, avec les colonnes de l’écran, jamais la suggestion ni le texte envoyé ; la référence d’un dossier seulement pour qui peut le lire. Chaque export est inscrit au journal d’audit.',
           },
         ],
       },
@@ -2187,6 +2316,10 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Tableau de bord', 'Indicateurs, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)'],
               ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
+              [
+                'Demandes',
+                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu',
+              ],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
               ['Relevés et rapports', 'Rapports mensuels, documents partagés sur ses dossiers et convention de mandat signée, à télécharger'],
@@ -2195,6 +2328,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les créances déposées arrivent dans l’espace des collaborateurs, onglet [Dépôts à valider](/aide/valider-un-depot).',
+          },
+          {
+            kind: 'p',
+            text: 'Le jour de reporting de son mandat (par exemple le 5), à partir de 8 h, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible » : le mois et ses dates, et un bouton « Ouvrir les rapports » vers Relevés et rapports. Ni pièce jointe, ni chiffre, ni nom de débiteur : le rapport se lit dans l’espace. Un compte invité ou désactivé, ou un espace fermé, ne reçoit rien.',
           },
         ],
       },
@@ -2224,7 +2361,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
+            text: '« Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité : les coordonnées de paiement, sans montant ni QR code, et un formulaire pour écrire au cabinet. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
           },
           {
             kind: 'note',
@@ -2240,7 +2377,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Accueil : montant dû et part déjà réglée ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
-              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Ni carte, ni prélèvement.',
+              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. Ni carte, ni prélèvement.',
               'Mon échéancier : lire et accepter le plan, télécharger le PDF et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
               'Messages : écrire au cabinet et joindre une pièce.',

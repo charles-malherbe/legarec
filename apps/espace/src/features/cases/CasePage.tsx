@@ -14,19 +14,23 @@ import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
-import { CreditorRequest } from './CreditorRequest';
+import { CreditorRequest, CreditorRequests } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
+import { DisputeLift } from './DisputeLift';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
+import { InsolvencyAlert } from './InsolvencyAlert';
 import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
-import { RegisterCard } from './RegisterCard';
+import { AddressCheck, RegisterCard } from './RegisterCard';
 import { ReminderForm } from './ReminderForm';
 import { EmailLink } from '../../app/EmailLink';
 
 type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
 /** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
 const SLUGS: Record<Tab, string> = { overview: 'vue-d-ensemble', invoices: 'factures', history: 'historique', exchanges: 'echanges', documents: 'documents' };
+/** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
+const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
 /** « Bâtiplus SAS » → « BS ». */
 const initialsOf = (name: string) =>
@@ -71,7 +75,7 @@ function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | null>(null);
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
@@ -110,6 +114,18 @@ function CaseView({ data }: { data: CaseDetail }) {
           text={`Ce dossier est suivi par ${officerName ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique.`}
         />
       )}
+      {/* Watch of the BODACC: above everything, as nothing more may be asked of the debtor. */}
+      {data.insolvency && <InsolvencyAlert caseId={data.id} insolvency={data.insolvency} />}
+      {data.status === 'DISPUTE' && (
+        <Alerte
+          tone="warning"
+          title="Dossier en litige"
+          text="Les relances, les rappels d’échéance et les liens de paiement sont suspendus jusqu’à la levée du litige."
+          actionLabel={data.canAct && panel !== 'dispute' ? 'Lever le litige' : undefined}
+          onAction={() => setPanel('dispute')}
+        />
+      )}
+      {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
       <section aria-label="Débiteur" className={layout.card}>
         <div className={layout.fiche}>
           {/* As in the mockup: the initials stay beside the name, the actions go under them when they lack room. */}
@@ -211,7 +227,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             <div>
               <dt>Score de risque</dt>
               <dd>
-                <span className={layout.danger}>{data.risk.label}</span>
+                <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
                 <span className={layout.hint}> · {data.risk.reason}. Indicatif, aucune décision automatique</span>
               </dd>
             </div>
@@ -359,13 +375,14 @@ function CaseView({ data }: { data: CaseDetail }) {
                     label="Demander au créancier"
                     onPress={() => setPanel('creditor')}
                     expanded={panel === 'creditor'}
-                    soon={soon('emails')}
                   />
                 </div>
               )}
             </div>
           </Carte>
           {panel === 'creditor' && data.canAct && <CreditorRequest data={data} onClose={() => setPanel(null)} />}
+          <CreditorRequests data={data} />
+          <AddressCheck data={data} />
           <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
           {data.otherClaims.map((claim) => (
             <section key={claim.creditor} className={layout.notice}>

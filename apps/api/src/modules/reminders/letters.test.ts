@@ -1,13 +1,14 @@
-import { firmGroups, publicHolidays, type DocumentHistory } from '@legarec/contracts';
+import { caseDetail, firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { CompanyRegister, Establishment } from '../../letters/companies';
 import type { TrackingClient } from '../../letters/laposte';
-import type { FormClient } from '../../letters/mysendingbox';
+import type { FormClient, ProofClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
+import { qrCodeSvg } from '../../letters/transferQr';
 import { sweepLetters } from './letter-events.jobs';
 import { Clock } from '../../platform/clock';
 import { dayOf } from '../../platform/format';
@@ -39,6 +40,13 @@ let postalAnswer: () => Promise<{ status: number; json(): Promise<unknown> }> = 
 const postal: TrackingClient = (url, init) => {
   postalAsked.push({ url, headers: init.headers });
   return postalAnswer();
+};
+/** What the storage of the proofs of MySendingBox was asked (question 316), and the file it gives next. */
+const proofsAsked: { url: string; init: object }[] = [];
+let proofAnswer: () => Response = () => new Response(null, { status: 404 });
+const proofs: ProofClient = (url, init) => {
+  proofsAsked.push({ url, init });
+  return Promise.resolve(proofAnswer());
 };
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const call = (as: string, method: string, path: string, body?: unknown) =>
@@ -107,6 +115,15 @@ const storeKey = async (name: string, value: string) => {
   await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, name, new Vault(test.config).seal(id, value)]);
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+/**
+ * The transfer QR code of a letter on a case (07/12/2026), as a banking app reads it: the holder, the IBAN and the BIC of
+ * Paramètres › Cabinet, `amount` (« EUR18600.00 ») and the reference of the case as the label.
+ */
+const transferQrOf = async (caseId: string, amount: string) => {
+  const [found] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [caseId]);
+  const text = ['BCD', '002', '1', 'SCT', 'BDFEFRPP', 'Valeur du cabinet', 'FR7630001007941234567890185', amount, '', '', found!.reference].join('\n');
+  return `<div class="qr" role="img" aria-label="QR code de virement">${await qrCodeSvg(text)}</div>`;
+};
 /**
  * Half past ten in Paris on a working day of this week: an e-mail leaves only within the hours of contact, whatever the
  * hour the tests run at.
@@ -222,6 +239,33 @@ describe('a registered letter from a case (question 210)', () => {
     expect(page).toContain("article L111-8 du Code des procédures civiles d'exécution");
     expect(page).toContain('Créancier');
     expect(page).not.toContain('{{');
+  });
+
+  it('carries the transfer QR code of what it asks, and none once the BIC is between brackets again (07/12/2026)', async () => {
+    await setFirm('address', '12 rue de la Paix, 75002 Paris');
+    const found = await made();
+    worker.letterPages.splice(0);
+    expect((await letter(found.id)).status).toBe(204);
+    await worker.run();
+    // The friendly reminder asks the principal, 18 600,00 €: the QR code asks the same, to the dedicated account.
+    const page = worker.letterPages.splice(0).at(-1)!;
+    expect(page).toContain(await transferQrOf(found.id, 'EUR18600.00'));
+    expect(page).toContain('Ou scannez le code ci-contre');
+    // A BIC between brackets refuses the request (FIRM_INCOMPLETE); put back between them after it, the letter leaves
+    // without the BIC, and without the QR code.
+    const other = await made();
+    expect((await letter(other.id)).status).toBe(204);
+    await setFirm('bic', '[BIC]');
+    try {
+      await worker.run();
+      const without = worker.letterPages.splice(0).at(-1)!;
+      expect(await lines(other.id)).toMatchObject([{ status: 'SENT' }]);
+      expect(without).toContain('<b>Par virement</b> sur le compte dédié');
+      expect(without).not.toContain('<svg');
+      expect(without).not.toContain('scannez');
+    } finally {
+      await setFirm('bic', 'BDFEFRPP');
+    }
   });
 
   it('counts in the monthly cap of letters of the debtor, without any override', async () => {
@@ -479,6 +523,8 @@ describe('Rédiger un courrier (question 210)', () => {
     const page = worker.letterPages.at(-1)!.replace(/\s/gu, ' ');
     expect(page).toContain('3 mensualités de 6 200,00');
     expect(page).toContain('18 600,00');
+    // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
+    expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([
       { detail: 'Courrier · proposition d’échéancier' },
     ]);
@@ -567,7 +613,7 @@ describe('with the test key of MySendingBox', () => {
 describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
   beforeAll(async () => {
     await worker.stop();
-    worker = startMailWorker(test, { letters, postal, realLetters: true });
+    worker = startMailWorker(test, { letters, postal, proofs, realLetters: true });
     await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
     await setFirm('letters', 'Production');
   });
@@ -681,11 +727,138 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     await sweepLetters(worker.asWorker, worker.letterTracking);
     expect(await facts(found.id)).toEqual([{ posted: true, delivered: true, undelivered: null }]);
     expect(await tracked(found.id)).toEqual([{ title: 'Courrier distribué', detail: 'Courrier recommandé · relance amiable' }]);
-    // Delivered, it is no longer asked about by the clock.
+    // Delivered, it is asked about by the clock for its signed acknowledgment alone (question 316): nothing more is written.
     asked.splice(0);
     await sweepLetters(worker.asWorker, worker.letterTracking);
-    expect(asked.filter((call) => call.url.endsWith('ltr_track_1'))).toEqual([]);
+    expect(asked.filter((call) => call.url.endsWith('ltr_track_1'))).toHaveLength(1);
+    expect(await tracked(found.id)).toEqual([{ title: 'Courrier distribué', detail: 'Courrier recommandé · relance amiable' }]);
     for (const line of test.logs) expect(line).not.toContain('Tilleuls');
+  });
+
+  describe('its signed acknowledgment (question 316)', () => {
+    const PROOF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
+    const LINK = 'https://lifebot.s3.amazonaws.com/proofs/delivery_proof_ltr.pdf?X-Amz-Signature=0123abcd';
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    /** MySendingBox says the letter `ref` was delivered, with the link of its proof when it has one. */
+    const delivered = (ref: string, proof?: string) => {
+      answer = () =>
+        Promise.resolve({
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              _id: ref,
+              mode: 'live',
+              events: [
+                { name: 'letter.sent', created_at: ago(60) },
+                { name: 'letter.distributed', created_at: ago(30) },
+                ...(proof ? [{ name: 'letter.delivery_proof', created_at: ago(1) }] : []),
+              ],
+              ...(proof ? { delivery_proof: { _id: 'file_proof_1', url: proof, path: 'proofs/delivery_proof_ltr.pdf' } } : {}),
+            }),
+        });
+    };
+    const acknowledgment = async (caseId: string) =>
+      (
+        await rows<{ id: string; category: string; kind: string; title: string; name: string; source: string; scan: string; shared: boolean }>(
+          `SELECT d.id, d.category, d.kind, d.title, d.original_name AS name, d.source, d.scan_status AS scan, d.shared_with_creditor_at IS NOT NULL AS shared
+           FROM sendings s JOIN documents d ON d.id = s.acknowledgment_id WHERE s.case_id = $1`,
+          [caseId],
+        )
+      )[0];
+    const exchange = async (caseId: string) =>
+      caseDetail.parse((await call('officerA', 'GET', `/cases/${caseId}`)).body).exchanges.find((item) => item.channel === 'REGISTERED_LETTER')!;
+
+    it('is downloaded once given, filed in the documents of the case, and shown once ClamAV found it clean', async () => {
+      const found = await sentLetter('ltr_ack_1');
+      // Delivered, without its proof yet: nothing is downloaded.
+      delivered('ltr_ack_1');
+      proofsAsked.splice(0);
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(await facts(found.id)).toEqual([{ posted: true, delivered: true, undelivered: null }]);
+      expect(proofsAsked).toEqual([]);
+      expect(await acknowledgment(found.id)).toBeUndefined();
+      // MySendingBox tells it has the proof: the letter is asked again, its proof downloaded without any key.
+      delivered('ltr_ack_1', LINK);
+      proofAnswer = () => new Response(PROOF, { status: 200, headers: { 'content-type': 'application/pdf' } });
+      expect((await hook({ event: { name: 'letter.delivery_proof', letter: 'ltr_ack_1' } })).status).toBe(204);
+      await worker.run();
+      expect(proofsAsked.map((call) => call.url)).toEqual([LINK]);
+      expect(Object.keys(proofsAsked[0]!.init).sort()).toEqual(['method', 'signal']);
+      const filed = await acknowledgment(found.id);
+      expect(filed).toMatchObject({
+        category: 'EVIDENCE',
+        kind: 'PDF',
+        title: 'AR signé · Courrier recommandé · relance amiable',
+        name: `ar-signe-${today()}.pdf`,
+        source: 'PROVIDER',
+        scan: 'PENDING',
+        shared: false,
+      });
+      // Read by ClamAV before anyone may open it: until then, the line says « distributed ».
+      expect(await exchange(found.id)).toMatchObject({ delivery: 'DELIVERED', acknowledgmentId: null });
+      await worker.run();
+      expect(await acknowledgment(found.id)).toMatchObject({ scan: 'CLEAN' });
+      expect(await exchange(found.id)).toMatchObject({ delivery: 'ACKNOWLEDGED', acknowledgmentId: filed!.id });
+      const file = await test.call('GET', `/staff/documents/${filed!.id}/file`, { as: 'officerA' });
+      expect(file.status).toBe(200);
+      expect(Buffer.from(file.body as Uint8Array).equals(PROOF)).toBe(true);
+      // Said in the history of the case, never to the creditor.
+      expect(
+        await rows("SELECT title, detail, visible_to_creditor FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_ACKNOWLEDGED'", [found.id]),
+      ).toEqual([
+        { title: 'Accusé de réception reçu', detail: 'Courrier recommandé · relance amiable · AR signé rangé dans les documents', visible_to_creditor: false },
+      ]);
+      // Filed once: neither the webhook nor the clock asks about it again, and the line keeps it.
+      asked.splice(0);
+      expect((await hook({ event: { name: 'letter.delivery_proof', letter: 'ltr_ack_1' } })).status).toBe(204);
+      await worker.run();
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(proofsAsked).toHaveLength(1);
+      expect(asked.filter((call) => call.url.endsWith('ltr_ack_1')).length).toBeLessThanOrEqual(1);
+      await expect(test.database.admin.query('UPDATE sendings SET acknowledgment_id = NULL WHERE case_id = $1', [found.id])).rejects.toThrow(
+        'what the provider said of a sending is written once',
+      );
+      // Neither the link nor its signature in the journals.
+      for (const line of test.logs) expect(line).not.toMatch(/lifebot|X-Amz-Signature|0123abcd/u);
+    });
+
+    it('is never asked elsewhere, nor kept when the file is not a PDF or an image; the next run tries again', async () => {
+      const found = await sentLetter('ltr_ack_2');
+      proofsAsked.splice(0);
+      // Another host, plain http, a name or a port in the link: never asked.
+      for (const link of [
+        'https://lifebot.s3.amazonaws.com.example.net/proof.pdf',
+        'http://lifebot.s3.amazonaws.com/proof.pdf',
+        'https://user@lifebot.s3.amazonaws.com/proof.pdf',
+        'https://lifebot.s3.amazonaws.com:8443/proof.pdf',
+        'https://169.254.169.254/latest/meta-data/',
+      ]) {
+        delivered('ltr_ack_2', link);
+        await sweepLetters(worker.asWorker, worker.letterTracking);
+      }
+      expect(proofsAsked).toEqual([]);
+      expect(await facts(found.id)).toEqual([{ posted: true, delivered: true, undelivered: null }]);
+      // A page instead of the proof: refused, and said by its code alone.
+      delivered('ltr_ack_2', 'https://seeuletter.s3-eu-west-1.amazonaws.com/proofs/ar.pdf?X-Amz-Signature=0123abcd');
+      proofAnswer = () => new Response('<!doctype html><title>Accès refusé</title>', { status: 200, headers: { 'content-type': 'application/pdf' } });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(proofsAsked).toHaveLength(1);
+      expect(await acknowledgment(found.id)).toBeUndefined();
+      expect(test.logs.some((line) => line.includes('acknowledgment not filed') && line.includes('PROVIDER_FILE_REFUSED'))).toBe(true);
+      // A PDF that would run something: refused too. A refusal of the host: said as such.
+      proofAnswer = () => new Response(`%PDF-1.4\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF\n`, { status: 200 });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      proofAnswer = () => new Response('expired', { status: 403 });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(test.logs.some((line) => line.includes('acknowledgment not filed') && line.includes('PROVIDER_FAILED'))).toBe(true);
+      expect(await acknowledgment(found.id)).toBeUndefined();
+      // The card scanned as an image, the next time: filed.
+      const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+      proofAnswer = () => new Response(PNG, { status: 200 });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect(await acknowledgment(found.id)).toMatchObject({ kind: 'PNG', name: `ar-signe-${today()}.png`, source: 'PROVIDER' });
+      for (const line of test.logs) expect(line).not.toMatch(/seeuletter|X-Amz-Signature|0123abcd/u);
+    });
   });
 
   it('says when a letter came back, and leaves a letter it does not know, or of the other mode', async () => {
@@ -849,6 +1022,169 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     expect(earlier).not.toBe(today());
     expect(await day()).toBe(today());
     expect(await tracked(found.id)).toEqual([{ title: 'Courrier distribué', detail: 'Courrier recommandé · mise en demeure' }]);
+  });
+
+  describe('an address to check once a letter came back (lot 7)', () => {
+    const PDF = Buffer.from('%PDF-1.4\n1 0 obj << >> endobj\n%%EOF\n');
+    /** The letter the check of the case names, if any. */
+    const held = async (caseId: string) =>
+      (await rows<{ sending: string | null }>('SELECT address_check_sending::text AS sending FROM cases WHERE id = $1', [caseId]))[0]!.sending;
+    const sendingsOf = async (caseId: string) =>
+      (await rows<{ id: string }>('SELECT id FROM sendings WHERE case_id = $1 ORDER BY created_at', [caseId])).map((row) => row.id);
+    const checks = (caseId: string) =>
+      rows<{ title: string; detail: string; tone: string; visible: boolean }>(
+        "SELECT title, detail, tone::text AS tone, visible_to_creditor AS visible FROM case_events WHERE case_id = $1 AND kind IN ('ADDRESS_TO_CHECK', 'ADDRESS_CONFIRMED') ORDER BY occurred_at",
+        [caseId],
+      );
+    const addressCheck = async (caseId: string) =>
+      ((await call('officerA', 'GET', `/cases/${caseId}`)).body as { addressCheck: { since: string; reason: string; sending: string } | null }).addressCheck;
+    /** MySendingBox says the letter `ref` came back (`name`), after a notice of the postman when `presented`. */
+    const comesBack = async (ref: string, name: string, presented = false) => {
+      knows(ref, [
+        { name: 'letter.sent', created_at: minutesAgo(30) },
+        ...(presented ? [{ name: 'letter.waiting_to_be_withdrawn', created_at: minutesAgo(20) }] : []),
+        { name, created_at: minutesAgo(1) },
+      ]);
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+    };
+    const confirm = (caseId: string, sending: string, as = 'officerA') => call(as, 'POST', `/cases/${caseId}/address/confirm`, { sending });
+    const composed = (as: string, body: Record<string, unknown>) =>
+      call(as, 'POST', '/documents/compose', {
+        template: 'FIRM',
+        filters: null,
+        expected: 1,
+        channel: 'LETTER',
+        delay: 8,
+        months: 4,
+        options: { table: true, pay: true, indemnity: true },
+        ...body,
+      });
+    const filed = async (caseId: string) => {
+      const file = await storageFor(test.config).put(PDF);
+      const [found] = await rows<{ id: string }>(
+        `INSERT INTO documents (case_id, creditor_id, category, kind, title, original_name, storage_key, size_bytes, sha256, source, scan_status, scanned_at, contains_access_code)
+         SELECT id, creditor_id, 'EVIDENCE', 'PDF', 'Pièce', 'piece.pdf', $2, $3, $4, 'UPLOAD', 'CLEAN', now(), false FROM cases WHERE id = $1 RETURNING id`,
+        [caseId, file.key, file.size, file.sha256],
+      );
+      return found!.id;
+    };
+    /** « Modifier le débiteur » of the manager: another street, with a SIRET of the company of the debtor. */
+    const change = async (caseId: string, address: string) => {
+      const [debtor] = await rows<{ siren: string }>('SELECT d.siren FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1', [caseId]);
+      const siret = Array.from({ length: 100 }, (_, n) => `${debtor!.siren}${String(n).padStart(5, '0')}`).find((value) => isValidSiret(value))!;
+      return call('manager', 'PUT', `/cases/${caseId}/debtor-details`, {
+        siret,
+        address,
+        postalCode: '69003',
+        city: 'Lyon',
+        contactName: '',
+        contactTitle: '',
+      });
+    };
+
+    it('holds every letter of a case whose letter came back for a wrong address, until a colleague confirms it', async () => {
+      const found = await sentLetter('ltr_check_1');
+      const [returned] = await sendingsOf(found.id);
+      await comesBack('ltr_check_1', 'letter.wrong_address');
+      expect(await held(found.id)).toBe(returned);
+      expect(await checks(found.id)).toEqual([
+        {
+          title: 'Adresse à vérifier',
+          detail: 'Courrier recommandé · relance amiable · adresse erronée : aucun courrier ne part avant que l’adresse soit confirmée ou corrigée',
+          tone: 'warning',
+          visible: false,
+        },
+      ]);
+      expect(await addressCheck(found.id)).toEqual({
+        since: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/u) as unknown,
+        reason: 'WRONG_ADDRESS',
+        sending: returned,
+      });
+      // No letter leaves: from the case, Rédiger un courrier or Documents. The PDF alone and the e-mail are not held.
+      expect((await letter(found.id, 'FIRM')).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
+      expect((await composed('officerA', { caseIds: [found.id] })).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
+      expect((await composed('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
+      expect((await call('officerA', 'POST', `/documents/${await filed(found.id)}/send`)).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
+      expect((await composed('officerA', { caseIds: [found.id], channel: 'EMAIL_PDF' })).body).not.toEqual({ code: 'ADDRESS_TO_CHECK' });
+      expect((await composed('officerA', { caseIds: [found.id], channel: 'DOWNLOAD' })).status).toBe(200);
+      expect(await sendingsOf(found.id)).toEqual([returned]);
+      // Confirmed by whoever acts on the case, naming the letter that came back: never another one, nor by anyone else.
+      expect((await confirm(found.id, randomUUID())).body).toEqual({ code: 'CHANGED' });
+      expect((await confirm(found.id, returned!, 'officerB')).status).toBe(404);
+      expect((await confirm(found.id, returned!, 'director')).status).toBe(403);
+      expect(await held(found.id)).toBe(returned);
+      expect((await confirm(found.id, returned!)).status).toBe(204);
+      expect(await held(found.id)).toBeNull();
+      expect(await addressCheck(found.id)).toBeNull();
+      expect((await checks(found.id)).at(-1)).toEqual({
+        title: 'Adresse confirmée',
+        detail: 'Après un courrier revenu : les courriers peuvent repartir',
+        tone: 'info',
+        visible: false,
+      });
+      expect(await rows("SELECT params FROM audit_log WHERE action = 'DEBTOR_ADDRESS_CONFIRMED' AND entity_id = $1", [found.id])).toEqual([{ params: {} }]);
+      expect((await confirm(found.id, returned!)).body).toEqual({ code: 'CHANGED' });
+      // The letters leave again.
+      expect((await letter(found.id, 'FIRM')).status).toBe(204);
+      answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_check_1b', mode: 'live' }) });
+      await worker.run();
+      expect(await lines(found.id)).toMatchObject([
+        { template: 'FRIENDLY', status: 'SENT' },
+        { template: 'FIRM', status: 'SENT', provider_ref: 'ltr_check_1b' },
+      ]);
+    });
+
+    it('holds a letter returned without a notice; not one left waiting at the post office, nor an address changed since', async () => {
+      const returned = await sentLetter('ltr_check_2');
+      await comesBack('ltr_check_2', 'letter.returned_to_sender');
+      expect(await held(returned.id)).toBe((await sendingsOf(returned.id))[0]);
+      expect((await addressCheck(returned.id))?.reason).toBe('RETURNED');
+      // « Modifier le débiteur » changes the address: the check is lifted with it.
+      expect((await change(returned.id, '15 avenue des Tilleuls')).status).toBe(204);
+      expect(await held(returned.id)).toBeNull();
+      expect((await letter(returned.id, 'FIRM')).status).toBe(204);
+      answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_check_2b', mode: 'live' }) });
+      await worker.run();
+      // A notice was left: the address was found, the letter was not collected.
+      const noticed = await sentLetter('ltr_check_3');
+      await comesBack('ltr_check_3', 'letter.returned_to_sender', true);
+      expect(await held(noticed.id)).toBeNull();
+      expect(await checks(noticed.id)).toEqual([]);
+      // The address changed after the letter was asked: what came back says nothing of the new one.
+      const moved = await sentLetter('ltr_check_4');
+      expect((await change(moved.id, '2 place Bellecour')).status).toBe(204);
+      await comesBack('ltr_check_4', 'letter.wrong_address');
+      expect(await facts(moved.id)).toEqual([{ posted: true, delivered: false, undelivered: 'WRONG_ADDRESS' }]);
+      expect(await held(moved.id)).toBeNull();
+      expect(await checks(moved.id)).toEqual([]);
+    });
+
+    it('fails a letter asked before the address came back, when it would leave', async () => {
+      const found = await sentLetter('ltr_check_5');
+      expect((await letter(found.id, 'FIRM')).status).toBe(204);
+      await comesBack('ltr_check_5', 'letter.wrong_address');
+      asked.splice(0);
+      await worker.run();
+      expect(asked.filter((call) => call.url === 'https://api.mysendingbox.fr/letters')).toEqual([]);
+      expect(await lines(found.id)).toMatchObject([
+        { template: 'FRIENDLY', status: 'SENT' },
+        { template: 'FIRM', status: 'FAILED', failure: 'ADDRESS_TO_CHECK' },
+      ]);
+    });
+
+    it('leaves the case out of a grouped sending, with its reason', async () => {
+      const [creditor] = await rows<{ id: string }>(
+        "INSERT INTO creditors (name, address, postal_code, city) VALUES ($1, '3 rue du Port', '13002', 'Marseille') RETURNING id",
+        [`Retour ${reference}`],
+      );
+      const found = await made({ firstLetter: true, creditor: creditor!.id });
+      await rows('UPDATE cases SET address_check_since = now(), address_check_sending = $2 WHERE id = $1', [found.id, randomUUID()]);
+      expect((await composed('manager', { caseIds: null, filters: { creditor: creditor!.id, age: '60+' } })).body).toEqual({
+        queued: 0,
+        skipped: [{ id: found.id, reason: 'ADDRESS_TO_CHECK' }],
+      });
+      expect(await lines(found.id)).toEqual([]);
+    });
   });
 });
 

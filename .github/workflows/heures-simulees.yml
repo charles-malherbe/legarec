@@ -1,0 +1,60 @@
+name: heures-simulees
+# The tests of the API at the hours a working day never meets (proposition 22 of 07/12/2026): every night, on demand,
+# and on a pull request that changes how they run. One job per instant, in UTC; scripts/heures-simulees.sh says how.
+# A failure is told by GitHub, by e-mail, to whoever last changed the schedule below.
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/heures-simulees.yml'
+      - 'scripts/heures-simulees.sh'
+      - 'scripts/nopreload.cjs'
+permissions:
+  contents: read
+jobs:
+  heures-simulees:
+    name: ${{ matrix.paris }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { instant: '2026-12-13 22:30', paris: 'dimanche 23 h 30' }
+          - { instant: '2026-12-13 23:30', paris: 'lundi 0 h 30' }
+          - { instant: '2026-12-14 07:00', paris: 'lundi 8 h' }
+          - { instant: '2026-12-31 22:30', paris: '31/12 à 23 h 30' }
+          - { instant: '2027-03-28 00:30', paris: 'heure d’été, 1 h 30 avant le changement' }
+          - { instant: '2027-03-28 01:30', paris: 'heure d’été, 3 h 30 après le changement' }
+          - { instant: '2027-03-28 22:30', paris: 'heure d’été, lundi 0 h 30' }
+          - { instant: '2027-05-16 22:30', paris: 'lundi de Pentecôte, 0 h 30' }
+          - { instant: '2027-05-17 07:00', paris: 'lundi de Pentecôte, 9 h' }
+          - { instant: '2027-10-31 00:30', paris: 'heure d’hiver, 2 h 30 la première fois' }
+          - { instant: '2027-10-31 01:30', paris: 'heure d’hiver, 2 h 30 la seconde fois' }
+          - { instant: '2027-10-31 23:30', paris: 'Toussaint un lundi, 0 h 30' }
+          - { instant: '2027-11-01 07:00', paris: 'Toussaint un lundi, 8 h' }
+          - { instant: '2028-02-28 23:30', paris: '29/02 à 0 h 30' }
+          - { instant: '2028-02-29 07:00', paris: '29/02 à 8 h' }
+    # Services thrown away with the job, started by the script under the false clock. No secret here, ever.
+    env:
+      HEURES_SIMULEES_SERVICES: docker
+      INSTANT: ${{ matrix.instant }}
+    steps:
+      # Actions named by their digest, as in verifier.yml: a tag can be moved, a digest cannot.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: shellcheck --severity=warning scripts/heures-simulees.sh
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends faketime
+      - run: pnpm install --frozen-lockfile
+      # As `pnpm verifier` does before the tests.
+      - run: pnpm --filter @legarec/api generate
+      - run: pnpm exec playwright install --with-deps chromium-headless-shell
+      - run: scripts/heures-simulees.sh "$INSTANT" --project api

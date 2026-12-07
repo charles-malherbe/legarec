@@ -34,6 +34,13 @@ export function HelpPage() {
           </p>
         </section>
         <section className={css.section}>
+          <h2>Une demande du cabinet vous attend</h2>
+          <p>
+            L’e-mail « Une demande du cabinet vous attend dans votre espace » ne contient pas la demande, par confidentialité. Connectez-vous, puis ouvrez
+            l’onglet « Demandes » : vous y lisez la demande et y répondez, pièces jointes comprises.
+          </p>
+        </section>
+        <section className={css.section}>
           <h2>Double authentification</h2>
           <p>
             Après le mot de passe, saisissez le code à 6 chiffres de votre application d’authentification. Téléphone perdu : utilisez l’un de vos codes de

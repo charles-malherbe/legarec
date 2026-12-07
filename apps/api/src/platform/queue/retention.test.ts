@@ -303,10 +303,10 @@ describe('cases closed for more than five years', () => {
   const today = "(now() AT TIME ZONE 'Europe/Paris')::date";
   let creditor = '';
   let reference = 99100;
-  /** A case closed `age` ago (an interval), or still open, with what a case holds. */
-  const closedCase = async (debtor: string, age: string | null) => {
+  /** A case closed `age` ago (an interval), or on the day `on` (SQL) when given, or still open, with what a case holds. */
+  const closedCase = async (debtor: string, age: string | null, on?: string) => {
     reference += 1;
-    const closed = age === null ? 'NULL' : `(${today} - interval '${age}')::date`;
+    const closed = age === null ? 'NULL' : (on ?? `(${today} - interval '${age}')::date`);
     const [made] = await rows<{ id: string }>(
       `INSERT INTO cases (reference, creditor_id, debtor_id, status, closed_on, debtor_address, debtor_postal_code, debtor_city, contact_name, external_reference)
        VALUES ($1, $2, $3, ${age === null ? "'REMINDER'" : "'SETTLED'"}, ${closed}, '3 rue des Lilas', '75011', 'Paris', 'Jeanne Martin', 'CLI-42') RETURNING id`,
@@ -373,7 +373,14 @@ describe('cases closed for more than five years', () => {
     const youngDebtor = await debtor('Paul Durand');
     const old = await closedCase(oldDebtor, '5 years 1 day');
     const young = await closedCase(youngDebtor, '4 years 364 days');
-    const exact = await closedCase(await debtor('Paul Durand'), '5 years');
+    // Five years to the day. A 29 February had none five years before: the 28th then ends its five years the day before,
+    // so the closest one not yet past is the 1st of March (scripts/heures-simulees.sh tries 29/02/2028).
+    const fiveYears = `(${today} - interval '5 years')::date`;
+    const exact = await closedCase(
+      await debtor('Paul Durand'),
+      '5 years',
+      `(${fiveYears} + CASE WHEN (${fiveYears} + interval '5 years')::date < ${today} THEN 1 ELSE 0 END)`,
+    );
     await rows('INSERT INTO debtor_access_codes (debtor_id, code_cipher) VALUES ($1, $2)', [oldDebtor, hash()]);
     // A title naming the debtor, written otherwise, and one that names nobody (question 169).
     await rows(

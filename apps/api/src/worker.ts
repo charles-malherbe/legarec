@@ -12,6 +12,8 @@ import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
+import { callAiJobs } from './ai/call.jobs';
+import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
 import { callJobs, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
@@ -31,7 +33,9 @@ import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
-import { MySendingBoxClient } from './letters/mysendingbox';
+import { BodaccClient } from './insolvency/bodacc';
+import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
+import { MySendingBoxClient, ProofDownloader } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
@@ -43,6 +47,8 @@ import { SimulatedSmsApi } from './modules/sms/ovh-sms';
 import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
+import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
+import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -85,8 +91,12 @@ const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url)
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // Nor does La Poste (API Suivi v2): asked about the registered letters posted for real, with the key typed in Secrets.
 const laposte = new LaPosteClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
+// Nor does the BODACC (open API of the DILA, without a key): a whole day of collective procedures, never a SIREN asked.
+const bodacc = new BodaccClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
+// The proofs of MySendingBox, on its storage: the signed acknowledgment of a registered letter (question 316), no redirect.
+const proofs = new ProofDownloader((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
-const letterTracking: LetterTracking = { vault, mysendingbox, laposte, real: config.MYSENDINGBOX_ENV === 'production', logger };
+const letterTracking: LetterTracking = { vault, mysendingbox, laposte, proofs, storage, real: config.MYSENDINGBOX_ENV === 'production', logger };
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T).
 const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production' };
 // SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with OVH_ENV=production.
@@ -170,6 +180,30 @@ const handlers: JobHandlers = {
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
+    // « Votre rapport mensuel est disponible » to the accounts of a creditor on its reporting day (proposition 13).
+    ...reportNoticeJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'report-notice' }, work),
+      vault,
+      emails,
+      resend,
+      partnerPortal: config.PARTNER_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: config.RESEND_ENV === 'production',
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
+    }),
+    // « Une demande du cabinet vous attend » to the accounts of the creditor's space (07/12/2026).
+    ...creditorRequestJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'creditor-request' }, work),
+      vault,
+      emails,
+      resend,
+      partnerPortal: config.PARTNER_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: config.RESEND_ENV === 'production',
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
+    }),
     // « M’envoyer un test » of an e-mail template, to oneself, with the same key (question 210).
     ...templateTestJobs({
       asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
@@ -223,8 +257,16 @@ const handlers: JobHandlers = {
     ...letterEventJobs(letterTracking),
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
+    // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
+    ...bodaccJobs({ bodacc, logger }),
   },
-  ai: { ...aiJobs(() => aiSetup(config), vault), ...importColumnsJobs(() => aiSetup(config), vault), ...reportCommentJobs(() => aiSetup(config), vault) },
+  ai: {
+    ...aiJobs(() => aiSetup(config), vault),
+    ...emailAiJobs(() => aiSetup(config), vault),
+    ...callAiJobs(() => aiSetup(config), vault, telephony),
+    ...importColumnsJobs(() => aiSetup(config), vault),
+    ...reportCommentJobs(() => aiSetup(config), vault),
+  },
 };
 const resealAll = async () => {
   const { resealed, unreadable } = await reseal((work) => database.run({ kind: 'worker', job: 'reseal' }, work), vault);
@@ -268,6 +310,11 @@ async function main() {
       ...(scanner ? { 'antivirus-check': async () => void (await checkAntivirus(database, logger, scanner)) } : {}),
       // The calls ringing at 3CX, read every 5 seconds: the window of the incoming call (lot T).
       'tcx-ringing': async () => void (await readRinging((work) => database.run({ kind: 'worker', job: 'tcx-ringing' }, work), telephony, logger)),
+      // The watch of the BODACC, at 7:15: the reading of the collective procedures queued once a day.
+      'bodacc-watch': async () => {
+        if (await queueBodaccRead((work) => database.run({ kind: 'worker', job: 'bodacc-watch' }, work)))
+          logger.info({ kind: 'bodacc' }, 'bodacc reading queued');
+      },
       // The scheduled reports whose day it is, from 8:00: queued once, one task per recipient.
       // The mailboxes as OVH has them: size, space used, and those made outside the application (question 239).
       'mailbox-census': async () =>
@@ -275,6 +322,11 @@ async function main() {
       'scheduled-reports': async () => {
         const queued = await queueScheduledReports((work) => database.run({ kind: 'worker', job: 'scheduled-reports' }, work));
         if (queued) logger.info({ count: queued }, 'scheduled reports queued');
+      },
+      // The monthly reports of the creditors whose reporting day has come, from 8:00: one notice per active account, once.
+      'report-notices': async () => {
+        const queued = await queueReportNotices((work) => database.run({ kind: 'worker', job: 'report-notices' }, work));
+        if (queued) logger.info({ count: queued }, 'report notices queued');
       },
     },
     // Something new on a case: its summary, once the case has been quiet for a few minutes (docs/ia.md).
@@ -307,11 +359,17 @@ async function main() {
       },
     },
     ai: {
-      'case-events': async () =>
-        void (await sweepCaseEvents(
+      // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
+      'case-events': async () => {
+        await sweepCaseEvents(
           () => aiSetup(config),
           (work) => database.run({ kind: 'worker', job: 'ai-case-events' }, work),
-        )),
+        );
+        await sweepIncomingEmails(
+          () => aiSetup(config),
+          (work) => database.run({ kind: 'worker', job: 'ai-email-triage' }, work),
+        );
+      },
     },
   };
   workers = startWorkers({ database, logger, connection, handlers, scheduled, onDead });
@@ -332,8 +390,14 @@ async function main() {
       scheduleRepeated(connection, { queue: 'maintenance', name: 'mailbox-census', pattern: '50 4 * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the mailboxes at ovh not scheduled'),
       ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'bodacc-watch', pattern: '15 7 * * *', attempts: 1 }).catch(() =>
+        logger.warn('watch of the bodacc not scheduled'),
+      ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'report-notices', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('report notices not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'pdf', name: 'rib-pdf', pattern: '*/10 * * * *', attempts: 1 }).catch(() => logger.warn('rib not scheduled')),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>

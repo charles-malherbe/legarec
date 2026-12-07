@@ -23,7 +23,7 @@ import { dayText } from '../creditors/mandates';
  * The name the creditor reads: the one it gave, else the one known; never on a case anonymized, though its debtor, who has
  * another case still open, keeps their name (forgotten with their last case).
  */
-const shownName = (row: { depositedName: string | null; anonymizedAt: Date | null; debtor: { name: string } }) =>
+export const shownName = (row: { depositedName: string | null; anonymizedAt: Date | null; debtor: { name: string } }) =>
   row.anonymizedAt ? 'Débiteur anonymisé' : (row.depositedName ?? row.debtor.name);
 
 const STATUS: Record<string, PortalStatus> = {

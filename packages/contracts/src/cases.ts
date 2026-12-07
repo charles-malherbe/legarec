@@ -1,10 +1,13 @@
 import { z } from 'zod';
 import { checkCoordinate, coordinateKind } from './communication';
+import { creditorRequestItem } from './creditorRequests';
 import { scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
-import { atMost, EMAIL_MAX, ID_MAX } from './limits';
+import { formatDate } from './format';
+import { caseInsolvency } from './insolvency';
+import { atMost, ID_MAX } from './limits';
 import { cents, enteredAmount } from './money';
 
 export const caseListItem = z.object({
@@ -129,6 +132,21 @@ export const historyEntry = z.object({
   tone: z.enum(['danger', 'info', 'warning', 'success', 'neutral']),
 });
 
+/**
+ * Why the address of a case is to check (lot 7): MySendingBox or La Poste said it wrong, or a letter came back without
+ * any notice of the postman (a registered letter not collected after a notice proves nothing against the address).
+ */
+export const addressCheckReason = z.enum(['WRONG_ADDRESS', 'RETURNED']);
+export const ADDRESS_CHECK_REASONS: Record<z.infer<typeof addressCheckReason>, string> = {
+  WRONG_ADDRESS: 'adresse erronée',
+  RETURNED: 'sans avis de passage',
+};
+/** « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier ». */
+export const addressCheckText = (check: { since: string; reason: z.infer<typeof addressCheckReason> }) =>
+  `Courrier retourné le ${formatDate(check.since)} (${ADDRESS_CHECK_REASONS[check.reason]}) : adresse à vérifier`;
+/** « Confirmer l'adresse »: the letter that came back, as the case page showed it. */
+export const addressConfirmation = z.object({ sending: z.uuid() });
+
 export const caseDetail = caseListItem.extend({
   creditorRef: z.string(),
   isIndividual: z.boolean(),
@@ -137,8 +155,11 @@ export const caseDetail = caseListItem.extend({
   fees: cents,
   remindersSent: z.number().int(),
   remindersTotal: z.number().int(),
-  /** Companies only, computed from plain rules; never for an individual. */
-  risk: z.object({ label: z.string(), reason: z.string() }).nullable(),
+  /**
+   * Companies whose legal form is known only, computed from plain rules (questions 102 and 360), with the facts that gave
+   * its level; never for an individual nor a sole trader.
+   */
+  risk: z.object({ level: z.enum(['HIGH', 'MEDIUM', 'LOW']), label: z.string(), reason: z.string() }).nullable(),
   contacts: z.array(z.object({ id: z.string(), kind: z.enum(['PHONE', 'EMAIL']), value: z.string(), verified: z.boolean() })),
   /**
    * The e-mail addresses that the application marked as wrong after Resend (question 224) and that nobody touched since,
@@ -167,6 +188,11 @@ export const caseDetail = caseListItem.extend({
     })
     .nullable(),
   /**
+   * A letter came back for want of a right address (lot 7, 07/12/2026): the day it came back, why, and the letter itself,
+   * which « Confirmer l'adresse » names. No letter leaves until the address is confirmed or changed; null otherwise.
+   */
+  addressCheck: z.object({ since: z.iso.date(), reason: addressCheckReason, sending: z.string() }).nullable(),
+  /**
    * The SIRET of a company or a sole trader, for the card « Entreprise » that reads the Sirene register (06/12/2026);
    * null for an individual, a debtor without SIRET, or one forgotten.
    */
@@ -179,8 +205,12 @@ export const caseDetail = caseListItem.extend({
   scenario: z.array(z.object({ label: z.string(), when: z.string(), state: z.enum(['DONE', 'NEXT', 'TODO']) })),
   firstLetter: z.object({ reference: z.string(), date: z.iso.date() }).nullable(),
   contactLimit: z.string().nullable(),
-  /** The main contact of the creditor, to whom « Demander au créancier » writes (lot T); null without one. */
-  creditorContact: z.object({ name: z.string(), email: z.string() }).nullable(),
+  /** A collective procedure of the debtor published at the BODACC and not lifted for the case: nothing asks for a payment. */
+  insolvency: caseInsolvency.nullable(),
+  /** « Demander au créancier » (07/12/2026): the active accounts of the creditor's space, each told by e-mail; 0, nobody could read it. */
+  creditorAccounts: z.number().int().nonnegative(),
+  /** The requests of the case, open ones first; a cancelled one is not shown. */
+  creditorRequests: z.array(creditorRequestItem),
 });
 export type CaseDetail = z.infer<typeof caseDetail>;
 /** No code when none of the keys opens it any more. */
@@ -364,19 +394,9 @@ export const debtorDetails = z.object({
 /** A note of the team in the history of a case, never shown to the creditor (« + Ajouter une note » of the mockup). */
 export const caseNote = z.object({ text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000) });
 
-// ---------------------------------------------------------------- Request to the creditor (lot T)
+// ---------------------------------------------------------------- « Lever le litige » (question 305, 07/12/2026)
 
-/** What the firm asks the creditor from the case: the portal has no messaging (question 162), the e-mail leaves from the OVH mailbox of the colleague. */
-export const creditorRequestTopic = z.enum(['MISSING_ATTACHMENT', 'PLAN_AGREEMENT', 'OTHER']);
-export type CreditorRequestTopic = z.infer<typeof creditorRequestTopic>;
-export const CREDITOR_REQUEST_TOPICS: Record<CreditorRequestTopic, string> = {
-  MISSING_ATTACHMENT: 'Pièce manquante',
-  PLAN_AGREEMENT: 'Accord sur un échéancier',
-  OTHER: 'Autre demande',
-};
-/** `to`: the address shown in the confirmation; another main contact since, it is refused (409). */
-export const creditorRequestBody = z.object({
-  topic: creditorRequestTopic,
-  text: z.string().trim().min(1, { error: 'Écrivez votre demande.' }).max(5000, atMost(5000)),
-  to: z.email().max(EMAIL_MAX, atMost(EMAIL_MAX)),
-});
+/** Why a dispute is lifted: the history never takes a text typed, PostgreSQL checks the list again (app.lift_dispute). */
+export const DISPUTE_LIFT_REASONS = ['Contestation non fondée', 'Avoir reçu du créancier', 'Accord trouvé avec le débiteur'] as const;
+export type DisputeLiftReason = (typeof DISPUTE_LIFT_REASONS)[number];
+export const disputeLiftBody = z.object({ reason: z.enum(DISPUTE_LIFT_REASONS) });

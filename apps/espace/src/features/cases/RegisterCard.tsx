@@ -1,9 +1,11 @@
-import { companyName, formatDate, siretText, type CaseDetail } from '@legarec/contracts';
-import { findDebtorCompany } from '@legarec/platform';
-import { Alerte, Bouton, Carte } from '@legarec/ui';
+import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, type CaseDetail } from '@legarec/contracts';
+import { findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
+import { Alerte, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ApiError } from '../../app/api';
+import { useChange } from '../../app/data';
 
 /** Letters and digits only, without accents or legal form: « SAS Batiplus » and « BATIPLUS » are the same name. */
 const plain = (text: string) =>
@@ -15,10 +17,82 @@ const plain = (text: string) =>
     .replace(/[^\p{L}\p{N}]/gu, '');
 const postalCodeOf = (address: string) => /\b(\d{5})\b/u.exec(address)?.[1] ?? '';
 
+/**
+ * What the register says of a SIRET, for the card of the case and the confirmation of a registered letter (lot 8): read
+ * once an hour at most, the SIRET alone leaving the browser. Null when the SIRET is unknown or the register out of reach.
+ */
+export const sireneQuery = (siret: string) =>
+  queryOptions({
+    queryKey: ['sirene', siret],
+    queryFn: ({ signal }) => findDebtorCompany(siret, signal),
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+
+/**
+ * The line of the confirmation of a registered letter that compares the address of the case with the register (lot 8,
+ * 07/12/2026). Information only: the letter may leave whatever it says.
+ */
+export function registerComparison(record: DebtorCompany | null, address: string): string {
+  if (!record) return 'Répertoire injoignable ou SIRET inconnu : adresse non comparée';
+  const place = record.establishment;
+  if (!record.active) return `Entreprise cessée au répertoire${record.ceasedOn ? ` depuis le ${formatDate(record.ceasedOn)}` : ''}`;
+  if (!place) return 'Établissement absent du répertoire : adresse non comparée';
+  if (!place.active) return `Établissement fermé au répertoire${place.closedOn ? ` depuis le ${formatDate(place.closedOn)}` : ''}`;
+  if (sameAddress(address, place)) return 'Adresse identique au répertoire';
+  const shown = [place.line, [place.postalCode, place.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  return `Adresse différente du répertoire : ${shown}`;
+}
+
 export interface RegisterCardProps {
   data: CaseDetail;
   /** Opens « Modifier le débiteur », when the person may correct it. */
   onCorrect?: () => void;
+}
+
+/**
+ * A letter came back for want of a right address (lot 7, 07/12/2026), said above the card of the register, which helps to
+ * check it: no letter leaves until whoever acts on the case confirms the address, or changes it (« Modifier le débiteur »).
+ * E-mails and texts are not concerned. Read only: said, without the button.
+ */
+export function AddressCheck({ data }: { data: CaseDetail }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const check = data.addressCheck;
+  if (!check) return null;
+  const confirmAddress = () =>
+    confirm({
+      title: 'Confirmer l’adresse ?',
+      tone: 'primary',
+      body: 'Vous avez vérifié l’adresse postale du dossier : les courriers pourront de nouveau partir à cette adresse. La confirmation est notée dans l’historique du dossier.',
+      confirmLabel: 'Confirmer l’adresse',
+      details: [
+        { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
+        { k: 'Adresse', v: data.mainContact.address || '—' },
+        { k: 'Courrier retourné', v: `${formatDate(check.since)} (${ADDRESS_CHECK_REASONS[check.reason]})` },
+      ],
+      onConfirm: async () => {
+        try {
+          await change(`/cases/${data.id}/address/confirm`, { body: { sending: check.sending } });
+        } catch (error) {
+          // Confirmed or changed meanwhile, or another letter came back: the page is read again, nothing is confirmed.
+          if (!(error instanceof ApiError) || error.status !== 409) throw error;
+          toast({ message: 'L’adresse a déjà été confirmée ou modifiée, ou un autre courrier est revenu : la fiche est à jour.', tone: 'danger' });
+          return;
+        }
+        toast({ message: 'Adresse confirmée : les courriers peuvent repartir.' });
+      },
+    });
+  return (
+    <Alerte
+      tone="warning"
+      title={addressCheckText(check)}
+      text="Aucun courrier ne part tant que l’adresse n’est pas confirmée ou corrigée. Les e-mails et les SMS ne sont pas concernés."
+      actionLabel={data.canAct ? 'Confirmer l’adresse' : undefined}
+      onAction={data.canAct ? confirmAddress : undefined}
+    />
+  );
 }
 
 /**
@@ -29,17 +103,7 @@ export interface RegisterCardProps {
 export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
   const register = data.register;
   const [asked, setAsked] = useState(register?.kind === 'COMPANY');
-  const {
-    data: record,
-    isFetching,
-    isFetched,
-  } = useQuery({
-    queryKey: ['sirene', register?.siret],
-    queryFn: ({ signal }) => findDebtorCompany(register?.siret ?? '', signal),
-    enabled: !!register && asked,
-    staleTime: 60 * 60 * 1000,
-    retry: false,
-  });
+  const { data: record, isFetching, isFetched } = useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: !!register && asked });
   if (!register) return null;
   const title = 'Entreprise (répertoire Sirene)';
   if (!asked)

@@ -14,7 +14,9 @@ import { CallsController } from './calls/calls.controller';
 import { CallsService } from './calls/calls.service';
 import { CasesController } from './cases/cases.controller';
 import { CreditorRequestsController } from './cases/creditor-requests';
+import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
+import { InsolvencyController } from './insolvency/insolvency.controller';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
 import { CreditorsController } from './creditors/creditors.controller';
@@ -31,6 +33,7 @@ import { LimitedSpace } from './debtor-access/limited';
 import { PortalMessages } from './debtor-access/portal-messages';
 import { DebtorViews } from './debtor-access/debtor-views';
 import { PortalController } from './partners/portal.controller';
+import { PortalRequestsController } from './partners/portal-requests';
 import { ClaimImports } from './partners/imports';
 import { PortalService } from './partners/portal.service';
 import { DelegationsController } from './delegations/delegations.controller';
@@ -115,7 +118,9 @@ export const controllers: Type[] = [
   CreditorsController,
   CasesController,
   CreditorRequestsController,
+  DisputeLiftController,
   PaymentLinksController,
+  InsolvencyController,
   CallsController,
   PaymentsController,
   PlansController,
@@ -125,6 +130,7 @@ export const controllers: Type[] = [
   DebtorController,
   StaffPortalController,
   PortalController,
+  PortalRequestsController,
   ShellController,
 ];
 export const providers: Provider[] = [

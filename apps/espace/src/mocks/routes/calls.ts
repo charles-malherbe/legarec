@@ -2,7 +2,8 @@ import { callQualification, type CallQualification, type CallTarget, type Coordi
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { disputeByCall, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
+import { askByCall, creditorRefusal, disputeByCall, insolventCase, promiseByCall, readable, undoCallDispute, undoCallPromise } from './cases';
+import { creditorFacts } from './creditorFacts';
 import { pbxUrl } from './settings';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -68,11 +69,15 @@ const base = (
   >,
 ): CallTarget => ({
   ...item,
+  // Counted when the queue is read, as the API (`creditorFacts`): the space of a creditor may close in between.
+  creditorAccounts: 0,
   coordinateHistory: [],
   invoices: [{ number: `F-${item.reference.slice(4)}`, due: '2026-10-12', amount: item.amount }],
   note: '',
   doneOutcome: null,
   history: HISTORY,
+  aiPending: false,
+  // What the simulated assistant proposes once the summary of a call is asked (`summarized`): nothing before, as the API.
   ai: callbackAi(item.contact, item.creditor),
 });
 const seed = (): CallTarget[] => [
@@ -96,7 +101,7 @@ const seed = (): CallTarget[] => [
         phone('p0', 'Standard', '0472184590', 'VERIFIED', true, 'vérifié le 19/11'),
         phone('p1', 'Mobile', '0612487703', 'UNVERIFIED', false, 'importé de l’ERP du créancier'),
         email('e0', 'Direction', 'j.ferrand@batiplus.example', 'INVALID', true, 'rebond Resend le 12/11'),
-        email('e1', 'Comptabilité', 'compta@batiplus.example', 'VERIFIED', false, 'dernière ouverture le 05/11'),
+        email('e1', 'Comptabilité', 'compta@batiplus.example', 'VERIFIED', false, 'relance distribuée le 05/11'),
       ],
     }),
     invoices: [
@@ -203,16 +208,42 @@ const seed = (): CallTarget[] => [
     priority: 'NORMAL',
     coordinates: [phone('p0', 'Standard', '0156789012', 'VERIFIED', true), email('e0', 'Associée', 'l.martin@cabinet-orsay.example', 'VERIFIED', true)],
   }),
+  // A promise of payment whose day has passed without the money (07/12/2026): offered by the API, never typed.
+  base({
+    caseId: 'meunier',
+    kind: 'PROMISE',
+    debtor: 'Paul Meunier',
+    siret: '',
+    creditor: 'Crédit Horizon',
+    creditorId: 'ch',
+    contact: 'Paul Meunier',
+    role: '',
+    amount: 215000,
+    daysLate: 18,
+    reference: 'LGR-2026-00203',
+    reason: 'Promesse non tenue : 1 000 € pour le 04/12 · rappeler',
+    slot: 'Maintenant',
+    priority: 'HIGH',
+    coordinates: [phone('p0', 'Mobile', '0687451236', 'VERIFIED', true)],
+  }),
 ];
 let targets = seed();
 export const callState = {
   tcx: 'CONNECTED' as 'CONNECTED' | 'DOWN',
   active: true,
+  /** Paramètres › Assistant IA, « Transcription et résumé des appels », and the AI configured on the server. */
   aiEnabled: true,
+  /** What becomes of a summary asked: proposed at once, still being prepared, or failed (nothing in the journal). */
+  summary: 'ready' as 'ready' | 'pending' | 'failed',
+  /** The cases whose summary was asked, in order. */
+  summaries: [] as string[],
   incoming: false,
   decisions: [] as string[],
   sheets: [] as CallQualification[],
 };
+/** The cases whose last call the assistant summarizes; a sheet saved ends it, « Annuler » brings it back (`heldBySheet`). */
+const summarized = new Set<string>();
+const heldBySheet = new Set<string>();
 /** The cases whose last sheet put them in dispute: only the last sheet is taken back. */
 const disputedBySheet = new Set<string>();
 /** The cases whose last sheet noted a promise of payment: « Annuler » takes it back with the sheet. */
@@ -221,7 +252,9 @@ export const resetCalls = () => {
   targets = seed();
   disputedBySheet.clear();
   promisedBySheet.clear();
-  Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, incoming: false, decisions: [], sheets: [] });
+  summarized.clear();
+  heldBySheet.clear();
+  Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, summary: 'ready', summaries: [], incoming: false, decisions: [], sheets: [] });
 };
 const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => Response | Promise<Response>) =>
   guarded<Info>(staffWithCases, (info, session) => {
@@ -236,13 +269,25 @@ export const callHandlers = [
     '/api/calls',
     guarded(staffWithCases, (_info, session) => {
       const allowed = session.role === 'DIRECTOR' ? [] : readable(session).map((item) => item.id);
-      const visible = targets.filter((item) => allowed.includes(item.caseId)).map((item) => (callState.aiEnabled ? item : { ...item, ai: null }));
+      // As the API: nobody is offered to call a debtor in a collective procedure (watch of the BODACC).
+      const visible = targets
+        .filter((item) => allowed.includes(item.caseId) && !insolventCase(item.caseId))
+        .map((item) => {
+          const asked = summarized.has(item.caseId);
+          return {
+            ...item,
+            creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+            aiPending: asked && callState.summary === 'pending',
+            ai: asked && callState.summary === 'ready' ? item.ai : null,
+          };
+        });
       return HttpResponse.json({
         campaign: 'Retards 60 j +',
         line: '01 87 88 02 98',
         extension: session.extension,
         pbxUrl: pbxUrl(),
         tcx: callState.tcx,
+        aiAfterCall: callState.aiEnabled && callState.tcx === 'CONNECTED',
         targets: visible,
         active: callState.active && visible[0]?.caseId === 'demo' ? { caseId: 'demo', seconds: 272, announced: true, phone: '0472184590' } : null,
         colleagues: [
@@ -290,10 +335,15 @@ export const callHandlers = [
     onTarget(async (item, { request }, session) => {
       const parsed = callQualification.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      // As the API: a recap by e-mail or a request to the creditor is not made yet, and refuses the whole sheet.
-      if (parsed.data.sendRecap || parsed.data.dispute?.askCreditor) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      // As the API: a recap by e-mail is not made yet, and refuses the whole sheet; so does a request to the creditor that
+      // nobody would read, or told to another number of accounts than the confirmation said.
+      if (parsed.data.sendRecap) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      const refusal = parsed.data.dispute?.askCreditor ? creditorRefusal(item.caseId, parsed.data.dispute.accounts) : null;
+      if (refusal) return HttpResponse.json({ code: refusal }, { status: 409 });
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
+      // As the API: the call qualified, its summary is no longer proposed.
+      if (summarized.delete(item.caseId)) heldBySheet.add(item.caseId);
       // As the API: a dispute with the reminders suspended puts the case in dispute; otherwise only the call is noted.
       const { dispute, promise } = parsed.data;
       if (dispute?.suspendReminders && disputeByCall(item.caseId, session, dispute.reason)) disputedBySheet.add(item.caseId);
@@ -303,6 +353,8 @@ export const callHandlers = [
         promiseByCall(item.caseId, promise.date);
         promisedBySheet.add(item.caseId);
       } else promisedBySheet.delete(item.caseId);
+      // As the API: the request waits in « Demandes » of the creditor's space, after the dispute in the history.
+      if (dispute?.askCreditor) askByCall(item.caseId, session, dispute.reason);
       return done();
     }),
   ),
@@ -310,8 +362,19 @@ export const callHandlers = [
     '/api/calls/:id/qualification',
     onTarget((item, _info, session) => {
       item.doneOutcome = null;
+      if (heldBySheet.delete(item.caseId)) summarized.add(item.caseId);
       if (disputedBySheet.delete(item.caseId)) undoCallDispute(item.caseId, session);
       if (promisedBySheet.delete(item.caseId)) undoCallPromise(item.caseId);
+      return done();
+    }),
+  ),
+  // As the API: off on the server, in Paramètres › Assistant IA or without 3CX, 409 AI_OFF; asked twice, summarized once.
+  http.post(
+    '/api/calls/:id/ai-summary',
+    onTarget((item) => {
+      if (!callState.aiEnabled || callState.tcx !== 'CONNECTED') return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      callState.summaries.push(item.caseId);
+      summarized.add(item.caseId);
       return done();
     }),
   ),

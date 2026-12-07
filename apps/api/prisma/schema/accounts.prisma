@@ -102,6 +102,10 @@ enum NotificationKind {
   RESEND_HOOK_REFUSED
   RESEND_HOOK_BUSY
   ACCOUNT_EMAIL_FAILED
+  EMAIL_BOUNCED
+  EMAIL_COMPLAINED
+  DEBTOR_INSOLVENT
+  CREDITOR_ANSWERED
 
   @@map("notification_kind")
 }
@@ -184,6 +188,9 @@ model User {
   documents            Document[]               @relation("documentAuthor")
   templateVersions     TemplateVersion[]        @relation("templateImporter")
   portalMessages       PortalMessage[]          @relation("portalAuthor")
+  creditorRequests     CreditorRequest[]        @relation("creditorRequestAuthor")
+  creditorAnswers      CreditorRequest[]        @relation("creditorRequestAnswerer")
+  creditorCancels      CreditorRequest[]        @relation("creditorRequestCanceller")
 
   @@map("users")
 }

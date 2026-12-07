@@ -3,9 +3,9 @@ import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { resetCases } from '../../mocks/routes/cases';
+import { addressChecks, resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
 import { call, openAs, mockApi } from '../../testing';
 
@@ -417,6 +417,27 @@ describe('case file', () => {
     await confirmWith('Envoyer la réponse');
     expect(await screen.findByText('Bien reçu, merci.')).toBeVisible();
   });
+  it('downloads the signed acknowledgment of a registered letter from « Échanges » (question 316)', async () => {
+    const saved: string[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:acknowledgment');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    try {
+      openAs('cl', '/debiteurs/demo');
+      await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
+      await waitFor(() => expect(saved).toEqual(['document.pdf']));
+      // Unreadable meanwhile: said, without anything of the answer.
+      server.use(http.get('/api/documents/:id/file', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+      await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
+      expect(await screen.findByText('L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.')).toBeVisible();
+      expect(saved).toHaveLength(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
@@ -542,11 +563,13 @@ describe('the refusals of a reminder, as the API', () => {
     expect(await (await call('cl', '/cases/reminders', { items })).json()).toEqual({ queued: 1, skipped: [{ id, reason: 'CONTACT_CAP' }] });
     expect(await answer(await call('cl', `/cases/${id}/reminders`, email('compta@batiplus.example')))).toEqual([409, { code: 'CONTACT_CAP' }]);
   });
-  it('under a plan its debtor accepted, even in default, and after a formal notice by letter', async () => {
-    // Nordis Logistique has missed an installment: « En défaut » on the screen, the plan stays active for the API.
-    expect(await answer(await call('cl', '/cases/nordis/reminders', email('contact@nordis.example')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
-    expect(await answer(await call('cl', '/cases/nordis/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
-    expect(await preview('cl', 'nordis')).toEqual(['PLAN_RESPECTED']);
+  it('under a plan its debtor accepted and respects, not in default, and after a formal notice by letter', async () => {
+    // Cabinet Orsay pays its plan on time: the reminders wait.
+    expect(await answer(await call('cl', '/cases/orsay/reminders', letter('FRIENDLY')))).toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await preview('cl', 'orsay')).toEqual(['PLAN_RESPECTED']);
+    // Nordis Logistique has missed an installment: « En défaut », the plan suspends nothing any more (question 303).
+    expect(await answer(await call('cl', '/cases/nordis/reminders', email('contact@nordis.example')))).not.toEqual([409, { code: 'PLAN_RESPECTED' }]);
+    expect(await preview('cl', 'nordis')).not.toEqual(['PLAN_RESPECTED']);
     // Nothing in a grouped reminder once a formal notice is in the story of the case, whatever its channel (question 220).
     expect(await answer(await call('cl', '/cases/durand/reminders', letter('FORMAL_NOTICE')))).toEqual([204, null]);
     expect(await preview('cl', 'durand')).toEqual(['NO_NEXT_REMINDER']);
@@ -595,22 +618,47 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
   expect((await call('dev', '/emails/messages', body)).status).toBe(403);
 });
-it('asks the creditor from the case file, after a confirmation with its summary', async () => {
+it('asks the creditor in its space from the case file, after a confirmation with its summary; its cancellation is undone', async () => {
   openAs('cl', '/debiteurs/demo');
   await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
-  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire BESSON · c.besson@materiauxdelta.example');
+  expect(screen.getByLabelText('Destinataire')).toHaveValue('Espace créancier · 1 compte actif');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   expect(screen.getByText('Écrivez votre demande.')).toBeVisible();
   await userEvent.type(screen.getByLabelText(/^Message/), 'Pouvez-vous nous transmettre le bon de livraison ?');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   const dialog = within(await screen.findByRole('alertdialog'));
-  expect(dialog.getByText('Claire BESSON <c.besson@materiauxdelta.example>')).toBeVisible();
+  expect(dialog.getByText('1 compte actif, averti par e-mail')).toBeVisible();
   expect(dialog.getByText('Pièce manquante')).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
-  expect(await screen.findByText('Demande envoyée au créancier.')).toBeVisible();
-  const body = { topic: 'OTHER', text: 'Bonjour', to: 'c.besson@materiauxdelta.example' };
+  expect(await screen.findByText('Demande envoyée dans l’espace du créancier.')).toBeVisible();
+  const card = within((await screen.findByRole('heading', { name: 'Demandes au créancier' })).closest('section')!);
+  expect(card.getByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
+  expect(card.getByText('En attente de réponse')).toBeVisible();
+  // Reversible: nothing asked first, and « Annuler » in the toast brings it back.
+  await userEvent.click(card.getByRole('button', { name: /^Annuler la demande : Pièce manquante du / }));
+  expect(await screen.findByText('Demande annulée : le créancier ne la voit plus.')).toBeVisible();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Demandes au créancier' })).toBeNull());
+  await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  expect(await screen.findByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
+  const body = { topic: 'OTHER', text: 'Bonjour', accounts: 1 };
   expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
-  expect((await call('cl', '/cases/demo/creditor-requests', { ...body, to: 'autre@exemple.fr' })).status).toBe(409);
+  expect((await call('cl', '/cases/demo/creditor-requests', { ...body, accounts: 2 })).status).toBe(409);
+});
+it('lifts a dispute from the case file, with a reason of the list, after a confirmation (question 305)', async () => {
+  openAs('cl', '/debiteurs/mistral');
+  expect(await screen.findByText('Dossier en litige')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Lever le litige' }));
+  await userEvent.selectOptions(screen.getByLabelText('Motif'), 'Accord trouvé avec le débiteur');
+  await userEvent.click(screen.getByRole('button', { name: 'Lever le litige' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByText('Accord trouvé avec le débiteur')).toBeVisible();
+  expect(dialog.getByText('En relance')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Lever le litige' }));
+  expect(await screen.findByText('Litige levé : le dossier est de nouveau en relance.')).toBeVisible();
+  await waitFor(() => expect(screen.queryByText('Dossier en litige')).not.toBeInTheDocument());
+  // No longer in dispute: lifted again, it is refused; the Director does not act on it.
+  expect((await call('cl', '/cases/mistral/dispute/lift', { reason: 'Contestation non fondée' })).status).toBe(409);
+  expect((await call('ad', '/cases/mistral/dispute/lift', { reason: 'Contestation non fondée' })).status).toBe(403);
 });
 it('sends a payment link from the case file by e-mail or SMS, after a confirmation with its summary', async () => {
   openAs('cl', '/debiteurs/demo');
@@ -708,5 +756,97 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).toBeNull();
+  });
+
+  describe('address to check after a letter came back (lot 7)', () => {
+    const sending = '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90';
+    const returned = 'Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier';
+    it('is said above the card, and confirmed by whoever acts on the case', async () => {
+      register(company());
+      addressChecks.set('demo', { since: '2026-12-05', reason: 'WRONG_ADDRESS', sending });
+      openAs('cl', '/debiteurs/demo');
+      expect(await screen.findByText(returned)).toBeVisible();
+      expect(screen.getByText(/Aucun courrier ne part tant que l’adresse n’est pas confirmée ou corrigée/)).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Confirmer l’adresse' }));
+      const dialog = within(await screen.findByRole('alertdialog'));
+      expect(dialog.getByText('12 rue des Artisans, 69007 Lyon')).toBeVisible();
+      expect(dialog.getByText('05/12/2026 (adresse erronée)')).toBeVisible();
+      await confirmWith('Confirmer l’adresse');
+      expect(await screen.findByText('Adresse confirmée : les courriers peuvent repartir.')).toBeVisible();
+      await waitFor(() => expect(screen.queryByText(returned)).toBeNull());
+      expect(await screen.findByText('Adresse confirmée')).toBeVisible();
+    });
+    it('holds every letter meanwhile, and shows no button on a case read only', async () => {
+      register(company());
+      addressChecks.set('demo', { since: '2026-12-05', reason: 'RETURNED', sending });
+      const letter = { channel: 'REGISTERED_LETTER', template: 'FRIENDLY', recipient: '12 rue des Artisans, 69007 Lyon' };
+      const refused = await call('cl', '/cases/demo/reminders', letter);
+      expect([refused.status, await refused.json()]).toEqual([409, { code: 'ADDRESS_TO_CHECK' }]);
+      // Another letter shown than the one to check: nothing is confirmed.
+      expect((await call('cl', '/cases/demo/address/confirm', { sending: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a91' })).status).toBe(409);
+      openAs('ad', '/debiteurs/demo');
+      expect(await screen.findByText('Courrier retourné le 05/12/2026 (sans avis de passage) : adresse à vérifier')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Confirmer l’adresse' })).toBeNull();
+      expect((await call('ad', '/cases/demo/address/confirm', { sending })).status).toBe(403);
+    });
+  });
+
+  describe('the confirmation of a registered letter compares the address of the case with the register (lot 8)', () => {
+    /** Opens the confirmation of a registered letter from the case, and gives what its summary says of the register. */
+    const confirmation = async () => {
+      if (!screen.queryByLabelText('Canal')) await userEvent.click(await screen.findByRole('button', { name: 'Envoyer une relance' }));
+      await userEvent.selectOptions(await screen.findByLabelText('Canal'), 'REGISTERED_LETTER');
+      await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
+      const dialog = await screen.findByRole('alertdialog', { name: 'Envoyer cette relance ?' });
+      return within(dialog).queryByText('Répertoire Sirene')?.parentElement?.textContent ?? null;
+    };
+    const place = (fields: Record<string, unknown>) => ({ matching_etablissements: [{ siret: '51233487100088', etat_administratif: 'A', ...fields }] });
+
+    it('says the address is the one of the register, and the letter leaves', async () => {
+      register(company());
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneAdresse identique au répertoire');
+      await confirmWith('Envoyer la relance');
+      expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    });
+    it('shows the address of the register when it differs, without stopping the letter', async () => {
+      register(company(place({ numero_voie: '3', type_voie: 'RUE', libelle_voie: 'DES LILAS', code_postal: '75011', libelle_commune: 'PARIS' })));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneAdresse différente du répertoire : 3 Rue des Lilas, 75011 Paris');
+      await confirmWith('Envoyer la relance');
+      expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    });
+    it('says a closed establishment or a ceased company', async () => {
+      register(company(place({ etat_administratif: 'F', date_fermeture: '2024-01-31', code_postal: '69007', libelle_commune: 'LYON' })));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneÉtablissement fermé au répertoire depuis le 31/01/2024');
+    });
+    it('says the register out of reach, and the letter may leave all the same', async () => {
+      server.use(http.get(PUBLIC_DATA.companies, () => HttpResponse.error()));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBe('Répertoire SireneRépertoire injoignable ou SIRET inconnu : adresse non comparée');
+      await confirmWith('Envoyer la relance');
+      expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    });
+    it('has no line for an individual, nor for a sole trader until the register is asked from the card', async () => {
+      const detail = (await (await call('cl', '/cases/demo')).json()) as { register: { siret: string } };
+      server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
+      const asked: string[] = [];
+      register(company(), asked);
+      const individual = openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBeNull();
+      individual.unmount();
+      // A sole trader: the number names a person, the register is read on a click of the card only (28/11/2026).
+      server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: { kind: 'SOLE_TRADER', siret: detail.register.siret } })));
+      openAs('cl', '/debiteurs/demo');
+      expect(await confirmation()).toBeNull();
+      expect(asked).toEqual([]);
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await userEvent.click(screen.getByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
+      expect(await screen.findByText('10 à 19 salariés')).toBeVisible();
+      expect(await confirmation()).toBe('Répertoire SireneAdresse identique au répertoire');
+      expect(asked).toEqual(['51233487100088']);
+    });
   });
 });

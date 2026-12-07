@@ -150,7 +150,7 @@ const PAGES: [string, string][] = [
 const GROUP_LABEL = { DEBTOR: 'Débiteurs', CREDITOR: 'Créanciers', INVOICE: 'Factures' } as const;
 const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/rapports', [{ label: 'Pilotage' }, { label: 'Rapports' }]],
-  ['/notifications', [{ label: 'Pilotage' }, { label: 'Notifications' }]],
+  ['/notifications', [{ label: 'Compte' }, { label: 'Notifications' }]],
   ['/equipe', [{ label: 'Pilotage' }, { label: 'Équipe' }]],
   ['/facturation/reversements', [{ label: 'Pilotage' }, { label: 'Facturation', href: '/facturation' }, { label: 'Reversements' }]],
   ['/facturation', [{ label: 'Pilotage' }, { label: 'Facturation' }]],

@@ -149,7 +149,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
         ...qualification,
         outcome: 'DISPUTE',
         tcxCode: 'LITIGE',
-        dispute: { reason: 'Marchandise ou prestation non conforme', suspendReminders: true, askCreditor: true },
+        dispute: { reason: 'Marchandise ou prestation non conforme', suspendReminders: true, askCreditor: true, accounts: 2 },
       },
       { ...qualification, outcome: 'PAYMENT_PLAN', tcxCode: 'ECHEANCIER', months: 4 },
       { ...qualification, outcome: 'CALLBACK', tcxCode: 'RAPPEL', recall: 'tomorrow' },
@@ -190,6 +190,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /cases/:id/debtor-details': [
       { siret: '732 829 320 00074', address: '14 avenue des Tilleuls', postalCode: '69003', city: 'Lyon', contactName: 'Paul Ferrand', contactTitle: 'Gérant' },
     ],
+    'POST /cases/:id/address/confirm': [{ sending: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90' }],
     'POST /cases/:id/notes': [{ text: 'Rappeler après le 5 : le gérant attend le virement d’un client.' }],
     'POST /deposits/:id/accept': [{ expectedTotal: 1_250_000 }],
     'POST /deposits/:id/refuse': [{ reason: 'Créance déjà réglée selon le débiteur : justificatif demandé au créancier.' }],
@@ -245,10 +246,13 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /litigation/:id/consent': [{ version: 1 }],
     'POST /cases/assign': [{ ids: ['helio'], officerId: 'hb' }],
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
-    'POST /cases/:id/creditor-requests': [
-      { topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', to: 'compta@creancier.example' },
-    ],
+    'POST /cases/:id/creditor-requests': [{ topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', accounts: 2 }],
+    'PUT /cases/:id/creditor-requests/:requestId/cancel': [{ cancelled: true }, { cancelled: false }],
+    'POST /cases/:id/dispute/lift': [{ reason: 'Contestation non fondée' }, { reason: 'Accord trouvé avec le débiteur' }],
     'POST /cases/:id/payment-links': [{ channel: 'SMS', recipient: '0612487703' }],
+    'POST /cases/:id/insolvency-lift': [
+      { notice: '0193a1c2-7d4e-7f00-8000-000000000001', count: 1, reason: 'Plan de redressement respecté, accord du mandataire' },
+    ],
     'POST /cases/:id/payments': [
       { method: 'TRANSFER', amount: 10_000, receivedOn: '2026-11-24', label: 'Virement', reconciled: true },
       { method: 'CHEQUE', amount: 150_050, chequeNumber: '1234567', bank: 'Banque test', receivedOn: '2026-11-25', depositedOn: null },
@@ -408,6 +412,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /portal/imports': [new TextEncoder().encode('debiteur;siret\r\n')],
     'POST /portal/attachments': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
+    'POST /portal/requests/:id/answer': [
+      { text: 'Voici le bon de livraison signé.', attachments: ['0197a3f2-6b1c-7d40-9a51-3e2f4c5d6e7f'] },
+      { text: 'Nous sommes d’accord.', attachments: [] },
+    ],
     'POST /portal/claims': [
       {
         debtor: 'Menuiserie Test',

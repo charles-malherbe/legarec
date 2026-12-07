@@ -83,6 +83,8 @@ const newCreditor = async (test: TestApp, path: string) => {
 };
 let caseNumber = 50_000;
 /** Held by nobody. */
+/** The letter that came back from the address of a case (lot 7), as « Confirmer l'adresse » names it. */
+const RETURNED_LETTER = randomUUID();
 const newCase = async (test: TestApp) => {
   const debtor = await test.database.admin.query<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('INDIVIDUAL', 'X') RETURNING id");
   caseNumber += 1;
@@ -92,6 +94,16 @@ const newCase = async (test: TestApp) => {
     debtor.rows[0]!.id,
   ]);
   return { id: rows[0]!.id, creditorId: test.s.creditorA };
+};
+
+/** A request of the firm waiting for its answer, on a case of creditor A held by nobody. */
+const openRequest = async (test: TestApp) => {
+  const made = await newCase(test);
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO creditor_requests (case_id, creditor_id, topic, text, author_id) VALUES ($1, $2, 'OTHER', 'Bonjour', $3) RETURNING id",
+    [made.id, made.creditorId, test.s.manager],
+  );
+  return { caseId: made.id, requestId: rows[0]!.id };
 };
 
 /** Held by nobody, with one invoice of 100 € left to pay: an individual, so no interest nor indemnity. */
@@ -685,6 +697,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
   },
+  // « Confirmer l'adresse » after a letter came back (lot 7): whoever acts on the case. The Director holds no case of nobody;
+  // an officer and the liar do not read it.
+  'POST /staff/cases/:id/address/confirm': {
+    path: async (test) => {
+      const { id } = await newCase(test);
+      await test.database.admin.query('UPDATE cases SET address_check_since = now(), address_check_sending = $2 WHERE id = $1', [id, RETURNED_LETTER]);
+      return `/staff/cases/${id}/address/confirm`;
+    },
+    body: () => ({ sending: RETURNED_LETTER }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+  },
   'POST /staff/cases/:id/coordinates': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/coordinates`,
     body: () => ({ kind: 'PHONE', label: 'x', value: '06 00 00 00 01', primary: false, replaces: null, source: 'CALL' }),
@@ -847,6 +870,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: conversation('/forward'),
     body: () => ({ to: randomUUID() }),
     expect: withCases(404, { director: 403, manager: 422, managerAlone: 422 }),
+  },
+  // The draft of the assistant: whoever acts on the case of the conversation; off in the tests (409).
+  'POST /staff/emails/:id/ai-draft': {
+    path: conversation('/ai-draft'),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
   'GET /staff/sms': { expect: withCases(200) },
   'POST /staff/sms/:id/read': { path: smsConversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
@@ -1099,7 +1127,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/qualification`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
   },
-  // No suggestion of the assistant yet (lot W): nothing to decide.
+  // The summary of the last call by the assistant: whoever acts on the case; off in the tests (409).
+  'POST /staff/calls/:id/ai-summary': {
+    path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-summary`,
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
+  // The sheet proposed after the last call of the caller: none on a new case, nothing to decide (404).
   'POST /staff/calls/:id/ai-decision': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-decision`,
     body: () => ({ decision: 'IGNORED' }),
@@ -1141,6 +1174,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // The journal of the assistant: the Director and the Developer; PostgreSQL refuses the liar.
   'GET /staff/ai/journal': { expect: only({ director: 200, developer: 200, liar: 403 }) },
+  'GET /staff/ai/journal/export': { expect: only({ director: 200, developer: 200, liar: 403 }) },
   'GET /staff/notifications': { expect: staffOf(200) },
   'PUT /staff/notifications': { body: () => ({ ids: [randomUUID()], unread: false }), expect: staffOf(204) },
   'POST /staff/notifications/read': { body: () => ({ ids: [] }), expect: staffOf(204) },
@@ -1348,11 +1382,33 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ channel: 'SMS', recipient: '06 12 48 77 03' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
-  // Held by nobody, and its creditor has no contact in the test set: the manager is told so; the Director does not act on it.
+  // Held by nobody, its debtor in no procedure: nothing to lift for the manager; the Director does not act on it; a claims
+  // officer is stopped by the guard, the liar by PostgreSQL.
+  'POST /staff/cases/:id/insolvency-lift': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/insolvency-lift`,
+    body: () => ({ notice: randomUUID(), count: 1, reason: 'Accord écrit du mandataire judiciaire' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, liar: 403 }),
+  },
+  // Held by nobody, with another number of accounts than the confirmation said: the manager is told so; the Director does not act on it.
   'POST /staff/cases/:id/creditor-requests': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/creditor-requests`,
-    body: () => ({ topic: 'OTHER', text: 'Bonjour', to: 'contact@creancier.example' }),
+    body: () => ({ topic: 'OTHER', text: 'Bonjour', accounts: 999 }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // Held by nobody and not in dispute: the manager is told it changed; the Director does not act on it.
+  'POST /staff/cases/:id/dispute/lift': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/dispute/lift`,
+    body: () => ({ reason: 'Contestation non fondée' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // « Annuler la demande »: whoever acts on the case; the Director does not act on it, the officers do not see it.
+  'PUT /staff/cases/:id/creditor-requests/:requestId/cancel': {
+    path: async (test) => {
+      const { caseId, requestId } = await openRequest(test);
+      return `/staff/cases/${caseId}/creditor-requests/${requestId}/cancel`;
+    },
+    body: () => ({ cancelled: true }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
   // Creditors: their own cases only; the cases of A are not those of B.
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
@@ -1385,6 +1441,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /partner/portal/cases': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/cases/:id': { path: (test) => `/partner/portal/cases/${test.s.cases.ofA}`, expect: only({ partnerA: 200, partnerB: 404 }) },
   'POST /partner/portal/plans/:id/decision': { path: creditorPlan, body: () => ({ accepted: true }), expect: only({ partnerA: 204, partnerB: 404 }) },
+  // « Demandes »: its own requests only; a request of creditor A is nothing to creditor B.
+  'GET /partner/portal/requests': { expect: only({ partnerA: 200, partnerB: 200 }) },
+  'POST /partner/portal/requests/:id/answer': {
+    path: async (test) => `/partner/portal/requests/${(await openRequest(test)).requestId}/answer`,
+    body: () => ({ text: 'Voici la pièce.', attachments: [] }),
+    expect: only({ partnerA: 204, partnerB: 404 }),
+  },
   // Without a mandate in force (the test set has none), a deposit is refused alike for both creditors.
   'POST /partner/portal/claims': {
     body: () => ({

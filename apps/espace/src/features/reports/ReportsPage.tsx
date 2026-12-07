@@ -18,7 +18,7 @@ const PERIODS = [
   ['quarter', 'Trimestre'],
   ['year', 'Année'],
 ] as const;
-const OUTCOME = { success: 'success', teal: 'info', warning: 'warning', neutral: 'marine', danger: 'danger' } as const;
+const OUTCOME = { success: 'success', teal: 'teal', warning: 'warning', neutral: 'neutral', danger: 'danger' } as const;
 
 export function ReportsPage() {
   const scope = useCreditorScope();

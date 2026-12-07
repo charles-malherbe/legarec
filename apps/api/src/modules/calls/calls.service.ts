@@ -1,5 +1,6 @@
 import {
   CALL_OUTCOMES,
+  callDisputeRequest,
   contactHours,
   formatPhone,
   TCX_CODES,
@@ -11,15 +12,22 @@ import {
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
+import { aiSettings } from '../../ai/ai.jobs';
+import { CALL_SUMMARY_SETTING } from '../../ai/call.jobs';
+import { callProposal } from '../../ai/prompts/call-summary';
+import { aiSetup } from '../../ai/provider';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
-import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../account/account.service';
+import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
+import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
 import { SettingValues } from '../settings/values';
@@ -40,6 +48,8 @@ const SHEET_MS = 12 * 3_600_000;
 const RINGING_MS = 2 * 60_000;
 /** The queue shows at most this many cases. */
 const SHOWN = 200;
+/** A promise of payment not kept is offered for a month after its day, then left to the agenda. */
+const PROMISE_DAYS = 30;
 /** What was done to a coordinate, after its kind (« Téléphone vérifié »). */
 const DONE: Record<string, string> = {
   ADDED: 'ajouté',
@@ -52,6 +62,15 @@ const DONE: Record<string, string> = {
 };
 /** The sheet is taken back while its toast lasts, and a little more. */
 const UNDO_MS = 10 * 60_000;
+/**
+ * The summary of a call is awaited this long after its end (a few seconds to a minute in practice, decision of
+ * 26/11/2026): past it, the screen says it could not be prepared.
+ */
+const SUMMARY_WAIT_MS = 5 * 60_000;
+/** What the assistant asks of a colleague: thirty summaries an hour at most (question 367). */
+const SUMMARY_LIMIT = { name: 'ai-call-summary', max: 30, seconds: 3600 };
+/** Who speaks in the lines quoted: never a name, the transcription does not know who is who (question 365). */
+const SPEAKERS = { COLLABORATEUR: 'Vous', INTERLOCUTEUR: 'Interlocuteur' } as const;
 
 type Data = z.infer<typeof callsData>;
 type Incoming = z.infer<typeof incomingCall>;
@@ -77,12 +96,14 @@ export class CallsService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(PaymentLinks) private readonly links: PaymentLinks,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   /**
    * The queue of the day and the session of the caller: the calls planned in the agenda up to today, the calls missed
-   * this week not called back, and the cases called today. A debtor whose cap of calls is reached this week is left out,
-   * whatever the creditor; calling back a missed call answers it, and is exempt.
+   * this week not called back, the promises of payment not kept (`brokenPromises`), and the cases called today. A debtor
+   * whose cap of calls is reached this week is left out, whatever the creditor; calling back a missed call answers it,
+   * and is exempt. A debtor in a collective procedure not lifted for the case is left out too (watch of the BODACC).
    */
   async queue(actor: StaffActor): Promise<Data> {
     const { tx } = this.database;
@@ -92,7 +113,7 @@ export class CallsService {
     const relances = (field: string) => settings.text('firm', 'relances', field);
     const mine = actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {};
     const open = { closedOn: null, anonymizedAt: null, ...mine };
-    const [planned, missed, today_, me] = await Promise.all([
+    const [planned, missed, today_, me, broken] = await Promise.all([
       tx.plannedReminder.findMany({
         where: { kind: 'CALL', doneAt: null, dueOn: { lte: asDate(today) }, case: open },
         orderBy: [{ dueOn: 'asc' }, { dueTime: 'asc' }],
@@ -111,6 +132,7 @@ export class CallsService {
         select: { caseId: true, startedAt: true, outcome: true, endedAt: true, promiseCents: true },
       }),
       tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } }),
+      this.brokenPromises(today, actor.role === 'DIRECTOR' ? actor.userId : null),
     ]);
     const callbacks = new Set(
       (
@@ -125,9 +147,15 @@ export class CallsService {
       where: { direction: 'OUTBOUND', caseId: { in: missed.map((row) => row.caseId) } },
       select: { caseId: true, startedAt: true },
     });
+    // Nobody is offered to call a debtor in a collective procedure (watch of the BODACC), neither as planned, nor to call
+    // back, nor for a promise not kept; the calls of the day stay in the session.
+    const insolvent = await insolventCases(
+      tx,
+      [...missed, ...planned, ...broken].map((row) => row.caseId),
+    );
     const entries: Entry[] = [
       ...missed
-        .filter((row) => !placed.some((call) => call.caseId === row.caseId && call.startedAt > row.startedAt))
+        .filter((row) => !insolvent.has(row.caseId) && !placed.some((call) => call.caseId === row.caseId && call.startedAt > row.startedAt))
         .map((row) => ({
           caseId: row.caseId,
           kind: 'MISSED' as const,
@@ -136,17 +164,31 @@ export class CallsService {
           priority: 'HIGH' as const,
           exempt: true,
         })),
-      ...planned.map((row) => {
-        const late = dayOf(row.dueOn) < today;
-        return {
+      ...planned
+        .filter((row) => !insolvent.has(row.caseId))
+        .map((row) => {
+          const late = dayOf(row.dueOn) < today;
+          return {
+            caseId: row.caseId,
+            kind: callbacks.has(row.id) ? ('CALLBACK' as const) : ('CALL' as const),
+            reason: row.title,
+            slot: late || !row.dueTime || row.dueTime <= timeOf(now) ? 'Maintenant' : row.dueTime,
+            priority: late ? ('HIGH' as const) : row.dueTime && row.dueTime > timeOf(now) ? ('NORMAL' as const) : ('MEDIUM' as const),
+            exempt: false,
+          };
+        }),
+      ...broken
+        .filter((row) => !insolvent.has(row.caseId))
+        .map((row) => ({
           caseId: row.caseId,
-          kind: callbacks.has(row.id) ? ('CALLBACK' as const) : ('CALL' as const),
-          reason: row.title,
-          slot: late || !row.dueTime || row.dueTime <= timeOf(now) ? 'Maintenant' : row.dueTime,
-          priority: late ? ('HIGH' as const) : row.dueTime && row.dueTime > timeOf(now) ? ('NORMAL' as const) : ('MEDIUM' as const),
+          kind: 'PROMISE' as const,
+          reason: `Promesse non tenue : ${euros(Number(row.promised))} pour le ${row.promiseOn.slice(8, 10)}/${row.promiseOn.slice(5, 7)}${
+            Number(row.received) > 0 ? `, ${euros(Number(row.received))} reçus` : ''
+          } · rappeler`,
+          slot: 'Maintenant',
+          priority: 'HIGH' as const,
           exempt: false,
-        };
-      }),
+        })),
       ...today_.map((row) => ({
         caseId: row.caseId,
         kind: 'CALL' as const,
@@ -173,7 +215,9 @@ export class CallsService {
         : (await tx.$queryRaw<{ id: string }[]>`SELECT app.calls_over_cap(${ids}::uuid[], ${from}::date, ${to}::date, ${cap}::int) AS id`).map((row) => row.id),
     );
     const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
-    const targets = await this.targets(kept, today);
+    const tcx = await this.reachable();
+    const aiAfterCall = tcx === 'CONNECTED' && this.summaries(settings);
+    const targets = await this.targets(kept, today, actor, aiAfterCall);
     const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
     const lastOpen = today_.findLast((row) => row.endedAt === null);
     const qualified = today_.filter((row) => row.outcome !== null);
@@ -190,7 +234,8 @@ export class CallsService {
       line: settings.text('firm', 'cabinet', 'phone'),
       extension: me?.extension ?? null,
       pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
-      tcx: await this.reachable(),
+      tcx,
+      aiAfterCall,
       targets: targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
       active:
         lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
@@ -217,6 +262,45 @@ export class CallsService {
     };
   }
 
+  /**
+   * The promises of payment not kept (07/12/2026), on the open cases one reads. Only the last promise of a case counts
+   * (`LAST_PROMISE`): its day has passed in Paris, less than `PROMISE_DAYS` ago, and the case has received less than
+   * the promised amount since the call, cheques returned unpaid apart. A payment after the day takes the case out: there
+   * is nothing left to ask. So does a call qualified after the day, a dispute or a litigation, or a plan that runs. No
+   * table, no task: the entry is read with the queue, and counts in the cap of calls.
+   */
+  private brokenPromises(today: string, director: string | null) {
+    return this.database.tx.$queryRaw<{ caseId: string; promiseOn: string; promised: bigint; received: bigint }[]>`
+      SELECT b.case_id AS "caseId", b.promise_on::text AS "promiseOn", b.promise_cents AS promised, b.received
+      FROM (
+        SELECT l.case_id, l.promise_on, l.promise_cents,
+          (SELECT coalesce(sum(p.amount_cents), 0)::bigint FROM payments p WHERE p.case_id = l.case_id AND p.status <> 'BOUNCED'
+            AND p.received_on >= (l.qualified_at AT TIME ZONE 'Europe/Paris')::date) AS received
+        FROM cases c
+        CROSS JOIN LATERAL (
+          SELECT k.case_id, k.promise_on, k.promise_cents, k.qualified_at FROM calls k
+          WHERE k.case_id = c.id AND k.outcome = 'PROMISE_TO_PAY' AND k.promise_on IS NOT NULL
+          ORDER BY k.qualified_at DESC LIMIT 1
+        ) l
+        WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND c.status NOT IN ('DISPUTE', 'LITIGATION')
+          AND (${director}::uuid IS NULL OR c.officer_id = ${director}::uuid)
+          AND l.promise_cents IS NOT NULL
+          AND l.promise_on < ${today}::date AND l.promise_on >= ${today}::date - ${PROMISE_DAYS}::int
+          AND NOT EXISTS (SELECT 1 FROM payment_plans pp WHERE pp.case_id = c.id AND pp.status = 'ACTIVE')
+          AND NOT EXISTS (
+            SELECT 1 FROM calls q WHERE q.case_id = c.id AND q.qualified_at IS NOT NULL AND (q.qualified_at AT TIME ZONE 'Europe/Paris')::date > l.promise_on
+          )
+      ) b
+      WHERE b.received < b.promise_cents
+      ORDER BY b.promise_on ASC
+      LIMIT ${SHOWN}::int`;
+  }
+
+  /** The assistant summarizes the calls: the AI and its transcription configured on the server, and on in Paramètres › Assistant IA. */
+  private summaries(settings: SettingValues): boolean {
+    return aiSetup(this.config)?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
+  }
+
   /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
   private async reachable(): Promise<Data['tcx']> {
     if (this.config.NODE_ENV !== 'production') return 'CONNECTED';
@@ -224,7 +308,7 @@ export class CallsService {
     return row?.ready === true ? 'CONNECTED' : 'DOWN';
   }
 
-  private async targets(entries: readonly Entry[], today: string): Promise<CallTarget[]> {
+  private async targets(entries: readonly Entry[], today: string, actor: StaffActor, aiAfterCall: boolean): Promise<CallTarget[]> {
     if (entries.length === 0) return [];
     const { tx } = this.database;
     const cases = await tx.case.findMany({
@@ -263,7 +347,15 @@ export class CallsService {
       take: 500,
       select: { contactId: true, deliveredAt: true, undeliveredAt: true, undeliveredReason: true, complainedAt: true },
     });
+    // « Demander l'avis du créancier » (07/12/2026): the accounts of each creditor's space, as app.ask_creditor counts them.
+    const creditorIds = [...new Set(cases.map((row) => row.creditorId))];
+    const accounts = new Map(await Promise.all(creditorIds.map(async (id) => [id, await creditorAccountsOf(tx, id)] as const)));
     const byId = new Map(cases.map((row) => [row.id, row]));
+    const proposals = await this.proposals(
+      cases.map((row) => row.id),
+      actor,
+      aiAfterCall,
+    );
     return entries.flatMap((entry) => {
       const found = byId.get(entry.caseId);
       if (!found) return [];
@@ -308,6 +400,7 @@ export class CallsService {
           siret: found.debtorSiret ?? found.debtor.siren ?? '',
           creditor: found.creditor.name,
           creditorId: found.creditorId,
+          creditorAccounts: accounts.get(found.creditorId) ?? 0,
           contact: found.contactName ?? 'Aucun interlocuteur',
           role: found.contactTitle ?? '',
           amount: open.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0),
@@ -328,10 +421,56 @@ export class CallsService {
             text: event.detail ? `${event.title} : ${event.detail}` : event.title,
             when: short(event.occurredAt),
           })),
-          // The assistant proposes a sheet after the call, with the transcription (lot W): none yet.
-          ai: null,
+          aiPending: proposals.get(found.id)?.pending ?? false,
+          ai: proposals.get(found.id)?.ai ?? null,
         },
       ];
+    });
+  }
+
+  /**
+   * The sheet proposed by the assistant after the last call of the caller on each case, while that call is not qualified,
+   * whatever was decided on it (the screen keeps what was applied or ignored); and whether one is still awaited: the
+   * recording announced, the call ended a few minutes ago, nothing in the journal for it yet.
+   */
+  private async proposals(caseIds: readonly string[], actor: StaffActor, aiAfterCall: boolean) {
+    const { tx } = this.database;
+    const now = this.clock.now();
+    const calls = await tx.call.findMany({
+      where: { caseId: { in: [...caseIds] }, takenBy: actor.userId, startedAt: { gte: new Date(now.getTime() - SHEET_MS) }, qualifiedAt: null },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, caseId: true, endedAt: true, recordingAnnounced: true },
+    });
+    const last = new Map<string, (typeof calls)[number]>();
+    for (const call of calls) if (!last.has(call.caseId)) last.set(call.caseId, call);
+    const journal =
+      last.size === 0
+        ? []
+        : await tx.aiSuggestion.findMany({
+            where: { feature: 'CALL_SUMMARY', callId: { in: [...last.values()].map((call) => call.id) } },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            select: { callId: true, outcome: true, output: true },
+          });
+    const shown = new Map<string, { pending: boolean; ai: CallTarget['ai'] }>();
+    for (const [caseId, call] of last) {
+      const rows = journal.filter((row) => row.callId === call.id);
+      const proposed = rows.find((row) => row.outcome === 'SUGGESTED');
+      const parsed = proposed ? callProposal.safeParse(proposed.output) : null;
+      shown.set(caseId, {
+        pending:
+          aiAfterCall && call.recordingAnnounced && call.endedAt !== null && now.getTime() - call.endedAt.getTime() < SUMMARY_WAIT_MS && rows.length === 0,
+        ai: parsed?.success ? { ...parsed.data, lines: parsed.data.lines.map((line) => ({ who: SPEAKERS[line.who], text: line.text })) } : null,
+      });
+    }
+    return shown;
+  }
+
+  /** The last call of the caller on the case, of the twelve hours before, not qualified yet. */
+  private lastCall(caseId: string, actor: StaffActor) {
+    return this.database.tx.call.findFirst({
+      where: { caseId, takenBy: actor.userId, startedAt: { gte: new Date(this.clock.now().getTime() - SHEET_MS) }, qualifiedAt: null },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, endedAt: true, recordingAnnounced: true },
     });
   }
 
@@ -377,10 +516,11 @@ export class CallsService {
 
   /**
    * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
-   * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. What would
-   * leave for someone (recap by e-mail, request to the creditor) comes with its own lot: refused before anything is
-   * written. The SMS with the payment link leaves, by the rules of a payment link. A dispute with the reminders suspended
-   * puts the case in dispute, with its reason in the history (app.dispute_by_call); otherwise only the call is noted.
+   * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. The recap
+   * by e-mail comes with its own lot: refused before anything is written. The SMS with the payment link leaves, by the
+   * rules of a payment link. A dispute with the reminders suspended puts the case in dispute, with its reason in the
+   * history (app.dispute_by_call); otherwise only the call is noted. « Demander l'avis du créancier » of a dispute asks the
+   * creditor in « Demandes » of its space, as from the case (07/12/2026); refused, the whole sheet is.
    */
   async qualify(actor: StaffActor, caseId: string, sheet: CallQualification): Promise<void> {
     if (sheet.tcxCode !== TCX_CODES[sheet.outcome]) throw invalid({ fields: ['tcxCode'] });
@@ -393,7 +533,7 @@ export class CallsService {
       (sheet.outcome === 'ABSENT' || sheet.absent === null);
     if (!matches) throw invalid({ fields: ['outcome'] });
     const found = await this.acting(actor, caseId);
-    if (sheet.sendRecap || sheet.dispute?.askCreditor) throw conflict('NOT_AVAILABLE');
+    if (sheet.sendRecap) throw conflict('NOT_AVAILABLE');
     // The SMS with the link to the payment portal (lot T): its rules hold, and refuse the sheet with it.
     if (sheet.absent?.smsLink) await this.links.toMobile(found.id);
     const { tx } = this.database;
@@ -428,9 +568,20 @@ export class CallsService {
       where: { caseId: found.id, kind: 'CALL', doneAt: null, dueOn: { lte: asDate(dayOf(now)) }, ...(recall ? { id: { not: recall } } : {}) },
       data: { doneAt: now },
     });
+    // A sheet proposed by the assistant and not decided on is ignored: the sheet saved is the colleague's (question 369).
+    await tx.aiSuggestion.updateMany({
+      where: { callId: call.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED', decision: 'PENDING' },
+      data: { decision: 'IGNORED' },
+    });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
     if (sheet.dispute?.suspendReminders) await tx.$executeRaw`SELECT app.dispute_by_call(${call.id}::uuid, ${sheet.dispute.reason})`;
+    // After the dispute in the history: a case closed, a space nobody reads or another number of accounts refuses it all.
+    // The schema of the sheet asks for `accounts` with `askCreditor`.
+    if (sheet.dispute?.askCreditor && sheet.dispute.accounts !== undefined) {
+      const { reason, accounts } = sheet.dispute;
+      await askCreditor(tx, this.outbox, { caseId: found.id, topic: 'OTHER', text: callDisputeRequest(reason), accounts, detail: 'Avis sur la contestation' });
+    }
   }
 
   /** The callback asked: in an hour, tomorrow at 10:00, next Friday at 9:00, on a day of the firm; « Autre date » is chosen in the agenda. */
@@ -464,7 +615,8 @@ export class CallsService {
   /**
    * « Annuler » of the toast: the last sheet of the caller on the case is taken back, with the callback it planned and the
    * dispute it started (app.undo_call_dispute), a few minutes after at most. The history says so; the calls planned and
-   * done stay done.
+   * done stay done. What left stays: the SMS, the request to the creditor (« Annuler la demande » on the case); the screen
+   * offers no « Annuler » after either.
    */
   async unqualify(actor: StaffActor, caseId: string): Promise<void> {
     const found = await this.acting(actor, caseId);
@@ -499,10 +651,42 @@ export class CallsService {
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_UNQUALIFIED', 'Fiche d’appel annulée', NULL, 'neutral'::event_tone, false)`;
   }
 
-  /** The assistant proposes no sheet yet (lot W): there is nothing to accept nor ignore. */
-  async aiDecision(actor: StaffActor, caseId: string): Promise<void> {
-    await this.acting(actor, caseId);
-    throw new ApiError(404, 'NOT_FOUND');
+  /**
+   * After a call whose recording was announced (docs/ia.md, « Appels »): the worker reads the recording at 3CX, has it
+   * transcribed and asks the assistant for the sheet of the call, shown on the screen to be applied or ignored. Asked by
+   * the screen when the call ends, or when the announcement is confirmed after it (question 362), once per call. Off on
+   * the server, in Paramètres › Assistant IA, or without 3CX: 409 AI_OFF. No call of the caller ended on the case in the
+   * last twelve hours, or its sheet saved: 409 NO_CALL.
+   */
+  async aiSummary(actor: StaffActor, caseId: string): Promise<void> {
+    const found = await this.acting(actor, caseId);
+    const { tx } = this.database;
+    if (!this.summaries(await SettingValues.read(tx)) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
+    const call = await this.lastCall(found.id, actor);
+    if (!call?.endedAt) throw conflict('NO_CALL');
+    await this.limits.take(SUMMARY_LIMIT, actor.userId);
+    if (!call.recordingAnnounced) await tx.call.update({ where: { id: call.id }, data: { recordingAnnounced: true }, select: { id: true } });
+    await this.outbox.add({ queue: 'ai', name: 'call-summary', payload: { call: call.id, by: actor.userId }, dedupeKey: `call-summary:${call.id}` });
+  }
+
+  /**
+   * « Appliquer à la fiche » or « Ignorer » on the sheet proposed after the last call of the caller on the case: said in
+   * the journal of the assistant, once (the first decision stays). Nothing proposed: 404.
+   */
+  async aiDecision(actor: StaffActor, caseId: string, decision: 'ACCEPTED' | 'IGNORED'): Promise<void> {
+    const found = await this.acting(actor, caseId);
+    const { tx } = this.database;
+    const call = await this.lastCall(found.id, actor);
+    const proposed =
+      call &&
+      (await tx.aiSuggestion.findFirst({
+        where: { callId: call.id, caseId: found.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, decision: true },
+      }));
+    if (!proposed) throw notFound();
+    if (proposed.decision !== 'PENDING') return;
+    await tx.aiSuggestion.updateMany({ where: { id: proposed.id, decision: 'PENDING' }, data: { decision } });
   }
 
   /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */

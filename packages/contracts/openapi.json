@@ -4010,6 +4010,9 @@
                             "type": "string",
                             "enum": [
                               "CASE_SUMMARY",
+                              "EMAIL_TRIAGE",
+                              "EMAIL_DRAFT",
+                              "CALL_SUMMARY",
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT"
                             ]
@@ -4152,6 +4155,27 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "ai"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      }
+    },
+    "/staff/ai/journal/export": {
+      "get": {
+        "operationId": "AiJournalController_export",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
           }
         },
         "tags": [
@@ -4829,6 +4853,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
                               "SERVICE_NOT_READY",
@@ -4838,7 +4863,8 @@
                               "LEVEL_CHANGED",
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
-                              "NO_PLAN_PROPOSED"
+                              "NO_PLAN_PROPOSED",
+                              "ADDRESS_TO_CHECK"
                             ]
                           }
                         },
@@ -10714,6 +10740,12 @@
                               "draft": {
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "categoryProposed": {
+                                "type": "boolean"
+                              },
+                              "draftable": {
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -10973,6 +11005,28 @@
     "/staff/emails/{id}/category": {
       "put": {
         "operationId": "EmailsController_category",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/emails/{id}/ai-draft": {
+      "post": {
+        "operationId": "EmailsController_aiDraft",
         "parameters": [],
         "responses": {
           "204": {
@@ -13567,6 +13621,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
                               "SERVICE_NOT_READY",
@@ -13576,7 +13631,8 @@
                               "LEVEL_CHANGED",
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
-                              "NO_PLAN_PROPOSED"
+                              "NO_PLAN_PROPOSED",
+                              "ADDRESS_TO_CHECK"
                             ]
                           }
                         },
@@ -13651,6 +13707,7 @@
                               "NOT_AVAILABLE",
                               "UNKNOWN_RECIPIENT",
                               "CASE_DISPUTED",
+                              "DEBTOR_INSOLVENT",
                               "PLAN_RESPECTED",
                               "PROMISE_PENDING",
                               "SERVICE_NOT_READY",
@@ -13660,7 +13717,8 @@
                               "LEVEL_CHANGED",
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
-                              "NO_PLAN_PROPOSED"
+                              "NO_PLAN_PROPOSED",
+                              "ADDRESS_TO_CHECK"
                             ]
                           }
                         },
@@ -13850,6 +13908,14 @@
                       "nullable": true,
                       "type": "object",
                       "properties": {
+                        "level": {
+                          "type": "string",
+                          "enum": [
+                            "HIGH",
+                            "MEDIUM",
+                            "LOW"
+                          ]
+                        },
                         "label": {
                           "type": "string"
                         },
@@ -13858,6 +13924,7 @@
                         }
                       },
                       "required": [
+                        "level",
                         "label",
                         "reason"
                       ],
@@ -14126,6 +14193,33 @@
                         "kind",
                         "hasSiren",
                         "details"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "addressCheck": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "since": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "WRONG_ADDRESS",
+                            "RETURNED"
+                          ]
+                        },
+                        "sending": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "since",
+                        "reason",
+                        "sending"
                       ],
                       "additionalProperties": false
                     },
@@ -14465,22 +14559,187 @@
                       "nullable": true,
                       "type": "string"
                     },
-                    "creditorContact": {
+                    "insolvency": {
                       "nullable": true,
                       "type": "object",
                       "properties": {
-                        "name": {
+                        "notice": {
                           "type": "string"
                         },
-                        "email": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ANNOUNCEMENT",
+                            "CORRECTION",
+                            "CANCELLATION"
+                          ]
+                        },
+                        "family": {
+                          "type": "string",
+                          "enum": [
+                            "OPENING",
+                            "RULING",
+                            "CLOSURE",
+                            "EXTRACT",
+                            "FILING",
+                            "APPEAL",
+                            "OTHER"
+                          ]
+                        },
+                        "nature": {
+                          "type": "string",
+                          "enum": [
+                            "OPENING_SAFEGUARD",
+                            "OPENING_RECOVERY",
+                            "OPENING_LIQUIDATION",
+                            "EXTENSION",
+                            "CONVERSION_RECOVERY",
+                            "CONVERSION_LIQUIDATION",
+                            "RESOLUTION_RECOVERY",
+                            "RESOLUTION_LIQUIDATION",
+                            "PLAN_SAFEGUARD",
+                            "PLAN_RECOVERY",
+                            "PLAN_TRANSFER",
+                            "PLAN_CHANGE",
+                            "END_OF_PROCEDURE",
+                            "CLOSURE_NO_ASSETS",
+                            "CLOSURE_PAID",
+                            "CLAIMS_FILED",
+                            "DISTRIBUTION_FILED",
+                            "PERSONAL_BANKRUPTCY",
+                            "MANAGEMENT_BAN",
+                            "APPEAL_REVERSAL",
+                            "OTHER"
+                          ]
+                        },
+                        "judgedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "publishedOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "court": {
+                          "nullable": true,
                           "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "claimDeadline": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "canLift": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
-                        "name",
-                        "email"
+                        "notice",
+                        "count",
+                        "kind",
+                        "family",
+                        "nature",
+                        "judgedOn",
+                        "publishedOn",
+                        "court",
+                        "url",
+                        "claimDeadline",
+                        "canLift"
                       ],
                       "additionalProperties": false
+                    },
+                    "creditorAccounts": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "creditorRequests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "MISSING_ATTACHMENT",
+                              "PLAN_AGREEMENT",
+                              "OTHER"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "askedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ANSWERED"
+                            ]
+                          },
+                          "answer": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "files": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "author",
+                              "on",
+                              "files"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "topic",
+                          "text",
+                          "author",
+                          "askedOn",
+                          "state",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -14515,6 +14774,7 @@
                     "invoices",
                     "history",
                     "correctable",
+                    "addressCheck",
                     "register",
                     "exchanges",
                     "payments",
@@ -14524,7 +14784,9 @@
                     "scenario",
                     "firstLetter",
                     "contactLimit",
-                    "creditorContact"
+                    "insolvency",
+                    "creditorAccounts",
+                    "creditorRequests"
                   ],
                   "additionalProperties": false
                 }
@@ -14723,6 +14985,28 @@
         }
       }
     },
+    "/staff/cases/{id}/address/confirm": {
+      "post": {
+        "operationId": "CasesController_confirmAddress",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/cases/{id}/coordinates": {
       "post": {
         "operationId": "CasesController_addContact",
@@ -14789,6 +15073,50 @@
         }
       }
     },
+    "/staff/cases/{id}/creditor-requests/{requestId}/cancel": {
+      "put": {
+        "operationId": "CreditorRequestsController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/dispute/lift": {
+      "post": {
+        "operationId": "DisputeLiftController_lift",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/cases/{id}/payment-links": {
       "post": {
         "operationId": "PaymentLinksController_send",
@@ -14807,6 +15135,27 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/insolvency-lift": {
+      "post": {
+        "operationId": "InsolvencyController_lift",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
           ]
         }
       }
@@ -14845,6 +15194,9 @@
                         "DOWN"
                       ]
                     },
+                    "aiAfterCall": {
+                      "type": "boolean"
+                    },
                     "targets": {
                       "type": "array",
                       "items": {
@@ -14858,7 +15210,8 @@
                             "enum": [
                               "CALL",
                               "CALLBACK",
-                              "MISSED"
+                              "MISSED",
+                              "PROMISE"
                             ]
                           },
                           "debtor": {
@@ -14872,6 +15225,11 @@
                           },
                           "creditorId": {
                             "type": "string"
+                          },
+                          "creditorAccounts": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           },
                           "contact": {
                             "type": "string"
@@ -15042,6 +15400,9 @@
                               "additionalProperties": false
                             }
                           },
+                          "aiPending": {
+                            "type": "boolean"
+                          },
                           "ai": {
                             "nullable": true,
                             "type": "object",
@@ -15145,6 +15506,7 @@
                           "siret",
                           "creditor",
                           "creditorId",
+                          "creditorAccounts",
                           "contact",
                           "role",
                           "amount",
@@ -15159,6 +15521,7 @@
                           "note",
                           "doneOutcome",
                           "history",
+                          "aiPending",
                           "ai"
                         ],
                         "additionalProperties": false
@@ -15265,6 +15628,7 @@
                     "extension",
                     "pbxUrl",
                     "tcx",
+                    "aiAfterCall",
                     "targets",
                     "active",
                     "colleagues",
@@ -15416,6 +15780,28 @@
       },
       "delete": {
         "operationId": "CallsController_unqualify",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/calls/{id}/ai-summary": {
+      "post": {
+        "operationId": "CallsController_aiSummary",
         "parameters": [],
         "responses": {
           "204": {
@@ -19357,6 +19743,133 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/requests": {
+      "get": {
+        "operationId": "PortalRequestsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "MISSING_ATTACHMENT",
+                              "PLAN_AGREEMENT",
+                              "OTHER"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "askedOn": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "OPEN",
+                              "ANSWERED"
+                            ]
+                          },
+                          "closed": {
+                            "type": "boolean"
+                          },
+                          "answer": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "files": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "on",
+                              "files"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "debtor",
+                          "topic",
+                          "text",
+                          "askedOn",
+                          "state",
+                          "closed",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "partner"
+        ],
+        "x-access": {
+          "portal": "partner"
+        }
+      }
+    },
+    "/partner/portal/requests/{id}/answer": {
+      "post": {
+        "operationId": "PortalRequestsController_answer",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": [

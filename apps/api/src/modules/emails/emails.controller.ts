@@ -2,6 +2,11 @@ import { forwardRecipients, mailboxData, REQUEST_BODIES, ROLE_LABELS, type Email
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
+import { aiSettings } from '../../ai/ai.jobs';
+import { EMAIL_DRAFT_SETTING } from '../../ai/email.jobs';
+import { emailDraftOutput } from '../../ai/prompts/email-draft';
+import { emailTriageOutput } from '../../ai/prompts/email-triage';
+import { aiSetup } from '../../ai/provider';
 import { emailConfigOf } from '../../emails/config';
 import { Staff } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
@@ -11,6 +16,7 @@ import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform
 import { ago, daysAgo, timeOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { PortalMessages } from '../debtor-access/portal-messages';
 import { MessageCaps } from '../reminders/message-caps';
@@ -93,6 +99,21 @@ interface PortalRow {
   unread: boolean;
   can_act: boolean;
 }
+/** A sorting or a draft of the assistant, for the last message received of a conversation (`ai_suggestions`). */
+interface AiRow {
+  exchangeId: string | null;
+  caseId: string;
+  feature: string;
+  outcome: string;
+  output: unknown;
+  decision: string;
+}
+/** The text of an answer, without its marks: the draft inserted and sent as it was is the same text. */
+const plain = (text: string) =>
+  text
+    .replace(/<[^>]*>/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim();
 /** What a guided request of the debtor is, in the categories of the e-mails. */
 const PORTAL_CATEGORIES: Record<string, EmailThread['category']> = { PLAN: 'PAYMENT_PLAN', DISPUTE: 'DISPUTE', ALREADY_PAID: 'PAYMENT', CALLBACK: 'OTHER' };
 const PORTAL_SUBJECTS: Record<string, string> = {
@@ -130,6 +151,7 @@ export class EmailsController {
     @Inject(CONFIG) private readonly config: Config,
     @Inject(MessageCaps) private readonly caps: MessageCaps,
     @Inject(PortalMessages) private readonly portal: PortalMessages,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   @Get()
@@ -143,7 +165,8 @@ export class EmailsController {
       select: { firstName: true, lastName: true, email: true, role: true, extension: true },
     });
     const [box] = await tx.$queryRaw<{ address: string; sent_this_hour: number; synced_at: Date | null }[]>`SELECT * FROM app.my_mailbox()`;
-    const firm = emailConfigOf(await SettingValues.read(tx), this.config);
+    const values = await SettingValues.read(tx);
+    const firm = emailConfigOf(values, this.config);
     // Shown once the other side has written: a new message waits for its answer.
     const threads = await tx.$queryRaw<ThreadRow[]>`
       SELECT v.id, v.last_message_at, v.case_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
@@ -170,6 +193,17 @@ export class EmailsController {
     const cases = await this.cases([
       ...new Set([...threads.flatMap((thread) => (thread.case_id ? [thread.case_id] : [])), ...portalRows.map((row) => row.case_id)]),
     ]);
+    // The sorting and the draft of the assistant (docs/ia.md), for the last message received of each conversation.
+    const lastReceived = new Map<string, string>();
+    for (const item of exchanges) if (item.direction === 'IN') lastReceived.set(item.conversationId, item.id);
+    const aiRows: AiRow[] = lastReceived.size
+      ? await tx.aiSuggestion.findMany({
+          where: { exchangeId: { in: [...lastReceived.values()] }, feature: { in: ['EMAIL_TRIAGE', 'EMAIL_DRAFT'] } },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { exchangeId: true, caseId: true, feature: true, outcome: true, output: true, decision: true },
+        })
+      : [];
+    const draftsOn = aiSetup(this.config) !== null && aiSettings(values, EMAIL_DRAFT_SETTING).on;
     const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
       SELECT count(*)::int AS total,
         count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
@@ -226,13 +260,14 @@ export class EmailsController {
           const received = own.filter((item) => item.direction === 'IN');
           const last = received[received.length - 1]!;
           const found = thread.case_id ? cases.get(thread.case_id) : undefined;
+          const sorted = this.emailAi(aiRows, thread, last.id, found, draftsOn);
           return {
             at: thread.last_message_at,
             thread: {
               id: thread.id,
               source: 'EMAIL' as const,
               verified: true,
-              category: thread.category,
+              category: sorted.category,
               recategorized: thread.recategorized,
               unread: thread.unread,
               from: thread.counterpart_name || thread.counterpart,
@@ -258,7 +293,7 @@ export class EmailsController {
                   status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
                   when: ago(item.occurredAt, now),
                 })),
-              ai: null,
+              ai: sorted.ai,
             },
           };
         }),
@@ -386,6 +421,41 @@ export class EmailsController {
   @ApiNoContentResponse()
   async category(@Param('id') id: string, @Body({ schema: bodies['PUT /emails/:id/category'] }) body: In<'PUT /emails/:id/category'>) {
     await this.change(id, { category: body.category, recategorized: true });
+    // The category the assistant proposed, kept or corrected: said in its journal (docs/ia.md), once.
+    const sorting = await this.lastAi(id, 'EMAIL_TRIAGE');
+    const proposed = sorting && emailTriageOutput.safeParse(sorting.output);
+    if (sorting && proposed?.success)
+      await this.database.tx.aiSuggestion.updateMany({
+        where: { id: sorting.id, decision: 'PENDING' },
+        data: { decision: proposed.data.category === body.category ? 'ACCEPTED' : 'MODIFIED' },
+      });
+  }
+
+  /**
+   * « Brouillon IA »: the draft of an answer to the last message received, asked to the assistant (docs/ia.md, advanced
+   * model), written by the worker and shown with the message, never sent: it is inserted by a click, read and completed.
+   * Only on a conversation with a case acted on (question 370); off on the server or in Paramètres › Assistant IA: 409 AI_OFF.
+   */
+  @Post(':id/ai-draft')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async aiDraft(@Param('id') id: string) {
+    const { tx } = this.database;
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    if (!thread.caseId) throw new ApiError(422, 'NO_CASE');
+    if (!aiSetup(this.config) || !aiSettings(await SettingValues.read(tx), EMAIL_DRAFT_SETTING).on) throw new ApiError(409, 'AI_OFF');
+    const last = await tx.exchange.findFirst({
+      where: { conversationId: id, direction: 'IN' },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    if (!last) throw notFound();
+    const by = me().userId;
+    // The budget is the firm's: twenty an hour per colleague; a draft already proposed for the message, the worker does not call.
+    await this.limits.take({ name: 'ai-draft', max: 20, seconds: 3600 }, by);
+    await this.outbox.add({ queue: 'ai', name: 'email-draft', payload: { exchange: last.id, by } });
   }
 
   @Post(':id/replies')
@@ -404,6 +474,70 @@ export class EmailsController {
     const subject = /^re\s*:/iu.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`.slice(0, 300);
     await this.queue(thread.caseId, '', subject, body.text, id, body.capOverride, body.statement);
     await this.database.tx.conversation.updateMany({ where: { id }, data: { unread: false } });
+    // The draft of the assistant for this message, used as it was, changed, or left aside: said in its journal, once.
+    const draft = await this.lastAi(id, 'EMAIL_DRAFT');
+    if (draft) {
+      const proposed = emailDraftOutput.safeParse(draft.output);
+      const same = proposed.success && plain(proposed.data.text) === plain(body.text);
+      await this.database.tx.aiSuggestion.updateMany({
+        where: { id: draft.id, decision: 'PENDING' },
+        data: { decision: body.aiDraft ? (same ? 'ACCEPTED' : 'MODIFIED') : 'IGNORED' },
+      });
+    }
+  }
+
+  /** The last sorting or draft proposed for the last message received of a conversation, while nobody has decided on it. */
+  private async lastAi(id: string, feature: 'EMAIL_TRIAGE' | 'EMAIL_DRAFT') {
+    const { tx } = this.database;
+    const last = await tx.exchange.findFirst({
+      where: { conversationId: id, direction: 'IN' },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, caseId: true },
+    });
+    if (!last?.caseId) return null;
+    return tx.aiSuggestion.findFirst({
+      where: { exchangeId: last.id, caseId: last.caseId, feature, outcome: 'SUGGESTED', decision: 'PENDING' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, output: true },
+    });
+  }
+
+  /**
+   * What the assistant proposed for the last message received: its sorting, with « Dossier rattaché » written from the case
+   * itself, and the last draft asked. The category it proposes is shown only while the conversation has none of its own
+   * (« Autre », never chosen by a colleague), marked as proposed; it is never recorded (docs/ia.md: the AI suggests).
+   */
+  private emailAi(
+    rows: AiRow[],
+    thread: ThreadRow,
+    exchange: string,
+    found: CaseRow | undefined,
+    draftsOn: boolean,
+  ): { category: EmailThread['category']; ai: EmailThread['ai'] } {
+    // A conversation moved to another case since: what was proposed with the first case is not shown with the second.
+    const own = found ? rows.filter((row) => row.exchangeId === exchange && row.caseId === thread.case_id) : [];
+    const sortingRow = own.find((row) => row.feature === 'EMAIL_TRIAGE' && row.outcome === 'SUGGESTED' && row.decision !== 'REPORTED');
+    const sorting = sortingRow ? emailTriageOutput.safeParse(sortingRow.output) : null;
+    const lastDraft = own.find((row) => row.feature === 'EMAIL_DRAFT');
+    const written = lastDraft?.outcome === 'SUGGESTED' ? emailDraftOutput.safeParse(lastDraft.output) : null;
+    const draft = written?.success ? written.data.text : null;
+    // Refused by a guard, or the budget spent: no other draft for this message.
+    const refused = lastDraft?.outcome === 'REFUSED_BY_GUARD' || lastDraft?.outcome === 'OVER_BUDGET';
+    const draftable = draftsOn && thread.can_act && found !== undefined && draft === null && !refused;
+    if (!sorting?.success && draft === null && !draftable) return { category: thread.category, ai: null };
+    const proposed =
+      sorting?.success && !thread.recategorized && thread.category === 'OTHER' && sorting.data.category !== 'OTHER' ? sorting.data.category : null;
+    return {
+      category: proposed ?? thread.category,
+      ai: {
+        summary: sorting?.success ? sorting.data.summary : '',
+        facts: sorting?.success && found ? [{ k: 'Dossier rattaché', v: `${found.debtor} · ${found.reference}` }, ...sorting.data.facts] : [],
+        actions: sorting?.success ? sorting.data.actions : [],
+        draft,
+        categoryProposed: proposed !== null,
+        draftable,
+      },
+    };
   }
 
   @Get(':id/forward-recipients')

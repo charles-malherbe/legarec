@@ -62,7 +62,9 @@ Règles détaillées chargées automatiquement selon les fichiers touchés : `.c
 - Écran : `/ecran <Nom>`. Composant : `/composant <Nom>`. Comparaison visuelle : `/comparer <Nom>`. Avant une PR : `/verifier`.
 - Données simulées (MSW) tirées de `maquette/donnees-demo/<Ecran>.json` (données métier uniquement) tant que l'API n'existe pas.
 - **Aide à jour** : toute PR qui change un écran, un libellé, un parcours ou une règle visible met à jour, dans la même PR, l'article d'aide du thème concerné (`apps/espace/src/features/help/articles.ts`, date `updated` comprise). `help.test.ts` vérifie que chaque thème a un article et que chaque lien mène à une route existante.
+- **Registres** : `DECISIONS.md` et `QUESTIONS.md` se fusionnent par union (`.gitattributes`), les lignes des deux branches sont gardées. Une nouvelle question prend le numéro qui suit le plus grand cité dans les deux registres. Si `scripts/registres.test.ts` trouve un numéro en double à l'intégration, le lot fusionné en dernier renumérote ses questions et leurs renvois.
 - Les contrôles automatiques (`.claude/settings.json`) formatent chaque fichier modifié et bloquent la fin d'une tâche si `pnpm verifier` échoue.
+- **Questions du cabinet** : `node scripts/questions-cabinet.mjs <page.html>` écrit la page « Questions du cabinet » (artifact claude.ai) depuis `QUESTIONS.md` ; la republier quand `QUESTIONS.md` change. Une réponse du cabinet passe dans `DECISIONS.md`, et sa question sort de `QUESTIONS.md`.
 
 ## Commandes du projet (à créer dès l'initialisation)
 - `pnpm dev` · `pnpm build`

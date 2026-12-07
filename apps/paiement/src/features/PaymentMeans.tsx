@@ -1,14 +1,39 @@
-import { bicText, ibanText, isPlaceholder, type PaymentInfo } from '@legarec/contracts';
+import { bicText, formatCents, ibanText, isPlaceholder, transferQrText, type PaymentInfo } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
 import { Bouton, Onglets, useToast } from '@legarec/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import css from '../app/Debtor.module.css';
 
 /** A value still in brackets (« [IBAN DU COMPTE DÉDIÉ] ») is shown as configured, never regrouped. */
 const shown = (value: string, format: (value: string) => string) => (isPlaceholder(value) ? value : format(value));
 
-/** Transfer or cheque only: no online payment form anywhere. */
-export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
+/**
+ * The transfer QR code (07/12/2026): the details above, the amount still owed and the reference of the case, as a banking
+ * app reads them (EPC « BCD »); drawn here, never sent anywhere. Nothing while a value is between brackets.
+ */
+function TransferQrCode({ text, label }: { text: string; label: string }) {
+  const { data } = useQuery({
+    queryKey: ['transfer-qr', text],
+    queryFn: async () => {
+      const { toString } = await import('qrcode');
+      return toString(text, { type: 'svg', errorCorrectionLevel: 'M', margin: 2 });
+    },
+    staleTime: Infinity,
+  });
+  if (!data) return null;
+  return (
+    <figure className={css.qr}>
+      <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(data)}`} alt={label} />
+      <figcaption className={css.hint}>
+        Scannez ce code avec l’application de votre banque : bénéficiaire, IBAN, montant et référence sont déjà remplis. Vérifiez-les avant de valider.
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Transfer or cheque only: no online payment form anywhere. `cents`: what is still owed, for the transfer QR code. */
+export function PaymentMeans({ payment, cents }: { payment: PaymentInfo; cents?: number }) {
   const [means, setMeans] = useState<'transfer' | 'cheque'>('transfer');
   const toast = useToast();
   const copy = async (value: string, message: string) => {
@@ -16,6 +41,8 @@ export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
     toast({ message });
   };
   const reference = payment.reference ?? 'Référence imprimée sur votre courrier';
+  const qr =
+    cents === undefined ? null : transferQrText({ holder: payment.beneficiary, iban: payment.iban, bic: payment.bic, cents, reference: payment.reference });
   // The RIB of the dedicated account, the same for everyone (question 273): nothing while a value is between brackets.
   const ribReady = ![payment.beneficiary, payment.iban, payment.bic].some(isPlaceholder);
   const [fetching, setFetching] = useState(false);
@@ -82,6 +109,12 @@ export function PaymentMeans({ payment }: { payment: PaymentInfo }) {
               onPress={() => void fetchRib()}
             />
           </div>
+          {qr && cents !== undefined && (
+            <TransferQrCode
+              text={qr}
+              label={`QR code de virement : ${formatCents(cents, { decimals: 'always' })} à ${payment.beneficiary}, référence ${reference}`}
+            />
+          )}
           <p className={css.hint}>Le dossier est mis à jour dès réception du virement (1 à 2 jours ouvrés).</p>
         </>
       ) : (

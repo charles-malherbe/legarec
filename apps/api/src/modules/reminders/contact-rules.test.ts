@@ -23,11 +23,14 @@ describe('the state of a case (question 218)', () => {
     expect(promisedUntil([], '2026-12-09')).toBeNull();
   });
 
-  it('says a dispute first, then a plan that is respected, then a promise', () => {
-    expect(suspensionOf('REMINDER', 0, '2026-12-10')).toBe('PROMISE_PENDING');
-    expect(suspensionOf('REMINDER', 1, '2026-12-10')).toBe('PLAN_RESPECTED');
-    expect(suspensionOf('LITIGATION', 1, '2026-12-10')).toBe('CASE_DISPUTED');
+  it('says a collective procedure first, then a dispute, then a plan that is respected, then a promise', () => {
+    expect(suspensionOf('REMINDER', 0, '2026-12-10', false)).toBe('PROMISE_PENDING');
+    expect(suspensionOf('REMINDER', 1, '2026-12-10', false)).toBe('PLAN_RESPECTED');
+    expect(suspensionOf('LITIGATION', 1, '2026-12-10', false)).toBe('CASE_DISPUTED');
+    // Watch of the BODACC: before anything else, a promise or a plan included.
+    expect(suspensionOf('LITIGATION', 1, '2026-12-10', true)).toBe('DEBTOR_INSOLVENT');
+    expect(suspensionOf('REMINDER', 0, null, true)).toBe('DEBTOR_INSOLVENT');
     // The status « Promesse » says no day: it holds nothing by itself.
-    expect(suspensionOf('PROMISE', 0, null)).toBeNull();
+    expect(suspensionOf('PROMISE', 0, null, false)).toBeNull();
   });
 });

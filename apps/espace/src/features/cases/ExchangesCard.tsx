@@ -1,7 +1,7 @@
 import { companyName, DELIVERY_LABELS, fullName, type CaseDetail, type Exchange } from '@legarec/contracts';
+import { download, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
@@ -60,6 +60,15 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
         toast({ message: 'Réponse envoyée dans l’espace débiteur.' });
       },
     });
+  // The signed acknowledgment of a registered letter (question 316): its file, shown once ClamAV found it clean.
+  const saveAcknowledgment = async (id: string) => {
+    try {
+      const { blob, name } = await download(`/documents/${encodeURIComponent(id)}/file`);
+      saveFile(blob, name);
+    } catch {
+      toast({ message: 'L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.' });
+    }
+  };
   return (
     <Carte title="Échanges avec le débiteur" padding="none">
       <div style={{ padding: 'var(--sp-3) var(--sp-5)' }} className={layout.between}>
@@ -84,9 +93,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
                 {!item.verified && <Badge label="non vérifié" tone="warning" />}
                 {item.delivery && <Badge label={DELIVERY_LABELS[item.delivery]} tone={DELIVERY[item.delivery]} variant="outline" />}
                 {item.acknowledgmentId && (
-                  <Link to="/documents" className={layout.link}>
-                    Voir l’accusé de réception
-                  </Link>
+                  <Bouton variant="link" size="sm" label="Voir l’accusé de réception" onPress={() => void saveAcknowledgment(item.acknowledgmentId!)} />
                 )}
               </span>
             </span>
