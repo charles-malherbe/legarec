@@ -614,6 +614,22 @@ it('asks the creditor from the case file, after a confirmation with its summary'
   expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
   expect((await call('cl', '/cases/demo/creditor-requests', { ...body, to: 'autre@exemple.fr' })).status).toBe(409);
 });
+it('lifts a dispute from the case file, with a reason of the list, after a confirmation (question 305)', async () => {
+  openAs('cl', '/debiteurs/mistral');
+  expect(await screen.findByText('Dossier en litige')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Lever le litige' }));
+  await userEvent.selectOptions(screen.getByLabelText('Motif'), 'Accord trouvé avec le débiteur');
+  await userEvent.click(screen.getByRole('button', { name: 'Lever le litige' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByText('Accord trouvé avec le débiteur')).toBeVisible();
+  expect(dialog.getByText('En relance')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Lever le litige' }));
+  expect(await screen.findByText('Litige levé : le dossier est de nouveau en relance.')).toBeVisible();
+  await waitFor(() => expect(screen.queryByText('Dossier en litige')).not.toBeInTheDocument());
+  // No longer in dispute: lifted again, it is refused; the Director does not act on it.
+  expect((await call('cl', '/cases/mistral/dispute/lift', { reason: 'Contestation non fondée' })).status).toBe(409);
+  expect((await call('ad', '/cases/mistral/dispute/lift', { reason: 'Contestation non fondée' })).status).toBe(403);
+});
 it('sends a payment link from the case file by e-mail or SMS, after a confirmation with its summary', async () => {
   openAs('cl', '/debiteurs/demo');
   await userEvent.click(await screen.findByRole('button', { name: 'Envoyer un lien de paiement' }));

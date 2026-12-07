@@ -14789,6 +14789,28 @@
         }
       }
     },
+    "/staff/cases/{id}/dispute/lift": {
+      "post": {
+        "operationId": "DisputeLiftController_lift",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/cases/{id}/payment-links": {
       "post": {
         "operationId": "PaymentLinksController_send",

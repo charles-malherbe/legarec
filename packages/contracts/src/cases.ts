@@ -380,3 +380,10 @@ export const creditorRequestBody = z.object({
   text: z.string().trim().min(1, { error: 'Écrivez votre demande.' }).max(5000, atMost(5000)),
   to: z.email().max(EMAIL_MAX, atMost(EMAIL_MAX)),
 });
+
+// ---------------------------------------------------------------- « Lever le litige » (question 305, 07/12/2026)
+
+/** Why a dispute is lifted: the history never takes a text typed, PostgreSQL checks the list again (app.lift_dispute). */
+export const DISPUTE_LIFT_REASONS = ['Contestation non fondée', 'Avoir reçu du créancier', 'Accord trouvé avec le débiteur'] as const;
+export type DisputeLiftReason = (typeof DISPUTE_LIFT_REASONS)[number];
+export const disputeLiftBody = z.object({ reason: z.enum(DISPUTE_LIFT_REASONS) });

@@ -16,6 +16,7 @@ import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
 import { CreditorRequest } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
+import { DisputeLift } from './DisputeLift';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
 import { PaymentLinkForm } from './PaymentLinkForm';
@@ -71,7 +72,7 @@ function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | null>(null);
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
@@ -110,6 +111,16 @@ function CaseView({ data }: { data: CaseDetail }) {
           text={`Ce dossier est suivi par ${officerName ?? 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique.`}
         />
       )}
+      {data.status === 'DISPUTE' && (
+        <Alerte
+          tone="warning"
+          title="Dossier en litige"
+          text="Les relances, les rappels d’échéance et les liens de paiement sont suspendus jusqu’à la levée du litige."
+          actionLabel={data.canAct && panel !== 'dispute' ? 'Lever le litige' : undefined}
+          onAction={() => setPanel('dispute')}
+        />
+      )}
+      {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
       <section aria-label="Débiteur" className={layout.card}>
         <div className={layout.fiche}>
           {/* As in the mockup: the initials stay beside the name, the actions go under them when they lack room. */}
