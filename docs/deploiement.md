@@ -47,6 +47,15 @@ Conteneurs permanents : 8,3 Go au plus, dont 2,4 Go pour ClamAV et 1 Go pour n8n
 - [ ] Pare-feu : 80/tcp, 443/tcp, 443/udp ouverts ; rien d'autre pour Legarec. Refuser aux réseaux de Docker l'accès aux autres services du serveur.
 - [ ] Dépôt cloné dans `/opt/legarec`, propriété de root, hors de portée de Claude Code : `git clone`, branche `main`. Clé de déploiement GitHub en lecture seule.
 - [ ] Disque rempli à moins de 90 % : au-delà, Loki n'enregistre plus les journaux (alerte « Collecte »).
+- [ ] Fichier d'échange (swap) de 4 Go, pris seulement quand la mémoire manque : sans lui, un manque de mémoire redémarre tout le serveur au lieu de le ralentir (deux redémarrages le 04/12/2026, pendant la construction des images). En place sur le serveur actuel depuis le 07/12/2026.
+
+  ```bash
+  sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  ```
+
+  ```bash
+  echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab && echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-legarec-swap.conf && sudo sysctl --system
+  ```
 - [ ] Horloge synchronisée (double authentification, certificats).
 
 ### DNS (enregistrements A, et AAAA si le serveur a une adresse IPv6)
@@ -180,6 +189,8 @@ Déploiements suivants : `sudo git -C /opt/legarec checkout main`, `sudo git -C 
 
 Retour en arrière : `sudo git -C /opt/legarec checkout <version précédente>`, puis l'étape 2. Si une migration a été appliquée entre-temps, elle refuse de continuer : restaurer la sauvegarde faite juste avant, ou corriger par une nouvelle version. Ne jamais lancer `docker compose down --volumes`.
 
+**Ménage des images** (07/12/2026) : à la fin de l'étape 2, `deployer.sh` garde les images de la version qui démarre et de celle d'avant (retour en arrière), retire les autres versions des images `legarec/*` et les images sans nom, puis réduit le cache de construction à ses 10 Go les plus récents, pour que la construction suivante reste rapide. Ni les volumes, ni les conteneurs, ni les autres images ne sont touchés. Chaque version laisse 11 images et grossit le cache : le disque était rempli à 84 % le 06/12/2026. Si le ménage échoue, la nouvelle version reste en service et le script le dit : refaire à la main les trois commandes de la fin de `infra/deployer.sh`, précédées de `sudo`. Jamais `docker volume prune` ni `docker system prune --volumes` : un volume détaché peut encore contenir des données (ancien n8n).
+
 ### Restaurer la base
 À faire à deux, `legarec` étant le raccourci ci-dessus. GitHub Actions rejoue les étapes 3 à 6 à chaque changement, pour le dernier état ; la restauration à un instant précis n'est pas encore essayée automatiquement.
 1. Arrêter les minuteries, l'accès et les programmes. Attendre la fin d'une sauvegarde déjà lancée : `sudo docker ps --filter name=sauvegarde` ne liste rien.
@@ -279,10 +290,10 @@ Journaux : ni adresse IP, ni chemin, ni en-tête dans ceux de Caddy ; ni requêt
 
 ## Choix faits, à connaître
 - **Valeurs lues dans un fichier monté**, jamais dans l'environnement du conteneur : `docker inspect` ne montre rien. `pgbackrest.env` est monté dans deux conteneurs, seule exception : c'est PostgreSQL qui envoie son journal.
-- **Journaux sans écran** (28/11/2026) : ni Grafana ni `status.legarec.fr`. Loki les garde 60 jours ; ils se lisent sur le serveur, par un conteneur de passage de l'image du worker posé sur le seul réseau des journaux :
+- **Journaux sans écran** (28/11/2026) : ni Grafana ni `status.legarec.fr`. Loki les garde 60 jours ; ils se lisent sur le serveur, par un conteneur de passage de l'image de l'API et du worker posé sur le seul réseau des journaux :
 
   ```bash
-  cd /opt/legarec && sudo docker run --rm --network legarec-app_journaux --entrypoint node "legarec/worker:$(sed -n 's/^LEGAREC_VERSION=//p' /etc/legarec/version.env)" -e "fetch('http://loki:3100/loki/api/v1/query_range?limit=200&query=' + encodeURIComponent(process.argv[1])).then((r) => r.text()).then((t) => process.stdout.write(t))" '{application="legarec",container=~".*api.*"}'
+  cd /opt/legarec && sudo docker run --rm --network legarec-app_journaux --entrypoint node "legarec/api:$(sed -n 's/^LEGAREC_VERSION=//p' /etc/legarec/version.env)" -e "fetch('http://loki:3100/loki/api/v1/query_range?limit=200&query=' + encodeURIComponent(process.argv[1])).then((r) => r.text()).then((t) => process.stdout.write(t))" '{application="legarec",container=~".*api.*"}'
   ```
 - **Journaux** : Docker les remet à un collecteur par un fichier de communication propre à Legarec ; ni accès à Docker, ni lecture des autres conteneurs du serveur.
 - **Images construites sur le serveur**, rien n'est publié. Chaque version porte le numéro du commit.
