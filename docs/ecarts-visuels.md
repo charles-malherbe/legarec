@@ -1,6 +1,6 @@
 # Écarts visuels mesurés
 
-Mesures du 07/12/2026 (proposition 25, `lot/ecart-visuel`), à refaire après chaque changement d'écran. L'objectif du plan est un écart de 3 % au plus.
+Mesures du 07/12/2026 (proposition 25, `lot/ecart-visuel`, puis `lot/ecarts-visuels` pour l'explication écran par écran), à refaire après chaque changement d'écran. L'objectif du plan est un écart de 3 % au plus, ou une explication écrite pour chaque écran au-dessus : c'est le tableau ci-dessous.
 
 ## Comment c'est mesuré
 
@@ -8,55 +8,52 @@ Mesures du 07/12/2026 (proposition 25, `lot/ecart-visuel`), à refaire après ch
 - `pnpm comparer <Ecran> --reference decidee` compare à la maquette rendue sur place avec les choix décidés depuis : Roboto, titres équilibrés (27/11/2026), 12 px au moins (28/11/2026), aucune capitale forcée (05/12/2026). Détail dans [Lire la maquette](lire-la-maquette.md).
 - Contre les captures, l'objectif ne peut plus être atteint sans revenir sur ces décisions : elles déplacent presque chaque ligne. La mesure contre la maquette décidée est celle qui compte, en attendant la réponse du cabinet à la question 377.
 
-## Mesures
-
-| Écran (`pnpm comparer`) | Contre les captures, % (1440 · 1024 · 390) | Contre la maquette décidée, % (1440 · 1024 · 390) | Hauteur à 1440 px, application / maquette décidée |
-|---|---|---|---|
-| Connexion (`Connexion`) | 8,4 · 11,9 · 37,7 | 7,5 · 10,4 · 38,2 | 900 / 900 px |
-| Erreur (`Erreur`) | 1,8 · 2,5 · 6,8 | 0,2 · 0,2 · 0,3 | 900 / 900 px |
-| Tableau de bord (`Main`) | 11,7 · 10,3 · 17,2 | 10,5 · 9,6 · 16,9 | 2 073 / 1 896 px |
-| Rapports (`Rapports`) | 9,6 · 14,3 · 14,5 | 8,3 · 13,7 · 13,5 | 1 364 / 1 055 px |
-| Notifications (`Notifications`) | 8,6 · 10,2 · 13,6 | 4,5 · 10,3 · 12,7 | 1 178 / 1 181 px |
-| Équipe (`Equipe`) | 8,2 · 9,5 · 14,7 | 7,9 · 9,2 · 15,3 | 2 797 / 1 914 px |
-| Facturation (`Facturation`) | 10,3 · 10,6 · 14,3 | 9,7 · 10,8 · 14,4 | 1 880 / 1 649 px |
-| Créanciers (`Mandants`) | 10,2 · 11,5 · 15,3 | 8,8 · 11,0 · 12,8 | 984 / 1 109 px |
-| Fiche créancier (`Mandant`) | 8,9 · 7,7 · 12,3 | 7,9 · 7,0 · 11,7 | 1 406 / 1 298 px |
-| Débiteurs (`Dossiers`) | 9,3 · 10,8 · 15,7 | 7,9 · 10,0 · 13,9 | 1 048 / 1 032 px |
-| Fiche dossier (`Dossier`) | 9,9 · 9,0 · 18,0 | 8,9 · 10,7 · 17,8 | 2 192 / 1 491 px |
-| Échéanciers (`Echeanciers`) | 7,3 · 10,3 · 13,2 | 6,4 · 10,6 · 10,4 | 1 651 / 1 297 px |
-| Relances (`Relances`) | 12,3 · 12,8 · 15,5 | 10,7 · 12,3 · 14,7 | 1 858 / 1 295 px |
-| Appels (`Telephonie`) | 14,1 · 19,6 · 21,9 | 12,4 · 19,8 · 20,3 | 1 238 / 1 283 px |
-| E-mails (`Messagerie`) | 10,3 · 9,6 · 15,5 | 9,3 · 9,1 · 15,4 | 1 641 / 1 543 px |
-| SMS (`Sms`) | 11,1 · 11,0 · 14,8 | 9,9 · 10,2 · 12,0 | 1 187 / 1 060 px |
-| Contentieux (`Contentieux`) | 9,5 · 11,2 · 16,9 | 7,8 · 10,8 · 16,5 | 1 353 / 1 360 px |
-| Tous les documents (`Documents`) | 5,1 · 6,9 · 11,8 | 4,6 · 6,7 · 11,4 | 1 283 / 2 804 px |
-| Rédiger un courrier (`Generer`) | 18,6 · 17,0 · 26,3 | 12,5 · 14,6 · 26,0 | 1 474 / 1 300 px |
-| Paramètres (`Reglages`) | 9,2 · 9,0 · 13,8 | 8,6 · 7,6 · 14,0 | 947 / 1 000 px |
-| Modèle (`Modele`) | 12,0 · 10,8 · 18,0 | 11,4 · 10,3 · 18,5 | 1 645 / 1 592 px |
-| Mon compte (`Compte`) | 7,1 · 8,8 · 12,0 | 6,2 · 7,9 · 11,8 | 900 / 952 px |
-| Centre d’aide (`Aide`) | 7,9 · 10,2 · 13,2 | 7,4 · 9,5 · 12,7 | 3 198 / 1 710 px |
-| Article d’aide (`AideArticle`) | 10,2 · 14,0 · 18,1 | 9,7 · 12,4 · 18,1 | 2 412 / 1 880 px |
-| Espace créancier (`Portail`) | 18,8 · 21,1 · 25,0 | 18,6 · 21,0 · 24,4 | 1 103 / 966 px |
-| Espace de paiement (`Payer`) | 9,0 · 12,2 · 13,3 | 9,5 · 12,6 · 14,4 | 900 / 1 140 px |
-
 ## Causes communes, décidées après la maquette
 
-- **Barre du haut sur une seule ligne** à toutes les largeurs (29/11/2026). À 1024 et 390 px, la maquette la passe sur deux lignes, ce qui décale toute la page d'environ 50 px.
+Elles touchent presque tous les écrans de l'espace et ne sont pas répétées ligne par ligne.
+
+- **Barre du haut sur une seule ligne** à toutes les largeurs (29/11/2026). À 1024 et 390 px, la maquette la passe sur deux lignes, ce qui décale toute la page d'environ 50 px : c'est la plus grande part de l'écart à ces largeurs.
 - **Menu latéral** : le pied reste à l'écran et seuls les groupes défilent (28/11/2026). Sur une capture de la page entière, le menu s'arrête à la hauteur de la fenêtre. À 1440 × 900, « Rédiger un courrier » est 49 px sous le pli du menu et se lit en le faisant défiler.
-- **Marque** : logos et emblème du kit média, jamais recomposés, au lieu du carré « L » de la maquette.
-- **Formats** : « Prénom NOM » (05/12/2026), chiffres clés arrondis à l'euro (05/12/2026).
-- **Données** : les listes de démonstration de l'application ne sont pas toujours aussi longues que celles de la maquette ; la hauteur des pages change d'autant.
+- **Marque** : logos et emblème du kit média, jamais recomposés, au lieu du carré « L » de la maquette (27/11/2026).
+- **Formats** : « Prénom NOM » (05/12/2026), chiffres clés arrondis à l'euro (03/12 et 05/12/2026), « Délai moyen de recouvrement » (ex-« DSO moyen ») retiré des chiffres (05/12/2026), références `LGR-` au lieu de `DOS-`, dates `07/12/2026` au lieu de « 7 déc. ».
+- **Bandeau « Pour le compte du Directeur »** : la session de démonstration est celle de la Responsable, qui agit par délégation administrative (03/12/2026) sur Équipe, Facturation, Paramètres et Modèle ; le bandeau (règle d'interface) décale ces pages de 22 px.
+- **Rien d'essentiel ne finit par « … »** (règle d'interface) : là où la maquette coupe un nom ou une ligne, l'application la passe à la ligne, ce qui allonge les listes, surtout à 390 px.
+- **Données** : les listes de démonstration de l'application ne sont pas aussi longues que celles de la maquette, ou le sont plus ; la hauteur des pages change d'autant.
 
 ## Écran par écran
 
-- **Erreur** : objectif atteint (0,2 %).
-- **Notifications** : corrigé le 07/12/2026, comme la maquette : chaque jour en petit titre au-dessus de sa liste, un rond de couleur par type, le type rappelé sous le texte, fil d'Ariane « Compte › Notifications ». Reste surtout la barre du haut à 1024 et 390 px.
-- **Rapports** : couleurs des barres de « Issue des dossiers clos » corrigées le 07/12/2026 (sarcelle, gris ardoise). Reste la carte « Commentaire de la période », ajoutée le 06/12/2026.
-- **Connexion** à 390 px : sous 960 px, la présentation se réduit pour que le formulaire arrive sans défiler (27/11/2026) ; plus de bouton SSO (24/11/2026, question 38) ; ni badge PCI-DSS (paiement par chèque et virement seulement), ni accès de démonstration.
-- **Tous les documents** : page réécrite à la demande de l'utilisateur (06/12/2026).
-- **Appels** à 1024 px : la file reste repliée à droite, avec son propre défilement, là où la maquette empile tout. Signalé, pas changé.
-- **Espace créancier** : encart « Votre accord est demandé » (un échéancier au-delà du mandat attend l'accord du créancier dans les données de démonstration), « Délai moyen de recouvrement » retiré (05/12/2026), onglet « Demandes » (07/12/2026).
-- **Autres écrans** : écart à expliquer ou à corriger, écran par écran.
+Écart mesuré le 07/12/2026 avec `pnpm comparer <Ecran> --reference decidee`, en % de pixels, à 1440 · 1024 · 390 px. « Avant » : au début de `lot/ecarts-visuels` ; « après » : avec ses corrections (une seule valeur quand rien n'a changé).
+
+| Écran (`pnpm comparer`) | Écart, % (1440 · 1024 · 390) | Hauteur à 1440 px, application / maquette | Cause | Décision qui le justifie |
+|---|---|---|---|---|
+| Connexion (`Connexion`) | 7,5 · 10,4 · 38,2 | 900 / 900 px | Plus de bouton SSO ni d'accès de démonstration : le formulaire, plus court, est centré plus bas ; à 390 px, la présentation se réduit pour que le formulaire arrive sans défiler (la maquette fait 1 607 px, l'application 900) ; pas de badge PCI-DSS | 24/11/2026 (question 38, SSO) ; 27/11/2026 (Connexion à 390 px) ; paiement par chèque et virement seulement (règle non négociable) |
+| Erreur (`Erreur`) | 0,2 · 0,2 · 0,3 | 900 / 900 px | Objectif atteint | — |
+| Tableau de bord (`Main`) | 10,5 · 9,6 · 16,9 | 2 073 / 1 896 px | Encart « créances déposées à valider » au-dessus des priorités (+80 px, tout le bas est décalé) ; quatre chiffres clés au lieu de cinq ; « Équipe aujourd’hui » sous « Principaux débiteurs » ; textes des priorités à la ligne au lieu de « … » | 27/11/2026 (dépôts de créances, question 155) ; 05/12/2026 (délai moyen retiré) ; causes communes |
+| Rapports (`Rapports`) | 8,3 · 13,7 · 12,8 | 1 364 / 1 055 px | Carte « Commentaire de la période » ajoutée (+130 px) ; graphique dessiné par `@mantine/charts`, avec axe, légende au-dessus et « Voir les données » ; « Performance des gestionnaires » triable, en pleine largeur | 06/12/2026 (rapport commenté par l'IA) ; stack validée (`@mantine/charts`) ; 07/12/2026 (Rapports améliorés) |
+| Notifications (`Notifications`) | avant 4,5 · 10,3 · 12,7 ; **après 0,7** · 10,4 · 13,0 | 1 181 / 1 181 px | **Corrigé** : nombre de chaque catégorie plus petit, plus clair et un peu écarté du libellé, comme la maquette ; filet au-dessus de la première notification de chaque jour. Reste la barre du haut à 1024 et 390 px | 29/11/2026 (barre du haut) |
+| Équipe (`Equipe`) | 7,9 · 9,1 · 15,3 | 2 797 / 1 914 px | Bandeau de délégation ; carte « Collaborateurs » (comptes, invitations) et ses quatre chiffres sous les appels (+880 px) ; tableau des gestionnaires avec « Durée moy. » | 03/12/2026 (délégation administrative, Comptes utilisateurs) ; 05/12/2026 (Équipe améliorée) |
+| Facturation (`Facturation`) | 9,7 · 10,8 · 14,4 | 1 880 / 1 649 px | Bandeau de délégation ; bouton « Reversements », type « Avoir », onglet « Avoirs » ; actions « Envoyer », « Avoir » et « Marquer réglée » par facture, qui font passer numéro et client sur plusieurs lignes ; plus de bloc « Accès réservé… voir en tant que » (démonstration de la maquette) | 25/11/2026 (avoirs) ; 05/12/2026 (lot S, devis et contrats) ; 03/12/2026 (délégation) |
+| Créanciers (`Mandants`) | 8,8 · 11,0 · 12,8 | 984 / 1 109 px | Une seule rangée de chiffres calculés par l'API au lieu de deux ; « Importer des créances » réservé au Directeur (la session est celle de la Responsable) ; SIREN sous le nom au lieu du secteur | 04/12/2026 (chiffres de l'en-tête, import réservé au Directeur) ; 05/12/2026 (secteur tiré du SIREN) |
+| Fiche créancier (`Mandant`) | avant 7,9 · 7,0 · 11,7 ; **après 8,3** · 7,0 · 11,7 | avant 1 406, **après 1 147** / 1 298 px | **Corrigé** : à 1440 px, les factures d'un débiteur déplié s'affichaient en fiches (une par facture, 350 px de plus) ; elles sont en tableau comme dans la maquette, et restent en fiches quand la liste des débiteurs passe en fiches (1024 px, 390 px, 150 %). Le pourcentage monte un peu à 1440 px : l'en-tête, avec « SIREN … » sur sa ligne et les boutons à droite, décale la page de 12 px, et le tableau des factures, désormais à la bonne place, croise ce décalage | 05/12/2026 (« Débiteurs et factures » : large, une ligne par débiteur ; étroite, fiches) ; 03/12/2026 (en-tête de la fiche) ; 04/12/2026 (import réservé au Directeur) |
+| Débiteurs (`Dossiers`) | 7,9 · 10,0 · 13,9 | 1 048 / 1 032 px | Onglets « Sans gestionnaire » et « Dépôts à valider » en plus, qui renvoient la recherche à la ligne suivante ; pas de case de sélection par ligne ; SIRET et références `LGR-` | 27/11/2026 (dépôts) ; 25/11/2026 (dossiers sans gestionnaire, question 92) ; 06/12/2026 (SIRET sous le nom) |
+| Fiche dossier (`Dossier`) | 8,9 · 10,7 · 17,8 | 2 192 / 1 491 px | Cartes ajoutées à droite : « Entreprise (répertoire Sirene) », « Espace débiteur » (code d'accès), « Données personnelles » (RGPD) ; seconde ligne de coordonnées (e-mails vérifiés ou rejetés) ; bouton « Envoyer un lien de paiement » ; détail du montant dû (principal, intérêts, frais) | 06/12/2026 (Sirene) ; 26/11 et 04/12/2026 (espace débiteur, code d'accès) ; 04/12/2026 (lien de paiement) |
+| Échéanciers (`Echeanciers`) | 6,4 · 10,6 · 10,4 | 1 651 / 1 297 px | « Plans de paiement » en pleine largeur, le détail du plan dessous faute de 60rem à côté ; vues « Liste » et « Calendrier » ; ni prélèvement SEPA ni carte dans les modes | 05/12/2026 (Plans de paiement trop étroits ; calendrier) ; paiement par chèque et virement seulement |
+| Relances (`Relances`) | 10,7 · 12,3 · 14,7 | 1 858 / 1 295 px | Cartes « envois incertains » et « relance hors des limites de contact » au-dessus de l'agenda ; agenda dessiné par FullCalendar (vue « Jour » en plus) ; champ « Jour affiché à droite » | 28/11/2026 (envois incertains) ; 24/11/2026 (plafonds de contact) ; stack validée (FullCalendar) |
+| Appels (`Telephonie`) | 12,4 · 19,8 · 20,3 | 1 238 / 1 283 px | À 1024 px, la file reste repliée à droite avec son propre défilement, là où la maquette empile tout (1 953 / 3 586 px) ; « Assistant IA · après l'appel » au lieu de la transcription en direct ; fiche « À qualifier » avec « Coordonnées du débiteur » | 07/12/2026 (résumé des appels par l'IA) ; signalé le 07/12/2026 pour 1024 px |
+| E-mails (`Messagerie`) | 9,3 · 9,1 · 15,4 | 1 641 / 1 543 px | Description plus longue sur deux lignes (boîte en réception seule, réponses depuis l'adresse professionnelle) ; onglet « Espace débiteur » ; éditeur de réponse riche, plus haut ; « Analyse IA » avec choix de catégorie | 24/11/2026 (boîte en réception seule) ; 07/12/2026 (analyse IA) |
+| SMS (`Sms`) | 9,9 · 10,2 · 12,0 | 1 187 / 1 060 px | Description sur deux lignes ; chiffres « Distribués » ; onglet « Non rattachés » ; réponses rapides et options du message sur plusieurs lignes ; lien de l'espace débiteur au lieu du lien de paiement | 25/11 et 04/12/2026 (chiffres SMS) ; 28/11/2026 (lien de l'espace débiteur) ; 07/12/2026 (SMS Partner) |
+| Contentieux (`Contentieux`) | 7,8 · 10,8 · 16,5 | 1 353 / 1 360 px | Plus de colonne « Exécution forcée » ; suivi minimal (juridiction et intervenant saisis, historique) au lieu des actes de la procédure ; données de démonstration plus courtes (6 dossiers) | 26/11/2026 (suivi minimal, question 163) ; 03/12/2026 (Exécution forcée retirée) ; 27/11/2026 (intervenants) |
+| Tous les documents (`Documents`) | 4,6 · 6,7 · 11,4 | 1 283 / 2 804 px | Page réécrite à la demande de l'utilisateur : catégories sans pastilles, aperçu sous la liste plus court | 06/12/2026 (Documents réécrits) ; 04/12/2026 (un seul filtre de créancier) |
+| Rédiger un courrier (`Generer`) | avant 12,5 · 14,6 · 26,0 ; **après 11,9** · 14,6 · 26,0 | 1 474 / 1 300 px | **Corrigé** : « Générer et envoyer » prend le reste de la ligne à côté des deux autres boutons, comme dans la maquette, au lieu d'une ligne à lui. Reste : texte du courrier plus long (référence du premier courrier, moyens de paiement, mentions légales en pied), cinquième destinataire | 24/11/2026 (Rédiger un courrier, réponses juridiques du cabinet) ; paiement par chèque et virement seulement |
+| Paramètres (`Reglages`) | 8,6 · 7,6 · 14,0 | 966 / 1 000 px | Bandeau de délégation ; groupe « Communication » avant « Paiements », carte « Relances » (plafonds) ; plus de bloc « Démonstration » (rôle simulé de la maquette) | 03/12/2026 (délégation) ; 24/11/2026 (plafonds dans Paramètres du cabinet) |
+| Modèle (`Modele`) | 11,4 · 10,4 · 18,5 | 1 645 / 1 592 px | Bandeau de délégation ; aperçu du courrier avec la référence du premier courrier et les mentions légales complètes ; validation « Directeur, ou Responsable par délégation » | 24/11/2026 (réponses juridiques du cabinet) ; 03/12/2026 (délégation) |
+| Mon compte (`Compte`) | 6,2 · 7,9 · 11,8 | 900 / 952 px | La maquette s'ouvre sur l'onglet « Notifications », l'application sur « Profil » ; mesuré sur le même onglet (`--url …/compte?onglet=notifications`) : 5,9 · 8,0 · 13,9. Carte « Absence et remplacement » ; pas d'avatar dans l'en-tête | 25/11/2026 (absence et remplaçant) ; onglets dans l'adresse (règle d'interface) |
+| Centre d’aide (`Aide`) | 7,4 · 9,5 · 12,7 | 3 198 / 1 710 px | Plus de thèmes et d'articles (aide tenue à jour à chaque PR) et section « Tous les articles, par thème » (+1 500 px) | 05/12/2026 (règle « aide à jour », tous les articles par thème) |
+| Article d’aide (`AideArticle`) | 9,7 · 12,4 · 18,1 | 2 412 / 1 880 px | Texte de l'article réécrit pour suivre l'écran (durée maximale réglable, virement ou chèque, calendrier, motifs de refus d'un rappel) ; tableau des états ; encadré « Dans « Échéanciers et paiements » » | 05/12/2026 (règle « aide à jour ») ; paiement par chèque et virement seulement |
+| Espace créancier (`Portail`) | 18,6 · 21,0 · 24,4 | 1 103 / 966 px | Encart « Votre accord est demandé » (+80 px, tout est décalé) ; trois chiffres au lieu de quatre ; onglet « Demandes » | 05/12/2026 (délai moyen retiré) ; 07/12/2026 (onglet « Demandes ») ; données de démonstration |
+| Espace de paiement (`Payer`) | 9,5 · 12,6 · 14,4 | 900 / 1 140 px | La route mesurée (`/demo`) ouvre la page « Accéder à mon dossier » (SIREN et code d'accès) : la maquette montre le dossier déjà ouvert. Ni carte, ni prélèvement SEPA, ni mention PCI-DSS | 29/11/2026 (accès par code) ; paiement par chèque et virement seulement |
+
+Aucun écran autre qu'Erreur et Notifications (à 1440 px) n'est sous 3 % : les écarts restants viennent des décisions ci-dessus, pas d'un rendu différent. Corrections du 07/12/2026 vérifiées avec axe et sans défilement horizontal à 390, 768, 1024 et 1440 px.
 
 ## Refaire la mesure
 
