@@ -344,14 +344,15 @@
     padding: var(--sp-4);
   }
 }
-/* Side by side: the presentation stays in place, only the right-hand column scrolls (long help and legal pages). */
+/* Side by side: the presentation stays in place, only the right-hand column scrolls (long help and legal pages). It has
+   no scroll of its own, which the keyboard could not reach (axe, scrollable-region-focusable): taller than the screen
+   (large text on a low screen), it scrolls with the page until its end shows, then holds there, held by its bottom. */
 @media (min-width: 960px) {
   .intro {
     position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: 100vh;
-    height: 100dvh;
-    overflow-y: auto;
+    bottom: 0;
+    align-self: flex-end;
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 }

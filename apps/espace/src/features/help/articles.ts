@@ -289,7 +289,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
           },
-          { kind: 'p', text: 'Dès 150 %, les tableaux s’affichent en fiches pour rester lisibles sans défilement horizontal.' },
+          {
+            kind: 'p',
+            text: 'Dès 150 %, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+          },
         ],
       },
       {
