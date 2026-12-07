@@ -60,6 +60,17 @@ echo 'Migrations'
 compose run --rm migration
 echo 'Démarrage'
 compose up --detach --wait
+# The release that ran until now keeps its images, for a way back (docs/deploiement.md, « Retour en arrière »).
+previous="$(sed -n 's/^LEGAREC_VERSION=\([0-9a-f]\{12\}\)$/\1/p' /etc/legarec/version.env 2>/dev/null || true)"
 # The timers of the backups use the version that runs.
 printf 'LEGAREC_VERSION=%s\n' "$LEGAREC_VERSION" > /etc/legarec/version.env
+echo 'Ménage des images'
+# Each release leaves its images and grows the build cache (84 % of the disk on 06/12/2026). Only the images of
+# Legarec go, never a volume nor a container; the recent cache keeps the next build fast. The new version runs anyway.
+old="$(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^legarec/[a-z0-9-]+:[0-9a-f]{12}$' | grep -vE ":($LEGAREC_VERSION${previous:+|$previous})\$" || true)"
+tidy=0
+[ -z "$old" ] || xargs -n 50 docker rmi <<< "$old" > /dev/null || tidy=1
+docker image prune --force > /dev/null || tidy=1
+docker builder prune --force --reserved-space 10GB > /dev/null || tidy=1
+[ "$tidy" = 0 ] || echo 'Ménage des images incomplet, la nouvelle version est en service : à refaire à la main (docs/deploiement.md, « Ménage des images »).' >&2
 compose ps
