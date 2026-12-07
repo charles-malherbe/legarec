@@ -14,7 +14,7 @@ import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
-import { CreditorRequest } from './CreditorRequest';
+import { CreditorRequest, CreditorRequests } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
@@ -359,13 +359,13 @@ function CaseView({ data }: { data: CaseDetail }) {
                     label="Demander au créancier"
                     onPress={() => setPanel('creditor')}
                     expanded={panel === 'creditor'}
-                    soon={soon('emails')}
                   />
                 </div>
               )}
             </div>
           </Carte>
           {panel === 'creditor' && data.canAct && <CreditorRequest data={data} onClose={() => setPanel(null)} />}
+          <CreditorRequests data={data} />
           <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
           {data.otherClaims.map((claim) => (
             <section key={claim.creditor} className={layout.notice}>

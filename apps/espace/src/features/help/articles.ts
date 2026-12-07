@@ -75,7 +75,7 @@ export const CATEGORIES = [
 ] as const;
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
-const UPDATED = '06/12/2026';
+const UPDATED = '07/12/2026';
 const SOON =
   'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
 
@@ -465,6 +465,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement et Directeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
+          },
+          {
+            kind: 'p',
+            text: '« Demander au créancier » (pièce manquante, accord sur un échéancier ou autre demande) dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif, la demande ne part pas : invitez un compte depuis Équipe, ou appelez le créancier. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse ; « Annuler » dans le message qui suit la rétablit.',
           },
         ],
       },
@@ -2187,6 +2191,10 @@ export const ARTICLES: Article[] = [
             rows: [
               ['Tableau de bord', 'Indicateurs, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)'],
               ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
+              [
+                'Demandes',
+                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu',
+              ],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
               ['Relevés et rapports', 'Rapports mensuels, documents partagés sur ses dossiers et convention de mandat signée, à télécharger'],

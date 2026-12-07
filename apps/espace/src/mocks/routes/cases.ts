@@ -1,6 +1,9 @@
 import {
   CREDITOR_REQUEST_TOPICS,
   creditorRequestBody,
+  creditorRequestCancel,
+  todayInParis,
+  type CreditorRequestItem,
   casesCsv,
   allocatePayment,
   isValidSiret,
@@ -271,8 +274,17 @@ export const resetCases = () => {
   lettered.clear();
   firstLetters.clear();
   formalNotices.clear();
+  creditorRequests.clear();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
 };
+/** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
+const creditorRequests = new Map<string, (CreditorRequestItem & { cancelled: boolean })[]>();
+/** Open ones first; a cancelled one is not shown. */
+const requestsOf = (caseId: string): CreditorRequestItem[] =>
+  (creditorRequests.get(caseId) ?? [])
+    .filter((item) => !item.cancelled)
+    .toSorted((a, b) => Number(a.state === 'ANSWERED') - Number(b.state === 'ANSWERED'))
+    .map(({ cancelled: _cancelled, ...item }) => item);
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
 const emailed = new Map<string, number>();
 /** Texts sent here to each debtor (payment links), all creditors together: the cap of the week, without its week. */
@@ -532,7 +544,8 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   scenario: [],
   firstLetter: firstLetters.get(item.id) ?? null,
   contactLimit: null,
-  creditorContact: creditorFacts.contactOf(item.creditorId),
+  creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+  creditorRequests: requestsOf(item.id),
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 /** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
@@ -793,7 +806,8 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     ],
     firstLetter: FIRST_LETTER,
     contactLimit: null,
-    creditorContact: creditorFacts.contactOf(item.creditorId),
+    creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+    creditorRequests: requestsOf(item.id),
   };
 }
 
@@ -1316,10 +1330,28 @@ export const caseHandlers = [
     '/api/cases/:id/creditor-requests',
     acting(async (item, session, { request }) => {
       const body = creditorRequestBody.parse(await request.json());
-      const contact = creditorFacts.contactOf(item.creditorId);
-      if (!contact) return HttpResponse.json({ code: 'NO_CREDITOR_CONTACT' }, { status: 409 });
-      if (contact.email.toLowerCase() !== body.to.toLowerCase()) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      // As the API: nobody to read it, or another number of accounts than the confirmation said.
+      const accounts = creditorFacts.accountsOf(item.creditorId);
+      if (accounts === 0) return HttpResponse.json({ code: 'NO_CREDITOR_ACCOUNT' }, { status: 409 });
+      if (accounts !== body.accounts) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const asked = { id: crypto.randomUUID(), topic: body.topic, text: body.text, author: `${session.firstName} ${session.lastName}` };
+      creditorRequests.set(item.id, [
+        { ...asked, askedOn: todayInParis(), state: 'OPEN', answer: null, cancelled: false },
+        ...(creditorRequests.get(item.id) ?? []),
+      ]);
       log(item.id, session, 'Demande au créancier', CREDITOR_REQUEST_TOPICS[body.topic], 'info');
+      return done();
+    }),
+  ),
+  // « Annuler la demande », and the « Annuler » of its toast: an open request only.
+  http.put(
+    '/api/cases/:id/creditor-requests/:requestId/cancel',
+    acting(async (item, _session, { request, params }) => {
+      const body = creditorRequestCancel.parse(await request.json());
+      const found = (creditorRequests.get(item.id) ?? []).find((entry) => entry.id === params.requestId);
+      if (!found) return notFound();
+      if (found.state !== 'OPEN' || found.cancelled === body.cancelled) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      found.cancelled = body.cancelled;
       return done();
     }),
   ),

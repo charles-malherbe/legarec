@@ -595,22 +595,31 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
   expect((await call('dev', '/emails/messages', body)).status).toBe(403);
 });
-it('asks the creditor from the case file, after a confirmation with its summary', async () => {
+it('asks the creditor in its space from the case file, after a confirmation with its summary; its cancellation is undone', async () => {
   openAs('cl', '/debiteurs/demo');
   await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
-  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire BESSON · c.besson@materiauxdelta.example');
+  expect(screen.getByLabelText('Destinataire')).toHaveValue('Espace créancier · 1 compte actif');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   expect(screen.getByText('Écrivez votre demande.')).toBeVisible();
   await userEvent.type(screen.getByLabelText(/^Message/), 'Pouvez-vous nous transmettre le bon de livraison ?');
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   const dialog = within(await screen.findByRole('alertdialog'));
-  expect(dialog.getByText('Claire BESSON <c.besson@materiauxdelta.example>')).toBeVisible();
+  expect(dialog.getByText('1 compte actif, averti par e-mail')).toBeVisible();
   expect(dialog.getByText('Pièce manquante')).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
-  expect(await screen.findByText('Demande envoyée au créancier.')).toBeVisible();
-  const body = { topic: 'OTHER', text: 'Bonjour', to: 'c.besson@materiauxdelta.example' };
+  expect(await screen.findByText('Demande envoyée dans l’espace du créancier.')).toBeVisible();
+  const card = within((await screen.findByRole('heading', { name: 'Demandes au créancier' })).closest('section')!);
+  expect(card.getByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
+  expect(card.getByText('En attente de réponse')).toBeVisible();
+  // Reversible: nothing asked first, and « Annuler » in the toast brings it back.
+  await userEvent.click(card.getByRole('button', { name: /^Annuler la demande : Pièce manquante du / }));
+  expect(await screen.findByText('Demande annulée : le créancier ne la voit plus.')).toBeVisible();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Demandes au créancier' })).toBeNull());
+  await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+  expect(await screen.findByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
+  const body = { topic: 'OTHER', text: 'Bonjour', accounts: 1 };
   expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
-  expect((await call('cl', '/cases/demo/creditor-requests', { ...body, to: 'autre@exemple.fr' })).status).toBe(409);
+  expect((await call('cl', '/cases/demo/creditor-requests', { ...body, accounts: 2 })).status).toBe(409);
 });
 it('sends a payment link from the case file by e-mail or SMS, after a confirmation with its summary', async () => {
   openAs('cl', '/debiteurs/demo');
