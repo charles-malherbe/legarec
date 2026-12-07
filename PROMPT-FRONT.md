@@ -187,7 +187,7 @@ Crée aussi .github/workflows/ (pnpm verifier sur chaque PR, sans secret ni dép
   Les relances sont suspendues tant que le plan est respecté.
 - E-mails : voir la section « E-mails ». Réception des réponses aux relances dans recouvrement@legarec.fr
   (réception seule) ; chaque collaborateur écrit et répond depuis sa boîte professionnelle.
-- SMS (OVHcloud), à double sens :
+- SMS (SMS Partner depuis le 07/12/2026, OVHcloud avant), à double sens :
   - les réponses des débiteurs arrivent dans la fiche débiteur (historique des échanges) et dans SMS, en conversation ;
     le gestionnaire du dossier reçoit une notification ;
   - la réponse part de ces deux endroits, avec Confirm et récapitulatif ;
