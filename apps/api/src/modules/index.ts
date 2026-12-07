@@ -14,6 +14,7 @@ import { CallsController } from './calls/calls.controller';
 import { CallsService } from './calls/calls.service';
 import { CasesController } from './cases/cases.controller';
 import { CreditorRequestsController } from './cases/creditor-requests';
+import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
@@ -115,6 +116,7 @@ export const controllers: Type[] = [
   CreditorsController,
   CasesController,
   CreditorRequestsController,
+  DisputeLiftController,
   PaymentLinksController,
   CallsController,
   PaymentsController,

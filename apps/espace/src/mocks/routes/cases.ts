@@ -1,6 +1,7 @@
 import {
   CREDITOR_REQUEST_TOPICS,
   creditorRequestBody,
+  disputeLiftBody,
   casesCsv,
   allocatePayment,
   isValidSiret,
@@ -1320,6 +1321,19 @@ export const caseHandlers = [
       if (!contact) return HttpResponse.json({ code: 'NO_CREDITOR_CONTACT' }, { status: 409 });
       if (contact.email.toLowerCase() !== body.to.toLowerCase()) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
       log(item.id, session, 'Demande au créancier', CREDITOR_REQUEST_TOPICS[body.topic], 'info');
+      return done();
+    }),
+  ),
+  // « Lever le litige » (question 305), as app.lift_dispute: a case in dispute only, back to « En relance ».
+  http.post(
+    '/api/cases/:id/dispute/lift',
+    acting(async (item, session, { request }) => {
+      const body = disputeLiftBody.parse(await request.json());
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (item.status !== 'DISPUTE') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      disputedByCall.delete(item.id);
+      Object.assign(item, { status: 'REMINDER', statusLabel: 'En relance', group: 'reminder' });
+      log(item.id, session, 'Litige levé', body.reason, 'success');
       return done();
     }),
   ),

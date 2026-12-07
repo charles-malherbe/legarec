@@ -1016,6 +1016,8 @@ describe('rights on the functions', () => {
     ...['record_incoming_call', 'telephony_key'].map((name) => [name, ['worker']] as [string, string[]]),
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
+    // « Lever le litige » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
+    ['lift_dispute', ['staff']],
     ['service_key', ['worker']],
     // OVH mailboxes (lot R): changed by the team under the checks of each function; the keys of OVH to the worker alone.
     ...[
@@ -1129,7 +1131,7 @@ describe('rights on the functions', () => {
       'tell_substitute',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
-      'dispute_by_call undo_call_dispute',
+      'dispute_by_call undo_call_dispute lift_dispute',
       'partner_file partner_agreement',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',

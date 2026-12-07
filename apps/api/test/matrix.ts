@@ -1354,6 +1354,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ topic: 'OTHER', text: 'Bonjour', to: 'contact@creancier.example' }),
     expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // Held by nobody and not in dispute: the manager is told it changed; the Director does not act on it.
+  'POST /staff/cases/:id/dispute/lift': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/dispute/lift`,
+    body: () => ({ reason: 'Contestation non fondée' }),
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // Creditors: their own cases only; the cases of A are not those of B.
   'GET /partner/portal/dashboard': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'GET /partner/portal/payouts': { expect: only({ partnerA: 200, partnerB: 200 }) },
