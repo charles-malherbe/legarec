@@ -73,6 +73,8 @@ const base = (
   note: '',
   doneOutcome: null,
   history: HISTORY,
+  aiPending: false,
+  // What the simulated assistant proposes once the summary of a call is asked (`summarized`): nothing before, as the API.
   ai: callbackAi(item.contact, item.creditor),
 });
 const seed = (): CallTarget[] => [
@@ -226,11 +228,19 @@ let targets = seed();
 export const callState = {
   tcx: 'CONNECTED' as 'CONNECTED' | 'DOWN',
   active: true,
+  /** Paramètres › Assistant IA, « Transcription et résumé des appels », and the AI configured on the server. */
   aiEnabled: true,
+  /** What becomes of a summary asked: proposed at once, still being prepared, or failed (nothing in the journal). */
+  summary: 'ready' as 'ready' | 'pending' | 'failed',
+  /** The cases whose summary was asked, in order. */
+  summaries: [] as string[],
   incoming: false,
   decisions: [] as string[],
   sheets: [] as CallQualification[],
 };
+/** The cases whose last call the assistant summarizes; a sheet saved ends it, « Annuler » brings it back (`heldBySheet`). */
+const summarized = new Set<string>();
+const heldBySheet = new Set<string>();
 /** The cases whose last sheet put them in dispute: only the last sheet is taken back. */
 const disputedBySheet = new Set<string>();
 /** The cases whose last sheet noted a promise of payment: « Annuler » takes it back with the sheet. */
@@ -239,7 +249,9 @@ export const resetCalls = () => {
   targets = seed();
   disputedBySheet.clear();
   promisedBySheet.clear();
-  Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, incoming: false, decisions: [], sheets: [] });
+  summarized.clear();
+  heldBySheet.clear();
+  Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, summary: 'ready', summaries: [], incoming: false, decisions: [], sheets: [] });
 };
 const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => Response | Promise<Response>) =>
   guarded<Info>(staffWithCases, (info, session) => {
@@ -257,13 +269,17 @@ export const callHandlers = [
       // As the API: nobody is offered to call a debtor in a collective procedure (watch of the BODACC).
       const visible = targets
         .filter((item) => allowed.includes(item.caseId) && !insolventCase(item.caseId))
-        .map((item) => (callState.aiEnabled ? item : { ...item, ai: null }));
+        .map((item) => {
+          const asked = summarized.has(item.caseId);
+          return { ...item, aiPending: asked && callState.summary === 'pending', ai: asked && callState.summary === 'ready' ? item.ai : null };
+        });
       return HttpResponse.json({
         campaign: 'Retards 60 j +',
         line: '01 87 88 02 98',
         extension: session.extension,
         pbxUrl: pbxUrl(),
         tcx: callState.tcx,
+        aiAfterCall: callState.aiEnabled && callState.tcx === 'CONNECTED',
         targets: visible,
         active: callState.active && visible[0]?.caseId === 'demo' ? { caseId: 'demo', seconds: 272, announced: true, phone: '0472184590' } : null,
         colleagues: [
@@ -315,6 +331,8 @@ export const callHandlers = [
       if (parsed.data.sendRecap || parsed.data.dispute?.askCreditor) return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       item.doneOutcome = parsed.data.outcome;
       callState.sheets.push(parsed.data);
+      // As the API: the call qualified, its summary is no longer proposed.
+      if (summarized.delete(item.caseId)) heldBySheet.add(item.caseId);
       // As the API: a dispute with the reminders suspended puts the case in dispute; otherwise only the call is noted.
       const { dispute, promise } = parsed.data;
       if (dispute?.suspendReminders && disputeByCall(item.caseId, session, dispute.reason)) disputedBySheet.add(item.caseId);
@@ -331,8 +349,19 @@ export const callHandlers = [
     '/api/calls/:id/qualification',
     onTarget((item, _info, session) => {
       item.doneOutcome = null;
+      if (heldBySheet.delete(item.caseId)) summarized.add(item.caseId);
       if (disputedBySheet.delete(item.caseId)) undoCallDispute(item.caseId, session);
       if (promisedBySheet.delete(item.caseId)) undoCallPromise(item.caseId);
+      return done();
+    }),
+  ),
+  // As the API: off on the server, in Paramètres › Assistant IA or without 3CX, 409 AI_OFF; asked twice, summarized once.
+  http.post(
+    '/api/calls/:id/ai-summary',
+    onTarget((item) => {
+      if (!callState.aiEnabled || callState.tcx !== 'CONNECTED') return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      callState.summaries.push(item.caseId);
+      summarized.add(item.caseId);
       return done();
     }),
   ),
