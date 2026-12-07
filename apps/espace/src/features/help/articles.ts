@@ -863,7 +863,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Le filtre « Preuves d’envoi » les regroupe.',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Le filtre « Preuves d’envoi » les regroupe. Ni l’ouverture de l’e-mail ni les clics sur ses liens ne sont suivis : dans Paramètres techniques › E-mails, « Suivi des ouvertures » et « Suivi des clics » sont coupés et verrouillés (recommandation de la CNIL du 12/03/2026 sur les pixels de suivi).',
           },
           {
             kind: 'p',
@@ -2122,7 +2122,10 @@ export const ARTICLES: Article[] = [
             head: ['Section', 'Contenu'],
             rows: [
               ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
-              ['E-mails', 'Resend pour les e-mails automatiques, OVH MX Plan pour la messagerie, répartition des envois'],
+              [
+                'E-mails',
+                'Resend pour les e-mails automatiques (suivi des ouvertures et des clics coupé), OVH MX Plan pour la messagerie, répartition des envois',
+              ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
                 'Intégrations et API',

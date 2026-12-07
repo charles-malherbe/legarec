@@ -53,7 +53,7 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
       ],
       [
         'Suivi des e-mails et des courriers',
-        'Pour chaque e-mail envoyé par le cabinet, son prestataire indique s’il a été remis, rejeté ou signalé comme indésirable ; une adresse rejetée ou signalée n’est plus utilisée et le dossier le mentionne. Pour une lettre recommandée, La Poste et le prestataire de courrier indiquent son dépôt, sa présentation et sa distribution. Ces informations restent dans le dossier et suivent sa durée de conservation.',
+        'Pour chaque e-mail envoyé par le cabinet, son prestataire indique s’il a été remis, rejeté ou signalé comme indésirable ; une adresse rejetée ou signalée n’est plus utilisée et le dossier le mentionne. Le cabinet ne mesure ni l’ouverture de ses e-mails ni les clics sur leurs liens. Pour une lettre recommandée, La Poste et le prestataire de courrier indiquent son dépôt, sa présentation et sa distribution. Ces informations restent dans le dossier et suivent sa durée de conservation.',
       ],
       [
         'Assistance par intelligence artificielle',

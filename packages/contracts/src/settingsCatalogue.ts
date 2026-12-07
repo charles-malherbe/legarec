@@ -435,9 +435,17 @@ export const technicalGroups = (): SettingGroup[] => [
             value('domain', 'Domaine d’envoi', 'Enregistrements SPF et DKIM vérifiés chez Resend', 'mail.legarec.fr'),
             value('from', 'Expéditeur', 'Adresse sans réponse', 'LEGAREC <ne-pas-repondre@mail.legarec.fr>'),
             value('reply', 'Adresse de réponse', 'Relances 1 à 3 seulement : les réponses arrivent dans « E-mails » (OVH)', 'recouvrement@legarec.fr'),
-            value('events', 'Événements suivis', 'Reçus par webhook et affichés dans l’historique du dossier', 'Distribué, ouvert, clic, rebond, plainte'),
-            sw('e1', 'Suivi des ouvertures', 'Affiche « ouvert le… » dans l’historique du dossier'),
-            sw('e2', 'Suivi des clics', 'Indique si le lien de paiement a été ouvert'),
+            value('events', 'Événements suivis', 'Reçus par webhook et affichés dans l’historique du dossier', 'Distribué, rebond, plainte'),
+            // Off and locked (question 225, 07/12/2026): a tracking pixel needs the consent of whoever receives the e-mail (CNIL,
+            // 12/03/2026), and Resend tracks a whole domain, the e-mails of the accounts included.
+            sw(
+              'e1',
+              'Suivi des ouvertures',
+              'Coupé : un pixel de suivi demande le consentement du destinataire (recommandation de la CNIL du 12/03/2026)',
+              false,
+              true,
+            ),
+            sw('e2', 'Suivi des clics', 'Coupé : chaque lien passerait par une adresse de suivi, liens des e-mails de compte compris', false, true),
           ]),
           block('ovh', 'Messagerie de l’équipe · OVH MX Plan', 'Boîtes e-mail du service, en SMTP pour l’envoi et en IMAP pour la réception.', [
             value('shared', 'Boîte partagée', 'Réception seule : personne n’écrit depuis cette boîte', 'recouvrement@legarec.fr'),

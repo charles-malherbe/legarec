@@ -96,7 +96,7 @@ const seed = (): CallTarget[] => [
         phone('p0', 'Standard', '0472184590', 'VERIFIED', true, 'vérifié le 19/11'),
         phone('p1', 'Mobile', '0612487703', 'UNVERIFIED', false, 'importé de l’ERP du créancier'),
         email('e0', 'Direction', 'j.ferrand@batiplus.example', 'INVALID', true, 'rebond Resend le 12/11'),
-        email('e1', 'Comptabilité', 'compta@batiplus.example', 'VERIFIED', false, 'dernière ouverture le 05/11'),
+        email('e1', 'Comptabilité', 'compta@batiplus.example', 'VERIFIED', false, 'relance distribuée le 05/11'),
       ],
     }),
     invoices: [
