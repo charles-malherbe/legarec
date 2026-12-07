@@ -1770,8 +1770,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier.',
-              'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ».',
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». Dans « Performance des gestionnaires », chaque colonne chiffrée se trie ; sur un téléphone, chaque gestionnaire a sa carte.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement.',
             ],
