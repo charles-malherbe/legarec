@@ -3,7 +3,7 @@ import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetSettings } from '../../mocks/routes/settings';
@@ -416,6 +416,27 @@ describe('case file', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la réponse' }));
     await confirmWith('Envoyer la réponse');
     expect(await screen.findByText('Bien reçu, merci.')).toBeVisible();
+  });
+  it('downloads the signed acknowledgment of a registered letter from « Échanges » (question 316)', async () => {
+    const saved: string[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:acknowledgment');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download);
+    });
+    try {
+      openAs('cl', '/debiteurs/demo');
+      await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
+      await waitFor(() => expect(saved).toEqual(['document.pdf']));
+      // Unreadable meanwhile: said, without anything of the answer.
+      server.use(http.get('/api/documents/:id/file', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+      await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
+      expect(await screen.findByText('L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.')).toBeVisible();
+      expect(saved).toHaveLength(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');

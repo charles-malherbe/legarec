@@ -571,6 +571,9 @@ model Sending {
   /// gives it, and the day a notice was left because nobody signed for it. Written once each, by the worker alone.
   trackingNumber String?       @map("tracking_number")
   presentedAt   DateTime?      @map("presented_at") @db.Timestamptz(3)
+  /// The signed acknowledgment of receipt of a registered letter (question 316): the document of the case that holds the
+  /// proof MySendingBox gave, filed by the worker once. Read by the team, never by the creditor.
+  acknowledgmentId String?     @map("acknowledgment_id") @db.Uuid
 
   case     Case      @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   contact  CaseContact? @relation(fields: [contactId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)

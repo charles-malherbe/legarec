@@ -1,10 +1,13 @@
 import { mergedTrack, postalTrackOf, type LaPosteClient } from '../../letters/laposte';
-import type { LetterTrack, MySendingBoxClient } from '../../letters/mysendingbox';
+import type { LetterTrack, MySendingBoxClient, ProofDownloader } from '../../letters/mysendingbox';
 import type { Transaction } from '../../platform/database/database';
+import { dayOf } from '../../platform/format';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
+import type { Storage } from '../../platform/storage/storage';
 import { trackOf } from '../../letters/mysendingbox';
+import { checkFile, CONTENT_TYPES, kindOf, type FileKind } from '../documents/file-type';
 import type { Vault } from '../vault/vault';
 import { LETTER_UNDELIVERED } from './delivery-facts';
 import { detailOf } from './sendings.jobs';
@@ -37,9 +40,17 @@ export interface LetterTracking {
   laposte: Pick<LaPosteClient, 'read'>;
   /** `MYSENDINGBOX_ENV=production`: only live letters, with the live key; otherwise only test ones, with the test key. */
   real: boolean;
+  /**
+   * The proofs of MySendingBox (question 316): the signed acknowledgment of a registered letter posted for real, downloaded
+   * once La Poste delivered it, then filed in the documents of its case. Never for a test letter.
+   */
+  proofs: Pick<ProofDownloader, 'get'>;
+  storage: Pick<Storage, 'put' | 'remove'>;
   logger: AppLogger;
   now?: () => Date;
 }
+/** What a signed acknowledgment may be: a PDF, or the card scanned as an image. */
+const PROOF_KINDS: Partial<Record<FileKind, string>> = { PDF: 'pdf', PNG: 'png', JPEG: 'jpg' };
 /** The code of a failure of La Poste for the journal, never its text. */
 const failureOf = (error: unknown) => (error instanceof Error && /^PROVIDER_[A-Z_]+$/u.test(error.message) ? error.message : 'UNEXPECTED');
 
@@ -93,16 +104,68 @@ async function apply(tx: Transaction, line: Line, track: LetterTrack, number: st
 }
 
 /**
+ * The signed acknowledgment of a registered letter (question 316), downloaded outside any transaction: kept when the file
+ * really is a PDF without anything active inside, or an image; filed in the documents of the case (« AR signé »), read
+ * by ClamAV before anyone opens it, and named on the line of the letter, once. Said in the history of the case, never to
+ * the creditor. False when the line had it already, or no longer awaits it; the file stored is then removed.
+ */
+async function fileAcknowledgment(asApplication: Run, parts: LetterTracking, sending: string, link: string, at: Date): Promise<boolean> {
+  const bytes = await parts.proofs.get(link);
+  const kind = kindOf(bytes);
+  const extension = kind ? PROOF_KINDS[kind] : undefined;
+  if (!kind || !extension || checkFile(bytes, CONTENT_TYPES[kind]) !== kind) throw new Error('PROVIDER_FILE_REFUSED');
+  const stored = await parts.storage.put(bytes);
+  let filed = false;
+  try {
+    filed = await asApplication(async (tx) => {
+      const [line] = await tx.$queryRaw<{ case_id: string; creditor_id: string; template: string }[]>`
+        SELECT case_id, creditor_id, template FROM sendings
+        WHERE id = ${sending}::uuid AND channel = 'REGISTERED_LETTER' AND status = 'SENT' AND NOT simulated AND delivered_at IS NOT NULL
+          AND acknowledgment_id IS NULL
+        FOR UPDATE`;
+      if (!line) return false;
+      const about = detailOf({ channel: 'REGISTERED_LETTER', template: line.template, level: null });
+      const document = await tx.document.create({
+        data: {
+          caseId: line.case_id,
+          creditorId: line.creditor_id,
+          category: 'EVIDENCE',
+          kind,
+          title: `AR signé · ${about}`,
+          originalName: `ar-signe-${dayOf(at)}.${extension}`,
+          storageKey: stored.key,
+          sizeBytes: stored.size,
+          sha256: stored.sha256,
+          source: 'PROVIDER',
+          scanStatus: 'PENDING',
+        },
+        select: { id: true },
+      });
+      await tx.sending.updateMany({ where: { id: sending, acknowledgmentId: null }, data: { acknowledgmentId: document.id } });
+      // A file received: ClamAV reads it before anyone may open it.
+      await tx.$queryRaw`SELECT app.enqueue('documents', 'scan-document', ${JSON.stringify({ document: document.id })}::jsonb, NULL, NULL::timestamptz)`;
+      await note(tx, line.case_id, 'REMINDER_ACKNOWLEDGED', 'Accusé de réception reçu', `${about} · AR signé rangé dans les documents`, 'success');
+      return true;
+    });
+  } finally {
+    if (!filed) await parts.storage.remove(stored.key);
+  }
+  return filed;
+}
+
+/**
  * Asks MySendingBox what became of a letter of ours, then La Poste for a registered letter posted for real whose number
  * is known, and writes what they say. Only a letter this database sent for real (`SENT`, neither simulated nor of the
  * other mode) is followed. The calls are made outside any transaction; the line is then held while it is written. When
- * La Poste cannot be read, what MySendingBox says is written all the same: the next run asks La Poste again.
+ * La Poste cannot be read, what MySendingBox says is written all the same: the next run asks La Poste again. Once a
+ * registered letter posted for real is delivered, its signed acknowledgment is filed as soon as MySendingBox gives it; a
+ * failure there leaves the rest written, and the next run tries again.
  */
 export async function refreshLetter(asApplication: Run, parts: LetterTracking, sending: string): Promise<boolean> {
   const { vault, mysendingbox, laposte, real, logger, now = () => new Date() } = parts;
   const known = await asApplication(async (tx) => {
-    const [line] = await tx.$queryRaw<{ id: string; provider_ref: string; channel: string; tracking_number: string | null }[]>`
-      SELECT id, provider_ref, channel::text AS channel, tracking_number FROM sendings
+    const [line] = await tx.$queryRaw<{ id: string; provider_ref: string; channel: string; tracking_number: string | null; acknowledged: boolean }[]>`
+      SELECT id, provider_ref, channel::text AS channel, tracking_number, acknowledgment_id IS NOT NULL AS acknowledged FROM sendings
       WHERE id = ${sending}::uuid AND channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL`;
     if (!line) return null;
     const key = async (name: string) => {
@@ -114,6 +177,7 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
       id: line.id,
       ref: line.provider_ref,
       registered,
+      acknowledged: line.acknowledged,
       number: line.tracking_number,
       key: await key(real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY'),
       // La Poste knows the letters posted for real only.
@@ -140,18 +204,29 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
       logger.warn({ kind: 'laposte', errorType: failureOf(error) }, 'letter not read at La Poste');
     }
   const track = mergedTrack(trackOf(letter.events), postal);
-  return asApplication(async (tx) => {
+  const changed = await asApplication(async (tx) => {
     const [line] = await tx.$queryRaw<Line[]>`
       SELECT id, case_id, channel::text AS channel, template, created_at, sent_at, confirmed_at, presented_at, delivered_at, undelivered_at,
         tracking_number
       FROM sendings WHERE id = ${known.id}::uuid AND status = 'SENT' FOR UPDATE`;
     return line ? apply(tx, line, track, number, now()) : false;
   });
+  // The signed acknowledgment: a registered letter posted for real only, never a test one.
+  if (!real || !known.registered || known.acknowledged || !letter.deliveryProof) return changed;
+  try {
+    return (await fileAcknowledgment(asApplication, parts, known.id, letter.deliveryProof, now())) || changed;
+  } catch (error) {
+    // Neither the link nor the file: the next run asks again.
+    logger.warn({ kind: 'mysendingbox', errorType: failureOf(error) }, 'acknowledgment not filed');
+    return changed;
+  }
 }
 
 /**
  * The letters still on their way, asked again by the clock: a webhook may be lost, and MySendingBox gives up after eight.
- * Sent for real less than 60 days ago, neither delivered nor returned; those asked the longest ago first, 50 at most.
+ * Sent for real less than 60 days ago, neither delivered nor returned, or, posted for real, a registered letter delivered
+ * whose signed acknowledgment is awaited (question 316); the letters on their way first, then those asked the longest
+ * ago, 50 at most.
  */
 export async function sweepLetters(asApplication: Run, parts: LetterTracking): Promise<number> {
   const due = await asApplication(
@@ -159,8 +234,10 @@ export async function sweepLetters(asApplication: Run, parts: LetterTracking): P
       tx.$queryRaw<{ id: string }[]>`
       SELECT id::text AS id FROM sendings
       WHERE channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL
-        AND delivered_at IS NULL AND undelivered_at IS NULL AND created_at > now() - make_interval(days => ${FOLLOWED_DAYS}::int)
-      ORDER BY coalesce(confirmed_at, created_at), id LIMIT ${BATCH}`,
+        AND ((delivered_at IS NULL AND undelivered_at IS NULL)
+          OR (${parts.real}::boolean AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL))
+        AND created_at > now() - make_interval(days => ${FOLLOWED_DAYS}::int)
+      ORDER BY delivered_at IS NOT NULL, coalesce(confirmed_at, created_at), id LIMIT ${BATCH}`,
   );
   let changed = 0;
   for (const { id } of due) {

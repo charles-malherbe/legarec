@@ -25,6 +25,8 @@ enum DocumentSource {
   GENERATED
   CREDITOR
   DEBTOR
+  /// Given by a provider: the signed acknowledgment of a registered letter, from MySendingBox (question 316).
+  PROVIDER
 
   @@map("document_source")
 }
