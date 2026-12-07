@@ -11,11 +11,16 @@ import {
 } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
+import { aiSettings } from '../../ai/ai.jobs';
+import { CALL_SUMMARY_SETTING } from '../../ai/call.jobs';
+import { callProposal } from '../../ai/prompts/call-summary';
+import { aiSetup } from '../../ai/provider';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
-import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
+import { conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../account/account.service';
 import { PaymentLinks } from '../cases/payment-links';
@@ -55,6 +60,15 @@ const DONE: Record<string, string> = {
 };
 /** The sheet is taken back while its toast lasts, and a little more. */
 const UNDO_MS = 10 * 60_000;
+/**
+ * The summary of a call is awaited this long after its end (a few seconds to a minute in practice, decision of
+ * 26/11/2026): past it, the screen says it could not be prepared.
+ */
+const SUMMARY_WAIT_MS = 5 * 60_000;
+/** What the assistant asks of a colleague: thirty summaries an hour at most (question 367). */
+const SUMMARY_LIMIT = { name: 'ai-call-summary', max: 30, seconds: 3600 };
+/** Who speaks in the lines quoted: never a name, the transcription does not know who is who (question 365). */
+const SPEAKERS = { COLLABORATEUR: 'Vous', INTERLOCUTEUR: 'Interlocuteur' } as const;
 
 type Data = z.infer<typeof callsData>;
 type Incoming = z.infer<typeof incomingCall>;
@@ -80,6 +94,7 @@ export class CallsService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(PaymentLinks) private readonly links: PaymentLinks,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   /**
@@ -198,7 +213,9 @@ export class CallsService {
         : (await tx.$queryRaw<{ id: string }[]>`SELECT app.calls_over_cap(${ids}::uuid[], ${from}::date, ${to}::date, ${cap}::int) AS id`).map((row) => row.id),
     );
     const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
-    const targets = await this.targets(kept, today);
+    const tcx = await this.reachable();
+    const aiAfterCall = tcx === 'CONNECTED' && this.summaries(settings);
+    const targets = await this.targets(kept, today, actor, aiAfterCall);
     const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
     const lastOpen = today_.findLast((row) => row.endedAt === null);
     const qualified = today_.filter((row) => row.outcome !== null);
@@ -215,7 +232,8 @@ export class CallsService {
       line: settings.text('firm', 'cabinet', 'phone'),
       extension: me?.extension ?? null,
       pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
-      tcx: await this.reachable(),
+      tcx,
+      aiAfterCall,
       targets: targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
       active:
         lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
@@ -276,6 +294,11 @@ export class CallsService {
       LIMIT ${SHOWN}::int`;
   }
 
+  /** The assistant summarizes the calls: the AI and its transcription configured on the server, and on in Paramètres › Assistant IA. */
+  private summaries(settings: SettingValues): boolean {
+    return aiSetup(this.config)?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
+  }
+
   /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
   private async reachable(): Promise<Data['tcx']> {
     if (this.config.NODE_ENV !== 'production') return 'CONNECTED';
@@ -283,7 +306,7 @@ export class CallsService {
     return row?.ready === true ? 'CONNECTED' : 'DOWN';
   }
 
-  private async targets(entries: readonly Entry[], today: string): Promise<CallTarget[]> {
+  private async targets(entries: readonly Entry[], today: string, actor: StaffActor, aiAfterCall: boolean): Promise<CallTarget[]> {
     if (entries.length === 0) return [];
     const { tx } = this.database;
     const cases = await tx.case.findMany({
@@ -323,6 +346,11 @@ export class CallsService {
       select: { contactId: true, deliveredAt: true, undeliveredAt: true, undeliveredReason: true, complainedAt: true },
     });
     const byId = new Map(cases.map((row) => [row.id, row]));
+    const proposals = await this.proposals(
+      cases.map((row) => row.id),
+      actor,
+      aiAfterCall,
+    );
     return entries.flatMap((entry) => {
       const found = byId.get(entry.caseId);
       if (!found) return [];
@@ -387,10 +415,56 @@ export class CallsService {
             text: event.detail ? `${event.title} : ${event.detail}` : event.title,
             when: short(event.occurredAt),
           })),
-          // The assistant proposes a sheet after the call, with the transcription (lot W): none yet.
-          ai: null,
+          aiPending: proposals.get(found.id)?.pending ?? false,
+          ai: proposals.get(found.id)?.ai ?? null,
         },
       ];
+    });
+  }
+
+  /**
+   * The sheet proposed by the assistant after the last call of the caller on each case, while that call is not qualified,
+   * whatever was decided on it (the screen keeps what was applied or ignored); and whether one is still awaited: the
+   * recording announced, the call ended a few minutes ago, nothing in the journal for it yet.
+   */
+  private async proposals(caseIds: readonly string[], actor: StaffActor, aiAfterCall: boolean) {
+    const { tx } = this.database;
+    const now = this.clock.now();
+    const calls = await tx.call.findMany({
+      where: { caseId: { in: [...caseIds] }, takenBy: actor.userId, startedAt: { gte: new Date(now.getTime() - SHEET_MS) }, qualifiedAt: null },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, caseId: true, endedAt: true, recordingAnnounced: true },
+    });
+    const last = new Map<string, (typeof calls)[number]>();
+    for (const call of calls) if (!last.has(call.caseId)) last.set(call.caseId, call);
+    const journal =
+      last.size === 0
+        ? []
+        : await tx.aiSuggestion.findMany({
+            where: { feature: 'CALL_SUMMARY', callId: { in: [...last.values()].map((call) => call.id) } },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            select: { callId: true, outcome: true, output: true },
+          });
+    const shown = new Map<string, { pending: boolean; ai: CallTarget['ai'] }>();
+    for (const [caseId, call] of last) {
+      const rows = journal.filter((row) => row.callId === call.id);
+      const proposed = rows.find((row) => row.outcome === 'SUGGESTED');
+      const parsed = proposed ? callProposal.safeParse(proposed.output) : null;
+      shown.set(caseId, {
+        pending:
+          aiAfterCall && call.recordingAnnounced && call.endedAt !== null && now.getTime() - call.endedAt.getTime() < SUMMARY_WAIT_MS && rows.length === 0,
+        ai: parsed?.success ? { ...parsed.data, lines: parsed.data.lines.map((line) => ({ who: SPEAKERS[line.who], text: line.text })) } : null,
+      });
+    }
+    return shown;
+  }
+
+  /** The last call of the caller on the case, of the twelve hours before, not qualified yet. */
+  private lastCall(caseId: string, actor: StaffActor) {
+    return this.database.tx.call.findFirst({
+      where: { caseId, takenBy: actor.userId, startedAt: { gte: new Date(this.clock.now().getTime() - SHEET_MS) }, qualifiedAt: null },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true, endedAt: true, recordingAnnounced: true },
     });
   }
 
@@ -487,6 +561,11 @@ export class CallsService {
       where: { caseId: found.id, kind: 'CALL', doneAt: null, dueOn: { lte: asDate(dayOf(now)) }, ...(recall ? { id: { not: recall } } : {}) },
       data: { doneAt: now },
     });
+    // A sheet proposed by the assistant and not decided on is ignored: the sheet saved is the colleague's (question 369).
+    await tx.aiSuggestion.updateMany({
+      where: { callId: call.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED', decision: 'PENDING' },
+      data: { decision: 'IGNORED' },
+    });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_QUALIFIED', 'Appel', ${detail}, 'neutral'::event_tone, false)`;
     if (sheet.dispute?.suspendReminders) await tx.$executeRaw`SELECT app.dispute_by_call(${call.id}::uuid, ${sheet.dispute.reason})`;
@@ -558,10 +637,42 @@ export class CallsService {
     await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_UNQUALIFIED', 'Fiche d’appel annulée', NULL, 'neutral'::event_tone, false)`;
   }
 
-  /** The assistant proposes no sheet yet (lot W): there is nothing to accept nor ignore. */
-  async aiDecision(actor: StaffActor, caseId: string): Promise<void> {
-    await this.acting(actor, caseId);
-    throw new ApiError(404, 'NOT_FOUND');
+  /**
+   * After a call whose recording was announced (docs/ia.md, « Appels »): the worker reads the recording at 3CX, has it
+   * transcribed and asks the assistant for the sheet of the call, shown on the screen to be applied or ignored. Asked by
+   * the screen when the call ends, or when the announcement is confirmed after it (question 362), once per call. Off on
+   * the server, in Paramètres › Assistant IA, or without 3CX: 409 AI_OFF. No call of the caller ended on the case in the
+   * last twelve hours, or its sheet saved: 409 NO_CALL.
+   */
+  async aiSummary(actor: StaffActor, caseId: string): Promise<void> {
+    const found = await this.acting(actor, caseId);
+    const { tx } = this.database;
+    if (!this.summaries(await SettingValues.read(tx)) || (await this.reachable()) !== 'CONNECTED') throw conflict('AI_OFF');
+    const call = await this.lastCall(found.id, actor);
+    if (!call?.endedAt) throw conflict('NO_CALL');
+    await this.limits.take(SUMMARY_LIMIT, actor.userId);
+    if (!call.recordingAnnounced) await tx.call.update({ where: { id: call.id }, data: { recordingAnnounced: true }, select: { id: true } });
+    await this.outbox.add({ queue: 'ai', name: 'call-summary', payload: { call: call.id, by: actor.userId }, dedupeKey: `call-summary:${call.id}` });
+  }
+
+  /**
+   * « Appliquer à la fiche » or « Ignorer » on the sheet proposed after the last call of the caller on the case: said in
+   * the journal of the assistant, once (the first decision stays). Nothing proposed: 404.
+   */
+  async aiDecision(actor: StaffActor, caseId: string, decision: 'ACCEPTED' | 'IGNORED'): Promise<void> {
+    const found = await this.acting(actor, caseId);
+    const { tx } = this.database;
+    const call = await this.lastCall(found.id, actor);
+    const proposed =
+      call &&
+      (await tx.aiSuggestion.findFirst({
+        where: { callId: call.id, caseId: found.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, decision: true },
+      }));
+    if (!proposed) throw notFound();
+    if (proposed.decision !== 'PENDING') return;
+    await tx.aiSuggestion.updateMany({ where: { id: proposed.id, decision: 'PENDING' }, data: { decision } });
   }
 
   /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */

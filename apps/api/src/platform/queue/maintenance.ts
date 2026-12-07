@@ -58,6 +58,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['task-marks', (tx) => tx.$executeRaw`DELETE FROM task_marks WHERE done_at < now() - interval '2 years'`],
   // The journal of the assistant: 1 year.
   ['ai-suggestions', (tx) => tx.$executeRaw`DELETE FROM ai_suggestions WHERE created_at < now() - interval '1 year'`],
+  // The lines quoted from a call go after 6 months, as the transcriptions; the rest of the line stays its year (question 361).
+  ['call-lines', async (tx) => counted(await tx.$queryRaw`SELECT app.forget_call_lines() AS removed`)],
   ['ai-import-columns', (tx) => tx.$executeRaw`DELETE FROM ai_import_columns WHERE created_at < now() - interval '1 year'`],
   ['ai-report-comments', (tx) => tx.$executeRaw`DELETE FROM ai_report_comments WHERE created_at < now() - interval '1 year'`],
   // The registry of the RGPD: 10 years from the close of the request, counted as the accounting from the end of its year

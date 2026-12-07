@@ -2992,6 +2992,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/calls/{id}/ai-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CallsController_aiSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls/{id}/ai-decision": {
         parameters: {
             query?: never;
@@ -5899,7 +5915,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -10080,6 +10096,7 @@ export interface operations {
                         pbxUrl: string | null;
                         /** @enum {string} */
                         tcx: "CONNECTED" | "DOWN";
+                        aiAfterCall: boolean;
                         targets: {
                             caseId: string;
                             /** @enum {string} */
@@ -10126,6 +10143,7 @@ export interface operations {
                                 text: string;
                                 when: string;
                             }[];
+                            aiPending: boolean;
                             ai: {
                                 lines: {
                                     who: string;
@@ -10251,6 +10269,23 @@ export interface operations {
         };
     };
     CallsController_unqualify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_aiSummary: {
         parameters: {
             query?: never;
             header?: never;

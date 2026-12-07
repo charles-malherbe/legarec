@@ -12,6 +12,7 @@ import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
+import { callAiJobs } from './ai/call.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
@@ -262,6 +263,7 @@ const handlers: JobHandlers = {
   ai: {
     ...aiJobs(() => aiSetup(config), vault),
     ...emailAiJobs(() => aiSetup(config), vault),
+    ...callAiJobs(() => aiSetup(config), vault, telephony),
     ...importColumnsJobs(() => aiSetup(config), vault),
     ...reportCommentJobs(() => aiSetup(config), vault),
   },

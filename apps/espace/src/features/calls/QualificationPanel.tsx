@@ -46,12 +46,18 @@ interface Props {
   state: CallState;
   dispatch: Dispatch<CallEvent>;
   acw: string | null;
+  /** The assistant transcribes the calls whose recording was announced, and proposes their sheet (Paramètres › Assistant IA). */
+  aiAfterCall: boolean;
+  /** The summary of this call is being asked: the API has not answered yet. */
+  summaryAsked: boolean;
+  /** The announcement of the recording, from the panel; confirmed after the call, the summary is asked. */
+  onAnnounce: () => void;
   onDial: (value: string) => void;
   /** `sent` is true when a message left: the sheet can no longer be undone. */
   onSaved: (label: string, sent: boolean) => void;
 }
 
-export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, onSaved }: Props) {
+export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onAnnounce, onDial, onSaved }: Props) {
   const change = useChange();
   const confirm = useConfirm();
   const first = target.invoices[0];
@@ -146,8 +152,25 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
   useImperativeHandle(ref, () => ({ save: () => void save(), pick }));
 
   const ai = target.ai;
-  // The call is transcribed once it has ended, never while it goes on (question 72): during it, the assistant only waits.
-  const aiMode = !ai ? null : !state.announced && (state.inCall || state.secs > 0) ? 'paused' : state.inCall ? 'waiting' : state.secs > 0 ? 'post' : null;
+  const ended = !state.inCall && state.secs > 0;
+  // The call is transcribed once it has ended, never while it goes on (question 72), and only if its recording was
+  // announced: during it, the assistant only waits; after it, the summary is prepared, then proposed (07/12/2026).
+  const aiMode =
+    ai && !state.inCall
+      ? 'post'
+      : !aiAfterCall
+        ? null
+        : state.inCall
+          ? state.announced
+            ? 'waiting'
+            : 'paused'
+          : !ended
+            ? null
+            : !state.announced
+              ? 'paused'
+              : summaryAsked || target.aiPending
+                ? 'preparing'
+                : 'failed';
   const apply = () => {
     if (!ai) return;
     setPrevious({ notes, outcome: state.outcome, promise, promiseDate, invoices });
@@ -212,15 +235,29 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, onDial, 
         )}
       </div>
       <div className={css.panelBody} tabIndex={0} role="group" aria-label="Fiche de qualification">
-        {ai && aiMode === 'paused' && (
+        {aiMode === 'paused' && (
           <SuggestionIA title="Assistant IA · en attente du consentement" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>Rien n’est enregistré ni transcrit tant que l’annonce de l’enregistrement n’a pas été faite au débiteur.</p>
-            <Bouton variant="secondary" size="sm" label="L’annonce a été faite" onPress={() => dispatch({ type: 'announce' })} />
+            <Bouton variant="secondary" size="sm" label="L’annonce a été faite" onPress={onAnnounce} />
           </SuggestionIA>
         )}
-        {ai && aiMode === 'waiting' && (
+        {aiMode === 'waiting' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>La transcription et le résumé de l’appel vous seront proposés ici une fois l’appel terminé.</p>
+          </SuggestionIA>
+        )}
+        {aiMode === 'preparing' && (
+          <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
+            <p className={layout.body} role="status">
+              Transcription et résumé de l’appel en préparation…
+            </p>
+          </SuggestionIA>
+        )}
+        {aiMode === 'failed' && (
+          <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
+            <p className={layout.body} role="status">
+              Le résumé de l’appel n’a pas pu être préparé. Qualifiez l’appel vous-même.
+            </p>
           </SuggestionIA>
         )}
         {ai && aiMode === 'post' && (

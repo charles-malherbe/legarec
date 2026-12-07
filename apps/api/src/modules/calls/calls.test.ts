@@ -518,6 +518,7 @@ describe('an incoming call', () => {
         // Unknown numbers open nothing.
         { id: `unknown-${reference}`, caller: '0999999999', extension: '211' },
       ],
+      recording: async () => null,
     };
     const logger = createLogger('silent');
     expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(1);

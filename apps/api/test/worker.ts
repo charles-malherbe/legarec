@@ -8,6 +8,9 @@ import { ResendClient, type HttpClient } from '../src/emails/resend';
 import { environmentOf } from '../src/emails/resend-webhook';
 import { EmailRenderer, TEMPLATES_DIR } from '../src/emails/renderer';
 import { aiJobs } from '../src/ai/ai.jobs';
+import { callAiJobs } from '../src/ai/call.jobs';
+import { callJobs } from '../src/modules/calls/calls.jobs';
+import { SimulatedTelephony, type Telephony } from '../src/modules/calls/telephony';
 import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
 import { reportCommentJobs } from '../src/ai/report-comment.jobs';
@@ -89,6 +92,7 @@ export function startMailWorker(
     ovh,
     companies,
     bodacc,
+    telephony,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -107,6 +111,8 @@ export function startMailWorker(
     companies?: CompanyRegister;
     /** Stands for the BODACC (watch of the collective procedures), and the day it is in Paris: without it, it cannot be reached. */
     bodacc?: { http: BodaccFetch; today?: () => string };
+    /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
+    telephony?: Telephony;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -302,6 +308,7 @@ export function startMailWorker(
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
       ...mailboxJobs({ vault, real: Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
+      ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
       ...bodaccJobs({
         bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
         logger,
@@ -320,6 +327,7 @@ export function startMailWorker(
     ai: {
       ...aiJobs(() => ai ?? null, vault),
       ...emailAiJobs(() => ai ?? null, vault),
+      ...callAiJobs(() => ai ?? null, vault, { vault, production, telephony: telephony ?? new SimulatedTelephony() }),
       ...importColumnsJobs(() => ai ?? null, vault),
       ...reportCommentJobs(() => ai ?? null, vault),
     },
