@@ -1,4 +1,4 @@
-import { formatCents, fullName, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
+import { companyName, formatCents, fullName, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
 import { Avatar, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { BarChart } from '@mantine/charts';
 import '@mantine/charts/styles.css';
@@ -8,6 +8,7 @@ import { useCreditorScope } from '../../app/creditorScope';
 import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useExport } from '../../app/exportFile';
+import { useTabParam } from '../../app/tabs';
 import { useReportPdf } from '../billing/billingPdf';
 import { ReportComment } from './ReportComment';
 import layout from '@legarec/ui/layout.module.css';
@@ -18,6 +19,8 @@ const PERIODS = [
   ['quarter', 'Trimestre'],
   ['year', 'Année'],
 ] as const;
+/** The period in the address (`?onglet=`), as the tabs of the other pages: a reload or a shared link keeps it. */
+const PERIOD_SLUGS = { month: 'mois', quarter: 'trimestre', year: 'annee' } as const;
 const OUTCOME = { success: 'success', teal: 'teal', warning: 'warning', neutral: 'neutral', danger: 'danger' } as const;
 
 export function ReportsPage() {
@@ -27,13 +30,16 @@ export function ReportsPage() {
   const { data, isPending, error, refetch } = useApi(reportsData, `/reports?creditor=${scope.id}`);
   // Already read by the shell: the name of the creditor that is picked.
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
-  const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('year');
+  const [period, setPeriod] = useTabParam(PERIOD_SLUGS, 'year');
   const current = data?.periods[period];
   const { exporting, exportFile } = useExport();
   const report = useReportPdf();
   /** The scheduled report being written: `new`, one of the list, or none. */
   const [editing, setEditing] = useState<string | null>(null);
   const bars = current?.bars.filter((item) => item.entrusted > 0) ?? [];
+  const creditorName = companyName(shell?.creditors.find((item) => item.id === scope.id)?.name) || 'Créancier';
+  // Whose figures: the creditor that is picked, rather than « tous créanciers » whatever the choice.
+  const portfolio = data?.scope === 'PERSONAL' ? 'vos dossiers' : scope.id === 'all' ? 'tous créanciers' : creditorName;
   const thousands = (value: number) => `${Math.round(value / 100_000)} k€`;
   const toggle = async (id: string, active: boolean) => {
     await change(`/reports/scheduled/${id}`, { method: 'PUT', body: { active } });
@@ -47,7 +53,7 @@ export function ReportsPage() {
       <PageHeader
         title="Rapports"
         loading={isPending}
-        description={current ? `${current.text} · ${data.scope === 'PERSONAL' ? 'vos dossiers' : 'tous créanciers'}` : ' '}
+        description={current ? `${current.text} · ${portfolio}` : ' '}
         statsLabel="Indicateurs de la période"
         stats={(current?.kpis ?? []).map((item) => ({
           label: item.label,
@@ -66,7 +72,7 @@ export function ReportsPage() {
         noSearch
         tabs={PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
         scope={{
-          name: scope.id === 'all' ? 'Tous les créanciers' : (shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Créancier'),
+          name: scope.id === 'all' ? 'Tous les créanciers' : creditorName,
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
         }}
       />
@@ -150,6 +156,8 @@ export function ReportsPage() {
                     caption="Performance des gestionnaires"
                     hideCaption
                     bordered={false}
+                    // One card per manager on a phone: the amount recovered stays in sight instead of being scrolled away.
+                    narrowCards
                     rows={data.team}
                     rowId={(row) => row.id}
                     columns={[
@@ -172,7 +180,13 @@ export function ReportsPage() {
                         sortValue: (row) => row.calls ?? -1,
                         value: (row) => (row.calls === null ? '—' : String(row.calls)),
                       },
-                      { key: 'promises', label: 'Promesses', align: 'right', value: (row) => (row.promises === null ? '—' : String(row.promises)) },
+                      {
+                        key: 'promises',
+                        label: 'Promesses',
+                        align: 'right',
+                        sortValue: (row) => row.promises ?? -1,
+                        value: (row) => (row.promises === null ? '—' : String(row.promises)),
+                      },
                       {
                         key: 'recovered',
                         label: 'Recouvré',
@@ -180,7 +194,7 @@ export function ReportsPage() {
                         sortValue: (row) => row.recovered,
                         value: (row) => ({ text: formatCents(row.recovered, { decimals: 'never' }), strong: true }),
                       },
-                      { key: 'rate', label: 'Taux', align: 'right', value: (row) => `${row.rate} %` },
+                      { key: 'rate', label: 'Taux', align: 'right', sortValue: (row) => row.rate, value: (row) => `${row.rate} %` },
                     ]}
                   />
                 </Carte>
