@@ -1,9 +1,11 @@
-import { companyName, formatDate, siretText, type CaseDetail } from '@legarec/contracts';
+import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, type CaseDetail } from '@legarec/contracts';
 import { findDebtorCompany } from '@legarec/platform';
-import { Alerte, Bouton, Carte } from '@legarec/ui';
+import { Alerte, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ApiError } from '../../app/api';
+import { useChange } from '../../app/data';
 
 /** Letters and digits only, without accents or legal form: « SAS Batiplus » and « BATIPLUS » are the same name. */
 const plain = (text: string) =>
@@ -19,6 +21,51 @@ export interface RegisterCardProps {
   data: CaseDetail;
   /** Opens « Modifier le débiteur », when the person may correct it. */
   onCorrect?: () => void;
+}
+
+/**
+ * A letter came back for want of a right address (lot 7, 07/12/2026), said above the card of the register, which helps to
+ * check it: no letter leaves until whoever acts on the case confirms the address, or changes it (« Modifier le débiteur »).
+ * E-mails and texts are not concerned. Read only: said, without the button.
+ */
+export function AddressCheck({ data }: { data: CaseDetail }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const check = data.addressCheck;
+  if (!check) return null;
+  const confirmAddress = () =>
+    confirm({
+      title: 'Confirmer l’adresse ?',
+      tone: 'primary',
+      body: 'Vous avez vérifié l’adresse postale du dossier : les courriers pourront de nouveau partir à cette adresse. La confirmation est notée dans l’historique du dossier.',
+      confirmLabel: 'Confirmer l’adresse',
+      details: [
+        { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
+        { k: 'Adresse', v: data.mainContact.address || '—' },
+        { k: 'Courrier retourné', v: `${formatDate(check.since)} (${ADDRESS_CHECK_REASONS[check.reason]})` },
+      ],
+      onConfirm: async () => {
+        try {
+          await change(`/cases/${data.id}/address/confirm`, { body: { sending: check.sending } });
+        } catch (error) {
+          // Confirmed or changed meanwhile, or another letter came back: the page is read again, nothing is confirmed.
+          if (!(error instanceof ApiError) || error.status !== 409) throw error;
+          toast({ message: 'L’adresse a déjà été confirmée ou modifiée, ou un autre courrier est revenu : la fiche est à jour.', tone: 'danger' });
+          return;
+        }
+        toast({ message: 'Adresse confirmée : les courriers peuvent repartir.' });
+      },
+    });
+  return (
+    <Alerte
+      tone="warning"
+      title={addressCheckText(check)}
+      text="Aucun courrier ne part tant que l’adresse n’est pas confirmée ou corrigée. Les e-mails et les SMS ne sont pas concernés."
+      actionLabel={data.canAct ? 'Confirmer l’adresse' : undefined}
+      onAction={data.canAct ? confirmAddress : undefined}
+    />
+  );
 }
 
 /**

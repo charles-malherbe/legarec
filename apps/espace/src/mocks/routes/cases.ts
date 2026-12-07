@@ -6,6 +6,7 @@ import {
   allocatePayment,
   isValidSiret,
   debtorDetails,
+  addressConfirmation,
   siretText,
   sirenOfNumber,
   type CaseInvoice,
@@ -273,6 +274,7 @@ export const resetCases = () => {
   firstLetters.clear();
   formalNotices.clear();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
+  addressChecks.clear();
 };
 /** E-mails sent here to each debtor, all creditors together: the cap of the week, simulated without its week. */
 const emailed = new Map<string, number>();
@@ -500,6 +502,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorRef: body.externalReference || '—',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
+  addressCheck: addressChecks.get(item.id) ?? null,
   register: registerOf(item),
   principal: left(invoices),
   interest: 0,
@@ -540,6 +543,11 @@ const opens = (session: Session) => session.role === 'DIRECTOR' || session.role 
 type Details = NonNullable<CaseDetail['correctable']>['details'];
 /** « Modifier le débiteur » (06/12/2026): what the case knows of its debtor, as typed here. */
 const changedDetails: Record<string, Details> = {};
+/**
+ * As the API (lot 7, 07/12/2026): the letter that came back from the address of a case, until the address is confirmed or
+ * changed. Empty in the simulation: no letter of the mockup came back.
+ */
+export const addressChecks = new Map<string, NonNullable<CaseDetail['addressCheck']>>();
 const detailsOf = (item: Stored): Details =>
   changedDetails[item.id] ?? {
     siret: /^SIRET /u.test(item.identifier) ? item.identifier.replace(/\D/gu, '') : '',
@@ -578,6 +586,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
+    addressCheck: addressChecks.get(item.id) ?? null,
     register: registerOf(item),
     principal: item.amount,
     interest,
@@ -1145,6 +1154,10 @@ export const caseHandlers = [
       const siren = sirenOf(item);
       if (siret && siren && item.identifier !== 'SIRET à compléter' && !siret.startsWith(siren))
         return HttpResponse.json({ code: 'INVALID', fields: ['siret'] }, { status: 422 });
+      // As the API: a new address is checked anew; the check of the old one is lifted.
+      const before = detailsOf(item);
+      if (before.address !== parsed.data.address.trim() || before.postalCode !== parsed.data.postalCode || before.city !== parsed.data.city.trim())
+        addressChecks.delete(item.id);
       changedDetails[item.id] = {
         siret,
         address: parsed.data.address.trim(),
@@ -1155,6 +1168,18 @@ export const caseHandlers = [
       };
       if (siret) item.identifier = `SIRET ${siretText(siret)}`;
       log(item.id, session, 'Coordonnées du débiteur modifiées', 'SIRET, adresse ou interlocuteur');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/cases/:id/address/confirm',
+    // As the API (lot 7): whoever acts on the case; the letter shown, or 409.
+    acting(async (item, session, { request }) => {
+      const parsed = addressConfirmation.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['sending'] }, { status: 422 });
+      if (addressChecks.get(item.id)?.sending !== parsed.data.sending) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      addressChecks.delete(item.id);
+      log(item.id, session, 'Adresse confirmée', 'Après un courrier revenu : les courriers peuvent repartir');
       return done();
     }),
   ),
@@ -1188,6 +1213,7 @@ export const caseHandlers = [
         const detail = detailOf(item, session);
         if (template !== 'FRIENDLY' && !detail.firstLetter) return refuse('NO_FIRST_LETTER');
         if (!detail.mainContact.address.trim()) return refuse('NO_ADDRESS');
+        if (detail.addressCheck) return refuse('ADDRESS_TO_CHECK');
         // As the API: without a valid key of the service in the vault, nothing is asked of it (the values of the firm between
         // brackets are not simulated, as for an e-mail).
         if (!serviceReady('MYSENDINGBOX_API_KEY')) return refuse('SERVICE_NOT_READY');

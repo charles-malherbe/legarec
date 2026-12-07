@@ -397,6 +397,10 @@ export const ARTICLES: Article[] = [
               'Seul le SIRET part vers le répertoire. Pas de carte pour un particulier ni pour un débiteur sans SIRET.',
             ],
           },
+          {
+            kind: 'p',
+            text: 'Au-dessus de cette carte, « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » signale un courrier revenu : aucun courrier ne part tant que l’adresse n’est pas confirmée (« Confirmer l’adresse ») ou corrigée (« Modifier le débiteur »). Voir [Suivre un courrier ou une lettre recommandée](/aide/envoyer-une-relance#suivi-courrier).',
+          },
         ],
       },
       {
@@ -858,6 +862,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'La Poste n’est interrogée que pour les lettres recommandées réellement envoyées, avec la clé « La Poste (suivi des lettres recommandées) » saisie dans Paramètres techniques › Secrets et clés. Sans cette clé, MySendingBox seul dit le dépôt, la distribution ou le retour. Le créancier ne voit ni le numéro ni l’avis de passage.',
+          },
+          {
+            kind: 'p',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Entreprise (répertoire Sirene) » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés.',
+          },
+          {
+            kind: 'note',
+            text: 'Une fois l’adresse vérifiée, « Confirmer l’adresse » (qui agit sur le dossier : son gestionnaire, le Responsable, le Directeur sur ses dossiers) laisse repartir les courriers et note « Adresse confirmée » dans l’historique. Corriger l’adresse avec « Modifier le débiteur » lève aussi le blocage. Une lettre recommandée revenue après un avis de passage n’a pas été retirée : son adresse est bonne, rien n’est bloqué. Le créancier n’est pas prévenu.',
           },
         ],
       },

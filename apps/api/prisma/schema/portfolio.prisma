@@ -262,6 +262,12 @@ model Case {
   anonymizedAt         DateTime?  @map("anonymized_at") @db.Timestamptz(3)
   /// Shown only: computed by PostgreSQL from `closedOn`.
   purgeAfter           DateTime?  @map("purge_after") @db.Date
+  /// A letter came back for want of a right address (lot 7): no letter leaves until the address is confirmed or changed.
+  addressCheckSince    DateTime?  @map("address_check_since") @db.Timestamptz(3)
+  /// The letter that came back, named by « Confirmer l'adresse ».
+  addressCheckSending  String?    @map("address_check_sending") @db.Uuid
+  /// The last time a person typed or confirmed the address (trigger `cases_address_changed`, « Confirmer l'adresse »).
+  addressCheckedAt     DateTime?  @map("address_checked_at") @db.Timestamptz(3)
 
   mandate  Mandate?    @relation(fields: [mandateId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   invoices CaseInvoice[]

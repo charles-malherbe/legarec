@@ -83,6 +83,8 @@ const newCreditor = async (test: TestApp, path: string) => {
 };
 let caseNumber = 50_000;
 /** Held by nobody. */
+/** The letter that came back from the address of a case (lot 7), as « Confirmer l'adresse » names it. */
+const RETURNED_LETTER = randomUUID();
 const newCase = async (test: TestApp) => {
   const debtor = await test.database.admin.query<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('INDIVIDUAL', 'X') RETURNING id");
   caseNumber += 1;
@@ -684,6 +686,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/debtor-details`,
     body: () => ({ siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  // « Confirmer l'adresse » after a letter came back (lot 7): whoever acts on the case. The Director holds no case of nobody;
+  // an officer and the liar do not read it.
+  'POST /staff/cases/:id/address/confirm': {
+    path: async (test) => {
+      const { id } = await newCase(test);
+      await test.database.admin.query('UPDATE cases SET address_check_since = now(), address_check_sending = $2 WHERE id = $1', [id, RETURNED_LETTER]);
+      return `/staff/cases/${id}/address/confirm`;
+    },
+    body: () => ({ sending: RETURNED_LETTER }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
   'POST /staff/cases/:id/coordinates': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/coordinates`,

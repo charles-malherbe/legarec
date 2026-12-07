@@ -21,7 +21,7 @@ import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
 import { PaymentLinkForm } from './PaymentLinkForm';
 import { PaymentForm, PaymentsCard } from './Payments';
-import { RegisterCard } from './RegisterCard';
+import { AddressCheck, RegisterCard } from './RegisterCard';
 import { ReminderForm } from './ReminderForm';
 import { EmailLink } from '../../app/EmailLink';
 
@@ -377,6 +377,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             </div>
           </Carte>
           {panel === 'creditor' && data.canAct && <CreditorRequest data={data} onClose={() => setPanel(null)} />}
+          <AddressCheck data={data} />
           <RegisterCard data={data} onCorrect={data.correctable ? () => setPanel('debtor') : undefined} />
           {data.otherClaims.map((claim) => (
             <section key={claim.creditor} className={layout.notice}>

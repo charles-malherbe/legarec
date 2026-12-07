@@ -152,6 +152,7 @@ export const sendingRefusal = z.enum([
   'NO_NEXT_INSTALLMENT',
   'INSTALLMENT_CHANGED',
   'NO_PLAN_PROPOSED',
+  'ADDRESS_TO_CHECK',
 ]);
 export type SendingRefusal = z.infer<typeof sendingRefusal>;
 export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
@@ -180,6 +181,8 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   // Reminder of an installment (question 221).
   NO_NEXT_INSTALLMENT: 'l’échéancier n’est pas en cours ou n’a plus d’échéance à venir',
   INSTALLMENT_CHANGED: 'la prochaine échéance n’est plus celle qui a été confirmée',
+  // A letter came back for want of a right address (lot 7): no letter leaves until the address is confirmed or changed.
+  ADDRESS_TO_CHECK: 'adresse à vérifier : le dernier courrier est revenu',
 };
 /**
  * Why « Envoyer » of Documents refused a document (409), or why its letter failed afterwards (question 210): the rules of

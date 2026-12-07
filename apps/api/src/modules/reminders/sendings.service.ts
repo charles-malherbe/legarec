@@ -63,6 +63,7 @@ const CASE = {
   debtorAddress: true,
   debtorPostalCode: true,
   debtorCity: true,
+  addressCheckSince: true,
   debtor: { select: { kind: true, siren: true } },
   contacts: {
     where: { kind: 'EMAIL' as const, status: { not: 'INVALID' as const } },
@@ -85,6 +86,8 @@ interface Found {
   debtorAddress: string | null;
   debtorPostalCode: string | null;
   debtorCity: string | null;
+  /** A letter came back for want of a right address (lot 7): no letter leaves until it is confirmed or changed. */
+  addressCheckSince: Date | null;
   debtor: { kind: string; siren: string | null };
   contacts: { id: string; valueNormalized: string }[];
   _count: { plans: number };
@@ -289,6 +292,8 @@ export class SendingsService {
     const quotes = QUOTES_FIRST_LETTER.has(template) || (channel === 'LETTER' && template === 'FRIENDLY');
     if (quotes && (!found.firstLetterReference || !found.firstLetterOn)) throw refused('NO_FIRST_LETTER');
     if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
+    // The last letter came back for want of a right address: none leaves until a colleague confirms or changes it (lot 7).
+    if (found.addressCheckSince) throw refused('ADDRESS_TO_CHECK');
     // The proposal of a plan goes with the plan that waits for its debtor, and no other.
     if (template === 'PAYMENT_PLAN' && !(await tx.paymentPlan.count({ where: { caseId: found.id, status: 'WAITING_DEBTOR' } })))
       throw refused('NO_PLAN_PROPOSED');

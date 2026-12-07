@@ -4,6 +4,7 @@ import { scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
 import { isValidSiret, sirenOf } from './debtorAccess';
 import { isValidSiren } from './firm';
+import { formatDate } from './format';
 import { atMost, EMAIL_MAX, ID_MAX } from './limits';
 import { cents, enteredAmount } from './money';
 
@@ -129,6 +130,21 @@ export const historyEntry = z.object({
   tone: z.enum(['danger', 'info', 'warning', 'success', 'neutral']),
 });
 
+/**
+ * Why the address of a case is to check (lot 7): MySendingBox or La Poste said it wrong, or a letter came back without
+ * any notice of the postman (a registered letter not collected after a notice proves nothing against the address).
+ */
+export const addressCheckReason = z.enum(['WRONG_ADDRESS', 'RETURNED']);
+export const ADDRESS_CHECK_REASONS: Record<z.infer<typeof addressCheckReason>, string> = {
+  WRONG_ADDRESS: 'adresse erronée',
+  RETURNED: 'sans avis de passage',
+};
+/** « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier ». */
+export const addressCheckText = (check: { since: string; reason: z.infer<typeof addressCheckReason> }) =>
+  `Courrier retourné le ${formatDate(check.since)} (${ADDRESS_CHECK_REASONS[check.reason]}) : adresse à vérifier`;
+/** « Confirmer l'adresse »: the letter that came back, as the case page showed it. */
+export const addressConfirmation = z.object({ sending: z.uuid() });
+
 export const caseDetail = caseListItem.extend({
   creditorRef: z.string(),
   isIndividual: z.boolean(),
@@ -166,6 +182,11 @@ export const caseDetail = caseListItem.extend({
       }),
     })
     .nullable(),
+  /**
+   * A letter came back for want of a right address (lot 7, 07/12/2026): the day it came back, why, and the letter itself,
+   * which « Confirmer l'adresse » names. No letter leaves until the address is confirmed or changed; null otherwise.
+   */
+  addressCheck: z.object({ since: z.iso.date(), reason: addressCheckReason, sending: z.string() }).nullable(),
   /**
    * The SIRET of a company or a sole trader, for the card « Entreprise » that reads the Sirene register (06/12/2026);
    * null for an individual, a debtor without SIRET, or one forgotten.

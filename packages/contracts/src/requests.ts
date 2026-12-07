@@ -4,6 +4,7 @@ import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
 import { callQualification } from './calls';
 import {
   addedInvoices,
+  addressConfirmation,
   caseCheck,
   caseNote,
   creditorRequestBody,
@@ -325,6 +326,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/access-code/regenerate': renewedCode,
     'PUT /cases/:id/debtor': debtorCorrection,
     'PUT /cases/:id/debtor-details': debtorDetails,
+    // « Confirmer l'adresse » after a letter came back (lot 7): the letter shown, refused (409) once another one is to check.
+    'POST /cases/:id/address/confirm': addressConfirmation,
     'POST /cases/:id/notes': caseNote,
     'POST /deposits/:id/accept': depositAcceptance,
     'POST /deposits/:id/refuse': depositRefusal,

@@ -12,7 +12,7 @@ import {
   type CaseListItem,
   type NewCase,
 } from '@legarec/contracts';
-import type { addedInvoices, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
+import type { addedInvoices, addressConfirmation, caseChoices, caseList, caseSearchQuery, debtorCorrection, debtorDetails } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
@@ -181,6 +181,27 @@ export class CasesService {
     await this.audit.log({ action: 'DEBTOR_DETAILS_CHANGED', entity: { type: 'case', id } });
   }
 
+  /**
+   * « Confirmer l'adresse » (lot 7, 07/12/2026): the address a letter came back from is right after all, and letters may
+   * leave for it again. PostgreSQL checks who may, from a case they act on, that the letter is still the one shown, and
+   * notes it in the history of the case.
+   */
+  async confirmAddress(id: string, body: z.infer<typeof addressConfirmation>): Promise<void> {
+    const [row] = await this.database.tx.$queryRaw<{ done: string | null }[]>`
+      SELECT app.confirm_debtor_address(${id}::uuid, ${body.sending}::uuid) AS done`;
+    if (!row?.done) throw notFound();
+    // Confirmed or changed by someone else meanwhile, or another letter came back: what was shown no longer applies.
+    if (row.done !== 'DONE') throw conflict('CHANGED');
+    await this.audit.log({ action: 'DEBTOR_ADDRESS_CONFIRMED', entity: { type: 'case', id } });
+  }
+
+  /** The letter that made the address « à vérifier » (lot 7): the day it came back and why; null when nothing is to check. */
+  private async addressCheck(since: Date | null, sending: string | null, caseId: string): Promise<CaseDetail['addressCheck']> {
+    if (!since || !sending) return null;
+    const line = await this.database.tx.sending.findFirst({ where: { id: sending, caseId }, select: { undeliveredReason: true } });
+    return { since: dayOf(since), reason: line?.undeliveredReason === 'WRONG_ADDRESS' ? 'WRONG_ADDRESS' : 'RETURNED', sending };
+  }
+
   async detail(actor: StaffActor, id: string): Promise<CaseDetail> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
@@ -207,6 +228,8 @@ export class CasesService {
         contactTitle: true,
         firstLetterReference: true,
         firstLetterOn: true,
+        addressCheckSince: true,
+        addressCheckSending: true,
         mandate: true,
         creditor: { select: { sector: true } },
         debtor: { select: { name: true, kind: true, siren: true, anonymizedAt: true } },
@@ -275,6 +298,7 @@ export class CasesService {
               },
             }
           : null,
+      addressCheck: await this.addressCheck(found.addressCheckSince, found.addressCheckSending, id),
       // The register is read by the browser, from the SIRET alone (06/12/2026).
       register:
         found.debtor.kind !== 'INDIVIDUAL' && found.debtorSiret && /^\d{14}$/u.test(found.debtorSiret) && !found.anonymizedAt && !found.debtor.anonymizedAt
