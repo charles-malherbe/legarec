@@ -338,8 +338,11 @@ describe('Tableau', () => {
     expect(box).toHaveAttribute('data-narrow-cards', '');
     expect(box).not.toHaveAttribute('data-table-scroll');
     unmount();
-    renderUi(<Tableau caption="Chargé" columns={columns} rows={rows} rowId={(row) => row.id} narrowCards="wide" />);
+    const wide = renderUi(<Tableau caption="Chargé" columns={columns} rows={rows} rowId={(row) => row.id} narrowCards="wide" />);
     expect(screen.getByRole('group', { name: 'Chargé' })).toHaveAttribute('data-narrow-cards', 'wide');
+    wide.unmount();
+    renderUi(<Tableau caption="Imbriqué" columns={columns} rows={rows} rowId={(row) => row.id} narrowCards="medium" />);
+    expect(screen.getByRole('group', { name: 'Imbriqué' })).toHaveAttribute('data-narrow-cards', 'medium');
   });
   it('shows the requested state instead of rows', () => {
     renderUi(<Tableau columns={columns} rows={rows} rowId={(row) => row.id} state={{ kind: 'error', onAction: noop }} />);

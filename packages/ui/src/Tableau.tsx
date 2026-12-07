@@ -54,8 +54,9 @@ export interface TableauProps<Row> extends LayoutProps {
    * One card per row as soon as the table's own box is narrow (under 40rem, so it follows the text size), as from 150 %
    * of text: for the short tables of a card (settings, registers), whose actions would otherwise be scrolled out of sight.
    * « wide »: from under 56rem, for a table with many columns or buttons.
+   * « medium »: from under 44rem, for a table inside a list that turns into cards about that width.
    */
-  narrowCards?: boolean | 'wide';
+  narrowCards?: boolean | 'wide' | 'medium';
   state?: Pick<EtatListeProps, 'kind' | 'title' | 'text' | 'actionLabel' | 'onAction'>;
   emptyTitle?: string;
   activeRowId?: string;
@@ -136,7 +137,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       data-bordered={props.bordered !== false || undefined}
       data-dense={props.dense || undefined}
       data-tight={props.tight || undefined}
-      data-narrow-cards={props.narrowCards && !virtual ? (props.narrowCards === 'wide' ? 'wide' : '') : undefined}
+      data-narrow-cards={props.narrowCards && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
       // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
       data-cards={virtual ? undefined : ''}
       style={props.layout}

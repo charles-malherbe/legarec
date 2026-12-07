@@ -262,3 +262,51 @@
     width: auto;
   }
 }
+/* « medium » (narrowCards="medium"): cards under 44rem, for a table set inside a list that itself turns into cards
+   below about that width (the invoices of a debtor, fiche créancier). */
+@container tableau (max-width: 44rem) {
+  .root[data-narrow-cards='medium'] .table {
+    display: block;
+    min-width: 0;
+  }
+  .root[data-narrow-cards='medium'] .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-narrow-cards='medium'] .table :is(tbody, tr) {
+    display: block;
+  }
+  .root[data-narrow-cards='medium'] .table tbody tr {
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .root[data-narrow-cards='medium'] .table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .root[data-narrow-cards='medium'] .table td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--sp-2);
+    align-items: baseline;
+    justify-items: start;
+    padding: var(--sp-1h) var(--sp-4);
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .root[data-narrow-cards='medium'] .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-2);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  .root[data-narrow-cards='medium'] .table td[data-label=''] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root[data-narrow-cards='medium'] .table td.check {
+    width: auto;
+  }
+}
