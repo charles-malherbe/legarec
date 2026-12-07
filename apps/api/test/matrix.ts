@@ -546,10 +546,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
     // The Developer does not even read it.
     expect: only({ director: 204, manager: 204, developer: 404 }),
   },
-  // The role is taken: what the test of the members proves otherwise.
+  // The role of the manager is taken (several Directors and Developers since 07/12/2026): what the test of the members proves otherwise.
   'PUT /staff/members/:id/role': {
     path: member('ACTIVE', '/role'),
-    body: () => ({ role: 'DEVELOPER' }),
+    body: () => ({ role: 'COLLECTION_MANAGER' }),
     expect: only({ director: 409, manager: 409, developer: 409, liar: 409 }),
   },
   'PUT /staff/members/:id/extension': {

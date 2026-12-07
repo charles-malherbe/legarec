@@ -170,20 +170,20 @@ describe('names, creditors and debtors', () => {
   });
 });
 
-describe('single roles', () => {
+describe('the manager, alone in their role', () => {
   it('refuses a second holder, even with several requests at the same time', async () => {
     const pool = new pg.Pool({ connectionString: test.adminUrl, max: 3 });
     const add = (index: number) =>
-      pool.query("INSERT INTO users (role, status, first_name, last_name, email) VALUES ('DEVELOPER', 'ACTIVE', 'X', 'X', $1)", [
+      pool.query("INSERT INTO users (role, status, first_name, last_name, email) VALUES ('COLLECTION_MANAGER', 'ACTIVE', 'X', 'X', $1)", [
         `second${index}@exemple.test`,
       ]);
-    await expect(add(1)).rejects.toThrow(/users_single_role/u);
-    await test.admin.query("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [s.developer]);
+    await expect(add(1)).rejects.toThrow(/users_single_manager/u);
+    await test.admin.query("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [s.manager]);
     const results = await Promise.allSettled([add(2), add(3), add(4)]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     await pool.end();
     await test.admin.query("DELETE FROM users WHERE email LIKE 'second%'");
-    await test.admin.query("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [s.developer]);
+    await test.admin.query("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [s.manager]);
   });
 });
 

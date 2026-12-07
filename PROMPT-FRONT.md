@@ -63,7 +63,7 @@ des collaborateurs, signatures, fichiers publics de media.legarec.fr, GitHub Act
 # Rôles
 Développeur, Directeur, Responsable du recouvrement, Gestionnaire de créances, Créancier.
 « Directeur » remplace « Dirigeant » partout (écrans, contrats, historique, documentation du kit).
-- Directeur (unique) : en haut de la hiérarchie. Il ne doit rien avoir à configurer : interface la plus simple possible.
+- Directeur (un ou plusieurs depuis le 07/12/2026, voir DECISIONS.md) : en haut de la hiérarchie. Il ne doit rien avoir à configurer : interface la plus simple possible.
   - Consulte tous les dossiers, en lecture seule. N'agit que sur les dossiers qui lui sont attribués : il fait
     les mêmes actions de recouvrement qu'un gestionnaire (relances, appels, messages, échéanciers, paiements).
   - Sur un dossier qui ne lui est pas attribué, aucun bouton d'action ; l'API refuse toute modification.
@@ -72,7 +72,7 @@ Développeur, Directeur, Responsable du recouvrement, Gestionnaire de créances,
 - Responsable du recouvrement (unique) : voit et traite ses dossiers, ceux de tous les gestionnaires
   et les dossiers sans gestionnaire (après un import, par exemple), qu'il attribue. Tableau de bord de l'équipe.
 - Gestionnaire de créances (un ou plusieurs) : ses dossiers uniquement ; tableau de bord personnel.
-- Développeur (unique) : administration technique et support des collaborateurs.
+- Développeur (un ou plusieurs depuis le 07/12/2026) : administration technique et support des collaborateurs.
   Aucun accès aux dossiers.
 - Créancier : portail partenaires, ses dossiers uniquement.
 - Rôles uniques : l'API refuse d'attribuer Directeur, Responsable du recouvrement ou Développeur à une deuxième
