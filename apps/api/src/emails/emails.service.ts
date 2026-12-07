@@ -1,4 +1,12 @@
-import { REPLY_ACCEPTED, ROLE_LABELS, type AutomaticEmail, type EmailConfig, type Role, type ScheduledReportEmailData } from '@legarec/contracts';
+import {
+  REPLY_ACCEPTED,
+  ROLE_LABELS,
+  type AutomaticEmail,
+  type EmailConfig,
+  type ReportNoticeEmailData,
+  type Role,
+  type ScheduledReportEmailData,
+} from '@legarec/contracts';
 import { z } from 'zod';
 import { firmIncomplete } from './config';
 import type { EmailRenderer } from './renderer';
@@ -47,6 +55,13 @@ export class EmailsService {
   async composeScheduledReport(to: string, data: ScheduledReportEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
     const { subject, html } = this.renderer.renderScheduledReport(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html };
+  }
+
+  /** « Votre rapport mensuel est disponible » to an account of a creditor, as it would leave (proposition 13). */
+  async composeReportNotice(to: string, data: ReportNoticeEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const { subject, html } = this.renderer.renderReportNotice(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 

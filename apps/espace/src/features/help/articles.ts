@@ -2241,6 +2241,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Les créances déposées arrivent dans l’espace des collaborateurs, onglet [Dépôts à valider](/aide/valider-un-depot).',
           },
+          {
+            kind: 'p',
+            text: 'Le jour de reporting de son mandat (par exemple le 5), à partir de 8 h, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible » : le mois et ses dates, et un bouton « Ouvrir les rapports » vers Relevés et rapports. Ni pièce jointe, ni chiffre, ni nom de débiteur : le rapport se lit dans l’espace. Un compte invité ou désactivé, ou un espace fermé, ne reçoit rien.',
+          },
         ],
       },
     ],

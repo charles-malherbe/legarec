@@ -68,6 +68,8 @@ model Creditor {
   version       Int            @default(1)
   updatedBy     String?        @map("updated_by") @db.Uuid
   updatedAt     DateTime       @default(now()) @map("updated_at") @db.Timestamptz(3)
+  /// The last month whose « rapport disponible » notice was queued (proposition 13): written by the clock alone.
+  reportNoticeMonth DateTime?  @map("report_notice_month") @db.Date
 
   users        User[]                @relation("AccountsOfCreditor")
   manager      User?                 @relation("ManagedCreditors", fields: [managerId], references: [id], onDelete: NoAction, onUpdate: NoAction)

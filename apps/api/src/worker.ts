@@ -45,6 +45,7 @@ import { SimulatedSmsApi } from './modules/sms/ovh-sms';
 import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
+import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig } from './platform/config/config';
@@ -176,6 +177,18 @@ const handlers: JobHandlers = {
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
+    // « Votre rapport mensuel est disponible » to the accounts of a creditor on its reporting day (proposition 13).
+    ...reportNoticeJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'report-notice' }, work),
+      vault,
+      emails,
+      resend,
+      partnerPortal: config.PARTNER_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: config.RESEND_ENV === 'production',
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
+    }),
     // « M’envoyer un test » of an e-mail template, to oneself, with the same key (question 210).
     ...templateTestJobs({
       asWorker: (work) => database.run({ kind: 'worker', job: 'template-test' }, work),
@@ -289,6 +302,11 @@ async function main() {
         const queued = await queueScheduledReports((work) => database.run({ kind: 'worker', job: 'scheduled-reports' }, work));
         if (queued) logger.info({ count: queued }, 'scheduled reports queued');
       },
+      // The monthly reports of the creditors whose reporting day has come, from 8:00: one notice per active account, once.
+      'report-notices': async () => {
+        const queued = await queueReportNotices((work) => database.run({ kind: 'worker', job: 'report-notices' }, work));
+        if (queued) logger.info({ count: queued }, 'report notices queued');
+      },
     },
     // Something new on a case: its summary, once the case has been quiet for a few minutes (docs/ia.md).
     // No reminder stays queued for ever: abandoned or too old, it fails and the case says so.
@@ -350,6 +368,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'scheduled-reports', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('scheduled reports not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'report-notices', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('report notices not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'pdf', name: 'rib-pdf', pattern: '*/10 * * * *', attempts: 1 }).catch(() => logger.warn('rib not scheduled')),
       scheduleRepeated(connection, { queue: 'reminders', name: 'sendings-sweep', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
