@@ -29,6 +29,14 @@ export default defineConfig({
           hookTimeout: 60_000,
         },
       },
+      {
+        // The registers of the kit (DECISIONS.md, QUESTIONS.md), read as text from the root: no browser, no database.
+        test: {
+          name: 'docs',
+          environment: 'node',
+          include: ['scripts/**/*.test.ts'],
+        },
+      },
     ],
   },
 });
