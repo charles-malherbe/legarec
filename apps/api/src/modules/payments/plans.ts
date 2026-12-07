@@ -238,7 +238,7 @@ export class Plans {
   async simulation(caseId: string): Promise<PlanSimulation> {
     const { tx } = this.database;
     const [row] = await tx.$queryRaw<{ debtor: string; creditor: string; can_act: boolean; of_director: boolean }[]>`
-      SELECT d.name AS debtor, k.name AS creditor, app.can_act_on_case(c.officer_id) AS can_act, c.officer_id IS NOT DISTINCT FROM app.director_id() AND c.officer_id IS NOT NULL AS of_director
+      SELECT d.name AS debtor, k.name AS creditor, app.can_act_on_case(c.officer_id) AS can_act, app.is_director(c.officer_id) AS of_director
       FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id WHERE c.id = ${caseId}::uuid`;
     if (!row) throw notFound();
     if (!row.can_act) throw forbidden();

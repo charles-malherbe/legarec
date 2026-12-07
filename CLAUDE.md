@@ -38,9 +38,9 @@ kits/              → modèles d'e-mails et Caddyfile de référence
 Règles détaillées chargées automatiquement selon les fichiers touchés : `.claude/rules/`.
 
 ## Rôles (détail : `PROMPT-FRONT.md`, section « Rôles »)
-- Développeur (unique), Directeur (unique), Responsable du recouvrement (unique), Gestionnaire de créances, Créancier. Le débiteur n'a pas de compte.
+- Développeur (un ou plusieurs), Directeur (un ou plusieurs, 07/12/2026), Responsable du recouvrement (unique), Gestionnaire de créances, Créancier. Le débiteur n'a pas de compte.
 - Directeur : lecture de tous les dossiers, actions sur les siens, chiffres globaux. Responsable : ses dossiers, ceux des gestionnaires et les dossiers sans gestionnaire. Gestionnaire : les siens. Développeur : aucun dossier.
-- Délégations du Directeur, actives dès la mise en service, deux types seulement (04/12/2026) : technique → Développeur ; administrative → Responsable et Développeur. L'administrative du Développeur ne lit aucun dossier (équipe, Paramètres du cabinet, modèles, taux). Bandeau « Pour le compte du Directeur », double nom dans l'historique.
+- Délégations du Directeur (données par l'un des Directeurs actifs, valables pour tout le cabinet tant qu'il reste actif), actives dès la mise en service, deux types seulement (04/12/2026) : technique → Développeur ; administrative → Responsable et Développeur. L'administrative du Développeur ne lit aucun dossier (équipe, Paramètres du cabinet, modèles, taux). Bandeau « Pour le compte du Directeur », double nom dans l'historique.
 
 ## Règles non négociables
 - Un créancier ne voit **que ses dossiers**, et chaque rôle n'accède qu'aux dossiers prévus : filtrage dans l'API, jamais seulement dans l'interface.

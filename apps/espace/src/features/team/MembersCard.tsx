@@ -218,7 +218,7 @@ export function MembersCard() {
       </section>
       <Carte
         title="Collaborateurs"
-        description="Rôles uniques : Directeur, Responsable du recouvrement, Développeur"
+        description="Rôle unique : Responsable du recouvrement"
         padding="none"
         actionLabel={data.canInvite ? (inviting ? 'Fermer' : '+ Créer un compte') : undefined}
         onAction={() => setInviting(!inviting)}

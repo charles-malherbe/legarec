@@ -236,7 +236,13 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /members', body: { ...person, role: 'CLAIMS_OFFICER', email: 'iris@legarec.fr' }, status: 204 },
   { as: 'manager', request: 'POST /members', body: { ...person, role: 'CREDITOR', email: 'iris@client.example', creditorId: '{creditorId}' }, status: 204 },
   { as: 'director', request: 'POST /members', body: { ...person, role: 'CLAIMS_OFFICER', email: 'HB@legarec.fr' }, status: 409, answer: code('EMAIL_TAKEN') },
-  { as: 'director', request: 'POST /members', body: { ...person, role: 'DEVELOPER', email: 'iris2@legarec.fr' }, status: 409, answer: refused('ROLE_TAKEN') },
+  {
+    as: 'director',
+    request: 'POST /members',
+    body: { ...person, role: 'COLLECTION_MANAGER', email: 'iris2@legarec.fr' },
+    status: 409,
+    answer: refused('ROLE_TAKEN'),
+  },
   {
     as: 'director',
     request: 'POST /members',
@@ -277,7 +283,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'manager', request: 'PUT /members/{manager}/role', body: { role: 'DIRECTOR' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'PUT /members/{creditor}/role', body: { role: 'CLAIMS_OFFICER' }, status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'DEVELOPER' }, status: 409, answer: refused('ROLE_TAKEN') },
+  { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'COLLECTION_MANAGER' }, status: 409, answer: refused('ROLE_TAKEN') },
   { as: 'director', request: 'PUT /members/{officer}/role', body: { role: 'CREDITOR' }, status: 422, answer: refused('INVALID') },
   { as: 'developer', request: 'PUT /members/{officer}/extension', body: { extension: '118' }, status: 204 },
   { as: 'developer', request: 'PUT /members/{officer}/extension', body: { extension: '1' }, status: 422, answer: refused('INVALID') },

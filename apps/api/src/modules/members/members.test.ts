@@ -242,26 +242,30 @@ describe('invitation', () => {
     expect(answers.map((answer) => answer.status).sort()).toEqual([204, 409]);
   });
 
-  it.each(['DIRECTOR', 'COLLECTION_MANAGER', 'DEVELOPER'] as const)('refuses a second %s, and names the one in place', async (role) => {
-    const holder = { DIRECTOR: 'Dora Test', COLLECTION_MANAGER: 'Remi Test', DEVELOPER: 'Devon Test' }[role];
-    expect(await call('director', 'POST', '', newMember({ role }))).toMatchObject({
+  it('refuses a second manager, and names the one in place', async () => {
+    expect(await call('director', 'POST', '', newMember({ role: 'COLLECTION_MANAGER' }))).toMatchObject({
       status: 409,
-      body: { code: 'ROLE_TAKEN', role: ROLE_LABELS[role], holder },
+      body: { code: 'ROLE_TAKEN', role: ROLE_LABELS.COLLECTION_MANAGER, holder: 'Remi Test' },
     });
   });
 
+  it.each(['DIRECTOR', 'DEVELOPER'] as const)('invites a second %s (07/12/2026)', async (role) => {
+    const second = newMember({ role });
+    expect((await call('director', 'POST', '', second)).status).toBe(204);
+    const id = await idOf(second.email);
+    expect(id).toBeDefined();
+    expect((await call('director', 'DELETE', `/${id}`)).status).toBe(204);
+  });
+
   it('gives a unique role to one of those invited at the same time', async () => {
-    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.developer]);
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.manager]);
     try {
-      const answers = await Promise.all([1, 2, 3, 4].map(() => call('director', 'POST', '', newMember({ role: 'DEVELOPER' }))));
+      const answers = await Promise.all([1, 2, 3, 4].map(() => call('director', 'POST', '', newMember({ role: 'COLLECTION_MANAGER' }))));
       expect(answers.map((answer) => answer.status).sort()).toEqual([204, 409, 409, 409]);
-      const [invited] = await rows<{ id: string; two_factor_required: boolean }>(
-        "SELECT id, two_factor_required FROM users WHERE role = 'DEVELOPER' AND status = 'INVITED'",
-      );
-      expect(invited!.two_factor_required).toBe(true);
+      const [invited] = await rows<{ id: string }>("SELECT id FROM users WHERE role = 'COLLECTION_MANAGER' AND status = 'INVITED'");
       expect((await call('director', 'DELETE', `/${invited!.id}`)).status).toBe(204);
     } finally {
-      await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.developer]);
+      await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.manager]);
     }
   });
 
@@ -437,13 +441,13 @@ describe('disabling', () => {
   });
 
   it('is undone neither when the role has been taken, nor twice', async () => {
-    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.developer]);
-    const next = await newAccount(test, { role: 'DEVELOPER' });
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.manager]);
+    const next = await newAccount(test, { role: 'COLLECTION_MANAGER' });
     try {
-      expect(await call('director', 'POST', `/${test.s.developer}/enable`)).toMatchObject({ status: 409, body: { code: 'ROLE_TAKEN', holder: 'Nora Test' } });
+      expect(await call('director', 'POST', `/${test.s.manager}/enable`)).toMatchObject({ status: 409, body: { code: 'ROLE_TAKEN', holder: 'Nora Test' } });
     } finally {
       await rows('DELETE FROM users WHERE id = $1', [next.id]);
-      expect((await call('director', 'POST', `/${test.s.developer}/enable`)).status).toBe(204);
+      expect((await call('director', 'POST', `/${test.s.manager}/enable`)).status).toBe(204);
     }
   });
 
@@ -516,21 +520,19 @@ describe('role', () => {
   });
 
   it('gives a unique role to one of those who receive it at the same time', async () => {
-    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.developer]);
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [test.s.manager]);
     const accounts = await Promise.all([1, 2, 3].map(() => newAccount(test)));
     const ids = accounts.map((item) => item.id);
     try {
-      const answers = await Promise.all(ids.map((id) => change('director', id, 'DEVELOPER')));
+      const answers = await Promise.all(ids.map((id) => change('director', id, 'COLLECTION_MANAGER')));
       expect(answers.map((answer) => answer.status).sort()).toEqual([204, 409, 409]);
-      const holders = await rows<{ id: string; two_factor_required: boolean }>(
-        "SELECT id, two_factor_required FROM users WHERE role = 'DEVELOPER' AND status = 'ACTIVE'",
-      );
-      expect(holders).toEqual([{ id: expect.toBeOneOf(ids) as string, two_factor_required: true }]);
+      const holders = await rows<{ id: string }>("SELECT id FROM users WHERE role = 'COLLECTION_MANAGER' AND status = 'ACTIVE'");
+      expect(holders).toEqual([{ id: expect.toBeOneOf(ids) as string }]);
       // Those who did not receive it keep everything of theirs, and nothing is noted.
       expect(await rows("SELECT 1 FROM audit_log WHERE action = 'MEMBER_ROLE_CHANGED' AND entity_id = ANY ($1::uuid[])", [ids])).toHaveLength(1);
     } finally {
       await rows("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = ANY ($1::uuid[])", [ids]);
-      await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.developer]);
+      await rows("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [test.s.manager]);
     }
   });
 
@@ -546,8 +548,8 @@ describe('role', () => {
 
   it('refuses a second holder, and the manager cannot make themselves Director', async () => {
     const { s } = test;
-    for (const role of ['DIRECTOR', 'COLLECTION_MANAGER', 'DEVELOPER'])
-      expect(await change('manager', s.officerB, role)).toMatchObject({ status: 409, body: { code: 'ROLE_TAKEN' } });
+    expect(await change('manager', s.officerB, 'COLLECTION_MANAGER')).toMatchObject({ status: 409, body: { code: 'ROLE_TAKEN' } });
+    expect(await change('manager', s.officerB, 'DIRECTOR')).toMatchObject({ status: 403 });
     expect(await change('manager', s.manager, 'DIRECTOR')).toMatchObject({ status: 403 });
     expect(await rows('SELECT role::text FROM users WHERE id = ANY ($1::uuid[]) ORDER BY 1', [[s.manager, s.officerB]])).toEqual([
       { role: 'CLAIMS_OFFICER' },

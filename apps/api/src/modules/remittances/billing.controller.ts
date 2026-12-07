@@ -139,7 +139,12 @@ export class BillingController {
       },
     });
     const byId = new Map(creditors.map((item) => [item.id, item]));
-    const director = await tx.user.findFirst({ where: { role: 'DIRECTOR', status: 'ACTIVE' }, select: { firstName: true, lastName: true } });
+    // Several Directors (07/12/2026): the first one in office signs, until the firm answers the question.
+    const director = await tx.user.findFirst({
+      where: { role: 'DIRECTOR', status: 'ACTIVE' },
+      orderBy: { createdAt: 'asc' },
+      select: { firstName: true, lastName: true },
+    });
     const values = await SettingValues.read(tx);
     const firm = (field: string) => values.text('firm', 'cabinet', field);
     const year = paris({ year: 'numeric' });
