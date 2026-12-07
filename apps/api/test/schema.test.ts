@@ -535,7 +535,8 @@ describe('rights of the roles inside', () => {
       'claim_deposits INSERT (*)',
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
-      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, siren, status, vat_number)',
+      'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, report_notice_month, siren, status, vat_number)',
+      'creditors UPDATE (report_notice_month)',
       'delegations INSERT (delegate_role, granted_by, kind)',
       'delegations SELECT (*)',
       'delegations UPDATE (withdrawn_at, withdrawn_by)',
@@ -1051,6 +1052,7 @@ describe('rights on the functions', () => {
     // Lifting a STOP: by the team, the function asks who again.
     ['lift_sms_stop', ['staff']],
     ['queue_scheduled_reports', ['worker']],
+    ['queue_report_notices', ['worker']],
     ['forget_case_messages', []],
     ['tell_sending_failed', ['worker']],
     ['hook_secret', ['hook']],
@@ -1120,6 +1122,8 @@ describe('rights on the functions', () => {
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',
       'queue_scheduled_reports',
+      // « Votre rapport mensuel est disponible » (proposition 13): the clock notes the month told.
+      'queue_report_notices',
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',

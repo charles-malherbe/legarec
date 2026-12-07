@@ -1,9 +1,11 @@
 import {
   emailSchemas,
+  reportNoticeEmail,
   scheduledReportEmail,
   staffMessage,
   type AutomaticEmail,
   type EmailConfig,
+  type ReportNoticeEmailData,
   type ScheduledReportEmailData,
   type StaffMessageData,
 } from '@legarec/contracts';
@@ -55,6 +57,13 @@ export class EmailRenderer {
     const parsed = scheduledReportEmail.parse(data);
     const subject = oneLine(`Rapport programmé : ${parsed.report.title}`);
     return { subject, html: this.body('scheduled-report')({ ...parsed, config, subject }) };
+  }
+
+  /** « Votre rapport mensuel est disponible », to an account of a creditor (proposition 13): an addition outside the kit. */
+  renderReportNotice(data: ReportNoticeEmailData, config: EmailConfig): RenderedEmail {
+    const parsed = reportNoticeEmail.parse(data);
+    const subject = oneLine(`Votre rapport mensuel est disponible : ${parsed.report.month_label}`);
+    return { subject, html: this.body('creditor-report-available')({ ...parsed, config, subject }) };
   }
 
   private body(name: string): Handlebars.TemplateDelegate {
