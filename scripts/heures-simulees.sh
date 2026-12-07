@@ -55,16 +55,21 @@ fi
 fake() { env LD_PRELOAD="$lib" FAKETIME="$offset" FAKETIME_DONT_FAKE_MONOTONIC=1 "$@"; }
 
 if [ "$mode" = docker ]; then
-  # The images of verifier.yml, named by their digest; PostgreSQL with the libfaketime of its own Debian.
+  # The images of verifier.yml, named by their digest. PostgreSQL with the libfaketime of its own Debian, for the server
+  # alone, as below: initdb and the server of the first start, run by the entrypoint of the image, keep the true clock.
+  # The entrypoint ends by `exec postgres`, found first in /usr/local/bin.
   image() { sed -n "s|^ *image: \\($1:[^ ]*\\)\$|\\1|p" .github/workflows/verifier.yml | head -n 1; }
   postgres="$(image postgres)"
   valkey="$(image valkey/valkey)"
   [ -n "$postgres" ] && [ -n "$valkey" ] || { echo 'Images absentes de verifier.yml.' >&2; exit 1; }
-  printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends libfaketime && rm -rf /var/lib/apt/lists/*\n' "$postgres" |
-    docker build --quiet --tag legarec-heures-postgres - > /dev/null
-  docker run --detach --rm --name legarec-heures-postgres --env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 \
-    --env "FAKETIME=$offset" --env FAKETIME_DONT_FAKE_MONOTONIC=1 --env "POSTGRES_PASSWORD=$password" \
-    --publish "127.0.0.1:$pg_port:5432" legarec-heures-postgres > /dev/null
+  docker build --quiet --tag legarec-heures-postgres - > /dev/null << EOF
+FROM $postgres
+RUN apt-get update && apt-get install -y --no-install-recommends libfaketime && rm -rf /var/lib/apt/lists/*
+RUN printf '#!/bin/sh\\nexec env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 "/usr/lib/postgresql/\$PG_MAJOR/bin/postgres" "\$@"\\n' > /usr/local/bin/postgres && chmod 755 /usr/local/bin/postgres
+EOF
+  # Kept when it stops, for its log; removed at the end anyway.
+  docker run --detach --name legarec-heures-postgres --env "FAKETIME=$offset" --env FAKETIME_DONT_FAKE_MONOTONIC=1 \
+    --env "POSTGRES_PASSWORD=$password" --publish "127.0.0.1:$pg_port:5432" legarec-heures-postgres > /dev/null
   docker run --detach --rm --name legarec-heures-valkey --publish "127.0.0.1:$valkey_port:6379" "$valkey" valkey-server --save '' --databases 64 > /dev/null
   admin=postgres
   # Over TCP: the server the image starts for its own setup listens on its socket only.
@@ -73,7 +78,7 @@ if [ "$mode" = docker ]; then
     if docker exec legarec-heures-postgres pg_isready -h 127.0.0.1 -U postgres > /dev/null 2>&1; then ready=true && break; fi
     sleep 1
   done
-  [ "$ready" = true ] || { echo 'PostgreSQL ne répond pas.' >&2; exit 1; }
+  [ "$ready" = true ] || { docker logs --tail 40 legarec-heures-postgres >&2 || true; echo 'PostgreSQL ne répond pas.' >&2; exit 1; }
   now() { docker exec --env "PGPASSWORD=$password" legarec-heures-postgres psql -h 127.0.0.1 -U postgres -d postgres -Atc 'SELECT now()'; }
 else
   node infra/dev/services.mjs install
