@@ -31,11 +31,17 @@ export const refusalOf = (error: unknown) => {
 };
 /** Who may send beyond the cap of contacts, with a reason (question 214): the API and PostgreSQL ask it again. */
 const OVERRIDERS = new Set(['COLLECTION_MANAGER', 'DIRECTOR']);
-/**
- * By text, a reminder is not linked to the space yet (the API refuses it): said by the button, before any confirmation.
- * Before the first letter, the rule of the first letter is said instead, the button disabled.
- */
-const SMS_SOON = 'la relance par SMS n’est pas encore reliée à l’espace ; écrivez au débiteur depuis la page SMS.';
+/** A number that receives an SMS: a French mobile, or a number abroad (as the API). */
+const isMobile = (value: string) => /^(0[67]\d{8}|\+[1-9]\d{6,14})$/u.test(value.replace(/[\s.]/gu, ''));
+/** The refusals of an SMS that are no rule of the reminders, in the words of the screen (as a payment link). */
+const SMS_REFUSALS: Record<string, string> = {
+  STOPPED: 'ce numéro a répondu STOP : il ne reçoit plus de SMS',
+};
+/** Why a reminder by SMS was refused, the code of the API with its words; null for any other failure. */
+const smsRefusalOf = (error: unknown) => {
+  const code = error instanceof ApiError && error.status === 409 ? (error.body as { code?: unknown } | null)?.code : null;
+  return typeof code === 'string' && SMS_REFUSALS[code] ? { code, text: SMS_REFUSALS[code] } : null;
+};
 /** How long the confirmation of a registered letter waits for the register before saying it out of reach (lot 8). */
 const REGISTER_WAIT = 4000;
 /** The answer of `promise`, or null once `ms` have passed. */
@@ -65,17 +71,19 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
   const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
   const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
   const [recipient, setRecipient] = useState(data.firstLetter ? data.mainContact.email : data.mainContact.address);
-  const [refusal, setRefusal] = useState<ReturnType<typeof refusalOf>>(null);
-  // An e-mail only leaves for an address of the case: the API refuses any other.
+  const [refusal, setRefusal] = useState<{ code: string; text: string } | null>(null);
+  // An e-mail only leaves for an address of the case, an SMS for one of its mobiles: the API refuses any other.
   const addresses = data.contacts.filter((contact) => contact.kind === 'EMAIL').map((contact) => contact.value);
-  const numbers = data.invoices.map((invoice) => invoice.number).join(', ');
-  const [message, setMessage] = useState(
-    `Madame, Monsieur,\n\nNous intervenons pour le compte de notre client ${data.creditor}. Malgré nos précédentes relances, les factures ${numbers}, d'un montant total de ${formatCents(data.principal)}, restent impayées. Nous vous remercions de procéder au règlement sous 8 jours.${data.firstLetter ? `\n\nRéférence de notre premier courrier : ${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}.` : ''}`,
-  );
+  const mobiles = data.contacts.filter((contact) => contact.kind === 'PHONE' && isMobile(contact.value)).map((contact) => contact.value);
   const registered = channel === 'REGISTERED_LETTER';
   const byEmail = channel === 'EMAIL';
-  /** An e-mail and a registered letter leave with the validated text of their template (questions 212 and 210). */
-  const validated = byEmail || registered;
+  const bySms = channel === 'SMS';
+  /**
+   * Every reminder leaves with the text of its template, nothing typed (questions 212 and 210): the validated e-mail or
+   * letter of its level; by SMS, « Relance SMS J+21 » as published in Paramètres › Modèles (07/12/2026), and never a
+   * formal notice (question 384).
+   */
+  const smsNotice = bySms && template === 'FORMAL_NOTICE';
   /**
    * Only a registered letter becomes the first letter, and nothing leaves before it (question 83): no e-mail, no SMS, no
    * firm reminder. Every reminder after it recalls its reference and date.
@@ -107,27 +115,29 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
     setChannel(picked);
     setRefusal(null);
     const { email, phone, address } = data.mainContact;
-    setRecipient(picked === 'SMS' ? phone : picked === 'EMAIL' ? email : address);
+    setRecipient(picked === 'SMS' ? (isMobile(phone) ? phone : (mobiles[0] ?? '')) : picked === 'EMAIL' ? email : address);
   };
   const details = (address: ConfirmDetail[] = []) => [
     { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
     { k: 'Canal', v: labelOf(CHANNELS, channel) },
     { k: 'Modèle', v: labelOf(TEMPLATES, template) },
-    { k: 'Destinataire', v: byEmail ? emailText(recipient) : channel === 'SMS' ? phoneText(recipient) : recipient },
+    { k: 'Destinataire', v: byEmail ? emailText(recipient) : bySms ? phoneText(recipient) : recipient },
     ...address,
-    // What the e-mail or the letter of this level announces (question 213). For texts, not open yet, nothing exact to show.
-    ...(validated ? [{ k: 'Montant', v: formatCents(reminderAmount(LEVELS[template], data)) }] : []),
+    // What the e-mail or the letter of this level announces (question 213); an SMS says the principal still due.
+    ...(bySms
+      ? [{ k: 'Texte', v: 'Modèle « Relance SMS J+21 » en service, avec « STOP : répondez STOP »' }]
+      : [{ k: 'Montant', v: formatCents(reminderAmount(LEVELS[template], data)) }]),
     { k: 'Premier courrier', v: data.firstLetter ? `${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}` : 'Cette relance' },
   ];
   /** Sends; a refusal of a rule of the firm is said in the form, and nothing has left. */
   const post = async (capOverride?: string) => {
     try {
-      // An e-mail or a letter leaves with the validated text of its template: no typed text is sent nor kept.
+      // Every reminder leaves with the text of its template: no typed text is sent nor kept.
       await change(`/cases/${data.id}/reminders`, {
-        body: { channel, template, recipient, ...(validated ? {} : { message }), ...(capOverride ? { capOverride } : {}) },
+        body: { channel, template, recipient, ...(capOverride ? { capOverride } : {}) },
       });
     } catch (error) {
-      const reason = refusalOf(error);
+      const reason = refusalOf(error) ?? smsRefusalOf(error);
       if (!reason) throw error;
       setRefusal(reason);
       return;
@@ -135,7 +145,7 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
     toast({ message: capOverride ? 'Relance envoyée, en dérogation au plafond de contacts.' : 'Relance envoyée.' });
     onClose();
   };
-  const mayOverride = byEmail && OVERRIDERS.has(user.role) && refusal?.code === 'CONTACT_CAP';
+  const mayOverride = (byEmail || bySms) && OVERRIDERS.has(user.role) && refusal?.code === 'CONTACT_CAP';
   /** Question 214: one reminder beyond the cap, with a reason kept on the sending. */
   const override = () =>
     confirm({
@@ -187,6 +197,14 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
           ) : registered ? (
             // The letter leaves for the postal address of the case, as the post reads it: changed on the case only.
             <Champ label="Destinataire" value={recipient} readOnly onChange={setRecipient} />
+          ) : bySms && mobiles.length > 0 ? (
+            <Champ
+              label="Destinataire"
+              type="select"
+              value={recipient}
+              options={mobiles.map((mobile) => ({ value: mobile, label: phoneText(mobile) }))}
+              onChange={setRecipient}
+            />
           ) : (
             <Champ label="Destinataire" value={recipient} onChange={setRecipient} />
           )}
@@ -200,7 +218,14 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
             text="Le courrier part avec le texte validé du modèle, en lettre recommandée avec accusé de réception, à l’adresse postale du dossier. Une copie est classée dans les documents du dossier."
           />
         ) : (
-          <Champ label="Message" type="textarea" rows={7} value={message} onChange={setMessage} />
+          <Alerte
+            tone="info"
+            compact
+            text="Par SMS, la relance part avec le texte du modèle « Relance SMS J+21 » en service dans Paramètres › Modèles, suivi de « STOP : répondez STOP », vers un mobile du dossier."
+          />
+        )}
+        {smsNotice && !blocked && (
+          <Alerte tone="danger" compact text="Une mise en demeure ne part pas par SMS : choisissez l’e-mail ou le courrier recommandé." />
         )}
         {blocked && (
           <Alerte
@@ -213,13 +238,7 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
         <div className={layout.end}>
           <Bouton variant="secondary" label="Annuler" onPress={onClose} />
           {mayOverride && <Bouton variant="secondary" label="Déroger au plafond" onPress={override} />}
-          <Bouton
-            label="Envoyer la relance"
-            loading={comparing}
-            disabled={blocked || !recipient.trim() || (!validated && !message.trim())}
-            soon={channel === 'SMS' && !blocked ? SMS_SOON : undefined}
-            onPress={() => void send()}
-          />
+          <Bouton label="Envoyer la relance" loading={comparing} disabled={blocked || smsNotice || !recipient.trim()} onPress={() => void send()} />
         </div>
       </div>
     </Carte>

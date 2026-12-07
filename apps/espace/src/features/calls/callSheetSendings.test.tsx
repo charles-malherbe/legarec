@@ -92,13 +92,34 @@ describe('the request to the creditor of the call sheet (07/12/2026)', () => {
     expect(callState.sheets.at(-1)?.dispute).toMatchObject({ askCreditor: true, accounts: 2 });
   });
 
-  it('greys the e-mail of the sheet, which the API does not send yet', async () => {
+  it('sends the recap by e-mail after the confirmation, to the usable address of the case (07/12/2026)', async () => {
     await dispute();
+    // A dispute that suspends the reminders suspends what would go to the debtor.
     greyed(/^Envoyer un récapitulatif de l’échange par e-mail/u);
+    expect(screen.getByText('Les envois au débiteur sont suspendus par le litige.')).toBeVisible();
     await userEvent.keyboard('1');
     expect(await screen.findByText('Code 3CX : PROMESSE')).toBeVisible();
-    greyed(/^Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur/u);
-    expect(screen.getByText('Bientôt disponible : l’e-mail au débiteur depuis la fiche d’appel n’est pas encore relié à l’espace.')).toBeVisible();
+    const box = screen.getByRole('checkbox', { name: /^Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur/u });
+    expect(box).toBeEnabled();
+    expect(box).not.toBeChecked();
+    expect(screen.getByText('Depuis votre boîte e-mail, à compta@batiplus.example, après confirmation.')).toBeVisible();
+    await userEvent.click(box);
+    await save();
+    const dialog = within(await screen.findByRole('alertdialog'));
+    expect(dialog.getByText('E-mail de confirmation de promesse à compta@batiplus.example')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Enregistrer et envoyer' }));
+    expect(await screen.findByText(/^Fiche enregistrée pour Bâtiplus SAS : promesse de paiement/u)).toBeVisible();
+    expect(callState.sheets.at(-1)).toMatchObject({ outcome: 'PROMISE_TO_PAY', sendRecap: true, recapRecipient: 'compta@batiplus.example' });
+    expect((await demo()).history.map((entry) => entry.title)).toContain('Récapitulatif d’appel envoyé');
+  });
+
+  it('greys the recap when nobody answered', async () => {
+    openAs('cl', '/appels');
+    await screen.findByRole('heading', { name: "Qualifier l'appel" });
+    await userEvent.keyboard('7');
+    expect(await screen.findByText('Code 3CX : NON_REPONSE')).toBeVisible();
+    greyed(/^Envoyer un récapitulatif de l’échange par e-mail/u);
+    expect(screen.getByText('Pas de récapitulatif quand personne n’a répondu.')).toBeVisible();
   });
 
   it('is refused by the simulations as by the API: the recap, a request without its number of accounts or with another one', async () => {
@@ -122,9 +143,12 @@ describe('the request to the creditor of the call sheet (07/12/2026)', () => {
     const changed = await call('cl', '/calls/demo/qualification', { ...sheet, dispute: { ...sheet.dispute!, accounts: 2 } });
     expect(changed.status).toBe(409);
     expect(await changed.json()).toEqual({ code: 'CHANGED' });
-    const recap = await call('cl', '/calls/demo/qualification', { ...sheet, sendRecap: true });
+    expect((await call('cl', '/calls/demo/qualification', { ...sheet, sendRecap: true })).status).toBe(422);
+    const recap = await call('cl', '/calls/demo/qualification', { ...sheet, sendRecap: true, recapRecipient: 'compta@batiplus.example' });
     expect(recap.status).toBe(409);
-    expect(await recap.json()).toEqual({ code: 'NOT_AVAILABLE' });
+    expect(await recap.json()).toEqual({ code: 'CASE_DISPUTED' });
+    const invalid = await call('cl', '/calls/demo/qualification', { ...sheet, sendRecap: true, recapRecipient: 'j.ferrand@batiplus.example' });
+    expect(await invalid.json()).toEqual({ code: 'UNKNOWN_RECIPIENT' });
     expect(callState.sheets).toHaveLength(0);
     expect((await demo()).creditorRequests).toEqual([]);
     expect((await call('cl', '/calls/demo/qualification', sheet)).status).toBe(204);

@@ -15,6 +15,7 @@ import { postalOf, streetLinesOf } from '../../letters/postal';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
+import { databaseCode } from '../../platform/database/codes';
 import { Database } from '../../platform/database/database';
 import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { dayOf, timeOf } from '../../platform/format';
@@ -27,6 +28,8 @@ import { nextInstallment, PLAN_INSTALLMENTS, respectedOf } from '../payments/pla
 import { SettingValues } from '../settings/values';
 import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod, LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
+import { MessageCaps } from './message-caps';
+import { smsReminderText } from './sms-reminder';
 
 type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/reminders']>;
 type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN' | 'CLEARANCE';
@@ -47,6 +50,8 @@ const NEXT_IN_BATCH: readonly (BatchTemplate | undefined)[] = ['FRIENDLY', 'FIRM
 const GAP_MS = REMINDER_GAP_DAYS * 86_400_000;
 const UNCERTAIN_MS = UNCERTAIN_BLOCK_HOURS * 3_600_000;
 const refused = (reason: SendingRefusal) => conflict(reason);
+/** A number that receives an SMS: a French mobile, or a number abroad (as a payment link). */
+const MOBILE = /^(0[67][0-9]{8}|\+[1-9][0-9]{6,14})$/u;
 /** A document says what it says: no delay is written in it. */
 const LETTER_DELAY_UNUSED = 8;
 
@@ -177,6 +182,7 @@ export class SendingsService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Ledgers) private readonly ledgers: Ledgers,
+    @Inject(MessageCaps) private readonly caps: MessageCaps,
   ) {}
 
   /**
@@ -229,8 +235,7 @@ export class SendingsService {
     if (!found) throw notFound();
     if (!(await mayActOn(caseId)(tx))) throw forbidden();
     if (body.channel === 'REGISTERED_LETTER') return this.remindByLetter(found, body.template, 'REGISTERED_LETTER');
-    // Texts are with lot R.
-    if (body.channel !== 'EMAIL') throw refused('NOT_AVAILABLE');
+    if (body.channel === 'SMS') return this.remindBySms(found, body);
     const rules = await this.rules();
     const stopped = this.ofCase(found, rules.now);
     if (stopped) throw refused(stopped);
@@ -243,6 +248,51 @@ export class SendingsService {
     if (override !== undefined && !OVERRIDERS.has(currentStaffRole() ?? '')) throw forbidden();
     const refusal = (await this.queue([found], rules, () => ({ contactId: contact.id, template: body.template, override }))).get(found.id);
     if (refusal) throw refused(refusal);
+  }
+
+  /**
+   * A reminder by SMS (07/12/2026, question 384), through SMS Partner (simulated outside `SMSPARTNER_ENV=production`): the
+   * text of « Relance SMS J+21 » in service, filled with the case, to a mobile of the case, as an SMS of the team (the
+   * conversation of the number, `app.queue_case_sms`, task `staff-sms`). The rules of an e-mail reminder: the case open, no
+   * collective procedure, dispute, litigation, respected plan nor promise until its day, the first letter sent; then the
+   * hours of SMS, a number that answered STOP, the cap of SMS of the debtor (overridden with a reason by the manager, or the
+   * Director on their cases). A formal notice never leaves by SMS. No SIREN asked: the text names none.
+   */
+  private async remindBySms(found: Found, body: Reminder): Promise<void> {
+    const { tx } = this.database;
+    this.caps.mayOverride(body.capOverride);
+    if (body.template === 'FORMAL_NOTICE') throw refused('NOT_AVAILABLE');
+    const now = this.clock.now();
+    if (found.closedOn || found.anonymizedAt) throw refused('CASE_CLOSED');
+    const suspended = suspensionOf(found.status, found._count.plans, promisedUntil(found.calls, dayOf(now)), found.insolvent);
+    if (suspended) throw refused(suspended);
+    if (!found.firstLetterReference || !found.firstLetterOn) throw refused('NO_FIRST_LETTER');
+    const phone = normalized('PHONE', body.recipient);
+    // Only a mobile of the case that has not been marked invalid.
+    const usable = await tx.caseContact.count({
+      where: { caseId: found.id, kind: 'PHONE', invalidatedAt: null, status: { not: 'INVALID' }, valueNormalized: phone },
+    });
+    if (!usable || !MOBILE.test(phone)) throw refused('UNKNOWN_RECIPIENT');
+    const settings = await SettingValues.read(tx);
+    if (contactHours((field) => settings.text('firm', 'relances', field)).outsideHours('SMS', dayOf(now), timeOf(now))) throw refused('OUTSIDE_HOURS');
+    const written = await smsReminderText(tx, this.ledgers, { caseId: found.id, today: dayOf(now), portal: this.config.DEBTOR_PORTAL_URL });
+    if ('refusal' in written) throw refused(written.refusal);
+    let row: { exchange: string | null; refusal: string | null } | undefined;
+    try {
+      [row] = await tx.$queryRaw<
+        { exchange: string | null; refusal: string | null }[]
+      >`SELECT * FROM app.queue_case_sms(${found.id}::uuid, ${phone}, ${written.text})`;
+    } catch (error) {
+      const code = databaseCode(error);
+      if (code === '42501') throw forbidden();
+      if (code === '22023') throw refused('UNKNOWN_RECIPIENT');
+      throw error;
+    }
+    if (!row?.exchange) throw conflict('STOPPED');
+    // The cap of SMS of the debtor, all creditors together (question 241): beyond it, the request is taken back whole.
+    await this.caps.check(row.exchange, 'SMS', body.capOverride);
+    await this.outbox.add({ queue: 'sms', name: 'staff-sms', payload: { exchangeId: row.exchange } });
+    await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'REMINDER_SENT', 'Relance envoyée', 'SMS · Relance SMS J+21', 'info'::event_tone, false)`;
   }
 
   /**

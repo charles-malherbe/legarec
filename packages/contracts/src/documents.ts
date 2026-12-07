@@ -154,6 +154,7 @@ export const sendingRefusal = z.enum([
   'INSTALLMENT_CHANGED',
   'NO_PLAN_PROPOSED',
   'ADDRESS_TO_CHECK',
+  'NOTHING_DUE',
 ]);
 export type SendingRefusal = z.infer<typeof sendingRefusal>;
 export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
@@ -186,6 +187,8 @@ export const SENDING_REFUSALS: Record<SendingRefusal, string> = {
   INSTALLMENT_CHANGED: 'la prochaine échéance n’est plus celle qui a été confirmée',
   // A letter came back for want of a right address (lot 7): no letter leaves until the address is confirmed or changed.
   ADDRESS_TO_CHECK: 'adresse à vérifier : le dernier courrier est revenu',
+  // A reminder by SMS names what is owed (07/12/2026): nothing left to pay, nothing to remind.
+  NOTHING_DUE: 'plus rien n’est dû sur ce dossier',
 };
 /**
  * Why « Envoyer » of Documents refused a document (409), or why its letter failed afterwards (question 210): the rules of

@@ -1,7 +1,9 @@
 import {
   CALL_OUTCOMES,
   callDisputeRequest,
+  callRecapTexts,
   contactHours,
+  RECAP_OUTCOMES,
   formatPhone,
   TCX_CODES,
   type CallQualification,
@@ -509,7 +511,7 @@ export class CallsService {
   /**
    * The sheet of the call (8 qualifications, the code of TCX_CODES), on the last call of the caller on the case, or on a
    * call noted now. A callback plans a call in the agenda; the calls planned up to today on the case are done. The recap
-   * by e-mail comes with its own lot: refused before anything is written. The SMS with the payment link leaves, by the
+   * by e-mail (07/12/2026) leaves last, from the colleague's mailbox, by the rules of a payment link. The SMS with the payment link leaves, by the
    * rules of a payment link. A dispute with the reminders suspended puts the case in dispute, with its reason in the
    * history (app.dispute_by_call); otherwise only the call is noted. « Demander l'avis du créancier » of a dispute asks the
    * creditor in « Demandes » of its space, as from the case (07/12/2026); refused, the whole sheet is.
@@ -524,8 +526,10 @@ export class CallsService {
       (sheet.outcome === 'DISPUTE' || sheet.dispute === null) &&
       (sheet.outcome === 'ABSENT' || sheet.absent === null);
     if (!matches) throw invalid({ fields: ['outcome'] });
+    // The recap tells what was said: only after a call where somebody answered, to the address the confirmation showed.
+    if (sheet.sendRecap && !RECAP_OUTCOMES.includes(sheet.outcome)) throw invalid({ fields: ['sendRecap'] });
+    if (sheet.sendRecap && !sheet.recapRecipient) throw invalid({ fields: ['recapRecipient'] });
     const found = await this.acting(actor, caseId);
-    if (sheet.sendRecap) throw conflict('NOT_AVAILABLE');
     // The SMS with the link to the payment portal (lot T): its rules hold, and refuse the sheet with it.
     if (sheet.absent?.smsLink) await this.links.toMobile(found.id);
     const { tx } = this.database;
@@ -573,6 +577,22 @@ export class CallsService {
     if (sheet.dispute?.askCreditor && sheet.dispute.accounts !== undefined) {
       const { reason, accounts } = sheet.dispute;
       await askCreditor(tx, this.outbox, { caseId: found.id, topic: 'OTHER', text: callDisputeRequest(reason), accounts, detail: 'Avis sur la contestation' });
+    }
+    // Last, as the case now stands: a dispute that suspends the reminders refuses it, and the whole sheet with it.
+    if (sheet.sendRecap && sheet.recapRecipient) {
+      const facts = await tx.case.findUniqueOrThrow({
+        where: { id: found.id },
+        select: { reference: true, creditor: { select: { name: true } }, debtor: { select: { kind: true } } },
+      });
+      const texts = callRecapTexts({
+        reference: facts.reference,
+        creditor: facts.creditor.name,
+        day: dayOf(now),
+        portalUrl: this.config.DEBTOR_PORTAL_URL,
+        individual: facts.debtor.kind === 'INDIVIDUAL',
+        sheet,
+      });
+      await this.links.recap(found.id, sheet.recapRecipient, texts);
     }
   }
 

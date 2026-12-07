@@ -43,6 +43,44 @@ export class PaymentLinks {
 
   async send(id: string, body: Body): Promise<void> {
     this.caps.mayOverride(body.capOverride);
+    const found = await this.ruled(id, body.channel);
+    const texts = paymentLinkTexts({ reference: found.reference, portalUrl: this.config.DEBTOR_PORTAL_URL, individual: found.debtor.kind === 'INDIVIDUAL' });
+    const exchange = body.channel === 'EMAIL' ? await this.byEmail(found.id, body.recipient, texts) : await this.bySms(found.id, body.recipient, texts.sms);
+    // The cap of the debtor, with the reminders and the messages (question 241): beyond it, the request is taken back whole.
+    await this.caps.check(exchange, body.channel, body.capOverride);
+    await this.outbox.add(
+      body.channel === 'EMAIL'
+        ? { queue: 'staff-email', name: 'staff-email', payload: { exchangeId: exchange } }
+        : { queue: 'sms', name: 'staff-sms', payload: { exchangeId: exchange } },
+    );
+    await this.database.tx
+      .$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'PAYMENT_LINK_SENT', 'Lien de paiement envoyé', ${body.channel === 'EMAIL' ? 'E-mail' : 'SMS'}, 'info'::event_tone, false)`;
+  }
+
+  /**
+   * « Envoyer un récapitulatif de l’échange par e-mail » of the sheet of a call (07/12/2026, question 383): its texts written
+   * by the caller (`callRecapTexts`), from the colleague's OVH mailbox, to a usable address of the case, with the rules of a
+   * payment link (its last paragraph is one) and the cap of e-mails. Refused with its reason, and the sheet with it.
+   */
+  async recap(caseId: string, recipient: string, texts: { subject: string; paragraphs: string[] }): Promise<void> {
+    const found = await this.ruled(caseId, 'EMAIL');
+    // An address marked invalid on the case receives nothing, whatever it once was.
+    const usable = await this.database.tx.caseContact.count({
+      where: { caseId: found.id, kind: 'EMAIL', invalidatedAt: null, status: { not: 'INVALID' }, valueNormalized: normalized('EMAIL', recipient) },
+    });
+    if (!usable) throw refused('UNKNOWN_RECIPIENT');
+    const exchange = await this.byEmail(found.id, recipient, texts);
+    await this.caps.check(exchange, 'EMAIL', undefined);
+    await this.outbox.add({ queue: 'staff-email', name: 'staff-email', payload: { exchangeId: exchange } });
+    await this.database.tx
+      .$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'CALL_RECAP_SENT', 'Récapitulatif d’appel envoyé', 'E-mail', 'info'::event_tone, false)`;
+  }
+
+  /**
+   * The case of a message to its debtor, read (404) and acted on (403), with the rules that refuse it before anything is
+   * written: the case open, no collective procedure, dispute nor litigation, the first letter sent, the hours of the channel.
+   */
+  private async ruled(id: string, channel: 'EMAIL' | 'SMS') {
     const { tx } = this.database;
     const found = await tx.case.findFirst({
       where: { id },
@@ -70,17 +108,8 @@ export class PaymentLinks {
     if (!found.firstLetterOn || !found.firstLetterReference) throw refused('NO_FIRST_LETTER');
     const now = this.clock.now();
     const settings = await SettingValues.read(tx);
-    if (contactHours((field) => settings.text('firm', 'relances', field)).outsideHours(body.channel, dayOf(now), timeOf(now))) throw refused('OUTSIDE_HOURS');
-    const texts = paymentLinkTexts({ reference: found.reference, portalUrl: this.config.DEBTOR_PORTAL_URL, individual: found.debtor.kind === 'INDIVIDUAL' });
-    const exchange = body.channel === 'EMAIL' ? await this.byEmail(found.id, body.recipient, texts) : await this.bySms(found.id, body.recipient, texts.sms);
-    // The cap of the debtor, with the reminders and the messages (question 241): beyond it, the request is taken back whole.
-    await this.caps.check(exchange, body.channel, body.capOverride);
-    await this.outbox.add(
-      body.channel === 'EMAIL'
-        ? { queue: 'staff-email', name: 'staff-email', payload: { exchangeId: exchange } }
-        : { queue: 'sms', name: 'staff-sms', payload: { exchangeId: exchange } },
-    );
-    await tx.$executeRaw`SELECT app.add_case_event(${found.id}::uuid, 'PAYMENT_LINK_SENT', 'Lien de paiement envoyé', ${body.channel === 'EMAIL' ? 'E-mail' : 'SMS'}, 'info'::event_tone, false)`;
+    if (contactHours((field) => settings.text('firm', 'relances', field)).outsideHours(channel, dayOf(now), timeOf(now))) throw refused('OUTSIDE_HOURS');
+    return found;
   }
 
   /**

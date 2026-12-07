@@ -764,7 +764,7 @@ describe('rights of the roles inside', () => {
       'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
       'exchanges INSERT (author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, in_reply_to, mailbox_id, on_behalf_of_id, state, subject, text)',
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
-      'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, with_statement)',
+      'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, text, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
       'creditor_contacts SELECT (creditor_id, email, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
@@ -1104,6 +1104,8 @@ describe('rights on the functions', () => {
     ['receive_sms', ['hook']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
+    ['mask_received_text', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
     ['debtor_contacts', []],
     ['check_message_cap', ['staff']],
@@ -1180,7 +1182,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',

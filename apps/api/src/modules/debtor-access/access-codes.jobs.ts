@@ -5,8 +5,10 @@ import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { bindingOf } from './access-codes';
+import { maskLinkedSms } from './code-out';
 
 const BATCH = 200;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const inCharge = async (tx: Transaction) => {
   const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.acts_as_director('TECHNICAL') AS may`;
   return row?.may === true;
@@ -57,6 +59,19 @@ export const accessCodeJobs = (vault: Vault): Record<string, JobDefinition> => (
     run: async ({ authorize }) => {
       const { unreadable } = await reseal(await authorize(inCharge), vault);
       if (unreadable) throw new GiveUp('UNREADABLE_CODES');
+    },
+  },
+  // Queued by the manager who links an SMS conversation to a case (07/12/2026): its received messages are read again
+  // without the code of the debtor of that case. Harmless when run again.
+  'linked-sms-codes': {
+    from: ['STAFF'],
+    repeatable: true,
+    run: async ({ payload, authorize }) => {
+      const conversation = typeof payload.conversation === 'string' && UUID.test(payload.conversation) ? payload.conversation : null;
+      if (!conversation) throw new GiveUp('NO_IDENTIFIER');
+      // Whoever linked it still reads the conversation, now on its case.
+      const asApplication = await authorize(async (tx) => (await tx.conversation.count({ where: { id: conversation, caseId: { not: null } } })) === 1);
+      await asApplication((tx) => maskLinkedSms(tx, vault, conversation));
     },
   },
 });

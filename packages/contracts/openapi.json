@@ -4864,7 +4864,8 @@
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
                               "NO_PLAN_PROPOSED",
-                              "ADDRESS_TO_CHECK"
+                              "ADDRESS_TO_CHECK",
+                              "NOTHING_DUE"
                             ]
                           }
                         },
@@ -13646,7 +13647,8 @@
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
                               "NO_PLAN_PROPOSED",
-                              "ADDRESS_TO_CHECK"
+                              "ADDRESS_TO_CHECK",
+                              "NOTHING_DUE"
                             ]
                           }
                         },
@@ -13732,7 +13734,8 @@
                               "NO_NEXT_INSTALLMENT",
                               "INSTALLMENT_CHANGED",
                               "NO_PLAN_PROPOSED",
-                              "ADDRESS_TO_CHECK"
+                              "ADDRESS_TO_CHECK",
+                              "NOTHING_DUE"
                             ]
                           }
                         },
