@@ -34,8 +34,8 @@ const arrive = async (sender: string, text: string, type: 'response' | 'stop' = 
 const reports = () =>
   readSmsReports(worker.asWorker, {
     vault: new Vault(test.config),
-    real: false,
-    api: test.config.API_PUBLIC_URL,
+    real: () => false,
+    api: () => 'https://api.legarec.fr',
     simulated: worker.smsApi,
     client: () => Promise.reject(new Error('never')),
     logger: createLogger('silent'),
@@ -380,8 +380,8 @@ describe('the alerts of the Director', () => {
   const alerts = () =>
     sendDirectorAlerts(worker.asWorker, {
       vault: new Vault(test.config),
-      real: false,
-      api: test.config.API_PUBLIC_URL,
+      real: () => false,
+      api: () => 'https://api.legarec.fr',
       simulated: worker.smsApi,
       client: () => Promise.reject(new Error('never')),
       logger: createLogger('silent'),

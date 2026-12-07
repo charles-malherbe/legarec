@@ -6,7 +6,7 @@ import { aiSettings } from '../../ai/ai.jobs';
 import { EMAIL_DRAFT_SETTING } from '../../ai/email.jobs';
 import { emailDraftOutput } from '../../ai/prompts/email-draft';
 import { emailTriageOutput } from '../../ai/prompts/email-triage';
-import { aiSetup } from '../../ai/provider';
+import { readAiSetup } from '../settings/services';
 import { emailConfigOf } from '../../emails/config';
 import { Staff } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
@@ -203,7 +203,7 @@ export class EmailsController {
           select: { exchangeId: true, caseId: true, feature: true, outcome: true, output: true, decision: true },
         })
       : [];
-    const draftsOn = aiSetup(this.config) !== null && aiSettings(values, EMAIL_DRAFT_SETTING).on;
+    const draftsOn = (await readAiSetup(tx, this.config.NODE_ENV)) !== null && aiSettings(values, EMAIL_DRAFT_SETTING).on;
     const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
       SELECT count(*)::int AS total,
         count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
@@ -445,7 +445,7 @@ export class EmailsController {
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
     if (!thread.caseId) throw new ApiError(422, 'NO_CASE');
-    if (!aiSetup(this.config) || !aiSettings(await SettingValues.read(tx), EMAIL_DRAFT_SETTING).on) throw new ApiError(409, 'AI_OFF');
+    if (!(await readAiSetup(tx, this.config.NODE_ENV)) || !aiSettings(await SettingValues.read(tx), EMAIL_DRAFT_SETTING).on) throw new ApiError(409, 'AI_OFF');
     const last = await tx.exchange.findFirst({
       where: { conversationId: id, direction: 'IN' },
       orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],

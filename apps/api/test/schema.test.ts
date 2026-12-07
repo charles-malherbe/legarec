@@ -1004,6 +1004,8 @@ describe('rights on the functions', () => {
     ...['internal_key', 'first_internal_key'].map((name) => [name, ['staff', 'worker']] as [string, string[]]),
     // The two keys of the bucket of the documents, for whoever handles a file.
     ['storage_keys', ['debtor', 'partner', 'staff', 'worker']],
+    // The settings of the services (07/12/2026), for whoever handles a file or the AI: those keys alone, never a secret.
+    ['service_settings', ['debtor', 'partner', 'staff', 'worker']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     ['portal_officer', ['partner']],
@@ -1193,7 +1195,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',

@@ -233,9 +233,11 @@ describe('the storage of the configuration', () => {
     };
   };
 
+  const PLACE = { bucket: 'legarec-essai', region: 'eu-west-par' };
+
   it('requires a folder in production, and draws one of this process elsewhere', async () => {
     expect(() => storageFor({ NODE_ENV: 'production' })).toThrow('DOCUMENTS_DIR expected');
-    expect(() => storageFor({ NODE_ENV: 'production', S3_DOCUMENTS_BUCKET: 'legarec-essai', S3_REGION: 'eu-west-par' })).toThrow('DOCUMENTS_DIR expected');
+    expect(() => storageFor({ NODE_ENV: 'production' }, { place: () => Promise.resolve(PLACE) })).toThrow('DOCUMENTS_DIR expected');
     const stored = await storageFor({ NODE_ENV: 'test' }).put(bytes('essai'));
     const own = join(tmpdir(), `legarec-documents-${process.pid}`);
     expect(await filesOf(own)).toContain(stored.key);
@@ -247,8 +249,7 @@ describe('the storage of the configuration', () => {
     let keys: BucketKeys | null = null;
     let asked = 0;
     const read = () => Promise.resolve((asked += 1)).then(() => keys);
-    const config = { NODE_ENV: 'production', DOCUMENTS_DIR: root, S3_DOCUMENTS_BUCKET: 'legarec-essai', S3_REGION: 'eu-west-par' };
-    const storage = storageFor(config, { keys: read, connect: connect as never });
+    const storage = storageFor({ NODE_ENV: 'production', DOCUMENTS_DIR: root }, { place: () => Promise.resolve(PLACE), keys: read, connect: connect as never });
     const onDisk = await storage.put(bytes('avant'));
     expect([await filesOf(root), connected, asked]).toEqual([[onDisk.key], [], 1]);
     keys = KEYS;
@@ -261,17 +262,32 @@ describe('the storage of the configuration', () => {
     expect(connected).toHaveLength(1);
   });
 
-  it.each([{ S3_DOCUMENTS_BUCKET: 'legarec-essai' }, { S3_REGION: 'eu-west-par' }, {}])(
-    'stays on the disk without a bucket and its region: %j',
-    async (place) => {
-      const root = await folder();
-      let asked = 0;
-      const storage = storageFor(
-        { NODE_ENV: 'test', DOCUMENTS_DIR: root, ...place },
-        { keys: () => Promise.resolve((asked += 1)).then(() => KEYS), connect: connect as never },
-      );
-      const stored = await storage.put(bytes('essai'));
-      expect([await filesOf(root), asked]).toEqual([[stored.key], 0]);
-    },
-  );
+  it.each(['test', 'development'])('never uses a bucket outside production (%s), whatever is set', async (NODE_ENV) => {
+    connected.length = 0;
+    const root = await folder();
+    let asked = 0;
+    const storage = storageFor(
+      { NODE_ENV, DOCUMENTS_DIR: root },
+      { place: () => Promise.resolve(PLACE), keys: () => Promise.resolve((asked += 1)).then(() => KEYS), connect: connect as never },
+    );
+    const stored = await storage.put(bytes('essai'));
+    expect([await filesOf(root), asked, connected]).toEqual([[stored.key], 0, []]);
+  });
+
+  it('stays on the disk, and reads it alone, while no bucket is set; takes the bucket once it is, without a restart', async () => {
+    connected.length = 0;
+    const root = await folder();
+    let place: { bucket: string; region: string } | null = null;
+    const storage = storageFor(
+      { NODE_ENV: 'production', DOCUMENTS_DIR: root },
+      { place: () => Promise.resolve(place), keys: () => Promise.resolve(KEYS), connect: connect as never },
+    );
+    const before = await storage.put(bytes('avant'));
+    expect([await filesOf(root), connected]).toEqual([[before.key], []]);
+    place = PLACE;
+    const after = await storage.put(bytes('après'));
+    expect(connected).toEqual([{ ...PLACE, keys: KEYS }]);
+    expect([...memory.objects.keys()]).toContain(after.key);
+    expect(await filesOf(root)).toEqual([before.key]);
+  });
 });

@@ -4,7 +4,7 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { aiSettings } from '../../ai/ai.jobs';
 import { IMPORT_COLUMNS_FEATURE } from '../../ai/import-columns.jobs';
-import { aiSetup } from '../../ai/provider';
+import { readAiSetup } from '../settings/services';
 import { Staff } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
@@ -39,7 +39,7 @@ export class StaffImportsController {
 
   /** Off on the server, or in Paramètres › Assistant IA. */
   private async aiOn() {
-    return Boolean(aiSetup(this.config)) && aiSettings(await SettingValues.read(this.database.tx), IMPORT_COLUMNS_FEATURE).on;
+    return Boolean(await readAiSetup(this.database.tx, this.config.NODE_ENV)) && aiSettings(await SettingValues.read(this.database.tx), IMPORT_COLUMNS_FEATURE).on;
   }
   private async withAi(report: ImportReport): Promise<ImportReport> {
     return report.headers ? { ...report, aiColumns: await this.aiOn() } : report;

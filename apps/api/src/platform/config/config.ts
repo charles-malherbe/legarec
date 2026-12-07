@@ -5,7 +5,6 @@ const key = z.string().refine((value) => Buffer.from(value, 'base64').length ===
 const origin = z.url().transform((value) => new URL(value).origin);
 /** A malformed address is refused here, without being quoted anywhere. */
 const database = z.string().refine(isDatabaseUrl, { error: 'address expected' });
-const emptyAsAbsent = (value: unknown) => (value === '' ? undefined : value);
 const common = {
   NODE_ENV: z.enum(['production', 'development', 'test']).default('development'),
   VALKEY_URL: z.string().refine(isValkeyUrl, { error: 'address expected' }),
@@ -17,69 +16,8 @@ const common = {
   PARTNER_PORTAL_URL: origin.default('http://localhost:5174'),
   DEBTOR_PORTAL_URL: origin.default('http://localhost:5175'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug']).default('info'),
-  MYSENDINGBOX_ENV: z.enum(['test', 'production']).default('test'),
-  /** `production`: the reminders leave for the debtors. Otherwise, whatever NODE_ENV says, only for test addresses. */
-  RESEND_ENV: z.enum(['test', 'production']).default('test'),
-  /**
-   * `production`: the mailboxes of legarec.fr are changed at OVH, with the keys of the vault. OVH has no test mode
-   * (docs/api.md): otherwise, and always outside production, a simulated OVH answers.
-   */
-  OVH_ENV: z.enum(['simulated', 'production']).default('simulated'),
-  /**
-   * `production`: the SMS leave through SMS Partner, with the key of the vault (07/12/2026). Otherwise, and always outside
-   * production, a simulated account answers.
-   */
-  SMSPARTNER_ENV: z.enum(['simulated', 'production']).default('simulated'),
-  /** Where SMS Partner posts the answers of the debtors (`/hooks/smspartner/<token>`). */
-  API_PUBLIC_URL: origin.default('https://api.legarec.fr'),
-  /** Absent: the AI is off, whatever the settings say. */
-  AI_ENABLED: z.literal('true').optional(),
-  /** The two levels of model (docs/ia.md): absent, the AI is off. Never a name in the code. */
-  IA_MODELE_RAPIDE: z
-    .string()
-    .regex(/^[\w.:/-]{1,120}$/u)
-    .optional(),
-  IA_MODELE_AVANCE: z
-    .string()
-    .regex(/^[\w.:/-]{1,120}$/u)
-    .optional(),
-  /** The provider behind the single interface; `simulated` outside production only. */
-  AI_PROVIDER: z.enum(['anthropic', 'openai-compatible', 'simulated']).optional(),
-  /** Address of a provider compatible with OpenAI (OVHcloud, or the server of the firm). */
-  AI_BASE_URL: z.url().optional(),
-  /** What a million tokens costs, in euros, sent and received: without it, no budget can be kept, and the AI stays off. */
-  AI_PRICE_INPUT: z.coerce.number().min(0).max(1000).optional(),
-  AI_PRICE_OUTPUT: z.coerce.number().min(0).max(1000).optional(),
-  /**
-   * The model that transcribes a call, at the provider compatible with OpenAI (Whisper large-v3 at OVHcloud AI Endpoints,
-   * decision of 26/11/2026), and what a minute of sound costs it, in euros: without both, no call is transcribed.
-   */
-  AI_TRANSCRIPTION_MODEL: z
-    .string()
-    .regex(/^[\w.:/-]{1,120}$/u)
-    .optional(),
-  AI_PRICE_TRANSCRIPTION: z.coerce.number().min(0).max(100).optional(),
   /** Folder of the documents (a volume in production): all of them without a bucket, those written before it otherwise. Required in production. */
   DOCUMENTS_DIR: z.string().startsWith('/').optional(),
-  /**
-   * Bucket of the documents at OVHcloud, and its region (`eu-west-par`): with both, and the two keys in the vault, the
-   * files go to the bucket; otherwise they stay in `DOCUMENTS_DIR`. A line left empty counts as absent. In production
-   * only: development and the tests keep their files on the disk.
-   */
-  S3_DOCUMENTS_BUCKET: z.preprocess(
-    emptyAsAbsent,
-    z
-      .string()
-      .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u)
-      .optional(),
-  ),
-  S3_REGION: z.preprocess(
-    emptyAsAbsent,
-    z
-      .string()
-      .regex(/^[a-z0-9-]{2,40}$/u)
-      .optional(),
-  ),
 };
 /** Each program has its own account, and needs no other. One that is there all the same is checked too. */
 const accounts = { DATABASE_URL: database.optional(), JOBS_DATABASE_URL: database.optional(), MIGRATION_DATABASE_URL: database.optional() };
@@ -128,7 +66,7 @@ export class ConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 /** Reads the startup values. An error names the variables, never their content. */
-function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'MYSENDINGBOX_ENV' | 'RESEND_ENV' | 'OVH_ENV' | 'SMSPARTNER_ENV'>>>(
+function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV'>>>(
   schema: T,
   env: Env,
 ): Readonly<z.infer<T>> {
@@ -138,15 +76,10 @@ function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'M
     throw new ConfigError(`Missing or invalid startup values: ${names.join(', ')}`);
   }
   const config = parsed.data;
-  // No bucket at all outside production, whatever its name: with keys in the vault, the real provider would be called.
-  // Refused first, whatever else is wrong with it.
-  if (config.NODE_ENV !== 'production' && config.S3_DOCUMENTS_BUCKET) throw new ConfigError('Bucket refused outside production: S3_DOCUMENTS_BUCKET');
-  if (config.S3_DOCUMENTS_BUCKET && !config.S3_REGION) throw new ConfigError('Missing or invalid startup values: S3_REGION');
   if (config.NODE_ENV === 'production') {
     const plain = (['STAFF_PORTAL_URL', 'PARTNER_PORTAL_URL', 'DEBTOR_PORTAL_URL'] as const).filter((name) => !env[name]?.startsWith('https://'));
     if (plain.length) throw new ConfigError(`https:// expected in production: ${plain.join(', ')}`);
     if (!config.DOCUMENTS_DIR) throw new ConfigError('Missing or invalid startup values: DOCUMENTS_DIR');
-    if (config.AI_PROVIDER === 'simulated') throw new ConfigError('Missing or invalid startup values: AI_PROVIDER');
     return Object.freeze(config);
   }
   // Production runs on the development machine too, on the standard ports: they are never used outside of it.
@@ -158,12 +91,33 @@ function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV' | 'M
   // No live key outside production, even by mistake.
   const live = Object.keys(env).filter((name) => env[name]?.startsWith('live_'));
   if (live.length) throw new ConfigError(`Live keys refused outside production: ${live.join(', ')}`);
-  if (config.MYSENDINGBOX_ENV === 'production') throw new ConfigError('Real letters refused outside production: MYSENDINGBOX_ENV');
-  if (config.RESEND_ENV === 'production') throw new ConfigError('Real e-mails refused outside production: RESEND_ENV');
-  if (config.OVH_ENV === 'production') throw new ConfigError('Real mailboxes refused outside production: OVH_ENV');
-  if (config.SMSPARTNER_ENV === 'production') throw new ConfigError('Real SMS refused outside production: SMSPARTNER_ENV');
   return Object.freeze(config);
 }
+
+/**
+ * Variables of the services that moved to Paramètres techniques on 07/12/2026 (SERVICE_SETTINGS of the contracts). A line
+ * still in a file of the server is ignored, never a reason not to start: `retiredIn` names them for the journal, without
+ * their value, until they are typed in the screen and removed from the file (docs/deploiement.md).
+ */
+export const RETIRED_VARIABLES = [
+  'RESEND_ENV',
+  'MYSENDINGBOX_ENV',
+  'OVH_ENV',
+  'SMSPARTNER_ENV',
+  'API_PUBLIC_URL',
+  'AI_ENABLED',
+  'AI_PROVIDER',
+  'AI_BASE_URL',
+  'IA_MODELE_RAPIDE',
+  'IA_MODELE_AVANCE',
+  'AI_PRICE_INPUT',
+  'AI_PRICE_OUTPUT',
+  'AI_TRANSCRIPTION_MODEL',
+  'AI_PRICE_TRANSCRIPTION',
+  'S3_DOCUMENTS_BUCKET',
+  'S3_REGION',
+] as const;
+export const retiredIn = (env: Env): string[] => RETIRED_VARIABLES.filter((name) => env[name] !== undefined);
 
 export const readConfig = (env: Env): Config => read(apiSchema, env);
 export function readWorkerConfig(env: Env): WorkerConfig {

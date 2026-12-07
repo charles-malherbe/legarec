@@ -13,8 +13,8 @@ export interface AccountMailParts {
   resend: ResendClient;
   /** In production, a missing key makes the e-mail wait; elsewhere it is simulated and nothing leaves the machine. */
   production: boolean;
-  /** `RESEND_ENV=production`, said in so many words: without it, a key only writes to the test addresses. */
-  real: boolean;
+  /** « Production » in Paramètres techniques › E-mails (was RESEND_ENV), read again each minute: without it, a key only writes to the test addresses. */
+  real: () => boolean;
   /** Addresses of the firm a test key may write to, outside production. */
   devRecipients: readonly string[];
   /** What a simulated e-mail does with the message (a private folder in development, a list in the tests). */
@@ -48,7 +48,7 @@ export function accountMail({ asWorker, vault, emails, resend, production, real,
     const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
     // Nothing has been drawn yet: the task waits for the key, as long as it takes.
     if (!key && production) throw new TryLater('NO_KEY');
-    if (key && !real && !allowedOutsideProduction(to, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
+    if (key && !real() && !allowedOutsideProduction(to, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
     return async (name, data) => {
       let message: AutomaticMessage;
       try {

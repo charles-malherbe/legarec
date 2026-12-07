@@ -10,16 +10,16 @@ import { OvhMailClient, OvhRefused, type JsonClient, type MailApi } from './ovh'
 
 export interface MailboxParts {
   vault: Vault;
-  /** `OVH_ENV=production`, said in so many words: the real mailboxes, with the keys of the vault. */
-  real: boolean;
+  /** « Production » for the mailboxes in Paramètres techniques › E-mails (was OVH_ENV), read again each minute: the real mailboxes, with the keys of the vault. */
+  real: () => boolean;
   /** OVH as the tests and development see it. */
   simulated: MailApi;
   client: JsonClient;
 }
 
-/** OVH, with the keys of the vault read by the worker; simulated unless `OVH_ENV=production`. */
+/** OVH, with the keys of the vault read by the worker; simulated unless the mailboxes are in « Production » (was OVH_ENV). */
 async function mailApiOf(asApplication: Run, { vault, real, simulated, client }: MailboxParts): Promise<MailApi> {
-  if (!real) return simulated;
+  if (!real()) return simulated;
   const rows = await asApplication((tx) => tx.$queryRaw<{ name: string; id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.ovh_mail_keys()`);
   const value = (name: string) => {
     const row = rows.find((item) => item.name === name);

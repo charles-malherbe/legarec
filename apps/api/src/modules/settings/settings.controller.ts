@@ -5,6 +5,8 @@ import {
   isDirectorField,
   isFirmIdentity,
   isLetterMode,
+  isServiceMode,
+  turnsOn,
   REQUEST_BODIES,
   settingProblems,
   settingsHub,
@@ -20,7 +22,7 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { AnyStaff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { requireProof } from '../../platform/access/proof';
-import { auditSentence } from '../../platform/audit/actions';
+import { auditSentence, type AuditAction } from '../../platform/audit/actions';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Audit } from '../../platform/audit/audit';
 import type { Actor } from '../../platform/database/actor';
@@ -30,9 +32,19 @@ import { capitalized, ago, moment } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Vault } from '../vault/vault';
+import { aiSetup } from '../../ai/provider';
+import { readServices } from './services';
 import { keyOf, SettingValues, type Scope, type Value } from './values';
 
 type StaffActor = Extract<Actor, { kind: 'staff' }>;
+/** The line of the audit of each mode of a service, put in production or back. */
+const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> = {
+  'emails.mode': ['EMAILS_SET_TO_PRODUCTION', 'EMAILS_SET_TO_TEST'],
+  'emails.ovh-mode': ['MAILBOXES_SET_TO_PRODUCTION', 'MAILBOXES_SET_TO_SIMULATED'],
+  'courriers.mode': ['LETTER_SERVER_SET_TO_PRODUCTION', 'LETTER_SERVER_SET_TO_TEST'],
+  'smspartner.mode': ['SMS_SET_TO_PRODUCTION', 'SMS_SET_TO_SIMULATED'],
+  'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
+};
 const body = REQUEST_BODIES.staff['PUT /settings/:scope/:id'];
 const SCOPES: Record<string, Scope> = { firm: 'firm', techniques: 'technical' };
 const SHOWN = 500;
@@ -85,6 +97,7 @@ export class SettingsController {
     if (!item) throw notFound();
     const chosen = values.text('firm', 'cabinet', 'letters') === 'Production';
     const keys = id === 'integrations' ? await this.serviceKeys() : null;
+    const letters = keys ? await this.letterServer() : 'test';
     return {
       id,
       version,
@@ -94,12 +107,16 @@ export class SettingsController {
         fields: block.fields.map((field) => ({
           ...field,
           ...(keys && field.id === 'hooks' ? { value: integrationStates(keys).hooks } : {}),
+          // Outside production, a service is never put in production, whatever is recorded (07/12/2026): said beside it.
+          ...(scope === 'technical' && this.config.NODE_ENV !== 'production' && (isServiceMode(id, field.id) || (id === 'stockage' && field.id === 'bucket'))
+            ? { status: 'Sans effet hors production', statusTone: 'neutral' as const }
+            : {}),
           locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isDirectorField(id, field.id)),
         })),
       })),
       tables: await Promise.all(
         (item.tables ?? []).map((table) =>
-          keys && table.id === 'tools' ? withIntegrationStates(table, keys, this.config.MYSENDINGBOX_ENV, chosen) : this.table(table),
+          keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen) : this.table(table),
         ),
       ),
       notes: item.notes ?? [],
@@ -140,6 +157,10 @@ export class SettingsController {
     const mode = changes.find(({ field }) => scope === 'firm' && isLetterMode(id, field));
     if ((identity.length || mode) && actor.role !== 'DIRECTOR') throw forbidden();
     if (identity.length || mode) requireProof(actor);
+    // The modes of the services (07/12/2026): whoever may change the technical settings, with a recent proof to put one
+    // in production, as for the letters of the Director.
+    const services = changes.filter(({ field }) => scope === 'technical' && isServiceMode(id, field));
+    if (services.some(({ next }) => turnsOn(next))) requireProof(actor);
     const known = new Set((await tx.setting.findMany({ where: { key: { startsWith: `${scope}.${id}.` } }, select: { key: true } })).map((row) => row.key));
     for (const { field, next, former } of changes) {
       const key = keyOf(scope, id, field);
@@ -152,7 +173,8 @@ export class SettingsController {
     // The fields by their number: neither their name nor their value is written there.
     if (identity.length) await this.audit.log({ action: 'FIRM_IDENTITY_CHANGED', params: { count: identity.length } });
     if (mode) await this.audit.log({ action: mode.next === 'Production' ? 'LETTERS_SET_TO_PRODUCTION' : 'LETTERS_SET_TO_TEST' });
-    const others = changes.length - identity.length - (mode ? 1 : 0);
+    for (const { field, next } of services) await this.audit.log({ action: SERVICE_MODE_ACTIONS[`${id}.${field}`]![turnsOn(next) ? 0 : 1] });
+    const others = changes.length - identity.length - (mode ? 1 : 0) - services.length;
     if (others) await this.audit.log({ action: 'SETTING_CHANGED', params: { count: others } });
   }
 
@@ -209,13 +231,28 @@ export class SettingsController {
         ...(missing ? { cabinet: { status: missing === 1 ? '1 valeur à compléter' : `${missing} valeurs à compléter`, statusTone: 'warning' as const } } : {}),
       };
     }
-    const { active } = integrationStates(await this.serviceKeys(), this.config.MYSENDINGBOX_ENV, values.text('firm', 'cabinet', 'letters') === 'Production');
+    const { active } = integrationStates(await this.serviceKeys(), await this.letterServer(), values.text('firm', 'cabinet', 'letters') === 'Production');
     const integrations = {
       status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
       statusTone: active ? ('success' as const) : ('warning' as const),
     };
     const last = await tx.auditEntry.findFirst({ select: { occurredAt: true }, orderBy: { occurredAt: 'desc' } });
-    return { integrations, ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}) };
+    // What each service runs with (07/12/2026), as the worker reads it: never more than production allows.
+    const services = await readServices(tx, this.config.NODE_ENV);
+    const said = (on: boolean, yes: string, no: string) =>
+      on ? { status: yes, statusTone: 'success' as const } : { status: no, statusTone: 'warning' as const };
+    return {
+      integrations,
+      courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
+      smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
+      assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
+      stockage: services.bucket ? { status: 'Bucket OVHcloud', statusTone: 'success' as const } : { status: 'Disque du serveur', statusTone: 'neutral' as const },
+      ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}) };
+  }
+
+  /** The mode of the server for the letters (Paramètres techniques › Courriers): `test` outside production, whatever is set. */
+  private async letterServer(): Promise<'test' | 'production'> {
+    return (await readServices(this.database.tx, this.config.NODE_ENV)).letters ? 'production' : 'test';
   }
 
   /** The names of the service keys typed in Secrets and not revoked: never a value (the technical scope is the Director's and the Developer's). */

@@ -6,6 +6,7 @@ import { holdSweep, purge, sweepFiles } from './platform/queue/maintenance';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { storageFor } from './platform/storage/storage';
+import { readServices } from './modules/settings/services';
 
 /**
  *   node dist/purge.js
@@ -19,7 +20,8 @@ const logger = createLogger(config.LOG_LEVEL);
 const database = new Database(config.JOBS_DATABASE_URL, { poolSize: 1 });
 try {
   const keys = storageKeys(new Vault(config), (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work));
-  const storage = storageFor(config, { keys });
+  const place = async () => (await database.run({ kind: 'worker', job: 'service-settings' }, (tx) => readServices(tx, config.NODE_ENV))).bucket;
+  const storage = storageFor(config, { place, keys });
   await holdSweep(database);
   process.stdout.write('Effacement des fichiers sans ligne suspendu : à lever par « node dist/sweep-files.js --resume » après vérification.\n');
   const counts = await purge(database, logger, storage);

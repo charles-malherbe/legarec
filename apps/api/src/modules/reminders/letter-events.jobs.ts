@@ -38,8 +38,8 @@ export interface LetterTracking {
    * number, with the key typed in Secrets (`LAPOSTE_API_KEY`). Never about a test letter, whose number is made up.
    */
   laposte: Pick<LaPosteClient, 'read'>;
-  /** `MYSENDINGBOX_ENV=production`: only live letters, with the live key; otherwise only test ones, with the test key. */
-  real: boolean;
+  /** « Production » in Paramètres techniques › Courriers (was MYSENDINGBOX_ENV): only live letters, with the live key; otherwise only test ones, with the test key. */
+  real: () => boolean;
   /**
    * The proofs of MySendingBox (question 316): the signed acknowledgment of a registered letter posted for real, downloaded
    * once La Poste delivered it, then filed in the documents of its case. Never for a test letter.
@@ -188,7 +188,8 @@ async function fileAcknowledgment(asApplication: Run, parts: LetterTracking, sen
  * failure there leaves the rest written, and the next run tries again.
  */
 export async function refreshLetter(asApplication: Run, parts: LetterTracking, sending: string): Promise<boolean> {
-  const { vault, mysendingbox, laposte, real, logger, now = () => new Date() } = parts;
+  const { vault, mysendingbox, laposte, logger, now = () => new Date() } = parts;
+  const real = parts.real();
   const known = await asApplication(async (tx) => {
     const [line] = await tx.$queryRaw<{ id: string; provider_ref: string; channel: string; tracking_number: string | null; acknowledged: boolean }[]>`
       SELECT id, provider_ref, channel::text AS channel, tracking_number, acknowledgment_id IS NOT NULL AS acknowledged FROM sendings
@@ -261,7 +262,7 @@ export async function sweepLetters(asApplication: Run, parts: LetterTracking): P
       SELECT id::text AS id FROM sendings
       WHERE channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL
         AND ((delivered_at IS NULL AND undelivered_at IS NULL)
-          OR (${parts.real}::boolean AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL))
+          OR (${parts.real()}::boolean AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL))
         AND created_at > now() - make_interval(days => ${FOLLOWED_DAYS}::int)
       ORDER BY delivered_at IS NOT NULL, coalesce(confirmed_at, created_at), id LIMIT ${BATCH}`,
   );

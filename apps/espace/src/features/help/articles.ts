@@ -2207,7 +2207,18 @@ export const ARTICLES: Article[] = [
                 'E-mails',
                 'Resend pour les e-mails automatiques (suivi des ouvertures et des clics coupé), OVH MX Plan pour la messagerie, répartition des envois',
               ],
+              [
+                'E-mails (modes)',
+                '« Mode des e-mails automatiques » (Test : seules les adresses d’essai reçoivent ; Production : les relances partent vers les débiteurs) et « Mode des boîtes OVH » (Simulé ou Production)',
+              ],
+              ['Courriers', 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet'],
+              ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
+              [
+                'Assistant IA',
+                'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
+              ],
+              ['Stockage des fichiers', 'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur'],
               [
                 'Intégrations et API',
                 'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; domaines et sous-domaines',
@@ -2215,10 +2226,14 @@ export const ARTICLES: Article[] = [
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Secrets et clés',
-                'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr) et adresse du standard 3CX, affichées à côté de leurs clés',
+                'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr par défaut, à laquelle SMS Partner envoie les réponses des débiteurs) et adresse du standard 3CX, à côté de leurs clés',
               ],
               ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
             ],
+          },
+          {
+            kind: 'note',
+            text: 'Depuis le 07/12/2026, tout ce qui règle un service se saisit ici, plus dans un fichier du serveur : les clés dans Secrets et clés, les modes, l’assistant IA et le bucket dans leur section. Le Directeur ou le Développeur (délégation technique) les modifie ; chaque passage en production ou retour en test demande une confirmation, avec le récapitulatif, puis une confirmation d’identité pour la mise en production, et s’inscrit au journal d’audit. Tant que rien n’est saisi, tout reste en test ou simulé, l’IA coupée et les fichiers sur le disque. Le changement s’applique en moins d’une minute, sans redémarrage. Hors production (développement, essais), un mode « Production » est affiché « Sans effet hors production » et reste sans effet.',
           },
           {
             kind: 'note',

@@ -23,7 +23,7 @@ import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { aiSettings } from '../../ai/ai.jobs';
-import { aiSetup } from '../../ai/provider';
+import { readAiSetup } from '../settings/services';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
 import { REPORT_COMMENT_FEATURE } from '../../ai/report-comment.jobs';
 import { SettingValues } from '../settings/values';
@@ -90,7 +90,7 @@ export class ReportsController {
 
   /** Set on the server and switched on in Paramètres › Assistant IA: otherwise nothing is offered nor asked. */
   private async commentOn(): Promise<boolean> {
-    return !!aiSetup(this.config) && aiSettings(await SettingValues.read(this.database.tx), REPORT_COMMENT_FEATURE).on;
+    return !!(await readAiSetup(this.database.tx, this.config.NODE_ENV)) && aiSettings(await SettingValues.read(this.database.tx), REPORT_COMMENT_FEATURE).on;
   }
 
   /**

@@ -25,7 +25,7 @@ const boxOf = async (address: string) => (await list()).items.find((item) => ite
 const census = () =>
   censusMailboxes(worker.asWorker, {
     vault: new Vault(test.config),
-    real: false,
+    real: () => false,
     simulated: worker.mailboxes,
     client: () => Promise.reject(new Error('never')),
     logger: createLogger('silent'),

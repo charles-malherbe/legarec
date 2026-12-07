@@ -18,7 +18,7 @@ const inbox = async (as = 'officerA') => mailboxData.parse((await call(as, 'GET'
 const read = () =>
   readMailboxes(worker.asWorker, {
     vault: new Vault(test.config),
-    real: false,
+    real: () => false,
     simulated: worker.mailServer,
     server: worker.mailServer,
     logger: createLogger('silent'),
