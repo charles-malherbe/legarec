@@ -2024,7 +2024,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Équipe](/equipe) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
               'Cliquez sur « + Créer un compte ».',
-              'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
+              'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Les adresses partagées (recouvrement@, support@, contact@, dpo@, no-reply@…) sont refusées : « Adresse partagée réservée » ; administratif@ peut être le compte d’une personne. Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
               '« Envoyer l’invitation » et confirmez.',
             ],
           },

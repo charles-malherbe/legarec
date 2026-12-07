@@ -67,6 +67,19 @@ describe('members', () => {
     expect(screen.getByText(/Adresse @legarec\.fr attendue/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Envoyer l’invitation' })).toBeDisabled();
   });
+  it('says that a shared address is reserved, and lets administratif@ through (07/12/2026)', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: '+ Créer un compte' }));
+    const field = screen.getByLabelText(/Adresse professionnelle/);
+    await userEvent.type(field, 'Contact@legarec.fr');
+    await userEvent.tab();
+    expect(screen.getByText(/Adresse partagée réservée : choisissez une adresse nominative/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Envoyer l’invitation' })).toBeDisabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'administratif@legarec.fr');
+    await userEvent.tab();
+    expect(screen.queryByText(/Adresse partagée réservée/)).toBeNull();
+  });
   it('names the chosen period above the calls and opens the goals in Règles et validations', async () => {
     openAs('cl', '/equipe');
     await userEvent.click(await screen.findByRole('tab', { name: /7 jours/ }));
