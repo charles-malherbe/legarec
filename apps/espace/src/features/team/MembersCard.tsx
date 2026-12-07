@@ -5,6 +5,7 @@ import {
   formatDateTime,
   fullName,
   handedInvitation,
+  isReservedAddress,
   membersData,
   personName,
   role as roleSchema,
@@ -389,13 +390,17 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
   const [taken, setTaken] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState(false);
   const [touched, setTouched] = useState(false);
-  const goodEmail = partner ? /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim()) : /^[^\s@]+@legarec\.fr$/i.test(email.trim());
+  // A shared or technical address (recouvrement@, dpo@…) is never the account of a person: said here, as the API refuses it.
+  const reserved = !partner && isReservedAddress(email.trim().split('@')[0] ?? '');
+  const goodEmail = partner ? /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim()) : /^[^\s@]+@legarec\.fr$/i.test(email.trim()) && !reserved;
   // Said once the field is left, rather than a button greyed without a word.
   const emailError =
     touched && email.trim() && !goodEmail
       ? partner
         ? 'Adresse e-mail invalide (nom@entreprise.fr).'
-        : 'Adresse @legarec.fr attendue (initiales@legarec.fr).'
+        : reserved
+          ? 'Adresse partagée réservée : choisissez une adresse nominative (initiales@legarec.fr).'
+          : 'Adresse @legarec.fr attendue (initiales@legarec.fr).'
       : undefined;
   const valid = firstName.trim() && lastName.trim() && goodEmail && (!partner || creditorId);
   const submit = () =>

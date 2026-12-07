@@ -364,6 +364,10 @@
   font-size: var(--fs-xs);
   color: var(--text-3);
 }
+/* On the pale blue of the chosen card, the hint takes the second text colour: --text-3 is under 4.5:1 there in dark mode. */
+.who label[data-checked] .whoText span {
+  color: var(--text-2);
+}
 .whoCheck {
   display: none;
   margin-left: auto;

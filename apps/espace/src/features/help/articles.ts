@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '07/12/2026';
 const SOON =
-  'Tant que la téléphonie ou l’envoi des courriers ne sont pas reliés à l’espace, l’entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ».';
+  'Tant qu’une partie n’est pas reliée à l’espace (aujourd’hui la rédaction et l’envoi des courriers), son entrée du menu reste visible, grisée avec « Bientôt », et sa page affiche « Bientôt disponible ». Appels est relié depuis le 07/12/2026 : un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques.';
 
 export const ARTICLES: Article[] = [
   // Prise en main
@@ -2024,7 +2024,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Équipe](/equipe) ou [Paramètres › Comptes utilisateurs](/parametres/users), carte « Collaborateurs ».',
               'Cliquez sur « + Créer un compte ».',
-              'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
+              'Saisissez prénom, nom, rôle et adresse. Pour un collaborateur : une adresse @legarec.fr (initiales ; en double, ajoutez la deuxième lettre du nom). Les adresses partagées (recouvrement@, support@, contact@, dpo@, no-reply@…) sont refusées : « Adresse partagée réservée » ; administratif@ peut être le compte d’une personne. Pour un créancier : l’adresse de l’interlocuteur et le créancier.',
               '« Envoyer l’invitation » et confirmez.',
             ],
           },
@@ -2124,7 +2124,7 @@ export const ARTICLES: Article[] = [
               ['Cabinet', 'Identité, identifiants et compte dédié, mentions légales, obligations de l’activité, courriers MySendingBox'],
               ['Comptes utilisateurs', 'Équipe, accès des créanciers, invitations'],
               ['Rôles et permissions', 'Qui peut faire quoi'],
-              ['Kit média', 'Logos et couleurs à télécharger ou à partager'],
+              ['Kit média', 'Logos, favicon et icônes des portails, couleurs à télécharger ou à partager'],
               ['Scénarios de relance', 'Étapes automatiques après l’échéance'],
               ['Règles et validations', 'Frais, intérêts de retard, validations, objectifs'],
               ['Relances', 'Plafonds de contacts et plages horaires'],

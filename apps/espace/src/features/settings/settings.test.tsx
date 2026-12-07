@@ -229,6 +229,22 @@ describe('media kit', () => {
     expect(await axeViolations(screen.getByRole('main'))).toEqual([]);
     opened.mockRestore();
   });
+
+  it('offers the favicon and the icons that the portals serve at their root (07/12/2026)', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    openAs('cl', '/parametres/kit');
+    const card = (await screen.findByRole('heading', { name: 'Favicon et icônes' })).closest('section') ?? document.body;
+    for (const button of within(card as HTMLElement).getAllByRole('button', { name: /^Télécharger : / })) await userEvent.click(button);
+    // The files of packages/ui/src/marque that vite-icons.ts serves, listed without loading them.
+    const served = Object.keys(import.meta.glob('../../../../../packages/ui/src/marque/{favicon.ico,apple-touch-icon.png,icon-*.png}')).map(
+      (path) => `${window.location.origin}/${path.split('/').pop()}`,
+    );
+    expect(served).toHaveLength(5);
+    expect(opened.mock.calls.map(([url]) => url).sort()).toEqual(served.sort());
+    const previews = within(card as HTMLElement).getAllByRole('img');
+    expect(previews.map((image) => `${window.location.origin}${image.getAttribute('src') ?? ''}`).sort()).toEqual(served.sort());
+    opened.mockRestore();
+  });
 });
 
 describe('firm identity', () => {
@@ -381,6 +397,8 @@ describe('mailboxes', () => {
     expect((await call('dev', '/mailboxes', { ...box, local: 'nouvelle', sizeMb: 999999 })).status).toBe(422);
     expect((await call('dev', '/mailboxes', { ...box, local: 'nouvelle', requestId: 'perdue' })).status).toBe(409);
     expect((await call('cl', '/members', { ...person, email: 'AC@legarec.fr' })).status).toBe(204);
+    // Out of the reserved addresses since 07/12/2026, at the request of the firm.
+    expect((await call('cl', '/members', { ...person, firstName: 'Léa', email: 'administratif@legarec.fr' })).status).toBe(204);
     const asked = ((await (await call('dev', '/mailboxes')).json()) as { requests: { id: string }[] }).requests[0];
     // The address sent by the screen is ignored: the one of the request is created.
     expect((await call('dev', '/mailboxes', { ...box, local: 'autre', requestId: asked?.id })).status).toBe(200);

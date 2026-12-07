@@ -269,12 +269,23 @@ describe('invitation', () => {
     }
   });
 
-  it.each(['recouvrement@legarec.fr', 'RECOUVREMENT@legarec.fr', 'x@autre.fr', 'x@legarec.fr.autre.fr', 'pas-une-adresse'])(
-    'refuses to a collaborator the address %s',
-    async (email) => {
-      expect(await call('director', 'POST', '', newMember({ email }))).toMatchObject({ status: 422, body: { code: 'INVALID', fields: ['email'] } });
-    },
-  );
+  it.each([
+    'recouvrement@legarec.fr',
+    'RECOUVREMENT@legarec.fr',
+    'dpo@legarec.fr',
+    'contact@legarec.fr',
+    'x@autre.fr',
+    'x@legarec.fr.autre.fr',
+    'pas-une-adresse',
+  ])('refuses to a collaborator the address %s', async (email) => {
+    expect(await call('director', 'POST', '', newMember({ email }))).toMatchObject({ status: 422, body: { code: 'INVALID', fields: ['email'] } });
+  });
+
+  it('gives administratif@ to a person, at the request of the firm (07/12/2026)', async () => {
+    const body = newMember({ email: 'administratif@legarec.fr' });
+    expect((await call('director', 'POST', '', body)).status).toBe(204);
+    expect(await idOf(body.email)).toBeTruthy();
+  });
 
   it('is cancelled without leaving anything', async () => {
     const body = newMember();
