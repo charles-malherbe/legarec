@@ -105,9 +105,11 @@ for (const [name, screen] of Object.entries(screens)) {
           await apply(page, attributes);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${condition}: horizontal scroll`).toBeLessThanOrEqual(0);
           expect(await cutEssentials(page), `${condition}: amounts or dates cut`).toEqual([]);
-          const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
-          // Enhanced contrast promises 7:1 (WCAG AAA, 1.4.6).
-          if (attributes.contrast === 'enhanced') axe.withRules(['color-contrast-enhanced']);
+          // Enhanced contrast promises 7:1 (WCAG AAA, 1.4.6): that rule comes on top of the WCAG 2.2 AA ones, enabled in
+          // the options given before the tags. `withRules` would replace the tags: AxeBuilder keeps a single `runOnly`.
+          const axe = new AxeBuilder({ page })
+            .options(attributes.contrast === 'enhanced' ? { rules: { 'color-contrast-enhanced': { enabled: true } } } : {})
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
           const { violations } = await axe.analyze();
           expect(
             violations.map(
