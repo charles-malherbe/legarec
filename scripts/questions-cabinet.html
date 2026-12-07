@@ -1,0 +1,673 @@
+<title>Questions du cabinet</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* VOICE work: the firm's partners settle what the application still applies by default
+     IDEA a court roll: numbered matters, each waiting for its ruling, the ruling written beside it
+     PICTURE the roll itself, one numbered tile per question, filled in as the firm answers
+     COLOUR Legarec's own: marine band, white ground, gold for a different answer
+     TYPE Inter 700 for titles, Inter for text (the application's own typeface)
+     LAYOUT laptop: title and three counts on the marine band, the roll under them; then one column of questions.
+            phone: title, counts, roll, then the questions */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#ffffff, #0b1226);
+    --ink: light-dark(#0f1b2d, #e6ecf5);
+    --ink2: light-dark(#33455c, #b9c6d8);
+    --band: light-dark(#002b74, #071028);
+    --band2: light-dark(#0b3b8c, #0f1f45);
+    --marine: light-dark(#002b74, #9db8f0);
+    --or: #fcbe03;
+    --nuit: #001b4d;
+    --line: light-dark(#e1e7ef, #24365a);
+    --soft: light-dark(#f6f8fb, #111c38);
+    --warn-bg: light-dark(#fff3c4, #3a2f0a);
+    --warn-ink: light-dark(#8a4b08, #f5d77a);
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+      16px/1.55 Inter,
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Arial,
+      sans-serif;
+    overflow-x: clip;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--bg);
+    z-index: 3;
+  }
+  .band {
+    padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+    padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+  }
+  .inner {
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  header {
+    background: var(--band);
+    color: #fff;
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 40px);
+    padding-bottom: 36px;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px 48px;
+    align-items: end;
+  }
+  h1 {
+    font-size: clamp(34px, 5vw, 48px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  .lead {
+    max-width: 62ch;
+    margin: 0;
+    color: #d5deeb;
+  }
+  .counts {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .count b {
+    display: block;
+    font-size: clamp(32px, 4vw, 44px);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .count span {
+    font-size: 14px;
+    color: #d5deeb;
+    white-space: nowrap;
+  }
+  .roll {
+    margin-top: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 28px;
+  }
+  .cluster h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #d5deeb;
+    margin: 0 0 8px;
+    letter-spacing: 0;
+  }
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tile {
+    width: 46px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font:
+      600 14px/1 Inter,
+      system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    color: #fff;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    background: transparent;
+    cursor: pointer;
+  }
+  .tile.keep {
+    background: #fff;
+    color: var(--nuit);
+    border-color: #fff;
+  }
+  .tile.other {
+    background: var(--or);
+    color: var(--nuit);
+    border-color: var(--or);
+  }
+  .tile:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--or);
+    outline-offset: 2px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #d5deeb;
+  }
+  .legend i {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    vertical-align: -2px;
+    margin-right: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+  }
+  .bar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 2;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding-block: 12px;
+  }
+  .bar .inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  button {
+    font:
+      500 15px/1 Inter,
+      system-ui,
+      sans-serif;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    background: var(--marine);
+    border-color: var(--marine);
+    color: var(--bg);
+  }
+  button.primary {
+    background: var(--marine);
+    border-color: var(--marine);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  input[type='search'],
+  textarea {
+    font:
+      16px/1.4 Inter,
+      system-ui,
+      sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid #7d8da1;
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  input[type='search'] {
+    flex: 1 1 240px;
+    max-width: 420px;
+  }
+  main {
+    padding-block: 32px 64px;
+  }
+  main .inner {
+    max-width: 860px;
+  }
+  .note {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 0 0 24px;
+    color: var(--ink2);
+  }
+  section > h2 {
+    font-size: 26px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--marine);
+    margin: 40px 0 4px;
+  }
+  section > p {
+    margin: 0 0 16px;
+    color: var(--ink2);
+  }
+  .q {
+    border-top: 1px solid var(--line);
+    padding-block: 20px 24px;
+    scroll-margin-top: 80px;
+  }
+  .qhead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: baseline;
+  }
+  .qhead h3 {
+    margin: 0;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .qhead span {
+    font-size: 14px;
+    color: var(--ink2);
+  }
+  .q p {
+    margin: 8px 0 0;
+    overflow-wrap: anywhere;
+  }
+  code {
+    font:
+      14px/1.4 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+    background: var(--soft);
+    border-radius: 4px;
+    padding: 0 4px;
+    overflow-wrap: anywhere;
+  }
+  .std {
+    margin-top: 14px;
+    border-left: 3px solid var(--marine);
+    background: var(--soft);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+  }
+  .std h4,
+  .ans h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink2);
+  }
+  .std p {
+    margin-top: 4px;
+  }
+  .ans {
+    margin-top: 14px;
+  }
+  .choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .ans textarea {
+    display: block;
+    width: 100%;
+    min-height: 96px;
+    margin-top: 10px;
+  }
+  .ans label {
+    display: block;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
+  }
+  .given {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .chip {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--marine);
+    color: var(--bg);
+  }
+  .chip.other {
+    background: var(--or);
+    color: var(--nuit);
+  }
+  .who {
+    font-size: 14px;
+    color: var(--ink2);
+  }
+  .warn {
+    background: var(--warn-bg);
+    color: var(--warn-ink);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .err {
+    color: light-dark(#be123c, #fda4af);
+    font-size: 14px;
+  }
+  @media (max-width: 720px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tile {
+      width: 44px;
+    }
+  }
+</style>
+
+<header class="band">
+  <div class="inner">
+    <div class="top">
+      <div>
+        <h1>Questions du cabinet</h1>
+        <p class="lead">
+          Chaque question attend la réponse du cabinet. En attendant, l’application applique l’option par défaut : gardez-la, ou répondez autrement. Chaque
+          réponse est ensuite reportée dans le registre des décisions.
+        </p>
+      </div>
+      <div class="counts" aria-live="polite">
+        <div class="count"><b id="n-todo">–</b><span>à répondre</span></div>
+        <div class="count"><b id="n-keep">–</b><span>option gardée</span></div>
+        <div class="count"><b id="n-other">–</b><span>autre réponse</span></div>
+      </div>
+    </div>
+    <nav class="roll" id="roll" aria-label="Questions par numéro"></nav>
+    <div class="legend">
+      <span><i></i>À répondre</span><span><i style="background: #fff; border-color: #fff"></i>Option par défaut gardée</span
+      ><span><i style="background: var(--or); border-color: var(--or)"></i>Autre réponse</span><span id="day"></span>
+    </div>
+  </div>
+</header>
+
+<div class="bar band">
+  <div class="inner">
+    <div class="filters" role="group" aria-label="Afficher">
+      <button type="button" data-filter="todo" aria-pressed="true">À répondre</button>
+      <button type="button" data-filter="done" aria-pressed="false">Répondues</button>
+      <button type="button" data-filter="all" aria-pressed="false">Toutes</button>
+    </div>
+    <input type="search" id="search" placeholder="Chercher un mot ou un numéro" aria-label="Chercher un mot ou un numéro" />
+  </div>
+</div>
+
+<main class="band">
+  <div class="inner">
+    <p class="note" id="state" aria-live="polite">Chargement des réponses…</p>
+    <div id="list"></div>
+  </div>
+</main>
+
+<script>
+  {
+    const DATA = /*DATA*/ null;
+    const GROUPS = [
+      ['trancher', 'À trancher', 'Un choix entre plusieurs options ; l’option par défaut s’applique en attendant.'],
+      ['confirmer', 'À confirmer', 'Une option est en place ; elle demande votre confirmation, parfois sur un texte.'],
+      ['valider', 'À valider', 'L’option par défaut est déjà en place dans l’application ; validez-la ou changez-la.'],
+      ['renseigner', 'À renseigner', 'Une valeur à fournir, le plus souvent à la mise en service.'],
+      ['ouverte', 'Ouvertes', 'Questions encore ouvertes.'],
+      ['autre', 'Autres', 'Questions dont le statut ne dit pas qui doit agir.'],
+    ];
+    const questions = DATA ? DATA.questions : [];
+    const answers = new Map();
+    const editing = new Map();
+    let filter = 'todo';
+    let query = '';
+    let db = null;
+    let user = null;
+    let canWrite = false;
+    let names = {};
+
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const md = (s) =>
+      esc(s)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    const fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const when = (iso) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const day = d.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+      const time = d.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+      return `le ${day} à ${time}`;
+    };
+    const stateOf = (q) => answers.get(q.number)?.choice ?? 'todo';
+    const visible = (q) => {
+      const s = stateOf(q);
+      if (filter === 'todo' && s !== 'todo') return false;
+      if (filter === 'done' && s === 'todo') return false;
+      if (!query) return true;
+      return String(q.number) === query.trim() || fold(`${q.question} ${q.standing} ${q.status}`).includes(fold(query.trim()));
+    };
+    const note = (text) => {
+      document.getElementById('state').textContent = text;
+    };
+
+    function answerBlock(q) {
+      const a = answers.get(q.number);
+      const draft = editing.get(q.number);
+      if (draft) {
+        const other = draft.choice === 'other';
+        return `<div class="choice" role="group" aria-label="Réponse à la question ${q.number}">
+          <button type="button" data-act="choose" data-choice="keep" aria-pressed="${!other}">Garder l’option par défaut</button>
+          <button type="button" data-act="choose" data-choice="other" aria-pressed="${other}">Répondre autrement</button></div>
+          <label for="t-${q.number}">${other ? 'Votre réponse' : 'Précision (facultatif)'}</label>
+          <textarea id="t-${q.number}" maxlength="4000" data-act="text">${esc(draft.text)}</textarea>
+          <div class="row"><button type="button" class="primary" data-act="save" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+          ${a ? '<button type="button" data-act="cancel">Annuler</button>' : ''}<span class="err" role="alert">${esc(draft.error ?? '')}</span></div>`;
+      }
+      if (a) {
+        const by = a.by && names[a.by]?.name ? ` par ${esc(names[a.by].name)}` : '';
+        const label = a.choice === 'other' ? '<span class="chip other">Autre réponse</span>' : '<span class="chip">Option par défaut gardée</span>';
+        const stale = a.rev !== q.rev ? '<p class="warn">La question a changé depuis cette réponse : relisez-la.</p>' : '';
+        const tools = canWrite
+          ? `<div class="row"><button type="button" data-act="edit">Modifier</button>${
+              a.confirmRemove
+                ? '<span>Retirer cette réponse ?</span><button type="button" data-act="remove">Retirer</button><button type="button" data-act="keepit">Garder</button>'
+                : '<button type="button" data-act="ask-remove">Retirer</button>'
+            }</div>`
+          : '';
+        return `<div class="given">${label} <span class="who">${when(a.at)}${by}</span>${a.text ? `<p>${esc(a.text)}</p>` : ''}${stale}${tools}</div>`;
+      }
+      if (!canWrite) return '<p class="who">Pas encore de réponse.</p>';
+      return `<div class="choice" role="group" aria-label="Réponse à la question ${q.number}">
+        <button type="button" data-act="start" data-choice="keep">Garder l’option par défaut</button>
+        <button type="button" data-act="start" data-choice="other">Répondre autrement</button></div>`;
+    }
+
+    function card(q) {
+      return `<article class="q" id="q${q.number}" data-n="${q.number}" tabindex="-1">
+        <div class="qhead"><h3>Question ${q.number}</h3><span>${md(q.status)}</span></div>
+        <p>${md(q.question)}</p>
+        <div class="std"><h4>En attendant</h4><p>${md(q.standing)}</p></div>
+        <div class="ans"><h4>Réponse du cabinet</h4>${answerBlock(q)}</div></article>`;
+    }
+
+    function render() {
+      const count = { todo: 0, keep: 0, other: 0 };
+      for (const q of questions) count[stateOf(q)] += 1;
+      document.getElementById('n-todo').textContent = count.todo;
+      document.getElementById('n-keep').textContent = count.keep;
+      document.getElementById('n-other').textContent = count.other;
+      for (const b of document.querySelectorAll('[data-filter]')) {
+        const n = { todo: count.todo, done: count.keep + count.other, all: questions.length }[b.dataset.filter];
+        b.textContent = `${{ todo: 'À répondre', done: 'Répondues', all: 'Toutes' }[b.dataset.filter]} (${n})`;
+        b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
+      }
+      document.getElementById('roll').innerHTML = GROUPS.map(([key, title]) => {
+        const items = questions.filter((q) => q.group === key);
+        if (!items.length) return '';
+        const tiles = items
+          .map((q) => {
+            const s = stateOf(q);
+            const word = { todo: 'à répondre', keep: 'option par défaut gardée', other: 'autre réponse' }[s];
+            return `<a class="tile ${s}" href="#q${q.number}" data-go="${q.number}" aria-label="Question ${q.number}, ${word}">${q.number}</a>`;
+          })
+          .join('');
+        return `<div class="cluster"><h2>${title} (${items.length})</h2><div class="tiles">${tiles}</div></div>`;
+      }).join('');
+      const html = GROUPS.map(([key, title, text]) => {
+        const items = questions.filter((q) => q.group === key && (visible(q) || editing.has(q.number)));
+        if (!items.length) return '';
+        return `<section><h2>${title}</h2><p>${text}</p>${items.map(card).join('')}</section>`;
+      }).join('');
+      // An answer being typed survives another reader's save: same text, same place of the cursor.
+      const active = document.activeElement;
+      const keep = active?.closest?.('#list') && active.id ? [active.id, active.selectionStart, active.selectionEnd] : null;
+      document.getElementById('list').innerHTML =
+        html || `<p class="note">${filter === 'todo' && !query ? 'Toutes les questions ont une réponse.' : 'Aucune question ne correspond.'}</p>`;
+      const again = keep && document.getElementById(keep[0]);
+      if (again) {
+        again.focus({ preventScroll: true });
+        if (typeof keep[1] === 'number' && again.setSelectionRange) again.setSelectionRange(keep[1], keep[2]);
+      }
+    }
+
+    async function save(n) {
+      const draft = editing.get(n);
+      const q = questions.find((item) => item.number === n);
+      if (!draft || !q || draft.busy) return;
+      const text = draft.text.trim();
+      if (draft.choice === 'other' && !text) {
+        draft.error = 'Écrivez la réponse du cabinet.';
+        return render();
+      }
+      draft.busy = true;
+      draft.error = '';
+      render();
+      try {
+        const by = user ? await user.id() : null;
+        await db.doc(`answers/q${n}`).set({ number: n, choice: draft.choice, text, rev: q.rev, by, at: new Date().toISOString() });
+        editing.delete(n);
+      } catch (e) {
+        draft.busy = false;
+        if (e?.code === 'invalid_argument') {
+          canWrite = false;
+          editing.clear();
+          note('Cette page ne vous permet pas d’enregistrer de réponse. Demandez un accès en modification à son propriétaire.');
+        } else if (e?.code === 'quota_exceeded') draft.error = 'La page ne peut plus rien enregistrer : elle est pleine.';
+        else draft.error = 'Réponse non enregistrée. Réessayez dans un instant.';
+      }
+      render();
+    }
+
+    document.addEventListener('click', (event) => {
+      const target = event.target.closest('[data-filter],[data-go],[data-act]');
+      if (!target) return;
+      if (target.dataset.filter) {
+        filter = target.dataset.filter;
+        return render();
+      }
+      if (target.dataset.go) {
+        event.preventDefault();
+        const n = Number(target.dataset.go);
+        const q = questions.find((item) => item.number === n);
+        if (q && !visible(q)) {
+          filter = 'all';
+          query = '';
+          document.getElementById('search').value = '';
+          render();
+        }
+        const el = document.getElementById(`q${n}`);
+        if (el) {
+          el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          el.focus({ preventScroll: true });
+        }
+        return;
+      }
+      const n = Number(target.closest('[data-n]')?.dataset.n);
+      const a = answers.get(n);
+      const act = target.dataset.act;
+      if (act === 'start') editing.set(n, { choice: target.dataset.choice, text: '' });
+      else if (act === 'edit') editing.set(n, { choice: a?.choice ?? 'keep', text: a?.text ?? '' });
+      else if (act === 'choose' && editing.has(n)) editing.get(n).choice = target.dataset.choice;
+      else if (act === 'cancel') editing.delete(n);
+      else if (act === 'save') return void save(n);
+      else if (act === 'ask-remove' && a) answers.set(n, { ...a, confirmRemove: true });
+      else if (act === 'keepit' && a) answers.set(n, { ...a, confirmRemove: false });
+      else if (act === 'remove') {
+        db.doc(`answers/q${n}`)
+          .delete()
+          .catch(() => note('Réponse non retirée. Réessayez dans un instant.'));
+        return;
+      } else return;
+      render();
+      if (act === 'start' || act === 'edit' || act === 'choose') document.getElementById(`t-${n}`)?.focus();
+    });
+    document.addEventListener('input', (event) => {
+      if (event.target.id === 'search') {
+        query = event.target.value;
+        return render();
+      }
+      if (event.target.dataset.act === 'text') {
+        const draft = editing.get(Number(event.target.closest('[data-n]')?.dataset.n));
+        if (draft) draft.text = event.target.value;
+      }
+    });
+
+    async function start() {
+      if (DATA) document.getElementById('day').textContent = `Registre du ${DATA.day}`;
+      render();
+      const claude = window.claude;
+      db = claude ? await claude.use('db') : null;
+      user = claude ? await claude.use('user') : null;
+      if (!db) {
+        note('Les réponses du cabinet se lisent et s’enregistrent quand la page est ouverte dans claude.ai, une fois connecté.');
+        return;
+      }
+      canWrite = (user ? await user.can('data.write') : null) !== false;
+      if (!canWrite) note('Vous pouvez lire les réponses. Pour répondre, demandez un accès en modification au propriétaire de la page.');
+      const timer = setTimeout(() => note('Les réponses ne sont pas encore joignables ; la page réessaie d’elle-même.'), 10000);
+      db.collection('answers').onSnapshot(
+        async (snap) => {
+          if (!snap.metadata.fromCache) clearTimeout(timer);
+          answers.clear();
+          for (const doc of snap.docs) {
+            const a = doc.data();
+            if (a && (a.choice === 'keep' || a.choice === 'other') && Number.isInteger(a.number)) answers.set(a.number, a);
+          }
+          const ids = [...new Set([...answers.values()].map((a) => a.by).filter((id) => typeof id === 'string'))];
+          names = user && ids.length ? await user.profiles(ids) : {};
+          if (!snap.metadata.fromCache && canWrite) note('Chaque réponse s’enregistre avec le nom de son auteur, pour tous les lecteurs de la page.');
+          render();
+        },
+        () => {
+          clearTimeout(timer);
+          note('Les réponses ne peuvent pas être lues pour le moment.');
+        },
+      );
+    }
+    start();
+  }
+</script>

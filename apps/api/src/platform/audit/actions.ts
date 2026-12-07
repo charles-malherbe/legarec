@@ -105,7 +105,9 @@ export const AUDIT_ACTIONS = {
   ACCESS_CODE_RENEWED: 'Code d’accès régénéré',
   DEBTOR_CORRECTED: 'Nom ou type d’un débiteur corrigé',
   DEBTOR_DETAILS_CHANGED: 'SIRET, adresse ou interlocuteur d’un débiteur modifiés',
+  DEBTOR_ADDRESS_CONFIRMED: 'Adresse d’un débiteur confirmée après un courrier revenu',
   CASE_NOTE_ADDED: 'Note ajoutée à un dossier',
+  INSOLVENCY_SUSPENSION_LIFTED: 'Suspension pour procédure collective levée : {count} avis du BODACC',
   SETTING_CHANGED: 'Paramètres modifiés : {count}',
   FIRM_IDENTITY_CHANGED: 'Identifiants du cabinet modifiés : {count}',
   LETTERS_SET_TO_PRODUCTION: 'Courriers MySendingBox passés en production',
@@ -171,6 +173,7 @@ export const AUDIT_ACTIONS = {
   SCHEDULED_REPORT_CHANGED: 'Rapport programmé modifié : {count} destinataires',
   SCHEDULED_REPORT_SWITCHED: 'Rapport programmé activé ou suspendu',
   TEAM_EXPORTED: 'Export CSV de l’équipe : {count} collaborateurs',
+  AI_JOURNAL_EXPORTED: 'Export CSV du journal de l’IA : {count} lignes',
   GDPR_ERASED: 'Données d’un débiteur anonymisées à sa demande : {count} dossiers',
 } as const;
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

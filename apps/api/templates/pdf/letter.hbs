@@ -48,6 +48,10 @@
   .mentions .claim th { padding: 1.2mm 2mm; }
   .mentions .claim td { padding: 0.9mm 2mm; }
   .mentions .box { margin: 2.4mm 0; padding: 2mm 3.6mm; }
+  /* The transfer QR code (07/12/2026), beside the payment details. */
+  .mentions .payment .qr { float: right; width: 24mm; height: 24mm; margin: 0 0 1mm 3mm; }
+  .mentions .payment .qr svg { display: block; width: 100%; height: 100%; }
+  .mentions .payment::after { content: ''; display: block; clear: both; }
   .mentions .frame { font-size: 7.4pt; text-align: justify; }
 </style>
 </head>

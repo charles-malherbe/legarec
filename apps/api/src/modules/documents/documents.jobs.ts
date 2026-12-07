@@ -6,11 +6,12 @@ import type { Storage } from '../../platform/storage/storage';
 
 /**
  * ClamAV reads each file received, before anyone may open it. Infected: the file is erased, the row stays (who sent what,
- * when). Without an antivirus (production without `CLAMAV_URL`), the files wait, unread.
+ * when). Without an antivirus (production without `CLAMAV_URL`), the files wait, unread. The application asks it too, for
+ * the signed acknowledgment of a registered letter that MySendingBox gave (question 316).
  */
 export const documentJobs = (storage: Storage, scanner: Scanner | null): Record<string, JobDefinition> => ({
   'scan-document': {
-    from: ['STAFF', 'CREDITOR', 'DEBTOR'],
+    from: ['STAFF', 'CREDITOR', 'DEBTOR', 'SYSTEM'],
     repeatable: true,
     run: async ({ payload, authorize }) => {
       const id = String(payload.document);

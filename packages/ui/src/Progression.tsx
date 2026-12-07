@@ -4,7 +4,7 @@ import type { LayoutProps } from './types';
 
 export interface ProgressionProps extends LayoutProps {
   value: number;
-  tone?: 'or' | 'marine' | 'success' | 'warning' | 'danger' | 'info';
+  tone?: 'or' | 'marine' | 'success' | 'warning' | 'danger' | 'info' | 'teal' | 'neutral';
   label?: string;
   size?: 'sm' | 'md';
   showValue?: boolean;

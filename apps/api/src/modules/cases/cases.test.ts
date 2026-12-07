@@ -1343,3 +1343,65 @@ describe('the letters of a case (06/12/2026)', () => {
     expect((await call('officerA', 'GET', `/${id}`)).status).toBe(403);
   });
 });
+
+describe('the score of risk (questions 102 and 360)', () => {
+  /** A promise of payment noted on a call 20 days ago, for a day `dueAgo` days ago (negative: still to come). */
+  const promise = (id: string, cents: number, dueAgo: number) =>
+    rows(
+      `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, promise_cents, promise_on, promise_method, qualified_at)
+       SELECT id, creditor_id, 'OUTBOUND', $2, now() - interval '20 days', now() - interval '20 days', 'PROMISE_TO_PAY', 'PROMESSE', $3, $4::date,
+         'TRANSFER', now() - interval '20 days' FROM cases WHERE id = $1`,
+      [id, test.s.manager, cents, daysAgo(dueAgo)],
+    );
+  let cheque = 9_100_000;
+  /** A cheque received `ago` days ago; a bounced one is reversed by its own line. */
+  const pay = (id: string, cents: number, ago: number, status: 'CASHED' | 'BOUNCED' = 'CASHED') =>
+    rows(
+      `WITH p AS (INSERT INTO payments (case_id, creditor_id, method, amount_cents, status, received_on, settled_at, bounced_at, cheque_number, bank, recorded_by)
+         SELECT id, creditor_id, 'CHEQUE', $2, $3::payment_status, $4::date, CASE WHEN $3 = 'CASHED' THEN now() END, CASE WHEN $3 = 'BOUNCED' THEN now() END,
+           $5, 'BNP', $6 FROM cases WHERE id = $1 RETURNING id, case_id, creditor_id)
+       , a AS (INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents) SELECT p.case_id, p.creditor_id, p.id, 'OVERPAYMENT', $2 FROM p
+         RETURNING id, payment_id, case_id, creditor_id)
+       INSERT INTO payment_allocations (case_id, creditor_id, payment_id, component, amount_cents, reverses_id)
+       SELECT a.case_id, a.creditor_id, a.payment_id, 'OVERPAYMENT', -$2, a.id FROM a WHERE $3 = 'BOUNCED'`,
+      [id, cents, status, daysAgo(ago), String((cheque += 1)), test.s.manager],
+    );
+  const small = () => [invoice({ issuedOn: daysAgo(40), dueOn: daysAgo(10), amount: 50_000, left: 50_000 })];
+
+  it('counts the promises not kept on the case: their day has passed without what was promised, a bounced cheque apart', async () => {
+    const { id } = await open('manager', { invoices: small() });
+    expect((await detail('manager', id)).risk).toEqual({ level: 'LOW', label: 'Faible', reason: 'Retard de 10 jours, aucune promesse non tenue' });
+    await promise(id, 20_000, 5);
+    // A promise whose day is still to come is no promise not kept.
+    await promise(id, 20_000, -3);
+    expect((await detail('manager', id)).risk).toEqual({ level: 'MEDIUM', label: 'Moyen', reason: 'Une promesse non tenue' });
+    await promise(id, 20_000, 2);
+    expect((await detail('manager', id)).risk).toEqual({ level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' });
+    // A cheque returned unpaid keeps nothing; one received before the second day keeps that one, too late for the first.
+    await pay(id, 20_000, 3, 'BOUNCED');
+    expect((await detail('manager', id)).risk?.level).toBe('HIGH');
+    await pay(id, 20_000, 3);
+    expect((await detail('manager', id)).risk).toEqual({ level: 'MEDIUM', label: 'Moyen', reason: 'Une promesse non tenue' });
+  });
+
+  it('weighs a long delay with a large amount, and a collective procedure published at the BODACC', async () => {
+    const late = await open('manager', { invoices: [invoice({ issuedOn: daysAgo(150), dueOn: daysAgo(120), amount: 1_500_000, left: 1_200_000 })] });
+    expect((await detail('manager', late.id)).risk).toMatchObject({ level: 'HIGH', reason: expect.stringMatching(/^Retard de 120 jours et 12\s000\s€ dus$/u) });
+    const number = siren();
+    const { id } = await open('manager', { number, invoices: small() });
+    await rows(
+      `INSERT INTO insolvency_notices (siren, bodacc_id, kind, published_on, family, nature, judged_on, court, url)
+       VALUES ($1, 'B202699000001', 'ANNOUNCEMENT', '2026-12-04', 'OPENING', 'OPENING_RECOVERY', '2026-12-01', 'Tribunal de commerce de Lyon',
+         'https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:B202699000001')`,
+      [number],
+    );
+    expect((await detail('manager', id)).risk).toEqual({ level: 'HIGH', label: 'Élevé', reason: 'Procédure collective publiée au BODACC' });
+  });
+
+  it('is never given to an individual, a sole trader or a company whose legal form is unknown', async () => {
+    const individual = await open('manager', { kind: 'INDIVIDUAL', number: '', legalForm: '', name: 'Julie Mercier', contacts: [], invoices: small() });
+    const soleTrader = await open('manager', { kind: 'SOLE_TRADER', legalForm: '1000', invoices: small() });
+    const unknown = await open('manager', { legalForm: '', invoices: small() });
+    for (const { id } of [individual, soleTrader, unknown]) expect((await detail('manager', id)).risk).toBeNull();
+  });
+});

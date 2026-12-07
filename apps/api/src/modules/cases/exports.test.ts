@@ -66,11 +66,12 @@ describe('Débiteurs', () => {
   });
 });
 
-describe('tableau de bord, Rapports, Équipe', () => {
+describe('tableau de bord, Rapports, Équipe, journal de l’IA', () => {
   it.each([
     ['/staff/dashboard/export?creditor=all&period=year', 'tableau-de-bord', 'DASHBOARD_EXPORTED', ['director', 'manager', 'officerA']],
     ['/staff/reports/export?creditor=all&period=quarter', 'rapports', 'REPORTS_EXPORTED', ['director', 'manager', 'officerA']],
     ['/staff/team/export?period=week', 'equipe', 'TEAM_EXPORTED', ['director', 'manager']],
+    ['/staff/ai/journal/export', 'journal-ia', 'AI_JOURNAL_EXPORTED', ['director', 'developer']],
   ] as const)('%s: a CSV for whoever reads the list, written in the audit log', async (path, name, action, allowed) => {
     for (const as of ['director', 'manager', 'officerA', 'developer', 'partnerA']) {
       const answer = await test.call('GET', path, { as });

@@ -58,6 +58,9 @@ describe('the next action of the call sheet', () => {
     expect(screen.getByText(/^Rappel prévu :/u).textContent).toBe('Rappel prévu : date à choisir dans l’agenda');
 
     await pick('Litige', 'LITIGE');
+    // The request to the creditor leaves with the sheet once its box is ticked, as it is by default (07/12/2026).
+    expect(read()).toBe('Prochaine action : relances suspendues · avis de Matériaux Delta demandé dans son espace, onglet « Demandes ».');
+    await userEvent.click(screen.getByRole('checkbox', { name: "Demander l'avis du créancier dans son espace" }));
     expect(read()).toBe(
       'Prochaine action : relances suspendues · avis de Matériaux Delta à demander vous-même : « Demander au créancier » depuis la fiche du dossier.',
     );

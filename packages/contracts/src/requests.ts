@@ -4,9 +4,10 @@ import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
 import { callQualification } from './calls';
 import {
   addedInvoices,
+  addressConfirmation,
   caseCheck,
   caseNote,
-  creditorRequestBody,
+  disputeLiftBody,
   debtorCorrection,
   debtorDetails,
   gdprRequestKind,
@@ -17,7 +18,9 @@ import {
 } from './cases';
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
+import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
 import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody } from './communication';
+import { insolvencyLiftBody } from './insolvency';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';
 import { depositAcceptance, depositRefusal } from './deposits';
@@ -203,7 +206,13 @@ export const emailDraftBody = z.object({
 });
 export const archiveBody = z.object({ archived: z.boolean() });
 export const emailCategoryBody = z.object({ category: emailCategory });
-export const emailReplyBody = z.object({ text: line(20_000), statement: z.boolean().default(false), capOverride: capOverride.optional() });
+export const emailReplyBody = z.object({
+  text: line(20_000),
+  statement: z.boolean().default(false),
+  capOverride: capOverride.optional(),
+  /** The answer starts from the draft of the assistant: kept in its journal as accepted, or modified when the text differs. */
+  aiDraft: z.boolean().optional(),
+});
 /** Forwarded to a colleague who may read the case of the message, with a note of the author's if they wish. */
 export const emailForwardBody = z.object({ to: id, note: z.string().trim().max(2000).optional() });
 /** A value left between brackets (`[DATE]` of a quick answer) never leaves for a debtor. */
@@ -324,6 +333,8 @@ export const REQUEST_BODIES = {
     'POST /cases/:id/access-code/regenerate': renewedCode,
     'PUT /cases/:id/debtor': debtorCorrection,
     'PUT /cases/:id/debtor-details': debtorDetails,
+    // « Confirmer l'adresse » after a letter came back (lot 7): the letter shown, refused (409) once another one is to check.
+    'POST /cases/:id/address/confirm': addressConfirmation,
     'POST /cases/:id/notes': caseNote,
     'POST /deposits/:id/accept': depositAcceptance,
     'POST /deposits/:id/refuse': depositRefusal,
@@ -348,7 +359,11 @@ export const REQUEST_BODIES = {
     'POST /cases/assign': assignBody,
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
+    'POST /cases/:id/dispute/lift': disputeLiftBody,
+    'PUT /cases/:id/creditor-requests/:requestId/cancel': creditorRequestCancel,
     'POST /cases/:id/payment-links': paymentLinkBody,
+    // « Lever la suspension » of a collective procedure (watch of the BODACC, 07/12/2026).
+    'POST /cases/:id/insolvency-lift': insolvencyLiftBody,
     'POST /documents/import': fileBody,
     'POST /cases/:id/payments': newPayment,
     'PUT /cases/:id/payments/:paymentId': paymentStatusBody,
@@ -421,6 +436,7 @@ export const REQUEST_BODIES = {
     'POST /portal/plans/:id/decision': partnerDecisionBody,
     'POST /portal/statement/pdf': portalStatementPdfBody,
     'POST /portal/claims': claimBody,
+    'POST /portal/requests/:id/answer': portalRequestAnswer,
     'POST /portal/attachments': fileBody,
     'POST /portal/imports': fileBody,
   },

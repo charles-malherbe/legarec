@@ -261,16 +261,19 @@ describe('a mandate', () => {
   it('is amended by another one, which closes it the day before, and keeps its terms', async () => {
     const id = await create();
     const [first] = (await file(id)).mandates;
+    // From next year, whenever the test runs (scripts/heures-simulees.sh): the first one stays in force until then.
+    const year = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4));
     expect(
-      (await call('manager', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: '2027-01-01', amicableRateBp: 750 }) })).status,
+      (await call('manager', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: `${year + 1}-01-01`, amicableRateBp: 750 }) }))
+        .status,
     ).toBe(204);
     const { mandates } = await file(id);
     expect(mandates.map(({ startsOn, endsOn, amicableRateBp, state }) => ({ startsOn, endsOn, amicableRateBp, state }))).toEqual([
-      { startsOn: '2027-01-01', endsOn: null, amicableRateBp: 750, state: 'TO_COME' },
-      { startsOn: '2026-01-01', endsOn: '2026-12-31', amicableRateBp: 800, state: 'CURRENT' },
+      { startsOn: `${year + 1}-01-01`, endsOn: null, amicableRateBp: 750, state: 'TO_COME' },
+      { startsOn: '2026-01-01', endsOn: `${year}-12-31`, amicableRateBp: 800, state: 'CURRENT' },
     ]);
     // The one that was read is no longer the last one.
-    expect((await call('director', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: '2028-01-01' }) })).status).toBe(409);
+    expect((await call('director', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: `${year + 2}-01-01` }) })).status).toBe(409);
   });
 
   it('that ended before its amendment is not extended by it', async () => {

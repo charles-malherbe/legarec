@@ -5,6 +5,8 @@ import type { Cents } from './money';
 import type { Dashboard } from './dashboard';
 import { dashboardQuery } from './dashboard';
 import { reportsQuery, teamQuery, type reportsData, type teamData } from './steering';
+import { formatDateTime } from './format';
+import { AI_DECISION_LABELS, AI_FEATURE_LABELS, AI_OUTCOME_LABELS, type AiJournalEntry } from './settings';
 
 /**
  * CSV files of the lists of the team (tableau de bord, Débiteurs, Rapports, Équipe): built here from the answer of the list
@@ -48,7 +50,7 @@ export function toCsv(blocks: Block[]): string {
 }
 
 /** Neutral names: the list and the day, never a name, a number or a code. */
-export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'rapports' | 'equipe', day: string): string => `${list}-${day}.csv`;
+export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'rapports' | 'equipe' | 'journal-ia', day: string): string => `${list}-${day}.csv`;
 
 // Queries of the exports: those of the lists, plus the period the screen shows.
 export const dashboardPeriod = z.enum(['week', 'month', 'year']);
@@ -196,6 +198,36 @@ export function teamCsv(data: z.infer<typeof teamData>): string {
         csvAmount(item.cashed),
         ...(calls ? [item.calls, item.goal, item.reached] : []),
         ...(promises ? [item.promises, csvAmount(item.promisedAmount)] : []),
+      ]),
+    },
+  ]);
+}
+
+/** A cost in millionths of a euro, in euros with a decimal comma and every digit: `0,001250`. */
+const csvMicroEuros = (micro: number): string => (micro / 1_000_000).toFixed(6).replace('.', ',');
+
+/**
+ * The journal of the assistant (Paramètres › Assistant IA), every line it keeps (a year at most), for the Director and the
+ * Developer (07/12/2026, question 178): the columns of the screen, never the suggestion nor the text sent, and the
+ * reference of a case only for whoever may read it.
+ */
+export function aiJournalCsv(items: readonly AiJournalEntry[]): string {
+  return toCsv([
+    {
+      header: ['Date', 'Fonction', 'Dossier', 'Collaborateur', 'Résultat', 'Décision', 'Entrée envoyée', 'Modèle', 'Version du prompt', 'Jetons', 'Coût (€)'],
+      rows: items.map((item) => [
+        formatDateTime(item.at),
+        AI_FEATURE_LABELS[item.feature],
+        item.caseReference,
+        item.colleague,
+        AI_OUTCOME_LABELS[item.outcome],
+        // As the screen: a decision only for a suggestion that was made.
+        item.outcome === 'SUGGESTED' ? AI_DECISION_LABELS[item.decision] : null,
+        item.input,
+        item.model,
+        item.promptVersion,
+        item.tokens,
+        csvMicroEuros(item.costMicro),
       ]),
     },
   ]);

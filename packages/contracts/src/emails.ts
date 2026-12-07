@@ -288,3 +288,26 @@ export const scheduledReportEmail = z.object({
   }),
 });
 export type ScheduledReportEmailData = z.infer<typeof scheduledReportEmail>;
+
+/**
+ * « Votre rapport mensuel est disponible » (proposition 13, question 259), to an account of a creditor on the reporting day
+ * of its mandate: an addition outside the kit, on its layout, by Resend. The month and its dates only: no attachment, no
+ * figure, nothing of a debtor; the report waits in « Relevés et rapports » of the creditors' space.
+ */
+export const reportNoticeEmail = z.object({
+  action_url: url,
+  recipient: z.object({ first_name: optional }).optional(),
+  report: z.object({ month_label: text, period_label: text }),
+});
+export type ReportNoticeEmailData = z.infer<typeof reportNoticeEmail>;
+
+/**
+ * « Une demande du cabinet vous attend » (07/12/2026): to each account of the creditor's space when the firm asks it
+ * something from a case. An addition outside the kit, on its layout, by Resend. Neither the case, nor the debtor, nor what
+ * is asked: the request is read in the tab « Demandes » only.
+ */
+export const creditorRequestEmail = z.object({
+  action_url: url,
+  recipient: z.object({ first_name: optional }).optional(),
+});
+export type CreditorRequestEmailData = z.infer<typeof creditorRequestEmail>;

@@ -5,6 +5,10 @@
 .aa {
   font-weight: 700;
 }
+/* The symbol of the button, outside its text (see PanneauAffichage.tsx). */
+.aa::before {
+  content: 'Aa';
+}
 /* A pop-up in the middle of the window (05/12/2026), at the level of the page (portal), above the bars of the shell (600)
    and its drawer (500). The veil is light: the page behind still shows each choice at once. */
 .veil {

@@ -1,0 +1,4 @@
+# The registers of the kit (07/12/2026): when two branches each add rows, Git keeps the lines of both sides instead of a
+# conflict. `scripts/registres.test.ts` then refuses a question number given twice and a decision written twice.
+DECISIONS.md merge=union
+QUESTIONS.md merge=union

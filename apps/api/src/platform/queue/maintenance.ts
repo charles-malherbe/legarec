@@ -58,6 +58,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['task-marks', (tx) => tx.$executeRaw`DELETE FROM task_marks WHERE done_at < now() - interval '2 years'`],
   // The journal of the assistant: 1 year.
   ['ai-suggestions', (tx) => tx.$executeRaw`DELETE FROM ai_suggestions WHERE created_at < now() - interval '1 year'`],
+  // The lines quoted from a call go after 6 months, as the transcriptions; the rest of the line stays its year (question 361).
+  ['call-lines', async (tx) => counted(await tx.$queryRaw`SELECT app.forget_call_lines() AS removed`)],
   ['ai-import-columns', (tx) => tx.$executeRaw`DELETE FROM ai_import_columns WHERE created_at < now() - interval '1 year'`],
   ['ai-report-comments', (tx) => tx.$executeRaw`DELETE FROM ai_report_comments WHERE created_at < now() - interval '1 year'`],
   // The registry of the RGPD: 10 years from the close of the request, counted as the accounting from the end of its year
@@ -71,6 +73,10 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   // Cases closed for more than 5 years, and their debtor with the last of them; receipts, invoices, payments and
   // remittances stay 10 years (question 77). Before the files: their documents are marked there.
   ['cases', async (tx) => counted(await tx.$queryRaw`SELECT app.anonymize_case() AS removed`)],
+  // Watch of the BODACC, after the cases: a notice that no case keeps and whose SIREN no debtor of a case not anonymized
+  // has any more; the days read, after a year.
+  ['insolvency-notices', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_insolvency_notices() AS removed`)],
+  ['insolvency-reads', (tx) => tx.$executeRaw`DELETE FROM insolvency_reads WHERE read_at < now() - interval '1 year'`],
   // The pieces of accounting, 10 years after the end of their year (question 175), after the cases: only those of an
   // anonymized case go. Batches of remittances with what they hold, invoices that no remittance holds, bounced payments,
   // then the files still kept for accounting; their files go with the next step.

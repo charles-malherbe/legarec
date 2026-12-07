@@ -753,6 +753,8 @@ describe('a line that was sent', () => {
   });
 
   it('is told in the words of question 226, with its level, by the application, and never to the creditor', async () => {
+    // Five notices an hour are named to a colleague: those of the tests before do not count here.
+    await rows("DELETE FROM notifications WHERE kind::text IN ('EMAIL_BOUNCED', 'EMAIL_COMPLAINED')");
     const events = (made: Made) =>
       rows<{ title: string; detail: string | null; tone: string }>(
         'SELECT title, detail, tone::text FROM case_events WHERE case_id = $1 ORDER BY occurred_at, id',
@@ -797,8 +799,16 @@ describe('a line that was sent', () => {
         [[complained.id, failed.id, suppressed.id, settled.id]],
       ),
     ).toEqual([{ actor_kind: 'SYSTEM', actor_id: null, actor_label: 'Application', on_behalf_of_id: null, visible_to_creditor: false }]);
-    // Nobody is told of what became of a reminder that has left (no text validated).
-    expect(await rows('SELECT 1 FROM notifications WHERE case_id = ANY($1::uuid[])', [[complained.id, failed.id, suppressed.id, settled.id]])).toEqual([]);
+    // The officer is told only when the address is marked as wrong (question 226, 07/12/2026): neither of a reminder that
+    // failed at Resend nor of one settled as sent.
+    expect(
+      await rows('SELECT case_id, kind::text FROM notifications WHERE case_id = ANY($1::uuid[]) ORDER BY created_at, id', [
+        [complained.id, failed.id, suppressed.id, settled.id],
+      ]),
+    ).toEqual([
+      { case_id: complained.id, kind: 'EMAIL_COMPLAINED' },
+      { case_id: suppressed.id, kind: 'EMAIL_BOUNCED' },
+    ]);
   });
 
   it('marks an address as wrong once, however many of its messages bounce for good', async () => {
@@ -1192,5 +1202,115 @@ describe('the code a line fails with', () => {
     expect(await rows('SELECT 1 FROM case_events WHERE case_id = $1 AND detail IS NOT NULL', [made.id])).toEqual([]);
     const told = await rows<{ sending_id: string }>("SELECT sending_id FROM notifications WHERE kind = 'SENDING_FAILED' AND case_id = $1", [made.id]);
     expect(told.map((row) => row.sending_id).sort()).toEqual([queued.id, unreadable.id, taken.id, busy.id].sort());
+  });
+});
+
+describe('an address marked as wrong after a bounce or a complaint (question 226, 07/12/2026)', () => {
+  const KINDS = "kind::text IN ('EMAIL_BOUNCED', 'EMAIL_COMPLAINED')";
+  const told = (user: string) =>
+    rows<{ kind: string; case_id: string | null; case_count: number | null }>(
+      `SELECT kind::text, case_id, case_count FROM notifications WHERE user_id = $1 AND ${KINDS} ORDER BY created_at, id`,
+      [user],
+    );
+  const named = async (made: Made) =>
+    (
+      await rows<{ name: string; reference: string }>('SELECT d.name, c.reference FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1', [made.id])
+    )[0]!;
+  const shown = async (as: 'officerA' | 'manager') =>
+    ((await test.call('GET', '/staff/notifications', { as })).body as { text: string; meta: string; href: string; cta: string }[])
+      .filter((item) => /adresse est marquée invalide|ont été marquées invalides|pas été distribuée|signalée comme indésirable/u.test(item.text))
+      .map(({ text, meta, href, cta }) => ({ text, meta, href, cta }));
+  const bounce = async (made: Made) => {
+    const { id, ref } = await line(made, 'SENT');
+    await happen({ type: 'email.bounced', sending: id, ref, data: { bounce: { type: 'Permanent' } } });
+    return id;
+  };
+  // Five notices an hour are named to a colleague: those of the tests before do not count here.
+  afterEach(() => rows(`DELETE FROM notifications WHERE ${KINDS}`));
+
+  it('tells the officer of the case once, by the case, after a bounce for good; a bounce for a time tells nobody', async () => {
+    await rows(`DELETE FROM notifications WHERE ${KINDS}`);
+    const made = await eligible();
+    const { id, ref } = await line(made, 'SENT');
+    await happen({ type: 'email.bounced', sending: id, ref, data: { bounce: { type: 'Transient' } } });
+    expect(await contactOf(made)).toMatchObject({ status: 'VERIFIED' });
+    expect(await told(test.s.officerA)).toEqual([]);
+    await happen({ type: 'email.bounced', sending: id, ref, data: { bounce: { type: 'Permanent' } } });
+    expect(await told(test.s.officerA)).toEqual([{ kind: 'EMAIL_BOUNCED', case_id: made.id, case_count: 1 }]);
+    // The same bounce again, by another delivery: the address is already marked, nobody is told twice.
+    await happen({ type: 'email.bounced', sending: id, ref, data: { bounce: { type: 'Permanent' } } });
+    expect(await told(test.s.officerA)).toHaveLength(1);
+    const { name, reference: number } = await named(made);
+    expect(await shown('officerA')).toEqual([
+      {
+        text: `La relance par e-mail de ${name} n’a pas été distribuée : son adresse est marquée invalide`,
+        meta: `Dossier ${number}`,
+        href: `/debiteurs/${made.id}`,
+        cta: 'Ouvrir le dossier',
+      },
+    ]);
+    // Neither the address nor a reason is kept with the notice.
+    expect(await rows(`SELECT sending_id, ticket_id, plan_id FROM notifications WHERE ${KINDS}`)).toEqual([
+      { sending_id: null, ticket_id: null, plan_id: null },
+    ]);
+  });
+
+  it('says a complaint as such, tells the Responsable about a case without officer, and nobody about a closed case', async () => {
+    await rows(`DELETE FROM notifications WHERE ${KINDS}`);
+    const complained = await eligible();
+    const first = await line(complained, 'SENT');
+    await happen({ type: 'email.delivered', sending: first.id, ref: first.ref, ago: 30 });
+    await happen({ type: 'email.complained', sending: first.id, ref: first.ref, ago: 10 });
+    expect(await told(test.s.officerA)).toEqual([{ kind: 'EMAIL_COMPLAINED', case_id: complained.id, case_count: 1 }]);
+    const { name } = await named(complained);
+    expect((await shown('officerA')).map((item) => item.text)).toEqual([
+      `${name} a signalé la relance par e-mail comme indésirable : son adresse est marquée invalide`,
+    ]);
+    const orphan = await eligible();
+    await rows('UPDATE cases SET officer_id = NULL WHERE id = $1', [orphan.id]);
+    await bounce(orphan);
+    expect(await contactOf(orphan)).toMatchObject({ status: 'INVALID' });
+    expect(await told(test.s.manager)).toEqual([{ kind: 'EMAIL_BOUNCED', case_id: orphan.id, case_count: 1 }]);
+    expect(await told(test.s.officerA)).toHaveLength(1);
+    const closed = await eligible();
+    await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [closed.id]);
+    await bounce(closed);
+    expect(await contactOf(closed)).toMatchObject({ status: 'INVALID' });
+    expect(await told(test.s.officerA)).toHaveLength(1);
+    expect(await told(test.s.manager)).toHaveLength(1);
+  });
+
+  it('names five cases an hour to a colleague, then a single notice for the others, until it is read', async () => {
+    await rows(`DELETE FROM notifications WHERE ${KINDS}`);
+    const made: Made[] = [];
+    for (let index = 0; index < 7; index += 1) {
+      made.push(await eligible());
+      await bounce(made[index]!);
+    }
+    const notices = await told(test.s.officerA);
+    expect(notices.filter((row) => row.case_id !== null).map((row) => row.case_id)).toEqual(made.slice(0, 5).map((item) => item.id));
+    expect(notices.filter((row) => row.case_id === null)).toEqual([{ kind: 'EMAIL_BOUNCED', case_id: null, case_count: null }]);
+    expect((await shown('officerA')).find((item) => item.href === '/debiteurs')).toEqual({
+      text: 'D’autres adresses e-mail ont été marquées invalides après un rebond ou un signalement : l’historique de chaque dossier le dit',
+      meta: 'Relances',
+      href: '/debiteurs',
+      cta: 'Voir les dossiers',
+    });
+    // Once read, the next one is said again.
+    await rows(`UPDATE notifications SET read_at = now() WHERE ${KINDS} AND case_id IS NULL`);
+    await bounce(await eligible());
+    expect((await told(test.s.officerA)).filter((row) => row.case_id === null)).toHaveLength(2);
+  });
+
+  it('is told by the worker alone, about a line it names', async () => {
+    const made = await eligible();
+    const { id } = await line(made, 'SENT');
+    const tell = (tx: Transaction) => tx.$executeRaw`SELECT app.tell_email_trouble(${id}::uuid, false)`;
+    expect(await as(officer(), tell)).toBe('42501');
+    expect(await as({ kind: 'anonymous' }, tell)).toBe('42501');
+    expect(await told(test.s.officerA)).toEqual([]);
+    // Nothing is written about a line that does not exist.
+    await worker.asWorker((tx) => tx.$executeRaw`SELECT app.tell_email_trouble(${randomUUID()}::uuid, true)`);
+    expect(await told(test.s.officerA)).toEqual([]);
   });
 });

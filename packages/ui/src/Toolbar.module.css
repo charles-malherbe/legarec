@@ -107,14 +107,18 @@
   color: var(--text);
   max-width: 220px;
 }
+/* The views (« Mois », « Semaine », « Jour », « Liste ») go on to a second row when they no longer fit beside each
+   other (large text on a phone), rather than push the page sideways; each row is then shared out between its buttons. */
 .views {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-0h);
   background: var(--surface-3);
   padding: var(--sp-1);
   border-radius: var(--r-md);
 }
 .view {
+  flex: 1 1 auto;
   height: var(--control-sm);
   padding: 0 var(--sp-3);
   border: 0;

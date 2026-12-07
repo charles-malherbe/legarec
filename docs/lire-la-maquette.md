@@ -21,3 +21,20 @@ cd maquette && python3 -m http.server 8000
 # http://localhost:8000/apercu.html?f=Dossiers.dc.html&state=Dossiers.dc.html:loading=false
 ```
 Rendu statique (pas de clic ni de saisie). Paramètres : `&theme=dark`, `&a11y=malvoyant`, `&state=Fichier.dc.html:cle=valeur;Autre.dc.html:cle=valeur`. Attendre `window.__done === true` avant une capture.
+
+## Comparer avec les choix décidés
+Les captures datent d'avant plusieurs choix généraux de `DECISIONS.md` :
+- Roboto pour le texte et les titres au lieu d'Inter et de Lora (27/11/2026) ;
+- titres en lignes de longueur égale, paragraphes sans mot seul en dernière ligne (27/11/2026) ;
+- aucun texte sous 12 px (28/11/2026) ;
+- aucune capitale forcée ni lettres espacées (05/12/2026).
+
+Contre les captures, chaque écran garde donc plusieurs points d'écart dus à ces seuls choix.
+
+`pnpm comparer <Ecran> --reference decidee` rend la maquette sur place, par `apercu.html`, avec ces quatre choix, puis la compare à l'application. Restent les écarts propres à l'écran : blocs ajoutés ou retirés par une décision, données, et vrais défauts. L'écran Erreur, qu'aucune décision n'a changé ailleurs, y est à 0,2 %.
+
+- Sans ces choix, le rendu sur place reproduit les captures à la même hauteur, à 2 à 4 % près (Erreur, Tableau de bord, Débiteurs, Équipe, Appels). Ce bruit vient des polices chargées par l'outil de maquette.
+- Les écrans et l'en-tête de page qui s'ouvrent en chargement (`loading: true`) sont rendus chargés, comme sur les captures.
+- Les chiffres d'exemple de l'en-tête de page (« Indicateur · 42 · Détail »), que la maquette montre sur un écran sans chiffres clés (Notifications, Documents, Rédiger un courrier), sont retirés : ce ne sont pas des données de l'écran, et aucun écran ne les affiche.
+- Les captures restent la référence par défaut (`--reference captures`).
+- Mesures des écrans et causes connues des écarts : [Écarts visuels mesurés](ecarts-visuels.md).

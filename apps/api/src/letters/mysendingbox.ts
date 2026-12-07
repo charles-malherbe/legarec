@@ -1,3 +1,4 @@
+import { FILE_MAX_BYTES } from '@legarec/contracts';
 import { ProviderRefused } from '../emails/resend';
 import { trackingNumberOf } from './laposte';
 import { ADDRESS_LINE_MAX } from './postal';
@@ -28,6 +29,80 @@ export interface Letter {
 const ENDPOINT = 'https://api.mysendingbox.fr/letters';
 const TIMEOUT_MS = 30_000;
 const REF = /^[A-Za-z0-9_-]{1,100}$/u;
+/**
+ * Where MySendingBox keeps the proofs of its letters: Amazon S3 (`lifebot.s3.amazonaws.com`,
+ * `seeuletter.s3-eu-west-1.amazonaws.com`…), or its own domain. Any other host is never asked.
+ */
+const PROOF_HOSTS = /^(?:(?:[a-z0-9-]+\.)*s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com|(?:[a-z0-9-]+\.)*mysendingbox\.fr)$/u;
+
+/** What a proof of MySendingBox is downloaded through: `fetch`, never following a redirect, or a fake in the tests. */
+export type ProofClient = (url: string, init: { method: 'GET'; signal: AbortSignal }) => Promise<Response>;
+
+/**
+ * The link of a proof as MySendingBox gives it (`{ url, _id, path… }`, a link signed for 30 days, made again at each reading
+ * of the letter): https, on a host where MySendingBox keeps its files, without a name or a port. Null otherwise.
+ */
+export function proofLinkOf(value: unknown): string | null {
+  const url = value && typeof value === 'object' ? (value as { url?: unknown }).url : undefined;
+  if (typeof url !== 'string' || url.length > 4096) return null;
+  let link: URL;
+  try {
+    link = new URL(url);
+  } catch {
+    return null;
+  }
+  if (link.protocol !== 'https:' || link.username || link.password || link.port || !PROOF_HOSTS.test(link.hostname)) return null;
+  return link.href;
+}
+
+/**
+ * The proofs of MySendingBox (question 316): the file a link names, read to the end within the time allowed, never beyond
+ * the size of a file received (`FILE_MAX_BYTES`). Without the key: a signed link needs none, and the key never leaves for
+ * a host of files. Neither the link, nor the file, nor what the host answered is logged or thrown.
+ */
+export class ProofDownloader {
+  constructor(
+    private readonly http: ProofClient,
+    private readonly timeoutMs = TIMEOUT_MS,
+  ) {}
+
+  async get(link: string): Promise<Uint8Array> {
+    let answer: Response;
+    try {
+      answer = await this.http(link, { method: 'GET', signal: AbortSignal.timeout(this.timeoutMs) });
+    } catch {
+      throw new Error('PROVIDER_UNREACHABLE');
+    }
+    const drop = () => answer.body?.cancel().catch(() => undefined);
+    if (answer.status < 200 || answer.status >= 300) {
+      await drop();
+      throw new Error('PROVIDER_FAILED');
+    }
+    if (Number(answer.headers.get('content-length') ?? 0) > FILE_MAX_BYTES) {
+      await drop();
+      throw new Error('PROVIDER_FILE_TOO_LARGE');
+    }
+    const reader = answer.body?.getReader();
+    if (!reader) throw new Error('PROVIDER_FAILED');
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for (let read = await reader.read(); !read.done; read = await reader.read()) {
+        size += read.value.byteLength;
+        if (size > FILE_MAX_BYTES) break;
+        parts.push(read.value);
+      }
+    } catch {
+      throw new Error('PROVIDER_UNREACHABLE');
+    }
+    if (size > FILE_MAX_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error('PROVIDER_FILE_TOO_LARGE');
+    }
+    if (size === 0) throw new Error('PROVIDER_FAILED');
+    return Buffer.concat(parts);
+  }
+}
 /** Why a letter did not reach its address, as `sendings.undelivered_reason` keeps it. */
 export type LetterUndelivered = 'RETURNED' | 'WRONG_ADDRESS' | 'LOST' | 'CANCELED' | 'PROVIDER_FAILED';
 /** What the events of a letter say, each fact with the date of its first event; nothing when they say nothing of it. */
@@ -150,10 +225,14 @@ export class MySendingBoxClient {
 
   /**
    * What MySendingBox says of a letter now (`GET /letters/:id`): what is believed, never the body of a webhook. Null when it
-   * does not know it (404). Its mode, its events by name and date, and the number La Poste tracks it by once it is known
-   * (`tracking_number`, a registered letter); the rest (address, file, proofs) is not read.
+   * does not know it (404). Its mode, its events by name and date, the number La Poste tracks it by once it is known
+   * (`tracking_number`, a registered letter), and the link of its proof of delivery once La Poste gave it (`delivery_proof`:
+   * the signed acknowledgment of a registered letter, question 316); the rest (address, file, other proofs) is not read.
    */
-  async read(key: string, ref: string): Promise<{ live: boolean; events: { name: string; at: Date }[]; trackingNumber: string | null } | null> {
+  async read(
+    key: string,
+    ref: string,
+  ): Promise<{ live: boolean; events: { name: string; at: Date }[]; trackingNumber: string | null; deliveryProof: string | null } | null> {
     if (!REF.test(ref)) return null;
     let answer: Awaited<ReturnType<FormClient>>;
     try {
@@ -168,13 +247,19 @@ export class MySendingBoxClient {
     if (answer.status === 404) return null;
     if (answer.status === 401 || answer.status === 403) throw new ProviderRefused('PROVIDER_KEY_REFUSED');
     if (answer.status < 200 || answer.status >= 300) throw new Error('PROVIDER_FAILED');
-    const body = (await answer.json().catch(() => null)) as { _id?: unknown; mode?: unknown; events?: unknown; tracking_number?: unknown } | null;
+    const body = (await answer.json().catch(() => null)) as {
+      _id?: unknown;
+      mode?: unknown;
+      events?: unknown;
+      tracking_number?: unknown;
+      delivery_proof?: unknown;
+    } | null;
     if (body?._id !== ref) return null;
     const events = (Array.isArray(body.events) ? body.events : []).flatMap((event: unknown) => {
       const { name, created_at: created } = (event ?? {}) as { name?: unknown; created_at?: unknown };
       const at = typeof created === 'string' ? new Date(created) : null;
       return typeof name === 'string' && at && !Number.isNaN(at.getTime()) ? [{ name: name.startsWith('letter.') ? name : `letter.${name}`, at }] : [];
     });
-    return { live: body.mode === 'live', events, trackingNumber: trackingNumberOf(body.tracking_number) };
+    return { live: body.mode === 'live', events, trackingNumber: trackingNumberOf(body.tracking_number), deliveryProof: proofLinkOf(body.delivery_proof) };
   }
 }

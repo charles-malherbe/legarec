@@ -1,4 +1,4 @@
-import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalStatus } from '@legarec/contracts';
+import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalRequest, PortalStatus } from '@legarec/contracts';
 import {
   acceptsBody,
   loginRequest,
@@ -7,8 +7,10 @@ import {
   newClaim,
   partnerPreferences,
   portalStatementPdfBody,
+  portalRequestAnswer,
   portalStatementQuery,
   STANDARD_DISPLAY,
+  todayInParis,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 
@@ -143,8 +145,61 @@ const seedPlans = (): Owned<PlanApproval>[] => [
     status: 'PENDING',
   },
 ];
+/** « Demandes » (07/12/2026): what the firm asks each creditor from its cases; the second one proves the isolation. */
+const seedRequests = (): Owned<PortalRequest>[] => [
+  {
+    creditorId: 'md',
+    id: 'q1',
+    reference: 'LGR-2026-00142',
+    debtor: 'Bâtiplus SAS',
+    topic: 'MISSING_ATTACHMENT',
+    text: 'Le débiteur conteste la livraison du 12/09. Pouvez-vous nous transmettre le bon de livraison signé ?',
+    askedOn: '2026-12-03',
+    state: 'OPEN',
+    closed: false,
+    answer: null,
+  },
+  {
+    creditorId: 'md',
+    id: 'q2',
+    reference: 'LGR-2026-00175',
+    debtor: 'SCI Les Tilleuls',
+    topic: 'OTHER',
+    text: 'Le débiteur dit avoir reçu un avoir de 420 € en octobre. Pouvez-vous nous le confirmer ?',
+    askedOn: '2026-11-20',
+    state: 'ANSWERED',
+    closed: false,
+    answer: { text: 'Oui : avoir AV-2026-0011 du 14/10, déjà déduit du solde que nous vous avons confié.', on: '2026-11-21', files: 1 },
+  },
+  {
+    creditorId: 'md',
+    id: 'q4',
+    reference: 'LGR-2026-00061',
+    debtor: 'Menuiserie Arnal',
+    topic: 'OTHER',
+    text: 'Le débiteur dit avoir envoyé un chèque le 28/10. L’avez-vous reçu ?',
+    askedOn: '2026-10-29',
+    state: 'OPEN',
+    // Settled the day after: the request stays, without an answer possible.
+    closed: true,
+    answer: null,
+  },
+  {
+    creditorId: 'er',
+    id: 'q3',
+    reference: 'LGR-2026-00181',
+    debtor: 'Fromagerie Durand',
+    topic: 'PLAN_AGREEMENT',
+    text: 'Le débiteur propose de régler le solde en 10 mensualités. Y êtes-vous favorable ?',
+    askedOn: '2026-12-04',
+    state: 'OPEN',
+    closed: false,
+    answer: null,
+  },
+];
 let cases = seedCases();
 let plans = seedPlans();
+let requests = seedRequests();
 let imports: Owned<ImportReport>[] = [];
 /** The last statement in PDF asked, served once. */
 let statementAsked: { id: string; from: string; to: string; remittanceId?: string } | null = null;
@@ -161,6 +216,7 @@ export const resetPortal = () => {
   billingAsked = null;
   cases = seedCases();
   plans = seedPlans();
+  requests = seedRequests();
   imports = [];
   statementAsked = null;
   state.failures.clear();
@@ -306,6 +362,30 @@ export const handlers = [
   http.post(
     '/api/portal/attachments',
     owned(() => HttpResponse.json({ id: crypto.randomUUID() })),
+  ),
+  // « Demandes »: its own requests only, those waiting for an answer first.
+  http.get(
+    '/api/portal/requests',
+    owned((creditorId) =>
+      HttpResponse.json({
+        items: mine(requests, creditorId).toSorted((a, b) => Number(a.state === 'ANSWERED') - Number(b.state === 'ANSWERED')),
+      }),
+    ),
+  ),
+  http.post(
+    '/api/portal/requests/:id/answer',
+    owned(async (creditorId, { params, request }) => {
+      const item = requests.find((entry) => entry.id === params.id && entry.creditorId === creditorId);
+      if (!item) return notFound();
+      const body = portalRequestAnswer.parse(await request.json());
+      // As the API: a case closed meanwhile, or a request already answered.
+      if (item.closed) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (item.state !== 'OPEN') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      requests = requests.map((entry) =>
+        entry === item ? { ...entry, state: 'ANSWERED', answer: { text: body.text, on: todayInParis(), files: body.attachments.length } } : entry,
+      );
+      return done();
+    }),
   ),
   http.post(
     '/api/portal/claims',

@@ -15,11 +15,13 @@ beforeEach(() => {
 const save = () => userEvent.keyboard('{Control>}{Enter}{/Control}');
 /** The case of the call, as the simulated API holds it. */
 const demo = async () => (await (await call('cl', '/cases/demo')).json()) as { status: string; history: { title: string; detail: string }[] };
+/** A sheet « Litige » without the request to the creditor, ticked by default (callSheetSendings.test.tsx): nothing leaves. */
 const dispute = async () => {
   openAs('cl', '/appels');
   await screen.findByRole('heading', { name: "Qualifier l'appel" });
   await userEvent.keyboard('4');
   expect(await screen.findByText('Code 3CX : LITIGE')).toBeVisible();
+  await userEvent.click(screen.getByRole('checkbox', { name: "Demander l'avis du créancier dans son espace" }));
 };
 
 describe('a dispute said on the phone', () => {

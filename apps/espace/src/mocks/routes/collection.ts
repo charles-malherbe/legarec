@@ -210,8 +210,8 @@ const plans: (Omit<PaymentPlan, 'canAct'> & { officerId: string })[] = [
 ];
 /** Accepted by its debtor: « À jour » or « En défaut », both active for the API (it never writes a default). */
 const running = (plan: { state: PaymentPlan['state'] }) => plan.state === 'ON_TRACK' || plan.state === 'DEFAULT';
-// A running plan suspends the reminders of its case, as the API (question 218): even in default, it stays active there.
-readPlansWith((caseId) => plans.some((plan) => plan.caseId === caseId && running(plan)));
+// A plan on track suspends the reminders of its case, as the API (question 303, 07/12/2026): in default, it suspends nothing.
+readPlansWith((caseId) => plans.some((plan) => plan.caseId === caseId && plan.state === 'ON_TRACK'));
 const seedRequests = () => [
   {
     id: 'q1',

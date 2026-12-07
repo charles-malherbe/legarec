@@ -2,7 +2,7 @@ import { formatCents, planDates, splitPlan, type PaymentPlan, type planRequest, 
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
-import { Database } from '../../platform/database/database';
+import { Database, type Transaction } from '../../platform/database/database';
 import { takenIndex } from '../../platform/database/codes';
 import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
@@ -48,6 +48,33 @@ export const PLAN_INSTALLMENTS = {
   createdAt: true,
   installments: { orderBy: { number: 'asc' as const }, select: { number: true, dueOn: true, amountCents: true } },
 };
+
+/**
+ * How many plans of a case suspend its reminders (question 303, 07/12/2026): accepted by the debtor and running, with no
+ * installment due and unpaid after the payments received since the plan was made, cheques returned unpaid apart (as
+ * Échéanciers says « En défaut »). A plan in default suspends nothing: the reminders resume, as the mockup says (« tant
+ * que le plan est respecté »). Read with the rights of whoever asks.
+ */
+export async function respectedPlans(tx: Transaction, caseId: string, today: Day): Promise<number> {
+  const [plans, payments] = await Promise.all([
+    tx.paymentPlan.findMany({ where: { caseId, status: 'ACTIVE' }, select: PLAN_INSTALLMENTS }),
+    tx.payment.findMany({ where: { caseId, status: { not: 'BOUNCED' } }, select: { receivedOn: true, amountCents: true } }),
+  ]);
+  return plans.filter((plan) => {
+    const since = dayText(plan.createdAt);
+    const paid = payments.filter((payment) => dayText(payment.receivedOn) >= since).reduce((sum, payment) => sum + payment.amountCents, 0);
+    const rows = plan.installments.map((row) => ({ number: row.number, dueOn: dayText(row.dueOn), amount: row.amountCents }));
+    return installmentStates(rows, paid, today).missed === 0;
+  }).length;
+}
+
+/**
+ * `respectedPlans`, read only when the case has a plan that runs (`running`, its count of `ACTIVE` plans): most cases have
+ * none.
+ */
+export const respectedOf = async (tx: Transaction, caseId: string, running: number, today: Day): Promise<number> =>
+  running > 0 ? respectedPlans(tx, caseId, today) : 0;
+
 /**
  * The next installment of a plan that runs (question 221): the first one not paid yet that is still to come, with the number
  * of installments of the plan. Null when the plan does not run, or when nothing is left to come.
