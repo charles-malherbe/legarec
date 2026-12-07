@@ -10105,6 +10105,7 @@ export interface operations {
                             siret: string;
                             creditor: string;
                             creditorId: string;
+                            creditorAccounts: number;
                             contact: string;
                             role: string;
                             amount: number;

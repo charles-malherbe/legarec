@@ -32,6 +32,8 @@ export const callTarget = z.object({
   siret: z.string(),
   creditor: z.string(),
   creditorId: z.string(),
+  /** The active accounts of the creditor's space, told of « Demander l'avis du créancier » (07/12/2026): 0, nobody to ask. */
+  creditorAccounts: z.number().int().nonnegative(),
   contact: z.string(),
   role: z.string(),
   amount: cents,

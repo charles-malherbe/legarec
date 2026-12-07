@@ -1,5 +1,7 @@
 import {
   CREDITOR_REQUEST_TOPICS,
+  callDisputeRequest,
+  type CallDisputeReason,
   creditorRequestBody,
   disputeLiftBody,
   creditorRequestCancel,
@@ -504,6 +506,22 @@ export const disputeByCall = (id: string, session: Session, reason: string): boo
   item.group = 'dispute';
   log(id, session, 'Passage en litige', reason, 'warning');
   return true;
+};
+/**
+ * « Demander l'avis du créancier » of a sheet « Litige » (07/12/2026), as `app.ask_creditor`: why it is refused (nobody to
+ * read it, another number of accounts than the confirmation said), or null when it may be asked.
+ */
+export const creditorRefusal = (id: string, accounts: number | undefined): 'NO_CREDITOR_ACCOUNT' | 'CHANGED' | null => {
+  const item = find(id);
+  const counted = item ? creditorFacts.accountsOf(item.creditorId) : 0;
+  if (counted === 0) return 'NO_CREDITOR_ACCOUNT';
+  return counted === accounts ? null : 'CHANGED';
+};
+/** The request of that sheet, after `creditorRefusal`: « Autre demande », in the words of the API, after the dispute. */
+export const askByCall = (id: string, session: Session, reason: CallDisputeReason) => {
+  const asked = { id: crypto.randomUUID(), topic: 'OTHER' as const, text: callDisputeRequest(reason), author: `${session.firstName} ${session.lastName}` };
+  creditorRequests.set(id, [{ ...asked, askedOn: todayInParis(), state: 'OPEN', answer: null, cancelled: false }, ...(creditorRequests.get(id) ?? [])]);
+  log(id, session, 'Demande au créancier', 'Avis sur la contestation', 'info');
 };
 /** « Annuler » of that sheet, as `app.undo_call_dispute`: the status the case had, if it is still in dispute. */
 export const undoCallDispute = (id: string, session: Session) => {

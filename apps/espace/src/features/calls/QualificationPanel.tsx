@@ -15,6 +15,7 @@ import {
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Case, Champ, soonText, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
+import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { clock, qualificationErrors, type CallEvent, type CallState } from './callMachine';
@@ -38,8 +39,19 @@ const RECALLS = [
  */
 const NOT_YET = {
   recap: soonText('l’e-mail au débiteur depuis la fiche d’appel n’est pas encore relié à l’espace.'),
-  creditor: soonText('en attendant, « Demander au créancier » depuis la fiche du dossier.'),
 };
+/** Why the sheet was not saved, in the words of the screen; null for any other failure. */
+const REFUSALS: Record<string, string> = {
+  NO_CREDITOR_ACCOUNT: 'le créancier n’a plus aucun compte actif dans son espace',
+  CHANGED: 'le nombre de comptes de l’espace créancier a changé',
+  CASE_CLOSED: 'le dossier est clos',
+};
+const refusalOf = (error: unknown) => {
+  if (!(error instanceof ApiError) || error.status !== 409) return null;
+  const code = (error.body as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? (REFUSALS[code] ?? null) : null;
+};
+const accountsText = (count: number) => `${count} compte${count > 1 ? 's' : ''} actif${count > 1 ? 's' : ''}`;
 interface Props {
   ref: Ref<QualificationHandle>;
   target: CallTarget;
@@ -77,10 +89,13 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const [voicemail, setVoicemail] = useState(true);
   const [smsLink, setSmsLink] = useState(false);
   const [suspend, setSuspend] = useState(true);
+  // Ticked by default, as the mockup, once the creditor's space has someone to read the request (07/12/2026).
+  const [askCreditor, setAskCreditor] = useState(true);
   const [editing, setEditing] = useState(false);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [previous, setPrevious] = useState<{ notes: string; outcome: CallState['outcome']; promise: string; promiseDate: string; invoices: string[] } | null>(
     null,
   );
@@ -93,6 +108,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const shownContact = who === 'main' ? fullName(target.contact) : contact;
   const recallText = RECALLS.find(([id]) => id === recall)?.[2];
   const plan = Math.ceil(target.amount / Number(months) / 100) * 100;
+  const accounts = target.creditorAccounts;
+  const asking = askCreditor && accounts > 0;
 
   const pick = (index: number) => {
     const item = CALL_OUTCOMES[index];
@@ -113,18 +130,34 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
       promise: state.outcome === 'PROMISE_TO_PAY' && amount ? { amount, date: promiseDate, method, invoices } : null,
       alreadyPaid: state.outcome === 'ALREADY_PAID' ? { paidOn, reference: paymentReference.trim() } : null,
       // The reasons offered are those of the list: the only ones the history of the case takes.
-      dispute: state.outcome === 'DISPUTE' ? { reason: reason as CallDisputeReason, suspendReminders: suspend, askCreditor: false } : null,
+      // « Demander l'avis du créancier »: the number of accounts told, as the confirmation says it (409 CHANGED otherwise).
+      dispute:
+        state.outcome === 'DISPUTE'
+          ? { reason: reason as CallDisputeReason, suspendReminders: suspend, askCreditor: asking, accounts: asking ? accounts : undefined }
+          : null,
       absent: state.outcome === 'ABSENT' ? { voicemail, smsLink } : null,
       months: state.outcome === 'PAYMENT_PLAN' ? Number(months) : null,
       recall: state.outcome === 'CALLBACK' ? recall : null,
       announced: state.announced,
       sendRecap: false,
     };
-    const sendings = [sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur'].filter((item): item is string => !!item);
+    const sendings = [
+      sheet.absent?.smsLink && 'SMS avec le lien de l’espace débiteur',
+      sheet.dispute?.askCreditor && `Demande d’avis dans l’espace créancier (${accountsText(accounts)}, averti${accounts > 1 ? 's' : ''} par e-mail)`,
+    ].filter((item): item is string => !!item);
     const store = async () => {
-      await change(`/calls/${target.caseId}/qualification`, { body: sheet });
+      try {
+        await change(`/calls/${target.caseId}/qualification`, { body: sheet });
+      } catch (failure) {
+        // Refused for a reason the screen can say: the queue is read again (useChange), the sheet stays as typed.
+        const reason = refusalOf(failure);
+        if (!reason) throw failure;
+        setRefusal(reason);
+        return;
+      }
       onSaved(outcome?.label ?? '', sendings.length > 0);
     };
+    setRefusal(null);
     if (sendings.length > 0) {
       confirm({
         title: 'Enregistrer la fiche et envoyer ?',
@@ -194,7 +227,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
       recall === 'custom'
         ? 'rappel à planifier vous-même : « + Planifier une relance » dans l’agenda des relances.'
         : `rappel ${recallText}, ajouté à votre file d’appels et à l’agenda.`,
-    DISPUTE: `${suspend ? 'relances suspendues · ' : ''}avis de ${companyName(target.creditor)} à demander vous-même : « Demander au créancier » depuis la fiche du dossier.`,
+    DISPUTE: `${suspend ? 'relances suspendues · ' : ''}avis de ${companyName(target.creditor)} ${asking ? 'demandé dans son espace, onglet « Demandes ».' : 'à demander vous-même : « Demander au créancier » depuis la fiche du dossier.'}`,
     ALREADY_PAID: 'paiement à vérifier et justificatif à demander vous-même, depuis la fiche du dossier : « Enregistrer un paiement », « Écrire un e-mail ».',
     ABSENT: `${smsLink ? 'SMS avec le lien de l’espace débiteur envoyé au mobile · ' : ''}${newTry}`,
     NO_ANSWER: newTry,
@@ -409,7 +442,13 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           <div className={css.box2}>
             <Champ label="Motif de la contestation" type="select" value={reason} options={[...CALL_DISPUTE_REASONS]} onChange={setReason} />
             <Case label="Suspendre les relances automatiques le temps de l'analyse" checked={suspend} onToggle={setSuspend} />
-            <Case label="Demander l'avis du créancier dans son espace" checked={false} disabled description={NOT_YET.creditor} />
+            <Case
+              label="Demander l'avis du créancier dans son espace"
+              checked={asking}
+              disabled={accounts === 0}
+              description={accounts === 0 ? 'Aucun compte actif dans l’espace de ce créancier : personne ne pourrait lire la demande.' : undefined}
+              onToggle={setAskCreditor}
+            />
           </div>
         )}
         {state.outcome === 'ALREADY_PAID' && (
@@ -448,6 +487,13 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
       <div className={css.panelFoot}>
         {tried && errors.length > 0 && <Alerte tone="danger" compact title="À compléter avant d'enregistrer :" text={errors.join(' · ')} />}
         {failed && <Alerte tone="danger" compact text="La fiche n’a pas été enregistrée. Vos saisies sont conservées : réessayez." />}
+        {refusal && (
+          <Alerte
+            tone="danger"
+            compact
+            text={`La fiche n’a pas été enregistrée : ${refusal}. Vos saisies sont conservées : vérifiez-les, puis enregistrez de nouveau.`}
+          />
+        )}
         <span className={layout.hint}>
           {outcome
             ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
