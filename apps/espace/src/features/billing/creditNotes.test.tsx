@@ -214,8 +214,10 @@ describe('credit notes', () => {
     expect(await screen.findByText('Aucun avoir')).toBeVisible();
   });
 
-  it('is closed to the Claims officer, the Developer and the manager without the delegation', async () => {
-    for (const account of ['hb', 'dev']) expect((await call(account, '/credit-notes')).status, account).toBe(403);
+  it('is closed to the Claims officer, and open to the Developer with the administrative delegation', async () => {
+    expect((await call('hb', '/credit-notes')).status).toBe(403);
+    // Question 275: the administrative delegation of the Developer opens the billing.
+    expect((await call('dev', '/credit-notes')).status).toBe(200);
     expect((await call('hb', '/credit-notes/drafts', { invoiceId: 'FA-2026-0116', scope: 'TOTAL', lines: [], reason: '', followUp: null })).status).toBe(403);
     openAs('hb', '/facturation');
     expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();

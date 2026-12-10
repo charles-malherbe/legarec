@@ -1068,6 +1068,8 @@ describe('rights on the functions', () => {
     ['address_changed', []],
     ['is_claims_officer', ['staff']],
     ['is_director', ['staff']],
+    // The Developer reads for the Director with the administrative delegation (question 275).
+    ['reads_as_delegate', ['staff']],
     ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
@@ -1229,7 +1231,7 @@ describe('rights on the functions', () => {
 
   it('are all listed above, but those that read the context of the caller only', async () => {
     const listed = [
-      'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director secure secure_case_table append_only refuse_change',
+      'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate secure secure_case_table append_only refuse_change',
       'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',

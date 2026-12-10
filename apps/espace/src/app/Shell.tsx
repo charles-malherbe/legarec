@@ -351,7 +351,7 @@ export function Shell() {
   const trail = found.at(-1)?.label === 'Détail' ? [...found.slice(0, -1), { label: sectionTitle(pathname) ?? 'Détail' }] : found;
   // Breadcrumb of a file, read from the same answer as the page.
   const caseId = /^\/debiteurs\/(?!nouveau$)([^/]+)$/.exec(pathname)?.[1];
-  const { data: openCase } = useApi(caseDetail, `/cases/${caseId}`, { enabled: !!caseId && user.role !== 'DEVELOPER' });
+  const { data: openCase } = useApi(caseDetail, `/cases/${caseId}`, { enabled: !!caseId && canOpen('/debiteurs', user) });
   // The API noted the case as it read it: the frame is read again once, so that the case comes first among the recent
   // ones under the search box (DECISIONS.md, 28/11/2026).
   const opened = openCase ? `d:${openCase.id}` : undefined;
@@ -360,7 +360,7 @@ export function Shell() {
     if (opened && firstRecent !== undefined && opened !== firstRecent) void client.invalidateQueries({ queryKey: ['shell'] });
   }, [client, opened, firstRecent]);
   const creditorId = /^\/creanciers\/(?!nouveau$)([^/]+)(?:\/modifier)?$/.exec(pathname)?.[1];
-  const { data: openCreditor } = useApi(creditorDetail, `/creditors/${creditorId}`, { enabled: !!creditorId && user.role !== 'DEVELOPER' });
+  const { data: openCreditor } = useApi(creditorDetail, `/creditors/${creditorId}`, { enabled: !!creditorId && canOpen('/creanciers', user) });
   const steps =
     creditorId && openCreditor
       ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]

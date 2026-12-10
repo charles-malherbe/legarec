@@ -582,9 +582,23 @@ describe('several Directors and Developers (07/12/2026)', () => {
       const technical = staff(developer, 'DEVELOPER', { actingFor: 'TECHNICAL' });
       const behalf = () => app.run(technical, (tx) => tx.$queryRaw<{ id: string }[]>`SELECT app.on_behalf_of() AS id`);
       expect(await behalf()).toEqual([{ id: first }]);
-      // The first one leaves: their delegations stop, and the second one gives them again.
+      // The first one leaves: their delegations hold while the second one is in office (question 379), still on their behalf.
       await empty.admin.query("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [first]);
+      expect(await behalf()).toEqual([{ id: first }]);
+      // Given again by the second one: already open, nothing changes.
+      expect(
+        await app.run(
+          staff(second, 'DIRECTOR'),
+          (tx) => tx.$queryRaw<{ id: string | null }[]>`SELECT app.set_delegation('TECHNICAL', 'DEVELOPER', true) AS id`,
+        ),
+      ).toEqual([{ id: null }]);
+      // The second one leaves too: no Director in office, they fall.
+      await empty.admin.query("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [second]);
       await expect(behalf()).rejects.toThrow(/withdrawn/u);
+      // A Director takes office again: those that fell end, and that one gives them again.
+      await empty.admin.query("UPDATE users SET status = 'ACTIVE', disabled_at = NULL WHERE id = $1", [second]);
+      await expect(behalf()).rejects.toThrow(/withdrawn/u);
+      expect(await open()).toEqual([]);
       await app.run(staff(second, 'DIRECTOR'), (tx) => tx.$queryRaw`SELECT app.set_delegation('TECHNICAL', 'DEVELOPER', true)`);
       expect(await behalf()).toEqual([{ id: second }]);
       expect((await empty.admin.query("SELECT count(*)::int AS n FROM delegations WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL")).rows).toEqual([
@@ -730,15 +744,19 @@ describe('what is done to the account of someone else', () => {
     }
   });
 
-  it('gives the Developer, with their administrative delegation, nothing that reads a case (04/12/2026)', async () => {
+  it('gives the Developer, with their administrative delegation, that of the manager (question 275, 07/12/2026)', async () => {
     const may = async (actor: Actor, test: string) => (await run(actor, (tx) => tx.$queryRawUnsafe<{ may: boolean }[]>(`SELECT ${test} AS may`)))[0]!.may;
     for (const actingFor of ['TECHNICAL', 'ADMINISTRATIVE'] as const) {
       const actor = staff(s.developer, 'DEVELOPER', { actingFor });
-      expect(await may(actor, "app.acts_as_director('ADMINISTRATIVE')"), actingFor).toBe(false);
-      expect(await may(actor, "app.has_delegation('ADMINISTRATIVE')"), actingFor).toBe(false);
+      expect(await may(actor, "app.acts_as_director('ADMINISTRATIVE')"), actingFor).toBe(true);
+      expect(await may(actor, "app.has_delegation('ADMINISTRATIVE')"), actingFor).toBe(true);
       expect(await may(actor, "app.holds_delegation('ADMINISTRATIVE')"), actingFor).toBe(true);
       expect(await may(actor, 'app.administers_office()'), actingFor).toBe(true);
     }
+    // The cases: read for the Director with the administrative delegation only.
+    expect(await may(staff(s.developer, 'DEVELOPER', { actingFor: 'ADMINISTRATIVE' }), 'app.reads_as_delegate(NULL)')).toBe(true);
+    expect(await may(staff(s.developer, 'DEVELOPER', { actingFor: 'TECHNICAL' }), 'app.reads_as_delegate(NULL)')).toBe(false);
+    expect(await may(staff(s.developer, 'DEVELOPER'), 'app.reads_as_delegate(NULL)')).toBe(false);
     expect(await may(manager(), "app.acts_as_director('ADMINISTRATIVE')")).toBe(true);
     expect(await may(manager(), 'app.administers_office()')).toBe(true);
     expect(await may(staff(s.developer, 'DEVELOPER'), 'app.administers_office()')).toBe(false);

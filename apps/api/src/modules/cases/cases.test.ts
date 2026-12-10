@@ -309,7 +309,7 @@ describe('what is owed', () => {
 });
 
 describe('who reads what', () => {
-  it('follows the role: the Director all, the manager those of the team and of nobody, an officer theirs, the Developer none', async () => {
+  it('follows the role: the Director all, the manager those of the team and of nobody, an officer theirs, the Developer none without the administrative delegation', async () => {
     const { s } = test;
     expect(await ids('director')).toEqual(expect.arrayContaining(Object.values(s.cases)));
     const manager = await ids('manager');
@@ -317,17 +317,30 @@ describe('who reads what', () => {
     expect(manager).not.toContain(s.cases.ofDirector);
     expect(await ids('officerA')).toEqual([s.cases.ofA]);
     expect(await ids('liar')).toEqual([s.cases.ofA]);
-    expect((await call('developer', 'POST', '/search', { query: '' })).status).toBe(403);
+    expect((await call('developerAlone', 'POST', '/search', { query: '' })).status).toBe(403);
+    // With it, those of the manager's scope, read for the Director (question 275).
+    const delegate = await ids('developer');
+    expect(delegate).toEqual(expect.arrayContaining([s.cases.ofA, s.cases.ofB, s.cases.unassigned]));
+    expect(delegate).not.toContain(s.cases.ofDirector);
     // A case of someone else is refused, an unknown one is not found (question 141).
     for (const [as, id, status] of [
       ['manager', s.cases.ofDirector, 403],
       ['officerA', s.cases.ofB, 403],
       ['officerA', randomUUID(), 404],
       ['officerA', s.cases.ofA, 200],
-      ['developer', s.cases.ofA, 403],
+      ['developerAlone', s.cases.ofA, 403],
+      ['developer', s.cases.ofA, 200],
+      ['developer', s.cases.ofDirector, 404],
       ['director', s.cases.ofB, 200],
     ] as const)
       expect((await call(as, 'GET', `/${id}`)).status, `${as} ${id}`).toBe(status);
+  });
+
+  it('shows the Developer a case read for the Director: no action, the consultation noted with both names (question 275)', async () => {
+    const found = await detail('developer', test.s.cases.ofB);
+    expect(found.canAct).toBe(false);
+    expect(found.history.find((entry) => entry.title === 'Dossier consulté')).toMatchObject({ actor: 'Devon Test', onBehalfOf: 'Dora Test' });
+    expect((await call('developer', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai' })).status).toBe(403);
   });
 
   it('never shows an officer anything of another one, in a search either', async () => {
@@ -412,7 +425,7 @@ describe('who reads what', () => {
 describe('giving a case', () => {
   it('is the right of the Director, or of the manager on their behalf, and is written in its history', async () => {
     const { id } = await open('manager', { toMe: false });
-    for (const as of ['managerAlone', 'officerA', 'developer'])
+    for (const as of ['managerAlone', 'officerA', 'developerAlone'])
       expect((await call(as, 'POST', '/assign', { ids: [id], officerId: test.s.officerA })).status, as).toBe(403);
     expect((await call('manager', 'POST', '/assign', { ids: [id], officerId: test.s.officerA })).status).toBe(204);
     expect(await officerOf(id)).toBe(test.s.officerA);

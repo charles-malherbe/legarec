@@ -73,7 +73,10 @@ Développeur, Directeur, Responsable du recouvrement, Gestionnaire de créances,
   et les dossiers sans gestionnaire (après un import, par exemple), qu'il attribue. Tableau de bord de l'équipe.
 - Gestionnaire de créances (un ou plusieurs) : ses dossiers uniquement ; tableau de bord personnel.
 - Développeur (un ou plusieurs depuis le 07/12/2026) : administration technique et support des collaborateurs.
-  Aucun accès aux dossiers.
+  Aucun accès aux dossiers, sauf avec la délégation administrative du Directeur (décision de l'utilisateur du
+  07/12/2026, question 275), qui lui ouvre, comme au Responsable, créanciers (sans leurs comptes bancaires),
+  facturation, reversements, registre RGPD et attribution des dossiers, et la lecture seule des dossiers sans
+  gestionnaire, des gestionnaires et du Responsable (jamais ceux d'un Directeur, aucune action sur un dossier).
 - Créancier : portail partenaires, ses dossiers uniquement.
 - Rôles uniques : l'API refuse d'attribuer Directeur, Responsable du recouvrement ou Développeur à une deuxième
   personne ; pour changer de titulaire, retirer d'abord le rôle à l'actuel.
@@ -81,8 +84,12 @@ Développeur, Directeur, Responsable du recouvrement, Gestionnaire de créances,
 - Délégations du Directeur, actives dès la mise en service (le Directeur n'a rien à configurer) :
   - technique → Développeur : Paramètres techniques, intégrations (Resend, OVH, 3CX, MySendingBox), mots de passe
     des boîtes OVH, sauvegardes, alertes, support des comptes (déblocage, double authentification, nouvel appareil) ;
-  - administratif → Responsable du recouvrement : Facturation et reversements, validation des modèles, invitations
-    des créanciers et des collaborateurs, attribution des dossiers, seuil des échéanciers, paramètres du cabinet.
+  - administratif → Responsable du recouvrement et Développeur (le même pour les deux depuis le 07/12/2026) :
+    Facturation et reversements, validation des modèles, invitations des créanciers et des collaborateurs,
+    attribution des dossiers, seuil des échéanciers, paramètres du cabinet, registre RGPD (l'effacement des données
+    d'un débiteur reste au Directeur seul, question 248).
+  - Une délégation, donnée par l'un des Directeurs, reste valable tant qu'un Directeur est actif ; elle tombe quand
+    plus aucun ne l'est (question 379).
   - Le Directeur garde tous ses droits pendant une délégation ; il retire ou redonne chaque délégation en un clic
     depuis Mon compte. Le délégué ne peut pas se l'attribuer.
   - Toute action déléguée affiche un bandeau « Pour le compte du Directeur » dans la Topbar ; l'historique enregistre

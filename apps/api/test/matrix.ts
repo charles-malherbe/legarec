@@ -61,7 +61,6 @@ const staffOf = (status: number, some: Some = {}): Record<Caller, number> => ({
   ...some,
 });
 const only = (some: Some): Record<Caller, number> => ({ ...elsewhere, ...some });
-const administers = only({ director: 204, manager: 204 });
 const supports = only({ director: 204, manager: 204, developer: 204 });
 /** The team: also the Developer, with their administrative delegation (04/12/2026). */
 const team = supports;
@@ -613,7 +612,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
       return `/staff/members/${rows[0]!.id}`;
     },
     body: () => ({ firstName: 'Nora', lastName: 'Martin', email: email() }),
-    // The Developer does not even read it.
+    // The Developer does not even read it, though the administrative delegation shows them the creditors (question 275).
     expect: only({ director: 204, manager: 204, developer: 404 }),
   },
   // The role of the manager is taken (several Directors and Developers since 07/12/2026): what the test of the members proves otherwise.
@@ -659,7 +658,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/support-tickets': { body: () => ({ subject: 'Question', message: 'Une question du banc de test.' }), expect: staffOf(200) },
   // The liar sees nothing of it.
-  'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
+  // The Developer too, reading for the Director with the administrative delegation (question 275).
+  'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200, { developer: 200 }) },
   'POST /staff/cases/export': { body: () => ({ query: '' }), expect: withCases(200) },
   'POST /staff/cases/exchanges': { body: () => ({ query: '' }), expect: withCases(200) },
   'POST /staff/cases/exchanges/export': { body: () => ({ query: '' }), expect: withCases(200) },
@@ -676,7 +676,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
       return '/staff/cases/assign';
     },
     body: () => assigned,
-    expect: only({ director: 204, manager: 204, liar: 403 }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
   // Without a mandate: what the test of the cases proves otherwise.
   'POST /staff/cases': {
@@ -687,7 +687,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/cases/:id': {
     path: (test) => `/staff/cases/${test.s.cases.ofA}`,
     // « Accès refusé » for a case of someone else (question 141).
-    expect: { ...withCases(200), officerB: 403 },
+    expect: { ...withCases(200, { developer: 200 }), officerB: 403 },
   },
   // Held by nobody: the manager acts on it.
   'POST /staff/cases/:id/invoices': {
@@ -799,25 +799,25 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
   // An officer: the creditors of their cases. The liar is one.
-  'GET /staff/creditors': { expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 200, liar: 200 }) },
+  'GET /staff/creditors': { expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 200, liar: 200 }) },
   'GET /staff/creditors/:id': {
     path: (test) => `/staff/creditors/${test.s.creditorA}`,
-    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 404, liar: 200 }),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 404, liar: 200 }),
   },
-  'GET /staff/creditors/figures': { expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 200, liar: 200 }) },
+  'GET /staff/creditors/figures': { expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 200, liar: 200 }) },
   'GET /staff/creditors/choices': { expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 200 }) },
   'GET /staff/creditors/:id/file': { path: creditor('/file'), expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
   // Signed mandate agreement (question 198): read with the creditor, put by the Director and the manager.
   'GET /staff/creditors/:id/agreement': {
     path: (test) => `/staff/creditors/${test.s.creditorA}/agreement`,
-    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 404, liar: 200 }),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 404, liar: 200 }),
   },
   'GET /staff/creditors/:id/agreement/file': {
     path: async (test) => {
       await cleanAgreement(test);
       return `/staff/creditors/${test.s.creditorA}/agreement/file`;
     },
-    expect: only({ director: 200, manager: 200, managerAlone: 200, officerA: 200, officerB: 404, liar: 200 }),
+    expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, officerA: 200, officerB: 404, liar: 200 }),
   },
   'POST /staff/creditors/:id/agreement': {
     path: creditor('/agreement'),
@@ -1007,7 +1007,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ done: true }),
     expect: withCases(404, { manager: 204, managerAlone: 204 }),
   },
-  // Registry of the RGPD: written by whoever acts on the case, kept by the Director and their administrative delegate.
+  // Registry of the RGPD: written by whoever acts on the case, kept by the Director and their administrative delegates, the
+  // Developer as the manager (question 275).
   'POST /staff/gdpr/requests': {
     path: async (test) => {
       gdprCase = (await newCase(test)).id;
@@ -1016,91 +1017,94 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ caseId: gdprCase, kind: 'ACCESS', origin: 'Courrier' }),
     expect: withCases(403, { manager: 204, managerAlone: 204 }),
   },
-  'GET /staff/gdpr/requests': { expect: only({ director: 200, manager: 200 }) },
-  'PUT /staff/gdpr/requests/:id': { path: gdprRequest(''), body: () => ({ status: 'ANSWERED', reason: 'Données envoyées' }), expect: administers },
-  'POST /staff/gdpr/requests/:id/export': { path: gdprRequest('/export'), expect: only({ director: 200, manager: 200 }) },
-  // Erasure: the Director or their administrative delegate; the case is still open, so it is refused with its reason.
-  'GET /staff/gdpr/requests/:id/erasure': { path: gdprRequest('/erasure', 'ERASURE'), expect: only({ director: 200, manager: 200 }) },
+  'GET /staff/gdpr/requests': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  'PUT /staff/gdpr/requests/:id': { path: gdprRequest(''), body: () => ({ status: 'ANSWERED', reason: 'Données envoyées' }), expect: supports },
+  'POST /staff/gdpr/requests/:id/export': { path: gdprRequest('/export'), expect: only({ director: 200, manager: 200, developer: 200 }) },
+  // Erasure: the Director alone (question 248); the case is still open, so it is refused with its reason.
+  'GET /staff/gdpr/requests/:id/erasure': { path: gdprRequest('/erasure', 'ERASURE'), expect: only({ director: 200 }) },
   'POST /staff/gdpr/requests/:id/erasure': {
     path: gdprRequest('/erasure', 'ERASURE'),
     body: () => ({ expectedCases: 1, expectedDigest: '0'.repeat(64) }),
-    expect: only({ director: 409, manager: 409 }),
+    expect: only({ director: 409 }),
   },
   // Remittances: the Director, or the manager acting for them; an empty batch is not validated.
-  'GET /staff/remittances/draft': { expect: only({ director: 200, manager: 200 }) },
+  'GET /staff/remittances/draft': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/remittances': {
     body: () => ({ until: '2026-01-01', expected: [], retained: [] }),
-    expect: only({ director: 409, manager: 409 }),
+    expect: only({ director: 409, manager: 409, developer: 409 }),
   },
-  'GET /staff/remittances': { expect: only({ director: 200, manager: 200 }) },
+  'GET /staff/remittances': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   // « Reprises »: as the remittances.
-  'GET /staff/remittances/clawbacks': { expect: only({ director: 200, manager: 200 }) },
+  'GET /staff/remittances/clawbacks': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
   'GET /staff/remittances/draft/:creditorId/lines': {
     path: () => `/staff/remittances/draft/${randomUUID()}/lines`,
-    expect: only({ director: 200, manager: 200 }),
+    expect: only({ director: 200, manager: 200, developer: 200 }),
   },
   'GET /staff/remittances/:id/lines/:creditorId': {
     path: () => `/staff/remittances/${randomUUID()}/lines/${randomUUID()}`,
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
-  'GET /staff/remittances/:id': { path: () => `/staff/remittances/${randomUUID()}`, expect: only({ director: 404, manager: 404 }) },
+  'GET /staff/remittances/:id': { path: () => `/staff/remittances/${randomUUID()}`, expect: only({ director: 404, manager: 404, developer: 404 }) },
   'POST /staff/remittances/:id/paid': {
     path: () => `/staff/remittances/${randomUUID()}/paid`,
     body: () => ({ paidOn: '2026-01-02', expectedTotal: 0 }),
-    expect: only({ director: 409, manager: 409 }),
+    expect: only({ director: 409, manager: 409, developer: 409 }),
   },
   // The statement of a creditor in PDF: as the remittances; an unknown creditor or request is nothing.
   'POST /staff/remittances/statements': {
     body: () => ({ creditorId: randomUUID(), from: '2026-01-01', to: '2026-01-31' }),
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   'GET /staff/remittances/statements/:id/file': {
     path: () => `/staff/remittances/statements/${randomUUID()}/file`,
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   // Credit notes: as all of the billing, the Director or the manager acting for them; an unknown invoice or draft is nothing.
-  'GET /staff/credit-notes': { expect: only({ director: 200, manager: 200 }) },
+  'GET /staff/credit-notes': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/credit-notes': {
     body: () => ({ invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: 'Erreur de taux', followUp: 'DEDUCTED', expectedLeft: 100, draftId: null }),
     // The identity of the firm is still between brackets in the test set: nothing is issued.
-    expect: only({ director: 409, manager: 409 }),
+    expect: only({ director: 409, manager: 409, developer: 409 }),
   },
   'POST /staff/credit-notes/drafts': {
     body: () => ({ invoiceId: randomUUID(), scope: 'PARTIAL', lines: [], reason: '', followUp: null }),
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   'PUT /staff/credit-notes/drafts/:id': {
     path: () => `/staff/credit-notes/drafts/${randomUUID()}`,
     body: () => ({ invoiceId: randomUUID(), scope: 'PARTIAL', lines: [], reason: '', followUp: null }),
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   'DELETE /staff/credit-notes/drafts/:id': {
     path: () => `/staff/credit-notes/drafts/${randomUUID()}`,
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   // The Facturation screen: as the credit notes. An invoice typed by hand for an unknown creditor is nothing (question 298).
-  'GET /staff/billing': { expect: only({ director: 200, manager: 200 }) },
+  'GET /staff/billing': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
-  'DELETE /staff/billing/drafts/:id': { path: () => `/staff/billing/drafts/${randomUUID()}`, expect: only({ director: 404, manager: 404 }) },
+  'DELETE /staff/billing/drafts/:id': { path: () => `/staff/billing/drafts/${randomUUID()}`, expect: only({ director: 404, manager: 404, developer: 404 }) },
   'POST /staff/billing/:id/settlement': {
     path: () => `/staff/billing/${randomUUID()}/settlement`,
     body: () => ({ paidOn: '2026-12-01', method: 'TRANSFER', expectedLeft: 100 }),
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   // The answer of the client to a quote or a contract (question 299): as the billing; an unknown document is nothing.
   'POST /staff/billing/:id/decision': {
     path: () => `/staff/billing/${randomUUID()}/decision`,
     body: () => ({ decision: 'ACCEPTED', decidedOn: '2026-12-01' }),
-    expect: only({ director: 404, manager: 404 }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   // The PDF of an invoice or a credit note: as the billing; an unknown document, or a request of someone else, is nothing.
-  'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404 }) },
-  'GET /staff/billing/pdfs/:id/file': { path: () => `/staff/billing/pdfs/${randomUUID()}/file`, expect: only({ director: 404, manager: 404 }) },
-  'GET /staff/billing/:id/recipients': { path: () => `/staff/billing/${randomUUID()}/recipients`, expect: only({ director: 404, manager: 404 }) },
+  'POST /staff/billing/:id/pdf': { path: () => `/staff/billing/${randomUUID()}/pdf`, expect: only({ director: 404, manager: 404, developer: 404 }) },
+  'GET /staff/billing/pdfs/:id/file': { path: () => `/staff/billing/pdfs/${randomUUID()}/file`, expect: only({ director: 404, manager: 404, developer: 404 }) },
+  'GET /staff/billing/:id/recipients': {
+    path: () => `/staff/billing/${randomUUID()}/recipients`,
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
   // Reports: whoever reads cases, each on the cases they read. Scheduled reports: those who steer, as PostgreSQL knows them;
   // an unknown report is found by nobody, a recipient outside the team is refused.
   'GET /staff/reports': { expect: withCases(200) },

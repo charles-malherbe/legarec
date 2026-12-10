@@ -14,6 +14,7 @@ import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { Staff, StaffOrDelegate } from '../../platform/access/access';
 import { RequiresProof } from '../../platform/access/proof';
+import { forbidden } from '../../platform/errors/api-error';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits, OneTimeAnswer } from '../../platform/http/transaction.interceptor';
 import { AGREEMENT_FILE_NAME, CreditorAgreements } from './agreements';
@@ -21,6 +22,13 @@ import { CreditorsService, type StaffActor } from './creditors.service';
 
 const bodies = REQUEST_BODIES.staff;
 const me = () => currentActor() as StaffActor;
+/** Read by whoever holds cases, and by the Developer for the Director with the administrative delegation (question 275). */
+/** The bank accounts of the creditors: the Director, or the manager on their behalf; never the Developer (question 275). */
+const KeepsBankAccounts = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR');
+const notDeveloper = () => {
+  if (me().role === 'DEVELOPER') throw forbidden();
+};
+const ReadsCreditors = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 
 @ApiTags('creditors')
 @Controller('staff/creditors')
@@ -31,14 +39,14 @@ export class CreditorsController {
   ) {}
 
   @Get()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ReadsCreditors()
   @ApiOkResponse({ standardSchema: z.array(creditorListItem) })
   list() {
     return this.creditors.list();
   }
 
   @Get('figures')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ReadsCreditors()
   @ApiOkResponse({ standardSchema: creditorFigures })
   figures() {
     return this.creditors.figures();
@@ -52,7 +60,7 @@ export class CreditorsController {
   }
 
   @Get(':id')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ReadsCreditors()
   @ApiOkResponse({ standardSchema: creditorDetail })
   detail(@Param('id') id: string) {
     return this.creditors.detail(me(), id);
@@ -94,14 +102,14 @@ export class CreditorsController {
 
   /** Signed mandate agreement (question 198): what the creditor reads, and a newer file not shown yet. */
   @Get(':id/agreement')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ReadsCreditors()
   @ApiOkResponse({ standardSchema: creditorAgreement })
   agreement(@Param('id') id: string) {
     return this.agreements.view(id);
   }
 
   @Get(':id/agreement/file')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ReadsCreditors()
   @ApiOkResponse({ description: 'La convention signée, sous un nom neutre.' })
   async agreementFile(@Param('id') id: string) {
     const bytes = await this.agreements.staffFile(id);
@@ -120,7 +128,7 @@ export class CreditorsController {
 
   @RequiresProof()
   @Post(':id/bank-accounts')
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @KeepsBankAccounts()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -128,12 +136,13 @@ export class CreditorsController {
     @Param('id') id: string,
     @Body({ schema: bodies['POST /creditors/:id/bank-accounts'] }) body: z.infer<(typeof bodies)['POST /creditors/:id/bank-accounts']>,
   ) {
+    notDeveloper();
     return this.creditors.replaceAccount(me(), id, body);
   }
 
   @RequiresProof()
   @Post(':id/bank-accounts/:accountId/confirm')
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @KeepsBankAccounts()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -143,16 +152,18 @@ export class CreditorsController {
     @Body({ schema: bodies['POST /creditors/:id/bank-accounts/:accountId/confirm'] })
     { confirmedWith }: z.infer<(typeof bodies)['POST /creditors/:id/bank-accounts/:accountId/confirm']>,
   ) {
+    notDeveloper();
     return this.creditors.confirmAccount(me(), id, accountId, confirmedWith);
   }
 
   @Post(':id/bank-accounts/:accountId/reveal')
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @KeepsBankAccounts()
   @Commits()
   @OneTimeAnswer()
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: revealedIban })
   reveal(@Param('id') id: string, @Param('accountId') accountId: string) {
+    notDeveloper();
     return this.creditors.reveal(id, accountId);
   }
 }

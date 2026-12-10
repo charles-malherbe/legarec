@@ -574,7 +574,9 @@ describe('GDPR registry', () => {
     expect(registry).toHaveAttribute('data-narrow-cards', 'wide');
     expect(registry).not.toHaveAttribute('data-table-scroll');
     expect(await screen.findByText(/2 demandes en cours/)).toBeVisible();
-    for (const account of ['hb', 'dev']) expect((await call(account, '/gdpr/requests')).status).toBe(403);
+    expect((await call('hb', '/gdpr/requests')).status).toBe(403);
+    // The Developer keeps it too, with the administrative delegation (question 275).
+    expect((await call('dev', '/gdpr/requests')).status).toBe(200);
   });
   it('records a request only on a readable case', async () => {
     expect((await call('hb', '/gdpr/requests', { caseId: 'meunier', kind: 'ACCESS', origin: 'Courrier' })).status).toBe(404);
@@ -582,17 +584,19 @@ describe('GDPR registry', () => {
     const { items } = (await (await call('ad', '/gdpr/requests')).json()) as { items: unknown[] };
     expect(items).toHaveLength(3);
   });
-  it('offers the erasure on an erasure request only, to those who keep the registry', async () => {
-    openAs('cl', '/parametres/rgpd');
-    expect(await screen.findByText(/2 demandes en cours/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: /^Effacer les données/ })).toBeNull();
+  it('offers the erasure on an erasure request only, to the Director alone (question 248)', async () => {
     expect((await call('cl', '/gdpr/requests', { caseId: 'demo', kind: 'ERASURE', origin: 'Courrier' })).status).toBe(204);
-    for (const account of ['hb', 'dev']) expect((await call(account, '/gdpr/requests/g3/erasure')).status).toBe(403);
-    expect((await call('cl', '/gdpr/requests/g1/erasure')).status).toBe(404);
+    for (const account of ['hb', 'dev', 'cl']) expect((await call(account, '/gdpr/requests/g3/erasure')).status).toBe(403);
+    expect((await call('ad', '/gdpr/requests/g1/erasure')).status).toBe(404);
+    // The manager keeps the registry, without the button.
+    openAs('cl', '/parametres/rgpd');
+    expect(await screen.findByText(/3 demandes en cours/)).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Exporter les données/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Effacer les données/ })).toBeNull();
   });
   it('erases after a recap of what goes and what stays, then marks the request as answered', async () => {
     expect((await call('cl', '/gdpr/requests', { caseId: 'demo', kind: 'ERASURE', origin: 'Courrier' })).status).toBe(204);
-    openAs('cl', '/parametres/rgpd');
+    openAs('ad', '/parametres/rgpd');
     await userEvent.click(await screen.findByRole('button', { name: /^Effacer les données/ }));
     const dialog = await inDialog();
     expect(dialog.getByText('Effacer les données de ce débiteur ?')).toBeVisible();
@@ -611,14 +615,14 @@ describe('GDPR registry', () => {
   });
   it('says why an erasure must wait, without asking to confirm it', async () => {
     expect((await call('cl', '/gdpr/requests', { caseId: 'meunier', kind: 'ERASURE', origin: 'Courrier' })).status).toBe(204);
-    openAs('cl', '/parametres/rgpd');
+    openAs('ad', '/parametres/rgpd');
     await userEvent.click(await screen.findByRole('button', { name: /^Effacer les données/ }));
     expect(await screen.findByText('Effacement impossible pour l’instant : un dossier du débiteur est encore ouvert.')).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
   it('erases nothing when the situation has changed since the recap', async () => {
     expect((await call('cl', '/gdpr/requests', { caseId: 'demo', kind: 'ERASURE', origin: 'Courrier' })).status).toBe(204);
-    openAs('cl', '/parametres/rgpd');
+    openAs('ad', '/parametres/rgpd');
     await userEvent.click(await screen.findByRole('button', { name: /^Effacer les données/ }));
     const dialog = await inDialog();
     server.use(http.post('/api/gdpr/requests/:id/erasure', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })));

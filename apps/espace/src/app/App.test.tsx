@@ -11,7 +11,7 @@ import { handlers } from '../mocks/handlers';
 import { publicDataHandlers } from '../mocks/publicData';
 import { resetSteering } from '../mocks/routes/steering';
 import { currentSession, setAccount, state } from '../mocks/state';
-import { canOpen } from './access';
+import { canOpen, delegationFor } from './access';
 import { LOW_VISION_PRESET } from '@legarec/contracts';
 import { passwordRules } from '@legarec/ui';
 import { App } from './App';
@@ -651,6 +651,13 @@ it('restricts technical settings and billing by role', () => {
   expect(canOpen('/facturation', user('COLLECTION_MANAGER'))).toBe(false);
   expect(canOpen('/facturation', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBe(true);
   expect(canOpen('/debiteurs/demo', user('DEVELOPER', ['TECHNICAL']))).toBe(false);
+  // With the administrative delegation (question 275): creditors, cases read only, billing; nothing else of the cases.
+  const delegate = user('DEVELOPER', ['TECHNICAL', 'ADMINISTRATIVE']);
+  for (const path of ['/debiteurs', '/debiteurs/demo', '/creanciers', '/creanciers/c1', '/facturation']) expect(canOpen(path, delegate), path).toBe(true);
+  for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/relances', '/appels', '/documents', '/rapports'])
+    expect(canOpen(path, delegate), path).toBe(false);
+  expect(delegationFor('/debiteurs/demo', delegate)).toBe('administrative');
+  expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
 });
 it('checks password rules', () => {
   expect(passwordRules('cl@legarec.fr', 'court', 'court').map(([, ok]) => ok)).toEqual([false, true, true]);

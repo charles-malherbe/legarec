@@ -28,7 +28,8 @@ describe('the header of the creditors', () => {
     const director = creditorFigures.parse(await (await call('ad', '/creditors/figures')).json());
     const officer = creditorFigures.parse(await (await call('hb', '/creditors/figures')).json());
     expect(officer.activeMandates).toBeLessThan(director.activeMandates);
-    expect((await call('dev', '/creditors/figures')).status).toBe(403);
+    // Read by the Developer with the administrative delegation (question 275).
+    expect((await call('dev', '/creditors/figures')).status).toBe(200);
   });
 
   it('shows « — » rather than a figure when no mandate nor amount is known', async () => {
