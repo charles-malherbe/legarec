@@ -203,10 +203,10 @@ describe('e-mails', () => {
     expect((await call('cl', '/emails/messages', body)).status).toBe(422);
     expect((await call('cl', '/emails/recipients', { query: 'b' })).status).toBe(422);
   });
-  it('forwards a message to a colleague after confirmation, never outside the firm', async () => {
+  it('forwards a message to a colleague after confirmation', async () => {
     openAs('cl', '/e-mails');
     await userEvent.click(await screen.findByRole('button', { name: 'Transférer' }));
-    const panel = within(await screen.findByRole('region', { name: 'Transférer à un collègue' }));
+    const panel = within(await screen.findByRole('region', { name: 'Transférer le message' }));
     const forward = panel.getByRole('button', { name: 'Transférer' });
     expect(forward).toBeDisabled();
     await userEvent.selectOptions(await panel.findByRole('combobox', { name: 'Collègue' }), 'Marie DUBREUIL');
@@ -218,9 +218,34 @@ describe('e-mails', () => {
     expect(dialog.getByText(/mdu@legarec\.fr/)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Transférer' }));
     expect(await screen.findByText('Message transféré à Marie DUBREUIL.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: 'Transférer à un collègue' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Transférer le message' })).toBeNull();
     expect((await call('cl', '/emails/m1/forward', { to: 'dev' })).status).toBe(422);
     expect((await call('hb', '/emails/m1/forward', { to: 'ad' })).status).toBe(403);
+  });
+  it('forwards a message outside the firm after a confirmation that says so (question 291)', async () => {
+    openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: 'Transférer' }));
+    const panel = within(await screen.findByRole('region', { name: 'Transférer le message' }));
+    await userEvent.selectOptions(panel.getByRole('combobox', { name: 'Destinataire' }), 'Une adresse extérieure');
+    const forward = panel.getByRole('button', { name: 'Transférer' });
+    expect(forward).toBeDisabled();
+    expect(panel.getByText(/Le message sort du cabinet/)).toBeVisible();
+    const field = panel.getByRole('textbox', { name: /Adresse e-mail/ });
+    // An address of the firm: a colleague is chosen in the list.
+    await userEvent.type(field, 'mdu@legarec.fr');
+    expect(panel.getByText('Pour un collègue, choisissez « Un collègue du cabinet ».')).toBeVisible();
+    expect(forward).toBeDisabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Conseil@Avocats.example');
+    await userEvent.click(forward);
+    const dialog = await inDialog();
+    expect(dialog.getByText('Transférer ce message hors du cabinet, à conseil@avocats.example ?')).toBeVisible();
+    expect(dialog.getByText(/journal d’audit/)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Transférer hors du cabinet' }));
+    expect(await screen.findByText('Message transféré à conseil@avocats.example.')).toBeVisible();
+    // The simulation refuses as the API does: the debtor, an address of the firm, both recipients or none.
+    for (const body of [{ address: 'j.ferrand@batiplus.example' }, { address: 'mdu@legarec.fr' }, { to: 'mdu', address: 'a@b.example' }, {}])
+      expect((await call('cl', '/emails/m1/forward', body)).status, JSON.stringify(body)).toBe(422);
   });
   it('scopes messages and answers by role', async () => {
     const { threads } = (await (await call('hb', '/emails')).json()) as { threads: { id: string }[] };

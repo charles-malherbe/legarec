@@ -15,7 +15,10 @@ export class ProviderRefused extends Error {
   }
 }
 
-/** A file that goes with the message: the PDF of a letter (« E-mail avec PDF joint »). Its name says nothing of the debtor. */
+/**
+ * A file that goes with the message: the PDF of a letter (« E-mail avec PDF joint »), or the PDF and the CSV of a scheduled
+ * report. Its name says nothing of the debtor.
+ */
 export interface Attachment {
   filename: string;
   content: Uint8Array;
@@ -42,7 +45,14 @@ export class ResendClient {
    * `once`: the same key never sends twice (Resend keeps it 24 hours). `sending`: the line the message leaves for, given
    * back by Resend with each event of the message (tag `sending_id`): an identifier, nothing of the debtor.
    */
-  async send(key: string, message: AutomaticMessage, once: string, sending?: string, attachment?: Attachment): Promise<{ ref: string }> {
+  async send(
+    key: string,
+    message: AutomaticMessage,
+    once: string,
+    sending?: string,
+    attachment?: Attachment | readonly Attachment[],
+  ): Promise<{ ref: string }> {
+    const files = attachment === undefined ? [] : Array.isArray(attachment) ? (attachment as readonly Attachment[]) : [attachment as Attachment];
     let answer: Awaited<ReturnType<HttpClient>>;
     try {
       answer = await this.http(ENDPOINT, {
@@ -59,7 +69,7 @@ export class ResendClient {
                 tags: [{ name: SENDING_TAG, value: sending }, ...(this.environment ? [{ name: ENVIRONMENT_TAG, value: this.environment }] : [])],
               }
             : {}),
-          ...(attachment ? { attachments: [{ filename: attachment.filename, content: Buffer.from(attachment.content).toString('base64') }] } : {}),
+          ...(files.length ? { attachments: files.map((file) => ({ filename: file.filename, content: Buffer.from(file.content).toString('base64') })) } : {}),
         }),
         signal: AbortSignal.timeout(this.timeoutMs),
       });

@@ -64,14 +64,14 @@ export interface ValidatedComment {
 }
 
 /** The data of the template `report.hbs`: the figures of the screen for one period, as the charte writes them. */
-export function reportView(data: Data, period: Period, creditor: string | null, today: string, comment: ValidatedComment | null = null) {
+export function reportView(data: Data, period: Period, creditor: string | null, today: string, comment: ValidatedComment | null = null, madeOn = today) {
   const current = data.periods[period];
   return {
     kicker: KICKERS[period],
     title: `${PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
     span: `Du ${inWords(startOf(period, today))} au ${inWords(today)}`,
     scope: `${creditor ?? 'Tous les créanciers'} · ${SCOPES[data.scope]}`,
-    madeOn: inWords(today),
+    madeOn: inWords(madeOn),
     kpis: current.kpis.map((item) => ({ label: item.label, value: item.cents === undefined ? item.value : cents(item.cents), delta: item.delta })),
     comment: comment && {
       paragraphs: comment.paragraphs,

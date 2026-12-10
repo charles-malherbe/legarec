@@ -2,9 +2,13 @@ import { exportFileName, reportsCsv, type REPORT_FREQUENCY_LABELS } from '@legar
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
 import { ApiError } from '../../platform/errors/api-error';
+import { dayOf } from '../../platform/format';
+import { charteTemplate } from '../../platform/pdf/charte';
+import type { PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Vault } from '../vault/vault';
+import { reportView } from './report-pdf';
 import { readReports, REPORT_RECIPIENT_ROLES } from './reports.service';
 
 export interface ScheduledReportParts {
@@ -13,13 +17,16 @@ export interface ScheduledReportParts {
   vault: Pick<Vault, 'open'>;
   emails: Pick<EmailsService, 'composeScheduledReport'>;
   resend: Pick<ResendClient, 'send'>;
+  /** The PDF of the charte, as « Générer le PDF » writes it (question 253): the renderer and the folder of the templates. */
+  pdf: Pick<PdfRenderer, 'render'>;
+  templates: string;
   /** Where « Ouvrir les rapports » leads. */
   staffPortal: string;
   production: boolean;
   /** « Production » in Paramètres techniques › E-mails (was RESEND_ENV), read again each minute: without it, a key only writes to the test addresses. */
   real: () => boolean;
   devRecipients: readonly string[];
-  simulate(message: AutomaticMessage, attachment: Attachment): Promise<void>;
+  simulate(message: AutomaticMessage, attachments: readonly Attachment[]): Promise<void>;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
@@ -33,7 +40,8 @@ export async function queueScheduledReports(asWorker: Run): Promise<number> {
 
 /**
  * A scheduled report to one member of the team (lot U), in their name: the figures as their own rights read them, never
- * more; the CSV of the screen attached (prudent option, question 251: recipients of the team only). The period stops the
+ * more; the PDF of the charte (as « Générer le PDF » writes it, without a comment of the AI) and the CSV of the screen
+ * attached (question 253, 07/12/2026; recipients of the team only, question 251). The period stops the
  * day before (`until`): a month or a quarter ended, or the month under way for the weekly one. By Resend with the key of
  * the reminders; without it outside production, simulated. One try: a report that failed waits for the next one.
  * Neither the address nor the figures are logged or thrown.
@@ -43,12 +51,15 @@ export function scheduledReportJobs({
   vault,
   emails,
   resend,
+  pdf,
+  templates,
   staffPortal,
   production,
   real,
   devRecipients,
   simulate,
 }: ScheduledReportParts): Record<string, JobDefinition> {
+  const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
   return {
     'scheduled-report': {
       from: ['STAFF'],
@@ -85,6 +96,17 @@ export function scheduledReportJobs({
           filename: exportFileName('rapports', until),
           content: new TextEncoder().encode(reportsCsv(read.data, period)),
         };
+        // The same figures, as the charte writes them: all the creditors the recipient reads, up to the day before.
+        let document: Attachment;
+        try {
+          document = {
+            filename: `rapport-${until}.pdf`,
+            content: await pdf.render(template(reportView(read.data, period, null, until, null, dayOf(new Date())))),
+          };
+        } catch {
+          throw new GiveUp('PDF_FAILED');
+        }
+        const attachments = [document, attachment];
         let message: AutomaticMessage;
         try {
           message = await emails.composeScheduledReport(read.me.email, {
@@ -94,6 +116,7 @@ export function scheduledReportJobs({
               title: read.settings.title,
               period_label: current.text,
               attachment_name: attachment.filename,
+              pdf_name: document.filename,
               items: current.kpis.map((item) => ({ label: item.label, value: item.value, sub: item.delta })),
             },
           });
@@ -106,9 +129,9 @@ export function scheduledReportJobs({
         const key = stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
         if (!key && production) throw new TryLater('NO_KEY');
         if (key && !real() && !allowedOutsideProduction(read.me.email, devRecipients)) throw new GiveUp('DEV_RECIPIENT');
-        if (!key) return simulate(message, attachment);
+        if (!key) return simulate(message, attachments);
         try {
-          await resend.send(key, message, `scheduled-report/${taskId}`, undefined, attachment);
+          await resend.send(key, message, `scheduled-report/${taskId}`, undefined, attachments);
         } catch (error) {
           if (error instanceof ProviderRefused) throw new GiveUp(error.code);
           throw new GiveUp('UNCERTAIN');

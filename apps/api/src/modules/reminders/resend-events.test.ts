@@ -602,13 +602,14 @@ describe('a line whose fate was unknown', () => {
     ]);
     const notices = () => rows<{ sending_id: string | null }>("SELECT sending_id FROM notifications WHERE kind = 'SENDING_FAILED'");
     expect(await notices()).toEqual([{ sending_id: id }]);
-    // Said again, then proved to have left (question 223): the line keeps its failure, and nobody is told a second time.
+    // Said again, then proved to have left (question 223): the line is « envoyée » again, and nobody is told a second time.
     await happen({ type: 'email.suppressed', sending: id, ref, ago: 30 });
     await happen({ type: 'email.failed', sending: id, ref, ago: 20 });
     await happen({ type: 'email.delivered', sending: id, ref, ago: 10 });
     const after = await sending(id);
-    expect(after).toMatchObject({ status: 'FAILED', failure: 'PROVIDER_SUPPRESSED', sent_at: null, undelivered_reason: 'SUPPRESSED' });
+    expect(after).toMatchObject({ status: 'SENT', failure: null, provider_ref: ref, undelivered_reason: 'SUPPRESSED' });
     expect(after.delivered_at).toEqual(after.confirmed_at);
+    expect(after.sent_at).toEqual(after.confirmed_at);
     expect(after.confirmed_at).not.toBeNull();
     expect(await history(made)).toEqual([
       'Relance non envoyée',
@@ -899,7 +900,7 @@ describe('a line that was sent', () => {
 });
 
 describe('a line that had failed and yet has left', () => {
-  it('keeps its status, says so in the history, and counts as left: the same level is not asked twice', async () => {
+  it('is « envoyée » again (question 223), says so in the history, and counts as left: the same level is not asked twice', async () => {
     const made = await eligible();
     await fillFirm();
     /** What the list would send now, asked at half past ten on a working day: the hours of the firm stop nothing. */
@@ -922,9 +923,14 @@ describe('a line that had failed and yet has left', () => {
     const ref = randomUUID();
     await happen({ type: 'email.delivered', sending: id, ref, ago: 15 });
     const after = await sending(id);
-    expect(after).toMatchObject({ status: 'FAILED', failure: 'PROVIDER_FAILED', sent_at: null, provider_ref: null });
+    expect(after).toMatchObject({ status: 'SENT', failure: null, provider_ref: ref });
     expect(after.confirmed_at).not.toBeNull();
+    expect(after.sent_at).toEqual(after.confirmed_at);
     expect(after.delivered_at).toEqual(after.confirmed_at);
+    // Once « envoyée », for good: it never goes back to « non envoyée ».
+    await expect(
+      rows("UPDATE sendings SET status = 'FAILED', failure = 'PROVIDER_FAILED', sent_at = NULL, provider_ref = NULL WHERE id = $1", [id]),
+    ).rejects.toThrow(/never goes back/u);
     expect(await history(made)).toEqual(['Relance partie malgré un échec signalé', 'Relance distribuée']);
     expect(test.logs.join('')).toContain('sending failed yet confirmed by the provider');
     expect(await counted()).toBe(1);
@@ -948,6 +954,10 @@ describe('a line that had failed and yet has left', () => {
     await happen({ type: 'email.delivered', sending: refused.id });
     await happen({ type: 'email.suppressed', sending: refused.id });
     expect(await sending(refused.id)).toMatchObject({ status: 'FAILED', confirmed_at: null, delivered_at: null, undelivered_at: null });
+    // Nor may anything note it sent: only a failure that Resend itself reported comes back (question 223).
+    await expect(
+      rows("UPDATE sendings SET status = 'SENT', failure = NULL, sent_at = now(), confirmed_at = now() WHERE id = $1", [refused.id]),
+    ).rejects.toThrow(/never goes back/u);
     expect(await contactOf(other)).toMatchObject({ status: 'VERIFIED' });
     expect(await history(other)).toEqual([]);
   });
