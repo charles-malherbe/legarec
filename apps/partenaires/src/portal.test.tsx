@@ -112,15 +112,17 @@ it('requires a reason to refuse a plan', async () => {
 it('answers a request of the firm in « Demandes », after a confirmation with its summary', async () => {
   openAs('cb');
   const nav = within(await screen.findByRole('navigation', { name: "Sections de l'espace créancier" }));
+  await nav.findByRole('link', { name: /^Demandes\s?1\s?demande en attente$/u });
   expect(nav.getAllByRole('link').map((item) => item.textContent)).toEqual([
     'Tableau de bord',
     'Mes dossiers',
-    'Demandes',
+    // The requests that wait for an answer, in a badge (question 358): the one of a closed case does not count.
+    'Demandes1 demande en attente',
     'Déposer des créances',
     'Reversements',
     'Relevés et rapports',
   ]);
-  await userEvent.click(nav.getByRole('link', { name: 'Demandes' }));
+  await userEvent.click(nav.getByRole('link', { name: /^Demandes\s?1\s?demande en attente$/u }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Demandes' })).toBeVisible();
   const waiting = within(screen.getByRole('region', { name: 'En attente de votre réponse' }));
   expect(waiting.getByText('Bâtiplus SAS · Dossier LGR-2026-00142 · demandée le 03/12/2026')).toBeVisible();
@@ -144,9 +146,20 @@ it('answers a request of the firm in « Demandes », after a confirmation with i
   expect(await screen.findByText('Réponse envoyée au cabinet.')).toBeVisible();
   await waitFor(() => expect(waiting.queryAllByRole('form')).toHaveLength(0));
   expect(answered.getByText('Voici le bon de livraison signé.')).toBeVisible();
+  await waitFor(() => expect(nav.getByRole('link', { name: 'Demandes' })).toBeVisible());
   // Once only, and never on a closed case.
   expect((await call('cb', '/portal/requests/q1/answer', { text: 'Encore.', attachments: [] })).status).toBe(409);
   expect(await (await call('cb', '/portal/requests/q4/answer', { text: 'Oui.', attachments: [] })).json()).toEqual({ code: 'CASE_CLOSED' });
+});
+it('shows on its case the collective procedure of the debtor, with the day to declare the claim before (question 346)', async () => {
+  openAs('cb', '/dossiers');
+  await userEvent.click(await screen.findByRole('button', { name: /^Menuiserie Rivoire/ }));
+  const detail = within(screen.getByRole('complementary', { name: 'Détail du dossier' }));
+  expect(detail.getByText('Le débiteur fait l’objet d’une procédure collective')).toBeVisible();
+  expect(detail.getByText(/Redressement judiciaire ouvert le 01\/12\/2026 \(BODACC du 04\/12\/2026\)/)).toBeVisible();
+  expect(detail.getByText(/avant le 04\/02\/2027/)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: /^Bâtiplus SAS/ }));
+  expect(detail.queryByText('Le débiteur fait l’objet d’une procédure collective')).toBeNull();
 });
 it('creates nothing before the confirmation of an import', async () => {
   openAs('cb', '/depot');

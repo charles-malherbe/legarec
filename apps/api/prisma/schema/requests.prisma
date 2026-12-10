@@ -2,8 +2,18 @@ enum CreditorRequestTopic {
   MISSING_ATTACHMENT
   PLAN_AGREEMENT
   OTHER
+  /// Asked by the application when a letter came back (question 340).
+  ADDRESS_CHECK
 
   @@map("creditor_request_topic")
+}
+
+/// Where the request waits: the creditor's space, or, without any active account there, an e-mail to its main contact (question 351).
+enum CreditorRequestChannel {
+  SPACE
+  EMAIL
+
+  @@map("creditor_request_channel")
 }
 
 enum CreditorRequestState {
@@ -22,7 +32,8 @@ model CreditorRequest {
   creditorId  String               @map("creditor_id") @db.Uuid
   topic       CreditorRequestTopic
   text        String
-  authorId    String               @map("author_id") @db.Uuid
+  /// Null: asked by the application (question 340).
+  authorId    String?              @map("author_id") @db.Uuid
   state       CreditorRequestState @default(OPEN)
   answer      String?
   answeredBy  String?              @map("answered_by") @db.Uuid
@@ -30,9 +41,10 @@ model CreditorRequest {
   cancelledBy String?              @map("cancelled_by") @db.Uuid
   cancelledAt DateTime?            @map("cancelled_at") @db.Timestamptz(3)
   createdAt   DateTime             @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  channel     CreditorRequestChannel @default(SPACE)
 
   case        Case                        @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
-  author      User                        @relation("creditorRequestAuthor", fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  author      User?                       @relation("creditorRequestAuthor", fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   answerer    User?                       @relation("creditorRequestAnswerer", fields: [answeredBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   canceller   User?                       @relation("creditorRequestCanceller", fields: [cancelledBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   attachments CreditorRequestAttachment[]

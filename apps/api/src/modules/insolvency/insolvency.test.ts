@@ -456,6 +456,33 @@ describe('the case of a debtor in a collective procedure', () => {
   });
 });
 
+describe("the procedure in the creditor's space (question 346)", () => {
+  const portalOf = async (as: string, caseId: string) => {
+    const answer = await test.call('GET', '/partner/portal/cases', { as });
+    expect(answer.status).toBe(200);
+    return (answer.body as { items: { id: string; insolvency: Record<string, unknown> | null }[] }).items.find((item) => item.id === caseId);
+  };
+  it('shows the notice told to the case and not lifted, with the day to declare the claim before, to its creditor alone', async () => {
+    const made = await caseOf();
+    const opening = await noticeFor(made.siren);
+    // Not told to the case yet: nothing.
+    expect((await portalOf('partnerA', made.id))?.insolvency).toBeNull();
+    await rows('INSERT INTO case_insolvencies (case_id, creditor_id, notice_id) VALUES ($1, $2, $3)', [made.id, test.s.creditorA, opening]);
+    expect((await portalOf('partnerA', made.id))?.insolvency).toEqual({
+      kind: 'ANNOUNCEMENT',
+      nature: 'OPENING_RECOVERY',
+      judgedOn: '2026-12-01',
+      publishedOn: '2026-12-04',
+      claimDeadline: '2027-02-04',
+    });
+    // Another creditor reads neither the case nor the notice.
+    expect(await portalOf('partnerB', made.id)).toBeUndefined();
+    // Lifted: nothing more.
+    expect((await lift('manager', made.id, { notice: opening, count: 1 })).status).toBe(204);
+    expect((await portalOf('partnerA', made.id))?.insolvency).toBeNull();
+  });
+});
+
 describe('« Lever la suspension »', () => {
   it('is for the manager, with a reason, as the case showed it; a notice published afterwards suspends again', async () => {
     const made = await caseOf();

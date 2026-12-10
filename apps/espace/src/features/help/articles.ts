@@ -476,7 +476,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Demander au créancier » (pièce manquante, accord sur un échéancier ou autre demande) dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif, la demande ne part pas : invitez un compte depuis Équipe, ou appelez le créancier. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse ; « Annuler » dans le message qui suit la rétablit.',
+            text: '« Demander au créancier » (pièce manquante, accord sur un échéancier ou autre demande) dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif dans son espace, la demande part par e-mail au contact principal du créancier (le destinataire l’indique, la confirmation le récapitule) : l’e-mail contient la demande, la référence du dossier et celle du créancier, sans lien ni autre donnée du débiteur, et le créancier répond par e-mail à l’adresse du recouvrement ou par téléphone ; n’écrivez dans le message que le nécessaire. Sans compte actif ni contact principal avec une adresse e-mail, la demande ne part pas : ajoutez le contact depuis la fiche du créancier, invitez un compte depuis Équipe, ou appelez-le. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse, après une confirmation qui récapitule la demande (« Garder la demande » pour renoncer) ; le créancier n’est pas prévenu, et l’e-mail déjà parti au contact principal n’est pas rappelé. Après un courrier revenu, la demande « Adresse à vérifier » part d’elle-même dans l’espace du créancier (voir [Envoyer une relance](/aide/envoyer-une-relance)).',
           },
         ],
       },
@@ -524,7 +524,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
-              'Le gestionnaire du dossier reçoit une notification ; sans gestionnaire, c’est le Responsable du recouvrement. Le créancier ne voit pas la procédure dans son espace.',
+              'Le gestionnaire du dossier reçoit une notification ; sans gestionnaire, c’est le Responsable du recouvrement. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
               'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ».',
               'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
             ],
@@ -926,7 +926,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Entreprise (répertoire Sirene) » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés.',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Entreprise (répertoire Sirene) » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
           },
           {
             kind: 'note',
@@ -2211,7 +2211,10 @@ export const ARTICLES: Article[] = [
                 'E-mails (modes)',
                 '« Mode des e-mails automatiques » (Test : seules les adresses d’essai reçoivent ; Production : les relances partent vers les débiteurs) et « Mode des boîtes OVH » (Simulé ou Production)',
               ],
-              ['Courriers', 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet'],
+              [
+                'Courriers',
+                'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
+              ],
               ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
               [
@@ -2341,7 +2344,7 @@ export const ARTICLES: Article[] = [
               ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
               [
                 'Demandes',
-                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu',
+                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu, et l’onglet montre en pastille le nombre de demandes en attente',
               ],
               ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],

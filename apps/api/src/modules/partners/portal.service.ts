@@ -1,4 +1,5 @@
 import {
+  claimDeadline,
   formatCents,
   type PlanApproval,
   type PortalCase,
@@ -67,8 +68,33 @@ export class PortalService {
         invoices: { select: { principalCents: true } },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
         events: { orderBy: { occurredAt: 'desc' }, take: 20, select: { id: true, title: true, occurredAt: true, tone: true } },
+        // The notices told to the case and not lifted (question 346): PostgreSQL gives those of its own cases only.
+        insolvencies: {
+          where: { liftedAt: null },
+          select: { notice: { select: { kind: true, nature: true, judgedOn: true, publishedOn: true } } },
+        },
       },
     });
+  }
+
+  /**
+   * The collective procedure of the debtor of an open case, as the creditor reads it (question 346): the latest notice told
+   * and not lifted, and the day the claim is declared before after the latest opening among them.
+   */
+  private insolvencyOf(row: Awaited<ReturnType<PortalService['rows']>>[number]): PortalCase['insolvency'] {
+    if (row.closedOn || row.anonymizedAt) return null;
+    const notices = row.insolvencies
+      .map(({ notice }) => ({ ...notice, publishedOn: dayText(notice.publishedOn), judgedOn: notice.judgedOn ? dayText(notice.judgedOn) : null }))
+      .toSorted((a, b) => b.publishedOn.localeCompare(a.publishedOn));
+    const [latest] = notices;
+    if (!latest) return null;
+    return {
+      kind: latest.kind,
+      nature: latest.nature,
+      judgedOn: latest.judgedOn,
+      publishedOn: latest.publishedOn,
+      claimDeadline: notices.map((notice) => claimDeadline(notice)).find((day) => day !== null) ?? null,
+    };
   }
 
   private caseOf(row: Awaited<ReturnType<PortalService['rows']>>[number]): PortalCase {
@@ -86,6 +112,7 @@ export class PortalService {
       recovered,
       last: last ? `${last.title} · ${short(dayOf(last.occurredAt))}` : 'Dossier ouvert',
       steps: row.events.map((event) => ({ title: event.title, date: dayOf(event.occurredAt) })),
+      insolvency: this.insolvencyOf(row),
     };
   }
 

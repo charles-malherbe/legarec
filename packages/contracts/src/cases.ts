@@ -209,6 +209,8 @@ export const caseDetail = caseListItem.extend({
   insolvency: caseInsolvency.nullable(),
   /** « Demander au créancier » (07/12/2026): the active accounts of the creditor's space, each told by e-mail; 0, nobody could read it. */
   creditorAccounts: z.number().int().nonnegative(),
+  /** The main contact of the creditor, asked by e-mail when its space has no active account (question 351); null without an address. */
+  creditorContact: z.object({ id: z.string(), name: z.string(), email: z.string() }).nullable(),
   /** The requests of the case, open ones first; a cancelled one is not shown. */
   creditorRequests: z.array(creditorRequestItem),
 });

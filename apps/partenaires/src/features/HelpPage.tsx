@@ -37,7 +37,8 @@ export function HelpPage() {
           <h2>Une demande du cabinet vous attend</h2>
           <p>
             L’e-mail « Une demande du cabinet vous attend dans votre espace » ne contient pas la demande, par confidentialité. Connectez-vous, puis ouvrez
-            l’onglet « Demandes » : vous y lisez la demande et y répondez, pièces jointes comprises.
+            l’onglet « Demandes » : vous y lisez la demande et y répondez, pièces jointes comprises. Le nombre de demandes en attente de votre réponse s’affiche
+            en pastille sur cet onglet.
           </p>
         </section>
         <section className={css.section}>

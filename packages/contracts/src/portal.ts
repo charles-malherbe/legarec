@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isValidSiret } from './debtorAccess';
 import { displaySettings, themeChoice } from './display';
 import { MONTH_NAMES } from './format';
+import { insolvencyKind, insolvencyNature } from './insolvency';
 import { atMost, EMAIL_MAX } from './limits';
 import { AMOUNT_MAX, cents } from './money';
 
@@ -61,6 +62,19 @@ export const portalCase = z.object({
   recovered: cents,
   last: z.string(),
   steps: z.array(z.object({ title: z.string(), date: z.string() })),
+  /**
+   * A collective procedure of the debtor published at the BODACC, told to this open case and not lifted (question 346): the
+   * latest notice, and the day the claim is declared before after the latest opening among them (null without one).
+   */
+  insolvency: z
+    .object({
+      kind: insolvencyKind,
+      nature: insolvencyNature,
+      judgedOn: z.iso.date().nullable(),
+      publishedOn: z.iso.date(),
+      claimDeadline: z.iso.date().nullable(),
+    })
+    .nullable(),
 });
 export type PortalCase = z.infer<typeof portalCase>;
 export const portalCases = z.object({ items: z.array(portalCase), counts: z.record(z.string(), z.number().int()) });

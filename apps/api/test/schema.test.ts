@@ -177,12 +177,15 @@ describe('rights of the roles that face the outside', () => {
     legarec_service: [...IDEMPOTENCY, 'service_accounts SELECT (id, name, revoked_at, scopes)'],
     legarec_partner: [
       'case_events SELECT (actor_kind, actor_label, case_id, creditor_id, detail, id, kind, occurred_at, title, tone, visible_to_creditor)',
+      // The collective procedure told to its cases and not lifted (question 346): neither the reason nor who lifted it.
+      'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
       'cases SELECT (anonymized_at, closed_on, creditor_id, debtor_id, deposited_name, external_reference, id, opened_on, reference, status)',
       // « Demandes » (07/12/2026): its own requests, none cancelled, without who wrote, answered or withdrew them.
       'creditor_request_attachments SELECT (case_id, creditor_id, document_id, id, request_id)',
       'creditor_requests SELECT (answer, answered_at, case_id, created_at, creditor_id, id, state, text, topic)',
       'creditors SELECT (id, name, siren, status)',
       'debtors SELECT (id, kind, name, siren)',
+      'insolvency_notices SELECT (id, judged_on, kind, nature, published_on)',
       ...IDEMPOTENCY,
       'users SELECT (creditor_id, email, first_name, id, last_name, role, status)',
       'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
@@ -280,7 +283,7 @@ describe('rights of the roles inside', () => {
       'creditor_contacts SELECT (created_at, creditor_id, email, id, is_main, name, phone, title)',
       // « Demandes » (07/12/2026): read only; asked, withdrawn and answered by the functions of the definer.
       'creditor_request_attachments SELECT (case_id, creditor_id, document_id, id, request_id)',
-      'creditor_requests SELECT (answer, answered_at, answered_by, author_id, cancelled_at, cancelled_by, case_id, created_at, creditor_id, id, state, text, topic)',
+      'creditor_requests SELECT (answer, answered_at, answered_by, author_id, cancelled_at, cancelled_by, case_id, channel, created_at, creditor_id, id, state, text, topic)',
       'creditors INSERT (address, city, created_at, id, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, status, updated_at, updated_by, vat_number, version)',
       'creditors SELECT (address, city, created_at, id, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, status, updated_at, updated_by, vat_number, version)',
       'creditors UPDATE (address, city, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, updated_at, updated_by, vat_number, version)',
@@ -487,6 +490,8 @@ describe('rights of the roles inside', () => {
       'users SELECT (creditor_id, email, extension, first_name, id, invited_by, last_name, role, status, two_factor_required)',
       // Watch of the BODACC: the notices kept and the days read; what a case knows of them, told by its function.
       'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
+      // The notice of a request the application asked when a letter came back (question 340).
+      'creditor_requests SELECT (author_id, case_id, creditor_id, id, state)',
       'insolvency_notices INSERT (bodacc_id, court, family, judged_on, kind, nature, published_on, siren, url)',
       'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
       'insolvency_reads INSERT (day, matched, notices)',
@@ -641,7 +646,7 @@ describe('rights of the roles inside', () => {
       'case_contact_events SELECT (contact_id, occurred_at)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
-      'cases SELECT (address_check_sending, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
+      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
@@ -782,7 +787,7 @@ describe('rights of the roles inside', () => {
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
       'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, text, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
-      'creditor_contacts SELECT (creditor_id, email, is_main, name, title)',
+      'creditor_contacts SELECT (creditor_id, email, id, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
@@ -981,6 +986,9 @@ describe('rights on the functions', () => {
     // « Demandes » (07/12/2026): the team asks and withdraws, the creditor answers; the trigger of the anonymization, nobody.
     ['ask_creditor', ['staff']],
     ['cancel_creditor_request', ['staff']],
+    // A request « Adresse à vérifier » after a letter came back, and its withdrawal once the address is settled (question 340).
+    ['ask_creditor_address', ['worker']],
+    ['withdraw_address_request', []],
     ['answer_creditor_request', ['partner']],
     ['forget_creditor_requests', []],
     // The sign-in.
@@ -1245,6 +1253,7 @@ describe('rights on the functions', () => {
       'my_display save_display',
       'tell_insolvency lift_insolvency purge_insolvency_notices',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
+      'ask_creditor_address withdraw_address_request',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",
