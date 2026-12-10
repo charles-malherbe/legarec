@@ -2672,6 +2672,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/exchanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_exchangeList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/exchanges/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_exportExchanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/choices": {
         parameters: {
             query?: never;
@@ -9685,6 +9717,71 @@ export interface operations {
             };
         };
     };
+    CasesController_exchangeList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** @enum {string} */
+                            channel: "EMAIL_IN" | "EMAIL_OUT" | "CALL" | "SMS_IN" | "SMS_OUT" | "LETTER" | "REGISTERED_LETTER" | "PORTAL_IN" | "PORTAL_OUT";
+                            title: string;
+                            text: string;
+                            when: string;
+                            /** @enum {string|null} */
+                            delivery: "QUEUED" | "SENT" | "UNCERTAIN" | "DELIVERED" | "UNDELIVERED" | "COMPLAINED" | "ACKNOWLEDGED" | "FAILED" | null;
+                            acknowledgmentId: string | null;
+                            verified: boolean;
+                            author?: string | null;
+                            thread?: {
+                                /** @enum {string} */
+                                kind: "EMAIL" | "SMS";
+                                id: string;
+                            } | null;
+                            caseId: string;
+                            reference: string;
+                            debtor: string;
+                            isIndividual: boolean;
+                            creditor: string;
+                            date: string;
+                            tracking: string | null;
+                        }[];
+                        total: number;
+                        limited: boolean;
+                    };
+                };
+            };
+        };
+    };
+    CasesController_exportExchanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CasesController_choices: {
         parameters: {
             query?: never;
@@ -9986,6 +10083,12 @@ export interface operations {
                             delivery: "QUEUED" | "SENT" | "UNCERTAIN" | "DELIVERED" | "UNDELIVERED" | "COMPLAINED" | "ACKNOWLEDGED" | "FAILED" | null;
                             acknowledgmentId: string | null;
                             verified: boolean;
+                            author?: string | null;
+                            thread?: {
+                                /** @enum {string} */
+                                kind: "EMAIL" | "SMS";
+                                id: string;
+                            } | null;
                         }[];
                         payments: {
                             id: string;

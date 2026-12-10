@@ -228,6 +228,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /documents/:id/cases': [{ query: '' }, { query: 'batiplus' }],
     'POST /documents/:id/attach': [{ caseId: 'demo' }],
     'POST /cases/export': [{ query: '' }, { query: 'batiplus' }],
+    'POST /cases/exchanges': [{ query: '' }, { query: '1A01234567890' }],
+    'POST /cases/exchanges/export': [{ query: '' }, { query: 'batiplus' }],
     'POST /cases/reminders': [
       {
         items: [

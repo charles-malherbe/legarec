@@ -7,7 +7,10 @@ import {
   creditorRequestCancel,
   todayInParis,
   type CreditorRequestItem,
+  caseExchangesCsv,
   casesCsv,
+  exchangeKindOf,
+  type CaseExchangeItem,
   allocatePayment,
   isValidSiret,
   debtorDetails,
@@ -794,6 +797,33 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         delivery: null,
         acknowledgmentId: null,
         verified: true,
+        author: 'Julien Ferrand',
+        thread: { kind: 'EMAIL', id: 'm1' },
+      },
+      // A message of the team from its mailbox, and an SMS received (10/12/2026).
+      {
+        id: 'x9',
+        channel: 'EMAIL_OUT',
+        title: 'Relance – factures F-2026-0712, 0745, 0790',
+        text: 'Bonjour Monsieur Ferrand, sauf erreur de notre part, les factures ci-dessous restent impayées à ce jour.',
+        when: '18/11 11:05',
+        delivery: 'SENT',
+        acknowledgmentId: null,
+        verified: true,
+        author: 'Camille Laurent',
+        thread: { kind: 'EMAIL', id: 'm1' },
+      },
+      {
+        id: 'x10',
+        channel: 'SMS_IN',
+        title: 'SMS du débiteur',
+        text: 'Bien reçu, je vous rappelle demain matin.',
+        when: '06/10 08:12',
+        delivery: null,
+        acknowledgmentId: null,
+        verified: true,
+        author: null,
+        thread: null,
       },
       {
         id: 'x2',
@@ -972,7 +1002,68 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
   return { visible, list };
 };
 
+/**
+ * « Échanges » of Débiteurs (10/12/2026): the letters, e-mails and SMS of the cases read, as their pages show them;
+ * those of the demonstration case, and what was sent from the others.
+ */
+const LISTED = new Set(['LETTER', 'REGISTERED_LETTER', 'EMAIL_IN', 'EMAIL_OUT', 'SMS_IN', 'SMS_OUT']);
+const exchangesFound = (session: Session, params: URLSearchParams, query: string): CaseExchangeItem[] => {
+  const q = normalize(query.trim()).replace(/\s/gu, '');
+  const channel = params.get('channel') ?? 'all';
+  const direction = params.get('direction') ?? 'all';
+  const state = params.get('state') ?? 'all';
+  const creditor = params.get('creditor') ?? 'all';
+  return readable(session)
+    .filter((item) => creditor === 'all' || item.creditorId === creditor)
+    .flatMap((item) => {
+      const named = !q || normalize(`${item.name} ${item.reference}`).replace(/\s/gu, '').includes(q);
+      const lines = item.id === 'demo' ? detailOf(item, session).exchanges : (extra[item.id]?.exchanges ?? []);
+      return lines
+        .filter((line) => LISTED.has(line.channel))
+        .map((line) => ({
+          ...line,
+          author: line.author ?? (line.channel.endsWith('_IN') ? null : 'automatique'),
+          thread: line.thread ?? null,
+          id: `${item.id}-${line.id}`,
+          caseId: item.id,
+          reference: item.reference,
+          debtor: item.name,
+          isIndividual: item.identifier === 'Particulier',
+          creditor: item.creditor,
+          date: /^\d{2}\/\d{2}/u.test(line.when) ? `${line.when.slice(0, 5)}/2026` : line.when,
+          tracking: /N° (\w+)/u.exec(line.text)?.[1] ?? null,
+        }))
+        .filter(
+          (line) =>
+            (channel === 'all' || exchangeKindOf(line.channel) === channel) &&
+            (direction === 'all' || line.channel.endsWith(`_${direction}`) || (direction === 'OUT' && line.channel.includes('LETTER'))) &&
+            (state === 'all' || line.delivery === state) &&
+            (named || normalize(line.tracking ?? '').includes(q)),
+        );
+    });
+};
+
 export const caseHandlers = [
+  http.post(
+    '/api/cases/exchanges',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const params = new URL(request.url).searchParams;
+      const { query } = (await request.json()) as { query: string };
+      const items = exchangesFound(session, params, query);
+      const size = Number(params.get('size') ?? 25);
+      const page = Number(params.get('page') ?? 1);
+      return HttpResponse.json({ items: items.slice((page - 1) * size, page * size), total: items.length, limited: false });
+    }),
+  ),
+  http.post(
+    '/api/cases/exchanges/export',
+    guarded<Info>(staffWithCases, async ({ request }, session) => {
+      const { query } = (await request.json()) as { query: string };
+      const items = exchangesFound(session, new URL(request.url).searchParams, query);
+      audit(session, `Export CSV des échanges des débiteurs : ${items.length} échanges`);
+      return csvFile(caseExchangesCsv(items), 'echanges');
+    }),
+  ),
   http.post(
     '/api/cases/export',
     guarded<Info>(staffWithCases, async ({ request }, session) => {

@@ -13621,6 +13621,193 @@
         }
       }
     },
+    "/staff/cases/exchanges": {
+      "post": {
+        "operationId": "CasesController_exchangeList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "EMAIL_IN",
+                              "EMAIL_OUT",
+                              "CALL",
+                              "SMS_IN",
+                              "SMS_OUT",
+                              "LETTER",
+                              "REGISTERED_LETTER",
+                              "PORTAL_IN",
+                              "PORTAL_OUT"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "when": {
+                            "type": "string"
+                          },
+                          "delivery": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "QUEUED",
+                              "SENT",
+                              "UNCERTAIN",
+                              "DELIVERED",
+                              "UNDELIVERED",
+                              "COMPLAINED",
+                              "ACKNOWLEDGED",
+                              "FAILED"
+                            ]
+                          },
+                          "acknowledgmentId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "author": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "thread": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL",
+                                  "SMS"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "isIndividual": {
+                            "type": "boolean"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "tracking": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channel",
+                          "title",
+                          "text",
+                          "when",
+                          "delivery",
+                          "acknowledgmentId",
+                          "verified",
+                          "caseId",
+                          "reference",
+                          "debtor",
+                          "isIndividual",
+                          "creditor",
+                          "date",
+                          "tracking"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "limited": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "limited"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/cases/exchanges/export": {
+      "post": {
+        "operationId": "CasesController_exportExchanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier CSV, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
     "/staff/cases/choices": {
       "get": {
         "operationId": "CasesController_choices",
@@ -14620,6 +14807,31 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "author": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "thread": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL",
+                                  "SMS"
+                                ]
+                              },
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [

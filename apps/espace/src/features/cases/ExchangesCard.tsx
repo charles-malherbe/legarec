@@ -1,37 +1,18 @@
-import { companyName, DELIVERY_LABELS, fullName, type CaseDetail, type Exchange } from '@legarec/contracts';
+import { companyName, DELIVERY_LABELS, fullName, type CaseDetail } from '@legarec/contracts';
 import { download, saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
+import { CHANNEL, DELIVERY, THREAD_PAGES } from './exchangeBadges';
 
-const CHANNEL: Record<Exchange['channel'], { label: string; tone: Tone }> = {
-  EMAIL_IN: { label: 'E-mail reçu', tone: 'info' },
-  EMAIL_OUT: { label: 'E-mail envoyé', tone: 'marine' },
-  CALL: { label: 'Appel', tone: 'success' },
-  SMS_IN: { label: 'SMS reçu', tone: 'info' },
-  SMS_OUT: { label: 'SMS envoyé', tone: 'marine' },
-  LETTER: { label: 'Courrier', tone: 'neutral' },
-  REGISTERED_LETTER: { label: 'LRAR', tone: 'neutral' },
-  PORTAL_IN: { label: 'Espace débiteur', tone: 'teal' },
-  PORTAL_OUT: { label: 'Réponse · espace débiteur', tone: 'marine' },
-};
 const CHANNELS = [
   ['/appels', 'Appeler'],
   ['/e-mails', 'E-mail'],
   ['/sms', 'SMS'],
 ] as const;
-const DELIVERY: Record<NonNullable<Exchange['delivery']>, Tone> = {
-  QUEUED: 'neutral',
-  SENT: 'neutral',
-  UNCERTAIN: 'warning',
-  DELIVERED: 'info',
-  UNDELIVERED: 'danger',
-  COMPLAINED: 'danger',
-  ACKNOWLEDGED: 'success',
-  FAILED: 'danger',
-};
 const FILTERS = [
   ['all', 'Tous'],
   ['portal', 'Espace débiteur'],
@@ -44,6 +25,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   const toast = useToast();
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [reply, setReply] = useState('');
+  const navigate = useNavigate();
   const items = data.exchanges.filter((item) => filter === 'all' || (filter === 'portal' ? item.channel.startsWith('PORTAL') : item.delivery !== null));
   const send = () =>
     confirm({
@@ -89,11 +71,21 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
             <span className={`${layout.text} ${layout.grow}`}>
               <strong className={layout.strong}>{item.title}</strong>
               <span className={layout.muted}>{item.text}</span>
+              {item.author && <span className={layout.hint}>{item.channel.endsWith('_IN') ? `De ${item.author}` : `Par ${item.author}`}</span>}
               <span className={layout.inline}>
                 {!item.verified && <Badge label="non vérifié" tone="warning" />}
                 {item.delivery && <Badge label={DELIVERY_LABELS[item.delivery]} tone={DELIVERY[item.delivery]} variant="outline" />}
                 {item.acknowledgmentId && (
                   <Bouton variant="link" size="sm" label="Voir l’accusé de réception" onPress={() => void saveAcknowledgment(item.acknowledgmentId!)} />
+                )}
+                {/* Its conversation in E-mails or SMS, opened there (10/12/2026): its number never in the address. */}
+                {item.thread && !soonAt(THREAD_PAGES[item.thread.kind]) && (
+                  <Bouton
+                    variant="link"
+                    size="sm"
+                    label="Ouvrir la conversation"
+                    onPress={() => void navigate(THREAD_PAGES[item.thread!.kind], { state: { conversation: item.thread!.id } })}
+                  />
                 )}
               </span>
             </span>

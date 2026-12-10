@@ -17,6 +17,7 @@ import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
 import { PaymentLinks, PaymentLinksController } from './cases/payment-links';
 import { InsolvencyController } from './insolvency/insolvency.controller';
+import { CaseExchangesService } from './cases/case-exchanges.service';
 import { CasesService } from './cases/cases.service';
 import { ContactsService } from './cases/contacts.service';
 import { CreditorsController } from './creditors/creditors.controller';
@@ -157,6 +158,7 @@ export const providers: Provider[] = [
   CreditorsService,
   CreditorAgreements,
   CasesService,
+  CaseExchangesService,
   ContactsService,
   PaymentLinks,
   CallsService,
