@@ -77,6 +77,10 @@ export function CasesPage() {
   /** Group actions on the list: the Director's alone (06/12/2026). */
   const groups = user.role === 'DIRECTOR';
   const manages = user.role === 'COLLECTION_MANAGER';
+  /** Assigning: the Director, or whoever holds the administrative delegation, on their behalf (CLAUDE.md, « Rôles »). */
+  const mayAssign = canAccessBilling(user);
+  /** The manager with the delegation selects the cases they read, to assign them only (07/12/2026). */
+  const assignsOnly = manages && mayAssign;
   // The tab is in the address. « Dépôts à valider » (question 155), opened from the dashboard by `?onglet=depots`, is
   // for the Director and the manager; « Sans gestionnaire » for the manager.
   const [asked, setTab] = useTabParam(SLUGS, 'all');
@@ -228,7 +232,6 @@ export function CasesPage() {
     setPage(1);
     setSelected([]);
   };
-  const mayAssign = canAccessBilling(user);
   const s = data?.stats;
   return (
     <>
@@ -302,9 +305,11 @@ export function CasesPage() {
           rowLabel={debtorName}
           state={state}
           selection={
-            groups && rows.some((row) => row.canAct)
-              ? { selected, onChange: (ids) => setSelected(ids.filter((id) => rows.find((row) => row.id === id)?.canAct)) }
-              : undefined
+            assignsOnly && rows.length > 0
+              ? { selected, onChange: setSelected }
+              : groups && rows.some((row) => row.canAct)
+                ? { selected, onChange: (ids) => setSelected(ids.filter((id) => rows.find((row) => row.id === id)?.canAct)) }
+                : undefined
           }
           columns={[
             {
@@ -371,7 +376,7 @@ export function CasesPage() {
           <span>
             {chosen.length} sélectionné{plural} · {formatCents(total)}
           </span>
-          <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />
+          {groups && <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />}
           {mayAssign && (
             <>
               <Champ
@@ -396,7 +401,7 @@ export function CasesPage() {
               />
             </>
           )}
-          <Bouton variant="danger" size="sm" label="Passer en contentieux" onPress={toLitigation} />
+          {groups && <Bouton variant="danger" size="sm" label="Passer en contentieux" onPress={toLitigation} />}
           <Bouton variant="dark" size="sm" label="Désélectionner" onPress={() => setSelected([])} />
         </div>
       )}
