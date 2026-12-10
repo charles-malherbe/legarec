@@ -4,7 +4,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, DiscoveryModule, Modu
 import { HealthController } from './health/health.controller';
 import { controllers, providers } from './modules';
 import { SessionResolver } from './modules/auth/sessions';
-import { storageKeys } from './modules/vault/storage-keys';
+import { recordingKeys, storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { ACTOR_RESOLVER, type ActorResolver } from './platform/access/access';
 import { AccessGuard } from './platform/access/access.guard';
@@ -21,6 +21,7 @@ import { RateLimits } from './platform/limits/rate-limits';
 import { LOGGER, type AppLogger } from './platform/logging/logger';
 import { Outbox } from './platform/queue/outbox';
 import { fileLeft, Storage, storageFor } from './platform/storage/storage';
+import { Recordings, recordingsFor } from './platform/storage/recordings';
 import { readServices } from './modules/settings/services';
 import { VALKEY, type Valkey } from './platform/queue/valkey';
 
@@ -33,6 +34,8 @@ export interface AppParts {
   resolver?: ActorResolver;
   passwords?: Passwords;
   controllers?: Type[];
+  /** Of the tests: a bucket of the recordings of the calls, which outside production is never there. */
+  recordings?: Recordings;
 }
 
 @Module({})
@@ -69,6 +72,19 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
             }),
           inject: [CONFIG, Database, Vault, LOGGER],
         },
+        parts.recordings
+          ? { provide: Recordings, useValue: parts.recordings }
+          : {
+              provide: Recordings,
+              // The bucket of the recordings of the calls (question 383) and its own keys, read in the transaction of the request.
+              useFactory: (config: Config, database: Database, vault: Vault, storage: Storage, logger: AppLogger) =>
+                recordingsFor(config.NODE_ENV, storage, {
+                  place: async () => (await readServices(database.tx, config.NODE_ENV)).recordings,
+                  keys: recordingKeys(vault, (work) => work(database.tx)),
+                  left: fileLeft(logger),
+                }),
+              inject: [CONFIG, Database, Vault, Storage, LOGGER],
+            },
         RateLimits,
         HookAlerts,
         ...providers,

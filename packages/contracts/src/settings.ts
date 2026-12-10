@@ -59,6 +59,8 @@ export const SERVICE_SECRETS = {
   LAPOSTE_API_KEY: 'La Poste (suivi des lettres recommandées)',
   S3_ACCESS_KEY: 'OVHcloud Object Storage (fichiers)',
   S3_SECRET_KEY: 'OVHcloud Object Storage (fichiers)',
+  S3_RECORDINGS_ACCESS_KEY: 'OVHcloud Object Storage (enregistrements des appels)',
+  S3_RECORDINGS_SECRET_KEY: 'OVHcloud Object Storage (enregistrements des appels)',
   OVH_API_APP_KEY: 'API OVHcloud (boîtes e-mail)',
   OVH_API_APP_SECRET: 'API OVHcloud (boîtes e-mail)',
   OVH_API_CONSUMER_KEY: 'API OVHcloud (boîtes e-mail)',

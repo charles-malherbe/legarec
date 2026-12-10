@@ -25,7 +25,7 @@ import { conflict, forbidden, invalid, notFound } from '../../platform/errors/ap
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
-import { Storage } from '../../platform/storage/storage';
+import { Recordings } from '../../platform/storage/recordings';
 import type { StaffActor } from '../account/account.service';
 import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
@@ -69,7 +69,7 @@ const DONE: Record<string, string> = {
 /** The sheet is taken back while its toast lasts, and a little more. */
 const UNDO_MS = 10 * 60_000;
 /**
- * The summary of a call is awaited this long after its end (a few seconds to a minute in practice, decision of
+ * The summary of a call is awaited this long after « Résumer » (a few seconds to a minute in practice, decision of
  * 26/11/2026): past it, the screen says it could not be prepared.
  */
 const SUMMARY_WAIT_MS = 5 * 60_000;
@@ -104,7 +104,7 @@ export class CallsService {
     @Inject(CONFIG) private readonly config: Config,
     @Inject(PaymentLinks) private readonly links: PaymentLinks,
     @Inject(RateLimits) private readonly limits: RateLimits,
-    @Inject(Storage) private readonly storage: Storage,
+    @Inject(Recordings) private readonly recordings: Recordings,
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Audit) private readonly audit: Audit,
   ) {}
@@ -424,6 +424,7 @@ export class CallsService {
             when: short(event.occurredAt),
           })),
           aiPending: proposals.get(found.id)?.pending ?? false,
+          aiAsked: proposals.get(found.id)?.asked ?? false,
           ai: proposals.get(found.id)?.ai ?? null,
         },
       ];
@@ -432,8 +433,8 @@ export class CallsService {
 
   /**
    * The sheet proposed by the assistant after the last call of the caller on each case, while that call is not qualified,
-   * whatever was decided on it (the screen keeps what was applied or ignored); and whether one is still awaited: the
-   * recording announced, the call ended a few minutes ago, nothing in the journal for it yet.
+   * whatever was decided on it (the screen keeps what was applied or ignored); whether « Résumer » was pressed for it
+   * (question 362), and whether its summary is still awaited: asked a few minutes ago, nothing in the journal for it yet.
    */
   private async proposals(caseIds: readonly string[], actor: StaffActor, aiAfterCall: boolean) {
     const { tx } = this.database;
@@ -441,7 +442,7 @@ export class CallsService {
     const calls = await tx.call.findMany({
       where: { caseId: { in: [...caseIds] }, takenBy: actor.userId, startedAt: { gte: new Date(now.getTime() - SHEET_MS) }, qualifiedAt: null },
       orderBy: { startedAt: 'desc' },
-      select: { id: true, caseId: true, endedAt: true, recordingAnnounced: true },
+      select: { id: true, caseId: true, summaryAskedAt: true },
     });
     const last = new Map<string, (typeof calls)[number]>();
     for (const call of calls) if (!last.has(call.caseId)) last.set(call.caseId, call);
@@ -453,14 +454,14 @@ export class CallsService {
             orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
             select: { callId: true, outcome: true, output: true },
           });
-    const shown = new Map<string, { pending: boolean; ai: CallTarget['ai'] }>();
+    const shown = new Map<string, { pending: boolean; asked: boolean; ai: CallTarget['ai'] }>();
     for (const [caseId, call] of last) {
       const rows = journal.filter((row) => row.callId === call.id);
       const proposed = rows.find((row) => row.outcome === 'SUGGESTED');
       const parsed = proposed ? callProposal.safeParse(proposed.output) : null;
       shown.set(caseId, {
-        pending:
-          aiAfterCall && call.recordingAnnounced && call.endedAt !== null && now.getTime() - call.endedAt.getTime() < SUMMARY_WAIT_MS && rows.length === 0,
+        pending: aiAfterCall && call.summaryAskedAt !== null && now.getTime() - call.summaryAskedAt.getTime() < SUMMARY_WAIT_MS && rows.length === 0,
+        asked: call.summaryAskedAt !== null,
         ai: parsed?.success ? { ...parsed.data, lines: parsed.data.lines.map((line) => ({ who: SPEAKERS[line.who], text: line.text })) } : null,
       });
     }
@@ -472,7 +473,7 @@ export class CallsService {
     return this.database.tx.call.findFirst({
       where: { caseId, takenBy: actor.userId, startedAt: { gte: new Date(this.clock.now().getTime() - SHEET_MS) }, qualifiedAt: null },
       orderBy: { startedAt: 'desc' },
-      select: { id: true, endedAt: true, recordingAnnounced: true },
+      select: { id: true, endedAt: true, recordingAnnounced: true, summaryAskedAt: true },
     });
   }
 
@@ -577,7 +578,8 @@ export class CallsService {
       where: { callId: call.id, feature: 'CALL_SUMMARY', outcome: 'SUGGESTED', decision: 'PENDING' },
       data: { decision: 'IGNORED' },
     });
-    // The recording announced is copied from 3CX into the storage of the files, once per call (question 245).
+    // The recording announced is copied from 3CX into the bucket of the recordings, once per call (question 245), as long
+    // as that bucket is there (question 383): the task says so.
     if (sheet.announced)
       await this.outbox.add({ queue: 'maintenance', name: 'call-recording', payload: { call: call.id }, dedupeKey: `call-recording:${call.id}` });
     const detail = sheet.promise ? `${LABELS[sheet.outcome]} · ${euros(sheet.promise.amount)} le ${short(asDate(sheet.promise.date))}` : LABELS[sheet.outcome];
@@ -677,7 +679,8 @@ export class CallsService {
   /**
    * After a call whose recording was announced (docs/ia.md, « Appels »): the worker reads the recording at 3CX, has it
    * transcribed and asks the assistant for the sheet of the call, shown on the screen to be applied or ignored. Asked by
-   * the screen when the call ends, or when the announcement is confirmed after it (question 362), once per call. Off on
+   * « Résumer » once the call has ended and its recording was announced, never at the hang-up (question 362); once per
+   * call. Off on
    * the server, in Paramètres › Assistant IA, or without 3CX: 409 AI_OFF. No call of the caller ended on the case in the
    * last twelve hours, or its sheet saved: 409 NO_CALL.
    */
@@ -688,7 +691,13 @@ export class CallsService {
     const call = await this.lastCall(found.id, actor);
     if (!call?.endedAt) throw conflict('NO_CALL');
     await this.limits.take(SUMMARY_LIMIT, actor.userId);
-    if (!call.recordingAnnounced) await tx.call.update({ where: { id: call.id }, data: { recordingAnnounced: true }, select: { id: true } });
+    // « Résumer » is offered once the announcement is confirmed: it says so for the call, and when it was asked.
+    if (call.summaryAskedAt === null || !call.recordingAnnounced)
+      await tx.call.update({
+        where: { id: call.id },
+        data: { recordingAnnounced: true, summaryAskedAt: call.summaryAskedAt ?? this.clock.now() },
+        select: { id: true },
+      });
     await this.outbox.add({ queue: 'ai', name: 'call-summary', payload: { call: call.id, by: actor.userId }, dedupeKey: `call-summary:${call.id}` });
   }
 
@@ -721,7 +730,7 @@ export class CallsService {
     if (!UUID.test(callId)) throw notFound();
     const row = await this.database.tx.callRecording.findFirst({ where: { callId }, select: { id: true, storageKey: true } });
     if (!row) throw notFound();
-    const sound = this.vault.openBytesFor(recordingBinding(row.id), await this.storage.read(row.storageKey));
+    const sound = this.vault.openBytesFor(recordingBinding(row.id), await this.recordings.read(row.storageKey));
     await this.audit.log({ action: 'CALL_RECORDING_PLAYED', entity: { type: 'call', id: callId } });
     return sound;
   }

@@ -466,7 +466,7 @@ export const ARTICLES: Article[] = [
               'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur.',
-              'Échanges : e-mails, SMS et appels.',
+              'Échanges : e-mails, SMS et appels ; « Écouter » sur un appel dont l’enregistrement est gardé (Directeur et Responsable du recouvrement, chaque écoute au journal d’audit).',
               'Documents : courriers, pièces et quittances du dossier.',
             ],
           },
@@ -1348,7 +1348,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel est transcrit une fois terminé, jamais pendant : au raccrochage, ou quand vous cochez l’annonce après l’appel (« L’annonce a été faite »), l’enregistrement est lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription complète n’est gardée nulle part ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans Legarec, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Équipe](/equipe), « Appels passés ». Sans annonce, il n’est jamais copié.',
+            text: 'Si « Transcription et résumé des appels » est activé dans [Paramètres › Assistant IA](/parametres/ia) et que l’enregistrement a été annoncé, l’appel peut être transcrit une fois terminé, jamais pendant, et seulement à votre demande : après « Raccrocher » (l’annonce cochée, ou confirmée après l’appel par « L’annonce a été faite »), « Résumer » demande sa transcription et son résumé à l’assistant ; rien n’est demandé au raccrochage. L’enregistrement est alors lu chez 3CX et le panneau affiche « Transcription et résumé de l’appel en préparation… ». Quelques secondes plus tard, le résultat proposé, ce que l’appel relève, un résumé et quelques phrases de l’appel (« Vous » pour vous, « Interlocuteur » pour le débiteur) s’affichent dans « Assistant IA · résumé de l’appel ». « Appliquer à la fiche » reprend le résultat, le montant, la date, les factures et le résumé, à vérifier avant d’enregistrer ; « Ignorer » laisse la fiche telle quelle ; une proposition ni appliquée ni ignorée est notée « ignorée » à l’enregistrement de la fiche. Si le résumé n’a pas pu être préparé (enregistrement introuvable, appel trop long, budget du mois atteint…), le panneau le dit : qualifiez l’appel vous-même. La transcription d’un appel résumé est gardée 6 mois, chiffrée, comme l’enregistrement, puis effacée (tout de suite si le dossier est effacé) ; les phrases citées sont effacées du journal de l’IA au bout de 6 mois. Quand la fiche est enregistrée avec l’annonce cochée, l’enregistrement de l’appel est copié de 3CX dans le bucket des enregistrements, chiffré, gardé 6 mois puis effacé ; le Directeur et le Responsable l’écoutent depuis [Équipe](/equipe), « Appels passés », ou depuis l’onglet « Échanges » de la fiche du dossier. Sans annonce, il n’est jamais copié ; tant que le bucket des enregistrements n’est pas réglé dans Paramètres techniques, aucun enregistrement n’est copié : il reste chez 3CX quelques jours.',
           },
           {
             kind: 'p',
@@ -1811,7 +1811,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans « Appels passés », « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Un enregistrement est gardé 6 mois, puis effacé ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu.',
+            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur et copié dans Legarec ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Un enregistrement est gardé 6 mois, puis effacé ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu.',
           },
         ],
       },
@@ -2222,7 +2222,10 @@ export const ARTICLES: Article[] = [
                 'Assistant IA',
                 'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
               ],
-              ['Stockage des fichiers', 'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur'],
+              [
+                'Stockage des fichiers',
+                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Bucket des enregistrements des appels, avec ses clés S3_RECORDINGS_ACCESS_KEY et S3_RECORDINGS_SECRET_KEY ; vide, aucun enregistrement n’est copié',
+              ],
               [
                 'Intégrations et API',
                 'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',

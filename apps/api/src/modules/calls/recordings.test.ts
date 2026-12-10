@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -6,13 +9,15 @@ import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { Database } from '../../platform/database/database';
 import { createLogger } from '../../platform/logging/logger';
 import { purge } from '../../platform/queue/maintenance';
-import { storageFor } from '../../platform/storage/storage';
+import { Recordings } from '../../platform/storage/recordings';
+import { Folder, storageFor } from '../../platform/storage/storage';
 import { Vault } from '../vault/vault';
 import { recordingBinding } from './recordings';
 import { silentWav, TelephonyError, type RecordingQuery, type Telephony } from './telephony';
 
 // The recordings of the calls (question 245): copied from 3CX once the sheet says the recording was announced,
-// encrypted, kept 6 months in the storage of the files, listened to by the Director and the manager, each time audited.
+// encrypted, kept 6 months in the bucket of the recordings (question 383: none, nothing copied), listened to by the
+// Director and the manager, from Équipe › Appels passés or the case (question 385), each time audited.
 const SHEET = {
   outcome: 'NO_ANSWER',
   tcxCode: 'NON_REPONSE',
@@ -43,6 +48,11 @@ const telephony: Telephony = {
   recording: (query) => (searched.push(query), recording()),
   presence: () => Promise.resolve([]),
 };
+/** Stands for the bucket `legarec-enregistrements`: a folder of this test, there or not as the test wants it. */
+const bucketDir = join(tmpdir(), `legarec-recordings-${randomUUID()}`);
+const bucket = new Folder(bucketDir);
+let bucketThere = true;
+const store = () => new Recordings(() => Promise.resolve(bucketThere ? bucket : null), storageFor(test.config));
 const logger = createLogger('debug', new Writable({ write: (_chunk, _encoding, done) => done() }));
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const call = (as: string, method: string, path: string, body?: unknown) =>
@@ -79,8 +89,13 @@ const callAndQualify = async (caseId: string, announced = true) => {
 };
 
 beforeAll(async () => {
-  test = await startApp();
-  worker = startMailWorker(test, { telephony });
+  test = await startApp([], {
+    recordings: new Recordings(() => Promise.resolve(bucketThere ? bucket : null), {
+      read: (key) => Promise.reject(new Error(`not before: ${key.length}`)),
+      erase: () => Promise.resolve(false),
+    }),
+  });
+  worker = startMailWorker(test, { telephony, recordings: new Recordings(() => Promise.resolve(bucketThere ? bucket : null), storageFor(test.config)) });
   jobs = new Database(test.database.url('jobs'));
   [{ id: creditorId }] = (await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Enregistrements') RETURNING id")) as [{ id: string }];
   await rows("UPDATE users SET extension = '102' WHERE id = $1", [test.s.officerA]);
@@ -89,6 +104,7 @@ afterAll(async () => {
   await jobs.close();
   await worker.stop();
   await test.stop();
+  await rm(bucketDir, { recursive: true, force: true });
 });
 
 describe('the recording of a call', () => {
@@ -101,8 +117,14 @@ describe('the recording of a call', () => {
     expect(query.numbers).toContain('06 98 76 54 32');
     const [row] = await recordings(caseId);
     expect(row).toMatchObject({ call_id: callId, seconds: 3, months: 6 });
-    // Never the sound in clear in the storage: it opens with the vault, bound to its row.
-    const kept = await storageFor(test.config).read(row!.storage_key);
+    // In the bucket of the recordings, never in the storage of the files; never the sound in clear: it opens with the
+    // vault, bound to its row.
+    const kept = (await bucket.read(row!.storage_key))!;
+    expect(
+      await storageFor(test.config)
+        .read(row!.storage_key)
+        .catch(() => null),
+    ).toBeNull();
     expect(Buffer.from(kept).includes(Buffer.from('RIFF'))).toBe(false);
     expect(new Vault(test.config).openBytesFor(recordingBinding(row!.id), kept)).toEqual(Buffer.from(silentWav(3)));
     expect(() => new Vault(test.config).openBytesFor(recordingBinding(randomUUID()), kept)).toThrow();
@@ -128,6 +150,25 @@ describe('the recording of a call', () => {
     await worker.run();
     expect(await recordings(voicemail)).toEqual([]);
     recording = () => Promise.resolve(silentWav(3));
+  });
+
+  it('is neither read at 3CX nor copied while the bucket of the recordings is not there', async () => {
+    bucketThere = false;
+    try {
+      const caseId = await newCase();
+      const before = searched.length;
+      await callAndQualify(caseId);
+      await worker.run();
+      expect(searched.length).toBe(before);
+      expect(await recordings(caseId)).toEqual([]);
+      const [task] = await rows<{ failed: boolean }>(
+        "SELECT failed_at IS NOT NULL AS failed FROM outbox WHERE name = 'call-recording' AND payload ->> 'call' IN (SELECT id::text FROM calls WHERE case_id = $1)",
+        [caseId],
+      );
+      expect(task).toEqual({ failed: true });
+    } finally {
+      bucketThere = true;
+    }
   });
 
   it('waits while 3CX does not answer', async () => {
@@ -168,6 +209,27 @@ describe('the recording of a call', () => {
     expect((await call('manager', 'GET', '/calls/recordings/demo')).status).toBe(404);
   });
 
+  it('is offered on the case to the Director and the manager alone (question 385)', async () => {
+    const caseId = await newCase();
+    const callId = await callAndQualify(caseId);
+    await worker.run();
+    const exchange = async (as: string) => {
+      const answer = await call(as, 'GET', `/cases/${caseId}`);
+      expect(answer.status).toBe(200);
+      return (answer.body as { exchanges: { id: string; recording?: boolean }[] }).exchanges.find((item) => item.id === callId);
+    };
+    expect(await exchange('director')).toMatchObject({ recording: true });
+    expect(await exchange('manager')).toMatchObject({ recording: true });
+    expect((await exchange('officerA'))?.recording).toBeUndefined();
+    // A call without its recording says so.
+    const silent = await newCase();
+    const unrecorded = await callAndQualify(silent, false);
+    await worker.run();
+    const answer = await call('manager', 'GET', `/cases/${silent}`);
+    const items = (answer.body as { exchanges: { id: string; recording?: boolean }[] }).exchanges;
+    expect(items.find((item) => item.id === unrecorded)).toMatchObject({ recording: false });
+  });
+
   it('goes with the purge of the night after 6 months, file first', async () => {
     const caseId = await newCase();
     await callAndQualify(caseId);
@@ -175,12 +237,12 @@ describe('the recording of a call', () => {
     const [row] = await recordings(caseId);
     const storage = storageFor(test.config);
     // Not yet due: kept.
-    expect((await purge(jobs, logger, storage))['call-recordings']).toBe(0);
+    expect((await purge(jobs, logger, storage, store()))['call-recordings']).toBe(0);
     expect(await recordings(caseId)).toHaveLength(1);
     await rows("UPDATE call_recordings SET expires_on = (now() AT TIME ZONE 'Europe/Paris')::date WHERE case_id = $1", [caseId]);
-    expect((await purge(jobs, logger, storage))['call-recordings']).toBe(1);
+    expect((await purge(jobs, logger, storage, store()))['call-recordings']).toBe(1);
     expect(await recordings(caseId)).toEqual([]);
-    await expect(storage.read(row!.storage_key)).rejects.toThrow('file not found');
+    expect(await bucket.read(row!.storage_key)).toBeNull();
   });
 
   it('is due at once when its case is forgotten, its call gone', async () => {
@@ -190,7 +252,7 @@ describe('the recording of a call', () => {
     await rows("UPDATE cases SET status = 'SETTLED', closed_on = ((now() AT TIME ZONE 'Europe/Paris')::date - interval '5 years 1 day')::date WHERE id = $1", [
       caseId,
     ]);
-    const counts = await purge(jobs, logger, storageFor(test.config));
+    const counts = await purge(jobs, logger, storageFor(test.config), store());
     expect(counts.cases).toBeGreaterThanOrEqual(1);
     expect(counts['call-recordings']).toBeGreaterThanOrEqual(1);
     expect(await rows('SELECT 1 FROM calls WHERE case_id = $1', [caseId])).toEqual([]);

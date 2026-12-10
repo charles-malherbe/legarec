@@ -878,7 +878,8 @@ export const steeringHandlers = [
   http.get(
     '/api/calls/recordings/:id',
     guarded<Info>(steers, ({ params }, session) => {
-      if (!CALLS.some((item) => item.id === params.id && item.recording === 'AVAILABLE')) return notFound();
+      // The calls of Appels passés, and the call of the demo case whose recording is kept (question 385).
+      if (params.id !== 'x2' && !CALLS.some((item) => item.id === params.id && item.recording === 'AVAILABLE')) return notFound();
       audit(session, 'Enregistrement d’un appel écouté');
       return new HttpResponse(silence(), { headers: { 'content-type': 'audio/wav', 'content-disposition': 'inline; filename="enregistrement.wav"' } });
     }),

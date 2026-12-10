@@ -77,6 +77,7 @@ const base = (
   doneOutcome: null,
   history: HISTORY,
   aiPending: false,
+  aiAsked: false,
   // What the simulated assistant proposes once the summary of a call is asked (`summarized`): nothing before, as the API.
   ai: callbackAi(item.contact, item.creditor),
 });
@@ -278,6 +279,8 @@ export const callHandlers = [
             ...item,
             creditorAccounts: creditorFacts.accountsOf(item.creditorId),
             aiPending: asked && callState.summary === 'pending',
+            // « Résumer » was pressed (question 362): without a proposal, the panel says it could not be prepared.
+            aiAsked: asked,
             ai: asked && callState.summary === 'ready' ? item.ai : null,
           };
         });
@@ -379,7 +382,8 @@ export const callHandlers = [
       return done();
     }),
   ),
-  // As the API: off on the server, in Paramètres › Assistant IA or without 3CX, 409 AI_OFF; asked twice, summarized once.
+  // « Résumer » (question 362), as the API: off on the server, in Paramètres › Assistant IA or without 3CX, 409 AI_OFF;
+  // asked twice, summarized once.
   http.post(
     '/api/calls/:id/ai-summary',
     onTarget((item) => {

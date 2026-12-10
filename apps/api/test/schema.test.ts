@@ -320,10 +320,11 @@ describe('rights of the roles inside', () => {
       'planned_reminders UPDATE (done_at, due_on, due_time)',
       // The calls (lot T): read with the case, placed and qualified by whoever acts on it, their own only.
       'calls INSERT (case_id, creditor_id, direction, ended_at, recording_announced)',
-      'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, taken_by, tcx_code)',
-      'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
+      'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, summary_asked_at, taken_by, tcx_code)',
+      'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, summary_asked_at, tcx_code)',
       // The recordings of the calls (question 245): read with the case, written by the worker alone.
       'call_recordings SELECT (call_id, case_id, created_at, creditor_id, expires_on, id, seconds, size_bytes, storage_key)',
+      'call_transcripts SELECT (call_id, case_id, created_at, creditor_id, expires_on, id)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
       'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
       'sendings SELECT (acknowledgment_id, cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, presented_at, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
@@ -463,6 +464,8 @@ describe('rights of the roles inside', () => {
       // The recording of a call copied from 3CX, once (question 245).
       'call_recordings INSERT (call_id, case_id, creditor_id, id, seconds, size_bytes, storage_key)',
       'call_recordings SELECT (call_id, id, size_bytes)',
+      'call_transcripts INSERT (call_id, case_id, creditor_id, id, text_cipher)',
+      'call_transcripts SELECT (call_id, id)',
       // What it sends, and what happened to it.
       'sendings SELECT (acknowledgment_id, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, presented_at, provider_ref, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
       'sendings UPDATE (acknowledgment_id, complained_at, confirmed_at, delivered_at, document_id, failure, presented_at, provider_ref, sent_at, simulated, status, tracking_number, undelivered_at, undelivered_reason)',
@@ -545,6 +548,8 @@ describe('rights of the roles inside', () => {
       // The recordings of the calls after 6 months, their files first (question 245).
       'call_recordings DELETE (*)',
       'call_recordings SELECT (expires_on, id, storage_key)',
+      'call_transcripts DELETE (*)',
+      'call_transcripts SELECT (expires_on)',
       // The days read at the BODACC, after a year.
       'insolvency_reads DELETE (*)',
       'insolvency_reads SELECT (day, read_at)',
@@ -857,6 +862,8 @@ describe('rights of the roles inside', () => {
       // The recordings of a forgotten case: no longer tied to its calls, due at once.
       'call_recordings SELECT (case_id, expires_on)',
       'call_recordings UPDATE (call_id, expires_on)',
+      'call_transcripts DELETE (*)',
+      'call_transcripts SELECT (case_id)',
       'sealed_letters DELETE (*)',
       'sealed_letters SELECT (case_id)',
       'sendings DELETE (*)',
@@ -1012,6 +1019,8 @@ describe('rights on the functions', () => {
     ['storage_keys', ['debtor', 'partner', 'staff', 'worker']],
     // The settings of the services (07/12/2026), for whoever handles a file or the AI: those keys alone, never a secret.
     ['service_settings', ['debtor', 'partner', 'staff', 'worker']],
+    // The two keys of the bucket of the recordings of the calls (question 383): to listen and to copy, never a creditor nor a debtor.
+    ['recording_keys', ['staff', 'worker']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     ['portal_officer', ['partner']],
@@ -1204,7 +1213,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recording_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
@@ -1343,8 +1352,6 @@ describe('files of the storage', () => {
   it('are written by callers that are all known, each one with a row in a column of the list above', () => {
     // A new caller of `Storage.put` keeps its key in a row of HOLDING, or adds its column to HOLDING and to the function.
     expect(calling(/\bstorage\.put\(/u)).toEqual([
-      // call_recordings.storage_key, the recordings of the calls (question 245)
-      'modules/calls/recordings.ts',
       // creditor_agreements.storage_key, the signed mandate agreement (question 198)
       'modules/creditors/agreements.ts',
       // documents.storage_key, by app.debtor_upload
@@ -1366,6 +1373,7 @@ describe('files of the storage', () => {
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
+      // call_recordings.storage_key, into the bucket of the recordings alone (questions 245 and 383)
       'modules/calls/recordings.ts',
       'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
@@ -1376,6 +1384,8 @@ describe('files of the storage', () => {
       'modules/reminders/letter-events.jobs.ts',
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
+      // The bucket of the recordings of the calls (question 383).
+      'platform/storage/recordings.ts',
       'platform/storage/storage.ts',
     ]);
   });

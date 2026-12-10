@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { formatCents } from '@legarec/contracts';
 import type { Transaction } from '../platform/database/database';
 import { GiveUp, TryLater } from '../platform/queue/errors';
@@ -26,6 +27,10 @@ const MAX_TOKENS = 900;
 
 type Run = <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
 type Outcome = 'SUGGESTED' | 'REFUSED_BY_GUARD' | 'FAILED' | 'OVER_BUDGET';
+/** The longest transcription kept (question 361): far more than 25 MB of a call say. */
+const TRANSCRIPT_MAX = 100_000;
+/** The transcription is encrypted with a key of the vault bound to its row: copied under another row, it no longer opens. */
+export const transcriptBinding = (id: string) => ({ table: 'call_transcripts', id, column: 'text_cipher' });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 interface Read {
@@ -110,11 +115,12 @@ const identifier = (value: unknown): string => {
 
 /**
  * The calls (docs/ia.md, « Appels »): once a call whose recording was announced has ended, its colleague asks for its
- * summary (`POST /staff/calls/:id/ai-summary`). The worker reads the recording at 3CX, has it transcribed, and asks the
- * advanced model for the sheet; the sound and the transcription stay in memory. Kept in the journal whatever happens,
+ * summary with « Résumer » (`POST /staff/calls/:id/ai-summary`, question 362). The worker reads the recording at 3CX, has
+ * it transcribed, keeps the transcription 6 months, encrypted (question 361), and asks the advanced model for the sheet;
+ * the sound stays in memory. Kept in the journal whatever happens,
  * shown marked « Proposé par l'IA », and never applied: « Appliquer à la fiche » fills the sheet, the colleague saves it.
  */
-export const callAiJobs = (setup: () => AiSetup | null, vault: Pick<Vault, 'open'>, telephony: TelephonySetup): Record<string, JobDefinition> => ({
+export const callAiJobs = (setup: () => AiSetup | null, vault: Pick<Vault, 'open' | 'sealFor'>, telephony: TelephonySetup): Record<string, JobDefinition> => ({
   'call-summary': {
     from: ['STAFF'],
     // A single try with the provider: a second one would be billed again. Waiting for the recording is not a try.
@@ -147,7 +153,7 @@ async function summarize({
 }: {
   ai: AiSetup;
   transcription: NonNullable<AiSetup['transcription']>;
-  vault: Pick<Vault, 'open'>;
+  vault: Pick<Vault, 'open' | 'sealFor'>;
   telephony: TelephonySetup;
   callId: string;
   read: Read;
@@ -243,6 +249,21 @@ async function summarize({
     await record({ outcome: 'FAILED', summary: `Appel de ${seconds} s : rien d’audible`, costMicro: soundMicro });
     return;
   }
+  // Kept 6 months, as the recording, whatever the model answers next (question 361); once per call.
+  const id = randomUUID();
+  await asApplication(async (tx) => {
+    if (await tx.callTranscript.findFirst({ where: { callId }, select: { id: true } })) return;
+    await tx.callTranscript.create({
+      data: {
+        id,
+        callId,
+        caseId: read.caseId,
+        creditorId: read.creditorId,
+        textCipher: new Uint8Array(vault.sealFor(transcriptBinding(id), transcript.slice(0, TRANSCRIPT_MAX))),
+      },
+      select: { id: true },
+    });
+  });
   // The budget again, before the second call: the transcription is paid.
   if (state.spent + soundMicro >= budgetMicro) {
     await record({ outcome: 'OVER_BUDGET', summary: `Appel de ${seconds} s transcrit, budget du mois atteint ensuite`, costMicro: soundMicro });

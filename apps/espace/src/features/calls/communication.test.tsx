@@ -59,6 +59,8 @@ describe('calls', () => {
     expect(await screen.findByText('Assistant IA · après l’appel')).toBeVisible();
     expect(screen.getByText('À qualifier')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
+    // Asked by « Résumer » alone (question 362).
+    await userEvent.click(await screen.findByRole('button', { name: 'Résumer' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Appliquer à la fiche' }));
     expect(await screen.findByText('Code 3CX : PROMESSE')).toBeVisible();
     expect(callState.decisions).toEqual(['ACCEPTED']);
