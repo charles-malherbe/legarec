@@ -90,18 +90,25 @@ export function EmailsPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [folder, setFolder] = useState<(typeof FOLDERS)[number][0]>('inbox');
   const [label, setLabel] = useState('all');
-  const [selected, setSelected] = useState<string | null>(null);
-  const location = useLocation() as { pathname: string; state: { to?: string; document?: DocumentToSend } | null };
+  const location = useLocation() as { pathname: string; state: { to?: string; document?: DocumentToSend; conversation?: string } | null };
   const navigate = useNavigate();
   const from = location.state;
+  /** A conversation opened from the exchanges of a case (10/12/2026). */
+  const [selected, setSelected] = useState<string | null>(from?.conversation ?? null);
+  const [opening, setOpening] = useState(from?.conversation ?? null);
+  // Shown in its folder once the mailbox is read: an archived one is not in the inbox.
+  if (opening && data) {
+    setOpening(null);
+    if (data.threads.find((item) => item.id === opening)?.archived) setFolder('archive');
+  }
   const [compose, setCompose] = useState(!!from?.to || !!from?.document);
   const [initialTo, setInitialTo] = useState(from?.to ?? '');
   /** An invoice or a credit note to send to its creditor, from Facturation (V3). */
   const [toSend, setToSend] = useState<DocumentToSend | undefined>(from?.document);
   // The address only serves once: it must not survive in the browser history.
   useEffect(() => {
-    if (from?.to || from?.document) void navigate(location.pathname, { replace: true, state: null });
-  }, [from?.to, from?.document, location.pathname, navigate]);
+    if (from?.to || from?.document || from?.conversation) void navigate(location.pathname, { replace: true, state: null });
+  }, [from?.to, from?.document, from?.conversation, location.pathname, navigate]);
   const [draft, setDraft] = useState<EmailDraft | undefined>();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);

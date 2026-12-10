@@ -361,6 +361,9 @@ export const REQUEST_BODIES = {
     'POST /documents/:id/cases': searchBody,
     'POST /documents/:id/attach': linkBody,
     'POST /cases/export': searchBody,
+    // « Échanges » of Débiteurs (10/12/2026): sought by debtor, reference, number of La Poste or address, never in the URL.
+    'POST /cases/exchanges': searchBody,
+    'POST /cases/exchanges/export': searchBody,
     'POST /cases/reminders': groupedRemindersBody,
     'POST /cases/reminders/preview': remindersPreviewBody,
     'POST /cases/litigation': litigationBody,

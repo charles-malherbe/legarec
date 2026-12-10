@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { CaseListItem } from './cases';
-import { caseSearchQuery } from './cases';
+import type { CaseExchangeItem, CaseListItem } from './cases';
+import { caseExchangesQuery, caseSearchQuery, CASE_EXCHANGE_CHANNEL_LABELS, DELIVERY_LABELS, exchangeKindOf } from './cases';
 import type { Cents } from './money';
 import type { Dashboard } from './dashboard';
 import { dashboardQuery } from './dashboard';
@@ -50,7 +50,7 @@ export function toCsv(blocks: Block[]): string {
 }
 
 /** Neutral names: the list and the day, never a name, a number or a code. */
-export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'rapports' | 'equipe' | 'journal-ia', day: string): string => `${list}-${day}.csv`;
+export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'rapports' | 'equipe' | 'journal-ia', day: string): string => `${list}-${day}.csv`;
 
 // Queries of the exports: those of the lists, plus the period the screen shows.
 export const dashboardPeriod = z.enum(['week', 'month', 'year']);
@@ -58,6 +58,8 @@ export const dashboardExportQuery = dashboardQuery.extend({ period: dashboardPer
 export const reportsPeriod = z.enum(['month', 'quarter', 'year']);
 export const reportsExportQuery = reportsQuery.extend({ period: reportsPeriod.default('year') });
 export const casesExportQuery = caseSearchQuery;
+/** The whole list of the exchanges as the screen filters it (10/12/2026): its pages aside. */
+export const caseExchangesExportQuery = caseExchangesQuery.omit({ page: true, size: true });
 export const teamExportQuery = teamQuery;
 
 const DASHBOARD_PERIODS: Record<z.infer<typeof dashboardPeriod>, string> = { week: 'cette semaine', month: 'ce mois', year: 'cette année' };
@@ -228,6 +230,28 @@ export function aiJournalCsv(items: readonly AiJournalEntry[]): string {
         item.promptVersion,
         item.tokens,
         csvMicroEuros(item.costMicro),
+      ]),
+    },
+  ]);
+}
+
+/** « Échanges » of Débiteurs (10/12/2026): what the list shows, line by line. */
+export function caseExchangesCsv(items: CaseExchangeItem[]): string {
+  return toCsv([
+    {
+      header: ['Date', 'Référence', 'Débiteur', 'Créancier', 'Canal', 'Sens', 'Objet ou extrait', 'Auteur', 'État', 'N° de suivi La Poste', 'Détail'],
+      rows: items.map((item) => [
+        item.date,
+        item.reference,
+        item.debtor,
+        item.creditor,
+        CASE_EXCHANGE_CHANNEL_LABELS[exchangeKindOf(item.channel)],
+        item.channel.endsWith('_IN') ? 'Reçu' : 'Envoyé',
+        item.title,
+        item.author ?? '',
+        item.delivery ? DELIVERY_LABELS[item.delivery] : item.channel.endsWith('_IN') ? 'Reçu' : '',
+        item.tracking,
+        item.text,
       ]),
     },
   ]);

@@ -115,6 +115,8 @@ describe('what a route receives', () => {
       // The PDF of an invoice or a credit note for oneself alone: asked again, it replaces the former one; nothing leaves.
       'POST /staff/billing/:id/pdf',
       'POST /staff/cases/check',
+      'POST /staff/cases/exchanges',
+      'POST /staff/cases/exchanges/export',
       'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',

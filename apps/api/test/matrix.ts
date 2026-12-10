@@ -661,6 +661,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The liar sees nothing of it.
   'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
   'POST /staff/cases/export': { body: () => ({ query: '' }), expect: withCases(200) },
+  'POST /staff/cases/exchanges': { body: () => ({ query: '' }), expect: withCases(200) },
+  'POST /staff/cases/exchanges/export': { body: () => ({ query: '' }), expect: withCases(200) },
   'GET /staff/cases/choices': { expect: opens(200) },
   // The liar sees no creditor but those of their cases: the one that is asked has none.
   'POST /staff/cases/check': {

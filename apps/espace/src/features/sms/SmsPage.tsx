@@ -1,6 +1,7 @@
 import { companyName, formatCents, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
 import { Alerte, Avatar, Badge, Bouton, Case, Champ, EtatListe, PageHeader, Pagination, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { Link } from 'react-router';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -44,7 +45,9 @@ export function SmsPage() {
   const { data, isPending, error, refetch } = useApi(smsData, '/sms');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [selected, setSelected] = useState<string | null>(null);
+  /** A conversation opened from the exchanges of a case (10/12/2026). */
+  const opened = (useLocation().state as { conversation?: string } | null)?.conversation ?? null;
+  const [selected, setSelected] = useState<string | null>(opened);
   const [draft, setDraft] = useState('');
   const [withLink, setWithLink] = useState(true);
   /** The SMS the cap of contacts stopped (question 241), with what it said: nothing has left. */

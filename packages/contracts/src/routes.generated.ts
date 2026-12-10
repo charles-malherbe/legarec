@@ -720,22 +720,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/members/{id}/erase": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["MembersController_remove"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/staff/members/{id}/enable": {
         parameters: {
             query?: never;
@@ -2176,22 +2160,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/mailboxes/{id}/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["MailboxesController_remove"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/staff/emails": {
         parameters: {
             query?: never;
@@ -2496,54 +2464,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/firm-signature": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["FirmSignatureController_view"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/staff/firm-signature/signer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["FirmSignatureController_choose"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/staff/firm-signature/image": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["FirmSignatureController_upload"];
-        delete: operations["FirmSignatureController_withdraw"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/staff/creditors": {
         parameters: {
             query?: never;
@@ -2746,6 +2666,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CasesController_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/exchanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_exchangeList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/exchanges/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_exportExchanges"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5699,7 +5651,6 @@ export interface operations {
                                 what: string;
                                 when: string;
                             }[];
-                            neverUsed: boolean;
                         }[];
                         canInvite: boolean;
                         canDisable: boolean;
@@ -5801,28 +5752,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    MembersController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        outcome: "DELETED" | "ANONYMIZED";
-                    };
-                };
             };
         };
     };
@@ -6397,11 +6326,6 @@ export interface operations {
                                 due: string;
                                 amount: number;
                             }[];
-                            register: {
-                                /** @enum {string} */
-                                kind: "COMPANY" | "SOLE_TRADER";
-                                siret: string;
-                            } | null;
                         }[];
                         batch: {
                             creditors: {
@@ -8318,7 +8242,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "S3_RECORDINGS_ACCESS_KEY" | "S3_RECORDINGS_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "AI_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "AI_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -8536,12 +8460,8 @@ export interface operations {
                             usedMb: number;
                             sizeMb: number;
                             /** @enum {string} */
-                            connection: "OK" | "PENDING" | "PASSWORD_NEEDED" | "ERROR" | "REMOVING";
+                            connection: "OK" | "PENDING" | "PASSWORD_NEEDED" | "ERROR";
                             protected: boolean;
-                            /** @enum {string|null} */
-                            problem: "ADDRESS_EXISTS" | "REFUSED" | "RIGHTS" | "NOT_FOUND" | "TOO_MANY" | "UNREACHABLE" | null;
-                            removing: boolean;
-                            removable: boolean;
                             redirections: {
                                 id: string;
                                 /** Format: email */
@@ -8703,23 +8623,6 @@ export interface operations {
         };
     };
     MailboxesController_removeReply: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    MailboxesController_remove: {
         parameters: {
             query?: never;
             header?: never;
@@ -9298,102 +9201,6 @@ export interface operations {
             };
         };
     };
-    FirmSignatureController_view: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        canChoose: boolean;
-                        directors: {
-                            id: string;
-                            name: string;
-                            image: boolean;
-                        }[];
-                        signer: {
-                            id: string;
-                            name: string;
-                            image: boolean;
-                            chosen: boolean;
-                        } | null;
-                        own: {
-                            shown: {
-                                /** Format: date */
-                                on: string;
-                                size: string;
-                            } | null;
-                            latest: {
-                                /** Format: date */
-                                on: string;
-                                /** @enum {string} */
-                                status: "PENDING" | "INFECTED" | "FAILED";
-                            } | null;
-                        } | null;
-                    };
-                };
-            };
-        };
-    };
-    FirmSignatureController_choose: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FirmSignatureController_upload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FirmSignatureController_withdraw: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     CreditorsController_list: {
         parameters: {
             query?: never;
@@ -9910,6 +9717,71 @@ export interface operations {
             };
         };
     };
+    CasesController_exchangeList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            /** @enum {string} */
+                            channel: "EMAIL_IN" | "EMAIL_OUT" | "CALL" | "SMS_IN" | "SMS_OUT" | "LETTER" | "REGISTERED_LETTER" | "PORTAL_IN" | "PORTAL_OUT";
+                            title: string;
+                            text: string;
+                            when: string;
+                            /** @enum {string|null} */
+                            delivery: "QUEUED" | "SENT" | "UNCERTAIN" | "DELIVERED" | "UNDELIVERED" | "COMPLAINED" | "ACKNOWLEDGED" | "FAILED" | null;
+                            acknowledgmentId: string | null;
+                            verified: boolean;
+                            author?: string | null;
+                            thread?: {
+                                /** @enum {string} */
+                                kind: "EMAIL" | "SMS";
+                                id: string;
+                            } | null;
+                            caseId: string;
+                            reference: string;
+                            debtor: string;
+                            isIndividual: boolean;
+                            creditor: string;
+                            date: string;
+                            tracking: string | null;
+                        }[];
+                        total: number;
+                        limited: boolean;
+                    };
+                };
+            };
+        };
+    };
+    CasesController_exportExchanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     CasesController_choices: {
         parameters: {
             query?: never;
@@ -10211,7 +10083,12 @@ export interface operations {
                             delivery: "QUEUED" | "SENT" | "UNCERTAIN" | "DELIVERED" | "UNDELIVERED" | "COMPLAINED" | "ACKNOWLEDGED" | "FAILED" | null;
                             acknowledgmentId: string | null;
                             verified: boolean;
-                            recording?: boolean;
+                            author?: string | null;
+                            thread?: {
+                                /** @enum {string} */
+                                kind: "EMAIL" | "SMS";
+                                id: string;
+                            } | null;
                         }[];
                         payments: {
                             id: string;
@@ -10286,23 +10163,16 @@ export interface operations {
                             canLift: boolean;
                         } | null;
                         creditorAccounts: number;
-                        creditorContact: {
-                            id: string;
-                            name: string;
-                            email: string;
-                        } | null;
                         creditorRequests: {
                             id: string;
                             /** @enum {string} */
-                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER" | "ADDRESS_CHECK";
+                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER";
                             text: string;
-                            author: string | null;
+                            author: string;
                             /** Format: date */
                             askedOn: string;
                             /** @enum {string} */
                             state: "OPEN" | "ANSWERED";
-                            /** @enum {string} */
-                            channel: "SPACE" | "EMAIL";
                             answer: {
                                 text: string;
                                 author: string;
@@ -10648,7 +10518,6 @@ export interface operations {
                                 when: string;
                             }[];
                             aiPending: boolean;
-                            aiAsked: boolean;
                             ai: {
                                 lines: {
                                     who: string;
@@ -12487,18 +12356,6 @@ export interface operations {
                                 title: string;
                                 date: string;
                             }[];
-                            insolvency: {
-                                /** @enum {string} */
-                                kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
-                                /** @enum {string} */
-                                nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER";
-                                /** Format: date */
-                                judgedOn: string | null;
-                                /** Format: date */
-                                publishedOn: string;
-                                /** Format: date */
-                                claimDeadline: string | null;
-                            } | null;
                         }[];
                         counts: {
                             [key: string]: number;
@@ -12537,18 +12394,6 @@ export interface operations {
                             title: string;
                             date: string;
                         }[];
-                        insolvency: {
-                            /** @enum {string} */
-                            kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
-                            /** @enum {string} */
-                            nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER";
-                            /** Format: date */
-                            judgedOn: string | null;
-                            /** Format: date */
-                            publishedOn: string;
-                            /** Format: date */
-                            claimDeadline: string | null;
-                        } | null;
                     };
                 };
             };
@@ -12684,7 +12529,7 @@ export interface operations {
                             reference: string;
                             debtor: string;
                             /** @enum {string} */
-                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER" | "ADDRESS_CHECK";
+                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER";
                             text: string;
                             /** Format: date */
                             askedOn: string;

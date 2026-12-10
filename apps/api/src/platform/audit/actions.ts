@@ -191,6 +191,7 @@ export const AUDIT_ACTIONS = {
   // Exports of the lists (CSV): what the list shows to whoever asks, nothing more
   DASHBOARD_EXPORTED: 'Export CSV du tableau de bord',
   CASES_EXPORTED: 'Export CSV des débiteurs : {count} dossiers',
+  CASE_EXCHANGES_EXPORTED: 'Export CSV des échanges des débiteurs : {count} échanges',
   REPORTS_EXPORTED: 'Export CSV des rapports',
   REPORT_PDF_DOWNLOADED: 'PDF des rapports téléchargé',
   SCHEDULED_REPORT_ADDED: 'Rapport programmé créé : {count} destinataires',

@@ -24,8 +24,9 @@ import { containing, nothing, sql, type Sql } from '../../platform/database/sql'
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
+import { conversationExchanges } from './conversation-exchanges';
 import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
-import { invalidEmailsOf, letterExchanges, reminderExchanges } from './deliveries';
+import { invalidEmailsOf, letterExchanges, reminderExchanges, shownExchange } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
@@ -348,10 +349,12 @@ export class CasesService {
         ...(await reminderExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
         ...(await letterExchanges(tx, id, SHOWN)),
+        // The e-mails of the team and of the other side, and the SMS, sent or received (10/12/2026).
+        ...(await conversationExchanges(tx, id, SHOWN)),
       ]
         .toSorted((a, b) => b.at.getTime() - a.at.getTime())
         .slice(0, SHOWN)
-        .map(({ at: _at, ...item }) => item),
+        .map(shownExchange),
       payments: ledger?.payments ?? [],
       documents: [],
       mandate: { sector: found.creditor.sector ?? '', terms: found.mandate ? termsOf(found.mandate, 'case') : [] },
