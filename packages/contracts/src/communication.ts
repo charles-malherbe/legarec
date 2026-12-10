@@ -315,6 +315,26 @@ export const outgoingMessage = z.object({
   capOverride: capOverride.optional(),
   /** An invoice or a credit note of the firm, joined in PDF: outside any case, to a contact of its creditor (lot S, V3). */
   documentId: z.string().min(1).max(ID_MAX).nullable().default(null),
+  /** Outside any case, the creditor whose contact was picked: the message is filed with it (07/12/2026). */
+  creditorId: z.string().min(1).max(ID_MAX).nullable().default(null),
+});
+/** « Destinataire » of a new message: what is typed, in the body, never in the address (07/12/2026). */
+export const recipientSearch = z.object({ query: z.string().trim().min(2).max(80) });
+/** Known addresses the author may write to: the contacts of the cases they act on, and those of the creditors they read. */
+export const recipientSuggestions = z.object({
+  items: z.array(
+    z.object({
+      kind: z.enum(['DEBTOR', 'CREDITOR']),
+      email: z.string(),
+      /** The person, when the contact names one. */
+      name: z.string().nullable(),
+      /** The debtor of the case, or the creditor. */
+      label: z.string(),
+      caseId: z.string().nullable(),
+      reference: z.string().nullable(),
+      creditorId: z.string(),
+    }),
+  ),
 });
 /** Whom an invoice or a credit note may be sent to: the contacts of its creditor, the main one first. */
 export const billingRecipients = z.object({

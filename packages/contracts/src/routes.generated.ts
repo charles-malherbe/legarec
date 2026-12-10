@@ -2224,6 +2224,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_recipients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/{id}/read": {
         parameters: {
             query?: never;
@@ -8762,6 +8778,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    EmailsController_recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            kind: "DEBTOR" | "CREDITOR";
+                            email: string;
+                            name: string | null;
+                            label: string;
+                            caseId: string | null;
+                            reference: string | null;
+                            creditorId: string;
+                        }[];
+                    };
+                };
             };
         };
     };

@@ -1445,6 +1445,7 @@ export const ARTICLES: Article[] = [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin, et cochez « Joindre le relevé de compte » au besoin.',
               'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message.',
+              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; le message apparaît alors avec « Créancier lié » dans E-mails. Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
               '« Transférer » fait suivre le message à un collègue qui peut lire le dossier : choisissez-le, ajoutez une note si besoin, puis confirmez. Le message part de votre boîte, sans la pièce jointe, et ne sort jamais du cabinet.',
             ],
           },

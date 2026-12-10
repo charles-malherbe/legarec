@@ -19,7 +19,7 @@ import {
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
-import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody } from './communication';
+import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody, recipientSearch } from './communication';
 import { insolvencyLiftBody } from './insolvency';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';
@@ -386,6 +386,7 @@ export const REQUEST_BODIES = {
     'POST /documents/compose': composeBody,
     'POST /documents/compose/draft': letterDraftBody,
     'POST /emails/messages': outgoingMessage,
+    'POST /emails/recipients': recipientSearch,
     'POST /emails/drafts': emailDraftBody,
     'PUT /emails/:id/archive': archiveBody,
     'PUT /emails/:id/category': emailCategoryBody,

@@ -1,4 +1,4 @@
-import { forwardRecipients, mailboxData, REQUEST_BODIES, ROLE_LABELS, type EmailThread, type Role } from '@legarec/contracts';
+import { forwardRecipients, mailboxData, recipientSuggestions, REQUEST_BODIES, ROLE_LABELS, type EmailThread, type Role } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
@@ -11,6 +11,7 @@ import { emailConfigOf } from '../../emails/config';
 import { Staff } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
+import { containing } from '../../platform/database/sql';
 import { Database } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, daysAgo, timeOf } from '../../platform/format';
@@ -83,6 +84,7 @@ interface ThreadRow {
   id: string;
   last_message_at: Date;
   case_id: string | null;
+  creditor_id: string | null;
   counterpart: string;
   counterpart_name: string;
   subject: string;
@@ -169,12 +171,19 @@ export class EmailsController {
     const firm = emailConfigOf(values, this.config);
     // Shown once the other side has written: a new message waits for its answer.
     const threads = await tx.$queryRaw<ThreadRow[]>`
-      SELECT v.id, v.last_message_at, v.case_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
+      SELECT v.id, v.last_message_at, v.case_id, v.creditor_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
         CASE WHEN v.case_id IS NULL THEN app.handles_mailbox(v.mailbox_id) ELSE coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = v.case_id), false) END AS can_act
       FROM conversations v
       WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')
       ORDER BY v.last_message_at DESC, v.id LIMIT ${SHOWN}`;
     const ids = threads.map((thread) => thread.id);
+    // Without a case, the creditor a message was filed with (07/12/2026).
+    const filedWith = [...new Set(threads.flatMap((thread) => (!thread.case_id && thread.creditor_id ? [thread.creditor_id] : [])))];
+    const creditorNames = new Map(
+      filedWith.length
+        ? (await tx.creditor.findMany({ where: { id: { in: filedWith } }, select: { id: true, name: true } })).map((item) => [item.id, item.name])
+        : [],
+    );
     const exchanges = ids.length
       ? await tx.exchange.findMany({
           where: { conversationId: { in: ids } },
@@ -274,8 +283,8 @@ export class EmailsController {
               email: thread.counterpart,
               caseId: thread.case_id ?? '',
               debtor: found?.debtor ?? '',
-              creditor: found?.creditor ?? '',
-              creditorId: found?.creditor_id ?? '',
+              creditor: found?.creditor ?? (thread.creditor_id ? (creditorNames.get(thread.creditor_id) ?? '') : ''),
+              creditorId: found?.creditor_id ?? (thread.creditor_id && creditorNames.has(thread.creditor_id) ? thread.creditor_id : ''),
               reference: found?.reference ?? '',
               due: found ? Number(found.due) : 0,
               time: listTime(last.occurredAt, now),
@@ -374,9 +383,20 @@ export class EmailsController {
   @HttpCode(204)
   @ApiNoContentResponse()
   async send(@Body({ schema: bodies['POST /emails/messages'] }) body: In<'POST /emails/messages'>) {
-    const { caseId, to, subject, paragraphs, statement, capOverride, documentId } = body;
+    const { caseId, to, subject, paragraphs, statement, capOverride, documentId, creditorId } = body;
     this.caps.mayOverride(capOverride);
     if (statement && !caseId) throw invalid({ statement: 'Le relevé de compte part avec le message d’un dossier.' });
+    // A creditor's contact is written to outside any case: a case is filed with its own creditor already.
+    if (creditorId && caseId) throw invalid({ creditorId: 'Un message de dossier est déjà rattaché au créancier du dossier.' });
+    // Its contact, among the creditors the author reads (their own rights): before anything is queued.
+    if (creditorId) {
+      const contact = await this.database.tx.creditorContact.findFirst({
+        // citext: the comparison ignores case.
+        where: { creditorId, email: to.trim() },
+        select: { id: true },
+      });
+      if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
+    }
     // An invoice or a credit note goes to its creditor, never from a case to a debtor.
     if (documentId && (caseId || statement)) throw invalid({ documentId: 'Un document de la facturation part hors de tout dossier.' });
     // Those who read the billing alone, for a document that exists: before anything is queued.
@@ -390,7 +410,55 @@ export class EmailsController {
       });
       if (!contact) throw new ApiError(422, 'NOT_A_CONTACT');
     }
-    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride, statement, documentId);
+    await this.queue(caseId, to.trim(), subject, paragraphs.join('\n\n'), null, capOverride, statement, documentId, creditorId);
+  }
+
+  /**
+   * « Destinataire » of a new message (07/12/2026): the known addresses matching what is typed (an address, a person, a
+   * debtor or a creditor), at most 8 of each kind. Contacts of the cases the author acts on, open, never anonymized; contacts
+   * of the creditors the author reads. The text stays in the body, never in the address.
+   */
+  @Post('recipients')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: recipientSuggestions })
+  async recipients(
+    @Body({ schema: bodies['POST /emails/recipients'] }) { query }: In<'POST /emails/recipients'>,
+  ): Promise<z.infer<typeof recipientSuggestions>> {
+    const { tx } = this.database;
+    const like = containing(query);
+    const debtors = await tx.$queryRaw<{ email: string; label: string; case_id: string; reference: string; creditor_id: string }[]>`
+      SELECT DISTINCT ON (k.value_normalized, c.id) k.value AS email, d.name AS label, c.id AS case_id, c.reference, c.creditor_id
+      FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
+      WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
+        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like})
+      ORDER BY k.value_normalized, c.id LIMIT 8`;
+    const creditors = await tx.$queryRaw<{ email: string; name: string; label: string; creditor_id: string }[]>`
+      SELECT k.email::text AS email, k.name, r.name AS label, k.creditor_id
+      FROM creditor_contacts k JOIN creditors r ON r.id = k.creditor_id
+      WHERE unaccent(k.email::text) ILIKE ${like} OR unaccent(k.name) ILIKE ${like} OR unaccent(r.name) ILIKE ${like}
+      ORDER BY r.name, k.is_main DESC, k.name, k.id LIMIT 8`;
+    return {
+      items: [
+        ...debtors.map((row) => ({
+          kind: 'DEBTOR' as const,
+          email: row.email,
+          name: null,
+          label: row.label,
+          caseId: row.case_id,
+          reference: row.reference,
+          creditorId: row.creditor_id,
+        })),
+        ...creditors.map((row) => ({
+          kind: 'CREDITOR' as const,
+          email: row.email,
+          name: row.name,
+          label: row.label,
+          caseId: null,
+          reference: null,
+          creditorId: row.creditor_id,
+        })),
+      ],
+    };
   }
 
   @Post(':id/read')
@@ -694,6 +762,7 @@ export class EmailsController {
     capOverride?: string,
     statement = false,
     documentId: string | null = null,
+    creditorId: string | null = null,
   ) {
     const { tx } = this.database;
     let row: { exchange: string | null; refusal: string | null } | undefined;
@@ -725,6 +794,19 @@ export class EmailsController {
         if (code === '22023') throw new ApiError(422, 'NOT_A_CONTACT');
         throw error;
       }
+    }
+    // Filed with the creditor whose contact was picked (07/12/2026): an address of a debtor stays with its case.
+    if (creditorId) {
+      const [filed] = await tx.$queryRaw<{ case_id: string | null }[]>`SELECT case_id FROM exchanges WHERE id = ${row.exchange}::uuid`;
+      if (!filed?.case_id)
+        try {
+          await tx.$executeRaw`SELECT app.link_email_creditor(${row.exchange}::uuid, ${creditorId}::uuid)`;
+        } catch (error) {
+          const code = databaseCode(error);
+          if (code === '42501') throw forbidden();
+          if (code === '22023') throw new ApiError(422, 'NOT_A_CONTACT');
+          throw error;
+        }
     }
     await this.outbox.add({ queue: 'staff-email', name: 'staff-email', payload: { exchangeId: row.exchange } });
     if (caseId ?? thread) {

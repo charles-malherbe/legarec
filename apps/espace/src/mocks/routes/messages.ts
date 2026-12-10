@@ -1,6 +1,7 @@
 import {
   canAccessBilling,
   outgoingMessage,
+  recipientSearch,
   ROLE_LABELS,
   smsBody,
   type EmailDraft,
@@ -13,6 +14,10 @@ import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { actsOn, caseOfEmail, contactsOf, readable } from './cases';
 import { BILLING_CONTACTS, isBillingDocument, PROSPECT_QUOTES } from './creditNotes';
+import { creditorContactList } from './creditors';
+
+/** Lower case, without accents: as `unaccent` and ILIKE in the API. */
+const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
 import type { Session } from '@legarec/contracts';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -550,8 +555,11 @@ export const messageHandlers = [
     guarded<Info>(staffWithCases, async ({ request }, session) => {
       const parsed = outgoingMessage.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const { caseId, to, statement, capOverride, documentId } = parsed.data;
+      const { caseId, to, statement, capOverride, documentId, creditorId } = parsed.data;
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
+      // A creditor's contact, outside any case (07/12/2026).
+      if (creditorId && (caseId || !creditorContactList().some((item) => item.creditorId === creditorId && item.email === to.trim().toLowerCase())))
+        return HttpResponse.json({ code: caseId ? 'INVALID' : 'NOT_A_CONTACT' }, { status: 422 });
       // A document of the billing (a quote to a prospect aside: no creditor): outside any case, by those who read the billing, to a contact of its creditor (V3).
       if (documentId) {
         if (caseId || statement) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
@@ -573,6 +581,43 @@ export const messageHandlers = [
       }
       mailState.sentThisHour += 1;
       return done();
+    }),
+  ),
+  http.post(
+    '/api/emails/recipients',
+    guarded(staffWithCases, async ({ request }, session) => {
+      const parsed = recipientSearch.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const q = fold(parsed.data.query);
+      const debtors = readable(session)
+        .filter((item) => actsOn(session, item.id))
+        .flatMap((item) =>
+          contactsOf(item.id)
+            .filter((email) => [email, item.name, item.reference].some((text) => fold(text).includes(q)))
+            .map((email) => ({
+              kind: 'DEBTOR' as const,
+              email,
+              name: null,
+              label: item.name,
+              caseId: item.id,
+              reference: item.reference,
+              creditorId: item.creditorId,
+            })),
+        )
+        .slice(0, 8);
+      const creditors = creditorContactList()
+        .filter((item) => [item.email, item.name, item.creditor].some((text) => fold(text).includes(q)))
+        .slice(0, 8)
+        .map((item) => ({
+          kind: 'CREDITOR' as const,
+          email: item.email,
+          name: item.name,
+          label: item.creditor,
+          caseId: null,
+          reference: null,
+          creditorId: item.creditorId,
+        }));
+      return HttpResponse.json({ items: [...debtors, ...creditors] });
     }),
   ),
   http.post(
