@@ -214,11 +214,11 @@ export class ComposeService {
     return { queued, skipped };
   }
 
-  /** A template hidden or removed in Paramètres › Modèles is offered neither to send nor to generate (05/12/2026). */
+  /** A template hidden in Paramètres › Modèles is offered neither to send nor to generate (05/12/2026; none removed, question 290). */
   private async offered(template: Compose['template']): Promise<void> {
     const code = LETTER_TEMPLATES[template as keyof typeof LETTER_TEMPLATES].slug;
     const { tx } = this.database;
-    if ((await tx.hiddenTemplate.count({ where: { code } })) || (await tx.removedTemplate.count({ where: { code } }))) throw conflict('TEMPLATE_HIDDEN');
+    if (await tx.hiddenTemplate.count({ where: { code } })) throw conflict('TEMPLATE_HIDDEN');
   }
 
   async compose(body: Compose): Promise<SendingOutcome> {

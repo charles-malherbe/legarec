@@ -56,6 +56,10 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
         'Pour chaque e-mail envoyé par le cabinet, son prestataire indique s’il a été remis, rejeté ou signalé comme indésirable ; une adresse rejetée ou signalée n’est plus utilisée et le dossier le mentionne. Le cabinet ne mesure ni l’ouverture de ses e-mails ni les clics sur leurs liens. Pour une lettre recommandée, La Poste et le prestataire de courrier indiquent son dépôt, sa présentation et sa distribution. Ces informations restent dans le dossier et suivent sa durée de conservation.',
       ],
       [
+        'Consultation de l’espace de paiement',
+        'Quand vous vous connectez à l’espace de paiement avec votre code d’accès, le cabinet note « Espace consulté le … », avec la date et l’heure, dans l’historique de chacun de vos dossiers ouverts, au plus une fois par jour. Cette mention, faite pour le compte du créancier, sert à savoir que vous avez pris connaissance de votre dossier ; seuls les collaborateurs du cabinet la voient, le créancier ne la voit pas. Elle suit la durée de conservation du dossier.',
+      ],
+      [
         'Assistance par intelligence artificielle',
         'Une assistance peut aider nos collaborateurs à résumer ou à rédiger. Elle ne prend aucune décision et n’envoie aucun message : un collaborateur relit et valide toujours.',
       ],

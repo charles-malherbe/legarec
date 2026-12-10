@@ -714,7 +714,7 @@ describe('templates', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Valider et publier' }));
     expect(await screen.findByText('Version 5 publiée')).toBeVisible();
   });
-  it('adds a template, opens it to import its text, then removes it; the catalogue’s are never removed', async () => {
+  it('adds a template and opens it to import its text; no template is removed (question 290)', async () => {
     openAs('cl', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter un modèle' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Mise en demeure');
@@ -727,13 +727,8 @@ describe('templates', () => {
     expect(screen.getByText(/\[TEXTE DU MODÈLE À IMPORTER\]/)).toBeVisible();
     openAs('cl', '/parametres/modeles');
     expect(await screen.findByRole('link', { name: 'Modifier : Relance après appel' })).toBeVisible();
-    // A template a mandatory sending needs is kept: whoever tries is told why, without a dialog.
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Mise en demeure' }));
-    expect(await screen.findByText(/Indispensable : la mise en demeure précède toute procédure/)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Relance après appel' }));
-    await userEvent.click((await inDialog()).getByRole('button', { name: 'Supprimer le modèle' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Modifier : Relance après appel' })).toBeNull());
-    expect(await screen.findByText('Modèle supprimé.')).toBeVisible();
+    // No button removes a template.
+    expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
   });
   it('shows a template in read only, with the merge fields of an example (05/12/2026)', async () => {
     openAs('hb', '/parametres/modeles');
@@ -744,25 +739,16 @@ describe('templates', () => {
     expect(await within(preview).findByText(/Lecture seule, avec les valeurs d’exemple/)).toBeVisible();
     expect(within(preview).queryByText(/\{creance\.principal\}/)).toBeNull();
   });
-  it('removes a template of the catalogue used by hand only; those of the reminders are hidden, never removed (05/12/2026)', async () => {
-    openAs('ad', '/parametres/modeles');
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer : Relance amiable' }));
-    expect(await screen.findByText(/Utilisé par les relances automatiques ou un scénario : il ne se supprime pas/)).toBeVisible();
-    expect((await call('ad', '/templates/amiable', undefined, 'DELETE')).status).toBe(409);
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer : Devis recouvrement amiable' }));
-    const dialog = await inDialog();
-    expect(dialog.getByText('Conservés')).toBeVisible();
-    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer le modèle' }));
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Modifier : Devis recouvrement amiable' })).toBeNull());
-  });
-  it('hides any template but the mandatory ones, lists it under « Masqués », and no longer offers it (05/12/2026)', async () => {
+  it('hides any template, the mandatory ones too, lists it under « Masqués », and no longer offers it (question 290)', async () => {
     openAs('ad', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: 'Masquer : Facture forfaitaire' }));
     expect(await screen.findByText('« Facture forfaitaire » est masqué : il n’est plus proposé à l’envoi ni à la génération.')).toBeVisible();
     expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
     expect(screen.getByText('Masqué')).toBeVisible();
+    // What sends it on its own keeps using it, as said.
     await userEvent.click(screen.getByRole('button', { name: 'Masquer : Facture de commission mensuelle' }));
-    expect(await screen.findByText(/Indispensable : les reversements émettent chaque mois la facture de commission/)).toBeVisible();
+    expect(await screen.findByText(/reste utilisé par les reversements pour la facture de commission de chaque mois/)).toBeVisible();
+    await screen.findByRole('button', { name: 'Réafficher : Facture de commission mensuelle' });
     await userEvent.click(screen.getByRole('button', { name: 'Masquer : Attestation de solde' }));
     await screen.findByRole('button', { name: 'Réafficher : Attestation de solde' });
     await userEvent.click(screen.getByRole('tab', { name: 'Masqués' }));
@@ -777,6 +763,7 @@ describe('templates', () => {
     expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
     expect((await call('hb', '/templates/fac-forfait/show', {})).status).toBe(403);
     expect((await call('ad', '/templates/fac-com/hide', {})).status).toBe(409);
+    expect((await call('ad', '/templates/fac-com/show', {})).status).toBe(204);
   });
   it('lets officers read only', async () => {
     openAs('hb', '/parametres/modeles');

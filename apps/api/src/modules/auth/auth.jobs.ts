@@ -31,6 +31,23 @@ const stillInCharge = async (tx: Transaction) => {
 /** Told to the holder of the account, who started it themselves. */
 const oneself = () => Promise.resolve(true);
 
+/** Queued by the clock of the worker each minute: one e-mail per Director with alerts not yet told (`app.queue_director_alerts`). */
+export async function queueDirectorAlerts(asWorker: Run): Promise<number> {
+  const [row] = await asWorker((tx) => tx.$queryRaw<{ queued: number }[]>`SELECT app.queue_director_alerts() AS queued`);
+  return row?.queued ?? 0;
+}
+
+/** What the e-mail of the alerts says (question 247): what happened, never who nor which account. */
+export function directorAlertDescription(support: number, debtorAccess: boolean): string {
+  const parts = [
+    ...(support === 1 ? ["un compte de l'équipe a été dépanné par quelqu'un d'autre que son titulaire"] : []),
+    ...(support > 1 ? [`${support} dépannages de comptes de l'équipe ont été faits par quelqu'un d'autre que leur titulaire`] : []),
+    ...(debtorAccess ? ['plus de 200 échecs de connexion en une heure au portail de paiement : les adresses en cause sont suspendues 15 minutes'] : []),
+  ];
+  const text = parts.join(' ; ');
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}. Les détails sont dans les notifications de votre espace.`;
+}
+
 /**
  * E-mails of the accounts, by Resend with the key of the reminders (question 217). A link is drawn here, when it leaves: it
  * is in no table, no queue and no log. Each reaches a person: one try, as in the queue of the reminders; an e-mail that
@@ -158,6 +175,38 @@ export function accountJobs({ keys, portals, mail }: Parts): Record<string, JobD
             changed_at: longMoment(payload.active ? delegation.grantedAt : (delegation.withdrawnAt ?? new Date())),
           },
           recipient: { first_name: holder.firstName },
+        });
+      },
+    },
+
+    // The alerts of the Director, by e-mail besides the notification (question 247: no SMS any more). Only how many and
+    // which kind travel in the task; the e-mail names nobody.
+    'director-alert': {
+      from: ['STAFF'],
+      repeatable: false,
+      run: async ({ taskId, payload, asAuthor, authorize }) => {
+        const support = typeof payload.support === 'number' && Number.isInteger(payload.support) && payload.support >= 0 ? payload.support : 0;
+        const debtorAccess = payload.debtorAccess === true;
+        if (!support && !debtorAccess) throw new GiveUp('UNKNOWN_TASK');
+        // Still a Director in office, asked again now.
+        await authorize(async (tx) => {
+          const [row] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
+          return row?.role === 'DIRECTOR';
+        });
+        const [director] = await asAuthor((tx) => tx.$queryRaw<{ email: string }[]>`SELECT u.email FROM users u WHERE u.id = app.user_id()`);
+        if (!director) return;
+        await (
+          await mail(director.email, taskId)
+        )('ops-alert', {
+          alert: {
+            title: 'Alerte de sécurité',
+            description: directorAlertDescription(support, debtorAccess),
+            service: debtorAccess && !support ? 'Portail de paiement' : debtorAccess ? 'Comptes de l’équipe et portail de paiement' : 'Comptes de l’équipe',
+            severity_label: 'Sécurité',
+            is_critical: debtorAccess,
+            started_at: longMoment(new Date()),
+            dashboard_url: `${portals.STAFF_PORTAL_URL}/notifications`,
+          },
         });
       },
     },

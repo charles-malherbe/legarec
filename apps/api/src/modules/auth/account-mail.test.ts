@@ -5,6 +5,7 @@ import { Browser, newAccount } from '../../../test/browser';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import type { HttpClient } from '../../emails/resend';
 import { Vault } from '../vault/vault';
+import { directorAlertDescription, queueDirectorAlerts } from './auth.jobs';
 
 let test: TestApp;
 let worker: MailWorker | undefined;
@@ -158,5 +159,59 @@ describe('e-mails of the accounts', () => {
     const logs = test.logs.slice(before).join('\n');
     expect(logs).toContain('task abandoned');
     for (const secret of [email, sent.email, token, KEY, 'reinitialisation', 'quelque chose']) expect(logs).not.toContain(secret);
+  });
+});
+
+describe('the alerts of the Director (question 247)', () => {
+  const support = (director: string, actor: string) =>
+    rows("INSERT INTO notifications (user_id, kind, action, actor_id, target_id) VALUES ($1, 'SUPPORT_ACTION', 'ACCOUNT_UNLOCKED', $2, $3)", [
+      director,
+      actor,
+      test.s.officerA,
+    ]);
+
+  it('say what happened, never who nor which account', () => {
+    expect(directorAlertDescription(1, false)).toBe(
+      "Un compte de l'équipe a été dépanné par quelqu'un d'autre que son titulaire. Les détails sont dans les notifications de votre espace.",
+    );
+    expect(directorAlertDescription(2, true)).toContain("2 dépannages de comptes de l'équipe ont été faits par quelqu'un d'autre que leur titulaire ; plus de 200 échecs");
+  });
+
+  it('leave by e-mail, once for all of them, never by SMS and never for what the Director did', async () => {
+    const worker = await start();
+    await rows("UPDATE notifications SET emailed_at = now() WHERE kind IN ('SUPPORT_ACTION', 'DEBTOR_ACCESS_ALERT') AND emailed_at IS NULL");
+    const [director] = await rows<{ email: string }>('SELECT email FROM users WHERE id = $1', [test.s.director]);
+    await support(test.s.director, test.s.manager);
+    await support(test.s.director, test.s.developer);
+    await support(test.s.director, test.s.director);
+    await rows("INSERT INTO notifications (user_id, kind, actor_id, target_id) VALUES ($1, 'DEBTOR_ACCESS_ALERT', $1, $1)", [test.s.director]);
+    const sms = worker.smsApi.sent.length;
+    expect(await queueDirectorAlerts(worker.asWorker)).toBe(1);
+    const mails = await worker.run();
+    expect(mails.map(({ name, to }) => [name, to])).toEqual([['ops-alert', director!.email]]);
+    expect(mails[0]!.data).toMatchObject({
+      alert: { title: 'Alerte de sécurité', description: directorAlertDescription(2, true), is_critical: true, severity_label: 'Sécurité' },
+    });
+    expect(mails[0]!.html).not.toContain(test.s.officerA);
+    expect(worker.smsApi.sent).toHaveLength(sms);
+    // Taken once.
+    expect(await queueDirectorAlerts(worker.asWorker)).toBe(0);
+  });
+
+  it('leave for each Director in office (07/12/2026), and not for one who left meanwhile', async () => {
+    const worker = await start();
+    await rows("UPDATE notifications SET emailed_at = now() WHERE kind IN ('SUPPORT_ACTION', 'DEBTOR_ACCESS_ALERT') AND emailed_at IS NULL");
+    const second = await newAccount(test, { role: 'DIRECTOR' });
+    try {
+      await support(test.s.director, test.s.manager);
+      await support(second.id, test.s.manager);
+      expect(await queueDirectorAlerts(worker.asWorker)).toBe(2);
+      await rows("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [second.id]);
+      const mails = await worker.run();
+      expect(mails.map(({ name }) => name)).toEqual(['ops-alert']);
+    } finally {
+      await rows('DELETE FROM notifications WHERE user_id = $1', [second.id]);
+      await rows("UPDATE users SET role = 'CLAIMS_OFFICER' WHERE id = $1", [second.id]);
+    }
   });
 });

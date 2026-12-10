@@ -7,7 +7,7 @@ import { ResendClient } from './emails/resend';
 import { environmentOf } from './emails/resend-webhook';
 import { SimulatedTransport } from './emails/transport';
 import { accountMail } from './modules/auth/account-mail';
-import { accountJobs } from './modules/auth/auth.jobs';
+import { accountJobs, queueDirectorAlerts } from './modules/auth/auth.jobs';
 import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
@@ -46,7 +46,7 @@ import { SimulatedMailApi } from './modules/mailboxes/ovh';
 import { readMailboxes, staffEmailJobs } from './modules/emails/emails.jobs';
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { SimulatedSmsApi } from './modules/sms/sms-api';
-import { readSms, readSmsReports, sendDirectorAlerts, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
+import { readSms, readSmsReports, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
@@ -351,6 +351,11 @@ async function main() {
         const queued = await queueScheduledReports((work) => database.run({ kind: 'worker', job: 'scheduled-reports' }, work));
         if (queued) logger.info({ count: queued }, 'scheduled reports queued');
       },
+      // The alerts of the Director, by e-mail besides the notification (question 247: no SMS any more).
+      'director-alerts': async () => {
+        const queued = await queueDirectorAlerts((work) => database.run({ kind: 'worker', job: 'director-alerts' }, work));
+        if (queued) logger.info({ count: queued }, 'director alerts queued');
+      },
       // The monthly reports of the creditors whose reporting day has come, from 8:00: one notice per active account, once.
       'report-notices': async () => {
         const queued = await queueReportNotices((work) => database.run({ kind: 'worker', job: 'report-notices' }, work));
@@ -376,9 +381,6 @@ async function main() {
         await readSms(asWorker, { ...sms, logger });
         await readSmsReports(asWorker, { ...sms, logger });
       },
-      // The alerts of the Director, by SMS besides the application (questions 113 and 114).
-      'director-alerts': async () =>
-        void (await sendDirectorAlerts((work) => database.run({ kind: 'worker', job: 'director-alerts' }, work), { ...sms, logger })),
     },
     // The RIB of the payment space, written again within ten minutes of a change of its values (question 273).
     pdf: {
@@ -443,7 +445,7 @@ async function main() {
       scheduleRepeated(connection, { queue: 'sms', name: 'sms-read', pattern: '* * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the sms not scheduled'),
       ),
-      scheduleRepeated(connection, { queue: 'sms', name: 'director-alerts', pattern: '* * * * *', attempts: 1 }).catch(() =>
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'director-alerts', pattern: '* * * * *', attempts: 1 }).catch(() =>
         logger.warn('alerts of the director not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>

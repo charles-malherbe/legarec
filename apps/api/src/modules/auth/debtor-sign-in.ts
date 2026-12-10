@@ -81,6 +81,7 @@ export class DebtorSignIn {
     switch (outcome.kind) {
       case 'open':
         cookies().set(COOKIE, outcome.token, remember ? REMEMBERED_S : undefined);
+        await this.noteVisit(outcome.debtorId);
         return outcome.debtorId;
       case 'invalid':
         throw new ApiError(401, 'INVALID', { attemptsLeft: outcome.left });
@@ -110,6 +111,18 @@ export class DebtorSignIn {
       await this.limits.told(FAILURES);
     } catch {
       this.logger.error('debtor access alert not told');
+    }
+  }
+
+  /**
+   * « Espace consulté le … » in the history of each open case, once a day, for the team only (question 349). Never in the
+   * way of the sign-in: what fails here is written in the journal, and the next sign-in tries again.
+   */
+  private async noteVisit(debtorId: string): Promise<void> {
+    try {
+      await this.database.run({ kind: 'debtor', debtorId }, (tx) => tx.$queryRaw`SELECT app.note_debtor_visit()`);
+    } catch {
+      this.logger.error('debtor visit not noted');
     }
   }
 

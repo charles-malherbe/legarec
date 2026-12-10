@@ -101,28 +101,14 @@ describe('Mon compte', () => {
     expect(await browser.change('/account/profile', { firstName: ' ', lastName: 'M' })).toMatchObject({ status: 422, body: { fields: ['firstName'] } });
   });
 
-  it('keeps the mobile of the alerts of the Director, typed by the Director alone', async () => {
+  it('keeps no mobile for alerts: none leaves by SMS (question 247)', async () => {
     const director = await signedIn(await emailOf(test, test.s.director));
     const [held] = await rows<{ first_name: string; last_name: string }>('SELECT first_name, last_name FROM users WHERE id = $1', [test.s.director]);
     const names = { firstName: held!.first_name, lastName: held!.last_name };
-    expect((await read(director)).alertPhone).toBeNull();
+    expect(await read(director)).not.toHaveProperty('alertPhone');
+    // A number sent by an old screen is ignored, and kept nowhere.
     expect((await director.change('/account/profile', { ...names, alertPhone: '06 12 34 56 78' })).status).toBe(204);
-    expect((await read(director)).alertPhone).toBe('06 12 34 56 78');
-    expect(await rows('SELECT alert_phone FROM users WHERE id = $1', [test.s.director])).toEqual([{ alert_phone: '0612345678' }]);
-    expect(await director.change('/account/profile', { ...names, alertPhone: '01 23 45 67 89' })).toMatchObject({
-      status: 422,
-      body: { fields: ['alertPhone'] },
-    });
-    // Noted once, without the number.
-    expect((await director.change('/account/profile', { ...names, alertPhone: '0612345678' })).status).toBe(204);
-    expect(await rows("SELECT params FROM audit_log WHERE actor_id = $1 AND action = 'ALERT_PHONE_CHANGED'", [test.s.director])).toEqual([{ params: {} }]);
-    // Nobody else sets or reads one.
-    const officer = await signedIn((await newAccount(test)).email);
-    expect((await officer.change('/account/profile', { ...names, alertPhone: '0612345678' })).status).toBe(403);
-    expect((await read(officer)).alertPhone).toBeNull();
-    // Taken away, and never kept by a disabled account.
-    expect((await director.change('/account/profile', { ...names, alertPhone: '' })).status).toBe(204);
-    expect((await read(director)).alertPhone).toBeNull();
+    expect(await rows("SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'alert_phone'")).toEqual([]);
   });
 
   it('keeps the display chosen', async () => {

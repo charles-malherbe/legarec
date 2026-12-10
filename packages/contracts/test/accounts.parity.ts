@@ -206,9 +206,6 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(STAFF, () => ({ request: 'GET /account', status: 200, answer: accountData })),
   { as: 'officer', request: 'PUT /account/profile', body: person, status: 204 },
   { as: 'officer', request: 'PUT /account/profile', body: { firstName: ' ', lastName: 'Test' }, status: 422, answer: refused('INVALID') },
-  // « Mobile (alertes SMS) »: the Director alone (account.test.ts for the Director's own).
-  { as: 'officer', request: 'PUT /account/profile', body: { ...person, alertPhone: '06 12 34 56 78' }, status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'PUT /account/profile', body: { ...person, alertPhone: '01 23 45 67 89' }, status: 422, answer: refused('INVALID') },
   { as: 'manager', request: 'PUT /account/absence', body: { substituteId: '{officer}', from: '2026-12-21', to: '2026-12-31', autoReply: true }, status: 204 },
   {
     as: 'officer',
@@ -1121,10 +1118,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates/amiable/review', body: { approved: true }, status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates', body: { name: 'Relance après appel', kind: 'LETTER' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
-  { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('TEMPLATE_AUTOMATED') },
   { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
-  { as: 'director', request: 'POST /templates/fac-com/hide', status: 409, answer: code('TEMPLATE_REQUIRED') },
   { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CHANGED') },
   // « M’envoyer un test » (question 210): whoever imports templates, an e-mail only; texts wait for lot R.
   { as: 'officer', request: 'POST /templates/relance-email-1/test', status: 403, answer: code('FORBIDDEN') },

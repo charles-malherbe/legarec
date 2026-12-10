@@ -367,7 +367,6 @@ describe('rights of the roles inside', () => {
       // Templates: every version read, and those added by the firm; written by their functions.
       'custom_templates SELECT (code, created_at, created_by, id, kind, name, on_behalf_of_id, removed_at, removed_by)',
       'hidden_templates SELECT (code, hidden_at, hidden_by, on_behalf_of_id)',
-      'removed_templates SELECT (code, on_behalf_of_id, removed_at, removed_by)',
       'template_versions SELECT (accepted, checks, created_at, file_name, has_warnings, id, imported_by, number, on_behalf_of_id, published_at, review_reason, reviewed_by, source, state, submitted_by, template_code, updated_at)',
       // Money: read only; written by the functions of the money.
       'installments SELECT (amount_cents, case_id, creditor_id, due_on, id, number, plan_id)',
@@ -618,8 +617,8 @@ describe('rights of the roles inside', () => {
       'notification_preferences DELETE (*)',
       'notification_preferences SELECT (user_id)',
       'notifications DELETE (*)',
-      'notifications SELECT (action, actor_id, case_id, created_at, id, kind, read_at, sending_id, sms_at, target_id, user_id)',
-      'notifications UPDATE (sms_at)',
+      'notifications SELECT (action, actor_id, case_id, created_at, emailed_at, id, kind, read_at, sending_id, target_id, user_id)',
+      'notifications UPDATE (emailed_at)',
       'number_sequences INSERT (*)',
       'number_sequences SELECT (*)',
       'number_sequences UPDATE (*)',
@@ -646,7 +645,7 @@ describe('rights of the roles inside', () => {
       'user_sessions UPDATE (last_seen_at, revoked_at)',
       'users DELETE (*)',
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
-      'users UPDATE (alert_phone, anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       // Written, never read.
       'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
@@ -664,7 +663,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -681,12 +680,9 @@ describe('rights of the roles inside', () => {
       // Templates: their steps, by their functions.
       'custom_templates INSERT (code, created_by, id, kind, name, on_behalf_of_id)',
       'custom_templates SELECT (*)',
-      'custom_templates UPDATE (removed_at, removed_by)',
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
-      'removed_templates INSERT (code, on_behalf_of_id, removed_by)',
-      'removed_templates SELECT (*)',
       'template_versions INSERT (accepted, checks, file_name, has_warnings, id, imported_by, on_behalf_of_id, source, state, template_code)',
       'template_versions SELECT (*)',
       'template_versions UPDATE (number, on_behalf_of_id, published_at, review_reason, reviewed_by, state, submitted_by, updated_at)',
@@ -1072,13 +1068,15 @@ describe('rights on the functions', () => {
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
-    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
+    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'hide_template'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ['template_editor', []],
     ...['debtor_sign_in', 'resume_debtor_session', 'close_debtor_session', 'debtor_access_alert'].map((name) => [name, ['auth']] as [string, string[]]),
     ...['forget_debtor_access', 'set_code_hmac'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['own_access_code', 'debtor_upload', 'debtor_message'].map((name) => [name, ['debtor']] as [string, string[]]),
+    // « Espace consulté le … » in the history of the cases (question 349): by the debtor just signed in.
+    ['note_debtor_visit', ['debtor']],
     ['read_portal_messages', ['debtor', 'staff']],
     ['staff_message', ['staff']],
     ...['debtor_link', 'ask_code_by_sms', 'firm_payment_settings', 'limited_message', 'firm_rib'].map((name) => [name, ['auth']] as [string, string[]]),
@@ -1160,9 +1158,8 @@ describe('rights on the functions', () => {
     ['check_message_cap', ['staff']],
     ['attach_statement', ['staff']],
     ...['billing_creditor', 'attach_billing_document', 'link_email_creditor'].map((name) => [name, ['staff']] as [string, string[]]),
-    // The alerts of the Director by SMS: their mobile, their own; taken by the worker alone.
-    ...['my_alert_phone', 'save_alert_phone'].map((name) => [name, ['staff']] as [string, string[]]),
-    ['take_director_alerts', ['worker']],
+    // The alerts of the Director by e-mail (question 247): queued by the worker alone.
+    ['queue_director_alerts', ['worker']],
     // The notice of a new message by SMS to an individual: read by the worker alone.
     ['portal_notice_sms', ['worker']],
     // Lifting a STOP: by the team, the function asks who again.
@@ -1231,13 +1228,13 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recording_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
-      'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
+      'import_template cancel_template submit_template review_template add_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
-      'own_access_code debtor_upload debtor_message read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
+      'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
