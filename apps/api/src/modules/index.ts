@@ -12,6 +12,7 @@ import { SignIn } from './auth/sign-in';
 import { SessionViews } from './auth/views';
 import { CallsController } from './calls/calls.controller';
 import { CallsService } from './calls/calls.service';
+import { CallCampaigns } from './calls/campaigns';
 import { CasesController } from './cases/cases.controller';
 import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
@@ -165,6 +166,7 @@ export const providers: Provider[] = [
   ContactsService,
   PaymentLinks,
   CallsService,
+  CallCampaigns,
   NotificationsService,
   RemindersService,
   SendingsService,

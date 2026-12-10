@@ -1202,6 +1202,17 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // simulation); a call ended and qualified on a case one acts on (here held by nobody: the managers).
   'GET /staff/calls': { expect: withCases(200) },
   'GET /staff/calls/incoming': { expect: staffOf(200) },
+  // Campaigns of calls (question 242): read by whoever calls; created and archived by the Director and the manager.
+  'GET /staff/calls/campaigns': { expect: withCases(200) },
+  'POST /staff/calls/campaigns': {
+    body: () => ({ name: `Campagne ${randomUUID().slice(0, 8)}`, minDaysLate: 60, minAmount: null, creditorId: null }),
+    expect: only({ director: 201, manager: 201, managerAlone: 201, liar: 403 }),
+  },
+  'PUT /staff/calls/campaigns/:id': {
+    path: () => `/staff/calls/campaigns/${randomUUID()}`,
+    body: () => ({ archived: true }),
+    expect: only({ director: 404, manager: 404, managerAlone: 404, liar: 403 }),
+  },
   'PUT /staff/calls/incoming': { body: () => ({ answered: false }), expect: staffOf(204) },
   'POST /staff/calls/:id/hangup': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/hangup`,

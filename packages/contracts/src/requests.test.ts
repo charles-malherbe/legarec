@@ -156,6 +156,11 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { ...qualification, outcome: 'NO_ANSWER', tcxCode: 'NON_REPONSE', interlocutor: '', notes: '', announced: false },
     ],
     'POST /calls/:id/ai-decision': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }],
+    'POST /calls/campaigns': [
+      { name: 'Retards 60 j +', minDaysLate: 60, minAmount: null, creditorId: null },
+      { name: 'Matériaux Delta', minDaysLate: 30, minAmount: 500000, creditorId: 'md' },
+    ],
+    'PUT /calls/campaigns/:id': [{ archived: true }, { archived: false }],
     'POST /cases': [
       {
         creditorId: 'md',

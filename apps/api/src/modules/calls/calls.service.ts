@@ -1,6 +1,7 @@
 import {
   CALL_OUTCOMES,
   callDisputeRequest,
+  DAY_CALLS,
   callRecapTexts,
   contactHours,
   RECAP_OUTCOMES,
@@ -36,6 +37,7 @@ import { condemnation, condemnationNote, lastFact, type Fact } from '../reminder
 import { readAiSetup } from '../settings/services';
 import { SettingValues } from '../settings/values';
 import { Vault } from '../vault/vault';
+import { CallCampaigns } from './campaigns';
 import { recordingBinding } from './recordings';
 
 const DAY_MS = 86_400_000;
@@ -107,6 +109,7 @@ export class CallsService {
     @Inject(Recordings) private readonly recordings: Recordings,
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(CallCampaigns) private readonly campaigns: CallCampaigns,
   ) {}
 
   /**
@@ -114,8 +117,10 @@ export class CallsService {
    * this week not called back, the promises of payment not kept (`brokenPromises`), and the cases called today. A debtor
    * whose cap of calls is reached this week is left out, whatever the creditor; calling back a missed call answers it,
    * and is exempt. A debtor in a collective procedure not lifted for the case is left out too (watch of the BODACC).
+   * With a campaign chosen (question 242), its cases follow what the day asks, under the same rules; without one, or once
+   * it is archived, the calls of the day alone.
    */
-  async queue(actor: StaffActor): Promise<Data> {
+  async queue(actor: StaffActor, campaignId?: string): Promise<Data> {
     const { tx } = this.database;
     const now = this.clock.now();
     const today = dayOf(now);
@@ -123,7 +128,8 @@ export class CallsService {
     const relances = (field: string) => settings.text('firm', 'relances', field);
     const mine = actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {};
     const open = { closedOn: null, anonymizedAt: null, ...mine };
-    const [planned, missed, today_, me, broken] = await Promise.all([
+    const campaign = await this.campaigns.chosen(campaignId);
+    const [planned, missed, today_, me, broken, gathered] = await Promise.all([
       tx.plannedReminder.findMany({
         where: { kind: 'CALL', doneAt: null, dueOn: { lte: asDate(today) }, case: open },
         orderBy: [{ dueOn: 'asc' }, { dueTime: 'asc' }],
@@ -143,6 +149,7 @@ export class CallsService {
       }),
       tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } }),
       this.brokenPromises(today, actor.role === 'DIRECTOR' ? actor.userId : null),
+      campaign ? this.campaigns.cases(campaign, today, actor.role === 'DIRECTOR' ? actor.userId : null) : Promise.resolve([]),
     ]);
     const callbacks = new Set(
       (
@@ -161,7 +168,7 @@ export class CallsService {
     // back, nor for a promise not kept; the calls of the day stay in the session.
     const insolvent = await insolventCases(
       tx,
-      [...missed, ...planned, ...broken].map((row) => row.caseId),
+      [...missed, ...planned, ...broken, ...gathered].map((row) => row.caseId),
     );
     const entries: Entry[] = [
       ...missed
@@ -197,6 +204,16 @@ export class CallsService {
           } · rappeler`,
           slot: 'Maintenant',
           priority: 'HIGH' as const,
+          exempt: false,
+        })),
+      ...gathered
+        .filter((row) => !insolvent.has(row.caseId))
+        .map((row) => ({
+          caseId: row.caseId,
+          kind: 'CAMPAIGN' as const,
+          reason: `Campagne « ${campaign!.name} » · ${row.late} jours de retard`,
+          slot: 'Aujourd’hui',
+          priority: 'NORMAL' as const,
           exempt: false,
         })),
       ...today_.map((row) => ({
@@ -239,8 +256,9 @@ export class CallsService {
     const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
     const instance = settings.text('technical', 'secrets', 'instance');
     return {
-      // No campaign in the firm yet: the queue of the day (question 242).
-      campaign: 'Appels du jour',
+      // The campaign chosen, or the queue of the day without one (question 242).
+      campaign: campaign?.name ?? DAY_CALLS,
+      campaignId: campaign?.id ?? null,
       line: settings.text('firm', 'cabinet', 'phone'),
       extension: me?.extension ?? null,
       pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,

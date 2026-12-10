@@ -3152,6 +3152,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/calls/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CallsController_campaignList"];
+        put?: never;
+        post: operations["CallsController_addCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/calls/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CallsController_archiveCampaign"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls/incoming": {
         parameters: {
             query?: never;
@@ -10697,6 +10729,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         campaign: string;
+                        campaignId: string | null;
                         line: string;
                         extension: string | null;
                         /** Format: uri */
@@ -10707,7 +10740,7 @@ export interface operations {
                         targets: {
                             caseId: string;
                             /** @enum {string} */
-                            kind: "CALL" | "CALLBACK" | "MISSED" | "PROMISE";
+                            kind: "CALL" | "CALLBACK" | "MISSED" | "PROMISE" | "CAMPAIGN";
                             debtor: string;
                             siret: string;
                             creditor: string;
@@ -10794,6 +10827,111 @@ export interface operations {
                         };
                     };
                 };
+            };
+        };
+    };
+    CallsController_campaignList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        canManage: boolean;
+                        campaigns: {
+                            id: string;
+                            name: string;
+                            minDaysLate: number;
+                            minAmount: number | null;
+                            creditorId: string | null;
+                            creditor: string | null;
+                            author: string;
+                            created: string;
+                        }[];
+                        creditors: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CallsController_addCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identifiant de la campagne. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NAME_TAKEN : une campagne proposée porte déjà ce nom. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID : créancier inconnu. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CallsController_archiveCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NAME_TAKEN : une campagne proposée porte déjà ce nom. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

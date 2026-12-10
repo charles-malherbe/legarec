@@ -1,4 +1,17 @@
-import { callQualification, RECAP_OUTCOMES, type CallQualification, type CallTarget, type Coordinate, type Session } from '@legarec/contracts';
+import {
+  callCampaignArchive,
+  callQualification,
+  callsQuery,
+  DAY_CALLS,
+  newCallCampaign,
+  personName,
+  RECAP_OUTCOMES,
+  type CallCampaign,
+  type CallQualification,
+  type CallTarget,
+  type Coordinate,
+  type Session,
+} from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
 import { currentSession } from '../state';
@@ -249,8 +262,32 @@ const heldBySheet = new Set<string>();
 const disputedBySheet = new Set<string>();
 /** The cases whose last sheet noted a promise of payment: « Annuler » takes it back with the sheet. */
 const promisedBySheet = new Set<string>();
+/** Campaigns of calls (question 242): the one of the mockup, made by the Responsable du recouvrement. */
+const seedCampaigns = (): (CallCampaign & { archived: boolean })[] => [
+  {
+    id: '01a2c000-0000-7000-8000-000000000060',
+    name: 'Retards 60 j +',
+    minDaysLate: 60,
+    minAmount: null,
+    creditorId: null,
+    creditor: null,
+    author: 'Camille LAURENT',
+    created: '01/12/2026',
+    archived: false,
+  },
+];
+let campaigns = seedCampaigns();
+const CREDITORS = [
+  { id: 'ch', name: 'Crédit Horizon' },
+  { id: 'er', name: 'Énergies Rhône' },
+  { id: 'md', name: 'Matériaux Delta' },
+  { id: 'mt', name: 'Médiatel' },
+  { id: 'tl', name: 'TransAlp Leasing' },
+];
+const steersCampaigns = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
 export const resetCalls = () => {
   targets = seed();
+  campaigns = seedCampaigns();
   disputedBySheet.clear();
   promisedBySheet.clear();
   summarized.clear();
@@ -268,7 +305,9 @@ const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => R
 export const callHandlers = [
   http.get(
     '/api/calls',
-    guarded(staffWithCases, (_info, session) => {
+    guarded<Info>(staffWithCases, ({ request }, session) => {
+      const chosen = callsQuery.parse(Object.fromEntries(new URL(request.url).searchParams)).campaign;
+      const campaign = campaigns.find((item) => item.id === chosen && !item.archived) ?? null;
       const allowed = session.role === 'DIRECTOR' ? [] : readable(session).map((item) => item.id);
       // As the API: nobody is offered to call a debtor in a collective procedure (watch of the BODACC).
       const visible = targets
@@ -283,9 +322,16 @@ export const callHandlers = [
             aiAsked: asked,
             ai: asked && callState.summary === 'ready' ? item.ai : null,
           };
-        });
+        })
+        // As the API, roughly: the calls not planned for today become those of the campaign, when they belong to it.
+        .map((item) =>
+          campaign && item.kind === 'CALL' && item.daysLate >= campaign.minDaysLate && (!campaign.creditorId || item.creditorId === campaign.creditorId)
+            ? { ...item, kind: 'CAMPAIGN' as const, reason: `Campagne « ${campaign.name} » · ${item.daysLate} jours de retard`, slot: 'Aujourd’hui', priority: 'NORMAL' as const }
+            : item,
+        );
       return HttpResponse.json({
-        campaign: 'Retards 60 j +',
+        campaign: campaign?.name ?? DAY_CALLS,
+        campaignId: campaign?.id ?? null,
         line: '01 87 88 02 98',
         extension: session.extension,
         pbxUrl: pbxUrl(),
@@ -301,6 +347,44 @@ export const callHandlers = [
         ],
         stats: { calls: 18, target: 40, reached: 11, promises: '4 · 31 200 €', duration: '3 min 42', corrected: 3 },
       });
+    }),
+  ),
+  http.get(
+    '/api/calls/campaigns',
+    guarded(staffWithCases, (_info, session) =>
+      HttpResponse.json({
+        canManage: steersCampaigns(session),
+        campaigns: campaigns.filter((item) => !item.archived).map(({ archived: _archived, ...item }) => item),
+        creditors: steersCampaigns(session) ? CREDITORS : [],
+      }),
+    ),
+  ),
+  http.post(
+    '/api/calls/campaigns',
+    guarded<Info>(steersCampaigns, async ({ request }, session) => {
+      const parsed = newCallCampaign.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { name, minDaysLate, minAmount, creditorId } = parsed.data;
+      const creditor = creditorId === null ? null : CREDITORS.find((item) => item.id === creditorId);
+      if (creditor === undefined) return HttpResponse.json({ code: 'INVALID', field: 'creditorId' }, { status: 422 });
+      if (campaigns.some((item) => !item.archived && item.name.toLowerCase() === name.toLowerCase())) return HttpResponse.json({ code: 'NAME_TAKEN' }, { status: 409 });
+      const id = crypto.randomUUID();
+      const today = new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
+      campaigns.push({ id, name, minDaysLate, minAmount, creditorId, creditor: creditor?.name ?? null, author: personName(session.firstName, session.lastName), created: today, archived: false });
+      return HttpResponse.json({ id }, { status: 201 });
+    }),
+  ),
+  http.put(
+    '/api/calls/campaigns/:id',
+    guarded<Info>(steersCampaigns, async ({ request, params }) => {
+      const parsed = callCampaignArchive.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const found = campaigns.find((item) => item.id === params.id);
+      if (!found) return notFound();
+      if (!parsed.data.archived && found.archived && campaigns.some((item) => !item.archived && item.name.toLowerCase() === found.name.toLowerCase()))
+        return HttpResponse.json({ code: 'NAME_TAKEN' }, { status: 409 });
+      found.archived = parsed.data.archived;
+      return done();
     }),
   ),
   http.get(

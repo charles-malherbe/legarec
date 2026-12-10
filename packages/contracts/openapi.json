@@ -16062,6 +16062,10 @@
                     "campaign": {
                       "type": "string"
                     },
+                    "campaignId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "line": {
                       "type": "string"
                     },
@@ -16098,7 +16102,8 @@
                               "CALL",
                               "CALLBACK",
                               "MISSED",
-                              "PROMISE"
+                              "PROMISE",
+                              "CAMPAIGN"
                             ]
                           },
                           "debtor": {
@@ -16515,6 +16520,7 @@
                   },
                   "required": [
                     "campaign",
+                    "campaignId",
                     "line",
                     "extension",
                     "pbxUrl",
@@ -16540,6 +16546,170 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/calls/campaigns": {
+      "get": {
+        "operationId": "CallsController_campaignList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "campaigns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "minDaysLate": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "minAmount": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "creditorId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "minDaysLate",
+                          "minAmount",
+                          "creditorId",
+                          "creditor",
+                          "author",
+                          "created"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "creditors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "canManage",
+                    "campaigns",
+                    "creditors"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CallsController_addCampaign",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Identifiant de la campagne."
+          },
+          "403": {
+            "description": "FORBIDDEN"
+          },
+          "409": {
+            "description": "NAME_TAKEN : une campagne proposée porte déjà ce nom."
+          },
+          "422": {
+            "description": "INVALID : créancier inconnu."
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/calls/campaigns/{id}": {
+      "put": {
+        "operationId": "CallsController_archiveCampaign",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          },
+          "409": {
+            "description": "NAME_TAKEN : une campagne proposée porte déjà ce nom."
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
           ]
         }
       }

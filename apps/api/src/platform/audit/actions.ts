@@ -197,6 +197,10 @@ export const AUDIT_ACTIONS = {
   SCHEDULED_REPORT_ADDED: 'Rapport programmé créé : {count} destinataires',
   SCHEDULED_REPORT_CHANGED: 'Rapport programmé modifié : {count} destinataires',
   SCHEDULED_REPORT_SWITCHED: 'Rapport programmé activé ou suspendu',
+  // Campaigns of calls (question 242)
+  CALL_CAMPAIGN_ADDED: 'Campagne d’appels créée',
+  CALL_CAMPAIGN_ARCHIVED: 'Campagne d’appels archivée',
+  CALL_CAMPAIGN_RESTORED: 'Campagne d’appels rétablie',
   TEAM_EXPORTED: 'Export CSV de l’équipe : {count} collaborateurs',
   AI_JOURNAL_EXPORTED: 'Export CSV du journal de l’IA : {count} lignes',
   GDPR_ERASED: 'Données d’un débiteur anonymisées à sa demande : {count} dossiers',

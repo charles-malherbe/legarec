@@ -19,7 +19,7 @@ import {
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
-import { capOverride, coordinate, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody, recipientSearch } from './communication';
+import { callCampaignArchive, capOverride, coordinate, newCallCampaign, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody, recipientSearch } from './communication';
 import { insolvencyLiftBody } from './insolvency';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';
@@ -328,6 +328,9 @@ export const REQUEST_BODIES = {
     'PUT /calls/incoming': incomingCallBody,
     'POST /calls/:id/qualification': callQualification,
     'POST /calls/:id/ai-decision': aiDecisionBody,
+    // Campaigns of calls (question 242): created and archived by the Director and the Responsable du recouvrement.
+    'POST /calls/campaigns': newCallCampaign,
+    'PUT /calls/campaigns/:id': callCampaignArchive,
     'POST /creditors': newCreditor,
     'PUT /creditors/:id': creditorChanges,
     'POST /creditors/:id/amendments': mandateAmendment,
