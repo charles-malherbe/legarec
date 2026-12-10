@@ -665,7 +665,7 @@ it('asks the creditor in its space from the case file, after a confirmation with
   expect((await call('cl', '/cases/demo/creditor-requests', { ...body, accounts: 2 })).status).toBe(409);
 });
 it('asks the main contact by e-mail when the space of the creditor has no active account (question 351)', async () => {
-  onTestFinished(() => vi.restoreAllMocks());
+  onTestFinished(() => void vi.restoreAllMocks());
   vi.spyOn(creditorFacts, 'accountsOf').mockReturnValue(0);
   const contactOf = vi.spyOn(creditorFacts, 'contactOf').mockReturnValue({ id: 'contact-1', name: 'Claire Besson', email: 'c.besson@exemple.fr' });
   openAs('cl', '/debiteurs/demo');
