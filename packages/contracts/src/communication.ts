@@ -331,6 +331,19 @@ export const smsThread = z.object({
   messages: z.array(
     z.object({ id: z.string(), direction: z.enum(['IN', 'OUT']), text: z.string(), meta: z.string(), automatic: z.string().nullable(), failed: z.boolean() }),
   ),
+  /**
+   * The draft of an answer to the last SMS received, proposed by the assistant (question 376, docs/ia.md): shown, never
+   * sent. Null when there is none and none may be asked.
+   */
+  ai: z
+    .object({
+      /** The last draft asked for this SMS, by a colleague. */
+      draft: z.string().nullable(),
+      /** A draft may be asked now (`POST /sms/:id/ai-draft`): drafts switched on, a case acted on, no STOP, none refused for this SMS. */
+      draftable: z.boolean(),
+    })
+    .nullable()
+    .optional(),
 });
 export type SmsThread = z.infer<typeof smsThread>;
 export const smsData = z.object({

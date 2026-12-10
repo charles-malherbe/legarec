@@ -968,6 +968,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
   'GET /staff/sms': { expect: withCases(200) },
+  // The draft of the assistant for an SMS (question 376): whoever acts on the case of the conversation; off in the tests (409).
+  'POST /staff/sms/:id/ai-draft': {
+    path: smsConversation('/ai-draft'),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
   'POST /staff/sms/:id/read': { path: smsConversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
   'POST /staff/sms/:id/messages': {
     path: smsConversation('/messages'),

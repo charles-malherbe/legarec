@@ -1532,6 +1532,28 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'brouillon-ia',
+        title: 'Brouillon IA',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Si « Brouillons de réponse » est activé dans [Paramètres › Assistant IA](/parametres/ia), l’assistant peut proposer une réponse au dernier SMS reçu d’une conversation rattachée à un dossier sur lequel vous agissez.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Dans la conversation, cliquez sur « Brouillon IA » : le bouton indique « Brouillon IA en préparation… » pendant quelques secondes.',
+              'Le brouillon s’affiche dans un encadré violet marqué « Proposé par l’IA, à vérifier ». « Appliquer » le met dans « Votre SMS » ; « Annuler » remet le texte d’avant ; « Ignorer » l’écarte.',
+              'Relisez et complétez le SMS, puis « Envoyer » : rien ne part sans votre confirmation. Le lien de l’espace débiteur et la mention STOP sont ajoutés comme pour tout SMS, et les plafonds de contacts s’appliquent.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Le brouillon est court (250 caractères au plus) et ne contient jamais de code d’accès : un brouillon qui en citerait un est écarté. Aucun brouillon pour un numéro qui a répondu STOP. « Brouillon IA indisponible » : brouillon écarté par un garde-fou ou par le budget du mois, aucun autre n’est proposé pour ce SMS. Le journal de l’IA note si le brouillon est parti tel quel, modifié ou laissé de côté.',
+          },
+        ],
+      },
+      {
         id: 'stop',
         title: 'Désinscription STOP',
         blocks: [
@@ -1554,8 +1576,8 @@ export const ARTICLES: Article[] = [
         ],
       },
     ],
-    related: ['repondre-aux-e-mails', 'parametrer-un-scenario'],
-    updated: UPDATED,
+    related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
+    updated: '10/12/2026',
   },
   // Contentieux
   {
@@ -2312,7 +2334,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails), demandés par « Brouillon IA ».',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
               'Synthèse des dossiers en tête de la fiche débiteur.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
@@ -2330,7 +2352,7 @@ export const ARTICLES: Article[] = [
               'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ».',
               'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
               'Pas de décision automatique sur les débiteurs.',
-              'IBAN, données bancaires et pièces d’identité sont masqués avant envoi à l’IA.',
+              'IBAN, données bancaires, pièces d’identité et codes d’accès sont masqués avant envoi à l’IA.',
               'Les mentions légales viennent toujours des modèles validés.',
             ],
           },
@@ -2341,8 +2363,8 @@ export const ARTICLES: Article[] = [
         ],
       },
     ],
-    related: ['parametres-du-cabinet', 'repondre-aux-e-mails'],
-    updated: UPDATED,
+    related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
+    updated: '10/12/2026',
   },
   // Espaces externes
   {

@@ -2432,6 +2432,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sms/{id}/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsController_aiDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/sms/{id}/link": {
         parameters: {
             query?: never;
@@ -6193,7 +6209,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -9173,6 +9189,10 @@ export interface operations {
                                 automatic: string | null;
                                 failed: boolean;
                             }[];
+                            ai?: {
+                                draft: string | null;
+                                draftable: boolean;
+                            } | null;
                         }[];
                         total: number;
                         portalLink: string;
@@ -9207,6 +9227,23 @@ export interface operations {
         };
     };
     SmsController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SmsController_aiDraft: {
         parameters: {
             query?: never;
             header?: never;

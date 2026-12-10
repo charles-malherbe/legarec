@@ -262,6 +262,7 @@ export const AI_FEATURE_LABELS = {
   CASE_SUMMARY: 'Synthèse du dossier',
   EMAIL_TRIAGE: 'Tri d’un e-mail',
   EMAIL_DRAFT: 'Brouillon de réponse',
+  SMS_DRAFT: 'Brouillon de réponse SMS',
   CALL_SUMMARY: 'Résumé d’un appel',
   IMPORT_COLUMNS: 'Colonnes d’un import',
   REPORT_COMMENT: 'Commentaire du rapport',
@@ -284,7 +285,7 @@ export const aiJournal = z.object({
     z.object({
       id: z.string(),
       at: z.string(),
-      feature: z.enum(['CASE_SUMMARY', 'EMAIL_TRIAGE', 'EMAIL_DRAFT', 'CALL_SUMMARY', 'IMPORT_COLUMNS', 'REPORT_COMMENT']),
+      feature: z.enum(['CASE_SUMMARY', 'EMAIL_TRIAGE', 'EMAIL_DRAFT', 'SMS_DRAFT', 'CALL_SUMMARY', 'IMPORT_COLUMNS', 'REPORT_COMMENT']),
       /** Null for whoever may not read the case (the Developer). */
       caseReference: z.string().nullable(),
       /** What was sent, in short: counts, never the text. */

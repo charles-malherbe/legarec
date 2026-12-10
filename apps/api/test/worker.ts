@@ -12,6 +12,7 @@ import { callAiJobs } from '../src/ai/call.jobs';
 import { callJobs } from '../src/modules/calls/calls.jobs';
 import { recordingJobs } from '../src/modules/calls/recordings';
 import { SimulatedTelephony, type Telephony } from '../src/modules/calls/telephony';
+import { smsAiJobs } from '../src/ai/sms.jobs';
 import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
 import { reportCommentJobs } from '../src/ai/report-comment.jobs';
@@ -342,6 +343,7 @@ export function startMailWorker(
     ai: {
       ...aiJobs(() => ai ?? null, vault),
       ...emailAiJobs(() => ai ?? null, vault),
+      ...smsAiJobs(() => ai ?? null, vault),
       ...callAiJobs(() => ai ?? null, vault, { vault, production, telephony: telephony ?? new SimulatedTelephony() }),
       ...importColumnsJobs(() => ai ?? null, vault),
       ...reportCommentJobs(() => ai ?? null, vault),

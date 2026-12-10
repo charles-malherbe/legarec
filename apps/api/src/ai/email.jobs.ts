@@ -5,6 +5,7 @@ import { mayActOn, type JobDefinition } from '../platform/queue/jobs';
 import { SettingValues } from '../modules/settings/values';
 import type { Vault } from '../modules/vault/vault';
 import { aiSettings } from './ai.jobs';
+import { withoutCodes } from '../modules/debtor-access/code-out';
 import { minimize, refusedByGuard } from './guards';
 import { EMAIL_DRAFT_SYSTEM, EMAIL_DRAFT_VERSION, emailDraftInput, emailDraftOutput } from './prompts/email-draft';
 import { EMAIL_TRIAGE_SYSTEM, EMAIL_TRIAGE_VERSION, emailTriageInput, emailTriageOutput, type EmailFacts } from './prompts/email-triage';
@@ -18,20 +19,31 @@ type Run = <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
 type Outcome = 'SUGGESTED' | 'REFUSED_BY_GUARD' | 'FAILED' | 'OVER_BUDGET';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-/** What a sorting and a draft are asked with, and what their answer must be. */
-interface Kind {
-  feature: 'EMAIL_TRIAGE' | 'EMAIL_DRAFT';
+/** What the assistant is asked with, of a message received, and what its answer must be (an e-mail sorted or answered, an SMS answered). */
+export interface Kind<F> {
+  feature: 'EMAIL_TRIAGE' | 'EMAIL_DRAFT' | 'SMS_DRAFT';
   setting: string;
   version: string;
   system: string;
-  input: (facts: EmailFacts) => string;
+  input: (facts: F) => string;
   model: (ai: AiSetup) => string;
   maxTokens: number;
   /** The answer, checked: what is kept, and the texts the guards read. Null: not what was asked. */
   read: (answer: unknown) => { output: object; texts: string[] } | null;
+  /** The message and what its case says of the debt; null when unknown to whoever reads, or without a case. */
+  facts: (tx: Transaction, exchangeId: string) => Promise<Read<F> | null>;
+  /** What was sent, in short, for the journal: counts, never the text. */
+  summary: (facts: F, sent: number) => string;
+  /** A draft is asked again until one is proposed; a sorting is made once, whatever its outcome. */
+  untilProposed: boolean;
+  /**
+   * The access codes the message may hold (an SMS): taken out of what leaves, and an answer that holds one, or anything
+   * like one after the word « code », refused by the guards. Read with the rights of the application.
+   */
+  codes?: (tx: Transaction, read: Read<F>, exchangeId: string) => Promise<string[]>;
 }
 /** The sorting: the fast model (docs/ia.md), at the arrival of the message. */
-const TRIAGE: Kind = {
+const TRIAGE: Kind<EmailFacts> = {
   feature: 'EMAIL_TRIAGE',
   setting: EMAIL_TRIAGE_SETTING,
   version: EMAIL_TRIAGE_VERSION,
@@ -43,9 +55,12 @@ const TRIAGE: Kind = {
     const parsed = emailTriageOutput.safeParse(answer);
     return parsed.success ? { output: parsed.data, texts: [parsed.data.summary, ...parsed.data.facts.map((fact) => fact.v)] } : null;
   },
+  facts: messageFacts,
+  summary: emailSummary,
+  untilProposed: false,
 };
 /** The draft: the advanced model, when a colleague asks for it. */
-const DRAFT: Kind = {
+const DRAFT: Kind<EmailFacts> = {
   feature: 'EMAIL_DRAFT',
   setting: EMAIL_DRAFT_SETTING,
   version: EMAIL_DRAFT_VERSION,
@@ -57,29 +72,32 @@ const DRAFT: Kind = {
     const parsed = emailDraftOutput.safeParse(answer);
     return parsed.success ? { output: parsed.data, texts: [parsed.data.text] } : null;
   },
+  facts: messageFacts,
+  summary: emailSummary,
+  untilProposed: true,
 };
 
-interface Read {
+export interface Read<F> {
   caseId: string;
   creditorId: string;
   open: boolean;
-  facts: EmailFacts;
+  facts: F;
   /** What the case and the conversation know of the debtor and of the sender: masked before anything leaves. */
   known: string[];
 }
+/** What a case says of its debt, for the assistant: never a name nor a contact detail, which go to `known`, masked. */
+export interface Debt {
+  reference: string;
+  debtorKind: 'particulier' | 'professionnel';
+  outstanding: string;
+  invoices: { number: string; left: string }[];
+  plan: string | null;
+}
 
-/**
- * The last message received and what its case says of the debt: never the name of the debtor, nor a contact detail (masked),
- * nor anything of another case. Null when the message is unknown to whoever reads, or has no case.
- */
-async function messageFacts(tx: Transaction, exchangeId: string): Promise<Read | null> {
-  const message = await tx.exchange.findFirst({
-    where: { id: exchangeId, direction: 'IN', channel: 'EMAIL' },
-    select: { caseId: true, creditorId: true, subject: true, text: true, counterpart: true, conversation: { select: { counterpartName: true } } },
-  });
-  if (!message?.caseId || !message.creditorId) return null;
+/** The debt of a case, whether it is still open, and what it knows of the debtor (to be masked). Null when unread. */
+export async function debtOf(tx: Transaction, caseId: string): Promise<{ debt: Debt; open: boolean; known: string[] } | null> {
   const row = await tx.case.findFirst({
-    where: { id: message.caseId },
+    where: { id: caseId },
     select: {
       reference: true,
       closedOn: true,
@@ -97,21 +115,11 @@ async function messageFacts(tx: Transaction, exchangeId: string): Promise<Read |
   const open = row.invoices.filter((invoice) => invoice.principalPaidCents < invoice.principalCents);
   const plan = row.plans[0];
   return {
-    caseId: message.caseId,
-    creditorId: message.creditorId,
     open: row.closedOn === null && row.anonymizedAt === null,
-    known: [
-      row.debtor.name,
-      row.depositedName,
-      row.contactName,
-      row.debtorAddress,
-      message.conversation.counterpartName,
-      message.counterpart,
-      ...row.contacts.map((contact) => contact.value),
-    ].filter((value): value is string => !!value),
-    facts: {
-      subject: message.subject,
-      text: message.text,
+    known: [row.debtor.name, row.depositedName, row.contactName, row.debtorAddress, ...row.contacts.map((contact) => contact.value)].filter(
+      (value): value is string => !!value,
+    ),
+    debt: {
       reference: row.reference,
       debtorKind: row.debtor.kind === 'INDIVIDUAL' ? 'particulier' : 'professionnel',
       outstanding: formatCents(open.reduce((sum, invoice) => sum + invoice.principalCents - invoice.principalPaidCents, 0)),
@@ -121,7 +129,31 @@ async function messageFacts(tx: Transaction, exchangeId: string): Promise<Read |
   };
 }
 
-const identifier = (value: unknown): string => {
+/**
+ * The last message received and what its case says of the debt: never the name of the debtor, nor a contact detail (masked),
+ * nor anything of another case. Null when the message is unknown to whoever reads, or has no case.
+ */
+async function messageFacts(tx: Transaction, exchangeId: string): Promise<Read<EmailFacts> | null> {
+  const message = await tx.exchange.findFirst({
+    where: { id: exchangeId, direction: 'IN', channel: 'EMAIL' },
+    select: { caseId: true, creditorId: true, subject: true, text: true, counterpart: true, conversation: { select: { counterpartName: true } } },
+  });
+  if (!message?.caseId || !message.creditorId) return null;
+  const found = await debtOf(tx, message.caseId);
+  if (!found) return null;
+  return {
+    caseId: message.caseId,
+    creditorId: message.creditorId,
+    open: found.open,
+    known: [...found.known, message.conversation.counterpartName, message.counterpart].filter((value): value is string => !!value),
+    facts: { subject: message.subject, text: message.text, ...found.debt },
+  };
+}
+function emailSummary(facts: EmailFacts, sent: number): string {
+  return `Message de ${facts.text.length} caractères, ${facts.invoices.length} factures ouvertes, ${sent} caractères envoyés`;
+}
+
+export const identifier = (value: unknown): string => {
   if (typeof value !== 'string' || !UUID.test(value)) throw new GiveUp('NO_IDENTIFIER');
   return value;
 };
@@ -163,8 +195,8 @@ export const emailAiJobs = (setup: () => AiSetup | null, vault: Pick<Vault, 'ope
 });
 
 /** One sorting or one draft: read, cached, checked against the budget, asked, checked against the guards, written in the journal. */
-async function ask(
-  kind: Kind,
+export async function ask<F>(
+  kind: Kind<F>,
   {
     ai,
     vault,
@@ -174,21 +206,24 @@ async function ask(
     asApplication,
   }: { ai: AiSetup; vault: Pick<Vault, 'open'>; exchange: string; author: string | null; read: Run; asApplication: Run },
 ): Promise<void> {
-  const read = await readWith((tx) => messageFacts(tx, exchange));
+  const read = await readWith((tx) => kind.facts(tx, exchange));
   if (!read) throw new GiveUp('UNKNOWN_MESSAGE');
   // Closed or anonymized since: nothing leaves.
   if (!read.open) throw new GiveUp('CASE_CLOSED');
   // Already there for this message: no second call (a sorting is made once; a draft until one is proposed).
   const done = await asApplication((tx) =>
     tx.aiSuggestion.findFirst({
-      where: { exchangeId: exchange, feature: kind.feature, ...(kind === DRAFT ? { outcome: 'SUGGESTED' } : {}) },
+      where: { exchangeId: exchange, feature: kind.feature, ...(kind.untilProposed ? { outcome: 'SUGGESTED' } : {}) },
       select: { id: true },
     }),
   );
   if (done) return;
-  const user = minimize(kind.input(read.facts), read.known);
+  const codes = kind.codes ? await asApplication((tx) => kind.codes!(tx, read, exchange)) : null;
+  const masked = minimize(kind.input(read.facts), read.known);
+  // The access codes of the debtor never leave, nor anything that looks like one after the word « code ».
+  const user = codes ? withoutCodes(masked, codes) : masked;
   // What was sent, in short: counts, never the text.
-  const summary = `Message de ${read.facts.text.length} caractères, ${read.facts.invoices.length} factures ouvertes, ${user.length} caractères envoyés`;
+  const summary = kind.summary(read.facts, user.length);
   let budgetMicro = 0;
   const record = (data: { outcome: Outcome; output?: object; inputTokens?: number; outputTokens?: number; costMicro?: number }) =>
     asApplication(async (tx) => {
@@ -249,7 +284,8 @@ async function ask(
     await record({ outcome: 'FAILED', ...cost });
     return;
   }
-  if (refusedByGuard(answer.texts)) {
+  // An access code in a proposal is refused, as any other guard: the code leaves only by its own sending.
+  if (refusedByGuard(answer.texts) || (codes && answer.texts.some((text) => withoutCodes(text, codes) !== text))) {
     await record({ outcome: 'REFUSED_BY_GUARD', ...cost });
     return;
   }

@@ -228,6 +228,8 @@ export const emailForwardBody = z
 export const smsBody = z.object({
   text: line(1600).refine((text) => !PLACEHOLDER.test(text), { error: 'Remplacez les valeurs entre crochets avant l’envoi.' }),
   capOverride: capOverride.optional(),
+  /** The SMS starts from the draft of the assistant: kept in its journal as accepted, or modified when the text differs. */
+  aiDraft: z.boolean().optional(),
 });
 export const linkBody = z.object({ caseId: id });
 /** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
