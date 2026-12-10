@@ -60,9 +60,9 @@ const note = (tx: Transaction, caseId: string, kind: string, title: string, deta
  *
  * - A line whose fate was unknown (`UNCERTAIN`) is settled: sent, on the date of the event, when the event proves that the
  *   message has left; failed when Resend says that it has not.
- * - A line already settled keeps its status for ever (`keep_sending`). One that had failed and yet has left is said so, to
- *   the history and to the logs, and counts as left for the caps and the levels (`confirmed_at`): nothing is sent twice in
- *   its name.
+ * - A line already sent keeps its status for ever (`keep_sending`). One that had failed by the word of Resend and yet has
+ *   left is noted sent again, once, on the date of the event (question 223): said so to the history and to the logs, it
+ *   counts as left for the caps and the levels, and nothing is sent twice in its name.
  * - Delivery, bounce and complaint are written once each on the line and in the history of the case. An address that can
  *   no longer be written to is marked as wrong (`app.invalidate_unreachable_contact`). One fact may be made worse: a
  *   temporary bounce, or a failure at Resend, followed by a permanent bounce or a suppression, takes that reason.
@@ -112,13 +112,20 @@ export async function applyResendEvent(tx: Transaction, event: Stored, logger: A
       await markFailed((work) => work(tx), id, caseId, kind === 'SUPPRESSED' ? 'PROVIDER_SUPPRESSED' : 'PROVIDER_FAILED', 'UNCERTAIN');
     }
     acted = true;
-  } else if (left && !line.confirmed_at) {
-    await tx.sending.updateMany({ where: { id, confirmedAt: null }, data: { confirmedAt: at } });
-    if (line.status === 'FAILED') {
-      // The line said « not sent », the colleague was told so, and the message has left all the same.
+  } else if (left && line.status === 'FAILED') {
+    // The line said « not sent », the colleague was told so, and the message has left all the same: it is « envoyée »
+    // again, on the date Resend proved it (question 223, 07/12/2026). Nobody is told a second time.
+    const { count } = await tx.sending.updateMany({
+      where: { id, status: 'FAILED' },
+      data: { status: 'SENT', failure: null, sentAt: at, confirmedAt: at, ...(event.provider_ref ? { providerRef: event.provider_ref } : {}) },
+    });
+    if (count === 1) {
       await note(tx, caseId, 'REMINDER_SENT', 'Relance partie malgré un échec signalé', about, 'warning');
       logger.error({ kind: 'resend' }, 'sending failed yet confirmed by the provider');
     }
+    acted = count === 1;
+  } else if (left && !line.confirmed_at) {
+    await tx.sending.updateMany({ where: { id, confirmedAt: null }, data: { confirmedAt: at } });
     acted = true;
   }
 

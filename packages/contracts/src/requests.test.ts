@@ -29,6 +29,12 @@ describe('bodies of the requests', () => {
       ['/sms/s1/messages', { text: long }],
       ['/emails/e1/replies', { text: long }],
       ['/emails/e1/forward', { to: 'u1', note: long }],
+      ['/emails/e1/forward', { address: 'conseil@cabinet.example', note: long }],
+      ['/emails/e1/forward', { address: `${'x'.repeat(250)}@cabinet.example` }],
+      // One recipient: a colleague or an address, never both, never neither.
+      ['/emails/e1/forward', { to: 'u1', address: 'conseil@cabinet.example' }],
+      ['/emails/e1/forward', { note: 'Pour information' }],
+      ['/emails/e1/forward', { address: 'pas une adresse' }],
     ] as const)
       expect(acceptsBody('staff', 'POST', path, JSON.stringify(body)), path).toBe(false);
   });
@@ -325,7 +331,11 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /emails/:id/archive': [{ archived: true }],
     'PUT /emails/:id/category': [{ category: 'OTHER' }],
     'POST /emails/:id/replies': [{ text: 'Bonjour Monsieur Ferrand,\n\nMerci pour votre message.', statement: false }],
-    'POST /emails/:id/forward': [{ to: 'u-claire', note: 'Peux-tu reprendre ce dossier ?' }, { to: 'u-claire' }],
+    'POST /emails/:id/forward': [
+      { to: 'u-claire', note: 'Peux-tu reprendre ce dossier ?' },
+      { to: 'u-claire' },
+      { address: 'conseil@cabinet-avocats.example', note: 'Pour avis' },
+    ],
     'POST /sms/:id/messages': [{ text: 'Legarec : votre règlement est attendu. 01 87 88 02 98. STOP au 36105' }],
     'POST /sms/:id/link': [{ caseId: 'demo' }],
     'POST /sms/:id/stop-lift': [{ debtorAsked: true }],

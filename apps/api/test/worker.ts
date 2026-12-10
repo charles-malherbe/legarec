@@ -125,8 +125,8 @@ export function startMailWorker(
   const simulated: AutomaticMessage[] = [];
   /** The tests of the templates sent to oneself, for want of a key. */
   const templateTests: AutomaticMessage[] = [];
-  /** The scheduled reports that left for nobody, for want of a key, with their CSV. */
-  const scheduledReports: { message: AutomaticMessage; attachment: Attachment }[] = [];
+  /** The scheduled reports that left for nobody, for want of a key, with their PDF and their CSV. */
+  const scheduledReports: { message: AutomaticMessage; attachments: readonly Attachment[] }[] = [];
   /** The pages of the letters, before they became PDF. */
   const letterPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -226,11 +226,13 @@ export function startMailWorker(
         vault,
         emails,
         resend,
+        pdf,
+        templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
         staffPortal: test.config.STAFF_PORTAL_URL,
         production,
         real: () => real,
         devRecipients: DEV_RECIPIENTS,
-        simulate: (message, attachment) => Promise.resolve(void scheduledReports.push({ message, attachment })),
+        simulate: (message, attachments) => Promise.resolve(void scheduledReports.push({ message, attachments })),
       }),
       ...remittanceMailJobs({
         asWorker: (work) => database.run({ kind: 'worker', job: 'remittance-invoice' }, work),
@@ -309,7 +311,12 @@ export function startMailWorker(
       ...accessCodeJobs(vault),
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
-      ...mailboxJobs({ vault, real: () => Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
+      ...mailboxJobs({
+        vault,
+        real: () => Boolean(ovh),
+        simulated: mailboxes,
+        client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))),
+      }),
       ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
       ...recordingJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }, storageFor(test.config)),
       ...bodaccJobs({

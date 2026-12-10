@@ -9,6 +9,7 @@ import { emailTriageOutput } from '../../ai/prompts/email-triage';
 import { readAiSetup } from '../settings/services';
 import { emailConfigOf } from '../../emails/config';
 import { Staff } from '../../platform/access/access';
+import { Audit } from '../../platform/audit/audit';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
 import { containing } from '../../platform/database/sql';
@@ -154,6 +155,7 @@ export class EmailsController {
     @Inject(MessageCaps) private readonly caps: MessageCaps,
     @Inject(PortalMessages) private readonly portal: PortalMessages,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(Audit) private readonly audit: Audit,
   ) {}
 
   @Get()
@@ -618,9 +620,11 @@ export class EmailsController {
 
   /**
    * « Transférer »: the last message received in the conversation, as the page shows it, forwarded from the author's own
-   * mailbox to a colleague who may read its case, with the author's note above it. Never outside the firm (a colleague of
-   * `app.forward_recipients` only), never to the debtor: no cap of contacts, the quota of the mailbox counts. The
-   * attachment is not forwarded: it stays in Legarec.
+   * mailbox to a colleague who may read its case (`app.forward_recipients`), or to an address outside the firm (question
+   * 291, 07/12/2026), with the author's note above it. Never to the debtor (an address a case knows: 422
+   * `DEBTOR_ADDRESS`), never to an address of legarec.fr typed by hand (422 `NOT_OUTSIDE`: a colleague is chosen in the
+   * list). No cap of contacts, the quota of the mailbox counts. The attachment is not forwarded: it stays in Legarec. Sent
+   * by the worker (`staff-email`), never here; outside the firm, written to the audit log as well as to the history.
    */
   @Post(':id/forward')
   @Commits()
@@ -630,8 +634,13 @@ export class EmailsController {
     const { tx } = this.database;
     const thread = await this.thread(id);
     if (!thread.canAct) throw forbidden();
-    const colleague = (await this.colleagues(id)).find((item) => item.id === body.to);
-    if (!colleague) throw new ApiError(422, 'NOT_A_COLLEAGUE');
+    let colleague: Colleague | undefined;
+    const outside = body.address?.toLowerCase();
+    if (outside === undefined) {
+      colleague = (await this.colleagues(id)).find((item) => item.id === body.to);
+      if (!colleague) throw new ApiError(422, 'NOT_A_COLLEAGUE');
+    } else if (outside.endsWith('@legarec.fr')) throw new ApiError(422, 'NOT_OUTSIDE');
+    const to = colleague?.address ?? outside!;
     const [conversation] = await tx.$queryRaw<{ counterpart: string; counterpart_name: string }[]>`
       SELECT counterpart::text, counterpart_name FROM conversations WHERE id = ${id}::uuid`;
     const last = await tx.exchange.findFirst({
@@ -654,9 +663,14 @@ export class EmailsController {
       '',
       last.text,
     ].join('\n');
-    await this.queue(null, colleague.address, `Tr: ${subject}`.slice(0, 300), text, null);
+    await this.queue(null, to, `Tr: ${subject}`.slice(0, 300), text, null, undefined, false, null, null, outside !== undefined);
+    if (outside !== undefined) {
+      // Who, when, for whom, from where; neither the address nor the subject (no free text in the audit).
+      await this.audit.log({ action: 'EMAIL_FORWARDED_OUTSIDE', entity: thread.caseId ? { type: 'case', id: thread.caseId } : { type: 'conversation', id } });
+    }
+    const recipient = colleague ? colleague.name : `${outside!} (hors du cabinet)`;
     if (thread.caseId)
-      await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'EMAIL_FORWARDED', 'E-mail transféré', ${`À ${colleague.name} · Objet : ${subject}`.slice(0, 300)}, 'info'::event_tone, false)`;
+      await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'EMAIL_FORWARDED', 'E-mail transféré', ${`À ${recipient} · Objet : ${subject}`.slice(0, 300)}, 'info'::event_tone, false)`;
   }
 
   private async colleagues(id: string): Promise<Colleague[]> {
@@ -763,6 +777,8 @@ export class EmailsController {
     statement = false,
     documentId: string | null = null,
     creditorId: string | null = null,
+    /** Forwarded outside the firm (question 291): an address a case knows is a debtor's, refused before anything else. */
+    outside = false,
   ) {
     const { tx } = this.database;
     let row: { exchange: string | null; refusal: string | null } | undefined;
@@ -779,6 +795,11 @@ export class EmailsController {
     if (row?.refusal === 'QUOTA') throw new ApiError(429, 'QUOTA');
     // Without a mailbox ready at OVH, nothing can leave: never through Resend.
     if (!row?.exchange) throw conflict('NO_MAILBOX');
+    if (outside) {
+      // The request is taken back whole: nothing leaves.
+      const [filed] = await tx.$queryRaw<{ case_id: string | null }[]>`SELECT case_id FROM exchanges WHERE id = ${row.exchange}::uuid`;
+      if (filed?.case_id) throw new ApiError(422, 'DEBTOR_ADDRESS');
+    }
     // The cap of e-mails of the debtor, with the reminders (question 241): beyond it, the request is taken back whole.
     await this.caps.check(row.exchange, 'EMAIL', capOverride);
     // The statement of its case, written by the worker as it leaves (question 240).

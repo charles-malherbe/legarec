@@ -484,6 +484,42 @@ describe('the messages of a collaborator', () => {
     ]);
   });
 
+  it('are forwarded outside the firm too (question 291), by the worker, written to the history and to the audit log', async () => {
+    const thread = (await inbox()).threads.find((item) => item.subject === 'Litige facture')!;
+    const audits = () => rows("SELECT entity_type, entity_id, params FROM audit_log WHERE action = 'EMAIL_FORWARDED_OUTSIDE' ORDER BY occurred_at");
+    const outbox = () => rows<{ n: number }>("SELECT count(*)::int AS n FROM outbox WHERE name = 'staff-email'");
+    const queued = await outbox();
+    // One recipient: a colleague or an address. Not the debtor, nor an address of the firm typed by hand.
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { to: test.s.manager, address: 'conseil@avocats.example' })).status).toBe(422);
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { address: 'pas une adresse' })).status).toBe(422);
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { address: DEBTOR.toUpperCase() })).body).toMatchObject({ code: 'DEBTOR_ADDRESS' });
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { address: 'basile@legarec.fr' })).body).toMatchObject({ code: 'NOT_OUTSIDE' });
+    // Neither whoever does not act on the case.
+    expect((await call('director', 'POST', `/${thread.id}/forward`, { address: 'conseil@avocats.example' })).status).toBe(403);
+    expect((await call('officerB', 'POST', `/${thread.id}/forward`, { address: 'conseil@avocats.example' })).status).toBe(404);
+    // Refused: nothing queued, nothing written.
+    expect(await outbox()).toEqual(queued);
+    expect(await audits()).toEqual([]);
+
+    const before = worker.mailServer.sent.length;
+    expect((await call('officerA', 'POST', `/${thread.id}/forward`, { address: 'Conseil@Avocats.example', note: 'Pour avis.' })).status).toBe(204);
+    // Nothing leaves in the request: the worker sends it, from the mailbox of the author.
+    expect(worker.mailServer.sent.length).toBe(before);
+    await worker.run();
+    expect(worker.mailServer.sent.length).toBe(before + 1);
+    const sent = worker.mailServer.sent.at(-1)!;
+    expect(sent.address).toBe('alba@legarec.fr');
+    expect(sent.mail).toMatchObject({ to: 'conseil@avocats.example', subject: 'Tr: Litige facture' });
+    for (const part of ['Pour avis.', 'Message transféré', 'Je conteste la facture 12.', 'contestation.pdf']) expect(sent.mail.html, part).toContain(part);
+    expect(sent.mail.attachments ?? []).toEqual([]);
+    expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'EMAIL_FORWARDED' ORDER BY occurred_at, id", [test.s.cases.ofA])).toEqual([
+      { detail: 'À Remi Test · Objet : Litige facture' },
+      { detail: 'À conseil@avocats.example (hors du cabinet) · Objet : Litige facture' },
+    ]);
+    // Who and which case; neither the address nor the subject.
+    expect(await audits()).toEqual([{ entity_type: 'case', entity_id: test.s.cases.ofA, params: {} }]);
+  });
+
   it('go with their case when it is anonymized', async () => {
     const [{ count: before }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM conversations WHERE case_id = $1', [test.s.cases.ofA])) as [
       { count: number },

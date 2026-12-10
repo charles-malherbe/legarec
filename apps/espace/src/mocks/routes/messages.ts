@@ -681,8 +681,14 @@ export const messageHandlers = [
     '/api/emails/:id/forward',
     onMail(async (item, { request }, session) => {
       if (item.source !== 'EMAIL') return notFound();
-      const { to } = (await request.json()) as { to: string };
-      if (!forwardTargets(item, session).some((target) => target.id === to)) return HttpResponse.json({ code: 'NOT_A_COLLEAGUE' }, { status: 422 });
+      const { to, address } = (await request.json()) as { to?: string; address?: string };
+      if ((to === undefined) === (address === undefined)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (address !== undefined) {
+        // Outside the firm (question 291): never an address of legarec.fr typed by hand, never the debtor's.
+        const outside = address.toLowerCase();
+        if (outside.endsWith('@legarec.fr')) return HttpResponse.json({ code: 'NOT_OUTSIDE' }, { status: 422 });
+        if (mails.some((entry) => entry.caseId && entry.email.toLowerCase() === outside)) return HttpResponse.json({ code: 'DEBTOR_ADDRESS' }, { status: 422 });
+      } else if (!forwardTargets(item, session).some((target) => target.id === to)) return HttpResponse.json({ code: 'NOT_A_COLLEAGUE' }, { status: 422 });
       if (mailState.sentThisHour >= 180) return HttpResponse.json({ code: 'QUOTA' }, { status: 429 });
       mailState.sentThisHour += 1;
       return done();
