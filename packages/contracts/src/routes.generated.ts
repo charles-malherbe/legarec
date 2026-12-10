@@ -2448,6 +2448,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/firm-signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FirmSignatureController_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/firm-signature/signer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["FirmSignatureController_choose"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/firm-signature/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FirmSignatureController_upload"];
+        delete: operations["FirmSignatureController_withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/creditors": {
         parameters: {
             query?: never;
@@ -6278,6 +6326,11 @@ export interface operations {
                                 due: string;
                                 amount: number;
                             }[];
+                            register: {
+                                /** @enum {string} */
+                                kind: "COMPANY" | "SOLE_TRADER";
+                                siret: string;
+                            } | null;
                         }[];
                         batch: {
                             creditors: {
@@ -9107,6 +9160,102 @@ export interface operations {
         };
     };
     SettingsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FirmSignatureController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        canChoose: boolean;
+                        directors: {
+                            id: string;
+                            name: string;
+                            image: boolean;
+                        }[];
+                        signer: {
+                            id: string;
+                            name: string;
+                            image: boolean;
+                            chosen: boolean;
+                        } | null;
+                        own: {
+                            shown: {
+                                /** Format: date */
+                                on: string;
+                                size: string;
+                            } | null;
+                            latest: {
+                                /** Format: date */
+                                on: string;
+                                /** @enum {string} */
+                                status: "PENDING" | "INFECTED" | "FAILED";
+                            } | null;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    FirmSignatureController_choose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FirmSignatureController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FirmSignatureController_withdraw: {
         parameters: {
             query?: never;
             header?: never;

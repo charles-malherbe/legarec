@@ -147,7 +147,7 @@ const handlers: JobHandlers = {
   pdf: {
     ...receiptJobs(storage, pdf, pdfTemplates),
     ...planJobs(storage, pdf, pdfTemplates),
-    ...templatePreviewJobs(pdf, pdfTemplates),
+    ...templatePreviewJobs(pdf, pdfTemplates, storage),
     ...billingPdfJobs(pdf, pdfTemplates),
     ...statementPdfJobs(pdf, pdfTemplates),
     ...reportPdfJobs(pdf, pdfTemplates),
@@ -244,7 +244,7 @@ const handlers: JobHandlers = {
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
       // « E-mail avec PDF joint »: the letter of the level, as the post would carry it.
-      letters: { prepare: letterPreparer({ database, pdf, templates: pdfTemplates, portal: config.DEBTOR_PORTAL_URL }), storage },
+      letters: { prepare: letterPreparer({ database, pdf, templates: pdfTemplates, portal: config.DEBTOR_PORTAL_URL, storage }), storage },
       // « E-mail avec lien vers l’espace débiteur »: the debtor space, where the proposal of a plan is accepted.
       portal: config.DEBTOR_PORTAL_URL,
     }),

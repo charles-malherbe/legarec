@@ -203,7 +203,25 @@ export const pbxUrl = () =>
     ?.blocks.flatMap((block) => block.fields)
     .find((item) => item.id === 'instance')
     ?.value.trim() || null;
+/**
+ * « Signature des courriers » (questions 308 and 378): the Directors in office of the demonstration (Marie Dubreuil, the
+ * account `ad`, created first), the one chosen to sign, and the images each one put, found clean two seconds later.
+ */
+const DIRECTORS = [
+  { id: '0193a7f2-6c1e-7b3d-9f40-00000000000a', account: 'ad', name: 'Marie Dubreuil' },
+  { id: '0193a7f2-6c1e-7b3d-9f40-00000000000b', account: '', name: 'Julien Morel' },
+];
+type OwnImage = { on: string; status: 'PENDING' | 'CLEAN'; since: number };
+let signerChosen: string | null = null;
+let signatureImages = new Map<string, OwnImage[]>();
+const imagesOf = (directorId: string) =>
+  (signatureImages.get(directorId) ?? []).map((image) => (image.status === 'PENDING' && Date.now() - image.since >= 2_000 ? Object.assign(image, { status: 'CLEAN' as const }) : image));
+const withImage = (directorId: string) => imagesOf(directorId).some((image) => image.status === 'CLEAN');
+const firmSigner = () => DIRECTORS.find((item) => item.id === signerChosen) ?? DIRECTORS[0]!;
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 export const resetSettings = () => {
+  signerChosen = null;
+  signatureImages = new Map();
   versions = {};
   resetMailboxRequests();
   resetAudit();
@@ -249,6 +267,64 @@ const AI_JOURNAL: AiJournalEntry[] = (
 }));
 
 export const settingsHandlers = [
+  http.get(
+    '/api/firm-signature',
+    guarded(staff, (_info: Info, session) => {
+      const director = session.role === 'DIRECTOR';
+      const own = DIRECTORS.find((item) => item.account === session.userId);
+      const images = own ? imagesOf(own.id) : [];
+      const shown = images.find((image) => image.status === 'CLEAN');
+      const latest = images[0];
+      const signer = firmSigner();
+      return HttpResponse.json({
+        canChoose: director,
+        directors: DIRECTORS.map((item) => ({ id: item.id, name: item.name, image: withImage(item.id) })),
+        signer: { id: signer.id, name: signer.name, image: withImage(signer.id), chosen: signerChosen === signer.id },
+        own: director
+          ? {
+              shown: shown ? { on: shown.on, size: '48 Ko' } : null,
+              latest: latest && latest.status !== 'CLEAN' ? { on: latest.on, status: latest.status } : null,
+            }
+          : null,
+      });
+    }),
+  ),
+  http.put(
+    '/api/firm-signature/signer',
+    // As the API: a Director only; the signer shown when it was confirmed, or 409.
+    guarded(staff, async ({ request }: Info, session) => {
+      if (session.role !== 'DIRECTOR') return forbidden();
+      const body = (await request.json()) as { directorId: string; current: string | null };
+      if (body.current !== firmSigner().id) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      if (!DIRECTORS.some((item) => item.id === body.directorId)) return HttpResponse.json({ code: 'INVALID', fields: ['directorId'] }, { status: 422 });
+      signerChosen = body.directorId;
+      audit(session, 'Directeur signataire changé');
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/firm-signature/image',
+    // As the API: a Director, for their own signature; a PNG or a JPEG.
+    guarded(staff, ({ request }: Info, session) => {
+      const own = DIRECTORS.find((item) => item.account === session.userId);
+      if (session.role !== 'DIRECTOR' || !own) return forbidden();
+      if (!['image/png', 'image/jpeg'].includes((request.headers.get('content-type') ?? '').split(';')[0]!.trim()))
+        return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
+      signatureImages.set(own.id, [{ on: today(), status: 'PENDING', since: Date.now() }, ...imagesOf(own.id)]);
+      audit(session, 'Image de signature d’un Directeur déposée');
+      return done();
+    }),
+  ),
+  http.delete(
+    '/api/firm-signature/image',
+    guarded(staff, (_info: Info, session) => {
+      const own = DIRECTORS.find((item) => item.account === session.userId);
+      if (session.role !== 'DIRECTOR' || !own) return forbidden();
+      signatureImages.delete(own.id);
+      audit(session, 'Image de signature d’un Directeur retirée');
+      return done();
+    }),
+  ),
   http.get(
     '/api/settings/:scope',
     guarded<Info>(staff, ({ params }, session) => {

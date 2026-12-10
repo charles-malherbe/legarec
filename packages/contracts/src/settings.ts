@@ -308,3 +308,33 @@ export type AiJournalEntry = AiJournal['items'][number];
 /** `0,0042 €`: the cost of a call, in euros. */
 export const formatMicroEuros = (micro: number) =>
   new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(micro / 1_000_000);
+
+/**
+ * « Signature des courriers » (questions 308 and 378, 07/12/2026), in Paramètres › Cabinet: the « Directeur signataire »,
+ * chosen by a Director among the Directors in office (by default the one created first), and the image of the signature of
+ * each Director, put by that Director: the letters carry that of the Directeur signataire, once found clean by the antivirus.
+ */
+export const FIRM_SIGNATURE_MAX_BYTES = 2 * 1024 * 1024;
+const directorChoice = z.object({ id: z.string(), name: z.string(), image: z.boolean() });
+export const firmSignature = z.object({
+  /** A Director: chooses the Directeur signataire and puts their own image. */
+  canChoose: z.boolean(),
+  directors: z.array(directorChoice),
+  /** `chosen`: chosen in this setting; false when it is the Director in office created first. Null without any Director. */
+  signer: directorChoice.extend({ chosen: z.boolean() }).nullable(),
+  /** One's own image, for a Director: the one in use, and a newer one not used (yet). Null for the others. */
+  own: z
+    .object({
+      shown: z.object({ on: z.iso.date(), size: z.string() }).nullable(),
+      latest: z.object({ on: z.iso.date(), status: z.enum(['PENDING', 'INFECTED', 'FAILED']) }).nullable(),
+    })
+    .nullable(),
+});
+export type FirmSignature = z.infer<typeof firmSignature>;
+/** `current`: the Directeur signataire shown when the choice was confirmed; 409 if it changed meanwhile. */
+export const firmSignerBody = z.object({ directorId: z.uuid(), current: z.uuid().nullable() });
+/** A PNG or a JPEG as the whole body, 2 Mo at most: its real type is checked by the API. */
+export const signatureImageBody = z.custom<Uint8Array>(
+  (value) => value instanceof Uint8Array && value.byteLength > 0 && value.byteLength <= FIRM_SIGNATURE_MAX_BYTES,
+  { error: 'Cette image est vide ou dépasse 2 Mo.' },
+);

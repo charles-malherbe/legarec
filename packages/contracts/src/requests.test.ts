@@ -307,6 +307,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /interest-rates/removal': [{ kind: 'ECB', validFrom: '2026-07-01', expected: 215 }],
     'POST /documents/import': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
     'POST /creditors/:id/agreement': [new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])],
+    'POST /firm-signature/image': [new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+    'PUT /firm-signature/signer': [{ directorId: '0193a7f2-6c1e-7b3d-9f40-2b8e5d1c7a90', current: null }],
     'POST /documents/compose': [
       { ...letter, template: 'FORMAL_NOTICE', caseIds: ['demo'], filters: null, expected: 1 },
       { ...letter, template: 'FRIENDLY', caseIds: null, filters: { creditor: 'md', age: '31-60' }, expected: 13 },
@@ -478,6 +480,7 @@ const FILES = [
   'POST /portal/imports',
   'POST /imports/creditors/:id',
   'POST /creditors/:id/agreement',
+  'POST /firm-signature/image',
 ];
 const ROUTES = (Object.keys(BODIES) as Portal[]).flatMap((portal) =>
   Object.entries(BODIES[portal] as Record<string, readonly unknown[]>)

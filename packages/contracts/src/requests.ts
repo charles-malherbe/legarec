@@ -30,7 +30,7 @@ import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
-import { newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret } from './settings';
+import { firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import { billingType, memberChanges, newMember, reportCommentDecision, reportPdfBody, scheduledReportBody, staffRole } from './steering';
 import { cents } from './money';
 
@@ -329,6 +329,9 @@ export const REQUEST_BODIES = {
     'POST /creditors/:id/amendments': mandateAmendment,
     // The signed mandate agreement (question 198): a PDF, its real type checked by the API.
     'POST /creditors/:id/agreement': fileBody,
+    // « Signature des courriers » (questions 308 and 378): the Directeur signataire, and one's own image (PNG or JPEG).
+    'PUT /firm-signature/signer': firmSignerBody,
+    'POST /firm-signature/image': signatureImageBody,
     'POST /creditors/:id/bank-accounts': bankAccountChange,
     'POST /creditors/:id/bank-accounts/:accountId/confirm': bankAccountConfirmation,
     'POST /cases': newCase,

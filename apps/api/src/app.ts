@@ -16,6 +16,7 @@ export const UPLOADS = [
   /^\/partner\/portal\/imports$/u,
   /^\/staff\/imports\/creditors\/[^/]+$/u,
   /^\/staff\/creditors\/[^/]+\/agreement$/u,
+  /^\/staff\/firm-signature\/image$/u,
 ];
 import { NestLogger } from './platform/logging/logger';
 

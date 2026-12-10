@@ -1,4 +1,6 @@
 import { letterAmount, letterTotals, letterSchedule, type LetterRecipient } from '@legarec/contracts';
+import { PUBLIC_DATA } from '@legarec/platform';
+import { http, HttpResponse } from 'msw';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -70,6 +72,27 @@ it('confirms a registered letter and recalls the first letter', async () => {
   expect(dialog.queryByText(/refacturable/)).toBeNull();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer' }));
   expect(await screen.findByText('Document généré et envoyé à Bâtiplus SAS.')).toBeVisible();
+});
+it('compares the address with the Sirene register in the confirmation of a registered letter to one debtor (question 342)', async () => {
+  const asked: string[] = [];
+  server.use(
+    http.get(PUBLIC_DATA.companies, ({ request }) => {
+      asked.push(new URL(request.url).searchParams.get('q') ?? '');
+      const place = { siret: '51233487100088', etat_administratif: 'A', numero_voie: '3', type_voie: 'RUE', libelle_voie: 'DES LILAS', code_postal: '75011', libelle_commune: 'PARIS' };
+      return HttpResponse.json({ results: [{ siren: '512334871', nom_complet: 'BATIPLUS', etat_administratif: 'A', siege: place, matching_etablissements: [place] }] });
+    }),
+  );
+  openAs('cl', '/documents/rediger');
+  await screen.findByText('LR-2026-0142');
+  await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
+  const dialog = await inDialog();
+  expect(dialog.getByText('Répertoire Sirene').parentElement?.textContent).toMatch(/^Répertoire SireneAdresse différente du répertoire : 3 rue des Lilas, 75011 Paris$/iu);
+  expect(asked).toEqual(['51233487100088']);
+  await userEvent.keyboard('{Escape}');
+  // A plain letter, or an individual: no line.
+  await userEvent.selectOptions(screen.getByLabelText('Envoi'), 'Courrier simple (MySendingBox)');
+  await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
+  expect((await inDialog()).queryByText('Répertoire Sirene')).toBeNull();
 });
 it('blocks a reminder without a first letter and hides the indemnity for an individual', async () => {
   openAs('cl', '/documents/rediger');

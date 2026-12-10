@@ -18,7 +18,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { demoPdf } from '../demoPdf';
 import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
-import { actsOn, readable } from './cases';
+import { actsOn, readable, registerOfCase } from './cases';
 import { offeredTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -250,6 +250,8 @@ const r = (
   firstLetter,
   interest,
   invoices: invoices.map(([number, due, euros]) => ({ number, due, amount: euros * 100 })),
+  // Read from the case when the list is served (question 342).
+  register: null,
 });
 const RECIPIENTS = [
   r('demo', 'Bâtiplus SAS', 'M. Julien Ferrand', ['12 rue des Artisans', '69007 Lyon'], 'Matériaux Delta', 'LGR-2026-00142', '2026-11-12', 136600, [
@@ -535,7 +537,7 @@ export const documentHandlers = [
       const params = new URL(request.url).searchParams;
       return HttpResponse.json({
         firm: { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]' },
-        recipients: RECIPIENTS.filter((item) => allowed.includes(item.caseId)),
+        recipients: RECIPIENTS.filter((item) => allowed.includes(item.caseId)).map((item) => ({ ...item, register: registerOfCase(item.caseId) })),
         batch: session.role === 'COLLECTION_MANAGER' ? { creditors: BATCH_CREDITORS, ...batchOf(params.get('creditor') ?? '', params.get('age') ?? '') } : null,
       });
     }),

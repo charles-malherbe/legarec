@@ -1,8 +1,11 @@
 {{!--
-  Signature d'un courrier (modèles du cabinet, 06/12/2026) : le service, sans signature scannée. Posée devant les mentions
-  dans les courriers seulement (`src/letters/layout.ts`) : les e-mails citent les mentions sans elle.
+  Signature d'un courrier (modèles du cabinet, 06/12/2026) : le service. Avec l'image de la signature du Directeur
+  signataire déposée dans Paramètres › Cabinet (questions 308 et 378), l'image sous « Pour le cabinet … » ; sans elle, le
+  rendu d'avant. Posée devant les mentions dans les courriers seulement (`src/letters/layout.ts`) : les e-mails citent
+  les mentions sans elle.
 --}}
 <div class="signature">
   <p class="for">Pour le cabinet {{cabinet.nom}},</p>
+  {{#if (signatureImage this)}}<img class="signed" src="{{{signatureImage this}}}" alt="Signature">{{/if}}
   <p class="who">Service recouvrement</p>
 </div>

@@ -22,14 +22,6 @@ afterEach(() => {
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 
 describe('settings', () => {
-  it('searches the hub and never shows online payment', async () => {
-    openAs('cl', '/parametres');
-    expect(await screen.findByRole('link', { name: /Cabinet/ })).toBeVisible();
-    expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
-    expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
-    expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
-  });
   it('saves the plan threshold under the administrative delegation, with undo', async () => {
     openAs('cl', '/parametres/regles');
     expect(await screen.findByText(/Pour le compte du Directeur/)).toBeVisible();
@@ -947,5 +939,44 @@ describe('telephony settings', () => {
   it('leaves Ouvrir 3CX greyed while no address is typed', async () => {
     openAs('cl', '/appels');
     expect(await screen.findByRole('button', { name: 'Ouvrir 3CX' })).toBeDisabled();
+  });
+});
+
+describe('signature of the letters', () => {
+  it('lets a Director choose the Directeur signataire and put the image of their signature (questions 308 and 378)', async () => {
+    openAs('ad', '/parametres/cabinet');
+    const card = within((await screen.findByRole('heading', { name: 'Signature des courriers' })).closest('section') ?? document.body);
+    expect(await card.findByText('Par défaut : le premier Directeur en fonction.')).toBeVisible();
+    expect(card.getByText('Aucune image de sa signature : courriers signés « Service recouvrement ».')).toBeVisible();
+    await userEvent.selectOptions(card.getByLabelText('Directeur signataire'), 'Julien Morel');
+    await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Marie Dubreuil')).toBeVisible();
+    expect(dialog.getByText('Julien Morel')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Changer le signataire' }));
+    expect(await screen.findByText('Julien Morel signe désormais pour le cabinet.')).toBeVisible();
+    await waitFor(() => expect(card.queryByText('Par défaut : le premier Directeur en fonction.')).toBeNull());
+    // One's own image, after a confirmation, then the antivirus.
+    await userEvent.upload(card.getByLabelText('Déposez l’image de votre signature'), new File(['png'], 'signature.png', { type: 'image/png' }));
+    await userEvent.click(card.getByRole('button', { name: 'Déposer l’image' }));
+    const put = await inDialog();
+    expect(put.getByText(/^signature\.png/)).toBeVisible();
+    await userEvent.click(put.getByRole('button', { name: 'Déposer' }));
+    expect(await card.findByText(/Nouvelle image en cours d’analyse antivirus/)).toBeVisible();
+  });
+  it('shows who signs to the other roles, without anything to change', async () => {
+    openAs('cl', '/parametres/cabinet');
+    expect(await screen.findByText('Directeur signataire : Marie Dubreuil')).toBeVisible();
+    expect(screen.queryByLabelText('Directeur signataire')).toBeNull();
+    expect(screen.queryByText('Déposez l’image de votre signature')).toBeNull();
+    expect((await call('cl', '/firm-signature/signer', { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000b', current: null }, 'PUT')).status).toBe(403);
+  });
+  it('searches the hub and never shows online payment', async () => {
+    openAs('cl', '/parametres');
+    expect(await screen.findByRole('link', { name: /Cabinet/ })).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
+    expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
   });
 });

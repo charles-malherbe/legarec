@@ -160,6 +160,10 @@ export const AUDIT_ACTIONS = {
   // Signed mandate agreement (question 198)
   CREDITOR_AGREEMENT_UPLOADED: 'Convention de mandat signée déposée',
   CREDITOR_AGREEMENT_DOWNLOADED: 'Convention de mandat signée téléchargée',
+  // Signature of the letters (questions 308 and 378)
+  FIRM_SIGNER_CHANGED: 'Directeur signataire changé',
+  DIRECTOR_SIGNATURE_UPLOADED: 'Image de signature d’un Directeur déposée',
+  DIRECTOR_SIGNATURE_WITHDRAWN: 'Image de signature d’un Directeur retirée',
   CREDIT_NOTE_DRAFT_SAVED: 'Brouillon d’avoir enregistré',
   CREDIT_NOTE_DRAFT_DELETED: 'Brouillon d’avoir supprimé',
   // Invoices typed by hand (question 298)

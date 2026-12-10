@@ -27,11 +27,13 @@ import {
   type LetterTemplate,
 } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, LienTelephone, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import { registerLine, sireneQuery } from '../cases/RegisterCard';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Documents.module.css';
 
@@ -117,6 +119,8 @@ function StepTitle({ number, label }: { number: number; label: string }) {
 function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const change = useChange();
   const confirm = useConfirm();
+  const queryClient = useQueryClient();
+  const [comparing, setComparing] = useState(false);
   const toast = useToast();
   const [template, setTemplate] = useState<LetterTemplate>('FORMAL_NOTICE');
   // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026); the formal notice always is.
@@ -196,7 +200,24 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     months,
     options: { table, pay, indemnity: indemnity && allowsIndemnity },
   });
-  const send = () =>
+  /**
+   * A registered letter to one debtor compares the address of the case with the Sirene register (question 342, answered on
+   * 07/12/2026), as on the case: read as soon as the letter is chosen, the SIRET alone leaving the browser. Information
+   * only: nothing stops the letter. A grouped sending has no such line.
+   */
+  const registered = channel.startsWith('Lettre recommandée');
+  const register = !batch && registered ? recipient.register : null;
+  useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: register !== null });
+  const send = async () => {
+    let compared: { k: string; v: string }[] = [];
+    if (register) {
+      setComparing(true);
+      try {
+        compared = [await registerLine(queryClient, register.siret, recipient.address.join(', '))];
+      } finally {
+        setComparing(false);
+      }
+    }
     confirm({
       title: downloadOnly
         ? `Générer ${batch ? `${count} documents` : 'ce document'} ?`
@@ -209,6 +230,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
       details: [
         { k: 'Modèle', v: definition.label },
         { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
+        ...compared,
         ...selection,
         { k: 'Envoi', v: channel },
         ...(excluded > 0 ? [{ k: 'Exclus', v: `${excluded} débiteurs sans premier courrier` }] : []),
@@ -229,6 +251,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
         );
       },
     });
+  };
   const generate = () =>
     confirm({
       title: `Générer ${batch ? `${fileCount} documents` : 'ce document'} ?`,
@@ -485,7 +508,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <Bouton
               label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
               disabled={blocked}
-              onPress={send}
+              loading={comparing}
+              onPress={() => void send()}
             />
           </div>
         </div>

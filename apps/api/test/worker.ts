@@ -284,6 +284,7 @@ export function startMailWorker(
             pdf: { render: (html) => (letterPages.push(html), pdf.render(html)) },
             templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
             portal: test.config.DEBTOR_PORTAL_URL,
+            storage: storageFor(test.config),
           }),
           storage: storageFor(test.config),
         },
@@ -322,7 +323,7 @@ export function startMailWorker(
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
-      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url)), storageFor(test.config)),
       ...billingPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),

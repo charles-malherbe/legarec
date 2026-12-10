@@ -680,6 +680,11 @@ const registerOf = (item: Stored): CaseDetail['register'] => {
   const siret = detailsOf(item).siret;
   return item.identifier !== 'Particulier' && /^\d{14}$/u.test(siret) ? { kind: 'COMPANY', siret } : null;
 };
+/** As the API in Rédiger un courrier (question 342): the SIRET of the case, for the line « Répertoire Sirene ». */
+export const registerOfCase = (caseId: string): CaseDetail['register'] => {
+  const item = cases.find((candidate) => candidate.id === caseId);
+  return item ? registerOf(item) : null;
+};
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
@@ -1284,8 +1289,9 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/:id/address/confirm',
-    // As the API (lot 7): whoever acts on the case; the letter shown, or 409.
+    // As the API (lot 7): the Director and the manager, from a case they act on (question 341); the letter shown, or 409.
     acting(async (item, session, { request }) => {
+      if (!opens(session)) return forbidden();
       const parsed = addressConfirmation.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['sending'] }, { status: 422 });
       if (addressChecks.get(item.id)?.sending !== parsed.data.sending) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
