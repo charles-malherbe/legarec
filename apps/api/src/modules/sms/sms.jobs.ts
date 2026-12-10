@@ -295,33 +295,3 @@ async function record(tx: Transaction, vault: Vault, sms: IncomingSms): Promise<
   }
   return true;
 }
-
-/** One SMS for the alerts taken together (question 247): what happened, never who nor which account. */
-export function directorAlertText(kinds: readonly string[]): string {
-  const support = kinds.filter((kind) => kind === 'SUPPORT_ACTION').length;
-  const parts = [
-    ...(support === 1 ? ["un compte de l'équipe a été dépanné"] : support > 1 ? [`${support} dépannages de comptes de l'équipe`] : []),
-    ...(kinds.includes('DEBTOR_ACCESS_ALERT') ? ['plus de 200 échecs de connexion en une heure au portail de paiement'] : []),
-  ];
-  return `Legarec, alerte de sécurité : ${parts.join(' ; ')}. Détails dans les notifications de votre espace.`;
-}
-
-/**
- * Every minute, the alerts of the Director not yet sent by SMS (questions 113 and 114): taken once in the database, then
- * sent once; one that SMS Partner refuses stays in the application, where it was told first.
- */
-export async function sendDirectorAlerts(asWorker: Run, parts: Omit<SmsParts, 'portal'> & { logger: AppLogger }): Promise<number> {
-  const taken = await asWorker((tx) => tx.$queryRaw<{ phone: string; kind: string }[]>`SELECT * FROM app.take_director_alerts()`);
-  if (!taken.length) return 0;
-  try {
-    const api = await accountOf(asWorker, parts);
-    // Each Director in office who gave a number gets their own (several Directors, 07/12/2026).
-    const byPhone = new Map<string, string[]>();
-    for (const row of taken) byPhone.set(row.phone, [...(byPhone.get(row.phone) ?? []), row.kind]);
-    for (const [phone, kinds] of byPhone) await api.send(internationalOf(phone), directorAlertText(kinds));
-    return taken.length;
-  } catch (error) {
-    parts.logger.warn({ errorType: error instanceof SmsRefused ? error.code : error instanceof TryLater ? 'NO_KEY' : 'SMS_FAILED' }, 'director alert not sent');
-    return 0;
-  }
-}

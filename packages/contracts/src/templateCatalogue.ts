@@ -20,10 +20,8 @@ export type StoredTemplate = Omit<
   | 'status'
   | 'pending'
   | 'custom'
-  | 'hideable'
   | 'hidden'
-  | 'removable'
-  | 'kept'
+  | 'whileHidden'
 > & {
   isReminder: boolean;
 };

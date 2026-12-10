@@ -2925,10 +2925,6 @@
                     },
                     "quietHours": {
                       "type": "boolean"
-                    },
-                    "alertPhone": {
-                      "nullable": true,
-                      "type": "string"
                     }
                   },
                   "required": [
@@ -2940,8 +2936,7 @@
                     "sessions",
                     "notifications",
                     "dailySummary",
-                    "quietHours",
-                    "alertPhone"
+                    "quietHours"
                   ],
                   "additionalProperties": false
                 }
@@ -17871,16 +17866,10 @@
                           "custom": {
                             "type": "boolean"
                           },
-                          "hideable": {
-                            "type": "boolean"
-                          },
                           "hidden": {
                             "type": "boolean"
                           },
-                          "removable": {
-                            "type": "boolean"
-                          },
-                          "kept": {
+                          "whileHidden": {
                             "nullable": true,
                             "type": "string"
                           }
@@ -17893,10 +17882,8 @@
                           "date",
                           "uses",
                           "custom",
-                          "hideable",
                           "hidden",
-                          "removable",
-                          "kept"
+                          "whileHidden"
                         ],
                         "additionalProperties": false
                       }
@@ -18010,16 +17997,10 @@
                     "custom": {
                       "type": "boolean"
                     },
-                    "hideable": {
-                      "type": "boolean"
-                    },
                     "hidden": {
                       "type": "boolean"
                     },
-                    "removable": {
-                      "type": "boolean"
-                    },
-                    "kept": {
+                    "whileHidden": {
                       "nullable": true,
                       "type": "string"
                     },
@@ -18234,10 +18215,8 @@
                     "date",
                     "uses",
                     "custom",
-                    "hideable",
                     "hidden",
-                    "removable",
-                    "kept",
+                    "whileHidden",
                     "kind",
                     "registered",
                     "quote",
@@ -18271,28 +18250,6 @@
         ],
         "x-access": {
           "portal": "staff"
-        }
-      },
-      "delete": {
-        "operationId": "TemplatesController_remove",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "templates"
-        ],
-        "x-access": {
-          "portal": "staff",
-          "roles": [
-            "DIRECTOR"
-          ],
-          "delegations": [
-            "ADMINISTRATIVE"
-          ],
-          "office": true
         }
       }
     },

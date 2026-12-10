@@ -13,7 +13,7 @@ const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 /** Import, restore, submit: the Director and the manager (PostgreSQL checks it again). */
 const Edits = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
-/** Hide, show again, remove: whoever validates templates (05/12/2026), the Director or the administrative delegate. */
+/** Hide, show again: whoever validates templates (05/12/2026), the Director or the administrative delegate. */
 const Validates = () => StaffOrOfficeDelegate(['ADMINISTRATIVE'], 'DIRECTOR');
 /** Tests sent to oneself, per account. */
 const TESTS: RateLimit = { name: 'template-tests', max: 20, seconds: 3_600 };
@@ -61,17 +61,7 @@ export class TemplatesController {
     return this.templates.create(name, kind);
   }
 
-  /** Removed logically (05/12/2026): the firm's own and those of the catalogue used by hand only; versions kept. */
-  @Delete(':id')
-  @Validates()
-  @Commits()
-  @HttpCode(204)
-  @ApiNoContentResponse()
-  remove(@Param('id') id: string) {
-    return this.templates.remove(id);
-  }
-
-  /** Offered neither to send nor to generate (05/12/2026); kept with its versions. */
+  /** Offered neither to send nor to generate (05/12/2026); kept with its versions. No template is removed (question 290). */
   @Post(':id/hide')
   @Validates()
   @Commits()

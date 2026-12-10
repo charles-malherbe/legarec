@@ -469,7 +469,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
-              'Historique : toutes les actions, avec leur auteur.',
+              'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès.',
               'Documents : courriers, pièces et quittances du dossier.',
             ],
@@ -1677,8 +1677,8 @@ export const ARTICLES: Article[] = [
     slug: 'modeles-de-documents',
     category: 'documents',
     title: 'Modifier un modèle de document',
-    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider, masquer ou supprimer.',
-    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
+    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer. Aucun modèle ne se supprime.',
+    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider et masquer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
       { label: 'Champs de fusion', href: '/parametres/champs-de-fusion' },
@@ -1706,20 +1706,19 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'actions',
-        title: 'Afficher, masquer ou supprimer un modèle',
+        title: 'Afficher ou masquer un modèle',
         blocks: [
           {
             kind: 'list',
             items: [
               '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
-              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques continuent de l’utiliser. « Annuler » dans le message, ou « Réafficher » plus tard.',
-              '« Supprimer » demande une confirmation. Le modèle disparaît de la liste ; l’historique et les documents déjà générés restent intacts.',
+              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
             ],
           },
           {
             kind: 'p',
-            text: 'Un modèle utilisé par les relances automatiques ou un scénario ne se supprime pas : masquez-le. La facture de commission mensuelle et la mise en demeure, indispensables à un envoi obligatoire, ne se masquent ni ne se suppriment. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
+            text: 'Aucun modèle ne se supprime : tout modèle se masque, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer est réservé au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },
@@ -1900,7 +1899,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, poste 3CX, langue et fuseau horaire.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
@@ -1927,6 +1926,10 @@ export const ARTICLES: Article[] = [
               'Une notification non lue est en gras, avec un filet à gauche. Son bouton (« Rapprocher », « Répondre »…) ouvre la page concernée et la marque comme lue ; « Marquer comme lue » ou « Marquer comme non lue » change seulement son état.',
               'Les catégories et « Non lues uniquement » filtrent la liste ; « Tout marquer comme lu » se défait avec « Annuler ».',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Directeur : le dépannage d’un compte de l’équipe fait par quelqu’un d’autre que son titulaire, et plus de 200 échecs de connexion en une heure au portail de paiement, arrivent en notification et par un e-mail « Alerte de sécurité » à l’adresse de votre compte, sans nom ni compte, au plus une fois par minute. Aucune alerte ne part par SMS.',
           },
         ],
       },

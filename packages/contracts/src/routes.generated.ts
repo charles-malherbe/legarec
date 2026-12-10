@@ -3562,7 +3562,7 @@ export interface paths {
         get: operations["TemplatesController_detail"];
         put?: never;
         post?: never;
-        delete: operations["TemplatesController_remove"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5482,7 +5482,6 @@ export interface operations {
                         }[];
                         dailySummary: boolean;
                         quietHours: boolean;
-                        alertPhone: string | null;
                     };
                 };
             };
@@ -11434,10 +11433,8 @@ export interface operations {
                             date: string;
                             uses: number;
                             custom: boolean;
-                            hideable: boolean;
                             hidden: boolean;
-                            removable: boolean;
-                            kept: string | null;
+                            whileHidden: string | null;
                         }[];
                     };
                 };
@@ -11506,10 +11503,8 @@ export interface operations {
                         date: string;
                         uses: number;
                         custom: boolean;
-                        hideable: boolean;
                         hidden: boolean;
-                        removable: boolean;
-                        kept: string | null;
+                        whileHidden: string | null;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;
@@ -11561,23 +11556,6 @@ export interface operations {
                         }[];
                     };
                 };
-            };
-        };
-    };
-    TemplatesController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

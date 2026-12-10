@@ -240,6 +240,9 @@ describe('PageLegale', () => {
     // Completed on 07/12/2026 (proposition 30): every time of keeping, and what the providers tell of a message.
     expect(headings).toContain('Suivi des e-mails et des courriers');
     expect(screen.getByText(/Fichiers de créances importés mais jamais confirmés : 30 jours\./u)).toBeVisible();
+    // Question 349: the sign-in to the payment space noted in the history of the cases.
+    expect(headings).toContain('Consultation de l’espace de paiement');
+    expect(screen.getByText(/le créancier ne la voit pas/u)).toBeVisible();
   });
 
   it('stays a page of its own without the frame, its way back to the home of the portal', () => {

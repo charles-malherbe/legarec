@@ -97,26 +97,18 @@ function Profile({ data }: { data: AccountData }) {
   const user = useCurrentUser();
   const change = useChange();
   const toast = useToast();
-  // « Mobile (alertes SMS) »: the Director alone is told by SMS (dépannage d'un compte, accès en masse au portail).
-  const director = user.role === 'DIRECTOR';
   const [names, setNames] = useState({ firstName: user.firstName, lastName: user.lastName });
-  const [alertPhone, setAlertPhone] = useState(data.alertPhone ?? '');
   const [absence, setAbsence] = useState(data.absence);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const saveNames = async () => {
-    const body = director ? { ...names, alertPhone } : names;
-    const found = issues(profileForm, body);
+    const found = issues(profileForm, names);
     setErrors(found ?? {});
     if (found) return;
-    const before = { firstName: user.firstName, lastName: user.lastName, ...(director ? { alertPhone: data.alertPhone ?? '' } : {}) };
-    await change('/account/profile', { method: 'PUT', body });
+    const before = { firstName: user.firstName, lastName: user.lastName };
+    await change('/account/profile', { method: 'PUT', body: names });
     toast({
       message: 'Profil enregistré.',
-      undo: () =>
-        void change('/account/profile', { method: 'PUT', body: before }).then(() => {
-          setNames({ firstName: before.firstName, lastName: before.lastName });
-          setAlertPhone(data.alertPhone ?? '');
-        }),
+      undo: () => void change('/account/profile', { method: 'PUT', body: before }).then(() => setNames(before)),
     });
   };
   const saveAbsence = async () => {
@@ -162,18 +154,6 @@ function Profile({ data }: { data: AccountData }) {
                 readOnly
                 help="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
               />
-              {director && (
-                <Champ
-                  label="Mobile (alertes SMS)"
-                  type="tel"
-                  value={alertPhone}
-                  error={errors.alertPhone}
-                  autocomplete="tel"
-                  placeholder="06 00 00 00 00"
-                  help="Vous êtes prévenu par SMS du dépannage d’un compte de l’équipe et des échecs de connexion en masse au portail de paiement."
-                  onChange={setAlertPhone}
-                />
-              )}
             </div>
             <div>
               <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>

@@ -259,17 +259,6 @@ const templateIn = (code: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', t
   );
   return `/staff/templates/${code}${then}`;
 };
-let added = 0;
-/** A template added by the firm, another one each time, to be removed. */
-const customTemplate = async (test: TestApp) => {
-  const code = `perso-${(++added).toString(16).padStart(12, '0')}`;
-  await test.database.admin.query("INSERT INTO custom_templates (code, name, kind, created_by) VALUES ($1, $2, 'LETTER', $3)", [
-    code,
-    `Modèle de la matrice ${added}`,
-    test.s.manager,
-  ]);
-  return `/staff/templates/${code}`;
-};
 /** A template of billing, shown or hidden before each call, so that every role meets the same state. */
 const hiddenTemplate = (hidden: boolean, action: 'hide' | 'show') => async (test: TestApp) => {
   await test.database.admin.query("DELETE FROM hidden_templates WHERE code = 'fac-forfait'");
@@ -1400,8 +1389,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ name: `Relance ajoutée ${++named}`, kind: 'LETTER' }),
     expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }),
   },
-  // Hidden, shown again, removed: by whoever validates templates (05/12/2026), as the review.
-  'DELETE /staff/templates/:id': { path: customTemplate, expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }) },
+  // Hidden, shown again: by whoever validates templates (05/12/2026), as the review; none removed (question 290).
   'POST /staff/templates/:id/hide': {
     path: hiddenTemplate(false, 'hide'),
     expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
