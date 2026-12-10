@@ -1,0 +1,79 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetCalls } from '../../mocks/routes/calls';
+import { resetCases } from '../../mocks/routes/cases';
+import { call, mockApi, openAs } from '../../testing';
+
+vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
+mockApi();
+beforeEach(() => {
+  resetCalls();
+  resetCases();
+});
+const header = async () => (await screen.findByText(/^Campagne « .* » · téléphonie|^Campagne « [^»]* »$/u)).closest('header') ?? document.body;
+
+describe('the campaigns of calls (question 242)', () => {
+  it('are chosen with « Changer de campagne », whose cases follow the calls of the day', async () => {
+    openAs('cl', '/appels');
+    expect(await screen.findByText(/^Campagne « Appels du jour »/u)).toBeVisible();
+    expect(screen.queryByText('Campagne')).toBeNull();
+    await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
+    const list = await screen.findByRole('list', { name: 'Campagnes d’appels' });
+    await userEvent.click(within(list).getByRole('button', { name: /^Retards 60 j \+/u }));
+    expect(await screen.findByText(/^Campagne « Retards 60 j \+ »/u)).toBeVisible();
+    const rail = screen.queryByRole('button', { name: /Afficher la file d'appels$/u });
+    if (rail) await userEvent.click(rail);
+    expect((await screen.findAllByText(/^Campagne « Retards 60 j \+ » · \d+ jours de retard$/u)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Campagne').length).toBeGreaterThan(0);
+    // Back to the calls of the day.
+    await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
+    await userEvent.click(within(await screen.findByRole('list', { name: 'Campagnes d’appels' })).getByRole('button', { name: /^Appels du jour/u }));
+    expect(await screen.findByText(/^Campagne « Appels du jour »/u)).toBeVisible();
+  });
+
+  it('are chosen by a claims officer, who neither creates nor archives them', async () => {
+    openAs('hb', '/appels');
+    await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
+    const list = await screen.findByRole('list', { name: 'Campagnes d’appels' });
+    expect(within(list).getByRole('button', { name: /^Retards 60 j \+/u })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Nouvelle campagne' })).toBeNull();
+    expect(within(list).queryByRole('button', { name: /^Archiver/u })).toBeNull();
+  });
+
+  it('are created and archived by the Responsable du recouvrement, archiving undone by its toast', async () => {
+    openAs('cl', '/appels');
+    await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouvelle campagne' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la campagne' }));
+    expect(await screen.findByText('Donnez un nom à la campagne.')).toBeVisible();
+    await userEvent.type(screen.getByLabelText(/^Nom de la campagne/u), 'retards 60 j +');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la campagne' }));
+    expect(await screen.findByText('Une campagne proposée porte déjà ce nom.')).toBeVisible();
+    await userEvent.clear(screen.getByLabelText(/^Nom de la campagne/u));
+    await userEvent.type(screen.getByLabelText(/^Nom de la campagne/u), 'Gros retards');
+    await userEvent.clear(screen.getByLabelText(/^Retard minimal/u));
+    await userEvent.type(screen.getByLabelText(/^Retard minimal/u), '90');
+    await userEvent.type(screen.getByLabelText(/^Montant dû minimal/u), '5 000');
+    await userEvent.selectOptions(screen.getByLabelText(/^Créancier/u), 'TransAlp Leasing');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la campagne' }));
+    expect(await screen.findByText(/^Campagne « Gros retards »/u)).toBeVisible();
+
+    await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
+    const list = await screen.findByRole('list', { name: 'Campagnes d’appels' });
+    expect(within(list).getByText(/^90 jours de retard ou plus · 5\s000\s€ dus ou plus · TransAlp Leasing$/u)).toBeVisible();
+    await userEvent.click(within(list).getByRole('button', { name: 'Archiver la campagne Gros retards' }));
+    expect(await screen.findByText('Campagne « Gros retards » archivée : elle n’est plus proposée.')).toBeVisible();
+    // Archived while chosen: back to the calls of the day.
+    expect(await screen.findByText(/^Campagne « Appels du jour »/u)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await vi.waitFor(async () => expect(((await (await call('cl', '/calls/campaigns')).json()) as { campaigns: { name: string }[] }).campaigns.map((item) => item.name)).toContain('Gros retards'));
+  });
+
+  it('are created by the Director and the manager only, in the simulation as in the API', async () => {
+    const body = { name: 'Essai', minDaysLate: 30, minAmount: null, creditorId: null };
+    expect((await call('hb', '/calls/campaigns', body)).status).toBe(403);
+    expect((await call('dev', '/calls/campaigns')).status).toBe(403);
+    expect((await call('ad', '/calls/campaigns', body)).status).toBe(201);
+  });
+});

@@ -850,3 +850,18 @@ enum CallOutcome {
 
   @@map("call_outcome")
 }
+
+// Campaigns of calls (question 242): a name and who it gathers, read by the page Appels. Created and archived by the
+// Director and the Responsable du recouvrement (policies of the migration `call_campaigns`).
+model CallCampaign {
+  id             String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  name           String
+  minDaysLate    Int       @map("min_days_late")
+  minAmountCents BigInt?   @map("min_amount_cents")
+  creditorId     String?   @map("creditor_id") @db.Uuid
+  createdById    String    @default(dbgenerated("app.user_id()")) @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+
+  @@map("call_campaigns")
+}

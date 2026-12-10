@@ -1,12 +1,22 @@
-import { callsData, incomingCall, REQUEST_BODIES } from '@legarec/contracts';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, StreamableFile } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { callCampaigns, callsData, callsQuery, incomingCall, REQUEST_BODIES } from '@legarec/contracts';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
+import {
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
 import type { z } from 'zod';
 import { AnyStaff, Staff } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import type { StaffActor } from '../account/account.service';
 import { CallsService } from './calls.service';
+import { CallCampaigns } from './campaigns';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -16,13 +26,49 @@ const me = () => currentActor() as StaffActor;
 @ApiTags('calls')
 @Controller('staff/calls')
 export class CallsController {
-  constructor(@Inject(CallsService) private readonly calls: CallsService) {}
+  constructor(
+    @Inject(CallsService) private readonly calls: CallsService,
+    @Inject(CallCampaigns) private readonly campaigns: CallCampaigns,
+  ) {}
 
+  /** The queue of the day, and the cases of the campaign chosen (`?campaign=`, question 242). */
   @Get()
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @ApiOkResponse({ standardSchema: callsData })
-  queue() {
-    return this.calls.queue(me());
+  queue(@Query({ schema: callsQuery }) { campaign }: z.infer<typeof callsQuery>) {
+    return this.calls.queue(me(), campaign);
+  }
+
+  /** The campaigns offered by « Changer de campagne » (question 242). */
+  @Get('campaigns')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ApiOkResponse({ standardSchema: callCampaigns })
+  campaignList() {
+    return this.campaigns.list();
+  }
+
+  /** A new campaign: the Director and the Responsable du recouvrement. */
+  @Post('campaigns')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @Commits()
+  @ApiCreatedResponse({ description: 'Identifiant de la campagne.' })
+  @ApiForbiddenResponse({ description: 'FORBIDDEN' })
+  @ApiConflictResponse({ description: 'NAME_TAKEN : une campagne proposée porte déjà ce nom.' })
+  @ApiUnprocessableEntityResponse({ description: 'INVALID : créancier inconnu.' })
+  addCampaign(@Body({ schema: bodies['POST /calls/campaigns'] }) body: In<'POST /calls/campaigns'>): Promise<{ id: string }> {
+    return this.campaigns.add(body);
+  }
+
+  /** Archived, or taken back by the « Annuler » of its toast. */
+  @Put('campaigns/:id')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'NOT_FOUND' })
+  @ApiConflictResponse({ description: 'NAME_TAKEN : une campagne proposée porte déjà ce nom.' })
+  async archiveCampaign(@Param('id') id: string, @Body({ schema: bodies['PUT /calls/campaigns/:id'] }) body: In<'PUT /calls/campaigns/:id'>) {
+    await this.campaigns.archive(id, body.archived);
   }
 
   /** Asked every 5 seconds by every page of the team: nothing, or the call ringing on one's extension. */

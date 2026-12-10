@@ -279,6 +279,10 @@ describe('rights of the roles inside', () => {
       'director_signatures INSERT (director_id, kind, scan_status, sha256, size_bytes, storage_key)',
       'director_signatures SELECT (created_at, director_id, id, kind, scan_status, scanned_at, size_bytes, withdrawn_at)',
       'director_signatures UPDATE (withdrawn_at)',
+      // Campaigns of calls (question 242): read by whoever calls, created and archived by the Director and the manager (policies).
+      'call_campaigns INSERT (creditor_id, min_amount_cents, min_days_late, name)',
+      'call_campaigns SELECT (archived_at, created_at, created_by, creditor_id, id, min_amount_cents, min_days_late, name)',
+      'call_campaigns UPDATE (archived_at)',
       'creditor_bank_accounts INSERT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_cipher, iban_masked, id, on_behalf_of_id)',
       'creditor_bank_accounts SELECT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_masked, id, on_behalf_of_id, valid_from, valid_until)',
       'creditor_bank_accounts UPDATE (confirmed_at, confirmed_by, confirmed_with, valid_until)',
