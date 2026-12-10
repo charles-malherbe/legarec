@@ -26,6 +26,8 @@ export const shownExchange = (line: Exchange): Exchange => ({
   verified: line.verified,
   ...(line.author === undefined ? {} : { author: line.author }),
   ...(line.thread === undefined ? {} : { thread: line.thread }),
+  // A call whose recording is kept, for whoever may listen (question 385).
+  ...(line.recording === undefined ? {} : { recording: line.recording }),
 });
 
 /**
