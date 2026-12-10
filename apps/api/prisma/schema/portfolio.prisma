@@ -660,6 +660,7 @@ enum AiFeature {
   EMAIL_TRIAGE
   EMAIL_DRAFT
   CALL_SUMMARY
+  SMS_DRAFT
 
   @@map("ai_feature")
 }
@@ -703,7 +704,7 @@ model AiSuggestion {
   decidedAt     DateTime?  @map("decided_at") @db.Timestamptz(3)
   decidedFor    String?    @map("decided_for") @db.Uuid
   askedBy       String?    @map("asked_by") @db.Uuid
-  /// The message received that a sorting or a draft answers (EMAIL_TRIAGE, EMAIL_DRAFT).
+  /// The message received that a sorting or a draft answers (EMAIL_TRIAGE, EMAIL_DRAFT, SMS_DRAFT).
   exchangeId    String?    @map("exchange_id") @db.Uuid
   /// The call summarized (CALL_SUMMARY).
   callId        String?    @map("call_id") @db.Uuid

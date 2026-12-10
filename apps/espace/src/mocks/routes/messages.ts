@@ -271,6 +271,8 @@ const seedSms = (): SmsThread[] => [
       inc('2', 'Bonjour, j’ai demandé le RIB par mail mercredi, toujours rien reçu.', '10:38'),
       inc('3', 'Je peux payer cette semaine.', '10:42'),
     ],
+    // Question 376: the draft of the assistant may be asked.
+    ai: { draft: null, draftable: true },
   },
   {
     id: 's2',
@@ -297,6 +299,11 @@ const seedSms = (): SmsThread[] => [
       ),
       inc('2', 'Est-ce possible de décaler au 05/12 ? Mon salaire arrive le 4.', '09:15'),
     ],
+    // Question 376: a draft of the assistant already written, to apply or ignore.
+    ai: {
+      draft: "Bonjour, merci pour votre message. Nous étudions votre demande de report au 05/12 et revenons vers vous rapidement.",
+      draftable: false,
+    },
   },
   {
     id: 's3',
@@ -401,6 +408,8 @@ let sms = seedSms();
 const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
 export const mailState = { failNext: false, sentThisHour: 12 };
 /** The draft the worker writes for a message whose draft is asked (demonstration and tests). */
+/** The draft of an SMS the simulated assistant writes: short, in the basic alphabet of the phones. */
+const SMS_DRAFT = "Bonjour, merci pour votre message. Nous notons votre paiement prévu cette semaine. Bonne journée.";
 const LATER_DRAFT = 'Bonjour,\n\nMerci pour votre message, bien reçu. Nous l’étudions et revenons vers vous rapidement au sujet de votre dossier.';
 /** For the tests: a message sorted by the assistant, without a draft yet, for which one may be asked. */
 export const draftLater = (id: string) => {
@@ -701,7 +710,9 @@ export const messageHandlers = [
       return HttpResponse.json({
         threads: visible.map((item) => {
           const canAct = item.linked ? mayAnswer(session, item.caseId) : session.role === 'COLLECTION_MANAGER';
-          return { ...item, canAct, canLift: item.stopped && canAct && (session.role === 'COLLECTION_MANAGER' || session.role === 'DIRECTOR') };
+          // As the API: a draft may be asked only by whoever acts on the case, never for a number that answered STOP.
+          const ai = item.ai && (item.ai.draft !== null || (canAct && !item.stopped)) ? { ...item.ai, draftable: item.ai.draftable && canAct && !item.stopped } : null;
+          return { ...item, canAct, ai, canLift: item.stopped && canAct && (session.role === 'COLLECTION_MANAGER' || session.role === 'DIRECTOR') };
         }),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 64,
         portalLink: 'paiement.legarec.fr',
@@ -726,6 +737,19 @@ export const messageHandlers = [
       const { text, capOverride } = parsed.data;
       if (!mayGiveCapReason(session, capOverride)) return forbidden();
       item.messages = [...item.messages, out(`o${item.messages.length}`, text, `À l’instant · envoi en cours · ${session.firstName} ${session.lastName}`)];
+      // Answered: the draft of the assistant is no longer offered.
+      item.ai = null;
+      return done();
+    }, true),
+  ),
+  // As the API (question 376): asked for a conversation with a case acted on, written by the worker a moment later (here at once).
+  http.post(
+    '/api/sms/:id/ai-draft',
+    onSms((item) => {
+      if (!item.caseId) return HttpResponse.json({ code: 'NO_CASE' }, { status: 422 });
+      if (item.stopped) return HttpResponse.json({ code: 'STOPPED' }, { status: 409 });
+      if (!item.ai?.draftable) return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      item.ai = { draft: SMS_DRAFT, draftable: false };
       return done();
     }, true),
   ),

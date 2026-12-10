@@ -4060,6 +4060,7 @@
                               "CASE_SUMMARY",
                               "EMAIL_TRIAGE",
                               "EMAIL_DRAFT",
+                              "SMS_DRAFT",
                               "CALL_SUMMARY",
                               "IMPORT_COLUMNS",
                               "REPORT_COMMENT"
@@ -11703,6 +11704,24 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "ai": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "draft": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "draftable": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "draft",
+                              "draftable"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -11822,6 +11841,28 @@
     "/staff/sms/{id}/messages": {
       "post": {
         "operationId": "SmsController_send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "sms"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/sms/{id}/ai-draft": {
+      "post": {
+        "operationId": "SmsController_aiDraft",
         "parameters": [],
         "responses": {
           "204": {

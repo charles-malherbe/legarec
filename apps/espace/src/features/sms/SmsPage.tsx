@@ -1,6 +1,22 @@
 import { companyName, formatCents, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
-import { Alerte, Avatar, Badge, Bouton, Case, Champ, EtatListe, PageHeader, Pagination, Toolbar, useConfirm, useToast, type Tone } from '@legarec/ui';
-import { useState } from 'react';
+import {
+  Alerte,
+  Avatar,
+  Badge,
+  Bouton,
+  Case,
+  Champ,
+  EtatListe,
+  PageHeader,
+  Pagination,
+  SuggestionIA,
+  Toolbar,
+  useConfirm,
+  useToast,
+  type Tone,
+} from '@legarec/ui';
+import { useEffect, useState } from 'react';
+import { ApiError } from '../../app/api';
 import { useLocation } from 'react-router';
 import { Link } from 'react-router';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
@@ -28,6 +44,12 @@ const STATUS: Record<NonNullable<SmsThread['status']>, [string, Tone]> = {
   SETTLED: ['Réglé', 'success'],
 };
 const DRAFT_ID = 'sms-draft';
+/** After this long without a draft of the assistant, the screen stops reading again: the worker may be stopped. */
+const AI_WAIT_MS = 90_000;
+/** The draft of the assistant is there, or none will be written (refused by a guard, budget spent): nothing to wait for. */
+const settled = (item: SmsThread | undefined) => !item?.ai || item.ai.draft !== null || !item.ai.draftable;
+/** What became of the draft of the assistant on a conversation: applied (with the text it replaced), or ignored. */
+type Suggestion = { thread: string; status: 'applied' | 'ignored'; before: string };
 type Filter = 'all' | 'unread' | 'todo' | 'unlinked';
 const FILTERS: [Filter, string, (item: SmsThread) => boolean][] = [
   ['all', 'Toutes', (item) => item.linked],
@@ -42,7 +64,19 @@ export function SmsPage() {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const { data, isPending, error, refetch } = useApi(smsData, '/sms');
+  /** The conversation whose draft was asked to the assistant (question 376): read again until it comes. */
+  const [awaiting, setAwaiting] = useState<string | null>(null);
+  const { data, isPending, error, refetch } = useApi(smsData, '/sms', {
+    refetchInterval: (query) => (awaiting && !settled(query.state.data?.threads.find((item) => item.id === awaiting)) ? 4_000 : false),
+  });
+  useEffect(() => {
+    if (!awaiting) return;
+    const timer = window.setTimeout(() => setAwaiting((current) => (current === awaiting ? null : current)), AI_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [awaiting]);
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  /** The SMS starts from the draft of the assistant: said with the sending, for its journal. */
+  const [drafted, setDrafted] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   /** A conversation opened from the exchanges of a case (10/12/2026). */
@@ -80,11 +114,15 @@ export function SmsPage() {
   const pick = (item: SmsThread) => {
     setSelected(item.id);
     setDraft('');
+    setDrafted(false);
+    setSuggestion(null);
     if (item.unread > 0 && item.canAct !== false) void change(`/sms/${item.id}/read`);
   };
   const post = async (id: string, text: string, capOverride?: string) => {
-    await change(`/sms/${id}/messages`, { body: { text, ...(capOverride ? { capOverride } : {}) } });
+    await change(`/sms/${id}/messages`, { body: { text, ...(capOverride ? { capOverride } : {}), ...(drafted ? { aiDraft: true } : {}) } });
     setDraft('');
+    setDrafted(false);
+    setSuggestion(null);
     setCapped(null);
     toast({ message: capOverride ? 'SMS envoyé, en dérogation au plafond de contacts.' : 'SMS envoyé.' });
   };
@@ -135,11 +173,35 @@ export function SmsPage() {
         toast({ message: 'STOP levé : les SMS peuvent de nouveau partir vers ce numéro.' });
       },
     });
+  /** « Brouillon IA »: asked to the assistant, written by the worker, shown here a moment later; never sent by itself. */
+  const askDraft = async (item: SmsThread) => {
+    try {
+      await change(`/sms/${item.id}/ai-draft`);
+      setAwaiting(item.id);
+      toast({ message: 'Brouillon IA demandé : il s’affiche ici dans quelques instants.' });
+    } catch (error) {
+      const code = error instanceof ApiError ? (error.body as { code?: string } | null)?.code : null;
+      toast({
+        tone: 'danger',
+        message:
+          code === 'AI_OFF'
+            ? 'Les brouillons de l’IA sont désactivés.'
+            : code === 'AI_REFUSED'
+              ? 'Aucun autre brouillon n’est proposé pour ce SMS.'
+              : code === 'STOPPED'
+              ? 'Ce numéro a répondu STOP : aucun brouillon n’est proposé.'
+              : error instanceof ApiError && error.status === 429
+                ? 'Trop de demandes en une heure : réessayez plus tard.'
+                : 'La demande n’a pas abouti. Réessayez dans un instant.',
+      });
+    }
+  };
   // A read-only conversation offers no action at all.
   const canWrite = !!current?.linked && current.canAct !== false;
   const startNew = () => {
     const erased = draft;
     setDraft('');
+    setDrafted(false);
     document.getElementById(DRAFT_ID)?.focus();
     if (erased.trim()) toast({ message: 'Message effacé.', undo: () => setDraft(erased) });
   };
@@ -286,11 +348,56 @@ export function SmsPage() {
                   <div className={layout.chips}>
                     <span className={layout.muted}>Réponses rapides :</span>
                     {QUICK.map(([label, text]) => (
-                      <button key={label} type="button" className={layout.chip} onClick={() => setDraft(text)}>
+                      <button
+                        key={label}
+                        type="button"
+                        className={layout.chip}
+                        onClick={() => {
+                          setDraft(text);
+                          // The text no longer comes from the assistant.
+                          setDrafted(false);
+                        }}
+                      >
                         {label}
                       </button>
                     ))}
                   </div>
+                  {current.ai?.draft ? (
+                    <SuggestionIA
+                      title="Brouillon IA"
+                      subtitle="Réponse au dernier SMS reçu, d’après le dossier"
+                      status={suggestion?.thread === current.id ? suggestion.status : 'proposed'}
+                      appliedText="Brouillon inséré dans votre SMS : relisez-le et complétez-le avant d’envoyer."
+                      ignoredText="Brouillon ignoré."
+                      onApply={() => {
+                        const text = current.ai?.draft ?? '';
+                        setSuggestion({ thread: current.id, status: 'applied', before: draft });
+                        setDraft(text);
+                        setDrafted(true);
+                      }}
+                      onIgnore={() => setSuggestion({ thread: current.id, status: 'ignored', before: draft })}
+                      onUndo={() => {
+                        setDraft(suggestion?.thread === current.id ? suggestion.before : '');
+                        setDrafted(false);
+                        setSuggestion(null);
+                      }}
+                    >
+                      <p className={layout.body}>{current.ai.draft}</p>
+                    </SuggestionIA>
+                  ) : (
+                    current.ai && (
+                      <span className={layout.inline}>
+                        <Bouton
+                          variant="secondary"
+                          size="sm"
+                          icon="sparkle"
+                          label={awaiting === current.id && current.ai.draftable ? 'Brouillon IA en préparation…' : current.ai.draftable ? 'Brouillon IA' : 'Brouillon IA indisponible'}
+                          disabled={awaiting === current.id || !current.ai.draftable}
+                          onPress={() => void askDraft(current)}
+                        />
+                      </span>
+                    )
+                  )}
                   <Champ
                     fieldId={DRAFT_ID}
                     label="Votre SMS"
