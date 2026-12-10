@@ -1,4 +1,4 @@
-import { CSV_TYPE, exportFileName, type Session } from '@legarec/contracts';
+import { CSV_TYPE, exportFileName, holdsDelegation, type Session } from '@legarec/contracts';
 import { HttpResponse } from 'msw';
 import { currentSession } from './state';
 
@@ -27,3 +27,5 @@ export function guarded<Info extends { request: Request }>(
   };
 }
 export const staffWithCases = (session: Session) => session.role !== 'DEVELOPER' && session.role !== 'CREDITOR';
+/** As the API: the list and a case, the creditors, also read by the Developer for the Director with the administrative delegation (question 275). */
+export const readsCases = (session: Session) => staffWithCases(session) || (session.role === 'DEVELOPER' && holdsDelegation(session, 'ADMINISTRATIVE'));

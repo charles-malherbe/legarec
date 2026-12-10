@@ -14,7 +14,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * The registry of the requests of the debtors about their data. Written by whoever acts on the case; kept by the Director
- * and the manager acting for them. PostgreSQL checks who acts in each `app.gdpr_*` function.
+ * and the holders of the administrative delegation acting for them, the Developer as the manager (question 275); the
+ * erasure by the Director alone (question 248). PostgreSQL checks who acts in each `app.gdpr_*` function.
  */
 @ApiTags('gdpr')
 @Controller('staff/gdpr/requests')
@@ -83,9 +84,9 @@ export class GdprController {
     return { fileName: `export-rgpd-${id}.json`, content: row.data };
   }
 
-  /** What an erasure would anonymize (the number confirmed afterwards), and what stands in its way. */
+  /** What an erasure would anonymize (the number confirmed afterwards), and what stands in its way: the Director alone (question 248). */
   @Get(':id/erasure')
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @Staff('DIRECTOR')
   @ApiOkResponse({ standardSchema: gdprErasure })
   async erasure(@Param('id') id: string): Promise<z.infer<typeof gdprErasure>> {
     const [row] = await this.database.tx.$queryRaw<{ cases: number; digest: string; blockers: z.infer<typeof gdprErasure>['blockers']; homonyms: number }[]>`
@@ -99,7 +100,7 @@ export class GdprController {
    * its reasons while a claim or a legal obligation holds (article 17.3 of the RGPD), and if the count shown has changed.
    */
   @Post(':id/erasure')
-  @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
+  @Staff('DIRECTOR')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

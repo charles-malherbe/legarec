@@ -1,5 +1,8 @@
 import { canAccessBilling, canAccessTechnicalSettings, hasDelegation, holdsDelegation, type Session } from '@legarec/contracts';
 
+/** What the administrative delegation opens to the Developer, who reads there for the Director (question 275). */
+const DEVELOPER_READS = ['/creanciers', '/debiteurs'];
+
 /** Mirrors the API rules to show the refusal screen; the API is the real control. */
 export function canOpen(path: string, user: Session): boolean {
   if (path.startsWith('/parametres/techniques')) return canAccessTechnicalSettings(user);
@@ -9,7 +12,11 @@ export function canOpen(path: string, user: Session): boolean {
   if (path === '/debiteurs/nouveau' || /^\/creanciers\/(?:nouveau$|[^/]+\/modifier$)/u.test(path))
     return user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
   const caseRoutes = ['/creanciers', '/debiteurs', '/relances', '/echeanciers', '/contentieux', '/appels', '/e-mails', '/sms', '/documents', '/rapports'];
-  if (user.role === 'DEVELOPER') return !caseRoutes.some((route) => path.startsWith(route));
+  if (user.role === 'DEVELOPER') {
+    // Without the administrative delegation, no case at all; with it, the creditors and the debtors, read only.
+    if (holdsDelegation(user, 'ADMINISTRATIVE') && DEVELOPER_READS.some((route) => path.startsWith(route))) return true;
+    return !caseRoutes.some((route) => path.startsWith(route));
+  }
   return true;
 }
 
@@ -18,8 +25,7 @@ export function delegationFor(path: string, user: Session): string | null {
   if (path.startsWith('/parametres/techniques')) return hasDelegation(user, 'TECHNICAL') ? 'technique' : null;
   const administrative = ['/facturation', '/parametres', '/equipe'];
   if (administrative.some((route) => path.startsWith(route)) && hasDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
-  // The Developer's administrative delegation reads no case (04/12/2026).
-  const office = ['/parametres', '/equipe'];
-  if (office.some((route) => path.startsWith(route)) && holdsDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
+  // The Developer reads the creditors and the cases for the Director (question 275).
+  if (user.role === 'DEVELOPER' && DEVELOPER_READS.some((route) => path.startsWith(route)) && holdsDelegation(user, 'ADMINISTRATIVE')) return 'administrative';
   return null;
 }

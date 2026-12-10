@@ -76,6 +76,25 @@ describe('what Resend answers', () => {
     expect((JSON.parse(bodies[0]!) as { tags: unknown }).tags).toEqual([{ name: 'sending_id', value: '0193a4c7-8f1e-7c3a-9b2d-5e6f7a8b9c0d' }]);
   });
 
+  it('carries one file or several, in their order, each by its name and its content', async () => {
+    const bodies: string[] = [];
+    const http: HttpClient = (_url, init) => (bodies.push(init.body), Promise.resolve({ status: 200, json: () => Promise.resolve({ id: 'ref' }) }));
+    const client = new ResendClient(http);
+    const pdf = { filename: 'rapport-2027-02-28.pdf', content: new TextEncoder().encode('%PDF-') };
+    const csv = { filename: 'rapports-2027-02-28.csv', content: new TextEncoder().encode('a;b') };
+    await client.send('re_test_key', message, 'scheduled-report/1', undefined, [pdf, csv]);
+    await client.send('re_test_key', message, 'sending/1', undefined, pdf);
+    await client.send('re_test_key', message, 'account/1', undefined, []);
+    expect(bodies.map((body) => (JSON.parse(body) as { attachments?: unknown }).attachments)).toEqual([
+      [
+        { filename: 'rapport-2027-02-28.pdf', content: Buffer.from('%PDF-').toString('base64') },
+        { filename: 'rapports-2027-02-28.csv', content: Buffer.from('a;b').toString('base64') },
+      ],
+      [{ filename: 'rapport-2027-02-28.pdf', content: Buffer.from('%PDF-').toString('base64') }],
+      undefined,
+    ]);
+  });
+
   it('names where it leaves from beside its line, and nothing for a message that names no line', async () => {
     const bodies: string[] = [];
     const http: HttpClient = (_url, init) => (bodies.push(init.body), Promise.resolve({ status: 200, json: () => Promise.resolve({ id: 'ref' }) }));

@@ -42,7 +42,8 @@ describe('case access', () => {
     expect(await names('cl')).not.toContain('Hôtel Lagarde');
     expect(await names('cl')).toContain('Paul Meunier');
     expect(await names('ad')).toHaveLength(10);
-    expect((await call('dev', searchBody, { query: '' })).status).toBe(403);
+    // The Developer reads with the administrative delegation, never the cases of a Director (question 275).
+    expect((await call('dev', searchBody, { query: '' })).status).toBe(200);
   });
   it('refuses every change outside the role', async () => {
     expect((await call('ad', '/cases/demo')).status).toBe(200);
@@ -64,7 +65,9 @@ describe('case access', () => {
     expect((await call('hb', '/cases/demo')).status).toBe(403);
     expect((await call('hb', '/cases/inconnu')).status).toBe(404);
     expect((await call('hb', '/cases/assign', { ids: ['helio'], officerId: 'hb' })).status).toBe(403);
-    expect((await call('dev', '/cases/demo')).status).toBe(403);
+    // The Developer reads with the administrative delegation, and acts on none (question 275).
+    expect((await call('dev', '/cases/demo')).status).toBe(200);
+    expect((await call('dev', '/cases/demo/portal-messages', { text: 'Bonjour' })).status).toBe(403);
   });
   it('shows the Director a read-only file and records the consultation', async () => {
     openAs('ad', '/debiteurs/demo');

@@ -59,6 +59,8 @@ const canEdit = (scope: 'firm' | 'technical', session: Session) =>
 const seesMembers = (session: Session) => session.role !== 'CLAIMS_OFFICER';
 /** The GDPR registry names debtors: no access for the Developer, nor beyond one's duty for officers. */
 const keepsRegistry = (session: Session) => administers(session);
+/** As the API: the erasure asked by a debtor, the Director alone (question 248). */
+const erases = (session: Session) => session.role === 'DIRECTOR';
 
 const seedSecrets = (): SecretItem[] =>
   (
@@ -710,14 +712,14 @@ export const settingsHandlers = [
   ),
   http.get(
     '/api/gdpr/requests/:id/erasure',
-    guarded<Info>(keepsRegistry, ({ params }) => {
+    guarded<Info>(erases, ({ params }) => {
       const item = registry.find((entry) => entry.id === params.id && entry.kind === 'ERASURE');
       return item ? HttpResponse.json(erasureOf(item)) : notFound();
     }),
   ),
   http.post(
     '/api/gdpr/requests/:id/erasure',
-    guarded<Info>(keepsRegistry, async ({ params, request }, session) => {
+    guarded<Info>(erases, async ({ params, request }, session) => {
       const item = registry.find((entry) => entry.id === params.id && entry.kind === 'ERASURE');
       if (!item) return notFound();
       const preview = erasureOf(item);

@@ -99,12 +99,18 @@ describe('the erasure asked by a debtor', () => {
     expect(await rows('SELECT name FROM debtors WHERE id = $1', [debtor])).toEqual([{ name: 'Hélène Faure' }]);
   });
 
-  it('is out of reach of the Developer and of a manager without the administrative delegation (what the screen offers)', async () => {
-    for (const as of ['developer', 'managerAlone']) {
-      expect((await call(as, 'GET', `/gdpr/requests/${request}/erasure`)).status).toBe(403);
-      expect((await erase(as, 2)).status).toBe(403);
+  it('belongs to the Director alone, not to a holder of the administrative delegation (question 248, what the screen offers)', async () => {
+    for (const as of ['developer', 'manager', 'managerAlone']) {
+      expect((await call(as, 'GET', `/gdpr/requests/${request}/erasure`)).status, as).toBe(403);
+      expect((await erase(as, 2)).status, as).toBe(403);
     }
-    expect((await call('manager', 'GET', `/gdpr/requests/${request}/erasure`)).status).toBe(200);
+    // PostgreSQL refuses it too, whatever the API lets through.
+    for (const actor of [
+      { kind: 'staff', userId: test.s.manager, role: 'COLLECTION_MANAGER', delegations: ['ADMINISTRATIVE'], actingFor: 'ADMINISTRATIVE' },
+      { kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['ADMINISTRATIVE'], actingFor: 'ADMINISTRATIVE' },
+    ] as const)
+      await expect(test.pool.run(actor, (tx) => tx.$queryRaw`SELECT app.gdpr_erase(${request}::uuid, 2, '')`)).rejects.toThrow(/42501/u);
+    expect((await call('director', 'GET', `/gdpr/requests/${request}/erasure`)).status).toBe(200);
   });
 
   it('waits for a payment to be remitted to its creditor (legal obligation)', async () => {
@@ -148,9 +154,9 @@ describe('the erasure asked by a debtor', () => {
     expect(await rows('SELECT name FROM debtors WHERE id = $1', [debtor])).toEqual([{ name: 'Hélène Faure' }]);
     const key = randomUUID();
     const { digest } = await erasure();
-    expect((await erase('manager', 2, key, digest)).status).toBe(204);
+    expect((await erase('director', 2, key, digest)).status).toBe(204);
     // The same confirmation again: the same answer, nothing more done; a new one: the request is answered.
-    expect((await erase('manager', 2, key, digest)).status).toBe(204);
+    expect((await erase('director', 2, key, digest)).status).toBe(204);
     expect(await erase('director', 0)).toMatchObject({ status: 409, body: { code: 'ERASURE_REFUSED', blockers: ['REQUEST_CLOSED'] } });
 
     expect(await rows('SELECT name, anonymized_at IS NOT NULL AS anonymized FROM debtors WHERE id = $1', [debtor])).toEqual([

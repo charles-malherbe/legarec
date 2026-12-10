@@ -217,8 +217,13 @@ export const emailReplyBody = z.object({
   /** The answer starts from the draft of the assistant: kept in its journal as accepted, or modified when the text differs. */
   aiDraft: z.boolean().optional(),
 });
-/** Forwarded to a colleague who may read the case of the message, with a note of the author's if they wish. */
-export const emailForwardBody = z.object({ to: id, note: z.string().trim().max(2000).optional() });
+/**
+ * Forwarded to a colleague who may read the case of the message (`to`), or to an address outside the firm (`address`,
+ * question 291, 07/12/2026): one of the two, never both; with a note of the author's if they wish.
+ */
+export const emailForwardBody = z
+  .object({ to: id.optional(), address: z.email().max(EMAIL_MAX).optional(), note: z.string().trim().max(2000).optional() })
+  .refine((body) => (body.to === undefined) !== (body.address === undefined), { error: 'Choisissez un collègue ou saisissez une adresse.', path: ['to'] });
 /** A value left between brackets (`[DATE]` of a quick answer) never leaves for a debtor. */
 export const smsBody = z.object({
   text: line(1600).refine((text) => !PLACEHOLDER.test(text), { error: 'Remplacez les valeurs entre crochets avant l’envoi.' }),

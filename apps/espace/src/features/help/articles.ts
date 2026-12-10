@@ -154,7 +154,7 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Tableau de bord (priorités du jour), puis Relances et Appels'],
               ['Responsable du recouvrement', 'Débiteurs (dossiers à attribuer), Échéanciers (demandes à valider)'],
               ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
-              ['Développeur', 'Paramètres techniques et support des comptes ; aucun dossier'],
+              ['Développeur', 'Paramètres techniques et support des comptes ; aucun dossier, sauf en lecture avec la délégation administrative'],
             ],
           },
           { kind: 'p', text: 'Le détail des droits est dans [Rôles et permissions : qui peut faire quoi ?](/aide/roles-et-permissions).' },
@@ -896,7 +896,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Le filtre « Preuves d’envoi » les regroupe. Ni l’ouverture de l’e-mail ni les clics sur ses liens ne sont suivis : dans Paramètres techniques › E-mails, « Suivi des ouvertures » et « Suivi des clics » sont coupés et verrouillés (recommandation de la CNIL du 12/03/2026 sur les pixels de suivi).',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque relance par e-mail porte son état : « En attente » (pas encore partie), « Envoyé » (acceptée par Resend), « Distribué », « Non distribué » (adresse rejetée, rejet temporaire, adresse écartée par Resend ou échec chez Resend, avec la date), « Signalé comme indésirable », « Incertain » (sans réponse de Resend, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyée). Une relance notée non envoyée parce que Resend avait signalé un échec, et dont Resend prouve ensuite le départ, repasse « Envoyé » à la date de cette preuve, avec « Relance partie malgré un échec signalé » dans l’historique ; personne n’est prévenu une seconde fois, et le même niveau ne repart pas. Le filtre « Preuves d’envoi » les regroupe. Ni l’ouverture de l’e-mail ni les clics sur ses liens ne sont suivis : dans Paramètres techniques › E-mails, « Suivi des ouvertures » et « Suivi des clics » sont coupés et verrouillés (recommandation de la CNIL du 12/03/2026 sur les pixels de suivi).',
           },
           {
             kind: 'p',
@@ -1454,7 +1454,7 @@ export const ARTICLES: Article[] = [
               'Écrivez « Votre réponse », avec un modèle si besoin, et cochez « Joindre le relevé de compte » au besoin.',
               'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message.',
               'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; le message apparaît alors avec « Créancier lié » dans E-mails. Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
-              '« Transférer » fait suivre le message à un collègue qui peut lire le dossier : choisissez-le, ajoutez une note si besoin, puis confirmez. Le message part de votre boîte, sans la pièce jointe, et ne sort jamais du cabinet.',
+              '« Transférer » fait suivre le message reçu. Dans « Destinataire », choisissez « Un collègue du cabinet » (un collègue qui peut lire le dossier) ou « Une adresse extérieure » (jamais celle du débiteur, ni une adresse en legarec.fr : un collègue se choisit dans la liste). Ajoutez une note si besoin, puis confirmez : le message part de votre boîte, sans la pièce jointe, et une ligne « E-mail transféré » s’ajoute à l’historique du dossier. Vers une adresse extérieure, la confirmation rappelle que le message sort du cabinet, et le transfert est noté au journal d’audit.',
             ],
           },
           {
@@ -1763,7 +1763,7 @@ export const ARTICLES: Article[] = [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
               'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
-              'Développeur : administration technique et support des collaborateurs, sans dossier.',
+              'Développeur : administration technique et support des collaborateurs, sans dossier (avec la délégation administrative, il lit les dossiers depuis Débiteurs).',
             ],
           },
           {
@@ -1782,7 +1782,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». Dans « Performance des gestionnaires », chaque colonne chiffrée se trie ; sur un téléphone, chaque gestionnaire a sa carte.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le téléchargement est noté au journal d’audit.',
-              'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement.',
+              'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
           {
@@ -1976,7 +1976,10 @@ export const ARTICLES: Article[] = [
               ['Directeur', 'Lit tous les dossiers, agit sur les siens ; chiffres globaux'],
               ['Responsable du recouvrement (unique)', 'Ses dossiers, ceux des gestionnaires et les dossiers sans gestionnaire'],
               ['Gestionnaire de créances', 'Ses dossiers'],
-              ['Développeur', 'Aucun dossier ; paramètres techniques par délégation, support des comptes'],
+              [
+                'Développeur',
+                'Aucun dossier, sauf avec la délégation administrative : lecture des dossiers sans gestionnaire, des gestionnaires et du Responsable, jamais ceux d’un Directeur, sans aucune action ; paramètres techniques par délégation, support des comptes',
+              ],
               ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
             ],
           },
@@ -1992,7 +1995,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Chaque Directeur les gère dans [Mon compte › Profil](/compte?onglet=profil), carte « Délégations » : une délégation vaut pour tout le cabinet, et n’importe quel Directeur peut la retirer. Il garde tous ses droits ; le retrait prend effet immédiatement, avec « Annuler » pendant quelques secondes. Une délégation tombe si le Directeur qui l’a donnée n’est plus actif : un autre Directeur la redonne.',
+            text: 'Chaque Directeur les gère dans [Mon compte › Profil](/compte?onglet=profil), carte « Délégations » : une délégation vaut pour tout le cabinet, et n’importe quel Directeur peut la retirer. Il garde tous ses droits ; le retrait prend effet immédiatement, avec « Annuler » pendant quelques secondes. Une délégation reste valable tant qu’un Directeur est actif, même si celui qui l’a donnée ne l’est plus ; elle tombe quand plus aucun Directeur n’est actif, et le Directeur suivant la redonne.',
           },
           {
             kind: 'p',
@@ -2002,8 +2005,8 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
-              'Administrative (Développeur) : comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.',
-              'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet.',
+              'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; lecture des dossiers sans gestionnaire, des gestionnaires et du Responsable, sans aucune action sur eux. Jamais les dossiers d’un Directeur.',
+              'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet, registre des données personnelles.',
             ],
           },
           {
@@ -2097,13 +2100,13 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le registre est dans [Paramètres › Données personnelles](/parametres/rgpd). Avant tout, cochez « J’ai vérifié que la demande vient bien de ce débiteur ».',
+            text: 'Le registre est dans [Paramètres › Données personnelles](/parametres/rgpd), pour le Directeur et les titulaires de la délégation administrative. Avant tout, cochez « J’ai vérifié que la demande vient bien de ce débiteur ».',
           },
           {
             kind: 'list',
             items: [
               'Exporter : le fichier contient des données personnelles ; l’export est inscrit au journal d’audit.',
-              'Effacer : définitif. Les dossiers sont anonymisés, la demande est marquée traitée. Les pièces comptables restent conservées 10 ans (obligation légale).',
+              'Effacer (Directeur seulement) : définitif. Les dossiers sont anonymisés, la demande est marquée traitée. Les pièces comptables restent conservées 10 ans (obligation légale).',
               'Refuser : le refus doit être motivé auprès du débiteur.',
             ],
           },

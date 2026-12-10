@@ -347,8 +347,9 @@ describe('a credit note', () => {
     }
   });
 
-  it('is for the Director and the manager acting for them only', async () => {
-    for (const as of ['officerA', 'managerAlone', 'developer']) {
+  it('is for the Director and those acting for them only', async () => {
+    expect((await call('developer', 'GET', '/credit-notes')).status).toBe(200);
+    for (const as of ['officerA', 'managerAlone', 'developerAlone']) {
       expect((await call(as, 'GET', '/credit-notes')).status, as).toBe(403);
       expect(
         (await call(as, 'POST', '/credit-notes/drafts', { invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: '', followUp: null })).status,

@@ -338,7 +338,8 @@ describe('billing', () => {
     await screen.findByRole('button', { name: 'Émettre la facture' });
     expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     expect((await call('hb', '/billing')).status).toBe(403);
-    expect((await call('dev', '/billing')).status).toBe(403);
+    // The administrative delegation of the Developer opens the billing (question 275).
+    expect((await call('dev', '/billing')).status).toBe(200);
   });
   it('says so when the API refuses, and stands without any creditor', async () => {
     const firm = { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]', vat: '[N° TVA]', signer: '' };
@@ -586,14 +587,14 @@ describe('what the API answers before the telephony', () => {
     expect(dialog.getByText('Chaque lundi à 8:00')).toBeInTheDocument();
     expect(dialog.getByText('Hugo BENALI')).toBeInTheDocument();
     await userEvent.click(dialog.getByRole('button', { name: 'Programmer' }));
-    expect(await card.findByText('Chaque lundi à 8:00 · 1 destinataire · CSV par e-mail')).toBeInTheDocument();
+    expect(await card.findByText('Chaque lundi à 8:00 · 1 destinataire · PDF et CSV par e-mail')).toBeInTheDocument();
 
     await userEvent.click(card.getByRole('button', { name: 'Modifier le rapport Synthèse du lundi' }));
     await userEvent.selectOptions(card.getByLabelText('Envoi'), 'MONTHLY');
     await userEvent.click(card.getByRole('checkbox', { name: /Sarah MOREL/ }));
     await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer' }));
-    expect(await card.findByText('Le 1er du mois à 8:00 · 2 destinataires · CSV par e-mail')).toBeInTheDocument();
+    expect(await card.findByText('Le 1er du mois à 8:00 · 2 destinataires · PDF et CSV par e-mail')).toBeInTheDocument();
   }, 30_000);
   it('shows no scheduled report to an officer', async () => {
     openAs('hb', '/rapports');

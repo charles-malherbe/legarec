@@ -393,8 +393,8 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'director', request: 'GET /gdpr/requests', status: 200, answer: gdprRegistry },
   // Credit notes: as all of the billing; the identity of the firm is between brackets on both sides.
-  ...each(['director', 'manager'], () => ({ request: 'GET /credit-notes', status: 200, answer: creditNotesData })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /credit-notes', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /credit-notes', status: 200, answer: creditNotesData })),
+  { as: 'officer', request: 'GET /credit-notes', status: 403, answer: code('FORBIDDEN') },
   {
     as: 'director',
     request: 'POST /credit-notes',
@@ -417,7 +417,8 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('FORBIDDEN'),
   })),
   // The Facturation screen: same rights as the credit notes, on both sides.
-  ...each(['director', 'manager'], () => ({ request: 'GET /billing', status: 200, answer: billingData })),
+  // The Developer with the administrative delegation as the manager (question 275).
+  ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /billing', status: 200, answer: billingData })),
   { as: 'director', request: `POST /billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /billing/${UNKNOWN}/pdf`, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `GET /billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
@@ -493,21 +494,30 @@ export const ACCOUNT_PARITY: Parity[] = [
   },
   { as: 'manager', request: `GET /remittances/statements/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   // « Reprises »: as the remittances.
-  ...each(['director', 'manager'], () => ({ request: 'GET /remittances/clawbacks', status: 200, answer: remittanceClawbacks })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /remittances/clawbacks', status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /remittances/clawbacks', status: 200, answer: remittanceClawbacks })),
+  { as: 'officer', request: 'GET /remittances/clawbacks', status: 403, answer: code('FORBIDDEN') },
   // « Détail des encaissements »: as the remittances; an unknown creditor has no line, an unknown batch is nothing.
-  ...each(['director', 'manager'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 200, answer: remittanceLines })),
-  ...each(['developer', 'officer'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 403, answer: code('FORBIDDEN') })),
+  ...each(['director', 'manager', 'developer'], () => ({ request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 200, answer: remittanceLines })),
+  { as: 'officer', request: `GET /remittances/draft/${UNKNOWN}/lines`, status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: `GET /remittances/${UNKNOWN}/lines/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `GET /remittances/${UNKNOWN}/lines/${UNKNOWN}`, status: 403, answer: code('FORBIDDEN') },
-  ...each(['developer', 'officer'], () => ({ request: 'GET /billing', status: 403, answer: code('FORBIDDEN') })),
-  ...each(['developer', 'officer'], () => ({
+  { as: 'officer', request: 'GET /billing', status: 403, answer: code('FORBIDDEN') },
+  {
+    as: 'officer',
     request: 'POST /billing',
     body: { type: 'INVOICE', templateId: 'forfait', clientId: UNKNOWN, lines: [], terms: [], draft: true },
     status: 403,
     answer: code('FORBIDDEN'),
-  })),
-  ...each(['developer', 'officer'], () => ({ request: 'GET /gdpr/requests', status: 403, answer: code('FORBIDDEN') })),
+  },
+  {
+    as: 'developer',
+    request: 'POST /billing',
+    body: { type: 'INVOICE', templateId: 'forfait', clientId: UNKNOWN, lines: [], terms: [], draft: true },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  { as: 'developer', request: 'GET /gdpr/requests', status: 200, answer: gdprRegistry },
+  { as: 'officer', request: 'GET /gdpr/requests', status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'PUT /notifications', body: { ids: [UNKNOWN], unread: false }, status: 204 },
   { as: 'officer', request: 'POST /notifications/read', body: { ids: [UNKNOWN] }, status: 204 },
 
@@ -616,11 +626,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'PUT /settings/firm/relances?version=1', body: { calls: '99' }, status: 422, answer: refused('INVALID') },
   { as: 'director', request: 'PUT /settings/firm/autre?version=0', body: {}, status: 404, answer: code('NOT_FOUND') },
 
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /creditors', status: 200, answer: z.array(creditorListItem) })),
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /creditors/{creditorId}', status: 200, answer: creditorDetail })),
-  { as: 'developer', request: 'GET /creditors', status: 403, answer: code('FORBIDDEN') },
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /creditors/figures', status: 200, answer: creditorFigures })),
-  { as: 'developer', request: 'GET /creditors/figures', status: 403, answer: code('FORBIDDEN') },
+  ...each(STAFF, () => ({ request: 'GET /creditors', status: 200, answer: z.array(creditorListItem) })),
+  ...each(STAFF, () => ({ request: 'GET /creditors/{creditorId}', status: 200, answer: creditorDetail })),
+  ...each(STAFF, () => ({ request: 'GET /creditors/figures', status: 200, answer: creditorFigures })),
   { as: 'director', request: `GET /creditors/${UNKNOWN}`, status: 404, answer: code('NOT_FOUND') },
   ...each(['director', 'manager'], () => ({ request: 'GET /creditors/choices', status: 200, answer: creditorChoices })),
   ...each(['director', 'manager'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 200, answer: creditorFile })),
@@ -635,8 +643,7 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: code('FORBIDDEN'),
   })),
   // Signed mandate agreement (question 198): read with the creditor.
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /creditors/{creditorId}/agreement', status: 200, answer: creditorAgreement })),
-  { as: 'developer', request: 'GET /creditors/{creditorId}/agreement', status: 403, answer: code('FORBIDDEN') },
+  ...each(STAFF, () => ({ request: 'GET /creditors/{creditorId}/agreement', status: 200, answer: creditorAgreement })),
   { as: 'director', request: `GET /creditors/${UNKNOWN}/agreement`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /creditors', body: CREDITOR, status: 200, answer: creditorCreated },
   { as: 'manager', request: 'POST /creditors', body: CREDITOR, status: 409, answer: code('SIREN_TAKEN') },
@@ -681,14 +688,14 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'manager', request: 'POST /auth/proof', body: { method: 'TOTP', code: '000000' }, status: 422, answer: refused('INVALID') },
   { as: 'nobody', request: 'POST /auth/proof', body: { method: 'PASSWORD', password: 'x' }, status: 401, answer: code('UNAUTHORIZED') },
 
-  ...each(['director', 'manager', 'officer'], () => ({
+  // The Developer reads with the administrative delegation (question 275).
+  ...each(STAFF, () => ({
     request: 'POST /cases/search?creditor=all&status=all&officer=all',
     body: { query: '' },
     status: 200,
     answer: caseList,
   })),
-  { as: 'developer', request: 'POST /cases/search?creditor=all&status=all&officer=all', body: { query: '' }, status: 403, answer: code('FORBIDDEN') },
-  // « Échanges » of Débiteurs (10/12/2026).
+  // « Échanges » of Débiteurs (10/12/2026): not the Developer, even with the administrative delegation (question 275).
   ...each(['director', 'manager', 'officer'], () => ({ request: 'POST /cases/exchanges?period=all', body: { query: '' }, status: 200, answer: caseExchangeList })),
   { as: 'developer', request: 'POST /cases/exchanges?period=all', body: { query: '' }, status: 403, answer: code('FORBIDDEN') },
   ...each(['director', 'officer'], () => ({ request: 'POST /cases/exchanges/export?channel=LETTER', body: { query: '' }, status: 200 })),

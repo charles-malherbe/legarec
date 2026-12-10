@@ -183,6 +183,8 @@ const handlers: JobHandlers = {
       vault,
       emails,
       resend,
+      pdf,
+      templates: pdfTemplates,
       staffPortal: config.STAFF_PORTAL_URL,
       production: config.NODE_ENV === 'production',
       real: () => live().resend,
@@ -389,14 +391,8 @@ async function main() {
     ai: {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
       'case-events': async () => {
-        await sweepCaseEvents(
-          ai,
-          (work) => database.run({ kind: 'worker', job: 'ai-case-events' }, work),
-        );
-        await sweepIncomingEmails(
-          ai,
-          (work) => database.run({ kind: 'worker', job: 'ai-email-triage' }, work),
-        );
+        await sweepCaseEvents(ai, (work) => database.run({ kind: 'worker', job: 'ai-case-events' }, work));
+        await sweepIncomingEmails(ai, (work) => database.run({ kind: 'worker', job: 'ai-email-triage' }, work));
       },
     },
   };

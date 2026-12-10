@@ -28,6 +28,9 @@ const actors = () => ({
   director: staff(s.director, 'DIRECTOR'),
   manager: staff(s.manager, 'COLLECTION_MANAGER'),
   developer: staff(s.developer, 'DEVELOPER'),
+  // Reading for the Director with the administrative delegation (question 275), or acting with the technical one.
+  delegate: staff(s.developer, 'DEVELOPER', { delegations: ['TECHNICAL', 'ADMINISTRATIVE'], actingFor: 'ADMINISTRATIVE' }),
+  technician: staff(s.developer, 'DEVELOPER', { delegations: ['TECHNICAL', 'ADMINISTRATIVE'], actingFor: 'TECHNICAL' }),
   officerA: staff(s.officerA, 'CLAIMS_OFFICER'),
   officerB: staff(s.officerB, 'CLAIMS_OFFICER'),
   partnerA: { kind: 'partner', userId: s.partnerA, creditorId: s.creditorA } as Actor,
@@ -220,6 +223,47 @@ describe('history of a case: who reads', () => {
 
   it.each<Name>(['debtorA', 'anonymous', 'hook', 'public', 'service', 'retention'])('is closed to %s', async (name) => {
     await expect(as(name, (tx) => tx.caseEvent.count())).rejects.toThrow(/denied/u);
+  });
+});
+
+describe('the Developer and the cases (question 275)', () => {
+  const ids = (name: Name) => as(name, async (tx) => (await tx.case.findMany({ select: { id: true } })).map((row) => row.id).sort());
+
+  it('reads none without the administrative delegation, nor with the technical one', async () => {
+    for (const name of ['developer', 'technician'] as const) {
+      expect(await ids(name), name).toEqual([]);
+      expect(await as(name, (tx) => tx.creditor.count()), name).toBe(0);
+    }
+  });
+
+  it('reads with it those of nobody, of the manager and of the officers, never those of a Director', async () => {
+    const found = await ids('delegate');
+    for (const key of ['ofA', 'ofB', 'unassigned'] as const) expect(found, key).toContain(s.cases[key]);
+    expect(found).not.toContain(s.cases.ofDirector);
+    expect(await as('delegate', (tx) => tx.creditor.count())).toBeGreaterThan(0);
+  });
+
+  it('acts on none, and notes the consultation on behalf of the Director', async () => {
+    await expect(
+      as('delegate', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases.ofA}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`),
+    ).rejects.toThrow(/case not found/u);
+    expect(await as('delegate', (tx) => tx.case.updateMany({ where: { id: s.cases.unassigned }, data: { status: 'PROMISE' } }))).toEqual({ count: 0 });
+    await as('delegate', (tx) => tx.$executeRaw`SELECT app.note_consultation(${s.cases.ofB}::uuid)`);
+    expect(
+      await rows("SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'CASE_VIEWED' AND actor_id = $2", [s.cases.ofB, s.developer]),
+    ).toEqual([{ actor_id: s.developer, on_behalf_of_id: s.director }]);
+  });
+
+  it('sees nothing once the delegation is withdrawn', async () => {
+    await test.admin.query(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = $1 WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL",
+      [s.director],
+    );
+    try {
+      await expect(ids('delegate')).rejects.toThrow(/delegation withdrawn/u);
+    } finally {
+      await test.admin.query("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [s.director]);
+    }
   });
 });
 

@@ -343,7 +343,10 @@ export class CreditorsService {
   // ---------------------------------------------------------------- Shared
 
   private bankAccess(actor: StaffActor): 'EDIT' | 'NONE' {
-    return actor.role === 'DIRECTOR' || hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE')
+    // Never the Developer, even with the administrative delegation (question 275, choice of 07/12/2026).
+    return actor.role === 'DIRECTOR' ||
+      (actor.role === 'COLLECTION_MANAGER' &&
+        hasDelegation({ role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId }, 'ADMINISTRATIVE'))
       ? 'EDIT'
       : 'NONE';
   }

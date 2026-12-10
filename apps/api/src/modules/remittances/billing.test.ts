@@ -115,8 +115,9 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('the billing of the firm', () => {
-  it('is read by the Director and by the manager acting for them, and by nobody else', async () => {
-    for (const as of ['director', 'manager']) expect((await call(as, 'GET', '/billing')).status, as).toBe(200);
+  it('is read by the Director and by those acting for them, and by nobody else', async () => {
+    // The administrative delegation of the Developer reads the billing as the manager's (question 275).
+    for (const as of ['director', 'manager', 'developer']) expect((await call(as, 'GET', '/billing')).status, as).toBe(200);
     const body = {
       type: 'INVOICE',
       templateId: 'forfait',
@@ -125,7 +126,7 @@ describe('the billing of the firm', () => {
       terms: [],
       draft: false,
     };
-    for (const as of ['officerA', 'officerB', 'developer']) {
+    for (const as of ['officerA', 'officerB', 'developerAlone']) {
       expect(await call(as, 'GET', '/billing'), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
       expect(await call(as, 'POST', '/billing', body), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
     }

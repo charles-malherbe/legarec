@@ -52,7 +52,7 @@ describe('scheduled reports', () => {
     expect(manager.scheduled.find((item) => item.id === id)).toEqual({
       id,
       title: 'Synthèse hebdomadaire équipe',
-      meta: 'Chaque lundi à 8:00 · 2 destinataires · CSV par e-mail',
+      meta: 'Chaque lundi à 8:00 · 2 destinataires · PDF et CSV par e-mail',
       active: true,
       frequency: 'WEEKLY',
       recipients: [test.s.manager, test.s.officerA],
@@ -70,7 +70,7 @@ describe('scheduled reports', () => {
   it('are changed and switched by those who set them; nobody else finds them', async () => {
     const id = await made({ title: 'Rapport mensuel', frequency: 'WEEKLY', recipients: [test.s.director] });
     expect((await settle('manager', id, { title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: [test.s.director, test.s.officerB] })).status).toBe(204);
-    expect((await read('director')).scheduled.find((item) => item.id === id)?.meta).toBe('Le 1er du mois à 8:00 · 2 destinataires · CSV par e-mail');
+    expect((await read('director')).scheduled.find((item) => item.id === id)?.meta).toBe('Le 1er du mois à 8:00 · 2 destinataires · PDF et CSV par e-mail');
     expect((await settle('officerB', id, { title: 'x', frequency: 'MONTHLY', recipients: [test.s.officerB] })).status).toBe(403);
     expect((await settle('manager', randomUUID(), { title: 'x', frequency: 'MONTHLY', recipients: [test.s.officerB] })).status).toBe(404);
     expect((await toggle('officerB', id, false)).status).toBe(403);
@@ -106,12 +106,18 @@ describe('scheduled reports', () => {
       const address = await emailOf(id);
       const found = sent.find((item) => item.message.to === address);
       expect(found, id).toBeDefined();
-      return { ...found!, csv: new TextDecoder().decode(found!.attachment.content) };
+      // The PDF of the charte first, then the CSV of the screen (question 253).
+      const [pdf, csv] = found!.attachments;
+      return { ...found!, pdf: pdf!, csvName: csv!.filename, csv: new TextDecoder().decode(csv!.content) };
     };
     const officer = await to(test.s.officerA);
     expect(officer.message.subject).toBe('Rapport programmé : Synthèse de la semaine');
     expect(officer.message.html).toContain('Février 2027 (au 28/02)');
-    expect(officer.attachment.filename).toBe('rapports-2027-02-28.csv');
+    expect(officer.message.html).toContain('Le rapport est joint en PDF (rapport-2027-02-28.pdf), et le détail au format CSV (rapports-2027-02-28.csv)');
+    expect(officer.attachments).toHaveLength(2);
+    expect(officer.csvName).toBe('rapports-2027-02-28.csv');
+    expect(officer.pdf.filename).toBe('rapport-2027-02-28.pdf');
+    expect(Buffer.from(officer.pdf.content).subarray(0, 5).toString('latin1')).toBe('%PDF-');
     // An officer: their own results, never the fees nor the other officers.
     expect(officer.csv).toContain('Vos résultats');
     expect(officer.csv).not.toContain('Honoraires');

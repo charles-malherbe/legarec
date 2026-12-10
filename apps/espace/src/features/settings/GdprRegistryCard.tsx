@@ -19,10 +19,14 @@ export const ERASURE_BLOCKERS: Record<Blocker, string> = {
 const ERASED = 'Nom, adresses, téléphones, e-mails, messages, pièces, relances prévues et historique des échanges';
 const KEPT = 'Quittances, factures, paiements, reversements et échéanciers signés, avec leur seule trace dans l’historique, sans nom';
 
-/** Register of the people's requests; one month to answer. Named debtors: Director or administrative delegate only. */
+/**
+ * Register of the people's requests; one month to answer. Named debtors: Director or administrative delegate only (the
+ * Developer as the manager, question 275); the erasure, the Director alone (question 248).
+ */
 export function GdprRegistryCard() {
   const user = useCurrentUser();
   const allowed = canAccessBilling(user);
+  const erases = user.role === 'DIRECTOR';
   const { data, error, refetch } = useApi(gdprRegistry, '/gdpr/requests', { enabled: allowed });
   const change = useChange();
   const confirm = useConfirm();
@@ -157,7 +161,7 @@ export function GdprRegistryCard() {
                       ariaLabel={`Exporter les données : ${companyName(row.debtor)}`}
                       onPress={() => download(row)}
                     />
-                    {row.kind === 'ERASURE' && (
+                    {row.kind === 'ERASURE' && erases && (
                       <Bouton
                         variant="danger-outline"
                         size="xs"

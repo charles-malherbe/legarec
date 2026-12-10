@@ -111,7 +111,7 @@ describe('the e-mails and SMS of a case (10/12/2026)', () => {
     expect(mine.some((line) => line.text === 'Ailleurs.')).toBe(false);
   });
 
-  it('are read as the case is: the Director and the manager, not another officer nor the Developer', async () => {
+  it('are read as the case is: the Director, the manager and the Developer for the Director, not another officer', async () => {
     const count = async (as: string) => {
       const lines = await exchangesOf(as, test.s.cases.ofA);
       return typeof lines === 'number' ? lines : lines.filter((line) => line.id.startsWith('exchange-')).length;
@@ -119,7 +119,8 @@ describe('the e-mails and SMS of a case (10/12/2026)', () => {
     expect(await count('director')).toBe(6);
     expect(await count('manager')).toBe(6);
     expect([403, 404]).toContain(await count('officerB'));
-    expect([403, 404]).toContain(await count('developer'));
+    // The Developer of the tests holds the administrative delegation: he reads the case, read-only (question 275).
+    expect(await count('developer')).toBe(6);
   });
 });
 
