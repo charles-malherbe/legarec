@@ -795,3 +795,90 @@ describe('support', () => {
     expect((await test.call('GET', '/staff/notifications', { as: 'manager' })).body).toEqual([]);
   });
 });
+
+describe('removal (10/12/2026)', () => {
+  const remove = (as: As, id: string, erase: boolean, cases = 0) => call(as, 'POST', `/${id}/erase`, { cases, erase });
+
+  it('deletes for good an account never used, with what was told about it', async () => {
+    const { id } = await newAccount(test);
+    await rows("INSERT INTO notifications (user_id, kind, action, actor_id, target_id) VALUES ($1, 'SUPPORT_ACTION', 'RESET_LINK', $2, $3)", [
+      test.s.director,
+      test.s.manager,
+      id,
+    ]);
+    expect((await find(id)).neverUsed).toBe(true);
+    const answer = await remove('manager', id, true);
+    expect(answer).toMatchObject({ status: 200, body: { outcome: 'DELETED' } });
+    expect(await rows('SELECT 1 FROM users WHERE id = $1 UNION ALL SELECT 1 FROM notifications WHERE target_id = $1', [id])).toEqual([]);
+    expect(await audited('MEMBER_DELETED', id)).toEqual([{ actor_id: test.s.manager, on_behalf_of_id: test.s.director, params: { role: 'CLAIMS_OFFICER' } }]);
+  });
+
+  it('disables then anonymizes an account that acted, its cases given back', async () => {
+    const { id, email } = await newAccount(test);
+    const browser = await signedIn(email);
+    const held = await newCase(id);
+    await rows("INSERT INTO second_factors (user_id, kind, secret_cipher, confirmed_at) VALUES ($1, 'TOTP', '\\x00', now())", [id]);
+    await rows("UPDATE users SET extension = '118' WHERE id = $1", [id]);
+    expect((await find(id)).neverUsed).toBe(false);
+    // What the confirmation said must still hold: the kind of removal, the number of cases.
+    expect((await remove('director', id, true, 1)).status).toBe(409);
+    expect((await remove('director', id, false, 0)).status).toBe(409);
+    expect((await remove('director', id, false, 1)).body).toEqual({ outcome: 'ANONYMIZED' });
+    expect((await browser.session()).status).toBe(401);
+    expect(
+      await rows(
+        'SELECT status::text, first_name, last_name, email::text = id || $2 AS forgotten, extension, password_hash, anonymized_at IS NOT NULL AS anonymized FROM users WHERE id = $1',
+        [id, '@anonyme.invalid'],
+      ),
+    ).toEqual([
+      { status: 'DISABLED', first_name: 'Ancien', last_name: 'collaborateur', forgotten: true, extension: null, password_hash: null, anonymized: true },
+    ]);
+    expect(await rows('SELECT 1 FROM second_factors WHERE user_id = $1 UNION ALL SELECT 1 FROM user_sessions WHERE user_id = $1', [id])).toEqual([]);
+    expect(await rows('SELECT officer_id FROM cases WHERE id = $1', [held])).toEqual([{ officer_id: null }]);
+    expect(await find(id)).toBeUndefined();
+    expect(await audited('MEMBER_ANONYMIZED', id)).toHaveLength(1);
+    expect((await remove('director', id, false)).status).toBe(404);
+  });
+
+  it('anonymizes a disabled creditor account, and keeps a never used one that holds a mailbox', async () => {
+    const { id } = await newAccount(test, { role: 'CREDITOR', creditorId: test.s.creditorA, status: 'DISABLED' });
+    await rows('UPDATE users SET last_seen_at = now() WHERE id = $1', [id]);
+    expect((await remove('manager', id, false)).body).toEqual({ outcome: 'ANONYMIZED' });
+    expect(await rows('SELECT first_name, last_name FROM users WHERE id = $1', [id])).toEqual([{ first_name: 'Ancien', last_name: 'interlocuteur' }]);
+    const holder = await newAccount(test, { status: 'DISABLED' });
+    const local = `b${randomUUID().slice(0, 8)}`;
+    await rows('UPDATE users SET email = $2 WHERE id = $1', [holder.id, `${local}@legarec.fr`]);
+    await rows("INSERT INTO mailboxes (address, kind, holder_id, size_mb, ovh_state) VALUES ($1, 'MEMBER', $2, 5000, 'DONE')", [
+      `${local}@legarec.fr`,
+      holder.id,
+    ]);
+    expect((await find(holder.id)).neverUsed).toBe(false);
+    expect((await remove('director', holder.id, false)).body).toEqual({ outcome: 'ANONYMIZED' });
+  });
+
+  it('never applies to a Director, to oneself, to an invitation, nor without the right', async () => {
+    const { s } = test;
+    const { id } = await newAccount(test);
+    const creditorAccount = await newAccount(test, { role: 'CREDITOR', creditorId: s.creditorA });
+    const invited = await newAccount(test, { status: 'INVITED' });
+    expect((await remove('manager', s.director, false)).status).toBe(403);
+    expect((await remove('manager', s.manager, false)).status).toBe(403);
+    expect((await remove('director', invited.id, true)).status).toBe(404);
+    expect((await remove('developer', creditorAccount.id, true)).status).toBe(403);
+    expect((await remove('officerA', id, true)).status).toBe(403);
+    // The others are not told which accounts were never used.
+    expect(await rows('SELECT 1 FROM users WHERE id = $1', [id])).toHaveLength(1);
+  });
+});
+
+describe('invitation of someone whose mailbox exists', () => {
+  it('gives them the mailbox, asks for none, and invites them at once when it is ready at OVH', async () => {
+    const body = newMember();
+    await rows("INSERT INTO mailboxes (address, kind, size_mb, ovh_state) VALUES ($1, 'FUNCTION', 5000, 'DONE')", [body.email]);
+    expect((await call('director', 'POST', '', body)).status).toBe(204);
+    const id = (await idOf(body.email))!;
+    expect(await rows('SELECT 1 FROM mailbox_requests WHERE user_id = $1', [id])).toEqual([]);
+    expect(await rows('SELECT kind::text, holder_id FROM mailboxes WHERE address = $1', [body.email])).toEqual([{ kind: 'MEMBER', holder_id: id }]);
+    expect(await rows("SELECT name FROM outbox WHERE name = 'invitation' AND payload->>'userId' = $1", [id])).toEqual([{ name: 'invitation' }]);
+  });
+});

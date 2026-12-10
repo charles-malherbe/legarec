@@ -125,8 +125,65 @@ export const exchange = z.object({
    * `GET /staff/calls/recordings/:id` (`id` is the call). Absent for the others.
    */
   recording: z.boolean().optional(),
+  /**
+   * An e-mail or an SMS (10/12/2026): who wrote it, a colleague or the address of the other side; and its conversation in
+   * E-mails or SMS when that page lists it.
+   */
+  author: z.string().nullable().optional(),
+  thread: z.object({ kind: z.enum(['EMAIL', 'SMS']), id: z.string() }).nullable().optional(),
 });
 export type Exchange = z.infer<typeof exchange>;
+
+/**
+ * « Échanges » of Débiteurs (10/12/2026): the letters, simple or registered, the e-mails and the SMS of all the cases the
+ * account reads, as the page of each case shows them.
+ */
+export const caseExchangeChannel = z.enum(['LETTER', 'REGISTERED_LETTER', 'EMAIL', 'SMS']);
+export const CASE_EXCHANGE_CHANNEL_LABELS: Record<z.infer<typeof caseExchangeChannel>, string> = {
+  LETTER: 'Courrier',
+  REGISTERED_LETTER: 'LRAR',
+  EMAIL: 'E-mail',
+  SMS: 'SMS',
+};
+export const caseExchangePeriod = z.enum(['7', '30', '90', '365', 'all']);
+export const CASE_EXCHANGE_PERIOD_LABELS: Record<z.infer<typeof caseExchangePeriod>, string> = {
+  '7': '7 derniers jours',
+  '30': '30 derniers jours',
+  '90': '3 derniers mois',
+  '365': '12 derniers mois',
+  all: 'Toute période',
+};
+export const caseExchangesQuery = z.object({
+  creditor: z.string().max(ID_MAX).default('all'),
+  channel: z.enum(['all', ...caseExchangeChannel.options]).catch('all').default('all'),
+  direction: z.enum(['all', 'OUT', 'IN']).catch('all').default('all'),
+  state: z.enum(['all', ...deliveryStatus.options]).catch('all').default('all'),
+  period: caseExchangePeriod.catch('90').default('90'),
+  page: z.coerce.number().int().min(1).max(1_000).catch(1).default(1),
+  size: z.coerce.number().int().min(1).max(100).catch(25).default(25),
+});
+export const caseExchangeItem = exchange.extend({
+  caseId: z.string(),
+  reference: z.string(),
+  debtor: z.string(),
+  isIndividual: z.boolean(),
+  creditor: z.string(),
+  /** « 05/12/2026 », sent or received. */
+  date: z.string(),
+  /** The number La Poste follows a letter by. */
+  tracking: z.string().nullable(),
+});
+export type CaseExchangeItem = z.infer<typeof caseExchangeItem>;
+export const caseExchangeList = z.object({
+  items: z.array(caseExchangeItem),
+  total: z.number().int(),
+  /** More lines than are read at once: a shorter period or a filter shows the others. */
+  limited: z.boolean(),
+});
+export type CaseExchangeList = z.infer<typeof caseExchangeList>;
+/** The channel of a line, as the filter « Canal » names it. */
+export const exchangeKindOf = (channel: z.infer<typeof exchangeChannel>): z.infer<typeof caseExchangeChannel> =>
+  channel === 'LETTER' || channel === 'REGISTERED_LETTER' ? channel : channel.startsWith('SMS') ? 'SMS' : 'EMAIL';
 export const historyEntry = z.object({
   id: z.string(),
   title: z.string(),

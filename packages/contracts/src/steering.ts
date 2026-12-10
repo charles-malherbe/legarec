@@ -205,8 +205,15 @@ export const member = z.object({
   /** Closed for fifteen minutes after five failures. */
   locked: z.boolean(),
   activity: z.array(z.object({ what: z.string(), when: z.string() })),
+  /**
+   * Never signed in, never the author of a line of the journal, no mailbox (10/12/2026): « Supprimer » deletes it for
+   * good; otherwise it disables then anonymizes it. Told only to whoever may remove it.
+   */
+  neverUsed: z.boolean(),
 });
 export type Member = z.infer<typeof member>;
+/** What « Supprimer » did to an account. */
+export const memberRemoval = z.object({ outcome: z.enum(['DELETED', 'ANONYMIZED']) });
 /** An invitation link handed over in person: shown once, never kept by the API (only its digest). */
 export const handedInvitation = z.object({ url: z.string(), expiresAt: z.string() });
 export const membersData = z.object({

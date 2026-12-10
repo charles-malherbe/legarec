@@ -428,6 +428,17 @@ const mailbox =
     const { id } = rows[0]!;
     return `/staff/mailboxes/${id}${then}${prepare ? `/${await prepare(test, id)}` : ''}`;
   };
+/** The address of the last mailbox drawn: typed again to remove it. */
+let lastMailbox = '';
+/** A function mailbox, done at OVH, to remove. */
+const mailboxToRemove = async (test: TestApp) => {
+  lastMailbox = `f${randomBytes(6).toString('hex')}@legarec.fr`;
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO mailboxes (address, kind, size_mb, ovh_state, password_changed_at) VALUES ($1, 'FUNCTION', 5000, 'DONE', now()) RETURNING id",
+    [lastMailbox],
+  );
+  return `/staff/mailboxes/${rows[0]!.id}/remove`;
+};
 const redirection = async (test: TestApp, mailboxId: string) =>
   (
     await test.database.admin.query<{ id: string }>(
@@ -585,6 +596,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/members/:id/invitation-link': { path: member('INVITED', '/invitation-link'), expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/members/:id/disable': { path: member('ACTIVE', '/disable'), body: () => ({ reason: 'Départ', cases: 0 }), expect: team },
   'POST /staff/members/:id/enable': { path: member('DISABLED', '/enable'), expect: team },
+  // « Supprimer » (10/12/2026): an account never used, deleted for good; with the rights of « Désactiver ».
+  'POST /staff/members/:id/erase': {
+    path: member('DISABLED', '/erase'),
+    body: () => ({ cases: 0, erase: true }),
+    expect: only({ director: 200, manager: 200, developer: 200 }),
+  },
   // A creditor's account: its address may change, never by the Developer.
   'PUT /staff/members/:id': {
     path: async (test) => {
@@ -644,6 +661,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // The liar sees nothing of it.
   'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
   'POST /staff/cases/export': { body: () => ({ query: '' }), expect: withCases(200) },
+  'POST /staff/cases/exchanges': { body: () => ({ query: '' }), expect: withCases(200) },
+  'POST /staff/cases/exchanges/export': { body: () => ({ query: '' }), expect: withCases(200) },
   'GET /staff/cases/choices': { expect: opens(200) },
   // The liar sees no creditor but those of their cases: the one that is asked has none.
   'POST /staff/cases/check': {
@@ -899,6 +918,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 200, developer: 200 }),
   },
   'DELETE /staff/mailboxes/requests/:id': { path: mailboxRequest, expect: technical },
+  // « Supprimer la boîte » (10/12/2026): the Director, or the Developer under the technical delegation.
+  'POST /staff/mailboxes/:id/remove': { path: mailboxToRemove, body: () => ({ address: lastMailbox }), expect: hidden },
   'POST /staff/mailboxes/:id/password': { path: mailbox('/password'), expect: { ...only({ director: 200, developer: 200 }), liar: 404 } },
   'POST /staff/mailboxes/:id/redirections': { path: mailbox('/redirections'), body: () => ({ to: 'suivi@exemple.test' }), expect: hidden },
   'PUT /staff/mailboxes/:id/redirections/:redirectionId': {

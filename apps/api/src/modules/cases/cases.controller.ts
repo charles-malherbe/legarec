@@ -3,6 +3,9 @@ import {
   caseCheckResult,
   caseChoices,
   caseDetail,
+  caseExchangeList,
+  caseExchangesExportQuery,
+  caseExchangesQuery,
   caseList,
   caseOpened,
   caseSearchQuery,
@@ -22,6 +25,7 @@ import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { SendingsService } from '../reminders/sendings.service';
+import { CaseExchangesService } from './case-exchanges.service';
 import { CasesService, type StaffActor } from './cases.service';
 import { ContactsService } from './contacts.service';
 
@@ -40,6 +44,7 @@ const Opens = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
 export class CasesController {
   constructor(
     @Inject(CasesService) private readonly cases: CasesService,
+    @Inject(CaseExchangesService) private readonly exchanges: CaseExchangesService,
     @Inject(ContactsService) private readonly contacts: ContactsService,
     @Inject(AccessCodes) private readonly codes: AccessCodes,
     @Inject(SendingsService) private readonly sendings: SendingsService,
@@ -67,6 +72,33 @@ export class CasesController {
     @Query({ schema: caseSearchQuery }) filters: z.infer<typeof caseSearchQuery>,
   ) {
     return csvFile(await this.cases.export(query, filters), exportFileName('debiteurs', dayOf(new Date())));
+  }
+
+  /**
+   * « Échanges » of Débiteurs (10/12/2026): the letters, e-mails and SMS of the cases read, filtered and by page. The
+   * search stays in the body, never in the URL.
+   */
+  @Post('exchanges')
+  @WithCases()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: caseExchangeList })
+  exchangeList(
+    @Body({ schema: bodies['POST /cases/exchanges'] }) { query }: In<'POST /cases/exchanges'>,
+    @Query({ schema: caseExchangesQuery }) filters: z.infer<typeof caseExchangesQuery>,
+  ) {
+    return this.exchanges.list(query, filters);
+  }
+
+  /** The same list, whole: a CSV. */
+  @Post('exchanges/export')
+  @WithCases()
+  @HttpCode(200)
+  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
+  async exportExchanges(
+    @Body({ schema: bodies['POST /cases/exchanges/export'] }) { query }: In<'POST /cases/exchanges/export'>,
+    @Query({ schema: caseExchangesExportQuery }) filters: z.infer<typeof caseExchangesExportQuery>,
+  ) {
+    return csvFile(await this.exchanges.export(query, filters), exportFileName('echanges', dayOf(new Date())));
   }
 
   @Get('choices')

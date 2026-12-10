@@ -50,6 +50,8 @@ export const SENSITIVE_ACTIONS = {
   'POST /members/:id/reset-2fa': 'Réinitialiser la double authentification d’un collaborateur',
   'POST /members/:id/invitation-link': 'Tirer un lien d’activation à remettre',
   'PUT /members/:id/role': 'Changer le rôle d’un collaborateur',
+  'POST /members/:id/erase': 'Supprimer un compte',
+  'POST /mailboxes/:id/remove': 'Supprimer une boîte e-mail',
   'PUT /delegations/:holder/:kind': 'Donner ou retirer une délégation',
   'PUT /settings/:scope/:id': 'Modifier les identifiants du cabinet',
   'POST /creditors/:id/bank-accounts': 'Enregistrer le compte de reversement d’un créancier',

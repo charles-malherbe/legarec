@@ -15,6 +15,8 @@ export class OvhRefused extends Error {
 export interface MailApi {
   createAccount(local: string, password: string, sizeMb: number): Promise<void>;
   changePassword(local: string, password: string): Promise<void>;
+  /** Removes the mailbox and all its messages for good (10/12/2026); one OVH no longer has counts as removed. */
+  deleteAccount(local: string): Promise<void>;
   /** The identifier given by OVH, or null when OVH has not made the redirection yet. */
   addRedirection(from: string, to: string): Promise<string | null>;
   changeRedirection(id: string, to: string): Promise<void>;
@@ -87,6 +89,13 @@ export class OvhMailClient implements MailApi {
 
   async changePassword(name: string, password: string): Promise<void> {
     await this.call('POST', `/account/${local(name)}/changePassword`, { password });
+  }
+
+  async deleteAccount(name: string): Promise<void> {
+    await this.call('DELETE', `/account/${local(name)}`).catch((error: unknown) => {
+      // Already gone at OVH: what was asked is done.
+      if (!(error instanceof OvhRefused && error.code === 'OVH_NOT_FOUND')) throw error;
+    });
   }
 
   async addRedirection(from: string, to: string): Promise<string | null> {
@@ -181,6 +190,12 @@ export class SimulatedMailApi implements MailApi {
     const account = this.accounts.get(local(name));
     if (account) account.password = password;
     else this.accounts.set(name, { password, sizeMb: 5000 });
+    return Promise.resolve();
+  }
+
+  deleteAccount(name: string): Promise<void> {
+    this.accounts.delete(local(name));
+    this.responders.delete(name);
     return Promise.resolve();
   }
 

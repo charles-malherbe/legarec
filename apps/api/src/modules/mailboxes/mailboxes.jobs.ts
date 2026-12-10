@@ -5,6 +5,7 @@ import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { Keyring } from '../../platform/crypto/keyring';
+import type { MailboxProblem } from '@legarec/contracts';
 import { passwordBinding } from './mailbox-password';
 import { OvhMailClient, OvhRefused, type JsonClient, type MailApi } from './ovh';
 
@@ -123,6 +124,15 @@ const id = (value: unknown): string => {
 const localOf = (address: string) => address.split('@')[0]!;
 /** What OVH refused stays refused: the screen shows it, and a person asks again. */
 const codeOf = (error: unknown) => (error instanceof OvhRefused ? error.code : 'OVH_UNREACHABLE');
+/** Why, as the screen says it (closed list of `mailboxes.ovh_error`): never what OVH wrote. */
+export function problemOf(error: unknown): MailboxProblem {
+  if (!(error instanceof OvhRefused) || error.code === 'OVH_UNREACHABLE') return 'UNREACHABLE';
+  if (error.code === 'OVH_NOT_FOUND') return 'NOT_FOUND';
+  if (error.status === 409) return 'ADDRESS_EXISTS';
+  if (error.status === 401 || error.status === 403) return 'RIGHTS';
+  if (error.status === 429) return 'TOO_MANY';
+  return 'REFUSED';
+}
 
 /**
  * What the screen of the mailboxes asked, done at OVH. A task carries an identifier only: the address, the password and the
@@ -167,9 +177,13 @@ export function mailboxJobs({ vault, real, simulated, client }: MailboxParts): R
         try {
           await api.createAccount(localOf(box.address), secret, box.sizeMb);
         } catch (error) {
-          await failed(asApplication, (tx) => tx.mailbox.updateMany({ where: { id: mailboxId }, data: { ovhState: 'FAILED' } }), error);
+          await failed(
+            asApplication,
+            (tx) => tx.mailbox.updateMany({ where: { id: mailboxId, removing: false }, data: { ovhState: 'FAILED', ovhError: problemOf(error) } }),
+            error,
+          );
         }
-        await asApplication((tx) => tx.mailbox.updateMany({ where: { id: mailboxId }, data: { ovhState: 'DONE' } }));
+        await asApplication((tx) => tx.mailbox.updateMany({ where: { id: mailboxId, removing: false }, data: { ovhState: 'DONE' } }));
         // A collaborator is invited once their mailbox exists (lot K), by whoever created it, if they are still invited.
         await inviteHolder(asAuthor, box.holderId);
       },
@@ -192,7 +206,8 @@ export function mailboxJobs({ vault, real, simulated, client }: MailboxParts): R
         } catch (error) {
           await failed(
             asApplication,
-            (tx) => tx.mailbox.updateMany({ where: { id: mailboxId, passwordCipher: box.passwordCipher }, data: { ovhState: 'FAILED' } }),
+            (tx) =>
+              tx.mailbox.updateMany({ where: { id: mailboxId, passwordCipher: box.passwordCipher }, data: { ovhState: 'FAILED', ovhError: problemOf(error) } }),
             error,
           );
         }
@@ -200,6 +215,46 @@ export function mailboxJobs({ vault, real, simulated, client }: MailboxParts): R
         await asApplication((tx) => tx.mailbox.updateMany({ where: { id: mailboxId, passwordCipher: box.passwordCipher }, data: { ovhState: 'DONE' } }));
         // A mailbox found at OVH (question 239) invites nobody: its holder, still invited, is once it has a password.
         await inviteHolder(asAuthor, box.holderId);
+      },
+    },
+    // Removed at OVH with all its messages (10/12/2026), its redirections and its reply first. Asked again, a mailbox OVH
+    // no longer has is removed already: harmless twice.
+    'mailbox-remove': {
+      from: ['STAFF'],
+      repeatable: true,
+      run: async ({ payload, authorize }) => {
+        const mailboxId = id(payload.mailboxId);
+        const asApplication = await authorize(inCharge);
+        const box = await asApplication((tx) =>
+          tx.mailbox.findUnique({
+            where: { id: mailboxId },
+            select: {
+              address: true,
+              protected: true,
+              removing: true,
+              removedAt: true,
+              ovhState: true,
+              redirections: { select: { ovhId: true } },
+              autoReply: { select: { mailboxId: true } },
+            },
+          }),
+        );
+        if (!box?.removing || box.removedAt || box.protected || box.ovhState !== 'PENDING') return;
+        const api = await ovh(asApplication);
+        const local = localOf(box.address);
+        try {
+          for (const { ovhId } of box.redirections) if (ovhId) await api.removeRedirection(ovhId);
+          if (box.autoReply) await api.removeResponder(local);
+          await api.deleteAccount(local);
+        } catch (error) {
+          await failed(
+            asApplication,
+            (tx) =>
+              tx.mailbox.updateMany({ where: { id: mailboxId, removing: true, removedAt: null }, data: { ovhState: 'FAILED', ovhError: problemOf(error) } }),
+            error,
+          );
+        }
+        await asApplication((tx) => tx.$queryRaw`SELECT app.mailbox_removed(${mailboxId}::uuid)`);
       },
     },
     // Added, changed or removed, as the line says now. Not twice: an addition would be made twice at OVH.

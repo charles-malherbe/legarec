@@ -489,6 +489,33 @@ describe('case file', () => {
     expect(screen.getByText('Non distribué')).toBeVisible();
     expect(screen.getByText('Niveau 2 · adresse rejetée le 12/11')).toBeVisible();
   });
+  it('shows the e-mails and SMS of the case with their author, and opens their conversation (10/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
+    expect(screen.getByText('De Julien Ferrand')).toBeVisible();
+    expect(screen.getByText('Par Camille Laurent')).toBeVisible();
+    expect(screen.getByText('SMS reçu')).toBeVisible();
+    expect(screen.getByText('Bien reçu, je vous rappelle demain matin.')).toBeVisible();
+    // Its conversation, opened in E-mails: never its number in the address.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Ouvrir la conversation' })[0]!);
+    expect((await screen.findAllByText(/Suite à notre échange téléphonique/)).length).toBeGreaterThan(0);
+    expect(window.location.search).toBe('');
+  });
+  it('lists in Débiteurs every letter, e-mail and SMS of the cases read, filtered by channel (10/12/2026)', async () => {
+    openAs('cl', '/debiteurs?onglet=echanges');
+    const list = await screen.findByRole('region', { name: 'Liste des échanges' });
+    expect(await within(list).findByText('N° 1A01234567890')).toBeVisible();
+    expect(within(list).getAllByText('LRAR').length).toBeGreaterThan(0);
+    expect(within(list).getAllByRole('link', { name: 'Bâtiplus SAS' })[0]).toHaveAttribute('href', '/debiteurs/demo?onglet=echanges');
+    await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
+    await waitFor(() => expect(within(list).queryByText('N° 1A01234567890')).toBeNull());
+    expect(within(list).getByText('SMS reçu')).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText('Sens'), 'OUT');
+    await waitFor(() => expect(within(list).queryByText('SMS reçu')).toBeNull());
+  });
+  it('lists no exchange for the Developer, who reads no case', async () => {
+    expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(403);
+  });
   it('records a GDPR request', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer une demande RGPD' }));
