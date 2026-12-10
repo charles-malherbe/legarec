@@ -28,10 +28,12 @@ export const AUDIT_ACTIONS = {
   SESSIONS_CLOSED: 'Sessions fermées : {count}',
   // Accounts of the others
   MEMBER_INVITED: 'Invitation créée ({role})',
-  INVITATION_CANCELLED: 'Invitation annulée ({role})',
+  INVITATION_CANCELLED: 'Invitation supprimée ({role})',
   INVITATION_LINK_HANDED: 'Lien d’activation tiré pour être remis en main propre ({role})',
   MEMBER_DISABLED: 'Compte désactivé ({role})',
   MEMBER_ENABLED: 'Compte réactivé ({role})',
+  MEMBER_DELETED: 'Compte jamais utilisé supprimé ({role})',
+  MEMBER_ANONYMIZED: 'Compte supprimé : désactivé et anonymisé ({role})',
   MEMBER_CHANGED: 'Compte modifié ({role})',
   MEMBER_ROLE_CHANGED: 'Rôle modifié : {from} → {to}',
   MEMBER_EXTENSION_CHANGED: 'Poste 3CX modifié',
@@ -143,6 +145,8 @@ export const AUDIT_ACTIONS = {
   MAILBOX_REDIRECTION_REMOVED: 'Redirection d’une boîte e-mail supprimée',
   MAILBOX_AUTO_REPLY_SAVED: 'Réponse automatique d’une boîte e-mail enregistrée',
   MAILBOX_AUTO_REPLY_REMOVED: 'Réponse automatique d’une boîte e-mail supprimée',
+  MAILBOX_REMOVAL_ASKED: 'Suppression d’une boîte e-mail demandée',
+  MAILBOX_REMOVED: 'Boîte e-mail supprimée chez OVH',
   PLAN_APPROVED: 'Échéancier de {months} mois validé',
   // Litigation (question 163)
   LITIGATION_OPENED: 'Dossier passé en contentieux',

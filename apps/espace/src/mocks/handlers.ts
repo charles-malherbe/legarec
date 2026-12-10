@@ -165,7 +165,7 @@ const checkProof = http.all('/api/*', async ({ request }) => {
     session.role === 'DIRECTOR' ||
     (serviceOn && hasDelegation(session, 'TECHNICAL')) ||
     action.includes('/account/') ||
-    (action.includes('/secrets')
+    (action.includes('/secrets') || action.includes('/mailboxes')
       ? hasDelegation(session, 'TECHNICAL')
       : action.includes('/delegations') || action.includes('/settings')
         ? false

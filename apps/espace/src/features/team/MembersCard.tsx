@@ -6,6 +6,7 @@ import {
   fullName,
   handedInvitation,
   isReservedAddress,
+  memberRemoval,
   membersData,
   personName,
   role as roleSchema,
@@ -84,18 +85,49 @@ export function MembersCard() {
         toast({ message: item.role === 'CREDITOR' ? 'Compte désactivé.' : 'Compte désactivé, dossiers remis au Responsable.' });
       },
     });
+  // Expired or not, an invitation is deleted the same way (10/12/2026).
   const cancelInvite = (item: Member) =>
     confirm({
       tone: 'danger',
-      title: 'Annuler cette invitation ?',
+      title: 'Supprimer cette invitation ?',
       body: 'Le lien envoyé ne fonctionnera plus.',
-      confirmLabel: 'Annuler l’invitation',
+      confirmLabel: 'Supprimer l’invitation',
       details: [{ k: 'Adresse', v: emailText(item.email) }],
       onConfirm: async () => {
         await change(`/members/${item.id}`, { method: 'DELETE' });
-        toast({ message: 'Invitation annulée.' });
+        toast({ message: 'Invitation supprimée.' });
       },
     });
+  // « Supprimer » (10/12/2026): never used, deleted for good; otherwise disabled as « Désactiver » does, then anonymized.
+  const remove = (item: Member) => {
+    const name = personName(item.firstName, item.lastName);
+    const partner = item.role === 'CREDITOR';
+    const returned = item.status === 'ACTIVE' && !partner && user.role !== 'DEVELOPER';
+    return confirm({
+      tone: 'danger',
+      title: `Supprimer le compte de ${name} ?`,
+      body: item.neverUsed
+        ? 'Ce compte ne s’est jamais connecté et n’a rien fait dans l’application : il est supprimé définitivement. Cette action est irréversible.'
+        : `Ce compte a déjà servi : il est ${item.status === 'ACTIVE' ? 'désactivé puis ' : ''}anonymisé. Son nom devient « ${partner ? 'Ancien interlocuteur' : 'Ancien collaborateur'} » ; adresse e-mail, poste, double authentification et sessions sont effacés. L’historique est conservé. Cette action est irréversible.`,
+      confirmLabel: 'Supprimer le compte',
+      details: [
+        { k: partner ? 'Interlocuteur' : 'Collaborateur', v: name },
+        { k: 'Rôle', v: ROLE_LABELS[item.role] },
+        {
+          k: 'Ce qui sera fait',
+          v: item.neverUsed ? 'Suppression définitive (compte jamais utilisé)' : 'Désactivation et anonymisation (compte déjà utilisé)',
+        },
+        ...(partner ? [{ k: 'Créancier', v: companyName(item.creditor) }] : []),
+        ...(returned ? [{ k: 'Dossiers à réattribuer', v: `${item.cases}${manager ? ` → ${personName(manager.firstName, manager.lastName)}` : ''}` }] : []),
+      ],
+      onConfirm: async () => {
+        const { outcome } = await change(`/members/${item.id}/erase`, { body: { cases: item.cases, erase: item.neverUsed }, schema: memberRemoval });
+        if (openId === item.id) setOpenId(null);
+        toast({ message: outcome === 'DELETED' ? 'Compte supprimé.' : 'Compte désactivé et anonymisé.' });
+      },
+    });
+  };
+  const removable = (item: Member) => data.canDisable && item.status !== 'INVITED' && item.role !== 'DIRECTOR' && item.id !== user.userId;
   const handOver = (item: Member) => {
     const name = personName(item.firstName, item.lastName);
     return confirm({
@@ -338,14 +370,25 @@ export function MembersCard() {
               key: 'actions',
               label: 'Actions',
               render: (row) =>
-                data.canDisable && row.status === 'ACTIVE' && row.role !== 'DIRECTOR' && row.id !== user.userId ? (
-                  <Bouton
-                    variant="danger-outline"
-                    size="sm"
-                    label="Désactiver"
-                    ariaLabel={`Désactiver ${personName(row.firstName, row.lastName)}`}
-                    onPress={() => disable(row)}
-                  />
+                removable(row) ? (
+                  <span className={layout.inline}>
+                    {row.status === 'ACTIVE' && (
+                      <Bouton
+                        variant="danger-outline"
+                        size="sm"
+                        label="Désactiver"
+                        ariaLabel={`Désactiver ${personName(row.firstName, row.lastName)}`}
+                        onPress={() => disable(row)}
+                      />
+                    )}
+                    <Bouton
+                      variant="danger-outline"
+                      size="sm"
+                      label="Supprimer"
+                      ariaLabel={`Supprimer le compte de ${personName(row.firstName, row.lastName)}`}
+                      onPress={() => remove(row)}
+                    />
+                  </span>
                 ) : data.canInvite && row.status === 'INVITED' ? (
                   <span className={layout.inline}>
                     <Bouton
@@ -356,10 +399,10 @@ export function MembersCard() {
                       onPress={() => handOver(row)}
                     />
                     <Bouton
-                      variant="secondary"
+                      variant="danger-outline"
                       size="sm"
-                      label="Annuler"
-                      ariaLabel={`Annuler l’invitation de ${personName(row.firstName, row.lastName)}`}
+                      label="Supprimer"
+                      ariaLabel={`Supprimer l’invitation de ${personName(row.firstName, row.lastName)}`}
                       onPress={() => cancelInvite(row)}
                     />
                   </span>

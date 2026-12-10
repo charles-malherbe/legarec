@@ -48,6 +48,28 @@ describe('members', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Désactiver' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Désactiver Thomas GIRAUD' })).toBeNull());
   });
+  it('deletes an invitation, expired or not (10/12/2026)', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('tab', { name: /Invitations/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer l’invitation de Nadia KACI' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Supprimer cette invitation ?')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer l’invitation' }));
+    expect(await screen.findByText('Invitation supprimée.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Supprimer l’invitation de Nadia KACI' })).toBeNull();
+  });
+  it('deletes an account that has served by disabling and anonymizing it, and says so first', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le compte de Lucas PERRIN' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Désactivation et anonymisation (compte déjà utilisé)')).toBeVisible();
+    expect(dialog.getByText(/Ancien collaborateur/)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer le compte' }));
+    expect(await screen.findByText('Compte désactivé et anonymisé.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Supprimer le compte de Lucas PERRIN' })).toBeNull();
+    // Never the Director, never oneself.
+    expect(screen.queryByRole('button', { name: /Supprimer le compte de Camille LAURENT/ })).toBeNull();
+  });
   it('refuses to disable an account whose cases have changed since', async () => {
     openAs('cl', '/equipe');
     await userEvent.click(await screen.findByRole('button', { name: 'Désactiver Thomas GIRAUD' }));

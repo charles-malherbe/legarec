@@ -162,6 +162,9 @@ export const issuedServiceToken = z.object({ token: z.string() });
 /** `GET /service/whoami`: the account that calls, for n8n to check its credential. */
 export const serviceWhoami = z.object({ id: z.string(), name: z.string(), scopes: z.array(serviceScope) });
 
+/** Reasons OVH refused a change of a mailbox, ours and never what OVH said (10/12/2026). */
+export const mailboxProblem = z.enum(['ADDRESS_EXISTS', 'REFUSED', 'RIGHTS', 'NOT_FOUND', 'TOO_MANY', 'UNREACHABLE']);
+export type MailboxProblem = z.infer<typeof mailboxProblem>;
 export const mailbox = z.object({
   id: z.string(),
   address: z.email(),
@@ -169,9 +172,15 @@ export const mailbox = z.object({
   kind: z.enum(['MEMBER', 'FUNCTION', 'SHARED']),
   usedMb: z.number().int(),
   sizeMb: z.number().int(),
-  /** PENDING: asked here, not yet done at OVH (lot R). */
-  connection: z.enum(['OK', 'PENDING', 'PASSWORD_NEEDED', 'ERROR']),
+  /** PENDING: asked here, not yet done at OVH (lot R). REMOVING: its removal asked, not yet done at OVH (10/12/2026). */
+  connection: z.enum(['OK', 'PENDING', 'PASSWORD_NEEDED', 'ERROR', 'REMOVING']),
   protected: z.boolean(),
+  /** Why OVH refused the last change, when it did: the screen says why and what to do. */
+  problem: mailboxProblem.nullable(),
+  /** Its removal was asked: refused by OVH when `problem` says so. */
+  removing: z.boolean(),
+  /** « Supprimer la boîte »: never recouvrement@, never that of a collaborator still active or invited. */
+  removable: z.boolean(),
   redirections: z.array(z.object({ id: z.string(), to: z.email() })),
   autoReply: z.object({ text: z.string(), until: z.string().nullable() }).nullable(),
 });

@@ -267,6 +267,8 @@ export const invoiceSettlement = z.object({
 export const memberRoleBody = z.object({ role: staffRole });
 /** With the number of cases announced by the confirmation: refused when it has changed since. */
 export const disableMemberBody = z.object({ reason: line(500), cases: z.number().int().min(0).max(1_000_000) });
+/** `erase`: what the confirmation said, deleted for good (never used) or disabled then anonymized; `cases`: given back. */
+export const removeMemberBody = z.object({ cases: z.number().int().min(0).max(1_000_000), erase: z.boolean() });
 export const extensionBody = z.object({
   extension: z
     .string()
@@ -279,6 +281,8 @@ export const settingsBody = z
   .refine((values) => Object.keys(values).length <= 100, { error: 'Cent réglages au plus.' });
 export const mailboxBody = newMailbox.and(z.object({ requestId: id.optional() }));
 export const redirectionBody = z.object({ to: redirectionTarget });
+/** The whole address, typed again in the confirmation: what is removed is what was read. */
+export const removeMailboxBody = z.object({ address: z.string().trim().toLowerCase().max(EMAIL_MAX) });
 export const autoReplyBody = z.object({ text: line(2000), until: z.iso.date().nullable() });
 
 /** Beyond the size of a template the API answers 413; beyond this, nothing is read. */
@@ -413,6 +417,7 @@ export const REQUEST_BODIES = {
     'PUT /members/:id': memberChanges,
     'PUT /members/:id/role': memberRoleBody,
     'POST /members/:id/disable': disableMemberBody,
+    'POST /members/:id/erase': removeMemberBody,
     'PUT /members/:id/extension': extensionBody,
     'PUT /settings/:scope/:id': settingsBody,
     'POST /secrets': newSecret,
@@ -422,6 +427,7 @@ export const REQUEST_BODIES = {
     'POST /mailboxes/:id/redirections': redirectionBody,
     'PUT /mailboxes/:id/redirections/:redirectionId': redirectionBody,
     'PUT /mailboxes/:id/auto-reply': autoReplyBody,
+    'POST /mailboxes/:id/remove': removeMailboxBody,
     'POST /templates': templateCreateBody,
     'POST /templates/:id/import': templateImportBody,
     'POST /templates/:id/restore': templateRestoreBody,

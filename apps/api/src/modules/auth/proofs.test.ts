@@ -122,6 +122,27 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
     status: 204,
     changed: audited('MEMBER_ROLE_CHANGED'),
   },
+  'POST /members/:id/erase': {
+    method: 'post',
+    path: async () => `/members/${(await newAccount(test)).id}/erase`,
+    // Never signed in: deleted for good.
+    body: { cases: 0, erase: true },
+    status: 200,
+    changed: audited('MEMBER_DELETED'),
+  },
+  'POST /mailboxes/:id/remove': {
+    method: 'post',
+    path: async () => {
+      await rows("DELETE FROM mailboxes WHERE address = 'ancienne@legarec.fr'");
+      const [box] = await rows<{ id: string }>(
+        "INSERT INTO mailboxes (address, kind, size_mb, ovh_state, password_changed_at) VALUES ('ancienne@legarec.fr', 'FUNCTION', 5000, 'DONE', now()) RETURNING id",
+      );
+      return `/mailboxes/${box!.id}/remove`;
+    },
+    body: { address: 'ancienne@legarec.fr' },
+    status: 204,
+    changed: audited('MAILBOX_REMOVAL_ASKED'),
+  },
   'PUT /delegations/:holder/:kind': {
     method: 'change',
     path: async () => {

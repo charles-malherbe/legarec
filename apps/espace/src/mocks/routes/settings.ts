@@ -2,6 +2,7 @@ import {
   AI_JOURNAL_PAGE,
   aiJournalCsv,
   newMailbox,
+  removeMailboxBody,
   canAccessTechnicalSettings,
   firmGroups,
   hasDelegation,
@@ -100,9 +101,14 @@ const box = (id: string, local: string, holder: string | null, kind: Mailbox['ki
   sizeMb: 5000,
   connection,
   protected: kind === 'SHARED',
+  problem: null,
+  removing: false,
+  // As the API (10/12/2026): never recouvrement@, never that of a collaborator still active.
+  removable: kind !== 'SHARED' && !ACTIVE_HOLDERS.includes(holder ?? ''),
   redirections: [],
   autoReply: null,
 });
+const ACTIVE_HOLDERS = ['Camille Laurent', 'Thomas Giraud', 'Hugo Benali', 'Sarah Morel'];
 const seedBoxes = (): Mailbox[] => [
   box('b1', 'recouvrement', null, 'SHARED', 2140),
   box('b2', 'cl', 'Camille Laurent', 'MEMBER', 1280),
@@ -110,6 +116,8 @@ const seedBoxes = (): Mailbox[] => [
   box('b4', 'hb', 'Hugo Benali', 'MEMBER', 640, 'PASSWORD_NEEDED'),
   box('b5', 'sm', 'Sarah Morel', 'MEMBER', 720),
   box('b6', 'administratif', null, 'FUNCTION', 330),
+  // A collaborator who left (Équipe › Lucas Perrin, désactivé): their mailbox may be removed.
+  box('b7', 'lp', 'Lucas Perrin', 'MEMBER', 410),
 ];
 let boxes = seedBoxes();
 let boxHistory: { id: string; when: string; who: string; onBehalfOf: string | null; what: string }[] = [];
@@ -334,11 +342,7 @@ export const settingsHandlers = [
       }
       // The modes of the services (07/12/2026): each change said in the journal, as the API does.
       for (const field of Object.keys(changes).filter((id) => scope === 'technical' && isServiceMode(item.id, id)))
-        audit(
-          session,
-          `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${turnsOn(changes[field]!) ? 'en production' : 'hors production'}`,
-          'TECHNICAL',
-        );
+        audit(session, `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${turnsOn(changes[field]!) ? 'en production' : 'hors production'}`, 'TECHNICAL');
       audit(session, `Paramètres modifiés : ${item.title}`, scope === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE');
       versions[key] = (versions[key] ?? 0) + Object.keys(changes).length;
       item.blocks = item.blocks.map((entry) => ({
@@ -460,10 +464,8 @@ export const settingsHandlers = [
       HttpResponse.json({
         items: boxes,
         sizes: SIZES,
-        holders: [
-          { id: 'lp', name: 'Lucas Perrin' },
-          { id: 'nf', name: 'Nadia Faure' },
-        ],
+        // Without a mailbox (made, being made or found at OVH) nor a request: never offered twice (10/12/2026).
+        holders: [{ id: 'nf', name: 'Nadia Faure' }].filter((item) => !boxes.some((entry) => entry.holder === item.name && !entry.removing)),
         history: boxHistory,
         // As the contract says: the account behind a request stays in the simulation.
         requests: mailboxRequests().map(({ id, holder, local, requestedBy }) => ({ id, holder, local, requestedBy })),
@@ -481,7 +483,8 @@ export const settingsHandlers = [
       if (!parsed.success || !SIZES.includes(parsed.data.sizeMb)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { local, sizeMb } = parsed.data;
       if (boxes.some((item) => item.address.toLowerCase() === `${local}@legarec.fr`)) return HttpResponse.json({ code: 'ADDRESS_TAKEN' }, { status: 409 });
-      const holder = asked?.holder ?? { lp: 'Lucas Perrin', nf: 'Nadia Faure' }[parsed.data.holderId ?? ''] ?? null;
+      const holder = asked?.holder ?? { nf: 'Nadia Faure' }[parsed.data.holderId ?? ''] ?? null;
+      if (!asked && holder && boxes.some((item) => item.holder === holder)) return HttpResponse.json({ code: 'HOLDER_HAS_MAILBOX' }, { status: 409 });
       if (asked) closeMailboxRequest(asked.id);
       const item = { ...box(`b${boxes.length + 1}`, local, holder, holder ? 'MEMBER' : 'FUNCTION', 0), sizeMb };
       boxes = [...boxes, item];
@@ -557,7 +560,19 @@ export const settingsHandlers = [
       return done();
     }),
   ),
-  // No deletion from the application: it is only done in the OVH customer area.
+  // « Supprimer la boîte » (10/12/2026): its whole address typed again; simulated, OVH removes it at once.
+  http.post(
+    '/api/mailboxes/:id/remove',
+    onBox(async (item, session, { request }) => {
+      if (item.protected) return forbidden();
+      if (!item.removable) return HttpResponse.json({ code: item.removing ? 'MAILBOX_REMOVING' : 'HOLDER_ACTIVE' }, { status: 409 });
+      const parsed = removeMailboxBody.safeParse(await request.json());
+      if (!parsed.success || parsed.data.address !== item.address) return HttpResponse.json({ code: 'INVALID', fields: ['address'] }, { status: 422 });
+      boxes = boxes.filter((entry) => entry.id !== item.id);
+      logBox(session, `Suppression demandée : ${item.address}`);
+      return done();
+    }),
+  ),
   http.get(
     '/api/ai/journal',
     guarded(canAccessTechnicalSettings, ({ request }, session) => {

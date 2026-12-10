@@ -23,6 +23,7 @@ import {
   type Role,
   type Session,
   memberChanges,
+  removeMemberBody,
   reportCommentDecision,
   reportCommentQuery,
   reportPdfBody,
@@ -389,6 +390,8 @@ const m = (
   twoFactorRequired: role === 'DEVELOPER',
   locked: false,
   activity: status === 'ACTIVE' ? [{ what: 'Connexion réussie', when: lastSeen }] : [],
+  // As the API: no sign-in, nothing done (10/12/2026).
+  neverUsed: status !== 'INVITED' && lastSeen === 'Aucune connexion',
 });
 const seedMembers = () => [
   m('ad', 'Marie', 'Dubreuil', 'mdu@legarec.fr', 'DIRECTOR', null, false, 1, 'Hier'),
@@ -938,7 +941,7 @@ export const steeringHandlers = [
     guarded<Info>(administersTeam, ({ params }, session) => {
       const item = members.find((entry) => entry.id === params.id && entry.status === 'INVITED');
       if (!item) return notFound();
-      audit(session, 'Invitation annulée', 'ADMINISTRATIVE');
+      audit(session, 'Invitation supprimée', 'ADMINISTRATIVE');
       members = members.filter((entry) => entry !== item);
       closeMailboxRequestOf(item.id);
       return done();
@@ -969,6 +972,28 @@ export const steeringHandlers = [
       item.status = 'DISABLED';
       item.cases = 0;
       return done();
+    }),
+  ),
+  // « Supprimer » (10/12/2026): never used, deleted for good; otherwise disabled then anonymized (it leaves the list).
+  http.post(
+    '/api/members/:id/erase',
+    guarded<Info>(administersTeam, async ({ params, request }, session) => {
+      const item = members.find((entry) => entry.id === params.id);
+      if (!item || item.status === 'INVITED' || (session.role === 'DEVELOPER' && item.role === 'CREDITOR')) return notFound();
+      if (item.role === 'DIRECTOR' || item.id === session.userId) return forbidden();
+      const body = removeMemberBody.safeParse(await request.json());
+      if (!body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (body.data.erase !== item.neverUsed || body.data.cases !== item.cases) return changed();
+      const outcome = item.neverUsed ? 'DELETED' : 'ANONYMIZED';
+      audit(
+        session,
+        outcome === 'DELETED'
+          ? `Compte jamais utilisé supprimé (${ROLE_LABELS[item.role]})`
+          : `Compte supprimé : désactivé et anonymisé (${ROLE_LABELS[item.role]})`,
+        'ADMINISTRATIVE',
+      );
+      members = members.filter((entry) => entry !== item);
+      return HttpResponse.json({ outcome });
     }),
   ),
   http.put(

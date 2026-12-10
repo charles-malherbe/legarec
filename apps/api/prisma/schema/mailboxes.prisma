@@ -18,7 +18,8 @@ enum OvhState {
 /// OVH MX Plan mailbox of legarec.fr. The password is encrypted under MAILBOX_SECRETS_KEY and read by the worker alone.
 model Mailbox {
   id                String      @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
-  address           String      @unique @db.Citext
+  /// One live mailbox per address (index `mailboxes_address_live`): a removed one leaves it free.
+  address           String      @db.Citext
   kind              MailboxKind
   holderId          String?     @map("holder_id") @db.Uuid
   sizeMb            Int         @map("size_mb")
@@ -34,6 +35,11 @@ model Mailbox {
   imapUidvalidity   BigInt?     @map("imap_uidvalidity")
   imapLastUid       BigInt?     @map("imap_last_uid")
   lastSyncedAt      DateTime?   @map("last_synced_at") @db.Timestamptz(3)
+  /// Removal asked (10/12/2026): the worker removes it at OVH, then sets `removedAt`; the line stays for the history.
+  removing          Boolean     @default(false)
+  removedAt         DateTime?   @map("removed_at") @db.Timestamptz(3)
+  /// Why OVH refused the last change (closed list of the migration 20261209190000_removals).
+  ovhError          String?     @map("ovh_error")
 
   redirections MailboxRedirection[]
   autoReply    MailboxAutoReply?

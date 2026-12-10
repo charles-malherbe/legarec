@@ -2047,8 +2047,9 @@ export const ARTICLES: Article[] = [
             items: [
               '« Gérer » ouvre la fiche du compte sous la liste, en quatre blocs : « Rôle » (changer le rôle, ou la raison pour laquelle il ne change pas), « Connexion et sécurité » (double authentification, dernière connexion, sessions ouvertes ; lien de réinitialisation, « Exiger la 2FA », réinitialisation de la double authentification, déblocage, réactivation d’un compte désactivé), « Identité » (« Corriger le nom ou l’adresse ») et « Activité récente » (avec le journal d’audit pour le Directeur et le Développeur). « Fermer » la replie.',
               'Le poste 3CX se modifie directement dans la liste, colonne « Poste 3CX » (« Modifier », puis « Enregistrer » ; « Annuler » dans le message qui suit), ou dans Paramètres techniques › Téléphonie, carte « Postes des utilisateurs » : de 2 à 6 chiffres, ou vide pour le standard seul. Directeur, ou Développeur avec la délégation technique.',
-              '« Désactiver » : le compte est désactivé, jamais supprimé ; ses dossiers sont remis au Responsable et l’historique est conservé.',
-              'Une invitation en attente peut être annulée : le lien envoyé ne fonctionnera plus.',
+              '« Désactiver » : le compte est désactivé ; ses dossiers sont remis au Responsable et l’historique est conservé. Il peut être réactivé.',
+              '« Supprimer » (colonne Actions, depuis le 10/12/2026) : un compte qui ne s’est jamais connecté et n’a rien fait est supprimé pour de bon ; sinon il est désactivé (dossiers remis comme pour « Désactiver »), puis anonymisé en « Ancien collaborateur » (« Ancien interlocuteur » pour un créancier) : adresse, téléphone, poste, double authentification et sessions sont effacés, et il disparaît de la liste. La confirmation dit lequel des deux cas s’applique, puis votre identité est vérifiée de nouveau. Irréversible. Mêmes droits que « Désactiver » : jamais un Directeur, jamais votre propre compte.',
+              'Une invitation en attente (même expirée) se supprime avec « Supprimer » : le lien envoyé ne fonctionnera plus.',
               'Si l’e-mail d’invitation n’arrive pas : onglet « Invitations », « Lien à remettre ». Après confirmation (et une nouvelle vérification de votre identité), le lien d’activation s’affiche une seule fois ; copiez-le et remettez-le en main propre. Valable 72 heures, il remplace tout lien envoyé avant ; la personne y choisit son mot de passe. Directeur, ou Responsable et Développeur avec la délégation administrative ; le Directeur est prévenu quand un autre le tire.',
             ],
           },
@@ -2056,7 +2057,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['roles-et-permissions', 'double-authentification'],
-    updated: UPDATED,
+    updated: '10/12/2026',
   },
   {
     slug: 'demande-rgpd',
@@ -2216,7 +2217,7 @@ export const ARTICLES: Article[] = [
                 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
               ],
               ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
-              ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs'],
+              ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
                 'Assistant IA',
                 'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
@@ -2254,11 +2255,19 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter ; « Boîtes à surveiller » liste celles qui attendent un mot de passe, ne se connectent pas ou sont pleines à 90 % ou plus, chacune avec « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
           },
+          {
+            kind: 'p',
+            text: 'Depuis le 10/12/2026, « Supprimer la boîte » (dans « Gérer », bloc « Suppression ») supprime une boîte chez OVH : tous ses messages sont effacés définitivement, avec ses redirections et sa réponse automatique. Tapez l’adresse complète de la boîte pour confirmer, puis votre identité est vérifiée de nouveau. La boîte passe à « Suppression en cours », puis disparaît de la liste ; l’historique la garde. Directeur, ou Développeur avec la délégation technique ; jamais recouvrement@, ni la boîte d’un collaborateur encore actif ou invité (désactivez d’abord son compte dans Équipe).',
+          },
+          {
+            kind: 'p',
+            text: 'Un collaborateur qui a déjà une boîte (créée, en cours de création ou demandée) n’est plus proposé dans « Collaborateur ». Chaque refus est dit en clair au-dessus de la carte : adresse déjà prise, collaborateur qui a déjà une boîte, demande déjà ouverte, rôle insuffisant, identité non confirmée, serveur injoignable. Une boîte refusée par OVH dit pourquoi (clé sans droits ou offre pleine, adresse déjà chez OVH, OVH injoignable, trop de demandes) et quoi faire.',
+          },
         ],
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '10/12/2026',
   },
   {
     slug: 'assistant-ia',

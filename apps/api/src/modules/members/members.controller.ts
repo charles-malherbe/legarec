@@ -1,4 +1,4 @@
-import { handedInvitation, membersData, REQUEST_BODIES } from '@legarec/contracts';
+import { handedInvitation, memberRemoval, membersData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -66,6 +66,17 @@ export class MembersController {
   @ApiNoContentResponse()
   disable(@Param('id') id: string, @Body({ schema: bodies['POST /members/:id/disable'] }) body: In<'POST /members/:id/disable'>) {
     return this.members.disable(me(), id, body);
+  }
+
+  /** « Supprimer » (10/12/2026): never used, deleted for good; otherwise disabled then anonymized. */
+  @Post(':id/erase')
+  @Administers()
+  @RequiresProof()
+  @Commits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: memberRemoval })
+  remove(@Param('id') id: string, @Body({ schema: bodies['POST /members/:id/erase'] }) body: In<'POST /members/:id/erase'>) {
+    return this.members.remove(me(), id, body);
   }
 
   @Post(':id/enable')

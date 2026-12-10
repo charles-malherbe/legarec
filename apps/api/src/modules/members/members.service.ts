@@ -77,6 +77,8 @@ export class MembersService {
     const ids = users.map((user) => user.id);
     const states = await tx.$queryRaw<{ user_id: string; second_factor: boolean; sessions: number }[]>`SELECT * FROM app.account_states()`;
     const stateOf = new Map(states.map((state) => [state.user_id, state]));
+    // Told to whoever may remove them only: empty for the others.
+    const unused = new Set((await tx.$queryRaw<{ id: string }[]>`SELECT app.unused_members() AS id`).map((row) => row.id));
     const held = await tx.case.groupBy({ by: ['officerId'], _count: { _all: true }, where: { officerId: { in: ids } } });
     const heldBy = new Map(held.map((row) => [row.officerId, row._count._all]));
     const keysOf = new Map(users.map((user) => [user.id, this.attempts(user)]));
@@ -100,6 +102,7 @@ export class MembersService {
       activity: entries
         .filter((entry) => entry.actor_id === user.id)
         .map((entry) => ({ what: auditSentence(entry.action, entry.params), when: capitalized(ago(entry.occurred_at, now)) })),
+      neverUsed: unused.has(user.id),
     }));
     return {
       members,
@@ -158,6 +161,25 @@ export class MembersService {
     if (target.role === 'DIRECTOR' || id === actor.userId) throw forbidden();
     await this.database.tx.$executeRaw`SELECT app.disable_member(${id}::uuid, ${reason}, ${cases}::integer)`;
     await this.audit.log({ action: 'MEMBER_DISABLED', entity: { type: 'user', id }, params: { role: target.role } });
+  }
+
+  /**
+   * « Supprimer » (10/12/2026): deleted for good when never used, otherwise disabled as « Désactiver » does, then
+   * anonymized. `erase` is what the confirmation said; the SQL function checks it again, with who acts.
+   */
+  async remove(actor: StaffActor, id: string, { cases, erase }: { cases: number; erase: boolean }): Promise<{ outcome: 'DELETED' | 'ANONYMIZED' }> {
+    const target = await this.target(id);
+    if (target.status === 'INVITED') throw notFound();
+    if (target.role === 'DIRECTOR' || id === actor.userId) throw forbidden();
+    const [row] = await this.database.tx.$queryRaw<{ outcome: 'DELETED' | 'ANONYMIZED' }[]>`
+      SELECT app.remove_member(${id}::uuid, ${cases}::integer, ${erase}) AS outcome`;
+    const outcome = row!.outcome;
+    await this.audit.log({
+      action: outcome === 'DELETED' ? 'MEMBER_DELETED' : 'MEMBER_ANONYMIZED',
+      entity: { type: 'user', id },
+      params: { role: target.role },
+    });
+    return { outcome };
   }
 
   async enable(id: string): Promise<void> {
