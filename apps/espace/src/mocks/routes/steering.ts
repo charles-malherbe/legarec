@@ -25,6 +25,10 @@ import {
   memberChanges,
   removeMemberBody,
   reportCommentDecision,
+  creditorReportDraft,
+  creditorReportQuery,
+  creditorReportSend,
+  type creditorReport,
   reportCommentQuery,
   reportPdfBody,
   type reportComment,
@@ -654,6 +658,7 @@ export const resetSteering = () => {
   nextContract = 10;
   scheduled = seedScheduled();
   reportComments.clear();
+  creditorReports.clear();
 };
 const CLIENTS = [
   ['md', 'Matériaux Delta', 'Matériaux Delta SAS', '401 228 975', '14 rue des Tanneurs, 69007 Lyon', 'Claire Besson, directrice financière'],
@@ -744,6 +749,44 @@ const SIMULATED_COMMENT = [
   'Le recouvré de la période progresse par rapport à la précédente, porté par les règlements de fin de mois.',
   'Les nouvelles créances confiées restent stables ; le taux de recouvrement se maintient au niveau de l’année.',
 ];
+
+/**
+ * « Rapport rédigé au créancier » (question 313), by creditor and month: the Director's alone; the assistant is on here and
+ * its proposal comes at once, written by the worker in the API.
+ */
+type Written = z.infer<typeof creditorReport>;
+const creditorReports = new Map<string, Written>();
+let creditorProposalCount = 0;
+const SIMULATED_REPORT = {
+  synthesis: 'Le mois a été marqué par des règlements réguliers sur les dossiers en cours et par l’ouverture de nouveaux dossiers.',
+  actions: 'Le cabinet a adressé les relances écrites prévues et a pris contact par téléphone avec les débiteurs qui n’avaient pas répondu.',
+  attention: 'Deux dossiers n’ont reçu aucun paiement depuis leur ouverture : nous vous tiendrons informé de leur suite.',
+  recommendations: 'Nous poursuivrons les relances amiables le mois prochain et vous proposerons, si besoin, un échéancier pour les dossiers concernés.',
+};
+const writtenKey = (creditor: string, month: string) => `${creditor}|${month}`;
+const isDirector = (session: Session) => session.role === 'DIRECTOR';
+/** An ended month of the last two years, and a creditor of the list; otherwise nothing, as in the API. */
+const writtenOf = (creditor: string, month: string): Written | null => {
+  const today = todayInParis().slice(0, 7);
+  const [year, number] = today.split('-').map(Number) as [number, number];
+  const oldest = new Date(Date.UTC(year, number - 25, 1)).toISOString().slice(0, 7);
+  if (month >= today || month < oldest || !MEMBER_CREDITORS.some((item) => item.id === creditor)) return null;
+  const key = writtenKey(creditor, month);
+  const found = creditorReports.get(key);
+  if (found) return found;
+  const made: Written = {
+    available: true,
+    status: 'DRAFT',
+    version: 0,
+    parts: { synthesis: '', actions: '', attention: '', recommendations: '' },
+    sent: null,
+    attempts: 0,
+    last: null,
+  };
+  creditorReports.set(key, made);
+  return made;
+};
+const madeNow = () => `${todayInParis().split('-').reverse().join('/')} à 09:30`;
 
 /** Requests of a PDF of the reports, by colleague: one at most each, as in the API. */
 const reportPdfs = new Map<string, string>();
@@ -838,6 +881,68 @@ export const steeringHandlers = [
         .find((item) => item.id === params.id);
       if (!found) return notFound();
       found.decision = parsed.data.decision;
+      return done();
+    }),
+  ),
+  http.get(
+    '/api/creditor-reports',
+    guarded<Info>(isDirector, ({ request }) => {
+      const parsed = creditorReportQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+      const found = parsed.success ? writtenOf(parsed.data.creditor, parsed.data.month) : null;
+      return found ? HttpResponse.json(found) : notFound();
+    }),
+  ),
+  http.put(
+    '/api/creditor-reports',
+    guarded<Info>(isDirector, async ({ request }) => {
+      const parsed = creditorReportDraft.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { creditor, month, ...parts } = parsed.data;
+      const found = writtenOf(creditor, month);
+      if (!found) return notFound();
+      if (found.status === 'SENT') return HttpResponse.json({ code: 'ALREADY_SENT' }, { status: 409 });
+      const same = JSON.stringify(found.parts) === JSON.stringify(parts);
+      Object.assign(found, { parts, version: found.version === 0 ? 1 : same ? found.version : found.version + 1 });
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/creditor-reports/ai',
+    guarded<Info>(isDirector, async ({ request }) => {
+      const parsed = creditorReportQuery.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const found = writtenOf(parsed.data.creditor, parsed.data.month);
+      if (!found) return notFound();
+      if (found.status === 'SENT') return HttpResponse.json({ code: 'ALREADY_SENT' }, { status: 409 });
+      if (found.version === 0) found.version = 1;
+      found.attempts += 1;
+      found.last = { id: `proposition-${(creditorProposalCount += 1)}`, outcome: 'SUGGESTED', parts: SIMULATED_REPORT, decision: 'PENDING', made: madeNow() };
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/creditor-reports/ai/:id',
+    guarded<Info>(isDirector, async ({ request, params }) => {
+      const parsed = reportCommentDecision.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const found = [...creditorReports.values()].find((item) => item.last?.id === params.id);
+      if (!found?.last || found.last.outcome !== 'SUGGESTED') return notFound();
+      found.last.decision = parsed.data.decision;
+      return done();
+    }),
+  ),
+  http.post(
+    '/api/creditor-reports/send',
+    guarded<Info>(isDirector, async ({ request }, session) => {
+      const parsed = creditorReportSend.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const found = writtenOf(parsed.data.creditor, parsed.data.month);
+      if (!found || found.version === 0) return notFound();
+      if (found.status === 'SENT') return HttpResponse.json({ code: 'ALREADY_SENT' }, { status: 409 });
+      if (found.version !== parsed.data.version) return changed();
+      if (!found.parts.synthesis.trim()) return HttpResponse.json({ code: 'INVALID', field: 'synthesis' }, { status: 422 });
+      Object.assign(found, { status: 'SENT', sent: madeNow() });
+      audit(session, 'Rapport rédigé envoyé au créancier');
       return done();
     }),
   ),

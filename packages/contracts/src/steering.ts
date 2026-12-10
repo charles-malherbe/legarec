@@ -103,6 +103,45 @@ export const reportCommentQuery = z.object({
 });
 /** Appliquer, Ignorer, or Annuler (back to pending). */
 export const reportCommentDecision = z.object({ decision: z.enum(['ACCEPTED', 'IGNORED', 'PENDING']) });
+/**
+ * « Rapport rédigé au créancier » (question 313, 07/12/2026): the four written parts of one month, pre-written by the
+ * assistant on request, read and sent by the Director; sent, they go into the monthly report of the creditor's space.
+ */
+export const CREDITOR_REPORT_TEXT_MAX = 2000;
+export const CREDITOR_REPORT_PARTS = {
+  synthesis: 'Synthèse',
+  actions: 'Actions menées',
+  attention: 'Points d’attention',
+  recommendations: 'Recommandations et prochaines étapes',
+} as const;
+const reportText = z.string().max(CREDITOR_REPORT_TEXT_MAX, atMost(CREDITOR_REPORT_TEXT_MAX));
+export const creditorReportParts = z.object({ synthesis: reportText, actions: reportText, attention: reportText, recommendations: reportText });
+/** A creditor and an ended month, `2026-11`. */
+export const creditorReportQuery = z.object({ creditor: z.string().min(1).max(ID_MAX), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/u) });
+export const creditorReportDraft = creditorReportQuery.extend(creditorReportParts.shape);
+/** The text confirmed: refused (409) if it changed since. */
+export const creditorReportSend = creditorReportQuery.extend({ version: z.number().int().positive().max(1_000_000) });
+export const creditorReport = z.object({
+  /** The assistant may be asked: set on the server and « Rapport rédigé au créancier » on in Paramètres › Assistant IA. */
+  available: z.boolean(),
+  status: z.enum(['DRAFT', 'SENT']),
+  /** 0 while nothing is saved. */
+  version: z.number().int().nonnegative(),
+  parts: creditorReportParts,
+  /** « 05/12/2026 à 14:05 », once sent. */
+  sent: z.string().nullable(),
+  /** One's own proposals for this report, which the screen watches after asking. */
+  attempts: z.number().int().nonnegative(),
+  last: z
+    .object({
+      id: z.string(),
+      outcome: z.enum(['SUGGESTED', 'REFUSED_BY_GUARD', 'FAILED', 'OVER_BUDGET']),
+      parts: creditorReportParts.nullable(),
+      decision: z.enum(['PENDING', 'ACCEPTED', 'IGNORED']),
+      made: z.string(),
+    })
+    .nullable(),
+});
 /** « Générer le PDF » of Rapports (question 272): the period and the creditor of the screen, or all of them. */
 export const reportPdfBody = z.object({ creditor: z.string().min(1).max(64), period: z.enum(['month', 'quarter', 'year']) });
 export const scheduledReportBody = z.object({

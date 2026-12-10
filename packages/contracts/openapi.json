@@ -4062,7 +4062,8 @@
                               "EMAIL_DRAFT",
                               "CALL_SUMMARY",
                               "IMPORT_COLUMNS",
-                              "REPORT_COMMENT"
+                              "REPORT_COMMENT",
+                              "CREDITOR_REPORT"
                             ]
                           },
                           "caseReference": {
@@ -9546,6 +9547,256 @@
           "roles": [
             "DIRECTOR",
             "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/creditor-reports": {
+      "get": {
+        "operationId": "CreditorReportsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "DRAFT",
+                        "SENT"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "parts": {
+                      "type": "object",
+                      "properties": {
+                        "synthesis": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "actions": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "attention": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "recommendations": {
+                          "type": "string",
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "synthesis",
+                        "actions",
+                        "attention",
+                        "recommendations"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sent": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "parts": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "synthesis": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "actions": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "attention": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "recommendations": {
+                              "type": "string",
+                              "maxLength": 2000
+                            }
+                          },
+                          "required": [
+                            "synthesis",
+                            "actions",
+                            "attention",
+                            "recommendations"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "decision": {
+                          "type": "string",
+                          "enum": [
+                            "PENDING",
+                            "ACCEPTED",
+                            "IGNORED"
+                          ]
+                        },
+                        "made": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "outcome",
+                        "parts",
+                        "decision",
+                        "made"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "status",
+                    "version",
+                    "parts",
+                    "sent",
+                    "attempts",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      },
+      "put": {
+        "operationId": "CreditorReportsController_save",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "ALREADY_SENT"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/creditor-reports/ai": {
+      "post": {
+        "operationId": "CreditorReportsController_ask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "AI_OFF, ALREADY_SENT"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/creditor-reports/ai/{id}": {
+      "put": {
+        "operationId": "CreditorReportsController_decide",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "NOT_FOUND"
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/creditor-reports/send": {
+      "post": {
+        "operationId": "CreditorReportsController_send",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED, ALREADY_SENT"
+          },
+          "422": {
+            "description": "INVALID : synthèse vide."
+          }
+        },
+        "tags": [
+          "reports"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
           ]
         }
       }

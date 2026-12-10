@@ -141,6 +141,8 @@ describe('what a route receives', () => {
       // « Annuler la demande » and the « Annuler » of its toast (07/12/2026): nothing leaves, and the request comes back.
       'PUT /staff/cases/:id/creditor-requests/:requestId/cancel',
       'PUT /staff/credit-notes/drafts/:id',
+      // The draft of a written report to a creditor (question 313): nothing leaves; its sending commits.
+      'PUT /staff/creditor-reports',
       'PUT /staff/dashboard/priorities/:id',
       'PUT /staff/delegations/:holder/:kind',
       'PUT /staff/emails/:id/archive',

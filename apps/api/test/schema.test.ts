@@ -318,8 +318,12 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (call_id, case_id, created_at, creditor_id, decision, events, exchange_id, feature, id, model, outcome, output, prompt_version)',
       'ai_suggestions UPDATE (decision)',
       // The comments of the reports (06/12/2026): one's own, applied, ignored or undone.
-      'ai_report_comments SELECT (asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period)',
+      'ai_report_comments SELECT (asked_by, created_at, creditor_id, decided_at, decided_by, decision, id, outcome, output, period, report_id)',
       'ai_report_comments UPDATE (decision)',
+      // The written report to a creditor (question 313): written and sent by the Director (policies), set by PostgreSQL once sent.
+      'creditor_reports INSERT (actions, attention, creditor_id, month, recommendations, synthesis)',
+      'creditor_reports SELECT (actions, attention, created_at, creditor_id, id, month, recommendations, sent_at, sent_by, sent_for, status, synthesis, updated_at, updated_by, version)',
+      'creditor_reports UPDATE (actions, attention, recommendations, status, synthesis)',
       // Reminders planned in the agenda: those of the cases one reads; planned and changed on those one acts on.
       'planned_reminders DELETE (*)',
       'planned_reminders INSERT (case_id, creditor_id, due_on, due_time, kind, title, warning)',
@@ -464,8 +468,10 @@ describe('rights of the roles inside', () => {
       'ai_import_columns SELECT (created_at, decision, id, import_id, outcome)',
       'ai_suggestions INSERT (asked_by, call_id, case_id, cost_micro, creditor_id, decision, events, exchange_id, feature, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       'ai_suggestions SELECT (call_id, case_id, cost_micro, created_at, creditor_id, decision, events, exchange_id, feature, id, outcome)',
-      'ai_report_comments INSERT (asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version)',
-      'ai_report_comments SELECT (created_at, creditor_id, decision, id, outcome, period)',
+      'ai_report_comments INSERT (asked_by, cost_micro, creditor_id, decision, input_summary, input_tokens, model, outcome, output, output_tokens, period, prompt_version, report_id)',
+      'ai_report_comments SELECT (created_at, creditor_id, decision, id, outcome, period, report_id)',
+      // A written report once sent (question 313), for the monthly report of the creditor.
+      'creditor_reports SELECT (actions, attention, creditor_id, id, month, recommendations, sent_at, status, synthesis)',
       // The reminders it will send (lot Q).
       'planned_reminders SELECT (case_id, creditor_id, done_at, due_on, due_time, id, kind, title)',
       // What 3CX is told of a call: never its sheet.
@@ -699,7 +705,7 @@ describe('rights of the roles inside', () => {
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
       // The lines quoted from a call, forgotten after 6 months (app.forget_call_lines, question 361).
       'ai_suggestions UPDATE (output)',
-      'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
+      'ai_report_comments SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version, report_id)',
       'planned_reminders SELECT (case_id, done_at, due_on, id, kind)',
       // The caps of the calls, and the incoming calls of 3CX (app.calls_over_cap, app.record_incoming_call, app.take_incoming_call);
       // a dispute said on the phone, taken back with its sheet (app.dispute_by_call, app.undo_call_dispute).
@@ -1188,6 +1194,8 @@ describe('rights on the functions', () => {
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
+    // The written report to a creditor (question 313): who wrote and who sent it, from the session.
+    ['note_creditor_report', []],
     ...['ai_key', 'ai_spent', 'ai_budget_alert'].map((name) => [name, ['worker']] as [string, string[]]),
     ['forget_call_lines', ['retention']],
     ['operations_alert', ['retention', 'worker']],
@@ -1280,6 +1288,8 @@ describe('rights on the functions', () => {
       'tell_insolvency lift_insolvency purge_insolvency_notices',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
       'ask_creditor_address withdraw_address_request',
+      // The written report to a creditor (question 313).
+      'note_creditor_report',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

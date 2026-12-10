@@ -15,6 +15,7 @@ import { SimulatedTelephony, type Telephony } from '../src/modules/calls/telepho
 import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
 import { reportCommentJobs } from '../src/ai/report-comment.jobs';
+import { creditorReportJobs } from '../src/ai/creditor-report.jobs';
 import type { AiSetup } from '../src/ai/provider';
 import { accountMail } from '../src/modules/auth/account-mail';
 import { templateTestJobs } from '../src/modules/templates/template-test.jobs';
@@ -338,6 +339,7 @@ export function startMailWorker(
       ...callAiJobs(() => ai ?? null, vault, { vault, production, telephony: telephony ?? new SimulatedTelephony() }),
       ...importColumnsJobs(() => ai ?? null, vault),
       ...reportCommentJobs(() => ai ?? null, vault),
+      ...creditorReportJobs(() => ai ?? null, vault),
     },
   };
   const workers = startWorkers({ database, logger, connection: valkey, handlers, prefix });

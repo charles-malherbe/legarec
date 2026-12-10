@@ -11,6 +11,8 @@ import { useExport } from '../../app/exportFile';
 import { useTabParam } from '../../app/tabs';
 import { useReportPdf } from '../billing/billingPdf';
 import { ReportComment } from './ReportComment';
+import { CreditorReport } from './CreditorReport';
+import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { z } from 'zod';
 
@@ -25,6 +27,7 @@ const OUTCOME = { success: 'success', teal: 'teal', warning: 'warning', neutral:
 
 export function ReportsPage() {
   const scope = useCreditorScope();
+  const user = useCurrentUser();
   const change = useChange();
   const toast = useToast();
   const { data, isPending, error, refetch } = useApi(reportsData, `/reports?creditor=${scope.id}`);
@@ -148,6 +151,8 @@ export function ReportsPage() {
             </aside>
           </div>
           <ReportComment creditor={scope.id} period={period} />
+          {/* Question 313: the Director writes the report of a month to the creditor picked. */}
+          {user.role === 'DIRECTOR' && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
           <div className={layout.columns}>
             {data.team.length > 0 && (
               <div className={layout.wide}>

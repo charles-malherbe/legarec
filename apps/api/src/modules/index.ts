@@ -44,6 +44,7 @@ import { MembersService } from './members/members.service';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardService } from './dashboard/dashboard.service';
 import { ReportsController } from './reports/reports.controller';
+import { CreditorReportsController } from './reports/creditor-reports.controller';
 import { ReportsService } from './reports/reports.service';
 import { GdprController } from './gdpr/gdpr.controller';
 import { BillingController } from './remittances/billing.controller';
@@ -114,6 +115,7 @@ export const controllers: Type[] = [
   GdprController,
   DashboardController,
   ReportsController,
+  CreditorReportsController,
   TeamController,
   SecretsController,
   ServiceAccountsController,

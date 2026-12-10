@@ -319,8 +319,34 @@ model AiReportComment {
   decidedAt     DateTime?  @map("decided_at") @db.Timestamptz(3)
   decidedFor    String?    @map("decided_for") @db.Uuid
   createdAt     DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  /// A proposal for a written report to a creditor (question 313); null for the comment of the reports.
+  reportId      String?    @map("report_id") @db.Uuid
 
   @@index([askedBy, createdAt(sort: Desc)], map: "ai_report_comments_asked")
   @@index([createdAt], map: "ai_report_comments_month")
   @@map("ai_report_comments")
+}
+
+/// The written report to a creditor for one month (question 313): written and sent by the Director, then part of the
+/// monthly report of the creditor's space. Who wrote, who sent and when: set by PostgreSQL.
+model CreditorReport {
+  id              String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  creditorId      String    @map("creditor_id") @db.Uuid
+  month           DateTime  @db.Date
+  synthesis       String    @default("")
+  actions         String    @default("")
+  attention       String    @default("")
+  recommendations String    @default("")
+  /// Set by PostgreSQL alone (column rights): never sent by Prisma on an insert.
+  status          String    @default(dbgenerated("'DRAFT'::text"))
+  version         Int       @default(dbgenerated("1"))
+  updatedBy       String?   @map("updated_by") @db.Uuid
+  updatedAt       DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+  sentBy          String?   @map("sent_by") @db.Uuid
+  sentFor         String?   @map("sent_for") @db.Uuid
+  sentAt          DateTime? @map("sent_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([creditorId, month])
+  @@map("creditor_reports")
 }

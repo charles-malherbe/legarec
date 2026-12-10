@@ -28,6 +28,9 @@
   .lines + .lines { margin-top: 4mm; }
   /* The reference of the creditor keeps the width of a usual one (« FAC-2026-1000 »): names wrap first. */
   .lines td.ext { min-width: 28mm; }
+  /* The written report of the month (question 313): each part kept whole with its title. */
+  .written { break-inside: avoid; }
+  .written p { margin: 0 0 1.6mm; }
 </style>
 </head>
 <body>
@@ -80,6 +83,15 @@
   <div class="rule"></div>
   <p>Établi le {{today}} pour <strong>{{creditor.legalName}}</strong>.</p>
   {{/if}}
+  {{/if}}
+  {{#if written}}
+  {{#each written.parts}}
+  <section class="written">
+    <h2>{{title}}</h2>
+    {{#each paragraphs}}<p>{{this}}</p>{{/each}}
+  </section>
+  {{/each}}
+  <p class="small">{{written.note}}</p>
   {{/if}}
   <div class="figures">
     <div><strong>{{totals.received}}</strong><span class="label">Encaissé sur la période</span></div>
