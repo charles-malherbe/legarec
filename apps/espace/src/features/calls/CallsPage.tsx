@@ -1,14 +1,15 @@
 import { callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
 import { openExternal, startCall } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Icone, isShortcutBlocked, Onglets, PageHeader, Progression, Toolbar, useToast } from '@legarec/ui';
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Alerte, Badge, Bouton, EtatListe, Icone, isShortcutBlocked, Onglets, PageHeader, Progression, Toolbar, useToast, type PageAction } from '@legarec/ui';
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { acwText, callReducer, clock, idle } from './callMachine';
+import { CampaignPanel } from './CampaignPanel';
 import css from './Calls.module.css';
 import { QualificationPanel, type QualificationHandle } from './QualificationPanel';
 
@@ -18,6 +19,7 @@ const KIND = {
   CALLBACK: { label: 'Rappel', tone: 'warning' },
   MISSED: { label: 'Manqué', tone: 'danger' },
   PROMISE: { label: 'Promesse non tenue', tone: 'danger' },
+  CAMPAIGN: { label: 'Campagne', tone: 'marine' },
 } as const;
 const PRIORITY = { HIGH: 'Haute', MEDIUM: 'Moyenne', NORMAL: 'Normale' } as const;
 const TABS = [
@@ -32,9 +34,27 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const SUMMARY_POLL_MS = 5_000;
 
 export function CallsPage() {
-  const { data, isPending, error, refetch } = useApi(callsData, '/calls', {
+  // The campaign chosen (question 242) stays in the address, as a tab of a page: an identifier, nothing personal.
+  const [params, setParams] = useSearchParams();
+  const campaign = params.get('campagne');
+  const [choosing, setChoosing] = useState(false);
+  const { data, isPending, error, refetch } = useApi(callsData, campaign ? `/calls?campaign=${encodeURIComponent(campaign)}` : '/calls', {
     refetchInterval: (query) => (query.state.data?.targets.some((item) => item.aiPending) ? SUMMARY_POLL_MS : false),
   });
+  const choose = (id: string | null) => {
+    setChoosing(false);
+    setParams(
+      (before) => {
+        const next = new URLSearchParams(before);
+        if (id) next.set('campagne', id);
+        else next.delete('campagne');
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const panel = choosing && <CampaignPanel current={data?.campaignId ?? null} onChoose={choose} onClose={() => setChoosing(false)} />;
+  const change = { label: 'Changer de campagne', expanded: choosing, onPress: () => setChoosing(!choosing) };
   if (isPending)
     return (
       <>
@@ -56,7 +76,8 @@ export function CallsPage() {
   if (data.targets.length === 0)
     return (
       <>
-        <PageHeader title="Appels" />
+        <PageHeader title="Appels" description={`Campagne « ${data.campaign} »`} actions={[change]} />
+        {panel}
         <div className={layout.card}>
           <EtatListe
             kind="empty"
@@ -66,10 +87,20 @@ export function CallsPage() {
         </div>
       </>
     );
-  return <Workspace data={data} onRetry={() => void refetch()} />;
+  return <Workspace key={data.campaignId ?? 'day'} data={data} onRetry={() => void refetch()} campaignAction={change} campaignPanel={panel} />;
 }
 
-function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
+function Workspace({
+  data,
+  onRetry,
+  campaignAction,
+  campaignPanel,
+}: {
+  data: Data;
+  onRetry: () => void;
+  campaignAction: PageAction;
+  campaignPanel: ReactNode;
+}) {
   const scope = useCreditorScope();
   const toast = useToast();
   const change = useChange();
@@ -244,13 +275,14 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
               ]
         }
         actions={[
-          { label: 'Changer de campagne', disabled: true },
+          campaignAction,
           data.pbxUrl
             ? { label: 'Ouvrir 3CX', onPress: () => openExternal(data.pbxUrl!) }
             : { label: 'Ouvrir 3CX', disabled: true, title: 'Adresse du standard à saisir dans Paramètres techniques › Secrets et clés' },
           { label: 'Appel suivant', primary: true, kbd: 'N', onPress: () => panel.current?.save() },
         ]}
       />
+      {campaignPanel}
       <Toolbar
         label="Filtrer la file d'appels"
         tabsLabel="File d'appels"

@@ -1,14 +1,11 @@
 import {
   administersOffice,
-  isHideableTemplate,
-  isRemovableTemplate,
-  keptReason,
-  REQUIRED_TEMPLATES,
   TEMPLATE_MAX_BYTES,
   type Role,
   type TemplateCheck,
   type TemplateDetail,
   type templatesData,
+  whileHidden,
 } from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import {
@@ -83,21 +80,15 @@ export class TemplatesService {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
-  /** The templates added by the firm and not removed, oldest first, as the catalogue shows them. */
+  /** The templates added by the firm, oldest first, as the catalogue shows them (none removed since question 290). */
   private async added(): Promise<StoredTemplate[]> {
     const rows = await this.database.tx.customTemplate.findMany({ where: { removedAt: null }, orderBy: { createdAt: 'asc' } });
     return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: date(row.createdAt) }));
   }
 
-  /** The templates of the catalogue removed by the firm (05/12/2026). */
-  private async removedCodes(): Promise<Set<string>> {
-    return new Set((await this.database.tx.removedTemplate.findMany({ select: { code: true } })).map((row) => row.code));
-  }
-
-  /** The catalogue still in service, then the firm's own. */
+  /** The catalogue, then the firm's own. */
   private async all(): Promise<StoredTemplate[]> {
-    const removed = await this.removedCodes();
-    return [...TEMPLATE_CATALOGUE.filter((entry) => !removed.has(entry.id)), ...(await this.added())];
+    return [...TEMPLATE_CATALOGUE, ...(await this.added())];
   }
 
   private async item(id: string): Promise<StoredTemplate> {
@@ -106,16 +97,9 @@ export class TemplatesService {
     return found;
   }
 
-  /** What each template allows: hidden but when a mandatory sending needs it, removed but when a reminder uses it. */
+  /** Every template may be hidden, none removed (question 290); what still uses it once hidden is said beside it. */
   private static actions(id: string, hidden: Set<string>) {
-    const custom = !TEMPLATE_CATALOGUE.some((entry) => entry.id === id);
-    return {
-      custom,
-      hideable: isHideableTemplate(id),
-      hidden: hidden.has(id),
-      removable: isRemovableTemplate(id, custom) && !(id in REQUIRED_TEMPLATES),
-      kept: keptReason(id, custom),
-    };
+    return { custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id), hidden: hidden.has(id), whileHidden: whileHidden(id) };
   }
 
   private async hiddenCodes(): Promise<Set<string>> {
@@ -149,21 +133,9 @@ export class TemplatesService {
     return { id: row!.code };
   }
 
-  /**
-   * Removed logically (05/12/2026): the firm's own, and those of the catalogue used by hand only. One that a mandatory
-   * sending needs, or that the automatic reminders or a scenario use, is kept: 409 with the reason. PostgreSQL checks again.
-   */
-  async remove(id: string): Promise<void> {
-    await this.item(id);
-    if (id in REQUIRED_TEMPLATES) throw conflict('TEMPLATE_REQUIRED');
-    if (!isRemovableTemplate(id, !TEMPLATE_CATALOGUE.some((entry) => entry.id === id))) throw conflict('TEMPLATE_AUTOMATED');
-    await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
-  }
-
-  /** Hidden or shown again (05/12/2026): every template but those a mandatory sending needs. PostgreSQL checks again. */
+  /** Hidden or shown again (05/12/2026): every template, none removed (question 290). PostgreSQL checks again. */
   async hide(id: string, hide: boolean): Promise<void> {
     await this.item(id);
-    if (!isHideableTemplate(id)) throw conflict('TEMPLATE_REQUIRED');
     await this.database.tx.$executeRaw`SELECT app.hide_template(${id}, ${hide})`;
   }
 

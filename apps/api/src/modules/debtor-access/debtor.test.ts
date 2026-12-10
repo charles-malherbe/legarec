@@ -85,6 +85,30 @@ describe('the access of a debtor', () => {
     expect((await asDebtor(cookie, '/session')).status).toBe(401);
   });
 
+  it('notes « Espace consulté le … » in the history, once a day, for the team only (question 349)', async () => {
+    network = `10.${randomBytes(3).join('.')}`;
+    const { siren: value, code, caseId } = await debtorWithCode();
+    const visits = () =>
+      rows<{ title: string; detail: string; visible_to_creditor: boolean; actor_kind: string }>(
+        "SELECT title, detail, visible_to_creditor, actor_kind::text FROM case_events WHERE case_id = $1 AND kind = 'DEBTOR_SPACE_VISIT'",
+        [caseId],
+      );
+    // A wrong code notes nothing.
+    expect((await access(value!, wrong(code))).status).toBe(401);
+    expect(await visits()).toEqual([]);
+    // A visit of another day does not count for today.
+    await rows(
+      "INSERT INTO case_events (case_id, creditor_id, kind, title, tone, actor_kind, actor_label, occurred_at) SELECT id, creditor_id, 'DEBTOR_SPACE_VISIT', 'Espace consulté avant-hier', 'info', 'DEBTOR', 'débiteur', now() - interval '2 days' FROM cases WHERE id = $1",
+      [caseId],
+    );
+    expect((await access(value!, code)).status).toBe(200);
+    expect((await access(value!, code)).status).toBe(200);
+    const noted = (await visits()).filter((event) => event.title !== 'Espace consulté avant-hier');
+    expect(noted).toHaveLength(1);
+    expect(noted[0]).toMatchObject({ visible_to_creditor: false, actor_kind: 'DEBTOR' });
+    expect(noted[0]!.title).toMatch(/^Espace consulté le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}$/u);
+  });
+
   it('answers the same to an unknown identifier and to a wrong code', async () => {
     network = `10.${randomBytes(3).join('.')}`;
     const { siren: value, code } = await debtorWithCode();

@@ -752,6 +752,16 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       : [{ number: `F-${item.reference.slice(4)}`, issued: '2026-08-15', due: '2026-09-14', amount: item.amount, daysLate: item.daysLate ?? 0 }],
     history: [
       ...changes.history,
+      // The debtor signed in to the payment space (question 349): once a day at most, for the team only.
+      {
+        id: 'h0',
+        title: 'Espace consulté le 20/11/2026 à 09:42',
+        detail: 'Le débiteur s’est connecté à l’espace de paiement avec son code d’accès.',
+        date: '20 nov. 2026',
+        actor: 'débiteur',
+        onBehalfOf: null,
+        tone: 'info',
+      },
       {
         id: 'h1',
         title: 'Appel sans réponse',

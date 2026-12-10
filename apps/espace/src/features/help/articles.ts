@@ -469,7 +469,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
-              'Historique : toutes les actions, avec leur auteur.',
+              'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès.',
               'Documents : courriers, pièces et quittances du dossier.',
             ],
@@ -1347,7 +1347,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
-              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
+              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » permet de choisir une campagne d’appels : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur et le Responsable du recouvrement créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; les gestionnaires choisissent parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
@@ -1419,7 +1419,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '07/12/2026',
+    updated: '10/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -1677,8 +1677,8 @@ export const ARTICLES: Article[] = [
     slug: 'modeles-de-documents',
     category: 'documents',
     title: 'Modifier un modèle de document',
-    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider, masquer ou supprimer.',
-    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
+    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer. Aucun modèle ne se supprime.',
+    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider et masquer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
       { label: 'Champs de fusion', href: '/parametres/champs-de-fusion' },
@@ -1706,20 +1706,19 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'actions',
-        title: 'Afficher, masquer ou supprimer un modèle',
+        title: 'Afficher ou masquer un modèle',
         blocks: [
           {
             kind: 'list',
             items: [
               '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
-              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques continuent de l’utiliser. « Annuler » dans le message, ou « Réafficher » plus tard.',
-              '« Supprimer » demande une confirmation. Le modèle disparaît de la liste ; l’historique et les documents déjà générés restent intacts.',
+              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
             ],
           },
           {
             kind: 'p',
-            text: 'Un modèle utilisé par les relances automatiques ou un scénario ne se supprime pas : masquez-le. La facture de commission mensuelle et la mise en demeure, indispensables à un envoi obligatoire, ne se masquent ni ne se suppriment. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
+            text: 'Aucun modèle ne se supprime : tout modèle se masque, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer est réservé au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },
@@ -1900,7 +1899,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, mobile pour les alertes SMS, poste 3CX, langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, poste 3CX, langue et fuseau horaire.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
@@ -1927,6 +1926,10 @@ export const ARTICLES: Article[] = [
               'Une notification non lue est en gras, avec un filet à gauche. Son bouton (« Rapprocher », « Répondre »…) ouvre la page concernée et la marque comme lue ; « Marquer comme lue » ou « Marquer comme non lue » change seulement son état.',
               'Les catégories et « Non lues uniquement » filtrent la liste ; « Tout marquer comme lu » se défait avec « Annuler ».',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Directeur : le dépannage d’un compte de l’équipe fait par quelqu’un d’autre que son titulaire, et plus de 200 échecs de connexion en une heure au portail de paiement, arrivent en notification et par un e-mail « Alerte de sécurité » à l’adresse de votre compte, sans nom ni compte, au plus une fois par minute. Aucune alerte ne part par SMS.',
           },
         ],
       },

@@ -1,5 +1,5 @@
 import { administersOffice, CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
@@ -27,18 +27,12 @@ const TABS = [
   ['HIDDEN', 'Masqués'],
 ] as const;
 type Item = z.infer<typeof templatesData>['items'][number];
-/** The reason the API gives for a template it keeps, else the message of a state changed meanwhile. */
-const refusal = (error: unknown, item: Item) =>
-  error instanceof ApiError &&
-  error.status === 409 &&
-  ['TEMPLATE_REQUIRED', 'TEMPLATE_AUTOMATED'].includes((error.body as { code?: string } | null)?.code ?? '')
-    ? (item.kept ?? 'Ce modèle est conservé.')
-    : 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.';
+/** Refused: most likely hidden or shown again by someone else meanwhile. */
+const REFUSED = 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.';
 
 export function TemplatesCard() {
   const user = useCurrentUser();
   const change = useChange();
-  const confirm = useConfirm();
   const toast = useToast();
   const { data, error, refetch } = useApi(templatesData, '/templates');
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
@@ -46,7 +40,8 @@ export function TemplatesCard() {
   const [shown, setShown] = useState<string | null>(null);
   // Who imports a file adds a template: the Director and the manager (the API checks it again).
   const edits = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
-  // Hide and remove take the rights of the validation of templates (05/12/2026): the Director or the administrative delegate.
+  // Hiding takes the rights of the validation of templates (05/12/2026): the Director or the administrative delegate. No
+  // template is removed (question 290).
   const validates = administersOffice(user);
   if (!data)
     return (
@@ -55,49 +50,19 @@ export function TemplatesCard() {
       </div>
     );
   const items = data.items.filter((item) => tab === 'all' || (tab === 'HIDDEN' ? item.hidden : item.category === tab));
-  const remove = (item: Item) => {
-    if (!item.removable) {
-      toast({ message: item.kept ?? 'Ce modèle ne se supprime pas.', tone: 'danger' });
-      return;
-    }
-    confirm({
-      tone: 'danger',
-      title: `Supprimer le modèle « ${item.name} » ?`,
-      body: 'Il disparaît de la liste et n’est plus proposé à l’envoi ni à la génération. Les documents déjà générés et l’historique restent intacts, ses versions sont conservées ; une version en attente de validation est annulée.',
-      confirmLabel: 'Supprimer le modèle',
-      details: [
-        { k: 'Modèle', v: item.name },
-        { k: 'Canal', v: item.channel },
-        { k: 'Catégorie', v: item.category === 'BILLING' ? 'Facturation' : 'Recouvrement' },
-        { k: 'Documents déjà générés', v: 'Conservés' },
-      ],
-      onConfirm: async () => {
-        try {
-          await change(`/templates/${item.id}`, { method: 'DELETE' });
-          toast({ message: 'Modèle supprimé.' });
-        } catch (failure) {
-          toast({ message: refusal(failure, item), tone: 'danger' });
-        }
-      },
-    });
-  };
   // Hidden or shown again at once: reversible, so a message with « Annuler » (03/12 and 05/12/2026).
   const toggle = async (item: Item, hide: boolean) => {
-    if (hide && !item.hideable) {
-      toast({ message: item.kept ?? 'Ce modèle ne se masque pas.', tone: 'danger' });
-      return;
-    }
     const path = (to: boolean) => `/templates/${item.id}/${to ? 'hide' : 'show'}`;
     try {
       await change(path(hide), { method: 'POST' });
       toast({
         message: hide
-          ? `« ${item.name} » est masqué : il n’est plus proposé à l’envoi ni à la génération.`
+          ? `« ${item.name} » est masqué : il n’est plus proposé à l’envoi ni à la génération.${item.whileHidden ? ` ${item.whileHidden}` : ''}`
           : `« ${item.name} » est de nouveau proposé à l’envoi et à la génération.`,
         undo: () => void change(path(!hide), { method: 'POST' }),
       });
-    } catch (failure) {
-      toast({ message: refusal(failure, item), tone: 'danger' });
+    } catch {
+      toast({ message: REFUSED, tone: 'danger' });
     }
   };
   return (
@@ -157,16 +122,6 @@ export function TemplatesCard() {
                     onPress={() => void toggle(item, !item.hidden)}
                   />
                 )}
-                {validates && (
-                  <Bouton
-                    variant="danger-outline"
-                    size="sm"
-                    icon="trash"
-                    label="Supprimer"
-                    ariaLabel={`Supprimer : ${item.name}`}
-                    onPress={() => remove(item)}
-                  />
-                )}
               </span>
               {shown === item.id && <Apercu id={item.id} />}
             </li>
@@ -185,7 +140,7 @@ function Apercu({ id }: { id: string }) {
       {data ? (
         <>
           <span className={layout.hint}>Lecture seule, avec les valeurs d’exemple de « {data.samples[0]?.label ?? 'l’aperçu'} ».</span>
-          {data.kept && <span className={layout.hint}>{data.kept}</span>}
+          {data.whileHidden && <span className={layout.hint}>{data.whileHidden}</span>}
           <TemplateReadOnly item={data} />
         </>
       ) : (

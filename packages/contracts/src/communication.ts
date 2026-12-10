@@ -2,7 +2,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { z } from 'zod';
 import { callOutcome, type CallOutcome } from './calls';
 import { atMost, EMAIL_MAX, ID_MAX } from './limits';
-import { cents } from './money';
+import { AMOUNT_MAX, cents } from './money';
 
 export const coordinateKind = z.enum(['PHONE', 'EMAIL']);
 export const coordinateStatus = z.enum(['VERIFIED', 'INVALID', 'UNVERIFIED', 'NEW', 'PENDING']);
@@ -26,8 +26,11 @@ export const SOURCE_LABELS: Record<z.infer<typeof coordinateSource>, string> = {
 
 export const callTarget = z.object({
   caseId: z.string(),
-  /** PROMISE: the last promise of payment of the case, its day passed without the money (07/12/2026). */
-  kind: z.enum(['CALL', 'CALLBACK', 'MISSED', 'PROMISE']),
+  /**
+   * PROMISE: the last promise of payment of the case, its day passed without the money (07/12/2026). CAMPAIGN: a case of
+   * the campaign of calls chosen on the page (question 242), after what the day asks.
+   */
+  kind: z.enum(['CALL', 'CALLBACK', 'MISSED', 'PROMISE', 'CAMPAIGN']),
   debtor: z.string(),
   siret: z.string(),
   creditor: z.string(),
@@ -71,7 +74,10 @@ export const callTarget = z.object({
 });
 export type CallTarget = z.infer<typeof callTarget>;
 export const callsData = z.object({
+  /** The name of the campaign chosen, or « Appels du jour » without one (question 242). */
   campaign: z.string(),
+  /** The campaign chosen (`?campaign=`), null for the calls of the day or for a campaign archived since. */
+  campaignId: z.string().nullable(),
   line: z.string(),
   extension: z.string().nullable(),
   /** Paramètres techniques › Secrets et clés: the address of the 3CX instance, null until typed. */
@@ -94,6 +100,52 @@ export const callsData = z.object({
     corrected: z.number().int(),
   }),
 });
+
+/**
+ * Campaigns of calls (question 242, answered on 07/12/2026): a name and who it gathers. A case of a campaign is an open
+ * case, its first letter sent, neither in dispute, nor in litigation, nor under a plan that runs, whose oldest invoice
+ * unpaid is late by `minDaysLate` days at least, of `creditorId` if one is given, for `minAmount` at least if one is given.
+ */
+export const CALL_CAMPAIGN_NAME_MAX = 60;
+export const CALL_CAMPAIGN_DAYS_MAX = 3650;
+/** The calls of the day, without a campaign: the name the page gives them. */
+export const DAY_CALLS = 'Appels du jour';
+export const callsQuery = z.object({ campaign: z.uuid().optional().catch(undefined) });
+export const callCampaign = z.object({
+  id: z.string(),
+  name: z.string(),
+  minDaysLate: z.number().int(),
+  minAmount: cents.nullable(),
+  creditorId: z.string().nullable(),
+  creditor: z.string().nullable(),
+  /** Who made it, and when (« 07/12/2026 »). */
+  author: z.string(),
+  created: z.string(),
+});
+export type CallCampaign = z.infer<typeof callCampaign>;
+export const callCampaigns = z.object({
+  /** The Director and the Responsable du recouvrement create and archive the campaigns; the claims officers choose among them. */
+  canManage: z.boolean(),
+  campaigns: z.array(callCampaign),
+  /** The creditors a campaign may be limited to: given to those who create one only. */
+  creditors: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export const newCallCampaign = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: 'Donnez un nom à la campagne.' })
+    .max(CALL_CAMPAIGN_NAME_MAX, atMost(CALL_CAMPAIGN_NAME_MAX))
+    .refine((value) => !/[\r\n]/u.test(value), { error: 'Le nom tient sur une ligne.' }),
+  minDaysLate: z
+    .number()
+    .int()
+    .min(0, { error: 'Indiquez un nombre de jours positif.' })
+    .max(CALL_CAMPAIGN_DAYS_MAX, { error: `Pas plus de ${CALL_CAMPAIGN_DAYS_MAX.toLocaleString('fr-FR')} jours.` }),
+  minAmount: cents.min(1, { error: 'Indiquez un montant positif.' }).max(AMOUNT_MAX, { error: 'Ce montant dépasse 20 000 000 €.' }).nullable(),
+  creditorId: z.string().max(ID_MAX).nullable(),
+});
+export const callCampaignArchive = z.object({ archived: z.boolean() });
 
 /** The window of an incoming call from a known number, or nothing (polled every 5 seconds). */
 export const incomingCall = z.object({

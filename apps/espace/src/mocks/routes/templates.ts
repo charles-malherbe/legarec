@@ -1,12 +1,4 @@
-import {
-  isHideableTemplate,
-  isRemovableTemplate,
-  keptReason,
-  REQUIRED_TEMPLATES,
-  TEMPLATE_MAX_BYTES,
-  type Session,
-  type TemplateDetail,
-} from '@legarec/contracts';
+import { TEMPLATE_MAX_BYTES, whileHidden, type Session, type TemplateDetail } from '@legarec/contracts';
 import {
   blockOf,
   customTemplate,
@@ -33,28 +25,19 @@ let added: Stored[] = [];
 let drawn = 0;
 /** Templates hidden during the visit (03/12 and 05/12/2026). */
 let hidden = new Set<string>();
-/** Templates of the catalogue removed during the visit (05/12/2026). */
-let removed = new Set<string>();
 export const resetTemplates = () => {
   cancelled = {};
   progress = {};
   added = [];
   hidden = new Set();
-  removed = new Set();
 };
-const all = () => [...TEMPLATES.filter((item) => !removed.has(item.id)), ...added];
+const all = () => [...TEMPLATES, ...added];
 const isCustom = (id: string) => added.some((item) => item.id === id);
-/** As the API: hidden but when a mandatory sending needs it, removed but when a reminder uses it. */
-const actions = (id: string) => ({
-  custom: isCustom(id),
-  hideable: isHideableTemplate(id),
-  hidden: hidden.has(id),
-  removable: isRemovableTemplate(id, isCustom(id)) && !(id in REQUIRED_TEMPLATES),
-  kept: keptReason(id, isCustom(id)),
-});
-/** Offered to send and to generate: neither hidden nor removed (05/12/2026). */
-export const offeredTemplate = (code: string) => !hidden.has(code) && !removed.has(code);
-/** Hiding and removing take the rights of the validation of templates (05/12/2026). */
+/** As the API: every template may be hidden, none removed (question 290). */
+const actions = (id: string) => ({ custom: isCustom(id), hidden: hidden.has(id), whileHidden: whileHidden(id) });
+/** Offered to send and to generate: not hidden (05/12/2026). */
+export const offeredTemplate = (code: string) => !hidden.has(code);
+/** Hiding takes the rights of the validation of templates (05/12/2026). */
 const validates = (session: Session) => administersTeam(session);
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
@@ -128,25 +111,10 @@ export const templateHandlers = [
       return HttpResponse.json({ id });
     }),
   ),
-  http.delete(
-    '/api/templates/:id',
-    onTemplate(validates, (item, session) => {
-      if (item.id in REQUIRED_TEMPLATES) return HttpResponse.json({ code: 'TEMPLATE_REQUIRED' }, { status: 409 });
-      if (!isRemovableTemplate(item.id, isCustom(item.id))) return HttpResponse.json({ code: 'TEMPLATE_AUTOMATED' }, { status: 409 });
-      if (isCustom(item.id)) added = added.filter((entry) => entry.id !== item.id);
-      else removed.add(item.id);
-      delete progress[item.id];
-      delete cancelled[item.id];
-      // Without content, as the API: neither name nor text.
-      audit(session, 'Modèle supprimé');
-      return done();
-    }),
-  ),
   ...(['hide', 'show'] as const).map((action) =>
     http.post(
       `/api/templates/:id/${action}`,
       onTemplate(validates, (item, session) => {
-        if (!isHideableTemplate(item.id)) return HttpResponse.json({ code: 'TEMPLATE_REQUIRED' }, { status: 409 });
         // Already so: PostgreSQL says the state changed since the screen read it.
         if (hidden.has(item.id) === (action === 'hide')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
         if (action === 'hide') hidden.add(item.id);
