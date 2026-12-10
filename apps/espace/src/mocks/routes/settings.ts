@@ -58,6 +58,8 @@ const canEdit = (scope: 'firm' | 'technical', session: Session) =>
 const seesMembers = (session: Session) => session.role !== 'CLAIMS_OFFICER';
 /** The GDPR registry names debtors: no access for the Developer, nor beyond one's duty for officers. */
 const keepsRegistry = (session: Session) => administers(session);
+/** As the API: the erasure asked by a debtor, the Director alone (question 248). */
+const erases = (session: Session) => session.role === 'DIRECTOR';
 
 const seedSecrets = (): SecretItem[] =>
   (
@@ -334,11 +336,7 @@ export const settingsHandlers = [
       }
       // The modes of the services (07/12/2026): each change said in the journal, as the API does.
       for (const field of Object.keys(changes).filter((id) => scope === 'technical' && isServiceMode(item.id, id)))
-        audit(
-          session,
-          `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${turnsOn(changes[field]!) ? 'en production' : 'hors production'}`,
-          'TECHNICAL',
-        );
+        audit(session, `${SERVICE_MODES[`${item.id}.${field}`]!.label} : ${turnsOn(changes[field]!) ? 'en production' : 'hors production'}`, 'TECHNICAL');
       audit(session, `Paramètres modifiés : ${item.title}`, scope === 'technical' ? 'TECHNICAL' : 'ADMINISTRATIVE');
       versions[key] = (versions[key] ?? 0) + Object.keys(changes).length;
       item.blocks = item.blocks.map((entry) => ({
@@ -619,14 +617,14 @@ export const settingsHandlers = [
   ),
   http.get(
     '/api/gdpr/requests/:id/erasure',
-    guarded<Info>(keepsRegistry, ({ params }) => {
+    guarded<Info>(erases, ({ params }) => {
       const item = registry.find((entry) => entry.id === params.id && entry.kind === 'ERASURE');
       return item ? HttpResponse.json(erasureOf(item)) : notFound();
     }),
   ),
   http.post(
     '/api/gdpr/requests/:id/erasure',
-    guarded<Info>(keepsRegistry, async ({ params, request }, session) => {
+    guarded<Info>(erases, async ({ params, request }, session) => {
       const item = registry.find((entry) => entry.id === params.id && entry.kind === 'ERASURE');
       if (!item) return notFound();
       const preview = erasureOf(item);

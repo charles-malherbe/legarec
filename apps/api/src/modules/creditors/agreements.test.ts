@@ -95,6 +95,7 @@ describe('the signed mandate agreement (question 198)', () => {
     // Unknown to an officer who has no case of it.
     expect((await put('officerB', made!.id, PDF())).status).toBe(403);
     expect((await test.call('GET', `/staff/creditors/${made!.id}/agreement`, { as: 'officerB' })).status).toBe(404);
-    expect((await test.call('GET', `/staff/creditors/${made!.id}/agreement`, { as: 'developer' })).status).toBe(403);
+    expect((await test.call('GET', `/staff/creditors/${made!.id}/agreement`, { as: 'developerAlone' })).status).toBe(403);
+    expect((await put('developer', made!.id, PDF())).status).toBe(403);
   });
 });

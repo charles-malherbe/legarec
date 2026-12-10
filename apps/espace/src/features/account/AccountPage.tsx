@@ -255,7 +255,7 @@ function Delegations() {
       />
       <Reglage
         label="Administrative (Développeur)"
-        description={`Développeur : ${fullName(data.developer.name)}. Comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt. Aucun dossier, aucun créancier, aucune facture.`}
+        description={`Développeur : ${fullName(data.developer.name)}. Comme celle du Responsable : équipe, paramètres du cabinet (hors identité et coordonnées bancaires), modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation, registre RGPD ; lecture des dossiers, sans aucune action, jamais ceux d’un Directeur.`}
         checked={data.developer.administrative}
         onToggle={(next) => void set('developer/administrative', next)}
       />

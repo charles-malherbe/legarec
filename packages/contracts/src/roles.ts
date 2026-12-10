@@ -17,9 +17,9 @@ export const UNIQUE_ROLES: readonly Role[] = ['COLLECTION_MANAGER'];
 
 /**
  * The two delegations of the Director (04/12/2026): technical, to the Developer; administrative, to the Developer and to
- * the manager. The administrative delegation of the Developer stops at what reads no case (`administersOffice`): the
- * team, the settings of the firm, the validation of the templates, the interest rates; never a case, a creditor, the
- * billing or the GDPR (« Développeur : aucun dossier »).
+ * the manager. Both holders get the same administrative delegation (question 275, 07/12/2026): the team, the settings of
+ * the firm, the templates, the interest rates, the creditors, the billing and the GDPR. The Developer reads with it the
+ * cases of the manager's scope, never those of a Director, and acts on none; without it, they read no case.
  */
 export const delegation = z.enum(['TECHNICAL', 'ADMINISTRATIVE']);
 export type Delegation = z.infer<typeof delegation>;
@@ -61,9 +61,9 @@ export function holdsDelegation(actor: Actor, kind: Delegation): boolean {
   return DELEGATE_ROLES[kind].includes(actor.role) && actor.activeDelegations.includes(kind);
 }
 
-/** Holds this delegation whole: the administrative one is the manager's only, that of the Developer reads no case. */
+/** Holds this delegation whole: since question 275 (07/12/2026), the administrative one of the Developer is that of the manager. */
 export function hasDelegation(actor: Actor, kind: Delegation): boolean {
-  return holdsDelegation(actor, kind) && (kind === 'TECHNICAL' || actor.role === 'COLLECTION_MANAGER');
+  return holdsDelegation(actor, kind);
 }
 
 /** Case access rules. The API enforces them; the UI only mirrors them to hide actions. */
@@ -75,6 +75,9 @@ export function canReadCase(actor: Actor, item: { officerId: string | null; offi
       return item.officerId === null || item.officerId === actor.userId || item.officerRole === 'CLAIMS_OFFICER';
     case 'CLAIMS_OFFICER':
       return item.officerId === actor.userId;
+    // For the Director, with the administrative delegation: never a case of a Director (question 275).
+    case 'DEVELOPER':
+      return holdsDelegation(actor, 'ADMINISTRATIVE') && item.officerRole !== 'DIRECTOR';
     default:
       return false;
   }
@@ -82,6 +85,8 @@ export function canReadCase(actor: Actor, item: { officerId: string | null; offi
 
 export function canActOnCase(actor: Actor, item: { officerId: string | null; officerRole: Role | null }): boolean {
   if (actor.role === 'DIRECTOR') return item.officerId === actor.userId;
+  // The Developer reads, and acts on no case.
+  if (actor.role === 'DEVELOPER') return false;
   return canReadCase(actor, item);
 }
 

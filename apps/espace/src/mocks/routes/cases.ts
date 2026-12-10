@@ -39,7 +39,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
-import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { csvFile, done, forbidden, guarded, notFound, readsCases, staffWithCases } from '../http';
 import { creditorFacts } from './creditorFacts';
 import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
@@ -984,7 +984,7 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/search',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const params = new URL(request.url).searchParams;
       const { query } = (await request.json()) as { query: string };
       const q = normalize(query.trim());
@@ -1220,13 +1220,19 @@ export const caseHandlers = [
   ),
   http.get(
     '/api/cases/:id',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const item = find(params.id);
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
-      if (session.role === 'DIRECTOR' && item.officerId !== session.userId && !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté'))
-        log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
+      if (
+        (session.role === 'DEVELOPER' || (session.role === 'DIRECTOR' && item.officerId !== session.userId)) &&
+        !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté')
+      ) {
+        if (session.role === 'DEVELOPER')
+          log(item.id, session, 'Dossier consulté', 'Consultation pour le compte du Directeur', 'neutral', session.directorName);
+        else log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
+      }
       noteRecentCase(session.userId, item.id);
       return HttpResponse.json(detailOf(item, session));
     }),

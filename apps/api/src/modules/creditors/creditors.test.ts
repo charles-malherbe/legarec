@@ -241,11 +241,16 @@ describe('who sees what', () => {
     } finally {
       await rows('DELETE FROM mandates WHERE id = $1', [made!.id]);
     }
-    expect((await call('developer', 'GET', '/figures')).status).toBe(403);
+    expect((await call('developerAlone', 'GET', '/figures')).status).toBe(403);
   });
 
-  it('the Developer reads none', async () => {
-    for (const path of ['', `/${test.s.creditorA}`, `/${test.s.creditorA}/file`, '/choices']) expect((await call('developer', 'GET', path)).status).toBe(403);
+  it('the Developer reads none without the administrative delegation, and reads them with it (question 275)', async () => {
+    for (const path of ['', `/${test.s.creditorA}`, `/${test.s.creditorA}/file`, '/choices'])
+      expect((await call('developerAlone', 'GET', path)).status).toBe(403);
+    for (const path of ['', `/${test.s.creditorA}`, '/figures']) expect((await call('developer', 'GET', path)).status, path).toBe(200);
+    // Neither the creation nor the bank accounts.
+    for (const path of [`/${test.s.creditorA}/file`, '/choices']) expect((await call('developer', 'GET', path)).status, path).toBe(403);
+    expect(creditorDetail.parse((await call('developer', 'GET', `/${test.s.creditorA}`)).body)).toBeTruthy();
   });
 
   it('the choices of the form follow the settings of the firm', async () => {

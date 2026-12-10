@@ -316,7 +316,8 @@ describe('billing', () => {
     await screen.findByRole('button', { name: 'Émettre la facture' });
     expect(screen.queryByText('Pour le compte du Directeur')).toBeNull();
     expect((await call('hb', '/billing')).status).toBe(403);
-    expect((await call('dev', '/billing')).status).toBe(403);
+    // The administrative delegation of the Developer opens the billing (question 275).
+    expect((await call('dev', '/billing')).status).toBe(200);
   });
   it('says so when the API refuses, and stands without any creditor', async () => {
     const firm = { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]', vat: '[N° TVA]', signer: '' };

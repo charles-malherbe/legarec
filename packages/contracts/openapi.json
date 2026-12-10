@@ -8151,9 +8151,6 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
-          ],
-          "delegations": [
-            "ADMINISTRATIVE"
           ]
         }
       },
@@ -8172,9 +8169,6 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
-          ],
-          "delegations": [
-            "ADMINISTRATIVE"
           ]
         }
       }
@@ -12212,6 +12206,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       },
@@ -12307,6 +12304,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -12795,6 +12795,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       },
@@ -13260,6 +13263,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       },
@@ -13301,6 +13307,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -13595,6 +13604,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -15127,6 +15139,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }

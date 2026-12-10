@@ -66,7 +66,7 @@ describe('« Relevé » of a creditor in PDF', () => {
   });
 
   it('is asked by those who read the billing for any creditor, never by the others', async () => {
-    for (const as of ['officerA', 'developer']) expect((await askStaff(as, test.s.creditorA)).status).toBe(403);
+    for (const as of ['officerA', 'developerAlone']) expect((await askStaff(as, test.s.creditorA)).status).toBe(403);
     expect((await askStaff('director', randomUUID())).status).toBe(404);
     const id = idOf(await askStaff('manager', test.s.creditorB));
     expect((await staffFile('director', id)).status).toBe(404);

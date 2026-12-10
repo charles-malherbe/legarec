@@ -900,7 +900,8 @@ export const steeringHandlers = [
           // The Developer supports the staff: no creditor account and no figure about cases.
           members: supports(session) ? members.filter((item) => item.role !== 'CREDITOR').map((item) => ({ ...item, cases: 0 })) : members,
           canSupport: manages(session),
-          creditors: administers(session) ? MEMBER_CREDITORS : [],
+          // As the API: never the creditors to the Developer, even with the administrative delegation (question 275).
+          creditors: administers(session) && !supports(session) ? MEMBER_CREDITORS : [],
           canInvite: administersTeam(session),
           canDisable: administersTeam(session),
           canEditExtension: session.role === 'DIRECTOR' || (supports(session) && hasDelegation(session, 'TECHNICAL')),

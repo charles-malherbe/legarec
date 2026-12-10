@@ -46,13 +46,16 @@ describe('access rules', () => {
     expect((await test.call('POST', '/staff/sample/settings', { as: 'director' })).status).toBe(204);
     expect((await test.call('POST', '/staff/sample/settings', { as: 'manager' })).status).toBe(204);
     expect((await test.call('POST', '/staff/sample/settings', { as: 'managerAlone' })).status).toBe(403);
-    expect((await test.call('POST', '/staff/sample/settings', { as: 'developer' })).status).toBe(403);
+    expect((await test.call('POST', '/staff/sample/settings', { as: 'developerAlone' })).status).toBe(403);
+    // The administrative delegation of the Developer opens the same routes as the manager's (question 275).
+    expect((await test.call('POST', '/staff/sample/settings', { as: 'developer' })).status).toBe(204);
     const audit = await rows<{ actor_label: string; on_behalf_of_id: string | null }>(
       "SELECT actor_label, on_behalf_of_id FROM audit_log WHERE action = 'SETTING_CHANGED' ORDER BY occurred_at",
     );
     expect(audit).toEqual([
       { actor_label: 'Dora Test', on_behalf_of_id: null },
       { actor_label: 'Remi Test', on_behalf_of_id: test.s.director },
+      { actor_label: 'Devon Test', on_behalf_of_id: test.s.director },
     ]);
   });
   it('never show a creditor the mark of another one', async () => {

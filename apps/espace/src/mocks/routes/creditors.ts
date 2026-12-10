@@ -15,7 +15,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
-import { done, guarded, notFound, staffWithCases } from '../http';
+import { done, guarded, notFound, readsCases } from '../http';
 import { mayRead } from '../visibility';
 import { OFFICERS, readable } from './cases';
 import { creditorFacts } from './creditorFacts';
@@ -247,6 +247,8 @@ export const canSeeCreditor = (session: Session, id: string) => session.role !==
 type Info = { request: Request; params: Record<string, unknown> };
 type Stored = Omit<CreditorFile, 'bankAccess' | 'openCases'> & { iban: string };
 const manages = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+/** As the API: the bank accounts of the creditors, never the Developer's, even with the administrative delegation (question 275). */
+const keepsBank = (session: Session) => administers(session) && session.role !== 'DEVELOPER';
 const compact = (value: string) => value.replace(/\s/gu, '').toUpperCase();
 const changed = () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
 const invalidField = (field: string) => HttpResponse.json({ code: 'INVALID', fields: [field] }, { status: 422 });
@@ -333,7 +335,7 @@ const onFile = (allow: (session: Session) => boolean, resolve: (file: Stored, se
     return file ? resolve(file, session, info) : notFound();
   });
 const onAccount = (resolve: (file: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
-  onFile(administers, (file, session, info) => (file.bankAccount?.id === info.params.accountId ? resolve(file, session, info) : notFound()));
+  onFile(keepsBank, (file, session, info) => (file.bankAccount?.id === info.params.accountId ? resolve(file, session, info) : notFound()));
 const percent = (bp: number) => `${(bp / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
 creditorFacts.list = () => listed().map(({ id, name }) => ({ id, name }));
 creditorFacts.mandateOf = (id) => {
@@ -363,7 +365,7 @@ const formHandlers = [
     guarded(manages, (_info, session) =>
       HttpResponse.json({
         managers: Object.entries(OFFICERS).map(([id, officer]) => ({ id, name: officer.name })),
-        bankAccess: administers(session) ? 'EDIT' : 'NONE',
+        bankAccess: keepsBank(session) ? 'EDIT' : 'NONE',
         defaults: { amicableRateBp: 800 },
       }),
     ),
@@ -416,10 +418,10 @@ const formHandlers = [
       HttpResponse.json({
         ...file,
         openCases: readable(session).filter((item) => item.creditorId === file.id).length,
-        bankAccess: administers(session) ? 'EDIT' : 'NONE',
+        bankAccess: keepsBank(session) ? 'EDIT' : 'NONE',
         // As the API: whoever typed it is told so, and does not confirm it (question 142).
         bankAccount:
-          administers(session) && file.bankAccount
+          keepsBank(session) && file.bankAccount
             ? { ...file.bankAccount, enteredByMe: file.bankAccount.enteredBy === `${session.firstName} ${session.lastName}` }
             : null,
       }),
@@ -466,7 +468,7 @@ const formHandlers = [
   ),
   http.post(
     '/api/creditors/:id/bank-accounts',
-    onFile(administers, async (file, session, { request }) => {
+    onFile(keepsBank, async (file, session, { request }) => {
       const { replaces, account } = (await request.json()) as z.infer<typeof bankAccountChange>;
       if ((file.bankAccount?.id ?? null) !== replaces) return changed();
       const iban = compact(account.iban);
@@ -491,7 +493,7 @@ const formHandlers = [
   http.post(
     '/api/creditors/:id/bank-accounts/:accountId/confirm',
     // As the API: one that is no longer in force, or is already confirmed, has changed.
-    onFile(administers, async (file, session, { request, params }) => {
+    onFile(keepsBank, async (file, session, { request, params }) => {
       const { confirmedWith } = (await request.json()) as { confirmedWith: string };
       if (!file.bankAccount || file.bankAccount.id !== params.accountId || file.bankAccount.confirmed) return changed();
       if (file.bankAccount.enteredBy === `${session.firstName} ${session.lastName}`) return HttpResponse.json({ code: 'SAME_PERSON' }, { status: 409 });
@@ -513,12 +515,12 @@ export const creditorHandlers = [
   ...formHandlers,
   http.get(
     '/api/creditors',
-    guarded(staffWithCases, (_info, session) => HttpResponse.json(listed().filter((item) => canSeeCreditor(session, item.id)))),
+    guarded(readsCases, (_info, session) => HttpResponse.json(listed().filter((item) => canSeeCreditor(session, item.id)))),
   ),
   // The figures of the header, as the API computes them on what the person may read (04/12/2026).
   http.get(
     '/api/creditors/figures',
-    guarded(staffWithCases, (_info, session) => {
+    guarded(readsCases, (_info, session) => {
       const seen = listed().filter((item) => canSeeCreditor(session, item.id));
       const fees = seen.flatMap((item) => fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'CURRENT')?.amicableRateBp ?? []);
       // The simulation keeps no principal entrusted: the rate of each card, weighted by its outstanding amount.
@@ -535,7 +537,7 @@ export const creditorHandlers = [
   // Signed mandate agreement (question 198), as the API: read with the creditor, put by the Director and the manager.
   http.get(
     '/api/creditors/:id/agreement',
-    guarded(staffWithCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
+    guarded(readsCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
       const id = String(params.id);
       if (!listed().some((creditor) => creditor.id === id) || !canSeeCreditor(session, id)) return notFound();
       return HttpResponse.json(agreementOf(id));
@@ -543,7 +545,7 @@ export const creditorHandlers = [
   ),
   http.get(
     '/api/creditors/:id/agreement/file',
-    guarded(staffWithCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
+    guarded(readsCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
       const id = String(params.id);
       if (!listed().some((creditor) => creditor.id === id) || !canSeeCreditor(session, id) || !agreementOf(id).shown) return notFound();
       audit(session, 'Convention de mandat signée téléchargée');
@@ -567,7 +569,7 @@ export const creditorHandlers = [
   ),
   http.get(
     '/api/creditors/:id',
-    guarded(staffWithCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
+    guarded(readsCases, ({ params }: { request: Request; params: Record<string, unknown> }, session) => {
       const item = listed().find((creditor) => creditor.id === (params.id === 'demo' ? 'md' : params.id));
       if (!item || !canSeeCreditor(session, item.id)) return notFound();
       const corrected = files.get(item.id)?.siren;

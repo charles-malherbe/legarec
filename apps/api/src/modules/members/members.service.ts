@@ -54,10 +54,12 @@ export class MembersService {
     const { tx } = this.database;
     const who = { role: actor.role, activeDelegations: [...actor.delegations], userId: actor.userId };
     const administers = administersOffice(who);
-    // The accounts of the creditors belong to a creditor: not with the administrative delegation of the Developer.
-    const forCreditors = actor.role === 'DIRECTOR' || hasDelegation(who, 'ADMINISTRATIVE');
+    // The accounts of the creditors belong to a creditor: never the Developer's, even with the administrative delegation
+    // that opens the creditors to them (question 275); PostgreSQL refuses it in each function.
+    const forCreditors = actor.role === 'DIRECTOR' || (actor.role === 'COLLECTION_MANAGER' && hasDelegation(who, 'ADMINISTRATIVE'));
     const users = await tx.user.findMany({
-      where: { anonymizedAt: null },
+      // Never the accounts of the creditors to the Developer (question 275).
+      where: { anonymizedAt: null, ...(actor.role === 'DEVELOPER' ? { role: { not: 'CREDITOR' as const } } : {}) },
       select: {
         id: true,
         firstName: true,
@@ -182,8 +184,9 @@ export class MembersService {
   async change(actor: StaffActor, id: string, body: z.infer<typeof memberChanges>): Promise<void> {
     const { tx } = this.database;
     const found = await tx.user.findUnique({ where: { id }, select: { role: true, email: true, firstName: true, lastName: true, anonymizedAt: true } });
-    if (!found || found.anonymizedAt) throw notFound();
-    if ((found.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') || (found.role === 'CREDITOR' && actor.role === 'DEVELOPER')) throw forbidden();
+    // The accounts of the creditors are none of the Developer's, even when the delegation shows them the creditors (question 275).
+    if (!found || found.anonymizedAt || (found.role === 'CREDITOR' && actor.role === 'DEVELOPER')) throw notFound();
+    if (found.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') throw forbidden();
     const moved = body.email !== found.email.toLowerCase();
     if (moved && found.role !== 'CREDITOR') throw invalid({ fields: ['email'] });
     if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;

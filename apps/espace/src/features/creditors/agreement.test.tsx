@@ -18,7 +18,8 @@ describe('the signed agreement of a creditor', () => {
     expect(box.getByRole('button', { name: 'Télécharger la convention de mandat signée' })).toBeEnabled();
     // An officer reads it, never replaces it.
     expect(box.queryByText('Remplacer par un nouveau PDF')).toBeNull();
-    expect((await call('dev', '/creditors/md/agreement')).status).toBe(403);
+    // Read by the Developer with the administrative delegation (question 275).
+    expect((await call('dev', '/creditors/md/agreement')).status).toBe(200);
   });
 
   it('is replaced by the Director after a confirmation that recaps it, then waits for the antivirus', async () => {

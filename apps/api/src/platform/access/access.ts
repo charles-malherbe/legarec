@@ -22,8 +22,8 @@ export const Staff = (...roles: StaffRole[]) => rule({ portal: 'staff', roles })
 export const StaffOrDelegate = (delegation: Delegation | readonly Delegation[], ...roles: StaffRole[]) =>
   rule({ portal: 'staff', roles, delegations: typeof delegation === 'string' ? [delegation] : delegation });
 /**
- * The same, for what reads no case (the team, the settings of the firm, the templates, the interest rates): the
- * administrative delegation is then also that of the Developer (04/12/2026).
+ * The same, for what reads no case (the team, the settings of the firm, the templates, the interest rates). Since
+ * question 275 (07/12/2026), the administrative delegation of the Developer is whole too: both rules open the same.
  */
 export const StaffOrOfficeDelegate = (delegations: readonly Delegation[], ...roles: StaffRole[]) => rule({ portal: 'staff', roles, delegations, office: true });
 /** Any signed-in collaborator. */

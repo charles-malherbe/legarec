@@ -49,14 +49,15 @@ export class SessionViews {
       // Closed between the reading of the cookie and this one: PostgreSQL shows nothing to nobody.
       if (!me) throw unauthorized();
       // A delegate is told those given to their role (the administrative one goes to the Developer and to the manager); the
-      // others, which kinds are open. Only those of a Director still in office count (several Directors, 07/12/2026).
+      // others, which kinds are open. They hold while a Director is in office, whoever gave them (question 379).
       const delegate = me.role === 'DEVELOPER' || me.role === 'COLLECTION_MANAGER';
+      const inOffice = (await tx.user.count({ where: { role: 'DIRECTOR', status: 'ACTIVE' } })) > 0;
       const open = await tx.delegation.findMany({
-        where: { withdrawnAt: null, grantedBy: { role: 'DIRECTOR', status: 'ACTIVE' }, ...(delegate ? { delegateRole: me.role } : {}) },
+        where: { withdrawnAt: null, ...(inOffice ? {} : { id: { in: [] } }), ...(delegate ? { delegateRole: me.role } : {}) },
         select: { kind: true, grantedBy: { select: { firstName: true, lastName: true } } },
         orderBy: [{ kind: 'asc' }, { grantedAt: 'asc' }],
       });
-      // The Director named in the banner: the one who gave the delegation, or else the first one in office.
+      // The Director named in the banner: the one who gave the delegation, even gone since, or else the first one in office.
       const director =
         (delegate ? open[0]?.grantedBy : undefined) ??
         (await tx.user.findFirst({

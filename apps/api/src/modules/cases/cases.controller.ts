@@ -32,6 +32,8 @@ const REMINDERS: RateLimit = { name: 'case-reminders', max: 120, seconds: 3_600 
 /** E-mails asked from the list by one account in an hour: three full pages. */
 const REMINDER_LINES: RateLimit = { name: 'case-reminder-lines', max: 300, seconds: 3_600 };
 const WithCases = () => Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
+/** The list and a case: also the Developer, who reads for the Director with the administrative delegation (question 275). */
+const ReadsCases = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 /** Whoever opens a case (D1). */
 const Opens = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
 
@@ -47,7 +49,7 @@ export class CasesController {
   ) {}
 
   @Post('search')
-  @WithCases()
+  @ReadsCases()
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: caseList })
   search(
@@ -132,7 +134,7 @@ export class CasesController {
   }
 
   @Get(':id')
-  @WithCases()
+  @ReadsCases()
   @ApiOkResponse({ standardSchema: caseDetail })
   detail(@Param('id') id: string) {
     return this.cases.detail(me(), id);
