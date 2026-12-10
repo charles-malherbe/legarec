@@ -3,6 +3,7 @@ import { download, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
+import { useRecording } from '../calls/useRecording';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 
@@ -44,6 +45,8 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   const toast = useToast();
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [reply, setReply] = useState('');
+  // « Écouter » a call whose recording is kept: the Director and the manager, as Équipe › Appels passés (question 385).
+  const { playing, unheard, listen } = useRecording();
   const items = data.exchanges.filter((item) => filter === 'all' || (filter === 'portal' ? item.channel.startsWith('PORTAL') : item.delivery !== null));
   const send = () =>
     confirm({
@@ -92,6 +95,22 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
               <span className={layout.inline}>
                 {!item.verified && <Badge label="non vérifié" tone="warning" />}
                 {item.delivery && <Badge label={DELIVERY_LABELS[item.delivery]} tone={DELIVERY[item.delivery]} variant="outline" />}
+                {item.recording && (
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    icon={playing === item.id ? 'pause' : 'play'}
+                    label={playing === item.id ? 'Pause' : 'Écouter'}
+                    ariaLabel={`${playing === item.id ? 'Pause' : 'Écouter'} : ${item.title.toLowerCase()}, ${item.when}`}
+                    pressed={playing === item.id}
+                    onPress={() => void listen(item.id)}
+                  />
+                )}
+                {unheard === item.id && (
+                  <span className={layout.hint} role="status">
+                    Enregistrement indisponible.
+                  </span>
+                )}
                 {item.acknowledgmentId && (
                   <Bouton variant="link" size="sm" label="Voir l’accusé de réception" onPress={() => void saveAcknowledgment(item.acknowledgmentId!)} />
                 )}

@@ -120,6 +120,11 @@ export const exchange = z.object({
   delivery: deliveryStatus.nullable(),
   acknowledgmentId: z.string().nullable(),
   verified: z.boolean(),
+  /**
+   * A call whose recording is kept (question 385): « Écouter » on the case, for the Director and the manager only, as
+   * `GET /staff/calls/recordings/:id` (`id` is the call). Absent for the others.
+   */
+  recording: z.boolean().optional(),
 });
 export type Exchange = z.infer<typeof exchange>;
 export const historyEntry = z.object({

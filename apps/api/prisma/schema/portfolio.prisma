@@ -293,6 +293,7 @@ model Case {
   sealedLetters    SealedLetter[]
   calls            Call[]
   callRecordings   CallRecording[]
+  callTranscripts  CallTranscript[]
   insolvencies     CaseInsolvency[]
   litigation LitigationFile[]
 
@@ -777,10 +778,13 @@ model Call {
   qualifiedAt        DateTime?     @map("qualified_at") @db.Timestamptz(3)
   /// The status a sheet « Litige » took the case from, until « Annuler »: written by app.dispute_by_call alone.
   statusBeforeDispute CaseStatus?  @map("status_before_dispute")
+  /// When « Résumer » was pressed for this call (question 362): the summary is never asked at the hang-up.
+  summaryAskedAt     DateTime?     @map("summary_asked_at") @db.Timestamptz(3)
   createdAt          DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
 
   case Case @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   recording CallRecording?
+  transcript CallTranscript?
 
   @@index([caseId, startedAt], map: "calls_case")
   @@index([takenBy, startedAt], map: "calls_taken_by")
@@ -806,6 +810,25 @@ model CallRecording {
   @@index([caseId, createdAt], map: "call_recordings_case")
   @@index([expiresOn], map: "call_recordings_expires")
   @@map("call_recordings")
+}
+
+/// The transcription of a call summarized by the assistant (question 361): encrypted by the API with a key of the vault bound
+/// to its row, kept 6 months as the recordings, never changed. Written by the worker alone; nobody of the team reads its text.
+model CallTranscript {
+  id         String   @id @db.Uuid
+  callId     String   @unique @map("call_id") @db.Uuid
+  caseId     String   @map("case_id") @db.Uuid
+  creditorId String   @map("creditor_id") @db.Uuid
+  textCipher Bytes    @map("text_cipher")
+  createdAt  DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  expiresOn  DateTime @default(dbgenerated("(((now() AT TIME ZONE 'Europe/Paris'::text))::date + '6 mons'::interval)::date")) @map("expires_on") @db.Date
+
+  call Call @relation(fields: [callId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  case Case @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId, createdAt], map: "call_transcripts_case")
+  @@index([expiresOn], map: "call_transcripts_expires")
+  @@map("call_transcripts")
 }
 
 enum CallDirection {

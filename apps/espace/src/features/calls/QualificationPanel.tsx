@@ -72,14 +72,16 @@ interface Props {
   aiAfterCall: boolean;
   /** The summary of this call is being asked: the API has not answered yet. */
   summaryAsked: boolean;
-  /** The announcement of the recording, from the panel; confirmed after the call, the summary is asked. */
+  /** « Résumer »: the summary of the call ended, asked to the assistant (question 362). */
+  onSummarize: () => void;
+  /** The announcement of the recording, from the panel; confirmed after the call, « Résumer » is offered. */
   onAnnounce: () => void;
   onDial: (value: string) => void;
   /** `sent` is true when a message left: the sheet can no longer be undone. */
   onSaved: (label: string, sent: boolean) => void;
 }
 
-export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onAnnounce, onDial, onSaved }: Props) {
+export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onSummarize, onAnnounce, onDial, onSaved }: Props) {
   const change = useChange();
   const confirm = useConfirm();
   const first = target.invoices[0];
@@ -215,7 +217,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const ai = target.ai;
   const ended = !state.inCall && state.secs > 0;
   // The call is transcribed once it has ended, never while it goes on (question 72), and only if its recording was
-  // announced: during it, the assistant only waits; after it, the summary is prepared, then proposed (07/12/2026).
+  // announced: during it, the assistant only waits; after it, « Résumer » asks for the summary, never the hang-up
+  // (question 362); then it is prepared, and proposed.
   const aiMode =
     ai && !state.inCall
       ? 'post'
@@ -231,7 +234,9 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
               ? 'paused'
               : summaryAsked || target.aiPending
                 ? 'preparing'
-                : 'failed';
+                : target.aiAsked
+                  ? 'failed'
+                  : 'ready';
   const apply = () => {
     if (!ai) return;
     setPrevious({ notes, outcome: state.outcome, promise, promiseDate, invoices });
@@ -304,7 +309,13 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         )}
         {aiMode === 'waiting' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
-            <p className={layout.body}>La transcription et le résumé de l’appel vous seront proposés ici une fois l’appel terminé.</p>
+            <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
+          </SuggestionIA>
+        )}
+        {aiMode === 'ready' && (
+          <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
+            <p className={layout.body}>L’assistant peut transcrire l’enregistrement de l’appel et vous proposer la fiche.</p>
+            <Bouton variant="secondary" size="sm" icon="sparkle" label="Résumer" onPress={onSummarize} />
           </SuggestionIA>
         )}
         {aiMode === 'preparing' && (

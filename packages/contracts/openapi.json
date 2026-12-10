@@ -9805,6 +9805,8 @@
                               "LAPOSTE_API_KEY",
                               "S3_ACCESS_KEY",
                               "S3_SECRET_KEY",
+                              "S3_RECORDINGS_ACCESS_KEY",
+                              "S3_RECORDINGS_SECRET_KEY",
                               "OVH_API_APP_KEY",
                               "OVH_API_APP_SECRET",
                               "OVH_API_CONSUMER_KEY",
@@ -14539,6 +14541,9 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "recording": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -15646,6 +15651,9 @@
                           "aiPending": {
                             "type": "boolean"
                           },
+                          "aiAsked": {
+                            "type": "boolean"
+                          },
                           "ai": {
                             "nullable": true,
                             "type": "object",
@@ -15765,6 +15773,7 @@
                           "doneOutcome",
                           "history",
                           "aiPending",
+                          "aiAsked",
                           "ai"
                         ],
                         "additionalProperties": false

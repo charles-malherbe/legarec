@@ -12,6 +12,7 @@ import type { Actor } from '../src/platform/database/actor';
 import { Database } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
 import { connectValkey, type Valkey } from '../src/platform/queue/valkey';
+import type { Recordings } from '../src/platform/storage/recordings';
 import { createTestDatabase, seed, type Seed, type TestDatabase } from './database';
 
 export const ORIGINS = { staff: 'http://localhost:5173', partner: 'http://localhost:5174', debtor: 'http://localhost:5175' };
@@ -56,9 +57,11 @@ interface Options {
   next?: TestApp;
   /** The sessions of the cookies, as in production, instead of the test header. */
   sessions?: boolean;
+  /** A bucket of the recordings of the calls (question 383): outside production, there is none otherwise. */
+  recordings?: Recordings;
 }
 
-export async function startApp(controllers: Type[] = [], { env = {}, services, next, sessions = false }: Options = {}): Promise<TestApp> {
+export async function startApp(controllers: Type[] = [], { env = {}, services, next, sessions = false, recordings }: Options = {}): Promise<TestApp> {
   const database = next?.database ?? (await createTestDatabase());
   const s = next?.s ?? (await seed(database.admin));
   if (services) await setServices(database, s.director, services);
@@ -96,7 +99,16 @@ export async function startApp(controllers: Type[] = [], { env = {}, services, n
   const pool = new Database(config.DATABASE_URL);
   const drop = () => (next ? Promise.resolve() : database.drop());
   const resolver = sessions ? {} : { resolver: new TestResolver(actors) };
-  const app = await createApp({ config, logger, database: pool, valkey, passwords: CHEAP, controllers, ...resolver }).catch(async (error: unknown) => {
+  const app = await createApp({
+    config,
+    logger,
+    database: pool,
+    valkey,
+    passwords: CHEAP,
+    controllers,
+    ...resolver,
+    ...(recordings ? { recordings } : {}),
+  }).catch(async (error: unknown) => {
     await Promise.all([pool.close(), valkey.quit()]);
     await drop();
     throw error;

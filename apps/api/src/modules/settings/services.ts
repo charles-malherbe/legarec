@@ -24,6 +24,11 @@ export interface ServiceSetup {
   ai: AiConfig;
   /** Production only, both together, with the two keys of the vault. */
   bucket: BucketPlace | null;
+  /**
+   * The bucket `legarec-enregistrements` (question 383), in the region of the documents: production only, with its own two
+   * keys of the vault. Without it, no recording of a call is copied.
+   */
+  recordings: BucketPlace | null;
 }
 
 const API_DEFAULT = 'https://api.legarec.fr';
@@ -48,6 +53,7 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
   const on = (name: ServiceSettingName) => production && raw(name) === 'Production';
   const provider = raw('AI_PROVIDER');
   const bucket = production ? text('S3_DOCUMENTS_BUCKET') : undefined;
+  const recordings = production ? text('S3_RECORDINGS_BUCKET') : undefined;
   const region = text('S3_REGION') ?? (raw('S3_REGION') === undefined ? REGION_DEFAULT : undefined);
   return {
     resend: on('RESEND_ENV'),
@@ -68,6 +74,7 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
       AI_PRICE_TRANSCRIPTION: price('AI_PRICE_TRANSCRIPTION'),
     },
     bucket: bucket && region ? { bucket, region } : null,
+    recordings: recordings && region ? { bucket: recordings, region } : null,
   };
 }
 

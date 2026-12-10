@@ -804,6 +804,8 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         delivery: null,
         acknowledgmentId: null,
         verified: true,
+        // Its recording is kept: « Écouter » for the Director and the manager alone, as the API (question 385).
+        ...(session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER' ? { recording: true } : {}),
       },
       {
         id: 'x3',
