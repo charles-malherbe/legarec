@@ -895,7 +895,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
       await confirmWith('Envoyer la relance');
       expect(await screen.findByText('Relance envoyée.')).toBeVisible();
     });
-    it('has no line for an individual, nor for a sole trader until the register is asked from the card', async () => {
+    it('has no line for an individual, and one for a sole trader too, read at the registered letter (question 342)', async () => {
       const detail = (await (await call('cl', '/cases/demo')).json()) as { register: { siret: string } };
       server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
       const asked: string[] = [];
@@ -903,15 +903,11 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
       const individual = openAs('cl', '/debiteurs/demo');
       expect(await confirmation()).toBeNull();
       individual.unmount();
-      // A sole trader: the number names a person, the register is read on a click of the card only (28/11/2026).
+      // A sole trader: the card asks on a click only (28/11/2026), but every registered letter reads the register.
       server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: { kind: 'SOLE_TRADER', siret: detail.register.siret } })));
       openAs('cl', '/debiteurs/demo');
-      expect(await confirmation()).toBeNull();
+      expect(await screen.findByRole('button', { name: 'Chercher dans le répertoire Sirene' })).toBeVisible();
       expect(asked).toEqual([]);
-      await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-      await userEvent.click(screen.getByRole('button', { name: 'Chercher dans le répertoire Sirene' }));
-      expect(await screen.findByText('10 à 19 salariés')).toBeVisible();
       expect(await confirmation()).toBe('Répertoire SireneAdresse identique au répertoire');
       expect(asked).toEqual(['51233487100088']);
     });

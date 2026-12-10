@@ -1047,7 +1047,7 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
       ]);
       await sweepLetters(worker.asWorker, worker.letterTracking);
     };
-    const confirm = (caseId: string, sending: string, as = 'officerA') => call(as, 'POST', `/cases/${caseId}/address/confirm`, { sending });
+    const confirm = (caseId: string, sending: string, as = 'manager') => call(as, 'POST', `/cases/${caseId}/address/confirm`, { sending });
     const composed = (as: string, body: Record<string, unknown>) =>
       call(as, 'POST', '/documents/compose', {
         template: 'FIRM',
@@ -1110,7 +1110,9 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
       expect(await sendingsOf(found.id)).toEqual([returned]);
       // Confirmed by whoever acts on the case, naming the letter that came back: never another one, nor by anyone else.
       expect((await confirm(found.id, randomUUID())).body).toEqual({ code: 'CHANGED' });
-      expect((await confirm(found.id, returned!, 'officerB')).status).toBe(404);
+      // The manager and the Director on their cases (question 341): never a claims officer, even the one of the case.
+      expect((await confirm(found.id, returned!, 'officerB')).status).toBe(403);
+      expect((await confirm(found.id, returned!, 'officerA')).status).toBe(403);
       expect((await confirm(found.id, returned!, 'director')).status).toBe(403);
       expect(await held(found.id)).toBe(returned);
       expect((await confirm(found.id, returned!)).status).toBe(204);

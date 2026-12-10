@@ -275,6 +275,10 @@ describe('rights of the roles inside', () => {
       // Signed mandate agreement (question 198): put by the Director and the manager (policies), never changed.
       'creditor_agreements INSERT (creditor_id, scan_status, sha256, size_bytes, storage_key, uploaded_by)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, scanned_at, sha256, size_bytes, storage_key, uploaded_by)',
+      // The image of the signature of a Director (question 308): put and withdrawn by that Director (policies), never its key.
+      'director_signatures INSERT (director_id, kind, scan_status, sha256, size_bytes, storage_key)',
+      'director_signatures SELECT (created_at, director_id, id, kind, scan_status, scanned_at, size_bytes, withdrawn_at)',
+      'director_signatures UPDATE (withdrawn_at)',
       'creditor_bank_accounts INSERT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_cipher, iban_masked, id, on_behalf_of_id)',
       'creditor_bank_accounts SELECT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_masked, id, on_behalf_of_id, valid_from, valid_until)',
       'creditor_bank_accounts UPDATE (confirmed_at, confirmed_by, confirmed_with, valid_until)',
@@ -418,6 +422,8 @@ describe('rights of the roles inside', () => {
       'sms_inbox SELECT (body, id, received_at, sender, stop)',
       'creditor_agreements SELECT (creditor_id, id, scan_status, scanned_at, storage_key)',
       'creditor_agreements UPDATE (scan_status, scanned_at)',
+      'director_signatures SELECT (created_at, director_id, id, kind, scan_status, scanned_at, storage_key, withdrawn_at)',
+      'director_signatures UPDATE (scan_status, scanned_at, withdrawn_at)',
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, phone, title)',
       'creditors SELECT (address, city, created_at, id, legal_name, name, portal_enabled, postal_code, siren, status)',
       'mandates SELECT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, starts_on)',
@@ -646,6 +652,7 @@ describe('rights of the roles inside', () => {
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
       'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, size_bytes, storage_key)',
+      'director_signatures SELECT (created_at, director_id, id, kind, scan_status, storage_key, withdrawn_at)',
       'creditor_bank_accounts SELECT (confirmed_at, creditor_id, iban_cipher, iban_masked, id, valid_until)',
       'case_contact_events INSERT (actor_id, actor_label, case_id, contact_id, creditor_id, what)',
       'case_contact_events SELECT (contact_id, occurred_at)',
@@ -657,7 +664,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -1055,6 +1062,7 @@ describe('rights on the functions', () => {
     ['correct_debtor', ['staff']],
     // « Confirmer l'adresse » after a letter came back (lot 7): the function asks who again; its trigger, nobody.
     ['confirm_debtor_address', ['staff']],
+    ['firm_signer', ['staff', 'worker']],
     ['address_changed', []],
     ['is_claims_officer', ['staff']],
     ['is_director', ['staff']],
@@ -1256,6 +1264,8 @@ describe('rights on the functions', () => {
       'create_service_account renew_service_account revoke_service_account resume_service_account',
       'dispute_by_call undo_call_dispute lift_dispute',
       'partner_file partner_agreement',
+      // « Directeur signataire » (question 378).
+      'firm_signer',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
@@ -1301,7 +1311,7 @@ describe('database', () => {
 describe('files of the storage', () => {
   // A column that holds a key of the storage: its files are erased by the sweep (src/platform/storage/sweep.ts) unless
   // `app.referenced_files` reads it. A new one is added to this list AND to the function, in a new migration.
-  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'documents.storage_key'];
+  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'director_signatures.storage_key', 'documents.storage_key'];
   // Columns named like a key that are something else. A new column whose name ends in `key` is put in one list or the other.
   const OTHER_KEYS = ['idempotency_keys.key', 'second_factors.public_key', 'setting_versions.key', 'settings.key', 'task_keys.key', 'task_marks.key'];
   // The whole value, and nothing around it.
@@ -1379,6 +1389,8 @@ describe('files of the storage', () => {
       'modules/reminders/letters.jobs.ts',
       // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
       'modules/reminders/sendings.jobs.ts',
+      // director_signatures.storage_key, the image of the signature of a Director (question 308)
+      'modules/settings/signature.ts',
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
@@ -1393,6 +1405,7 @@ describe('files of the storage', () => {
       'modules/reminders/letter-events.jobs.ts',
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
+      'modules/settings/signature.ts',
       // The bucket of the recordings of the calls (question 383).
       'platform/storage/recordings.ts',
       'platform/storage/storage.ts',

@@ -334,6 +334,11 @@ export const letterRecipient = z.object({
   firstLetter: z.object({ reference: z.string(), date: z.iso.date() }).nullable(),
   interest: cents,
   invoices: z.array(z.object({ number: z.string(), due: z.iso.date(), amount: cents })),
+  /**
+   * The SIRET of a company or a sole trader, for the line « Répertoire Sirene » of the confirmation of a registered letter
+   * (question 342); null for an individual, a debtor without SIRET, or one forgotten.
+   */
+  register: z.object({ kind: z.enum(['COMPANY', 'SOLE_TRADER']), siret: z.string().regex(/^\d{14}$/u) }).nullable(),
 });
 export type LetterRecipient = z.infer<typeof letterRecipient>;
 /** The API reads the file, then attaches it to a case its author may act on, or leaves it to be filed. */

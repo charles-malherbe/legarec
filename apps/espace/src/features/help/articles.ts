@@ -860,7 +860,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Pour une lettre recommandée à une entreprise, le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier ni pour un débiteur sans SIRET, ni pour un entrepreneur individuel tant que le répertoire n’a pas été interrogé depuis sa carte.',
+            text: 'Pour chaque lettre recommandée à une entreprise ou à un entrepreneur individuel, depuis la fiche du dossier comme depuis [Rédiger un courrier](/documents/rediger) (un seul débiteur), le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier, pour un débiteur sans SIRET, ni pour un envoi groupé.',
           },
           {
             kind: 'p',
@@ -930,7 +930,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Une fois l’adresse vérifiée, « Confirmer l’adresse » (qui agit sur le dossier : son gestionnaire, le Responsable, le Directeur sur ses dossiers) laisse repartir les courriers et note « Adresse confirmée » dans l’historique. Corriger l’adresse avec « Modifier le débiteur » lève aussi le blocage. Une lettre recommandée revenue après un avis de passage n’a pas été retirée : son adresse est bonne, rien n’est bloqué. Le créancier n’est pas prévenu.',
+            text: 'Une fois l’adresse vérifiée, « Confirmer l’adresse » (le Responsable du recouvrement, ou le Directeur sur ses dossiers ; pas le gestionnaire) laisse repartir les courriers et note « Adresse confirmée » dans l’historique. Corriger l’adresse avec « Modifier le débiteur » lève aussi le blocage. Une lettre recommandée revenue après un avis de passage n’a pas été retirée : son adresse est bonne, rien n’est bloqué. Le créancier n’est pas prévenu.',
           },
         ],
       },
@@ -958,7 +958,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo, puis à gauche le cabinet et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement », le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo, puis à gauche le cabinet et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
@@ -2147,6 +2147,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone, vérifié dans le navigateur d’après le plan de numérotation de son pays (« Numéro vérifié · France » ; un numéro à l’étranger s’écrit avec son indicatif, par exemple +353 1 234 5678 ; un numéro inconnu est refusé à l’enregistrement). Le capital n’est dans aucun registre ouvert sans compte : il se saisit à la main.',
+          },
+          {
+            kind: 'p',
+            text: 'Cabinet › Signature des courriers : le « Directeur signataire » signe les devis, les factures et les courriers du cabinet. Par défaut, c’est le premier Directeur en fonction ; un Directeur peut en choisir un autre parmi les Directeurs en fonction, après confirmation (noté dans le journal d’audit). Chaque Directeur peut déposer l’image de sa propre signature (PNG ou JPEG, 2 Mo et 4 000 pixels de côté au plus) : elle est analysée par l’antivirus, puis posée sur les courriers sous « Pour le cabinet … » tant qu’il est le Directeur signataire. « Retirer » l’enlève des courriers suivants et efface le fichier. Sans image, les courriers sont signés « Service recouvrement », comme avant. Les autres rôles voient qui signe.',
           },
           {
             kind: 'note',

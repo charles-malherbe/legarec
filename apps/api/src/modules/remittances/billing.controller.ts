@@ -20,6 +20,7 @@ import type { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
+import { firmSigner } from '../settings/signature';
 import { conflict, forbidden, invalid } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
@@ -139,12 +140,8 @@ export class BillingController {
       },
     });
     const byId = new Map(creditors.map((item) => [item.id, item]));
-    // Several Directors (07/12/2026): the first one in office signs, until the firm answers the question.
-    const director = await tx.user.findFirst({
-      where: { role: 'DIRECTOR', status: 'ACTIVE' },
-      orderBy: { createdAt: 'asc' },
-      select: { firstName: true, lastName: true },
-    });
+    // « Directeur signataire » of Paramètres › Cabinet (question 378), or else the first Director in office.
+    const director = await firmSigner(tx);
     const values = await SettingValues.read(tx);
     const firm = (field: string) => values.text('firm', 'cabinet', field);
     const year = paris({ year: 'numeric' });
@@ -156,7 +153,7 @@ export class BillingController {
         phone: firm('phone'),
         siren: firm('siren'),
         vat: firm('vat'),
-        signer: director ? `${director.firstName} ${director.lastName}, direction` : '',
+        signer: director ? `${director.first_name} ${director.last_name}, direction` : '',
       },
       // Whom the firm may bill: its creditors in activity. A prospect is typed on its quote (question 299).
       clients: creditors

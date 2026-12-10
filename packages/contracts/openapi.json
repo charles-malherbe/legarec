@@ -4718,6 +4718,28 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "register": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "COMPANY",
+                                  "SOLE_TRADER"
+                                ]
+                              },
+                              "siret": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "siret"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -4732,7 +4754,8 @@
                           "lastReminder",
                           "firstLetter",
                           "interest",
-                          "invoices"
+                          "invoices",
+                          "register"
                         ],
                         "additionalProperties": false
                       }
@@ -12113,6 +12136,202 @@
         }
       }
     },
+    "/staff/firm-signature": {
+      "get": {
+        "operationId": "FirmSignatureController_view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "canChoose": {
+                      "type": "boolean"
+                    },
+                    "directors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "image"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "signer": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "image": {
+                          "type": "boolean"
+                        },
+                        "chosen": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "image",
+                        "chosen"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "own": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "size": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "size"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "latest": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "INFECTED",
+                                "FAILED"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "status"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "latest"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "canChoose",
+                    "directors",
+                    "signer",
+                    "own"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/firm-signature/signer": {
+      "put": {
+        "operationId": "FirmSignatureController_choose",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/firm-signature/image": {
+      "post": {
+        "operationId": "FirmSignatureController_upload",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "FirmSignatureController_withdraw",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
     "/staff/creditors": {
       "get": {
         "operationId": "CreditorsController_list",
@@ -15362,8 +15581,7 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR",
-            "COLLECTION_MANAGER",
-            "CLAIMS_OFFICER"
+            "COLLECTION_MANAGER"
           ]
         }
       }

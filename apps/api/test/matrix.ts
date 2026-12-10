@@ -29,8 +29,9 @@ export interface MatrixEntry {
   /** Real path, for a route with parameters. Computed for each caller: what one of them does changes nothing for the next. */
   path?: (test: TestApp) => string | Promise<string>;
   body?: () => unknown;
-  /** A body that is a file (PDF). */
+  /** A body that is a file (PDF, unless `fileType` says otherwise). */
   file?: () => Uint8Array;
+  fileType?: string;
   expect: Record<Caller, number>;
 }
 
@@ -64,6 +65,15 @@ const administers = only({ director: 204, manager: 204 });
 const supports = only({ director: 204, manager: 204, developer: 204 });
 /** The team: also the Developer, with their administrative delegation (04/12/2026). */
 const team = supports;
+
+/** The Director in office created first: the Directeur signataire by default (question 378). */
+let firstDirector = '';
+/** A PNG of one pixel, read to its header (the signature of a Director, question 308). */
+const PNG = () =>
+  new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06,
+    0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4, 0x89,
+  ]);
 
 const token = randomBytes(32).toString('base64url');
 const email = () => `${randomUUID()}@exemple.test`;
@@ -741,8 +751,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ siret: '', address: '1 rue de la Paix', postalCode: '75002', city: 'Paris', contactName: '', contactTitle: '' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
   },
-  // « Confirmer l'adresse » after a letter came back (lot 7): whoever acts on the case. The Director holds no case of nobody;
-  // an officer and the liar do not read it.
+  // « Confirmer l'adresse » after a letter came back (lot 7): the manager and the Director on their cases (question 341),
+  // as « Modifier le débiteur ». The Director holds no case of nobody; the claims officers, the liar included, never.
   'POST /staff/cases/:id/address/confirm': {
     path: async (test) => {
       const { id } = await newCase(test);
@@ -750,7 +760,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
       return `/staff/cases/${id}/address/confirm`;
     },
     body: () => ({ sending: RETURNED_LETTER }),
-    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+    expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
   },
   'POST /staff/cases/:id/coordinates': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/coordinates`,
@@ -795,6 +805,22 @@ export const MATRIX: Record<string, MatrixEntry> = {
     file: PDF,
     expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 404 }),
   },
+  // « Signature des courriers » (questions 308 and 378): read by the team, chosen and put by a Director only.
+  'GET /staff/firm-signature': { expect: staffOf(200) },
+  'PUT /staff/firm-signature/signer': {
+    path: async (test) => {
+      await test.database.admin.query("DELETE FROM settings WHERE key = 'firm.signature.director'");
+      const { rows } = await test.database.admin.query<{ id: string }>(
+        "SELECT id FROM users WHERE role = 'DIRECTOR' AND status = 'ACTIVE' ORDER BY created_at, id LIMIT 1",
+      );
+      firstDirector = rows[0]!.id;
+      return '/staff/firm-signature/signer';
+    },
+    body: () => ({ directorId: firstDirector, current: firstDirector }),
+    expect: only({ director: 204, liar: 403 }),
+  },
+  'POST /staff/firm-signature/image': { file: PNG, fileType: 'image/png', expect: only({ director: 204, liar: 403 }) },
+  'DELETE /staff/firm-signature/image': { expect: only({ director: 204, liar: 403 }) },
   'POST /staff/creditors': {
     path: async (test) => {
       await test.database.admin.query("DELETE FROM mandates USING creditors c WHERE c.id = creditor_id AND c.siren = '732829320'");
