@@ -24,7 +24,7 @@ import { containing, nothing, sql, type Sql } from '../../platform/database/sql'
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
-import { creditorAccountsOf, creditorRequestsOf } from './creditor-requests';
+import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
 import { invalidEmailsOf, letterExchanges, reminderExchanges } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
@@ -361,6 +361,7 @@ export class CasesService {
       contactLimit: null,
       insolvency,
       creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
+      creditorContact: await creditorContactOf(tx, row.creditor_id),
       creditorRequests: await creditorRequestsOf(tx, id),
     };
   }

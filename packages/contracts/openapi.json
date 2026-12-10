@@ -14994,6 +14994,27 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "creditorContact": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    },
                     "creditorRequests": {
                       "type": "array",
                       "items": {
@@ -15007,13 +15028,15 @@
                             "enum": [
                               "MISSING_ATTACHMENT",
                               "PLAN_AGREEMENT",
-                              "OTHER"
+                              "OTHER",
+                              "ADDRESS_CHECK"
                             ]
                           },
                           "text": {
                             "type": "string"
                           },
                           "author": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "askedOn": {
@@ -15026,6 +15049,13 @@
                             "enum": [
                               "OPEN",
                               "ANSWERED"
+                            ]
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "SPACE",
+                              "EMAIL"
                             ]
                           },
                           "answer": {
@@ -15065,6 +15095,7 @@
                           "author",
                           "askedOn",
                           "state",
+                          "channel",
                           "answer"
                         ],
                         "additionalProperties": false
@@ -15115,6 +15146,7 @@
                     "contactLimit",
                     "insolvency",
                     "creditorAccounts",
+                    "creditorContact",
                     "creditorRequests"
                   ],
                   "additionalProperties": false
@@ -19752,6 +19784,71 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "insolvency": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ANNOUNCEMENT",
+                                  "CORRECTION",
+                                  "CANCELLATION"
+                                ]
+                              },
+                              "nature": {
+                                "type": "string",
+                                "enum": [
+                                  "OPENING_SAFEGUARD",
+                                  "OPENING_RECOVERY",
+                                  "OPENING_LIQUIDATION",
+                                  "EXTENSION",
+                                  "CONVERSION_RECOVERY",
+                                  "CONVERSION_LIQUIDATION",
+                                  "RESOLUTION_RECOVERY",
+                                  "RESOLUTION_LIQUIDATION",
+                                  "PLAN_SAFEGUARD",
+                                  "PLAN_RECOVERY",
+                                  "PLAN_TRANSFER",
+                                  "PLAN_CHANGE",
+                                  "END_OF_PROCEDURE",
+                                  "CLOSURE_NO_ASSETS",
+                                  "CLOSURE_PAID",
+                                  "CLAIMS_FILED",
+                                  "DISTRIBUTION_FILED",
+                                  "PERSONAL_BANKRUPTCY",
+                                  "MANAGEMENT_BAN",
+                                  "APPEAL_REVERSAL",
+                                  "OTHER"
+                                ]
+                              },
+                              "judgedOn": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "publishedOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "claimDeadline": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "nature",
+                              "judgedOn",
+                              "publishedOn",
+                              "claimDeadline"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -19764,7 +19861,8 @@
                           "entrusted",
                           "recovered",
                           "last",
-                          "steps"
+                          "steps",
+                          "insolvency"
                         ],
                         "additionalProperties": false
                       }
@@ -19865,6 +19963,71 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "insolvency": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ANNOUNCEMENT",
+                            "CORRECTION",
+                            "CANCELLATION"
+                          ]
+                        },
+                        "nature": {
+                          "type": "string",
+                          "enum": [
+                            "OPENING_SAFEGUARD",
+                            "OPENING_RECOVERY",
+                            "OPENING_LIQUIDATION",
+                            "EXTENSION",
+                            "CONVERSION_RECOVERY",
+                            "CONVERSION_LIQUIDATION",
+                            "RESOLUTION_RECOVERY",
+                            "RESOLUTION_LIQUIDATION",
+                            "PLAN_SAFEGUARD",
+                            "PLAN_RECOVERY",
+                            "PLAN_TRANSFER",
+                            "PLAN_CHANGE",
+                            "END_OF_PROCEDURE",
+                            "CLOSURE_NO_ASSETS",
+                            "CLOSURE_PAID",
+                            "CLAIMS_FILED",
+                            "DISTRIBUTION_FILED",
+                            "PERSONAL_BANKRUPTCY",
+                            "MANAGEMENT_BAN",
+                            "APPEAL_REVERSAL",
+                            "OTHER"
+                          ]
+                        },
+                        "judgedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "publishedOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "claimDeadline": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "nature",
+                        "judgedOn",
+                        "publishedOn",
+                        "claimDeadline"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -19877,7 +20040,8 @@
                     "entrusted",
                     "recovered",
                     "last",
-                    "steps"
+                    "steps",
+                    "insolvency"
                   ],
                   "additionalProperties": false
                 }
@@ -20138,7 +20302,8 @@
                             "enum": [
                               "MISSING_ATTACHMENT",
                               "PLAN_AGREEMENT",
-                              "OTHER"
+                              "OTHER",
+                              "ADDRESS_CHECK"
                             ]
                           },
                           "text": {

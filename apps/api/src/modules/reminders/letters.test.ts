@@ -1,4 +1,4 @@
-import { caseDetail, firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
+import { ADDRESS_CHECK_REQUEST, caseDetail, firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -1157,6 +1157,56 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
       expect(await facts(moved.id)).toEqual([{ posted: true, delivered: false, undelivered: 'WRONG_ADDRESS' }]);
       expect(await held(moved.id)).toBeNull();
       expect(await checks(moved.id)).toEqual([]);
+    });
+
+    it('asks the creditor in its space (question 340), with the usual notice, and withdraws it once the address is settled', async () => {
+      const requests = (caseId: string) =>
+        rows<{ id: string; topic: string; state: string; author: string | null; text: string }>(
+          'SELECT id, topic::text AS topic, state::text AS state, author_id AS author, text FROM creditor_requests WHERE case_id = $1 ORDER BY created_at',
+          [caseId],
+        );
+      const found = await made({ creditor: test.s.creditorA });
+      answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: 'ltr_check_6', mode: 'live' }) });
+      expect((await letter(found.id)).status).toBe(204);
+      await worker.run();
+      await comesBack('ltr_check_6', 'letter.wrong_address');
+      const [asked] = await requests(found.id);
+      expect(asked).toMatchObject({ topic: 'ADDRESS_CHECK', state: 'OPEN', author: null, text: ADDRESS_CHECK_REQUEST });
+      expect(await rows("SELECT payload FROM outbox WHERE name = 'creditor-request-auto' AND payload ->> 'case' = $1", [found.id])).toEqual([
+        { payload: { request: asked!.id, case: found.id, recipient: test.s.partnerA } },
+      ]);
+      expect(await rows("SELECT detail, visible_to_creditor AS visible FROM case_events WHERE case_id = $1 AND kind = 'CREDITOR_REQUEST'", [found.id])).toEqual(
+        [{ detail: 'Adresse à vérifier · envoyée automatiquement', visible: false }],
+      );
+      const before = worker.simulated.length;
+      await worker.run();
+      const sent = worker.simulated.slice(before);
+      expect(sent.map((message) => [message.to, message.subject])).toEqual([['paula@exemple.test', 'Une demande du cabinet vous attend dans votre espace']]);
+      expect(sent[0]!.html).not.toContain('Tilleuls');
+      // Read on the case without any author, and by its creditor in « Demandes ».
+      const shown = caseDetail.parse((await call('officerA', 'GET', `/cases/${found.id}`)).body).creditorRequests;
+      expect(shown).toEqual([expect.objectContaining({ id: asked!.id, topic: 'ADDRESS_CHECK', author: null, channel: 'SPACE', state: 'OPEN' })]);
+      const portal = (await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).body as { items: { id: string }[] };
+      expect(portal.items.map((item) => item.id)).toContain(asked!.id);
+      // A colleague may not ask it.
+      const byHand = await call('officerA', 'POST', `/cases/${found.id}/creditor-requests`, { topic: 'ADDRESS_CHECK', text: 'Adresse ?', accounts: 1 });
+      expect(byHand.status).toBe(422);
+      // Confirmed: withdrawn from the space, by nobody.
+      const [returned] = await sendingsOf(found.id);
+      expect((await confirm(found.id, returned!)).status).toBe(204);
+      expect(await rows('SELECT state::text AS state, cancelled_by FROM creditor_requests WHERE id = $1', [asked!.id])).toEqual([
+        { state: 'CANCELLED', cancelled_by: null },
+      ]);
+      const after = (await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).body as { items: { id: string }[] };
+      expect(after.items.map((item) => item.id)).not.toContain(asked!.id);
+    });
+
+    it('asks nothing by itself of a creditor without any active account (question 340)', async () => {
+      const found = await sentLetter('ltr_check_7');
+      await comesBack('ltr_check_7', 'letter.wrong_address');
+      expect(await held(found.id)).not.toBeNull();
+      expect(await rows('SELECT 1 FROM creditor_requests WHERE case_id = $1', [found.id])).toEqual([]);
+      expect(await rows("SELECT 1 FROM outbox WHERE name = 'creditor-request-auto' AND payload ->> 'case' = $1", [found.id])).toEqual([]);
     });
 
     it('fails a letter asked before the address came back, when it would leave', async () => {

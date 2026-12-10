@@ -81,6 +81,12 @@ const file = (
   recovered: recovered * 100,
   last,
   steps: steps.map(([title, date]) => ({ title, date })),
+  insolvency: null,
+});
+// A collective procedure of the debtor told to the case (question 346), on one case of the demonstration.
+const withInsolvency = (item: Owned<PortalCase>): Owned<PortalCase> => ({
+  ...item,
+  insolvency: { kind: 'ANNOUNCEMENT', nature: 'OPENING_RECOVERY', judgedOn: '2026-12-01', publishedOn: '2026-12-04', claimDeadline: '2027-02-04' },
 });
 const seedCases = () => [
   file('md', 'f1', 'REMINDING', 'Bâtiplus SAS', 'CLI-08812', 'LGR-2026-00142', '3 factures', 48200, 0, 'Appel le 21/11 : promesse de 18 600 €', [
@@ -98,10 +104,12 @@ const seedCases = () => [
     ['Échéance 1/4 payée', '05/10'],
     ['Échéance 2/4 payée', '05/11'],
   ]),
-  file('md', 'f4', 'REMINDING', 'Menuiserie Rivoire', 'CLI-09311', 'LGR-2026-00188', '5 factures', 15640, 0, 'Relance n°1 envoyée le 18/11', [
-    ['Prise en charge', '14/11'],
-    ['Relance n°1 par e-mail', '18/11'],
-  ]),
+  withInsolvency(
+    file('md', 'f4', 'REMINDING', 'Menuiserie Rivoire', 'CLI-09311', 'LGR-2026-00188', '5 factures', 15640, 0, 'Relance n°1 envoyée le 18/11', [
+      ['Prise en charge', '14/11'],
+      ['Relance n°1 par e-mail', '18/11'],
+    ]),
+  ),
   file('md', 'f5', 'SETTLED', 'Menuiserie Arnal', 'CLI-06655', 'LGR-2026-00061', '2 factures', 9800, 9800, 'Soldé le 30/10', [
     ['Relance ferme', '02/10'],
     ['Paiement intégral', '30/10'],

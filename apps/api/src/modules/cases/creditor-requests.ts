@@ -1,4 +1,4 @@
-import { CREDITOR_REQUEST_TOPICS, REQUEST_BODIES, type CreditorRequestTopic } from '@legarec/contracts';
+import { CREDITOR_REQUEST_TOPICS, REQUEST_BODIES, type AskedTopic } from '@legarec/contracts';
 import { Body, Controller, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -19,29 +19,49 @@ export async function creditorAccountsOf(tx: Transaction, creditorId: string): P
 }
 
 /**
+ * The main contact of a creditor, with an address: asked by e-mail when the space has no active account (question 351).
+ * As `app.ask_creditor` finds it.
+ */
+export async function creditorContactOf(tx: Transaction, creditorId: string): Promise<{ id: string; name: string; email: string } | null> {
+  const found = await tx.creditorContact.findFirst({ where: { creditorId, isMain: true }, select: { id: true, name: true, email: true } });
+  return found && found.email.trim() ? found : null;
+}
+
+/**
  * Asks the creditor of a case (`app.ask_creditor`): the request waits in « Demandes », each active account of the space is
- * told by an e-mail of the outbox, and the history says « Demande au créancier », then `detail` (the topic by default). A
- * case closed since, a space nobody reads, or another number of accounts than the confirmation said: 409, nothing asked.
- * From the case (« Demander au créancier ») and from the sheet of a dispute (« Demander l'avis du créancier »).
+ * told by an e-mail of the outbox, and the history says « Demande au créancier », then `detail` (the topic by default).
+ * Without any active account, with `accounts` 0 and the main contact the confirmation named, the request itself leaves by
+ * e-mail to that contact (question 351). A case closed since, a space or a contact other than the confirmation said: 409,
+ * nothing asked. From the case (« Demander au créancier ») and from the sheet of a dispute (« Demander l'avis du créancier »).
  */
 export async function askCreditor(
   tx: Transaction,
   outbox: Outbox,
-  request: { caseId: string; topic: CreditorRequestTopic; text: string; accounts: number; detail?: string },
+  request: { caseId: string; topic: AskedTopic; text: string; accounts: number; contact?: string; detail?: string },
 ): Promise<void> {
-  let asked: { outcome: string; asked: string | null; recipients: string[] | null } | undefined;
+  type Asked = { outcome: string; asked: string | null; recipients: string[] | null; channel: string | null };
+  let asked: Asked | undefined;
   try {
-    [asked] = await tx.$queryRaw<{ outcome: string; asked: string | null; recipients: string[] | null }[]>`
-      SELECT * FROM app.ask_creditor(${request.caseId}::uuid, ${request.topic}::creditor_request_topic, ${request.text}, ${request.accounts}::integer)`;
+    [asked] = await tx.$queryRaw<Asked[]>`
+      SELECT * FROM app.ask_creditor(${request.caseId}::uuid, ${request.topic}::creditor_request_topic, ${request.text}, ${request.accounts}::integer,
+        ${request.contact ?? null}::uuid)`;
   } catch (error) {
     if (databaseCode(error) === '42501') throw forbidden();
+    // A contact that is not one: not the one the creditor has.
+    if (databaseCode(error) === '22P02') throw conflict('CHANGED');
     throw error;
   }
-  if (asked?.outcome === 'CASE_CLOSED' || asked?.outcome === 'NO_CREDITOR_ACCOUNT') throw conflict(asked.outcome);
+  if (asked?.outcome === 'CASE_CLOSED' || asked?.outcome === 'NO_CREDITOR_ACCOUNT' || asked?.outcome === 'NO_CREDITOR_CONTACT') throw conflict(asked.outcome);
   if (asked?.outcome !== 'ASKED' || !asked.asked || !asked.recipients?.length) throw conflict('CHANGED');
+  const byEmail = asked.channel === 'EMAIL';
   for (const recipient of asked.recipients)
-    await outbox.add({ queue: 'email', name: 'creditor-request', payload: { request: asked.asked, case: request.caseId, recipient } });
-  const detail = request.detail ?? CREDITOR_REQUEST_TOPICS[request.topic];
+    await outbox.add(
+      byEmail
+        ? { queue: 'email', name: 'creditor-request-contact', payload: { request: asked.asked, case: request.caseId, contact: recipient } }
+        : { queue: 'email', name: 'creditor-request', payload: { request: asked.asked, case: request.caseId, recipient } },
+    );
+  const topic = request.detail ?? CREDITOR_REQUEST_TOPICS[request.topic];
+  const detail = byEmail ? `${topic} · par e-mail au contact principal du créancier` : topic;
   await tx.$executeRaw`SELECT app.add_case_event(${request.caseId}::uuid, 'CREDITOR_REQUEST', 'Demande au créancier', ${detail}, 'info'::event_tone, false)`;
 }
 
@@ -60,21 +80,25 @@ export async function creditorRequestsOf(tx: Transaction, caseId: string) {
       answer: true,
       answeredAt: true,
       createdAt: true,
+      channel: true,
       author: person,
       answerer: person,
       _count: { select: { attachments: true } },
     },
   });
   const name = (who: { firstName: string; lastName: string } | null) => (who ? `${who.firstName} ${who.lastName}` : 'Le créancier');
+  // Asked by the application when a letter came back (question 340): nobody's name.
+  const asker = (who: { firstName: string; lastName: string } | null) => (who ? `${who.firstName} ${who.lastName}` : null);
   return found
     .toSorted((a, b) => Number(a.state === 'ANSWERED') - Number(b.state === 'ANSWERED'))
     .map((item) => ({
       id: item.id,
       topic: item.topic,
       text: item.text,
-      author: name(item.author),
+      author: asker(item.author),
       askedOn: dayOf(item.createdAt),
       state: item.state as 'OPEN' | 'ANSWERED',
+      channel: item.channel,
       answer:
         item.state === 'ANSWERED' && item.answer && item.answeredAt
           ? { text: item.answer, author: name(item.answerer), on: dayOf(item.answeredAt), files: item._count.attachments }
@@ -107,10 +131,13 @@ export class CreditorRequestsController {
     if (!found) throw notFound();
     const [row] = await tx.$queryRaw<{ may: boolean }[]>`SELECT app.can_act_on_case(${found.officerId}::uuid) AS may`;
     if (row?.may !== true) throw forbidden();
-    await askCreditor(tx, this.outbox, { caseId: found.id, topic: body.topic, text: body.text, accounts: body.accounts });
+    await askCreditor(tx, this.outbox, { caseId: found.id, topic: body.topic, text: body.text, accounts: body.accounts, contact: body.contact });
   }
 
-  /** « Annuler la demande », and the « Annuler » of its toast: reversible, so nothing is confirmed first. */
+  /**
+   * « Annuler la demande », confirmed first on the case (question 353). `cancelled` false puts it back to wait: no screen
+   * asks it any more. A request sent by e-mail is withdrawn from the case; the e-mail gone is not called back.
+   */
   @Put(':requestId/cancel')
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @HttpCode(204)

@@ -10061,16 +10061,23 @@ export interface operations {
                             canLift: boolean;
                         } | null;
                         creditorAccounts: number;
+                        creditorContact: {
+                            id: string;
+                            name: string;
+                            email: string;
+                        } | null;
                         creditorRequests: {
                             id: string;
                             /** @enum {string} */
-                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER";
+                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER" | "ADDRESS_CHECK";
                             text: string;
-                            author: string;
+                            author: string | null;
                             /** Format: date */
                             askedOn: string;
                             /** @enum {string} */
                             state: "OPEN" | "ANSWERED";
+                            /** @enum {string} */
+                            channel: "SPACE" | "EMAIL";
                             answer: {
                                 text: string;
                                 author: string;
@@ -12255,6 +12262,18 @@ export interface operations {
                                 title: string;
                                 date: string;
                             }[];
+                            insolvency: {
+                                /** @enum {string} */
+                                kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
+                                /** @enum {string} */
+                                nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER";
+                                /** Format: date */
+                                judgedOn: string | null;
+                                /** Format: date */
+                                publishedOn: string;
+                                /** Format: date */
+                                claimDeadline: string | null;
+                            } | null;
                         }[];
                         counts: {
                             [key: string]: number;
@@ -12293,6 +12312,18 @@ export interface operations {
                             title: string;
                             date: string;
                         }[];
+                        insolvency: {
+                            /** @enum {string} */
+                            kind: "ANNOUNCEMENT" | "CORRECTION" | "CANCELLATION";
+                            /** @enum {string} */
+                            nature: "OPENING_SAFEGUARD" | "OPENING_RECOVERY" | "OPENING_LIQUIDATION" | "EXTENSION" | "CONVERSION_RECOVERY" | "CONVERSION_LIQUIDATION" | "RESOLUTION_RECOVERY" | "RESOLUTION_LIQUIDATION" | "PLAN_SAFEGUARD" | "PLAN_RECOVERY" | "PLAN_TRANSFER" | "PLAN_CHANGE" | "END_OF_PROCEDURE" | "CLOSURE_NO_ASSETS" | "CLOSURE_PAID" | "CLAIMS_FILED" | "DISTRIBUTION_FILED" | "PERSONAL_BANKRUPTCY" | "MANAGEMENT_BAN" | "APPEAL_REVERSAL" | "OTHER";
+                            /** Format: date */
+                            judgedOn: string | null;
+                            /** Format: date */
+                            publishedOn: string;
+                            /** Format: date */
+                            claimDeadline: string | null;
+                        } | null;
                     };
                 };
             };
@@ -12428,7 +12459,7 @@ export interface operations {
                             reference: string;
                             debtor: string;
                             /** @enum {string} */
-                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER";
+                            topic: "MISSING_ATTACHMENT" | "PLAN_AGREEMENT" | "OTHER" | "ADDRESS_CHECK";
                             text: string;
                             /** Format: date */
                             askedOn: string;

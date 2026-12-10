@@ -354,6 +354,10 @@ creditorFacts.mandateOf = (id) => {
 };
 // One account in the space of each creditor of the demo, as long as its space is open.
 creditorFacts.accountsOf = (id) => (fileOf(id)?.identity.portalEnabled ? 1 : 0);
+creditorFacts.contactOf = (id) => {
+  const main = fileOf(id)?.contacts.find((contact) => contact.isMain && contact.email.trim());
+  return main ? { id: `contact-${id}`, name: main.name, email: main.email } : null;
+};
 creditorFacts.nextOf = (id) => fileOf(id)?.mandates.find((item) => item.state === 'TO_COME')?.startsOn ?? null;
 const knownManager = (id: string | null) => id === null || id in OFFICERS;
 

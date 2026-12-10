@@ -1,14 +1,14 @@
 import {
+  askedTopic,
   companyName,
   CREDITOR_REQUEST_STATES,
   CREDITOR_REQUEST_TOPICS,
   creditorRequestBody,
-  creditorRequestTopic,
   formatDate,
   fullName,
+  type AskedTopic,
   type CaseDetail,
   type CreditorRequestItem,
-  type CreditorRequestTopic,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -17,11 +17,12 @@ import { Link } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 
-const TOPICS = creditorRequestTopic.options.map((value) => ({ value, label: CREDITOR_REQUEST_TOPICS[value] }));
+const TOPICS = askedTopic.options.map((value) => ({ value, label: CREDITOR_REQUEST_TOPICS[value] }));
 /** Why nothing was asked, in the words of the screen; null for any other failure. */
 const REFUSALS: Record<string, string> = {
   NO_CREDITOR_ACCOUNT: 'le créancier n’a plus aucun compte actif dans son espace',
-  CHANGED: 'le nombre de comptes de l’espace créancier a changé : rouvrez le dossier',
+  NO_CREDITOR_CONTACT: 'le créancier n’a ni compte actif dans son espace, ni contact principal avec une adresse e-mail',
+  CHANGED: 'les comptes de l’espace créancier ou son contact principal ont changé : rouvrez le dossier',
   CASE_CLOSED: 'le dossier est clos',
 };
 const refusalOf = (error: unknown) => {
@@ -34,27 +35,33 @@ const accountsText = (count: number) => `${count} compte${count > 1 ? 's' : ''} 
 /**
  * « Demander au créancier » (lot T, then « Demandes », 07/12/2026): a missing attachment, an agreement on a plan, another
  * question. The request waits in the tab « Demandes » of the creditor's space, where the creditor answers it; each active
- * account of that space is told by an e-mail that says nothing of the case, and the history of the case notes it.
+ * account of that space is told by an e-mail that says nothing of the case, and the history of the case notes it. Without
+ * any active account, the request itself leaves by e-mail to the main contact of the creditor, without any link
+ * (question 351).
  */
 export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [topic, setTopic] = useState<CreditorRequestTopic>('MISSING_ATTACHMENT');
+  const [topic, setTopic] = useState<AskedTopic>('MISSING_ATTACHMENT');
   const [text, setText] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [refusal, setRefusal] = useState<string | null>(null);
   const accounts = data.creditorAccounts;
+  // Without any active account in the space: the main contact, by e-mail (question 351).
+  const contact = accounts === 0 ? data.creditorContact : null;
+  const possible = accounts > 0 || contact !== null;
+  const recipient = contact ? `${contact.name} (${contact.email}), contact principal, par e-mail` : `Espace créancier · ${accountsText(accounts)}`;
   const post = async () => {
     try {
-      await change(`/cases/${data.id}/creditor-requests`, { body: { topic, text, accounts } });
+      await change(`/cases/${data.id}/creditor-requests`, { body: { topic, text, accounts, ...(contact ? { contact: contact.id } : {}) } });
     } catch (failure) {
       const reason = refusalOf(failure);
       if (!reason) throw failure;
       setRefusal(reason);
       return;
     }
-    toast({ message: 'Demande envoyée dans l’espace du créancier.' });
+    toast({ message: contact ? 'Demande envoyée par e-mail au contact principal du créancier.' : 'Demande envoyée dans l’espace du créancier.' });
     onClose();
   };
   const send = () => {
@@ -64,11 +71,15 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
     setRefusal(null);
     confirm({
       title: 'Envoyer cette demande au créancier ?',
-      body: 'Elle attend dans l’onglet « Demandes » de son espace, où il vous répond. Chaque compte actif de cet espace en est averti par e-mail, sans le contenu de la demande ; l’envoi est ajouté à l’historique du dossier.',
+      body: contact
+        ? 'Le créancier n’a aucun compte actif dans son espace : la demande part par e-mail à son contact principal, avec le message et la référence du dossier, sans lien. Il vous répond par e-mail à l’adresse du recouvrement ou par téléphone ; l’envoi est ajouté à l’historique du dossier.'
+        : 'Elle attend dans l’onglet « Demandes » de son espace, où il vous répond. Chaque compte actif de cet espace en est averti par e-mail, sans le contenu de la demande ; l’envoi est ajouté à l’historique du dossier.',
       confirmLabel: 'Envoyer la demande',
       details: [
         { k: 'Créancier', v: companyName(data.creditor) },
-        { k: 'Espace créancier', v: `${accountsText(accounts)}, averti${accounts > 1 ? 's' : ''} par e-mail` },
+        contact
+          ? { k: 'Destinataire', v: `${contact.name} (${contact.email}), contact principal` }
+          : { k: 'Espace créancier', v: `${accountsText(accounts)}, averti${accounts > 1 ? 's' : ''} par e-mail` },
         { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
         { k: 'Demande', v: CREDITOR_REQUEST_TOPICS[topic] },
         { k: 'Message', v: text.trim().slice(0, 120) },
@@ -79,7 +90,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
   return (
     <Carte title="Demander au créancier" actionLabel="Fermer" onAction={onClose}>
       <div className={layout.stack}>
-        {accounts > 0 ? (
+        {possible ? (
           <>
             <div className={layout.form}>
               <Champ
@@ -89,8 +100,15 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
                 options={TOPICS}
                 onChange={(next) => setTopic(TOPICS.find((item) => item.value === next)?.value ?? 'OTHER')}
               />
-              <Champ label="Destinataire" value={`Espace créancier · ${accountsText(accounts)}`} readOnly onChange={() => undefined} />
+              <Champ label="Destinataire" value={recipient} readOnly onChange={() => undefined} />
             </div>
+            {contact && (
+              <Alerte
+                tone="info"
+                compact
+                text="Le créancier n’a aucun compte actif dans son espace : la demande part par e-mail à son contact principal, message compris, sans lien. N’y écrivez que le nécessaire sur le débiteur."
+              />
+            )}
             <Champ label="Message" type="textarea" rows={5} required value={text} error={error} onChange={setText} />
             {topic === 'PLAN_AGREEMENT' && (
               <Alerte
@@ -104,13 +122,13 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
           <Alerte
             tone="warning"
             compact
-            text="Le créancier n’a aucun compte actif dans son espace : personne ne pourrait lire la demande. Invitez un compte depuis Équipe, ou appelez-le."
+            text="Le créancier n’a ni compte actif dans son espace, ni contact principal avec une adresse e-mail : personne ne pourrait lire la demande. Ajoutez son contact principal depuis sa fiche, invitez un compte depuis Équipe, ou appelez-le."
           />
         )}
         {refusal && <Alerte tone="danger" compact text={`La demande n’est pas partie : ${refusal}.`} />}
         <div className={layout.end}>
           <Bouton variant="secondary" label="Annuler" onPress={onClose} />
-          <Bouton label="Envoyer la demande" icon="send" disabled={accounts === 0} onPress={send} />
+          <Bouton label="Envoyer la demande" icon="send" disabled={!possible} onPress={send} />
         </div>
       </div>
     </Carte>
@@ -119,27 +137,40 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
 
 /**
  * The requests of the case and the answers of the creditor (07/12/2026): open ones first. « Annuler la demande » takes an
- * open one out of the creditor's space; it is reversible, so it asks nothing first and its toast says « Annuler ».
+ * open one out of the creditor's space, after a confirmation with its summary (question 353); the creditor is not told.
  */
 export function CreditorRequests({ data }: { data: CaseDetail }) {
   const change = useChange();
+  const confirm = useConfirm();
   const toast = useToast();
   const items = data.creditorRequests;
   if (items.length === 0) return null;
-  const cancel = async (item: CreditorRequestItem, cancelled: boolean) =>
-    change(`/cases/${data.id}/creditor-requests/${item.id}/cancel`, { method: 'PUT', body: { cancelled } });
-  const withdraw = async (item: CreditorRequestItem) => {
-    try {
-      await cancel(item, true);
-    } catch {
-      toast({ message: 'La demande n’a pas pu être annulée : elle a peut-être reçu une réponse. Rouvrez le dossier.', tone: 'danger' });
-      return;
-    }
-    toast({
-      message: 'Demande annulée : le créancier ne la voit plus.',
-      undo: () => void cancel(item, false).catch(() => toast({ message: 'La demande n’a pas pu être rétablie.', tone: 'danger' })),
+  const withdraw = (item: CreditorRequestItem) =>
+    confirm({
+      title: 'Annuler cette demande ?',
+      body:
+        item.channel === 'EMAIL'
+          ? 'Elle disparaît de la fiche du dossier ; l’e-mail déjà parti au contact du créancier n’est pas rappelé. Le créancier n’est pas prévenu.'
+          : 'Elle disparaît de l’espace du créancier et de la fiche du dossier ; le créancier n’en est pas prévenu.',
+      confirmLabel: 'Annuler la demande',
+      cancelLabel: 'Garder la demande',
+      tone: 'danger',
+      details: [
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
+        { k: 'Demande', v: CREDITOR_REQUEST_TOPICS[item.topic] },
+        { k: 'Demandée le', v: formatDate(item.askedOn) },
+        { k: 'Message', v: item.text.slice(0, 120) },
+      ],
+      onConfirm: async () => {
+        try {
+          await change(`/cases/${data.id}/creditor-requests/${item.id}/cancel`, { method: 'PUT', body: { cancelled: true } });
+        } catch {
+          toast({ message: 'La demande n’a pas pu être annulée : elle a peut-être reçu une réponse. Rouvrez le dossier.', tone: 'danger' });
+          return;
+        }
+        toast({ message: 'Demande annulée : le créancier ne la voit plus.' });
+      },
     });
-  };
   return (
     <Carte title="Demandes au créancier">
       <ul className={layout.list}>
@@ -150,7 +181,10 @@ export function CreditorRequests({ data }: { data: CaseDetail }) {
               <Badge label={CREDITOR_REQUEST_STATES[item.state]} tone={item.state === 'OPEN' ? 'warning' : 'success'} />
             </span>
             <span className={layout.muted}>
-              Demandée le {formatDate(item.askedOn)} par {fullName(item.author)}
+              {item.author
+                ? `Demandée le ${formatDate(item.askedOn)} par ${fullName(item.author)}`
+                : `Demandée automatiquement le ${formatDate(item.askedOn)}, après un courrier revenu`}
+              {item.channel === 'EMAIL' && ' · par e-mail au contact principal'}
             </span>
             <span className={layout.text}>{item.text}</span>
             {item.answer && (
@@ -173,7 +207,7 @@ export function CreditorRequests({ data }: { data: CaseDetail }) {
                   size="sm"
                   label="Annuler la demande"
                   ariaLabel={`Annuler la demande : ${CREDITOR_REQUEST_TOPICS[item.topic]} du ${formatDate(item.askedOn)}`}
-                  onPress={() => void withdraw(item)}
+                  onPress={() => withdraw(item)}
                 />
               </span>
             )}

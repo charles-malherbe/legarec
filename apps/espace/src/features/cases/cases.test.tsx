@@ -3,9 +3,10 @@ import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
 import { addressChecks, resetCases } from '../../mocks/routes/cases';
+import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
 import { call, openAs, mockApi } from '../../testing';
@@ -657,7 +658,7 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
   expect((await call('dev', '/emails/messages', body)).status).toBe(403);
 });
-it('asks the creditor in its space from the case file, after a confirmation with its summary; its cancellation is undone', async () => {
+it('asks the creditor in its space from the case file, after a confirmation with its summary; its cancellation is confirmed', async () => {
   openAs('cl', '/debiteurs/demo');
   await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
   expect(screen.getByLabelText('Destinataire')).toHaveValue('Espace créancier · 1 compte actif');
@@ -673,15 +674,42 @@ it('asks the creditor in its space from the case file, after a confirmation with
   const card = within((await screen.findByRole('heading', { name: 'Demandes au créancier' })).closest('section')!);
   expect(card.getByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
   expect(card.getByText('En attente de réponse')).toBeVisible();
-  // Reversible: nothing asked first, and « Annuler » in the toast brings it back.
+  // Confirmed first, with its summary (question 353): « Garder la demande » keeps it.
   await userEvent.click(card.getByRole('button', { name: /^Annuler la demande : Pièce manquante du / }));
+  const asked = within(await screen.findByRole('alertdialog'));
+  expect(asked.getByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
+  await userEvent.click(asked.getByRole('button', { name: 'Garder la demande' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(card.getByText('En attente de réponse')).toBeVisible();
+  await userEvent.click(card.getByRole('button', { name: /^Annuler la demande : Pièce manquante du / }));
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler la demande' }));
   expect(await screen.findByText('Demande annulée : le créancier ne la voit plus.')).toBeVisible();
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Demandes au créancier' })).toBeNull());
-  await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-  expect(await screen.findByText('Pouvez-vous nous transmettre le bon de livraison ?')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
   const body = { topic: 'OTHER', text: 'Bonjour', accounts: 1 };
   expect((await call('ad', '/cases/demo/creditor-requests', body)).status).toBe(403);
   expect((await call('cl', '/cases/demo/creditor-requests', { ...body, accounts: 2 })).status).toBe(409);
+});
+it('asks the main contact by e-mail when the space of the creditor has no active account (question 351)', async () => {
+  onTestFinished(() => void vi.restoreAllMocks());
+  vi.spyOn(creditorFacts, 'accountsOf').mockReturnValue(0);
+  const contactOf = vi.spyOn(creditorFacts, 'contactOf').mockReturnValue({ id: 'contact-1', name: 'Claire Besson', email: 'c.besson@exemple.fr' });
+  openAs('cl', '/debiteurs/demo');
+  await userEvent.click(await screen.findByRole('button', { name: 'Demander au créancier' }));
+  expect(screen.getByLabelText('Destinataire')).toHaveValue('Claire Besson (c.besson@exemple.fr), contact principal, par e-mail');
+  await userEvent.type(screen.getByLabelText(/^Message/), 'Pouvez-vous nous transmettre le bon de livraison ?');
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByText('Claire Besson (c.besson@exemple.fr), contact principal')).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Envoyer la demande' }));
+  expect(await screen.findByText('Demande envoyée par e-mail au contact principal du créancier.')).toBeVisible();
+  const card = within((await screen.findByRole('heading', { name: 'Demandes au créancier' })).closest('section')!);
+  expect(card.getByText(/par e-mail au contact principal/)).toBeVisible();
+  // Another contact than the confirmation named; then no contact at all: nothing can leave.
+  const body = { topic: 'OTHER', text: 'Bonjour', accounts: 0, contact: 'contact-2' };
+  expect(await (await call('cl', '/cases/demo/creditor-requests', body)).json()).toEqual({ code: 'CHANGED' });
+  contactOf.mockReturnValue(null);
+  expect(await (await call('cl', '/cases/demo/creditor-requests', body)).json()).toEqual({ code: 'NO_CREDITOR_CONTACT' });
 });
 it('lifts a dispute from the case file, with a reason of the list, after a confirmation (question 305)', async () => {
   openAs('cl', '/debiteurs/mistral');

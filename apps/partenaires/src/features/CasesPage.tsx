@@ -1,6 +1,17 @@
-import { companyName, formatCents, PORTAL_STATUS_LABELS, portalCases, portalStatus, type PortalCase, type PortalStatus } from '@legarec/contracts';
+import {
+  companyName,
+  formatCents,
+  formatDate,
+  insolvencyHeadline,
+  PORTAL_STATUS_LABELS,
+  portalCases,
+  portalStatus,
+  todayInParis,
+  type PortalCase,
+  type PortalStatus,
+} from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Badge, Bouton, EtatListe, Tableau, usePages, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, Tableau, usePages, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -15,6 +26,27 @@ const toCsv = (items: PortalCase[]) =>
   ]
     .map((row) => row.map(cell).join(';'))
     .join('\r\n');
+
+/**
+ * The collective procedure of the debtor (question 346), in cautious words: what the BODACC published, the two months to
+ * declare a claim born before the judgment, and that the firm suspends its reminders and comes back to the creditor.
+ */
+export function InsolvencyNotice({ insolvency, today = todayInParis() }: { insolvency: NonNullable<PortalCase['insolvency']>; today?: string }) {
+  const said = `${insolvencyHeadline(insolvency)} (BODACC du ${formatDate(insolvency.publishedOn)}).`;
+  const deadline = insolvency.claimDeadline;
+  const declare = !deadline
+    ? ''
+    : deadline < today
+      ? ` Le délai de deux mois pour déclarer une créance née avant le jugement a expiré le ${formatDate(deadline)}.`
+      : ` Une créance née avant le jugement se déclare en principe au mandataire judiciaire dans les deux mois de la publication, soit avant le ${formatDate(deadline)}.`;
+  return (
+    <Alerte
+      tone="danger"
+      title="Le débiteur fait l’objet d’une procédure collective"
+      text={`${said}${declare} Le cabinet suspend ses relances et revient vers vous pour la suite ; pour toute décision, rapprochez-vous de votre conseil.`}
+    />
+  );
+}
 
 export function CasesPage() {
   const user = usePartner();
@@ -101,6 +133,7 @@ export function CasesPage() {
                     {current.reference} · {current.invoices}
                   </span>
                 </div>
+                {current.insolvency && <InsolvencyNotice insolvency={current.insolvency} />}
                 <dl className={css.facts}>
                   <div>
                     <dt>Confié</dt>
