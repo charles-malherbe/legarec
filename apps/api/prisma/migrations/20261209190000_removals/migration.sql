@@ -230,20 +230,20 @@ END
 $$;
 
 -- Removed at OVH (or already gone there): the line leaves the list, its redirections and its reply with it.
-CREATE FUNCTION app.mailbox_removed(target uuid) RETURNS boolean
+CREATE FUNCTION app.mailbox_removed(removed_box uuid) RETURNS boolean
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
   IF app.actor_kind() IS DISTINCT FROM 'SYSTEM' THEN
     PERFORM app.refuse('42501');
   END IF;
   UPDATE public.mailboxes SET removed_at = now(), ovh_state = 'DONE', ovh_error = NULL
-  WHERE id = target AND removing AND removed_at IS NULL AND NOT protected;
+  WHERE id = removed_box AND removing AND removed_at IS NULL AND NOT protected;
   IF NOT FOUND THEN
     RETURN false;
   END IF;
-  DELETE FROM public.mailbox_redirections WHERE mailbox_id = target;
-  DELETE FROM public.mailbox_auto_replies WHERE mailbox_id = target;
-  PERFORM app.log('MAILBOX_REMOVED', 'mailbox', target, '{}'::jsonb);
+  DELETE FROM public.mailbox_redirections WHERE mailbox_id = removed_box;
+  DELETE FROM public.mailbox_auto_replies WHERE mailbox_id = removed_box;
+  PERFORM app.log('MAILBOX_REMOVED', 'mailbox', removed_box, '{}'::jsonb);
   RETURN true;
 END
 $$;

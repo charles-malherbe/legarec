@@ -864,7 +864,7 @@ describe('removal (10/12/2026)', () => {
     expect((await remove('manager', s.director, false)).status).toBe(403);
     expect((await remove('manager', s.manager, false)).status).toBe(403);
     expect((await remove('director', invited.id, true)).status).toBe(404);
-    expect((await remove('developer', creditorAccount.id, true)).status).toBe(404);
+    expect((await remove('developer', creditorAccount.id, true)).status).toBe(403);
     expect((await remove('officerA', id, true)).status).toBe(403);
     // The others are not told which accounts were never used.
     expect(await rows('SELECT 1 FROM users WHERE id = $1', [id])).toHaveLength(1);
