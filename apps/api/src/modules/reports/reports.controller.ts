@@ -102,7 +102,8 @@ export class ReportsController {
   @ApiOkResponse({ standardSchema: reportComment })
   async comment(@Query({ schema: reportCommentQuery }) { creditor, period }: z.infer<typeof reportCommentQuery>): Promise<z.infer<typeof reportComment>> {
     const available = await this.commentOn();
-    const where = { creditorId: creditor === 'all' ? null : creditor, period, createdAt: { gte: startOfDay(dayOf(new Date())) } };
+    // Never a proposal for a written report to a creditor (question 313): those have their own card.
+    const where = { creditorId: creditor === 'all' ? null : creditor, period, reportId: null, createdAt: { gte: startOfDay(dayOf(new Date())) } };
     const { tx } = this.database;
     // Own rows only: PostgreSQL shows nobody the comments of anyone else.
     const [attempts, last] = await Promise.all([
@@ -153,7 +154,7 @@ export class ReportsController {
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   async decideComment(@Param('id') id: string, @Body({ schema: bodies['PUT /reports/ai-comment/:id'] }) { decision }: In<'PUT /reports/ai-comment/:id'>) {
     if (!UUID.test(id)) throw notFound();
-    const { count } = await this.database.tx.aiReportComment.updateMany({ where: { id, outcome: 'SUGGESTED' }, data: { decision } });
+    const { count } = await this.database.tx.aiReportComment.updateMany({ where: { id, outcome: 'SUGGESTED', reportId: null }, data: { decision } });
     if (count !== 1) throw notFound();
   }
 

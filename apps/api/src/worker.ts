@@ -18,6 +18,7 @@ import { smsAiJobs } from './ai/sms.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
+import { creditorReportJobs } from './ai/creditor-report.jobs';
 import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
@@ -293,6 +294,7 @@ const handlers: JobHandlers = {
     ...callAiJobs(ai, vault, telephony),
     ...importColumnsJobs(ai, vault),
     ...reportCommentJobs(ai, vault),
+    ...creditorReportJobs(ai, vault),
   },
 };
 const resealAll = async () => {

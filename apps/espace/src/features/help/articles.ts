@@ -1831,6 +1831,29 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'rapport-redige',
+        title: 'Le rapport rédigé au créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Réservé au Directeur. Dans [Rapports](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Choisissez le « Mois du rapport » parmi les douze derniers mois terminés.',
+              'Écrivez les parties vous-même, ou « Proposer une rédaction » : la proposition s’affiche, marquée « Proposé par l’IA, à vérifier ». « Appliquer à la rédaction » la recopie dans les champs, que vous relisez et corrigez ; « Ignorer » la laisse de côté ; « Annuler » revient en arrière.',
+              '« Enregistrer le brouillon » garde votre texte sans rien envoyer.',
+              '« Envoyer au créancier », puis confirmez : le rapport rejoint le rapport mensuel de ce mois dans l’espace du créancier (Relevés et rapports). La synthèse est obligatoire ; une partie laissée vide n’apparaît pas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Une fois envoyé, le rapport ne peut plus être modifié, et l’envoi est inscrit au journal d’audit. Dans le PDF, il est signé « Rapport établi par le service recouvrement », sans nom de collaborateur ; s’il vient d’une proposition appliquée, il précise « Texte préparé avec l’assistant IA du cabinet, relu et validé par un collaborateur ». Pour proposer une rédaction, seuls partent vers le fournisseur d’IA les chiffres du mois (dossiers numérotés « Dossier 1 », « Dossier 2 »…, statuts, montants confiés et recouvrés, encaissements, reversements) et le nombre d’actions de chaque type : jamais le nom du créancier, d’un débiteur ou d’un collaborateur, ni une référence ou une coordonnée. Le bouton n’apparaît que si le Directeur a activé « Rapport rédigé au créancier » dans [Paramètres › Assistant IA](/parametres/ia).',
+          },
+        ],
+      },
+      {
         id: 'equipe',
         title: 'L’activité de l’équipe',
         blocks: [
@@ -1846,7 +1869,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: UPDATED,
+    updated: '10/12/2026',
   },
   // Comptes, rôles et sécurité
   {
@@ -2412,11 +2435,15 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Le jour de reporting de son mandat (par exemple le 5), à partir de 8 h, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible » : le mois et ses dates, et un bouton « Ouvrir les rapports » vers Relevés et rapports. Ni pièce jointe, ni chiffre, ni nom de débiteur : le rapport se lit dans l’espace. Un compte invité ou désactivé, ou un espace fermé, ne reçoit rien.',
           },
+          {
+            kind: 'p',
+            text: 'Quand le Directeur a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. Aucun e-mail de plus ne part à l’envoi : le créancier le lit dans son espace.',
+          },
         ],
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: UPDATED,
+    updated: '10/12/2026',
   },
   {
     slug: 'espace-debiteur',

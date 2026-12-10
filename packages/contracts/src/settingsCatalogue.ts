@@ -317,6 +317,13 @@ export const firmGroups = (): SettingGroup[] => [
                 'Quelques phrases sur les chiffres de la période, proposées dans Rapports à partir des seuls montants, nombres et taux, à valider avant d’entrer dans le PDF',
                 false,
               ),
+              // Question 313 (07/12/2026): off until the firm chooses it; neither a name nor a reference leaves.
+              sw(
+                'ia9',
+                'Rapport rédigé au créancier',
+                'Synthèse, actions menées, points d’attention et recommandations du mois proposés dans Rapports à partir des chiffres et des actions du mois, sans nom ni référence, relus par le Directeur avant l’envoi',
+                false,
+              ),
             ],
           ),
           block('guards', 'Garde-fous', 'Règles fixes, non désactivables. Textes et périmètre à valider avec votre juriste et votre DPO.', [

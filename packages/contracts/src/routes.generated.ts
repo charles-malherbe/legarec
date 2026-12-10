@@ -1920,6 +1920,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/creditor-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CreditorReportsController_read"];
+        put: operations["CreditorReportsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/creditor-reports/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditorReportsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/creditor-reports/ai/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CreditorReportsController_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/creditor-reports/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditorReportsController_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/team": {
         parameters: {
             query?: never;
@@ -2426,22 +2490,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["SmsController_send"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/staff/sms/{id}/ai-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["SmsController_aiDraft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3168,38 +3216,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/staff/calls/campaigns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["CallsController_campaignList"];
-        put?: never;
-        post: operations["CallsController_addCampaign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/staff/calls/campaigns/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["CallsController_archiveCampaign"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/staff/calls/incoming": {
         parameters: {
             query?: never;
@@ -3610,7 +3626,7 @@ export interface paths {
         get: operations["TemplatesController_detail"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["TemplatesController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5530,6 +5546,7 @@ export interface operations {
                         }[];
                         dailySummary: boolean;
                         quietHours: boolean;
+                        alertPhone: string | null;
                     };
                 };
             };
@@ -6209,7 +6226,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -8291,6 +8308,155 @@ export interface operations {
             };
         };
     };
+    CreditorReportsController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        available: boolean;
+                        /** @enum {string} */
+                        status: "DRAFT" | "SENT";
+                        version: number;
+                        parts: {
+                            synthesis: string;
+                            actions: string;
+                            attention: string;
+                            recommendations: string;
+                        };
+                        sent: string | null;
+                        attempts: number;
+                        last: {
+                            id: string;
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            parts: {
+                                synthesis: string;
+                                actions: string;
+                                attention: string;
+                                recommendations: string;
+                            } | null;
+                            /** @enum {string} */
+                            decision: "PENDING" | "ACCEPTED" | "IGNORED";
+                            made: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    CreditorReportsController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ALREADY_SENT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorReportsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AI_OFF, ALREADY_SENT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorReportsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreditorReportsController_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED, ALREADY_SENT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INVALID : synthèse vide. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     TeamController_read: {
         parameters: {
             query?: never;
@@ -9189,10 +9355,6 @@ export interface operations {
                                 automatic: string | null;
                                 failed: boolean;
                             }[];
-                            ai?: {
-                                draft: string | null;
-                                draftable: boolean;
-                            } | null;
                         }[];
                         total: number;
                         portalLink: string;
@@ -9227,23 +9389,6 @@ export interface operations {
         };
     };
     SmsController_send: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SmsController_aiDraft: {
         parameters: {
             query?: never;
             header?: never;
@@ -10765,7 +10910,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         campaign: string;
-                        campaignId: string | null;
                         line: string;
                         extension: string | null;
                         /** Format: uri */
@@ -10776,7 +10920,7 @@ export interface operations {
                         targets: {
                             caseId: string;
                             /** @enum {string} */
-                            kind: "CALL" | "CALLBACK" | "MISSED" | "PROMISE" | "CAMPAIGN";
+                            kind: "CALL" | "CALLBACK" | "MISSED" | "PROMISE";
                             debtor: string;
                             siret: string;
                             creditor: string;
@@ -10863,111 +11007,6 @@ export interface operations {
                         };
                     };
                 };
-            };
-        };
-    };
-    CallsController_campaignList: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        canManage: boolean;
-                        campaigns: {
-                            id: string;
-                            name: string;
-                            minDaysLate: number;
-                            minAmount: number | null;
-                            creditorId: string | null;
-                            creditor: string | null;
-                            author: string;
-                            created: string;
-                        }[];
-                        creditors: {
-                            id: string;
-                            name: string;
-                        }[];
-                    };
-                };
-            };
-        };
-    };
-    CallsController_addCampaign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Identifiant de la campagne. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description FORBIDDEN */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description NAME_TAKEN : une campagne proposée porte déjà ce nom. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description INVALID : créancier inconnu. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CallsController_archiveCampaign: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description NOT_FOUND */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description NAME_TAKEN : une campagne proposée porte déjà ce nom. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -11608,8 +11647,10 @@ export interface operations {
                             date: string;
                             uses: number;
                             custom: boolean;
+                            hideable: boolean;
                             hidden: boolean;
-                            whileHidden: string | null;
+                            removable: boolean;
+                            kept: string | null;
                         }[];
                     };
                 };
@@ -11678,8 +11719,10 @@ export interface operations {
                         date: string;
                         uses: number;
                         custom: boolean;
+                        hideable: boolean;
                         hidden: boolean;
-                        whileHidden: string | null;
+                        removable: boolean;
+                        kept: string | null;
                         /** @enum {string} */
                         kind: "LETTER" | "EMAIL" | "SMS" | "INVOICE" | "CONTRACT";
                         registered: boolean;
@@ -11731,6 +11774,23 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    TemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

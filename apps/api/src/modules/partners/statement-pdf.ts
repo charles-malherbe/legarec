@@ -60,6 +60,8 @@ const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
 type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
 const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
 const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
+/** The status of a case as the creditor reads it in its space. */
+export const portalStatusLabel = (status: string) => PORTAL_STATUS_LABELS[STATUS[status] ?? 'REMINDING'];
 const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 const debtorOf = (name: string | null) => name ?? 'Débiteur anonymisé';
@@ -101,8 +103,65 @@ function remittanceView(print: RemittancePrint) {
   };
 }
 
+/** A written report sent for the month (question 313): its four parts, when it was sent, and whether the assistant helped. */
+export interface WrittenReport {
+  synthesis: string;
+  actions: string;
+  attention: string;
+  recommendations: string;
+  sentOn: string;
+  assisted: boolean;
+}
+const paragraphs = (text: string) =>
+  text
+    .split(/\n+/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+/** The parts of a written report as the PDF prints them, the empty ones left out (question 432 for the closing line). */
+export function writtenView(written: WrittenReport) {
+  return {
+    parts: [
+      ['Synthèse', written.synthesis],
+      ['Actions menées', written.actions],
+      ['Points d’attention', written.attention],
+      ['Recommandations et prochaines étapes', written.recommendations],
+    ]
+      .map(([title, text]) => ({ title: title!, paragraphs: paragraphs(text!) }))
+      .filter((part) => part.paragraphs.length > 0),
+    note: `Rapport établi par le service recouvrement le ${day(written.sentOn)}.${
+      written.assisted ? ' Texte préparé avec l’assistant IA du cabinet, relu et validé par un collaborateur.' : ''
+    }`,
+  };
+}
+
+/** The written report sent for a whole month, read by the application once the statement is allowed; null otherwise. */
+export async function readWrittenReport(tx: Transaction, creditor: string, from: string, to: string): Promise<WrittenReport | null> {
+  if (!monthlyReportName(from, to)) return null;
+  const row = await tx.creditorReport.findFirst({
+    where: { creditorId: creditor, month: new Date(`${from}T00:00:00Z`), status: 'SENT' },
+    select: { id: true, synthesis: true, actions: true, attention: true, recommendations: true, sentAt: true },
+  });
+  if (!row?.sentAt) return null;
+  const assisted = (await tx.aiReportComment.count({ where: { reportId: row.id, decision: 'ACCEPTED' } })) > 0;
+  return {
+    synthesis: row.synthesis,
+    actions: row.actions,
+    attention: row.attention,
+    recommendations: row.recommendations,
+    sentOn: dayOf(row.sentAt),
+    assisted,
+  };
+}
+
 /** The data of the template `statement.hbs`: the same lines as the CSV of the portal (question 197), after a remittance's own. */
-export function statementView(print: StatementPrint, firm: Firm, today: string, remittance: RemittancePrint | null = null) {
+export function statementView(
+  print: StatementPrint,
+  firm: Firm,
+  today: string,
+  remittance: RemittancePrint | null = null,
+  written: WrittenReport | null = null,
+) {
   const received = print.payments.filter((item) => !item.bounced).reduce((sum, item) => sum + item.amount, 0);
   return {
     firm: { ...firm, siren: formatSiren(firm.siren) },
@@ -112,6 +171,8 @@ export function statementView(print: StatementPrint, firm: Firm, today: string, 
     remittance: remittance ? remittanceView(remittance) : null,
     // A whole calendar month: « Rapport mensuel – novembre 2026 » (lot P).
     report: remittance ? null : monthlyReportName(print.from.slice(0, 10), print.to.slice(0, 10)),
+    // The written report of the month (question 313), once the Director sent it.
+    written: !remittance && written ? writtenView(written) : null,
     totals: {
       received: money(received),
       remitted: money(print.remittances.reduce((sum, item) => sum + item.net, 0)),
@@ -121,7 +182,7 @@ export function statementView(print: StatementPrint, firm: Firm, today: string, 
       reference: item.reference,
       externalReference: item.externalReference ?? '',
       debtor: debtorOf(item.debtor),
-      status: PORTAL_STATUS_LABELS[STATUS[item.status] ?? 'REMINDING'],
+      status: portalStatusLabel(item.status),
       openedOn: day(item.openedOn),
       confided: money(item.confided),
       recovered: money(item.recovered),
@@ -212,11 +273,14 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
           });
           if (!row || row.status !== 'PENDING') return null;
           const period = await readStatementPrint(tx, row.creditorId, row.periodFrom.toISOString().slice(0, 10), row.periodTo.toISOString().slice(0, 10));
-          return { period, remittance: row.remittanceId ? await readRemittancePrint(tx, row.creditorId, row.remittanceId) : null };
+          return { period, creditorId: row.creditorId, remittance: row.remittanceId ? await readRemittancePrint(tx, row.creditorId, row.remittanceId) : null };
         });
         if (!print) return;
         // A creditor reads no setting: the firm, as on every letter, is read by the application once the statement is allowed.
         const settings = await asApplication((tx) => SettingValues.read(tx));
+        const written = print.remittance
+          ? null
+          : await asApplication((tx) => readWrittenReport(tx, print.creditorId, print.period.from.slice(0, 10), print.period.to.slice(0, 10)));
         const facts = {
           print: print.period,
           remittance: print.remittance,
@@ -234,7 +298,10 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
           return;
         }
         try {
-          await done({ status: 'READY', pdf: await pdf.render(template(statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance))) });
+          await done({
+            status: 'READY',
+            pdf: await pdf.render(template(statementView(facts.print, facts.firm, dayOf(new Date()), facts.remittance, written))),
+          });
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
