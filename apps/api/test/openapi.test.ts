@@ -53,7 +53,7 @@ describe('access matrix', () => {
         as: as === 'nobody' ? undefined : as,
         body: entry.body?.(),
         file,
-        headers: { ...headers, ...(file ? { 'content-type': 'application/pdf' } : {}) },
+        headers: { ...headers, ...(file ? { 'content-type': entry.fileType ?? 'application/pdf' } : {}) },
       });
       expect(answer.status, `${id} for ${as}`).toBe(status);
     }

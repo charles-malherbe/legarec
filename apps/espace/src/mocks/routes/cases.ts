@@ -519,7 +519,13 @@ export const creditorRefusal = (id: string, accounts: number | undefined): 'NO_C
 };
 /** The request of that sheet, after `creditorRefusal`: « Autre demande », in the words of the API, after the dispute. */
 export const askByCall = (id: string, session: Session, reason: CallDisputeReason) => {
-  const asked = { id: crypto.randomUUID(), topic: 'OTHER' as const, text: callDisputeRequest(reason), author: `${session.firstName} ${session.lastName}` };
+  const asked = {
+    id: crypto.randomUUID(),
+    topic: 'OTHER' as const,
+    text: callDisputeRequest(reason),
+    author: `${session.firstName} ${session.lastName}`,
+    channel: 'SPACE' as const,
+  };
   creditorRequests.set(id, [{ ...asked, askedOn: todayInParis(), state: 'OPEN', answer: null, cancelled: false }, ...(creditorRequests.get(id) ?? [])]);
   log(id, session, 'Demande au créancier', 'Avis sur la contestation', 'info');
 };
@@ -628,6 +634,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   contactLimit: null,
   insolvency: insolvencyOf(item, session),
   creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+  creditorContact: creditorFacts.contactOf(item.creditorId),
   creditorRequests: requestsOf(item.id),
 });
 const opens = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
@@ -679,6 +686,11 @@ const correctableOf = (item: Stored, session: Session): CaseDetail['correctable'
 const registerOf = (item: Stored): CaseDetail['register'] => {
   const siret = detailsOf(item).siret;
   return item.identifier !== 'Particulier' && /^\d{14}$/u.test(siret) ? { kind: 'COMPANY', siret } : null;
+};
+/** As the API in Rédiger un courrier (question 342): the SIRET of the case, for the line « Répertoire Sirene ». */
+export const registerOfCase = (caseId: string): CaseDetail['register'] => {
+  const item = cases.find((candidate) => candidate.id === caseId);
+  return item ? registerOf(item) : null;
 };
 /** Company behind a case of the mockup, or of one opened here. */
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
@@ -804,6 +816,8 @@ function detailOf(item: Stored, session: Session): CaseDetail {
         delivery: null,
         acknowledgmentId: null,
         verified: true,
+        // Its recording is kept: « Écouter » for the Director and the manager alone, as the API (question 385).
+        ...(session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER' ? { recording: true } : {}),
       },
       {
         id: 'x3',
@@ -914,6 +928,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     contactLimit: null,
     insolvency: insolvencyOf(item, session),
     creditorAccounts: creditorFacts.accountsOf(item.creditorId),
+    creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
   };
 }
@@ -1284,8 +1299,9 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/:id/address/confirm',
-    // As the API (lot 7): whoever acts on the case; the letter shown, or 409.
+    // As the API (lot 7): the Director and the manager, from a case they act on (question 341); the letter shown, or 409.
     acting(async (item, session, { request }) => {
+      if (!opens(session)) return forbidden();
       const parsed = addressConfirmation.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['sending'] }, { status: 422 });
       if (addressChecks.get(item.id)?.sending !== parsed.data.sending) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
@@ -1498,16 +1514,22 @@ export const caseHandlers = [
     '/api/cases/:id/creditor-requests',
     acting(async (item, session, { request }) => {
       const body = creditorRequestBody.parse(await request.json());
-      // As the API: nobody to read it, or another number of accounts than the confirmation said.
+      // As the API: another number of accounts, or another main contact, than the confirmation said; without any account,
+      // the main contact by e-mail (question 351), refused without one.
       const accounts = creditorFacts.accountsOf(item.creditorId);
-      if (accounts === 0) return HttpResponse.json({ code: 'NO_CREDITOR_ACCOUNT' }, { status: 409 });
-      if (accounts !== body.accounts) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      const asked = { id: crypto.randomUUID(), topic: body.topic, text: body.text, author: `${session.firstName} ${session.lastName}` };
+      const contact = creditorFacts.contactOf(item.creditorId);
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (accounts === 0 && body.accounts > 0) return HttpResponse.json({ code: 'NO_CREDITOR_ACCOUNT' }, { status: 409 });
+      if (accounts === 0 && !contact) return HttpResponse.json({ code: 'NO_CREDITOR_CONTACT' }, { status: 409 });
+      if (accounts !== body.accounts || (accounts === 0 && contact?.id !== body.contact)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const channel = accounts === 0 ? ('EMAIL' as const) : ('SPACE' as const);
+      const asked = { id: crypto.randomUUID(), topic: body.topic, text: body.text, author: `${session.firstName} ${session.lastName}`, channel };
       creditorRequests.set(item.id, [
         { ...asked, askedOn: todayInParis(), state: 'OPEN', answer: null, cancelled: false },
         ...(creditorRequests.get(item.id) ?? []),
       ]);
-      log(item.id, session, 'Demande au créancier', CREDITOR_REQUEST_TOPICS[body.topic], 'info');
+      const topic = CREDITOR_REQUEST_TOPICS[body.topic];
+      log(item.id, session, 'Demande au créancier', channel === 'EMAIL' ? `${topic} · par e-mail au contact principal du créancier` : topic, 'info');
       return done();
     }),
   ),
@@ -1524,7 +1546,7 @@ export const caseHandlers = [
       return done();
     }),
   ),
-  // « Annuler la demande », and the « Annuler » of its toast: an open request only.
+  // « Annuler la demande », confirmed first (question 353): an open request only.
   http.put(
     '/api/cases/:id/creditor-requests/:requestId/cancel',
     acting(async (item, _session, { request, params }) => {

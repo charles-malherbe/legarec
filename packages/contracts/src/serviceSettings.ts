@@ -20,6 +20,8 @@ export const SERVICE_SETTINGS = {
   AI_PRICE_TRANSCRIPTION: 'technical.assistant.price-transcription',
   S3_DOCUMENTS_BUCKET: 'technical.stockage.bucket',
   S3_REGION: 'technical.stockage.region',
+  // The bucket `legarec-enregistrements` (question 383): without it, no recording of a call is copied.
+  S3_RECORDINGS_BUCKET: 'technical.stockage.recordings-bucket',
 } as const;
 export type ServiceSettingName = keyof typeof SERVICE_SETTINGS;
 
@@ -107,6 +109,7 @@ export function serviceFieldProblem(section: string, field: string, value: strin
     case 'assistant.price-transcription':
       return !text || priceOf(text, PRICE_MAX[field]!) !== null ? null : `Saisissez un prix en euros, par exemple 0,40 (${PRICE_MAX[field]} € au plus).`;
     case 'stockage.bucket':
+    case 'stockage.recordings-bucket':
       return !text || BUCKET.test(text) ? null : 'Lettres minuscules, chiffres et tirets, de 3 à 63 caractères.';
     case 'stockage.region':
       return !text || REGION.test(text) ? null : 'Lettres minuscules, chiffres et tirets, par exemple eu-west-par.';

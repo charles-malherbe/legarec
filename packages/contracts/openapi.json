@@ -4718,6 +4718,28 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "register": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "COMPANY",
+                                  "SOLE_TRADER"
+                                ]
+                              },
+                              "siret": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "siret"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -4732,7 +4754,8 @@
                           "lastReminder",
                           "firstLetter",
                           "interest",
-                          "invoices"
+                          "invoices",
+                          "register"
                         ],
                         "additionalProperties": false
                       }
@@ -9805,6 +9828,8 @@
                               "LAPOSTE_API_KEY",
                               "S3_ACCESS_KEY",
                               "S3_SECRET_KEY",
+                              "S3_RECORDINGS_ACCESS_KEY",
+                              "S3_RECORDINGS_SECRET_KEY",
                               "OVH_API_APP_KEY",
                               "OVH_API_APP_SECRET",
                               "OVH_API_CONSUMER_KEY",
@@ -12108,6 +12133,202 @@
             "TECHNICAL"
           ],
           "office": true
+        }
+      }
+    },
+    "/staff/firm-signature": {
+      "get": {
+        "operationId": "FirmSignatureController_view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "canChoose": {
+                      "type": "boolean"
+                    },
+                    "directors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "image"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "signer": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "image": {
+                          "type": "boolean"
+                        },
+                        "chosen": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "image",
+                        "chosen"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "own": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "shown": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "size": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "size"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "latest": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "INFECTED",
+                                "FAILED"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "on",
+                            "status"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "shown",
+                        "latest"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "canChoose",
+                    "directors",
+                    "signer",
+                    "own"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/firm-signature/signer": {
+      "put": {
+        "operationId": "FirmSignatureController_choose",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/firm-signature/image": {
+      "post": {
+        "operationId": "FirmSignatureController_upload",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "FirmSignatureController_withdraw",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "settings"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
         }
       }
     },
@@ -14620,6 +14841,9 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "recording": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -14989,6 +15213,27 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "creditorContact": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    },
                     "creditorRequests": {
                       "type": "array",
                       "items": {
@@ -15002,13 +15247,15 @@
                             "enum": [
                               "MISSING_ATTACHMENT",
                               "PLAN_AGREEMENT",
-                              "OTHER"
+                              "OTHER",
+                              "ADDRESS_CHECK"
                             ]
                           },
                           "text": {
                             "type": "string"
                           },
                           "author": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "askedOn": {
@@ -15021,6 +15268,13 @@
                             "enum": [
                               "OPEN",
                               "ANSWERED"
+                            ]
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "SPACE",
+                              "EMAIL"
                             ]
                           },
                           "answer": {
@@ -15060,6 +15314,7 @@
                           "author",
                           "askedOn",
                           "state",
+                          "channel",
                           "answer"
                         ],
                         "additionalProperties": false
@@ -15110,6 +15365,7 @@
                     "contactLimit",
                     "insolvency",
                     "creditorAccounts",
+                    "creditorContact",
                     "creditorRequests"
                   ],
                   "additionalProperties": false
@@ -15325,8 +15581,7 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR",
-            "COLLECTION_MANAGER",
-            "CLAIMS_OFFICER"
+            "COLLECTION_MANAGER"
           ]
         }
       }
@@ -15727,6 +15982,9 @@
                           "aiPending": {
                             "type": "boolean"
                           },
+                          "aiAsked": {
+                            "type": "boolean"
+                          },
                           "ai": {
                             "nullable": true,
                             "type": "object",
@@ -15846,6 +16104,7 @@
                           "doneOutcome",
                           "history",
                           "aiPending",
+                          "aiAsked",
                           "ai"
                         ],
                         "additionalProperties": false
@@ -19743,6 +20002,71 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "insolvency": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ANNOUNCEMENT",
+                                  "CORRECTION",
+                                  "CANCELLATION"
+                                ]
+                              },
+                              "nature": {
+                                "type": "string",
+                                "enum": [
+                                  "OPENING_SAFEGUARD",
+                                  "OPENING_RECOVERY",
+                                  "OPENING_LIQUIDATION",
+                                  "EXTENSION",
+                                  "CONVERSION_RECOVERY",
+                                  "CONVERSION_LIQUIDATION",
+                                  "RESOLUTION_RECOVERY",
+                                  "RESOLUTION_LIQUIDATION",
+                                  "PLAN_SAFEGUARD",
+                                  "PLAN_RECOVERY",
+                                  "PLAN_TRANSFER",
+                                  "PLAN_CHANGE",
+                                  "END_OF_PROCEDURE",
+                                  "CLOSURE_NO_ASSETS",
+                                  "CLOSURE_PAID",
+                                  "CLAIMS_FILED",
+                                  "DISTRIBUTION_FILED",
+                                  "PERSONAL_BANKRUPTCY",
+                                  "MANAGEMENT_BAN",
+                                  "APPEAL_REVERSAL",
+                                  "OTHER"
+                                ]
+                              },
+                              "judgedOn": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "publishedOn": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "claimDeadline": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "nature",
+                              "judgedOn",
+                              "publishedOn",
+                              "claimDeadline"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -19755,7 +20079,8 @@
                           "entrusted",
                           "recovered",
                           "last",
-                          "steps"
+                          "steps",
+                          "insolvency"
                         ],
                         "additionalProperties": false
                       }
@@ -19856,6 +20181,71 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "insolvency": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "ANNOUNCEMENT",
+                            "CORRECTION",
+                            "CANCELLATION"
+                          ]
+                        },
+                        "nature": {
+                          "type": "string",
+                          "enum": [
+                            "OPENING_SAFEGUARD",
+                            "OPENING_RECOVERY",
+                            "OPENING_LIQUIDATION",
+                            "EXTENSION",
+                            "CONVERSION_RECOVERY",
+                            "CONVERSION_LIQUIDATION",
+                            "RESOLUTION_RECOVERY",
+                            "RESOLUTION_LIQUIDATION",
+                            "PLAN_SAFEGUARD",
+                            "PLAN_RECOVERY",
+                            "PLAN_TRANSFER",
+                            "PLAN_CHANGE",
+                            "END_OF_PROCEDURE",
+                            "CLOSURE_NO_ASSETS",
+                            "CLOSURE_PAID",
+                            "CLAIMS_FILED",
+                            "DISTRIBUTION_FILED",
+                            "PERSONAL_BANKRUPTCY",
+                            "MANAGEMENT_BAN",
+                            "APPEAL_REVERSAL",
+                            "OTHER"
+                          ]
+                        },
+                        "judgedOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "publishedOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "claimDeadline": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "nature",
+                        "judgedOn",
+                        "publishedOn",
+                        "claimDeadline"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -19868,7 +20258,8 @@
                     "entrusted",
                     "recovered",
                     "last",
-                    "steps"
+                    "steps",
+                    "insolvency"
                   ],
                   "additionalProperties": false
                 }
@@ -20129,7 +20520,8 @@
                             "enum": [
                               "MISSING_ATTACHMENT",
                               "PLAN_AGREEMENT",
-                              "OTHER"
+                              "OTHER",
+                              "ADDRESS_CHECK"
                             ]
                           },
                           "text": {

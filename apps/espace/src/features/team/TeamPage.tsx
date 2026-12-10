@@ -1,7 +1,6 @@
 import { companyName, firstNameCase, formatCents, fullName, siretText, teamData, type Agent } from '@legarec/contracts';
 import { Avatar, Badge, Bouton, Carte, EtatListe, PageHeader, Pagination, Progression, Tableau, Toolbar, type AvatarProps, type Tone } from '@legarec/ui';
-import { download, playSound } from '@legarec/platform';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
@@ -9,6 +8,7 @@ import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+import { useRecording } from '../calls/useRecording';
 import { MembersCard } from './MembersCard';
 import css from './Team.module.css';
 
@@ -48,28 +48,8 @@ function Activity() {
   const [selected, setSelected] = useState('');
   const [who, setWho] = useState('all');
   const [creditor, setCreditor] = useState('all');
-  const [playing, setPlaying] = useState<string | null>(null);
   // The recording of a call, read from the API and played in memory (question 245); one at a time.
-  const stopSound = useRef<(() => void) | null>(null);
-  const [unheard, setUnheard] = useState<string | null>(null);
-  useEffect(() => () => stopSound.current?.(), []);
-  const listen = async (id: string) => {
-    stopSound.current?.();
-    stopSound.current = null;
-    setUnheard(null);
-    if (playing === id) {
-      setPlaying(null);
-      return;
-    }
-    setPlaying(id);
-    try {
-      const { blob } = await download(`/calls/recordings/${encodeURIComponent(id)}`);
-      stopSound.current = await playSound(blob, () => setPlaying((current) => (current === id ? null : current)));
-    } catch {
-      setPlaying((current) => (current === id ? null : current));
-      setUnheard(id);
-    }
-  };
+  const { playing, unheard, listen } = useRecording();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const agents = data?.agents ?? [];

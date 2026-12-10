@@ -49,10 +49,12 @@ export const callTarget = z.object({
   doneOutcome: callOutcome.nullable(),
   history: z.array(z.object({ channel: z.string(), text: z.string(), when: z.string() })),
   /**
-   * The assistant is preparing the summary of the last call of the caller on this case (07/12/2026): its recording was
-   * announced, it has ended, and no proposal has come yet. The screen waits for `ai`.
+   * The assistant is preparing the summary of the last call of the caller on this case (07/12/2026): « Résumer » was
+   * pressed less than 5 minutes ago, and no proposal has come yet. The screen waits for `ai`.
    */
   aiPending: z.boolean(),
+  /** « Résumer » was pressed for the last call of the caller on this case (question 362): never asked at the hang-up. */
+  aiAsked: z.boolean(),
   /** The sheet proposed by the assistant after the last call of the caller on this case, while nobody has decided on it. */
   ai: z
     .object({

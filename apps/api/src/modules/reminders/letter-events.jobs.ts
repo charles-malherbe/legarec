@@ -1,3 +1,4 @@
+import { ADDRESS_CHECK_REQUEST, CREDITOR_REQUEST_TOPICS } from '@legarec/contracts';
 import { mergedTrack, postalTrackOf, type LaPosteClient } from '../../letters/laposte';
 import type { LetterTrack, MySendingBoxClient, ProofDownloader } from '../../letters/mysendingbox';
 import type { Transaction } from '../../platform/database/database';
@@ -62,7 +63,9 @@ const note = (tx: Transaction, caseId: string, kind: string, title: string, deta
  * letter leaves for it until a colleague confirms or changes it. Said wrong by MySendingBox or La Poste, or returned
  * without any notice of the postman: a registered letter returned after a notice was not collected, its address is right.
  * Only when nobody typed nor confirmed the address since the letter was asked, and once: the first letter back is kept.
- * Neither the creditor nor anyone else is told (question 340); the history of the case says it.
+ * The history of the case says it, and a request « Adresse à vérifier » waits in the creditor's space, each active
+ * account told by the usual notice (question 340): the creditor often knows the right address. Without any active
+ * account, nothing is sent to the creditor by itself.
  */
 async function holdAddress(tx: Transaction, line: Line, at: Date, reason: string, about: string): Promise<void> {
   const held = await tx.$executeRaw`
@@ -78,6 +81,19 @@ async function holdAddress(tx: Transaction, line: Line, at: Date, reason: string
       `${about} · ${reason} : aucun courrier ne part avant que l’adresse soit confirmée ou corrigée`,
       'warning',
     );
+  if (held) await askCreditorAddress(tx, line.case_id);
+}
+
+/** The request « Adresse à vérifier » of the application (question 340), and its notice to each active account. */
+async function askCreditorAddress(tx: Transaction, caseId: string): Promise<void> {
+  const [asked] = await tx.$queryRaw<{ asked: string | null; recipients: string[] | null }[]>`
+    SELECT * FROM app.ask_creditor_address(${caseId}::uuid, ${ADDRESS_CHECK_REQUEST})`;
+  if (!asked?.asked || !asked.recipients?.length) return;
+  for (const [index, recipient] of asked.recipients.slice(0, 1000).entries()) {
+    const payload = JSON.stringify({ request: asked.asked, case: caseId, recipient });
+    await tx.$queryRaw`SELECT app.enqueue('email', 'creditor-request-auto', ${payload}::jsonb, ${`creditor-request-auto:${asked.asked}:${index}`}, NULL::timestamptz)`;
+  }
+  await note(tx, caseId, 'CREDITOR_REQUEST', 'Demande au créancier', `${CREDITOR_REQUEST_TOPICS.ADDRESS_CHECK} · envoyée automatiquement`, 'info');
 }
 
 /**

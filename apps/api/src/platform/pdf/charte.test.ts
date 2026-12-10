@@ -68,7 +68,8 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   it('keeps the blocks a letter shares with the e-mails free of the logo, the fonts and the styles', () => {
     for (const name of ['en_tete', 'mentions_recouvrement', 'signature']) {
       const text = readFileSync(join(templates, 'letter', `${name}.hbs`), 'utf8');
-      expect(text, name).not.toMatch(/data:|<img|<style|brand\./u);
+      // The signature of a letter draws one image only: that of the Directeur signataire (question 308), given by the API.
+      expect(text, name).not.toMatch(name === 'signature' ? /data:|<style|brand\./u : /data:|<img|<style|brand\./u);
     }
     // An e-mail quotes the mentions without the signature of a letter; a letter opens them with it.
     const data = {
@@ -90,6 +91,18 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     expect(email).not.toContain('Service recouvrement');
     expect(letter).toContain('Service recouvrement');
     expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
+    // Without an image, as before; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
+    expect(letter).not.toContain('<img');
+    const image = 'data:image/png;base64,iVBORw0KGgo=';
+    const signed = letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })({ ...data, signature: { image } });
+    expect(signed).toContain(`<img class="signed" src="${image}" alt="Signature">`);
+    expect(signed.indexOf('Pour le cabinet LEGAREC')).toBeLessThan(signed.indexOf('<img class="signed"'));
+    expect(signed.indexOf('<img class="signed"')).toBeLessThan(signed.indexOf('Service recouvrement'));
+    // Anything else than an image given by the API is never drawn.
+    for (const forged of ['https://exemple.test/s.png', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,x" onerror="1'])
+      expect(letterLayout(templates).engine.compile('{{> mentions_recouvrement}}', { strict: true })({ ...data, signature: { image: forged } })).not.toContain(
+        '<img',
+      );
   });
 
   it('numbers the pages from the second on, with the reference of the case, and lays the logo on the first', () => {

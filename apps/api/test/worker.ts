@@ -44,6 +44,7 @@ import { PdfRenderer } from '../src/platform/pdf/pdf';
 import { fileURLToPath } from 'node:url';
 import { SimulatedScanner } from '../src/platform/scanner/scanner';
 import { storageFor } from '../src/platform/storage/storage';
+import { Recordings } from '../src/platform/storage/recordings';
 import { SettingValues } from '../src/modules/settings/values';
 import { Vault } from '../src/modules/vault/vault';
 import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
@@ -94,6 +95,7 @@ export function startMailWorker(
     companies,
     bodacc,
     telephony,
+    recordings,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -114,6 +116,8 @@ export function startMailWorker(
     bodacc?: { http: BodaccFetch; today?: () => string };
     /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
     telephony?: Telephony;
+    /** Stands for the bucket of the recordings of the calls (question 383): without it, no recording is copied. */
+    recordings?: Recordings;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -284,6 +288,7 @@ export function startMailWorker(
             pdf: { render: (html) => (letterPages.push(html), pdf.render(html)) },
             templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
             portal: test.config.DEBTOR_PORTAL_URL,
+            storage: storageFor(test.config),
           }),
           storage: storageFor(test.config),
         },
@@ -311,7 +316,7 @@ export function startMailWorker(
       ...letterEventJobs(letterTracking),
       ...mailboxJobs({ vault, real: () => Boolean(ovh), simulated: mailboxes, client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))) }),
       ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
-      ...recordingJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }, storageFor(test.config)),
+      ...recordingJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }, recordings ?? new Recordings(() => Promise.resolve(null), storageFor(test.config))),
       ...bodaccJobs({
         bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
         logger,
@@ -322,7 +327,7 @@ export function startMailWorker(
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
-      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...templatePreviewJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url)), storageFor(test.config)),
       ...billingPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),

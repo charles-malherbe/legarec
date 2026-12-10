@@ -74,6 +74,7 @@ import { Ledgers } from './payments/ledger';
 import { InterestRatesController, PaymentsController, PlansController } from './payments/payments.controller';
 import { Plans } from './payments/plans';
 import { SettingsController } from './settings/settings.controller';
+import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
 import { SupportController } from './support/support.controller';
 import { SecretsController } from './vault/secrets.controller';
@@ -120,6 +121,7 @@ export const controllers: Type[] = [
   EmailsController,
   SmsController,
   SettingsController,
+  FirmSignatureController,
   CreditorsController,
   CasesController,
   CreditorRequestsController,
@@ -156,6 +158,7 @@ export const providers: Provider[] = [
   AccessCodes,
   CreditorsService,
   CreditorAgreements,
+  FirmSignatures,
   CasesService,
   ContactsService,
   PaymentLinks,

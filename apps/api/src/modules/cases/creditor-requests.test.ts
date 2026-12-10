@@ -87,6 +87,7 @@ describe('a request to the creditor from the case', () => {
         author: 'Alba Test',
         askedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/u),
         state: 'OPEN',
+        channel: 'SPACE',
         answer: null,
       },
     ]);
@@ -205,5 +206,59 @@ describe('a request to the creditor from the case', () => {
     await rows('SELECT app.forget_case($1)', [made!.id]);
     expect(await rows('SELECT 1 FROM creditor_requests WHERE case_id = $1', [made!.id])).toEqual([]);
     expect(await rows('SELECT 1 FROM creditor_request_attachments WHERE case_id = $1', [made!.id])).toEqual([]);
+  });
+});
+
+describe('a creditor without any active account in its space (question 351)', () => {
+  it('is asked by e-mail at the address of its main contact, with the request and the reference only, without any link', async () => {
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name, siren) VALUES ('COMPANY', 'Débiteur QUATRE', '800000004') RETURNING id");
+    const [made] = await rows<{ id: string }>(
+      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, external_reference) VALUES ('LGR-2026-09002', $1, $2, $3, 'CLI-777') RETURNING id",
+      [test.s.creditorB, debtor!.id, test.s.officerB],
+    );
+    const id = made!.id;
+    await rows('UPDATE creditors SET portal_enabled = false WHERE id = $1', [test.s.creditorB]);
+    await rows('DELETE FROM creditor_contacts WHERE creditor_id = $1', [test.s.creditorB]);
+    // Neither an account nor a main contact: nothing can leave.
+    expect((await detail('officerB', id)).creditorContact).toBeNull();
+    expect((await ask('officerB', { accounts: 0, contact: randomUUID() }, id)).body).toEqual({ code: 'NO_CREDITOR_CONTACT' });
+    const [contact] = await rows<{ id: string }>(
+      "INSERT INTO creditor_contacts (creditor_id, name, title, email, phone, is_main) VALUES ($1, 'Bruno Contact', 'Comptable', 'bruno@exemple.test', '', true) RETURNING id",
+      [test.s.creditorB],
+    );
+    const shown = await detail('officerB', id);
+    expect(shown.creditorAccounts).toBe(0);
+    expect(shown.creditorContact).toEqual({ id: contact!.id, name: 'Bruno Contact', email: 'bruno@exemple.test' });
+    // The body says the contact with 0 accounts, and only then; another contact than the confirmation said: nothing.
+    expect((await ask('officerB', { accounts: 0 }, id)).status).toBe(422);
+    expect((await ask('officerB', { accounts: 1, contact: contact!.id }, id)).status).toBe(422);
+    expect((await ask('officerB', { accounts: 0, contact: randomUUID() }, id)).body).toEqual({ code: 'CHANGED' });
+    expect((await ask('officerB', { accounts: 0, contact: 'autre' }, id)).body).toEqual({ code: 'CHANGED' });
+    expect((await ask('officerB', { accounts: 1 }, id)).body).toEqual({ code: 'NO_CREDITOR_ACCOUNT' });
+    expect((await ask('officerB', { accounts: 0, contact: contact!.id }, id)).status).toBe(204);
+    const request = await latest(id);
+    expect(await rows("SELECT payload FROM outbox WHERE name = 'creditor-request-contact'")).toEqual([
+      { payload: { request, case: id, contact: contact!.id } },
+    ]);
+    expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'CREDITOR_REQUEST'", [id])).toEqual([
+      { detail: 'Pièce manquante · par e-mail au contact principal du créancier' },
+    ]);
+    expect((await detail('officerB', id)).creditorRequests).toEqual([expect.objectContaining({ id: request, channel: 'EMAIL', state: 'OPEN' })]);
+    const before = worker.simulated.length;
+    await worker.run();
+    const sent = worker.simulated.slice(before);
+    expect(sent.map((message) => [message.to, message.subject])).toEqual([['bruno@exemple.test', 'Une demande du cabinet sur votre dossier LGR-2026-09002']]);
+    const html = sent[0]!.html;
+    for (const said of ['Bonjour Bruno Contact,', 'Pièce manquante', 'bon de livraison', 'LGR-2026-09002', 'CLI-777']) expect(html).toContain(said);
+    expect(html).not.toContain('Débiteur QUATRE');
+    expect(html).not.toContain(test.config.PARTNER_PORTAL_URL);
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    // Cancelled before it leaves: nothing is sent.
+    expect((await ask('officerB', { accounts: 0, contact: contact!.id, topic: 'OTHER' }, id)).status).toBe(204);
+    expect((await cancel('officerB', await latest(id), true, id)).status).toBe(204);
+    const still = worker.simulated.length;
+    await worker.run();
+    expect(worker.simulated.length).toBe(still);
+    await rows('UPDATE creditors SET portal_enabled = true WHERE id = $1', [test.s.creditorB]);
   });
 });

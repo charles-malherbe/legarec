@@ -1,4 +1,4 @@
-import { companyName, personName, sirenText } from '@legarec/contracts';
+import { companyName, personName, portalRequests, sirenText } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
@@ -16,7 +16,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import css from './Portal.module.css';
-import { SESSION_KEY, usePartner, useSaveDisplay } from './data';
+import { SESSION_KEY, useApi, usePartner, useSaveDisplay } from './data';
 
 export function Shell() {
   const user = usePartner();
@@ -27,6 +27,9 @@ export function Shell() {
   const shown = user.preferences;
   useAffichageProfil(shown, (device) => void saveDisplay(device));
   const confirm = useConfirm();
+  // The requests that wait for an answer, on the tab « Demandes » (question 358): those of a closed case wait no more.
+  const requests = useApi(portalRequests, '/portal/requests');
+  const waiting = requests.data?.items.filter((item) => item.state === 'OPEN' && !item.closed).length ?? 0;
   const logout = useCallback(async () => {
     await signOut();
     client.clear();
@@ -72,7 +75,7 @@ export function Shell() {
           items: [
             { href: '/', label: 'Tableau de bord' },
             { href: '/dossiers', label: 'Mes dossiers' },
-            { href: '/demandes', label: 'Demandes' },
+            { href: '/demandes', label: 'Demandes', badge: waiting, badgeLabel: waiting > 1 ? 'demandes en attente' : 'demande en attente' },
             { href: '/depot', label: 'Déposer des créances' },
             { href: '/reversements', label: 'Reversements' },
             { href: '/releves', label: 'Relevés et rapports' },

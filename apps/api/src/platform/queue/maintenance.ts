@@ -2,6 +2,7 @@ import { Queue, type ConnectionOptions } from 'bullmq';
 import type { Database, Transaction } from '../database/database';
 import type { AppLogger } from '../logging/logger';
 import type { Scanner } from '../scanner/scanner';
+import { Recordings } from '../storage/recordings';
 import type { Storage } from '../storage/storage';
 import { sweep, SweepInterrupted, SweepRefused, type SweepMode, type Swept } from '../storage/sweep';
 import type { ScheduledHandlers } from './jobs';
@@ -60,6 +61,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['ai-suggestions', (tx) => tx.$executeRaw`DELETE FROM ai_suggestions WHERE created_at < now() - interval '1 year'`],
   // The lines quoted from a call go after 6 months, as the transcriptions; the rest of the line stays its year (question 361).
   ['call-lines', async (tx) => counted(await tx.$queryRaw`SELECT app.forget_call_lines() AS removed`)],
+  // The transcriptions of the calls summarized, 6 months after they were made, as the recordings (question 361).
+  ['call-transcripts', (tx) => tx.$executeRaw`DELETE FROM call_transcripts WHERE expires_on <= (now() AT TIME ZONE 'Europe/Paris')::date`],
   ['ai-import-columns', (tx) => tx.$executeRaw`DELETE FROM ai_import_columns WHERE created_at < now() - interval '1 year'`],
   ['ai-report-comments', (tx) => tx.$executeRaw`DELETE FROM ai_report_comments WHERE created_at < now() - interval '1 year'`],
   // The registry of the RGPD: 10 years from the close of the request, counted as the accounting from the end of its year
@@ -112,7 +115,7 @@ async function eraseFiles(database: Database, storage: Storage): Promise<number>
  * then the row, a thousand at a time. A file already gone is not a failure; a storage out of reach is, and the rows stay
  * for the next night.
  */
-async function eraseRecordings(database: Database, storage: Storage): Promise<number> {
+async function eraseRecordings(database: Database, storage: Pick<Recordings, 'erase'>): Promise<number> {
   let removed = 0;
   for (;;) {
     const due = await database.run(
@@ -225,7 +228,13 @@ export async function checkAntivirus(database: Database, logger: AppLogger, scan
 }
 
 /** Each step stands alone: one that fails neither undoes nor prevents the others. Counts are kept, never what was removed. */
-export async function purge(database: Database, logger: AppLogger, storage: Storage): Promise<Record<string, number>> {
+/** `recordings`: the bucket of the recordings of the calls (question 383); without one, what the storage of the files holds. */
+export async function purge(
+  database: Database,
+  logger: AppLogger,
+  storage: Storage,
+  recordings: Pick<Recordings, 'erase'> = new Recordings(() => Promise.resolve(null), storage),
+): Promise<Record<string, number>> {
   const counts: Record<string, number> = {};
   const failures: string[] = [];
   const count = (kind: string, removed: number) => async (tx: Transaction) => {
@@ -239,7 +248,7 @@ export async function purge(database: Database, logger: AppLogger, storage: Stor
       () => database.run({ kind: 'retention' }, async (tx) => count(kind, await remove(tx))(tx)),
     ]),
     ['document-files', async () => database.run({ kind: 'retention' }, count('document-files', await eraseFiles(database, storage)))],
-    ['call-recordings', async () => database.run({ kind: 'retention' }, count('call-recordings', await eraseRecordings(database, storage)))],
+    ['call-recordings', async () => database.run({ kind: 'retention' }, count('call-recordings', await eraseRecordings(database, recordings)))],
   ];
   for (const [kind, run] of steps) {
     try {
@@ -255,11 +264,17 @@ export async function purge(database: Database, logger: AppLogger, storage: Stor
 }
 
 /** `after`: what else a night takes care of, whatever the purge has done. */
-export function maintenance(database: Database, logger: AppLogger, storage: Storage, after: () => Promise<void> = () => Promise.resolve()): ScheduledHandlers {
+export function maintenance(
+  database: Database,
+  logger: AppLogger,
+  storage: Storage,
+  after: () => Promise<void> = () => Promise.resolve(),
+  recordings?: Pick<Recordings, 'erase'>,
+): ScheduledHandlers {
   return {
     maintenance: {
       purge: async () => {
-        const outcomes = await Promise.allSettled([purge(database, logger, storage), after()]);
+        const outcomes = await Promise.allSettled([purge(database, logger, storage, recordings), after()]);
         // The purge has already said which of its steps failed.
         if (outcomes[1].status === 'rejected') logger.error({ errorType: (outcomes[1].reason as Error).name }, 'night task failed');
         const failed = outcomes.find((outcome) => outcome.status === 'rejected');

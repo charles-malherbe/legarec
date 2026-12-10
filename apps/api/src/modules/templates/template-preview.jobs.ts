@@ -1,5 +1,6 @@
 import { previewable, TEMPLATE_SAMPLES } from '@legarec/contracts/templateCatalogue';
-import { letterBlocks, letterLayout } from '../../letters/layout';
+import { letterBlocks, letterLayout, signatureImage } from '../../letters/layout';
+import type { Storage } from '../../platform/storage/storage';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
@@ -14,7 +15,7 @@ const MODES: Record<string, string> = { LETTER: 'Courrier simple', EMAIL: 'E-mai
  * of the firm, written by Chromium as a letter is (layout `letter.hbs`, signature and charte), an e-mail as it is.
  * Nothing of a real case. The row of the request says when it is written, or why it is not.
  */
-export const templatePreviewJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
+export const templatePreviewJobs = (pdf: PdfRenderer, templates: string, storage: Pick<Storage, 'read'>): Record<string, JobDefinition> => {
   const letters = letterLayout(templates);
   // An e-mail quotes the blocks without the signature of a letter.
   const emails = letterBlocks(templates);
@@ -45,9 +46,13 @@ export const templatePreviewJobs = (pdf: PdfRenderer, templates: string): Record
           await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
           return;
         }
-        const data = exampleData(row.sample, (field) => settings.text('firm', 'cabinet', field));
-        let html: string;
         const email = served.item.kind === 'EMAIL';
+        // A letter is signed as it would leave: with the image of the Directeur signataire, if there is one (question 308).
+        const data = {
+          ...exampleData(row.sample, (field) => settings.text('firm', 'cabinet', field)),
+          ...(email ? {} : { signature: { image: await signatureImage(asApplication, storage) } }),
+        };
+        let html: string;
         const engine = email ? emails : letters.engine;
         try {
           const subject = engine.compile((served.item.subject ?? served.item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'), { noEscape: true })(data);

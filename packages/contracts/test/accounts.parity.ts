@@ -1,4 +1,5 @@
 import {
+  firmSignature,
   accessCodeResponse,
   depositsData,
   accountData,
@@ -624,6 +625,14 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(['director', 'manager'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 200, answer: creditorFile })),
   ...each(['developer', 'officer'], () => ({ request: 'GET /creditors/choices', status: 403, answer: code('FORBIDDEN') })),
   ...each(['developer', 'officer'], () => ({ request: 'GET /creditors/{creditorId}/file', status: 403, answer: code('FORBIDDEN') })),
+  // « Signature des courriers » (questions 308 and 378): read by the team; the Directeur signataire chosen by a Director only.
+  ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /firm-signature', status: 200, answer: firmSignature })),
+  ...each(['manager', 'officer', 'developer'], () => ({
+    request: 'PUT /firm-signature/signer',
+    body: { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000a', current: null },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  })),
   // Signed mandate agreement (question 198): read with the creditor.
   ...each(['director', 'manager', 'officer'], () => ({ request: 'GET /creditors/{creditorId}/agreement', status: 200, answer: creditorAgreement })),
   { as: 'developer', request: 'GET /creditors/{creditorId}/agreement', status: 403, answer: code('FORBIDDEN') },

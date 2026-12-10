@@ -22,3 +22,21 @@ model SettingVersion {
   @@index([key, changedAt], map: "setting_versions_key")
   @@map("setting_versions")
 }
+
+/// The image of the signature of a Director (question 308): put by that Director, read by ClamAV, then on the letters of
+/// the firm when they are the « Directeur signataire » (question 378).
+model DirectorSignature {
+  id          String     @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  directorId  String     @map("director_id") @db.Uuid
+  storageKey  String     @unique @map("storage_key")
+  kind        String
+  sizeBytes   Int        @map("size_bytes")
+  sha256      String
+  scanStatus  ScanStatus @default(PENDING) @map("scan_status")
+  scannedAt   DateTime?  @map("scanned_at") @db.Timestamptz(3)
+  withdrawnAt DateTime?  @map("withdrawn_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([directorId, createdAt(sort: Desc)], map: "director_signatures_director")
+  @@map("director_signatures")
+}

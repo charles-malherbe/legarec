@@ -121,6 +121,25 @@ describe('notice of a request to the creditor', () => {
   });
 });
 
+describe('a request to the main contact of a creditor without any account (question 351)', () => {
+  it('carries the request and the references, nothing else of the debtor, and no link but those of the firm', async () => {
+    const data = {
+      recipient: { name: 'Bruno Contact' },
+      request: { topic: 'Pièce manquante', text: 'Le bon de livraison <b>signé</b>,\nsvp.', reference: 'LGR-2026-00142', client_reference: 'CLI-08812' },
+    };
+    const { subject, html } = kit.renderCreditorRequestContact(data, config);
+    expect(subject).toBe('Une demande du cabinet sur votre dossier LGR-2026-00142');
+    for (const said of ['Bonjour Bruno Contact,', 'Pièce manquante', 'LGR-2026-00142', 'votre référence : CLI-08812', `mailto:${config.collection_email}`])
+      expect(html).toContain(said);
+    expect(html).toContain('&lt;b&gt;signé&lt;/b&gt;');
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/creditor-request-contact.html');
+    const bare = kit.renderCreditorRequestContact({ request: { ...data.request, client_reference: undefined } }, config).html;
+    expect(bare).toContain('Bonjour,');
+    expect(bare).not.toContain('votre référence');
+  });
+});
+
 describe('automatic e-mails', () => {
   const collect = () => {
     const messages: AutomaticMessage[] = [];

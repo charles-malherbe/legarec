@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
-import { registerComparison, sireneQuery } from './RegisterCard';
+import { registerLine, sireneQuery } from './RegisterCard';
 import layout from '@legarec/ui/layout.module.css';
 
 /** The labels of the screen, and the codes the API reads. */
@@ -42,24 +42,6 @@ const smsRefusalOf = (error: unknown) => {
   const code = error instanceof ApiError && error.status === 409 ? (error.body as { code?: unknown } | null)?.code : null;
   return typeof code === 'string' && SMS_REFUSALS[code] ? { code, text: SMS_REFUSALS[code] } : null;
 };
-/** How long the confirmation of a registered letter waits for the register before saying it out of reach (lot 8). */
-const REGISTER_WAIT = 4000;
-/** The answer of `promise`, or null once `ms` have passed. */
-const within = <T,>(promise: Promise<T>, ms: number) =>
-  new Promise<T | null>((resolve) => {
-    const timer = setTimeout(() => resolve(null), ms);
-    void promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      () => {
-        clearTimeout(timer);
-        resolve(null);
-      },
-    );
-  });
-
 export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -90,22 +72,18 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
    */
   const blocked = !data.firstLetter && !(registered && template === 'FRIENDLY');
   const register = data.register;
-  // The register of a company is read as soon as a registered letter is chosen, for its confirmation (lot 8).
-  useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: registered && register?.kind === 'COMPANY' });
+  // The register is read as soon as a registered letter is chosen, for its confirmation (lot 8; question 342: sole traders too).
+  useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: registered && !!register });
   /**
-   * What the register says of the address of the case, for the confirmation of a registered letter (lot 8, 07/12/2026):
-   * for a company, or a sole trader once the register was asked from the card (decision of 28/11/2026); nothing for an
-   * individual nor without a SIRET. Information only: an address that differs, a closed establishment or a register out
-   * of reach never stop the letter.
+   * What the register says of the address of the case, for the confirmation of every registered letter (lot 8, question
+   * 342 answered on 07/12/2026): a company or a sole trader; nothing for an individual nor without a SIRET. Information
+   * only: an address that differs, a closed establishment or a register out of reach never stop the letter.
    */
   const comparison = async (): Promise<ConfirmDetail[]> => {
     if (!registered || !register) return [];
-    const query = sireneQuery(register.siret);
-    if (register.kind !== 'COMPANY' && queryClient.getQueryState(query.queryKey)?.status !== 'success') return [];
     setComparing(true);
     try {
-      const record = await within(queryClient.fetchQuery(query), REGISTER_WAIT);
-      return [{ k: 'Répertoire Sirene', v: registerComparison(record, data.mainContact.address) }];
+      return [await registerLine(queryClient, register.siret, data.mainContact.address)];
     } finally {
       setComparing(false);
     }

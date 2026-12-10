@@ -131,14 +131,13 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
     [down],
   );
   /**
-   * The summary of the call just ended, asked to the assistant once its recording was announced (question 362), after
-   * `before` (the hang-up). A refusal is said by the panel: the sheet is then filled by hand.
+   * The summary of the call just ended, asked to the assistant by « Résumer » once its recording was announced, never at
+   * the hang-up (question 362). A refusal is said by the panel: the sheet is then filled by hand.
    */
   const askSummary = useCallback(
-    async (caseId: string, before?: () => Promise<unknown>) => {
+    async (caseId: string) => {
       setAsking(caseId);
       try {
-        await before?.();
         await change(`/calls/${caseId}/ai-summary`);
       } catch {
         // « Le résumé de l’appel n’a pas pu être préparé » in the panel.
@@ -149,18 +148,12 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
     [change],
   );
   const toggleCall = useCallback(() => {
-    if (state.inCall) {
-      const hangup = () => change(`/calls/${current.caseId}/hangup`);
-      if (state.announced && data.aiAfterCall) void askSummary(current.caseId, hangup);
-      else void hangup();
-    } else if (!down && phone) startCall(phone.value);
+    if (state.inCall) void change(`/calls/${current.caseId}/hangup`);
+    else if (!down && phone) startCall(phone.value);
     if (state.inCall || !down) dispatch({ type: 'toggleCall' });
-  }, [askSummary, change, current.caseId, data.aiAfterCall, down, phone, state.announced, state.inCall]);
-  /** The announcement of the recording; confirmed after the call, the summary of the call is asked then (question 362). */
-  const announce = () => {
-    if (!state.inCall && state.secs > 0 && !state.announced && data.aiAfterCall) void askSummary(current.caseId);
-    dispatch({ type: 'announce' });
-  };
+  }, [change, current.caseId, down, phone, state.inCall]);
+  /** The announcement of the recording; confirmed after the call, « Résumer » is offered (question 362). */
+  const announce = () => dispatch({ type: 'announce' });
   const onSaved = (label: string, sent: boolean) => {
     const before = state;
     dispatch({ type: 'saved', next: nextIndex });
@@ -600,6 +593,7 @@ function Workspace({ data, onRetry }: { data: Data; onRetry: () => void }) {
           acw={!state.inCall && state.secs > 0 ? acwText(state.acw) : null}
           aiAfterCall={data.aiAfterCall}
           summaryAsked={asking === current.caseId}
+          onSummarize={() => void askSummary(current.caseId)}
           onAnnounce={announce}
           onDial={dial}
           onSaved={onSaved}

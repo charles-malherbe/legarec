@@ -94,10 +94,11 @@ export class ComposeService {
         debtorAddress: true,
         debtorPostalCode: true,
         debtorCity: true,
+        debtorSiret: true,
         firstLetterReference: true,
         firstLetterOn: true,
         creditor: { select: { name: true } },
-        debtor: { select: { name: true, kind: true } },
+        debtor: { select: { name: true, kind: true, anonymizedAt: true } },
         sendings: { where: { status: 'SENT' }, orderBy: { sentAt: 'desc' }, take: 1, select: { sentAt: true } },
       },
     });
@@ -130,6 +131,11 @@ export class ComposeService {
         invoices: ledger.invoices
           .filter((invoice) => invoice.principalLeft > 0)
           .map((invoice) => ({ number: invoice.number, due: invoice.dueOn, amount: invoice.principalLeft })),
+        // Read by the browser from the SIRET alone, as on the case (question 342).
+        register:
+          item.debtor.kind !== 'INDIVIDUAL' && item.debtorSiret && /^\d{14}$/u.test(item.debtorSiret) && !item.debtor.anonymizedAt
+            ? { kind: item.debtor.kind, siret: item.debtorSiret }
+            : null,
       });
     }
     return {

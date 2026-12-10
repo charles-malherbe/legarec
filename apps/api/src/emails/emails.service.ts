@@ -2,6 +2,7 @@ import {
   REPLY_ACCEPTED,
   ROLE_LABELS,
   type AutomaticEmail,
+  type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type EmailConfig,
   type ReportNoticeEmailData,
@@ -70,6 +71,13 @@ export class EmailsService {
   async composeCreditorRequest(to: string, data: CreditorRequestEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
     const { subject, html } = this.renderer.renderCreditorRequest(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html };
+  }
+
+  /** A request sent by e-mail to the main contact of a creditor without any active account (question 351), as it would leave. */
+  async composeCreditorRequestContact(to: string, data: CreditorRequestContactEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const { subject, html } = this.renderer.renderCreditorRequestContact(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 

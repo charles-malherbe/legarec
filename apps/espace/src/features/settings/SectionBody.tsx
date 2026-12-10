@@ -19,6 +19,7 @@ import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
+import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
 
 /** An example of the value expected, for the text settings that are empty until the firm types them. */
@@ -228,6 +229,8 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           </Fragment>
         );
       })}
+      {/* « Signature des courriers » (questions 308 and 378): after the identity of the firm and its mode of letters. */}
+      {scope === 'firm' && id === 'cabinet' && <SignatureCard />}
       {id === 'rgpd' && <GdprRegistryCard />}
       {data.tables.map((item) =>
         id === 'audit' ? (

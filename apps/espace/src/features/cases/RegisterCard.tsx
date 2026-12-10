@@ -2,7 +2,7 @@ import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullN
 import { findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
 import { Alerte, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
@@ -44,6 +44,33 @@ export function registerComparison(record: DebtorCompany | null, address: string
   return `Adresse différente du répertoire : ${shown}`;
 }
 
+/** How long the confirmation of a registered letter waits for the register before saying it out of reach (lot 8). */
+export const REGISTER_WAIT = 4000;
+/** The answer of `promise`, or null once `ms` have passed or if it fails. */
+const within = <T,>(promise: Promise<T>, ms: number) =>
+  new Promise<T | null>((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    void promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(null);
+      },
+    );
+  });
+
+/**
+ * The line « Répertoire Sirene » of the confirmation of a registered letter (lot 8; question 342: every registered letter,
+ * sole traders included, from the case and from Rédiger un courrier): read from the cache, or asked, 4 seconds at most.
+ */
+export async function registerLine(client: QueryClient, siret: string, address: string): Promise<{ k: string; v: string }> {
+  const record = await within(client.fetchQuery(sireneQuery(siret)), REGISTER_WAIT);
+  return { k: 'Répertoire Sirene', v: registerComparison(record, address) };
+}
+
 export interface RegisterCardProps {
   data: CaseDetail;
   /** Opens « Modifier le débiteur », when the person may correct it. */
@@ -52,7 +79,8 @@ export interface RegisterCardProps {
 
 /**
  * A letter came back for want of a right address (lot 7, 07/12/2026), said above the card of the register, which helps to
- * check it: no letter leaves until whoever acts on the case confirms the address, or changes it (« Modifier le débiteur »).
+ * check it: no letter leaves until the manager or the Director confirms the address (question 341), or changes it
+ * (« Modifier le débiteur »).
  * E-mails and texts are not concerned. Read only: said, without the button.
  */
 export function AddressCheck({ data }: { data: CaseDetail }) {
@@ -60,6 +88,8 @@ export function AddressCheck({ data }: { data: CaseDetail }) {
   const confirm = useConfirm();
   const toast = useToast();
   const check = data.addressCheck;
+  // The manager and the Director on a case they act on (question 341), as « Modifier le débiteur »: never a claims officer.
+  const mayConfirm = data.canAct && data.correctable !== null;
   if (!check) return null;
   const confirmAddress = () =>
     confirm({
@@ -89,8 +119,8 @@ export function AddressCheck({ data }: { data: CaseDetail }) {
       tone="warning"
       title={addressCheckText(check)}
       text="Aucun courrier ne part tant que l’adresse n’est pas confirmée ou corrigée. Les e-mails et les SMS ne sont pas concernés."
-      actionLabel={data.canAct ? 'Confirmer l’adresse' : undefined}
-      onAction={data.canAct ? confirmAddress : undefined}
+      actionLabel={mayConfirm ? 'Confirmer l’adresse' : undefined}
+      onAction={mayConfirm ? confirmAddress : undefined}
     />
   );
 }

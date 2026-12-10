@@ -3,7 +3,7 @@ import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalog
 import { randomUUID } from 'node:crypto';
 import { ProviderRefused } from '../../emails/resend';
 import { sameEstablishment, type CompanyRegister } from '../../letters/companies';
-import { letterLayout } from '../../letters/layout';
+import { letterLayout, signatureImage } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
 import { transferQrSvg } from '../../letters/transferQr';
@@ -341,7 +341,7 @@ export type LetterPreparer = (
   accessFor?: AccessFor,
 ) => Promise<Prepared>;
 
-export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal'>): LetterPreparer {
+export function letterPreparer({ database, pdf, templates, portal, storage }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
   const { engine, page } = letterLayout(templates);
   /**
    * The PDF of a letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
@@ -366,6 +366,8 @@ export function letterPreparer({ database, pdf, templates, portal }: Pick<Parts,
     if (!firmPostal || FIRM_FIELDS.some((field) => PLACEHOLDER.test(firmText(field)))) throw new TryLater('FIRM_INCOMPLETE');
     const data = {
       ...facts.data,
+      // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
+      signature: { image: await signatureImage(asApplication, storage) },
       cabinet: {
         nom: firmText('name'),
         adresse: firmText('address'),
@@ -456,7 +458,7 @@ export function letterJobs({
   companies,
   now = () => new Date(),
 }: Parts) {
-  const prepare = letterPreparer({ database, pdf, templates, portal });
+  const prepare = letterPreparer({ database, pdf, templates, portal, storage });
   /**
    * Question 112: the code goes to a company only, at the address of one of its establishments the register knows and
    * says open. Whatever else (no SIRET, no answer, another address), the letter leaves without it.

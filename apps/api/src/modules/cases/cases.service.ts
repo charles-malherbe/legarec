@@ -24,7 +24,7 @@ import { containing, nothing, sql, type Sql } from '../../platform/database/sql'
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
-import { creditorAccountsOf, creditorRequestsOf } from './creditor-requests';
+import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
 import { invalidEmailsOf, letterExchanges, reminderExchanges } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { currentOf, dayText, termsOf } from '../creditors/mandates';
@@ -342,7 +342,8 @@ export class CasesService {
           verified: true,
           at: message.createdAt,
         })),
-        ...(await callExchanges(tx, id, SHOWN)),
+        // « Écouter » for the Director and the manager, as Équipe › Appels passés (question 385).
+        ...(await callExchanges(tx, id, SHOWN, actor.role === 'DIRECTOR' || actor.role === 'COLLECTION_MANAGER')),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
@@ -360,6 +361,7 @@ export class CasesService {
       contactLimit: null,
       insolvency,
       creditorAccounts: await creditorAccountsOf(tx, row.creditor_id),
+      creditorContact: await creditorContactOf(tx, row.creditor_id),
       creditorRequests: await creditorRequestsOf(tx, id),
     };
   }

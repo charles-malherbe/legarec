@@ -177,12 +177,15 @@ describe('rights of the roles that face the outside', () => {
     legarec_service: [...IDEMPOTENCY, 'service_accounts SELECT (id, name, revoked_at, scopes)'],
     legarec_partner: [
       'case_events SELECT (actor_kind, actor_label, case_id, creditor_id, detail, id, kind, occurred_at, title, tone, visible_to_creditor)',
+      // The collective procedure told to its cases and not lifted (question 346): neither the reason nor who lifted it.
+      'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
       'cases SELECT (anonymized_at, closed_on, creditor_id, debtor_id, deposited_name, external_reference, id, opened_on, reference, status)',
       // « Demandes » (07/12/2026): its own requests, none cancelled, without who wrote, answered or withdrew them.
       'creditor_request_attachments SELECT (case_id, creditor_id, document_id, id, request_id)',
       'creditor_requests SELECT (answer, answered_at, case_id, created_at, creditor_id, id, state, text, topic)',
       'creditors SELECT (id, name, siren, status)',
       'debtors SELECT (id, kind, name, siren)',
+      'insolvency_notices SELECT (id, judged_on, kind, nature, published_on)',
       ...IDEMPOTENCY,
       'users SELECT (creditor_id, email, first_name, id, last_name, role, status)',
       'case_invoices SELECT (case_id, claimed_cents, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
@@ -272,6 +275,10 @@ describe('rights of the roles inside', () => {
       // Signed mandate agreement (question 198): put by the Director and the manager (policies), never changed.
       'creditor_agreements INSERT (creditor_id, scan_status, sha256, size_bytes, storage_key, uploaded_by)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, scanned_at, sha256, size_bytes, storage_key, uploaded_by)',
+      // The image of the signature of a Director (question 308): put and withdrawn by that Director (policies), never its key.
+      'director_signatures INSERT (director_id, kind, scan_status, sha256, size_bytes, storage_key)',
+      'director_signatures SELECT (created_at, director_id, id, kind, scan_status, scanned_at, size_bytes, withdrawn_at)',
+      'director_signatures UPDATE (withdrawn_at)',
       'creditor_bank_accounts INSERT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_cipher, iban_masked, id, on_behalf_of_id)',
       'creditor_bank_accounts SELECT (bic, confirmed_at, confirmed_by, confirmed_with, created_by, creditor_id, holder, iban_masked, id, on_behalf_of_id, valid_from, valid_until)',
       'creditor_bank_accounts UPDATE (confirmed_at, confirmed_by, confirmed_with, valid_until)',
@@ -280,7 +287,7 @@ describe('rights of the roles inside', () => {
       'creditor_contacts SELECT (created_at, creditor_id, email, id, is_main, name, phone, title)',
       // « Demandes » (07/12/2026): read only; asked, withdrawn and answered by the functions of the definer.
       'creditor_request_attachments SELECT (case_id, creditor_id, document_id, id, request_id)',
-      'creditor_requests SELECT (answer, answered_at, answered_by, author_id, cancelled_at, cancelled_by, case_id, created_at, creditor_id, id, state, text, topic)',
+      'creditor_requests SELECT (answer, answered_at, answered_by, author_id, cancelled_at, cancelled_by, case_id, channel, created_at, creditor_id, id, state, text, topic)',
       'creditors INSERT (address, city, created_at, id, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, status, updated_at, updated_by, vat_number, version)',
       'creditors SELECT (address, city, created_at, id, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, status, updated_at, updated_by, vat_number, version)',
       'creditors UPDATE (address, city, legal_name, manager_id, name, portal_enabled, postal_code, sector, siren, siret, updated_at, updated_by, vat_number, version)',
@@ -320,10 +327,11 @@ describe('rights of the roles inside', () => {
       'planned_reminders UPDATE (done_at, due_on, due_time)',
       // The calls (lot T): read with the case, placed and qualified by whoever acts on it, their own only.
       'calls INSERT (case_id, creditor_id, direction, ended_at, recording_announced)',
-      'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, taken_by, tcx_code)',
-      'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, tcx_code)',
+      'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, summary_asked_at, taken_by, tcx_code)',
+      'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, summary_asked_at, tcx_code)',
       // The recordings of the calls (question 245): read with the case, written by the worker alone.
       'call_recordings SELECT (call_id, case_id, created_at, creditor_id, expires_on, id, seconds, size_bytes, storage_key)',
+      'call_transcripts SELECT (call_id, case_id, created_at, creditor_id, expires_on, id)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
       'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
       'sendings SELECT (acknowledgment_id, cap_override_reason, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, on_behalf_of_id, presented_at, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
@@ -414,6 +422,8 @@ describe('rights of the roles inside', () => {
       'sms_inbox SELECT (body, id, received_at, sender, stop)',
       'creditor_agreements SELECT (creditor_id, id, scan_status, scanned_at, storage_key)',
       'creditor_agreements UPDATE (scan_status, scanned_at)',
+      'director_signatures SELECT (created_at, director_id, id, kind, scan_status, scanned_at, storage_key, withdrawn_at)',
+      'director_signatures UPDATE (scan_status, scanned_at, withdrawn_at)',
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, phone, title)',
       'creditors SELECT (address, city, created_at, id, legal_name, name, portal_enabled, postal_code, siren, status)',
       'mandates SELECT (amends_id, amicable_rate_bp, contract_rate_bp, created_at, created_by, creditor_id, defer_small_remittances, discount_max_bp, ends_on, fixed_indemnity, id, interest_mode, litigation_needs_consent, litigation_rate_bp, opening_fee_cents, plan_months_without_consent, reporting_day, scenario, starts_on)',
@@ -463,6 +473,8 @@ describe('rights of the roles inside', () => {
       // The recording of a call copied from 3CX, once (question 245).
       'call_recordings INSERT (call_id, case_id, creditor_id, id, seconds, size_bytes, storage_key)',
       'call_recordings SELECT (call_id, id, size_bytes)',
+      'call_transcripts INSERT (call_id, case_id, creditor_id, id, text_cipher)',
+      'call_transcripts SELECT (call_id, id)',
       // What it sends, and what happened to it.
       'sendings SELECT (acknowledgment_id, case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, document_id, failure, id, level, presented_at, provider_ref, sent_at, simulated, status, template, tracking_number, undelivered_at, undelivered_reason)',
       'sendings UPDATE (acknowledgment_id, complained_at, confirmed_at, delivered_at, document_id, failure, presented_at, provider_ref, sent_at, simulated, status, tracking_number, undelivered_at, undelivered_reason)',
@@ -487,6 +499,8 @@ describe('rights of the roles inside', () => {
       'users SELECT (creditor_id, email, extension, first_name, id, invited_by, last_name, role, status, two_factor_required)',
       // Watch of the BODACC: the notices kept and the days read; what a case knows of them, told by its function.
       'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
+      // The notice of a request the application asked when a letter came back (question 340).
+      'creditor_requests SELECT (author_id, case_id, creditor_id, id, state)',
       'insolvency_notices INSERT (bodacc_id, court, family, judged_on, kind, nature, published_on, siren, url)',
       'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
       'insolvency_reads INSERT (day, matched, notices)',
@@ -545,6 +559,8 @@ describe('rights of the roles inside', () => {
       // The recordings of the calls after 6 months, their files first (question 245).
       'call_recordings DELETE (*)',
       'call_recordings SELECT (expires_on, id, storage_key)',
+      'call_transcripts DELETE (*)',
+      'call_transcripts SELECT (expires_on)',
       // The days read at the BODACC, after a year.
       'insolvency_reads DELETE (*)',
       'insolvency_reads SELECT (day, read_at)',
@@ -636,18 +652,19 @@ describe('rights of the roles inside', () => {
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
       'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, size_bytes, storage_key)',
+      'director_signatures SELECT (created_at, director_id, id, kind, scan_status, storage_key, withdrawn_at)',
       'creditor_bank_accounts SELECT (confirmed_at, creditor_id, iban_cipher, iban_masked, id, valid_until)',
       'case_contact_events INSERT (actor_id, actor_label, case_id, contact_id, creditor_id, what)',
       'case_contact_events SELECT (contact_id, occurred_at)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
-      'cases SELECT (address_check_sending, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
+      'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -782,7 +799,7 @@ describe('rights of the roles inside', () => {
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
       'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, text, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
-      'creditor_contacts SELECT (creditor_id, email, is_main, name, title)',
+      'creditor_contacts SELECT (creditor_id, email, id, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by)',
       'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
@@ -857,6 +874,8 @@ describe('rights of the roles inside', () => {
       // The recordings of a forgotten case: no longer tied to its calls, due at once.
       'call_recordings SELECT (case_id, expires_on)',
       'call_recordings UPDATE (call_id, expires_on)',
+      'call_transcripts DELETE (*)',
+      'call_transcripts SELECT (case_id)',
       'sealed_letters DELETE (*)',
       'sealed_letters SELECT (case_id)',
       'sendings DELETE (*)',
@@ -981,6 +1000,9 @@ describe('rights on the functions', () => {
     // « Demandes » (07/12/2026): the team asks and withdraws, the creditor answers; the trigger of the anonymization, nobody.
     ['ask_creditor', ['staff']],
     ['cancel_creditor_request', ['staff']],
+    // A request « Adresse à vérifier » after a letter came back, and its withdrawal once the address is settled (question 340).
+    ['ask_creditor_address', ['worker']],
+    ['withdraw_address_request', []],
     ['answer_creditor_request', ['partner']],
     ['forget_creditor_requests', []],
     // The sign-in.
@@ -1012,6 +1034,8 @@ describe('rights on the functions', () => {
     ['storage_keys', ['debtor', 'partner', 'staff', 'worker']],
     // The settings of the services (07/12/2026), for whoever handles a file or the AI: those keys alone, never a secret.
     ['service_settings', ['debtor', 'partner', 'staff', 'worker']],
+    // The two keys of the bucket of the recordings of the calls (question 383): to listen and to copy, never a creditor nor a debtor.
+    ['recording_keys', ['staff', 'worker']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     ['portal_officer', ['partner']],
@@ -1038,6 +1062,7 @@ describe('rights on the functions', () => {
     ['correct_debtor', ['staff']],
     // « Confirmer l'adresse » after a letter came back (lot 7): the function asks who again; its trigger, nobody.
     ['confirm_debtor_address', ['staff']],
+    ['firm_signer', ['staff', 'worker']],
     ['address_changed', []],
     ['is_claims_officer', ['staff']],
     ['is_director', ['staff']],
@@ -1204,7 +1229,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recording_keys',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor my_alert_phone save_alert_phone take_director_alerts forget_alert_phone portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
@@ -1239,12 +1264,15 @@ describe('rights on the functions', () => {
       'create_service_account renew_service_account revoke_service_account resume_service_account',
       'dispute_by_call undo_call_dispute lift_dispute',
       'partner_file partner_agreement',
+      // « Directeur signataire » (question 378).
+      'firm_signer',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'my_display save_display',
       'tell_insolvency lift_insolvency purge_insolvency_notices',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
+      'ask_creditor_address withdraw_address_request',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",
@@ -1283,7 +1311,7 @@ describe('database', () => {
 describe('files of the storage', () => {
   // A column that holds a key of the storage: its files are erased by the sweep (src/platform/storage/sweep.ts) unless
   // `app.referenced_files` reads it. A new one is added to this list AND to the function, in a new migration.
-  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'documents.storage_key'];
+  const HOLDING = ['call_recordings.storage_key', 'creditor_agreements.storage_key', 'director_signatures.storage_key', 'documents.storage_key'];
   // Columns named like a key that are something else. A new column whose name ends in `key` is put in one list or the other.
   const OTHER_KEYS = ['idempotency_keys.key', 'second_factors.public_key', 'setting_versions.key', 'settings.key', 'task_keys.key', 'task_marks.key'];
   // The whole value, and nothing around it.
@@ -1343,8 +1371,6 @@ describe('files of the storage', () => {
   it('are written by callers that are all known, each one with a row in a column of the list above', () => {
     // A new caller of `Storage.put` keeps its key in a row of HOLDING, or adds its column to HOLDING and to the function.
     expect(calling(/\bstorage\.put\(/u)).toEqual([
-      // call_recordings.storage_key, the recordings of the calls (question 245)
-      'modules/calls/recordings.ts',
       // creditor_agreements.storage_key, the signed mandate agreement (question 198)
       'modules/creditors/agreements.ts',
       // documents.storage_key, by app.debtor_upload
@@ -1363,9 +1389,12 @@ describe('files of the storage', () => {
       'modules/reminders/letters.jobs.ts',
       // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
       'modules/reminders/sendings.jobs.ts',
+      // director_signatures.storage_key, the image of the signature of a Director (question 308)
+      'modules/settings/signature.ts',
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
+      // call_recordings.storage_key, into the bucket of the recordings alone (questions 245 and 383)
       'modules/calls/recordings.ts',
       'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
@@ -1376,6 +1405,9 @@ describe('files of the storage', () => {
       'modules/reminders/letter-events.jobs.ts',
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
+      'modules/settings/signature.ts',
+      // The bucket of the recordings of the calls (question 383).
+      'platform/storage/recordings.ts',
       'platform/storage/storage.ts',
     ]);
   });

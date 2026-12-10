@@ -627,6 +627,13 @@ export const technicalGroups = (): SettingGroup[] => [
             text('bucket', 'Nom du bucket', 'Vide : les fichiers restent sur le disque du serveur', ''),
             text('region', 'Région', 'Paris : eu-west-par', 'eu-west-par'),
           ]),
+          // Question 383 (07/12/2026): without this bucket and its own two keys, no recording of a call is copied.
+          block(
+            'recordings',
+            'Bucket des enregistrements des appels',
+            'En production seulement, dans la même région, avec les clés S3_RECORDINGS_ACCESS_KEY et S3_RECORDINGS_SECRET_KEY de Secrets et clés.',
+            [text('recordings-bucket', 'Nom du bucket', 'Vide : aucun enregistrement n’est copié, il reste chez 3CX quelques jours', '')],
+          ),
         ],
         [],
         ['Un fichier écrit sur le disque avant le bucket y reste lisible.'],
@@ -807,7 +814,7 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
   // A bucket goes with its region: one without the other leaves the files on the disk, which nobody would notice.
   if (section.id === 'stockage' && !problems.bucket && !problems.region) {
     const now = (id: string) => String(changes[id] ?? fields.get(id)?.value ?? '').trim();
-    if (now('bucket') && !now('region')) problems.region = 'Saisissez la région du bucket, par exemple eu-west-par.';
+    if ((now('bucket') || now('recordings-bucket')) && !now('region')) problems.region = 'Saisissez la région du bucket, par exemple eu-west-par.';
   }
   return problems;
 }

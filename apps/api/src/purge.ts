@@ -3,9 +3,10 @@ import { readWorkerConfig } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
 import { holdSweep, purge, sweepFiles } from './platform/queue/maintenance';
-import { storageKeys } from './modules/vault/storage-keys';
+import { recordingKeys, storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { storageFor } from './platform/storage/storage';
+import { recordingsFor } from './platform/storage/recordings';
 import { readServices } from './modules/settings/services';
 
 /**
@@ -19,12 +20,19 @@ const config = readWorkerConfig(process.env);
 const logger = createLogger(config.LOG_LEVEL);
 const database = new Database(config.JOBS_DATABASE_URL, { poolSize: 1 });
 try {
-  const keys = storageKeys(new Vault(config), (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work));
-  const place = async () => (await database.run({ kind: 'worker', job: 'service-settings' }, (tx) => readServices(tx, config.NODE_ENV))).bucket;
+  const vault = new Vault(config);
+  const keys = storageKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work));
+  const services = () => database.run({ kind: 'worker', job: 'service-settings' }, (tx) => readServices(tx, config.NODE_ENV));
+  const place = async () => (await services()).bucket;
   const storage = storageFor(config, { place, keys });
+  // The bucket of the recordings of the calls (question 383), with its own keys.
+  const recordings = recordingsFor(config.NODE_ENV, storage, {
+    place: async () => (await services()).recordings,
+    keys: recordingKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work)),
+  });
   await holdSweep(database);
   process.stdout.write('Effacement des fichiers sans ligne suspendu : à lever par « node dist/sweep-files.js --resume » après vérification.\n');
-  const counts = await purge(database, logger, storage);
+  const counts = await purge(database, logger, storage, recordings);
   process.stdout.write(
     `Purge faite : ${Object.entries(counts)
       .map(([kind, removed]) => `${kind} ${removed}`)

@@ -1,10 +1,12 @@
 import {
+  creditorRequestContactEmail,
   creditorRequestEmail,
   emailSchemas,
   reportNoticeEmail,
   scheduledReportEmail,
   staffMessage,
   type AutomaticEmail,
+  type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type EmailConfig,
   type ReportNoticeEmailData,
@@ -73,6 +75,16 @@ export class EmailRenderer {
     const parsed = creditorRequestEmail.parse(data);
     const subject = oneLine('Une demande du cabinet vous attend dans votre espace');
     return { subject, html: this.body('creditor-request')({ ...parsed, config, subject }) };
+  }
+
+  /**
+   * A request sent by e-mail to the main contact of a creditor without any active account in its space (question 351): an
+   * addition outside the kit, on its layout. The reference of the case in the subject, nothing of the debtor.
+   */
+  renderCreditorRequestContact(data: CreditorRequestContactEmailData, config: EmailConfig): RenderedEmail {
+    const parsed = creditorRequestContactEmail.parse(data);
+    const subject = oneLine(`Une demande du cabinet sur votre dossier ${parsed.request.reference}`);
+    return { subject, html: this.body('creditor-request-contact')({ ...parsed, config, subject }) };
   }
 
   private body(name: string): Handlebars.TemplateDelegate {

@@ -311,3 +311,20 @@ export const creditorRequestEmail = z.object({
   recipient: z.object({ first_name: optional }).optional(),
 });
 export type CreditorRequestEmailData = z.infer<typeof creditorRequestEmail>;
+
+/**
+ * A request of the firm sent by e-mail to the main contact of a creditor whose space has no active account (question 351):
+ * an addition outside the kit, on its layout, by Resend. The request itself (its topic and its text), the reference of the
+ * case and the creditor's own reference; nothing else of the debtor, and no link: the creditor answers to the firm by
+ * e-mail or by telephone.
+ */
+export const creditorRequestContactEmail = z.object({
+  recipient: z.object({ name: optional }).optional(),
+  request: z.object({
+    topic: text,
+    text: z.string().trim().min(1).max(5000),
+    reference: text,
+    client_reference: optional,
+  }),
+});
+export type CreditorRequestContactEmailData = z.infer<typeof creditorRequestContactEmail>;
