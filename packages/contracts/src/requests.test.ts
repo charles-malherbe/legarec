@@ -367,6 +367,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /members/:id': [{ firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' }],
     'PUT /members/:id/role': [{ role: 'CLAIMS_OFFICER' }],
     'POST /members/:id/disable': [{ reason: 'Départ', cases: 12 }],
+    'POST /members/:id/erase': [{ cases: 0, erase: true }, { cases: 12, erase: false }],
+    'POST /mailboxes/:id/remove': [{ address: 'lp@legarec.fr' }],
     'PUT /members/:id/extension': [{ extension: '104' }, { extension: null }],
     'PUT /settings/:scope/:id': [{ duration: '12 mois' }, { iban: '[IBAN DU COMPTE DÉDIÉ]' }, { dailyCap: true }],
     'POST /secrets': [{ name: 'AI_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
