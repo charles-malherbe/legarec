@@ -1532,6 +1532,28 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'brouillon-ia',
+        title: 'Brouillon IA',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Si « Brouillons de réponse » est activé dans [Paramètres › Assistant IA](/parametres/ia), l’assistant peut proposer une réponse au dernier SMS reçu d’une conversation rattachée à un dossier sur lequel vous agissez.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Dans la conversation, cliquez sur « Brouillon IA » : le bouton indique « Brouillon IA en préparation… » pendant quelques secondes.',
+              'Le brouillon s’affiche dans un encadré violet marqué « Proposé par l’IA, à vérifier ». « Appliquer » le met dans « Votre SMS » ; « Annuler » remet le texte d’avant ; « Ignorer » l’écarte.',
+              'Relisez et complétez le SMS, puis « Envoyer » : rien ne part sans votre confirmation. Le lien de l’espace débiteur et la mention STOP sont ajoutés comme pour tout SMS, et les plafonds de contacts s’appliquent.',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Le brouillon est court (250 caractères au plus) et ne contient jamais de code d’accès : un brouillon qui en citerait un est écarté. Aucun brouillon pour un numéro qui a répondu STOP. « Brouillon IA indisponible » : brouillon écarté par un garde-fou ou par le budget du mois, aucun autre n’est proposé pour ce SMS. Le journal de l’IA note si le brouillon est parti tel quel, modifié ou laissé de côté.',
+          },
+        ],
+      },
+      {
         id: 'stop',
         title: 'Désinscription STOP',
         blocks: [
@@ -1554,8 +1576,8 @@ export const ARTICLES: Article[] = [
         ],
       },
     ],
-    related: ['repondre-aux-e-mails', 'parametrer-un-scenario'],
-    updated: UPDATED,
+    related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
+    updated: '10/12/2026',
   },
   // Contentieux
   {
@@ -1809,6 +1831,29 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'rapport-redige',
+        title: 'Le rapport rédigé au créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Réservé au Directeur. Dans [Rapports](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Choisissez le « Mois du rapport » parmi les douze derniers mois terminés.',
+              'Écrivez les parties vous-même, ou « Proposer une rédaction » : la proposition s’affiche, marquée « Proposé par l’IA, à vérifier ». « Appliquer à la rédaction » la recopie dans les champs, que vous relisez et corrigez ; « Ignorer » la laisse de côté ; « Annuler » revient en arrière.',
+              '« Enregistrer le brouillon » garde votre texte sans rien envoyer.',
+              '« Envoyer au créancier », puis confirmez : le rapport rejoint le rapport mensuel de ce mois dans l’espace du créancier (Relevés et rapports). La synthèse est obligatoire ; une partie laissée vide n’apparaît pas.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Une fois envoyé, le rapport ne peut plus être modifié, et l’envoi est inscrit au journal d’audit. Dans le PDF, il est signé « Rapport établi par le service recouvrement », sans nom de collaborateur ; s’il vient d’une proposition appliquée, il précise « Texte préparé avec l’assistant IA du cabinet, relu et validé par un collaborateur ». Pour proposer une rédaction, seuls partent vers le fournisseur d’IA les chiffres du mois (dossiers numérotés « Dossier 1 », « Dossier 2 »…, statuts, montants confiés et recouvrés, encaissements, reversements) et le nombre d’actions de chaque type : jamais le nom du créancier, d’un débiteur ou d’un collaborateur, ni une référence ou une coordonnée. Le bouton n’apparaît que si le Directeur a activé « Rapport rédigé au créancier » dans [Paramètres › Assistant IA](/parametres/ia).',
+          },
+        ],
+      },
+      {
         id: 'equipe',
         title: 'L’activité de l’équipe',
         blocks: [
@@ -1824,7 +1869,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: UPDATED,
+    updated: '10/12/2026',
   },
   // Comptes, rôles et sécurité
   {
@@ -2312,7 +2357,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails), demandés par « Brouillon IA ».',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
               'Synthèse des dossiers en tête de la fiche débiteur.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
@@ -2330,7 +2375,7 @@ export const ARTICLES: Article[] = [
               'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ».',
               'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
               'Pas de décision automatique sur les débiteurs.',
-              'IBAN, données bancaires et pièces d’identité sont masqués avant envoi à l’IA.',
+              'IBAN, données bancaires, pièces d’identité et codes d’accès sont masqués avant envoi à l’IA.',
               'Les mentions légales viennent toujours des modèles validés.',
             ],
           },
@@ -2341,8 +2386,8 @@ export const ARTICLES: Article[] = [
         ],
       },
     ],
-    related: ['parametres-du-cabinet', 'repondre-aux-e-mails'],
-    updated: UPDATED,
+    related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
+    updated: '10/12/2026',
   },
   // Espaces externes
   {
@@ -2390,11 +2435,15 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Le jour de reporting de son mandat (par exemple le 5), à partir de 8 h, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible » : le mois et ses dates, et un bouton « Ouvrir les rapports » vers Relevés et rapports. Ni pièce jointe, ni chiffre, ni nom de débiteur : le rapport se lit dans l’espace. Un compte invité ou désactivé, ou un espace fermé, ne reçoit rien.',
           },
+          {
+            kind: 'p',
+            text: 'Quand le Directeur a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. Aucun e-mail de plus ne part à l’envoi : le créancier le lit dans son espace.',
+          },
         ],
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: UPDATED,
+    updated: '10/12/2026',
   },
   {
     slug: 'espace-debiteur',

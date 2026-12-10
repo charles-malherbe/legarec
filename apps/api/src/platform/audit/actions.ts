@@ -202,6 +202,8 @@ export const AUDIT_ACTIONS = {
   CALL_CAMPAIGN_ADDED: 'Campagne d’appels créée',
   CALL_CAMPAIGN_ARCHIVED: 'Campagne d’appels archivée',
   CALL_CAMPAIGN_RESTORED: 'Campagne d’appels rétablie',
+  // Reports written to a creditor (question 313)
+  CREDITOR_REPORT_SENT: 'Rapport rédigé envoyé au créancier',
   TEAM_EXPORTED: 'Export CSV de l’équipe : {count} collaborateurs',
   AI_JOURNAL_EXPORTED: 'Export CSV du journal de l’IA : {count} lignes',
   GDPR_ERASED: 'Données d’un débiteur anonymisées à sa demande : {count} dossiers',

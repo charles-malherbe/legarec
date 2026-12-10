@@ -1,5 +1,6 @@
 import { CALL_SUMMARY_SYSTEM } from './prompts/call-summary';
 import { EMAIL_DRAFT_SYSTEM } from './prompts/email-draft';
+import { SMS_DRAFT_SYSTEM } from './prompts/sms-draft';
 import { EMAIL_TRIAGE_SYSTEM } from './prompts/email-triage';
 
 export interface Completion {
@@ -144,13 +145,14 @@ const SIMULATED_TRANSCRIPT =
 
 /**
  * Development without a provider: an answer that says it is simulated, for a comment of a report, the sorting or the
- * draft of an e-mail, the sheet of a call, or the summary of a case.
+ * draft of an e-mail or of an SMS, the sheet of a call, or the summary of a case.
  */
 const SIMULATED = 'simulé en développement : aucun fournisseur d’IA n’est appelé.';
 const simulatedAnswer = (request: CompletionRequest) => {
   if (request.system.includes('<rapport>')) return JSON.stringify({ paragraphs: [`Commentaire ${SIMULATED}`] });
   if (request.system === EMAIL_TRIAGE_SYSTEM) return JSON.stringify({ category: 'OTHER', summary: `Tri ${SIMULATED}`, facts: [], actions: [] });
   if (request.system === EMAIL_DRAFT_SYSTEM) return JSON.stringify({ text: `Bonjour,\n\nBrouillon ${SIMULATED}` });
+  if (request.system === SMS_DRAFT_SYSTEM) return JSON.stringify({ text: 'Bonjour, merci pour votre message. Brouillon SMS simulé : aucun fournisseur d\'IA appelé.' });
   if (request.system === CALL_SUMMARY_SYSTEM)
     return JSON.stringify({
       summary: `Résumé ${SIMULATED}`,

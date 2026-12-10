@@ -14,9 +14,11 @@ import { SettingValues } from './modules/settings/values';
 import { LiveServices, readServices } from './modules/settings/services';
 import { aiJobs, sweepCaseEvents } from './ai/ai.jobs';
 import { callAiJobs } from './ai/call.jobs';
+import { smsAiJobs } from './ai/sms.jobs';
 import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
+import { creditorReportJobs } from './ai/creditor-report.jobs';
 import { callJobs, readPresence, readRinging, type TelephonySetup } from './modules/calls/calls.jobs';
 import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
@@ -288,9 +290,11 @@ const handlers: JobHandlers = {
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
+    ...smsAiJobs(ai, vault),
     ...callAiJobs(ai, vault, telephony),
     ...importColumnsJobs(ai, vault),
     ...reportCommentJobs(ai, vault),
+    ...creditorReportJobs(ai, vault),
   },
 };
 const resealAll = async () => {

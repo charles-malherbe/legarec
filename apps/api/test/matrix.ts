@@ -60,6 +60,11 @@ const staffOf = (status: number, some: Some = {}): Record<Caller, number> => ({
   ...{ director: status, manager: status, managerAlone: status, developer: status, officerA: status, officerB: status, liar: status },
   ...some,
 });
+/** The month before this one, in Paris: `2026-11`. */
+const endedMonth = () => {
+  const [year, month] = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+};
 const only = (some: Some): Record<Caller, number> => ({ ...elsewhere, ...some });
 const supports = only({ director: 204, manager: 204, developer: 204 });
 /** The team: also the Developer, with their administrative delegation (04/12/2026). */
@@ -968,6 +973,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
   'GET /staff/sms': { expect: withCases(200) },
+  // The draft of the assistant for an SMS (question 376): whoever acts on the case of the conversation; off in the tests (409).
+  'POST /staff/sms/:id/ai-draft': {
+    path: smsConversation('/ai-draft'),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
   'POST /staff/sms/:id/read': { path: smsConversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
   'POST /staff/sms/:id/messages': {
     path: smsConversation('/messages'),
@@ -1108,6 +1118,25 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: () => `/staff/reports/ai-comment/${randomUUID()}`,
     body: () => ({ decision: 'ACCEPTED' }),
     expect: withCases(404),
+  },
+  // The written report to a creditor (question 313): the Director's alone (PostgreSQL refuses the liar a draft); an unknown creditor is nothing.
+  'GET /staff/creditor-reports': {
+    path: () => `/staff/creditor-reports?creditor=${randomUUID()}&month=${endedMonth()}`,
+    expect: only({ director: 404, liar: 404 }),
+  },
+  'PUT /staff/creditor-reports': {
+    body: () => ({ creditor: randomUUID(), month: endedMonth(), synthesis: 'Un mois calme.', actions: '', attention: '', recommendations: '' }),
+    expect: only({ director: 404, liar: 404 }),
+  },
+  'POST /staff/creditor-reports/ai': { body: () => ({ creditor: randomUUID(), month: endedMonth() }), expect: only({ director: 404, liar: 404 }) },
+  'PUT /staff/creditor-reports/ai/:id': {
+    path: () => `/staff/creditor-reports/ai/${randomUUID()}`,
+    body: () => ({ decision: 'ACCEPTED' }),
+    expect: only({ director: 404, liar: 404 }),
+  },
+  'POST /staff/creditor-reports/send': {
+    body: () => ({ creditor: randomUUID(), month: endedMonth(), version: 1 }),
+    expect: only({ director: 404, liar: 404 }),
   },
   'POST /staff/reports/scheduled': {
     body: () => ({ title: 'Synthèse', frequency: 'WEEKLY', recipients: [randomUUID()] }),

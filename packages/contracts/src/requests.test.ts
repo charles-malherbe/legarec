@@ -382,6 +382,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /reports/ai-comment': [{ creditor: 'all', period: 'month' }],
     'PUT /reports/ai-comment/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
+    'PUT /creditor-reports': [{ creditor: 'md', month: '2026-11', synthesis: 'Un mois calme.', actions: '', attention: '', recommendations: '' }],
+    'POST /creditor-reports/ai': [{ creditor: 'md', month: '2026-11' }],
+    'PUT /creditor-reports/ai/:id': [{ decision: 'ACCEPTED' }, { decision: 'IGNORED' }, { decision: 'PENDING' }],
+    'POST /creditor-reports/send': [{ creditor: 'md', month: '2026-11', version: 2 }],
     'PUT /reports/scheduled/:id/settings': [{ title: 'Rapport mensuel', frequency: 'MONTHLY', recipients: ['cl'] }],
     'POST /members': [
       { firstName: 'Ana', lastName: 'Costa', role: 'CLAIMS_OFFICER', email: 'ac@legarec.fr' },
@@ -390,7 +394,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /members/:id': [{ firstName: 'Hugo', lastName: 'Benali', email: 'hb@legarec.fr' }],
     'PUT /members/:id/role': [{ role: 'CLAIMS_OFFICER' }],
     'POST /members/:id/disable': [{ reason: 'Départ', cases: 12 }],
-    'POST /members/:id/erase': [{ cases: 0, erase: true }, { cases: 12, erase: false }],
+    'POST /members/:id/erase': [
+      { cases: 0, erase: true },
+      { cases: 12, erase: false },
+    ],
     'POST /mailboxes/:id/remove': [{ address: 'lp@legarec.fr' }],
     'PUT /members/:id/extension': [{ extension: '104' }, { extension: null }],
     'PUT /settings/:scope/:id': [{ duration: '12 mois' }, { iban: '[IBAN DU COMPTE DÉDIÉ]' }, { dailyCap: true }],

@@ -2,17 +2,23 @@ import { portalLabel, REQUEST_BODIES, smsData, type SmsThread } from '@legarec/c
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
+import { aiSettings } from '../../ai/ai.jobs';
+import { smsDraftOutput } from '../../ai/prompts/sms-draft';
+import { SMS_DRAFT_SETTING } from '../../ai/sms.jobs';
 import { Staff } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
 import { Database } from '../../platform/database/database';
-import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { daysAgo, timeOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { MessageCaps } from '../reminders/message-caps';
 import type { StaffActor } from '../account/account.service';
+import { readAiSetup } from '../settings/services';
+import { SettingValues } from '../settings/values';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
@@ -47,6 +53,18 @@ const statusOf = (status: string): SmsThread['status'] => {
   return 'REMINDER';
 };
 
+/** The drafts of the assistant for the last SMS received of each conversation (`ai_suggestions`), the most recent first. */
+interface AiRow {
+  exchangeId: string | null;
+  caseId: string;
+  outcome: string;
+  output: unknown;
+}
+/** Twenty drafts an hour per colleague, as for the e-mails (question 373): the budget is the firm's. */
+const DRAFTS_PER_HOUR = 20;
+/** The text of an SMS, its spaces made one: the draft applied and sent as it was is the same text. */
+const plain = (text: string) => text.replace(/\s+/gu, ' ').trim();
+
 interface ThreadRow {
   id: string;
   case_id: string | null;
@@ -79,6 +97,7 @@ export class SmsController {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(MessageCaps) private readonly caps: MessageCaps,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   @Get()
@@ -120,6 +139,20 @@ export class SmsController {
             WHERE e.conversation_id = ANY(${ids}::uuid[])
           ) m WHERE m.position <= ${MESSAGES} ORDER BY m.occurred_at, m.id`
       : [];
+    // The drafts of the assistant (question 376), for the last SMS received of each conversation with a case.
+    const lastReceived = new Map<string, string>();
+    // Answered since (an SMS sent after it): its draft is no longer offered.
+    for (const item of messages)
+      if (item.direction === 'IN') lastReceived.set(item.conversation_id, item.id);
+      else lastReceived.delete(item.conversation_id);
+    const aiRows: AiRow[] = lastReceived.size
+      ? await tx.aiSuggestion.findMany({
+          where: { exchangeId: { in: [...lastReceived.values()] }, feature: 'SMS_DRAFT' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { exchangeId: true, caseId: true, outcome: true, output: true },
+        })
+      : [];
+    const draftsOn = lastReceived.size > 0 && (await this.draftsOn());
     const actor = me();
     const [stats] =
       actor.role === 'CLAIMS_OFFICER'
@@ -163,6 +196,7 @@ export class SmsController {
           unread: thread.unread_count,
           canAct: thread.can_act,
           canLift: thread.stopped && thread.can_act && thread.can_lift,
+          ai: this.smsAi(aiRows, thread, lastReceived.get(thread.id), draftsOn),
           next: thread.stopped ? 'Aucun : réponse STOP' : linked ? 'Selon le scénario' : '—',
           messages: messages
             .filter((item) => item.conversation_id === thread.id)
@@ -229,6 +263,54 @@ export class SmsController {
     await this.caps.check(row.exchange, 'SMS', body.capOverride);
     await this.outbox.add({ queue: 'sms', name: 'staff-sms', payload: { exchangeId: row.exchange } });
     if (thread.caseId) await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'SMS_SENT', 'SMS envoyé', NULL, 'info'::event_tone, false)`;
+    // The draft of the assistant for the SMS answered, sent as it was, changed, or left aside: said in its journal, once.
+    const draft = await this.lastDraft(id);
+    if (draft) {
+      const proposed = smsDraftOutput.safeParse(draft.output);
+      const same = proposed.success && plain(proposed.data.text) === plain(this.typed(body.text));
+      await tx.aiSuggestion.updateMany({
+        where: { id: draft.id, decision: 'PENDING' },
+        data: { decision: body.aiDraft ? (same ? 'ACCEPTED' : 'MODIFIED') : 'IGNORED' },
+      });
+    }
+  }
+
+  /**
+   * « Brouillon IA » (question 376): the draft of an answer to the last SMS received, asked to the assistant (docs/ia.md,
+   * advanced model), written by the worker and shown with the conversation, never sent: « Appliquer » puts it in the field,
+   * a colleague reads it and sends it through the confirmation. Only on a conversation with a case acted on, never to a
+   * number that answered STOP; off on the server or in Paramètres › Assistant IA: 409 AI_OFF.
+   */
+  @Post(':id/ai-draft')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async aiDraft(@Param('id') id: string) {
+    const { tx } = this.database;
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    if (!thread.caseId) throw new ApiError(422, 'NO_CASE');
+    if (!(await this.draftsOn())) throw new ApiError(409, 'AI_OFF');
+    const [stop] = await tx.$queryRaw<{ stopped: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM phone_opt_outs o JOIN conversations v ON o.phone = v.counterpart::text WHERE v.id = ${id}::uuid AND o.lifted_at IS NULL) AS stopped`;
+    if (stop?.stopped) throw conflict('STOPPED');
+    const last = await tx.exchange.findFirst({
+      where: { conversationId: id, direction: 'IN' },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    if (!last) throw notFound();
+    // Refused by a guard, or the budget spent: no other draft for this SMS, as the screen says.
+    const refused = await tx.aiSuggestion.findFirst({
+      where: { exchangeId: last.id, feature: 'SMS_DRAFT' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { outcome: true },
+    });
+    if (refused?.outcome === 'REFUSED_BY_GUARD' || refused?.outcome === 'OVER_BUDGET') throw conflict('AI_REFUSED');
+    const by = me().userId;
+    await this.limits.take({ name: 'ai-sms-draft', max: DRAFTS_PER_HOUR, seconds: 3600 }, by);
+    // A draft already proposed for this SMS: the worker does not call again.
+    await this.outbox.add({ queue: 'ai', name: 'sms-draft', payload: { exchange: last.id, by } });
   }
 
   @Post(':id/link')
@@ -281,6 +363,52 @@ export class SmsController {
     if (!row?.lifted) throw conflict('CHANGED');
     if (thread.caseId)
       await tx.$executeRaw`SELECT app.add_case_event(${thread.caseId}::uuid, 'SMS_STOP_LIFTED', 'STOP levé : SMS rétablis à la demande du débiteur', NULL, 'info'::event_tone, false)`;
+  }
+
+  /** The assistant is set up on the server and « Brouillons de réponse » switched on (Paramètres › Assistant IA). */
+  private async draftsOn(): Promise<boolean> {
+    const { tx } = this.database;
+    return (await readAiSetup(tx, this.config.NODE_ENV)) !== null && aiSettings(await SettingValues.read(tx), SMS_DRAFT_SETTING).on;
+  }
+
+  /** What the colleague typed: the SMS sent, without the link of the debtor's space and the STOP notice the screen adds. */
+  private typed(text: string): string {
+    let typed = plain(text);
+    if (typed.endsWith(STOP_NOTICE)) typed = typed.slice(0, -STOP_NOTICE.length).trim();
+    const link = portalLabel(this.config.DEBTOR_PORTAL_URL);
+    if (typed.endsWith(link)) typed = typed.slice(0, -link.length).trim();
+    return typed;
+  }
+
+  /** The last draft proposed for the last SMS received of a conversation, while nobody has decided on it. */
+  private async lastDraft(id: string) {
+    const { tx } = this.database;
+    const last = await tx.exchange.findFirst({
+      where: { conversationId: id, direction: 'IN' },
+      orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, caseId: true },
+    });
+    if (!last?.caseId) return null;
+    return tx.aiSuggestion.findFirst({
+      where: { exchangeId: last.id, caseId: last.caseId, feature: 'SMS_DRAFT', outcome: 'SUGGESTED', decision: 'PENDING' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, output: true },
+    });
+  }
+
+  /**
+   * The draft of the assistant for the last SMS received: the last one asked, or whether one may be asked. Refused by a
+   * guard or the budget spent: no other one for this SMS, which its colleague is shown. A conversation moved to another case since shows nothing.
+   */
+  private smsAi(rows: AiRow[], thread: ThreadRow, exchange: string | undefined, draftsOn: boolean): SmsThread['ai'] {
+    if (!thread.case_id || !exchange) return null;
+    const last = rows.find((row) => row.exchangeId === exchange && row.caseId === thread.case_id);
+    const written = last?.outcome === 'SUGGESTED' ? smsDraftOutput.safeParse(last.output) : null;
+    const draft = written?.success ? written.data.text : null;
+    const refused = last?.outcome === 'REFUSED_BY_GUARD' || last?.outcome === 'OVER_BUDGET';
+    const draftable = draftsOn && thread.can_act && !thread.stopped && draft === null && !refused;
+    // Refused for this SMS: said by « Brouillon IA indisponible », rather than a button that goes away.
+    return draft === null && !draftable && !(refused && thread.can_act) ? null : { draft, draftable };
   }
 
   /** A conversation read by whoever asks: 404 otherwise. */
