@@ -196,9 +196,77 @@ describe('the mailboxes', () => {
     expect((await call('director', 'PUT', `/${box.id}/auto-reply`, { text: '   ', until: null })).status).toBe(422);
   });
 
-  it('are never deleted from the application', async () => {
-    const box = (await list()).items[0]!;
-    expect((await call('director', 'DELETE', `/${box.id}`)).status).toBe(404);
+  it('are removed at OVH with their whole address typed again, then leave the list and stay in the history (10/12/2026)', async () => {
+    const name = local();
+    const address = `${name}@legarec.fr`;
+    await create('director', { local: name });
+    await worker.run();
+    const box = await boxOf(address);
+    await call('director', 'POST', `/${box.id}/redirections`, { to: 'suivi@exemple.test' });
+    await worker.run();
+    expect(box).toMatchObject({ removable: true, removing: false, problem: null });
+    expect((await call('director', 'POST', `/${box.id}/remove`, { address: 'autre@legarec.fr' })).status).toBe(422);
+    expect((await call('manager', 'POST', `/${box.id}/remove`, { address })).status).toBe(403);
+    expect((await call('developer', 'POST', `/${box.id}/remove`, { address })).status).toBe(204);
+    expect(await boxOf(address)).toMatchObject({ connection: 'REMOVING', removing: true, removable: false });
+    expect(await rows('SELECT password_cipher FROM mailboxes WHERE id = $1', [box.id])).toEqual([{ password_cipher: null }]);
+    // Nothing more changes on it meanwhile.
+    expect((await call('director', 'POST', `/${box.id}/password`)).body).toMatchObject({ code: 'MAILBOX_REMOVING' });
+    expect((await call('director', 'POST', `/${box.id}/remove`, { address })).body).toMatchObject({ code: 'MAILBOX_REMOVING' });
+    await worker.run();
+    expect(worker.mailboxes.accounts.has(name)).toBe(false);
+    expect([...worker.mailboxes.redirections.values()].filter((item) => item.from === address)).toEqual([]);
+    const after = await list();
+    expect(after.items.map((item) => item.address)).not.toContain(address);
+    expect(after.history.slice(0, 2).map((item) => item.what)).toEqual([
+      `Boîte e-mail supprimée chez OVH : ${address}`,
+      `Suppression d’une boîte e-mail demandée : ${address}`,
+    ]);
+    expect(await actions(box.id)).toEqual(['MAILBOX_CREATED', 'MAILBOX_REDIRECTION_ADDED', 'MAILBOX_REMOVAL_ASKED', 'MAILBOX_REMOVED']);
+    expect((await call('director', 'POST', `/${box.id}/remove`, { address })).status).toBe(404);
+    // The address may be given again.
+    expect((await create('director', { local: name })).status).toBe(200);
+  });
+
+  it('never remove recouvrement@, nor the mailbox of a collaborator still active or invited', async () => {
+    const shared = (await list()).items[0]!;
+    expect(shared.removable).toBe(false);
+    expect((await call('director', 'POST', `/${shared.id}/remove`, { address: shared.address })).status).toBe(403);
+    const name = local();
+    const address = `${name}@legarec.fr`;
+    const [holder] = await rows<{ id: string }>(
+      "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('CLAIMS_OFFICER', 'ACTIVE', 'Inès', 'Vidal', $1) RETURNING id",
+      [address],
+    );
+    const [box] = await rows<{ id: string }>(
+      "INSERT INTO mailboxes (address, kind, holder_id, size_mb, ovh_state) VALUES ($1, 'MEMBER', $2, 5000, 'DONE') RETURNING id",
+      [address, holder!.id],
+    );
+    expect((await boxOf(address)).removable).toBe(false);
+    expect((await call('director', 'POST', `/${box!.id}/remove`, { address })).body).toMatchObject({ code: 'HOLDER_ACTIVE' });
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [holder!.id]);
+    expect((await boxOf(address)).removable).toBe(true);
+    expect((await call('director', 'POST', `/${box!.id}/remove`, { address: address.toUpperCase() })).status).toBe(204);
+  });
+
+  it('are never made twice: for a collaborator who has one or for whom one is asked, nor at the address of a person', async () => {
+    const name = local();
+    const [person] = await rows<{ id: string }>(
+      "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('CLAIMS_OFFICER', 'ACTIVE', 'Paul', 'Simon', $1) RETURNING id",
+      [`${name}@legarec.fr`],
+    );
+    const id = person!.id;
+    expect((await list()).holders.map((item) => item.id)).toContain(id);
+    expect((await create('director', { local: name })).body).toMatchObject({ code: 'ADDRESS_OF_MEMBER' });
+    const [request] = await rows<{ id: string }>('INSERT INTO mailbox_requests (user_id, local, requested_by) VALUES ($1, $2, $3) RETURNING id', [
+      id,
+      name,
+      test.s.director,
+    ]);
+    expect((await create('director', { local: name, holderId: id })).body).toMatchObject({ code: 'HOLDER_HAS_REQUEST' });
+    expect((await create('director', { requestId: request!.id })).status).toBe(200);
+    expect((await list()).holders.map((item) => item.id)).not.toContain(id);
+    expect((await create('director', { local: name, holderId: id })).status).toBe(409);
   });
 });
 
@@ -391,7 +459,8 @@ describe('OVH', () => {
       const name = local();
       await create('director', { local: name });
       await refusing.run();
-      expect((await boxOf(`${name}@legarec.fr`)).connection).toBe('ERROR');
+      // Why, as the screen says it: the key lacks the rights, or the offer is full.
+      expect(await boxOf(`${name}@legarec.fr`)).toMatchObject({ connection: 'ERROR', problem: 'RIGHTS' });
       expect(await rows("SELECT failure FROM outbox WHERE name = 'mailbox-create' ORDER BY created_at DESC LIMIT 1")).toEqual([{ failure: 'OVH_REFUSED' }]);
     } finally {
       await refusing.stop();

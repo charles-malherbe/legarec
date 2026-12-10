@@ -3315,6 +3315,9 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "neverUsed": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -3332,7 +3335,8 @@
                           "sessions",
                           "twoFactorRequired",
                           "locked",
-                          "activity"
+                          "activity",
+                          "neverUsed"
                         ],
                         "additionalProperties": false
                       }
@@ -3515,6 +3519,50 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "members"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
+    "/staff/members/{id}/erase": {
+      "post": {
+        "operationId": "MembersController_remove",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "DELETED",
+                        "ANONYMIZED"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "outcome"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -10269,10 +10317,29 @@
                               "OK",
                               "PENDING",
                               "PASSWORD_NEEDED",
-                              "ERROR"
+                              "ERROR",
+                              "REMOVING"
                             ]
                           },
                           "protected": {
+                            "type": "boolean"
+                          },
+                          "problem": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "ADDRESS_EXISTS",
+                              "REFUSED",
+                              "RIGHTS",
+                              "NOT_FOUND",
+                              "TOO_MANY",
+                              "UNREACHABLE"
+                            ]
+                          },
+                          "removing": {
+                            "type": "boolean"
+                          },
+                          "removable": {
                             "type": "boolean"
                           },
                           "redirections": {
@@ -10324,6 +10391,9 @@
                           "sizeMb",
                           "connection",
                           "protected",
+                          "problem",
+                          "removing",
+                          "removable",
                           "redirections",
                           "autoReply"
                         ],
@@ -10632,6 +10702,29 @@
       },
       "delete": {
         "operationId": "MailboxesController_removeReply",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "mailboxes"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "TECHNICAL"
+          ]
+        }
+      }
+    },
+    "/staff/mailboxes/{id}/remove": {
+      "post": {
+        "operationId": "MailboxesController_remove",
         "parameters": [],
         "responses": {
           "204": {

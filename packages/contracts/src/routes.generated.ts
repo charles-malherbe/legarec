@@ -720,6 +720,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/members/{id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MembersController_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/members/{id}/enable": {
         parameters: {
             query?: never;
@@ -2155,6 +2171,22 @@ export interface paths {
         put: operations["MailboxesController_saveReply"];
         post?: never;
         delete: operations["MailboxesController_removeReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/mailboxes/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MailboxesController_remove"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5667,6 +5699,7 @@ export interface operations {
                                 what: string;
                                 when: string;
                             }[];
+                            neverUsed: boolean;
                         }[];
                         canInvite: boolean;
                         canDisable: boolean;
@@ -5768,6 +5801,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MembersController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        outcome: "DELETED" | "ANONYMIZED";
+                    };
+                };
             };
         };
     };
@@ -8481,8 +8536,12 @@ export interface operations {
                             usedMb: number;
                             sizeMb: number;
                             /** @enum {string} */
-                            connection: "OK" | "PENDING" | "PASSWORD_NEEDED" | "ERROR";
+                            connection: "OK" | "PENDING" | "PASSWORD_NEEDED" | "ERROR" | "REMOVING";
                             protected: boolean;
+                            /** @enum {string|null} */
+                            problem: "ADDRESS_EXISTS" | "REFUSED" | "RIGHTS" | "NOT_FOUND" | "TOO_MANY" | "UNREACHABLE" | null;
+                            removing: boolean;
+                            removable: boolean;
                             redirections: {
                                 id: string;
                                 /** Format: email */
@@ -8644,6 +8703,23 @@ export interface operations {
         };
     };
     MailboxesController_removeReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MailboxesController_remove: {
         parameters: {
             query?: never;
             header?: never;

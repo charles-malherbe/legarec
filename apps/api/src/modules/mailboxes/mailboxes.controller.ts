@@ -1,9 +1,10 @@
-import { issuedPassword, mailboxesData, newMailbox, REQUEST_BODIES, type Mailbox } from '@legarec/contracts';
+import { issuedPassword, mailboxesData, mailboxProblem, newMailbox, REQUEST_BODIES, type Mailbox } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { Staff, StaffOrDelegate } from '../../platform/access/access';
+import { RequiresProof } from '../../platform/access/proof';
 import { auditSentence } from '../../platform/audit/actions';
 import { Audit, type AuditEntry } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
@@ -47,12 +48,17 @@ interface BoxRow {
   protected: boolean;
   ovh_state: 'PENDING' | 'DONE' | 'FAILED';
   password_changed_at: Date | null;
+  removing: boolean;
+  ovh_error: string | null;
+  /** Its holder is still active or invited: disabled first. */
+  held: boolean;
 }
 
 /**
  * OVH MX Plan mailboxes of legarec.fr (Paramètres techniques › Boîtes e-mail). Each change is written by a function of
  * PostgreSQL that checks who acts, then done at OVH by the worker (`mailboxes.jobs.ts`): never an external call here, never
- * a deletion of a mailbox, never a password but once, and recouvrement@ only receives.
+ * a password but once, and recouvrement@ only receives. A mailbox is removed (10/12/2026) only once its holder has left,
+ * never recouvrement@, its whole address typed again and the identity proved: the worker removes it at OVH.
  */
 @ApiTags('mailboxes')
 @Controller('staff/mailboxes')
@@ -71,8 +77,9 @@ export class MailboxesController {
     const { tx } = this.database;
     const boxes = await tx.$queryRaw<BoxRow[]>`
       SELECT m.id, m.address::text AS address, m.kind::text AS kind, u.first_name || ' ' || u.last_name AS holder, m.size_mb, m.used_mb,
-        m.protected, m.ovh_state::text AS ovh_state, m.password_changed_at
-      FROM mailboxes m LEFT JOIN users u ON u.id = m.holder_id ORDER BY m.protected DESC, m.address`;
+        m.protected, m.ovh_state::text AS ovh_state, m.password_changed_at, m.removing, m.ovh_error,
+        coalesce(u.status <> 'DISABLED', false) AS held
+      FROM mailboxes m LEFT JOIN users u ON u.id = m.holder_id WHERE m.removed_at IS NULL ORDER BY m.protected DESC, m.address`;
     const [redirections, replies, collection] = await Promise.all([
       tx.mailboxRedirection.findMany({ where: { removing: false }, select: { id: true, mailboxId: true, target: true }, orderBy: { createdAt: 'asc' } }),
       tx.mailboxAutoReply.findMany({ where: { removing: false }, select: { mailboxId: true, text: true, until: true } }),
@@ -80,6 +87,7 @@ export class MailboxesController {
     ]);
     const connection = (box: BoxRow): Mailbox['connection'] => {
       if (box.ovh_state === 'FAILED') return 'ERROR';
+      if (box.removing) return 'REMOVING';
       if (box.ovh_state === 'PENDING') return 'PENDING';
       // recouvrement@ is read with the password of the vault (question 93); the others with the one drawn here.
       if (box.protected) return collection ? 'OK' : 'PASSWORD_NEEDED';
@@ -93,11 +101,11 @@ export class MailboxesController {
       SELECT r.id, h.first_name || ' ' || h.last_name AS holder, r.local, b.first_name || ' ' || b.last_name AS requested_by
       FROM mailbox_requests r JOIN users h ON h.id = r.user_id JOIN users b ON b.id = r.requested_by
       WHERE r.status = 'OPEN' ORDER BY r.created_at`;
-    // Those of the team whose address has no mailbox yet, and none asked for.
+    // Those of the team whose address has no mailbox yet (made, being made, or found at OVH), and none asked for.
     const holders = await tx.$queryRaw<{ id: string; name: string }[]>`
       SELECT u.id, u.first_name || ' ' || u.last_name AS name FROM users u
       WHERE u.role <> 'CREDITOR' AND u.status IN ('ACTIVE', 'INVITED') AND u.email::text LIKE ${`%${DOMAIN}`}
-        AND NOT EXISTS (SELECT 1 FROM mailboxes m WHERE m.address = u.email)
+        AND NOT EXISTS (SELECT 1 FROM mailboxes m WHERE (m.address = u.email OR m.holder_id = u.id) AND m.removed_at IS NULL)
         AND NOT EXISTS (SELECT 1 FROM mailbox_requests r WHERE r.user_id = u.id AND r.status = 'OPEN')
       ORDER BY u.last_name, u.first_name`;
     const history = await tx.$queryRaw<
@@ -119,6 +127,9 @@ export class MailboxesController {
         sizeMb: box.size_mb,
         connection: connection(box),
         protected: box.protected,
+        problem: box.ovh_state === 'FAILED' ? (mailboxProblem.safeParse(box.ovh_error).data ?? 'REFUSED') : null,
+        removing: box.removing,
+        removable: !box.protected && !box.held && (!box.removing || box.ovh_state === 'FAILED'),
         redirections: redirections.filter((item) => item.mailboxId === box.id).map(({ id, target }) => ({ id, to: target })),
         autoReply: replyOf(box.id),
       })),
@@ -153,7 +164,18 @@ export class MailboxesController {
       wanted = parsed.data;
     }
     if (!MAILBOX_SIZES.includes(wanted.sizeMb)) throw invalid({ fields: ['sizeMb'] });
-    if (await tx.mailbox.findFirst({ where: { address: `${wanted.local}${DOMAIN}` }, select: { id: true } })) throw conflict('ADDRESS_TAKEN');
+    const address = `${wanted.local}${DOMAIN}`;
+    // Never twice: the address, made here or found at OVH; the collaborator, who has one or for whom one is asked.
+    if (await tx.mailbox.findFirst({ where: { address, removedAt: null }, select: { id: true } })) throw conflict('ADDRESS_TAKEN');
+    if (wanted.holderId) {
+      if (await tx.mailbox.findFirst({ where: { holderId: wanted.holderId, removedAt: null }, select: { id: true } })) throw conflict('HOLDER_HAS_MAILBOX');
+      const asked = await tx.mailboxRequest.findFirst({ where: { userId: wanted.holderId, status: 'OPEN' }, select: { id: true } });
+      if (asked && asked.id !== body.requestId) throw conflict('HOLDER_HAS_REQUEST');
+    } else {
+      // The address of a person of the team is their own mailbox, never one of function.
+      const owner = await tx.user.findFirst({ where: { email: address, role: { not: 'CREDITOR' }, anonymizedAt: null }, select: { id: true } });
+      if (owner) throw conflict('ADDRESS_OF_MEMBER');
+    }
     const id = randomUUID();
     const password = drawMailboxPassword();
     const ring = await this.keys.ring('MAILBOX_SECRETS_KEY');
@@ -259,13 +281,44 @@ export class MailboxesController {
     await this.log({ action: 'MAILBOX_AUTO_REPLY_REMOVED', entity: { type: 'mailbox', id } });
   }
 
+  /**
+   * « Supprimer la boîte » (10/12/2026): its messages are erased for good at OVH, by the worker. Never recouvrement@ (403),
+   * never the mailbox of someone still active or invited (409 HOLDER_ACTIVE), the whole address typed again (422).
+   */
+  @Post(':id/remove')
+  @StaffOrDelegate('TECHNICAL', 'DIRECTOR')
+  @RequiresProof()
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@Param('id') id: string, @Body({ schema: bodies['POST /mailboxes/:id/remove'] }) { address }: In<'POST /mailboxes/:id/remove'>) {
+    const { tx } = this.database;
+    const box = await tx.mailbox.findFirst({
+      where: { id, removedAt: null },
+      select: { address: true, protected: true, removing: true, ovhState: true, holderId: true },
+    });
+    if (!box) throw notFound();
+    if (box.protected) throw forbidden();
+    if (box.removing && box.ovhState !== 'FAILED') throw conflict('MAILBOX_REMOVING');
+    if (box.holderId) {
+      const holder = await tx.user.findUnique({ where: { id: box.holderId }, select: { status: true } });
+      if (holder && holder.status !== 'DISABLED') throw conflict('HOLDER_ACTIVE');
+    }
+    if (address !== box.address.toLowerCase()) throw invalid({ fields: ['address'] });
+    await tx.$executeRaw`SELECT app.remove_mailbox(${id}::uuid, ${address}::citext)`;
+    await this.outbox.add({ queue: 'maintenance', name: 'mailbox-remove', payload: { mailboxId: id } });
+    await this.log({ action: 'MAILBOX_REMOVAL_ASKED', entity: { type: 'mailbox', id } });
+  }
+
   private log(entry: AuditEntry): Promise<void> {
     return this.audit.log(entry);
   }
 
+  /** A mailbox removed is gone; one being removed changes no more. */
   private async box(id: string): Promise<{ protected: boolean }> {
-    const found = await this.database.tx.mailbox.findUnique({ where: { id }, select: { protected: true } });
+    const found = await this.database.tx.mailbox.findFirst({ where: { id, removedAt: null }, select: { protected: true, removing: true } });
     if (!found) throw notFound();
+    if (found.removing) throw conflict('MAILBOX_REMOVING');
     return found;
   }
 

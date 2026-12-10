@@ -252,7 +252,7 @@ describe('rights of the roles inside', () => {
       // OVH mailboxes (lot R): read in Paramètres techniques, never the password; written by their functions.
       'mailbox_auto_replies SELECT (mailbox_id, ovh_state, removing, text, until, updated_at)',
       'mailbox_redirections SELECT (created_at, id, mailbox_id, ovh_state, removing, target)',
-      'mailboxes SELECT (address, created_at, created_by, holder_id, id, kind, on_behalf_of_id, ovh_state, password_changed_at, protected, size_mb, used_mb)',
+      'mailboxes SELECT (address, created_at, created_by, holder_id, id, kind, on_behalf_of_id, ovh_error, ovh_state, password_changed_at, protected, removed_at, removing, size_mb, used_mb)',
       'notification_preferences INSERT (email, in_app, kind, user_id)',
       'notification_preferences SELECT (email, in_app, kind, user_id)',
       'notification_preferences UPDATE (email, in_app)',
@@ -494,8 +494,8 @@ describe('rights of the roles inside', () => {
       'phone_opt_outs INSERT (phone, stopped_at)',
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by, stopped_at)',
-      'mailboxes SELECT (address, holder_id, id, imap_last_uid, imap_uidvalidity, kind, ovh_state, password_changed_at, password_cipher, protected, size_mb)',
-      'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_state, password_cipher, used_mb)',
+      'mailboxes SELECT (address, holder_id, id, imap_last_uid, imap_uidvalidity, kind, ovh_error, ovh_state, password_changed_at, password_cipher, protected, removed_at, removing, size_mb)',
+      'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_error, ovh_state, password_cipher, used_mb)',
       'users SELECT (creditor_id, email, extension, first_name, id, invited_by, last_name, role, status, two_factor_required)',
       // Watch of the BODACC: the notices kept and the days read; what a case knows of them, told by its function.
       'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',
@@ -575,7 +575,7 @@ describe('rights of the roles inside', () => {
       'scheduled_reports UPDATE (last_run_on)',
       'audit_log DELETE (*)',
       'audit_log INSERT (*)',
-      'audit_log SELECT (id, occurred_at)',
+      'audit_log SELECT (actor_id, id, occurred_at)',
       'auth_tokens DELETE (*)',
       'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
       'auth_tokens SELECT (expires_at, id, opened_at, purpose, session_id, token_hash, used_at, user_id)',
@@ -614,7 +614,7 @@ describe('rights of the roles inside', () => {
       'mailbox_redirections SELECT (id, mailbox_id, ovh_id, removing, target)',
       'mailbox_redirections UPDATE (ovh_state, removing, target)',
       'mailboxes INSERT (address, created_by, holder_id, id, kind, on_behalf_of_id, ovh_state, password_changed_at, password_cipher, size_mb, used_mb)',
-      'mailboxes UPDATE (ovh_state, password_changed_at, password_cipher, size_mb, used_mb)',
+      'mailboxes UPDATE (holder_id, kind, ovh_error, ovh_state, password_changed_at, password_cipher, removed_at, removing, size_mb, used_mb)',
       'notification_preferences DELETE (*)',
       'notification_preferences SELECT (user_id)',
       'notifications DELETE (*)',
@@ -664,7 +664,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, alert_phone, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -802,7 +802,9 @@ describe('rights of the roles inside', () => {
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by)',
-      'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_state, password_cipher, protected)',
+      'mailbox_auto_replies DELETE (*)',
+      'mailbox_redirections DELETE (*)',
+      'mailboxes SELECT (address, holder_id, id, kind, last_synced_at, ovh_error, ovh_state, password_cipher, protected, removed_at, removing)',
       // Watch of the BODACC: a notice told to a case, a suspension lifted (app.tell_insolvency, app.lift_insolvency), the
       // notices nobody needs any more (app.purge_insolvency_notices).
       'case_insolvencies INSERT (case_id, creditor_id, lift_reason, lifted_at, lifted_by, notice_id)',
@@ -1143,6 +1145,9 @@ describe('rights on the functions', () => {
       'remove_mailbox_auto_reply',
     ].map((name) => [name, ['staff']] as [string, string[]]),
     ['ovh_mail_keys', ['worker']],
+    // Removals of 10/12/2026: an account, a mailbox (then done at OVH by the worker); account_unused is theirs alone.
+    ...['remove_member', 'unused_members', 'remove_mailbox'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['mailbox_removed', ['worker']],
     // The mailboxes as OVH has them, read every night (question 239).
     ['record_ovh_mailbox', ['worker']],
     // Messages of the team (lot R).
@@ -1270,6 +1275,8 @@ describe('rights on the functions', () => {
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
       'my_display save_display',
+      // Removals of 10/12/2026.
+      'account_unused unused_members remove_member remove_mailbox mailbox_removed',
       'tell_insolvency lift_insolvency purge_insolvency_notices',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
       'ask_creditor_address withdraw_address_request',

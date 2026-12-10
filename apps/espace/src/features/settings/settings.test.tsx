@@ -387,8 +387,8 @@ describe('mailboxes', () => {
   it('sums up the mailboxes and brings forward those that need the Developer (07/12/2026)', async () => {
     openAs('dev', '/parametres/techniques/boites');
     const summary = await screen.findByRole('region', { name: 'Synthèse des boîtes' });
-    expect(within(summary).getByText('6')).toBeVisible();
-    expect(within(summary).getByText('5 / 6')).toBeVisible();
+    expect(within(summary).getByText('7')).toBeVisible();
+    expect(within(summary).getByText('6 / 7')).toBeVisible();
     const alert = screen.getByText('1 boîte à surveiller').closest('[role="alert"], [role="status"], div') as HTMLElement;
     expect(within(alert).getByText('mot de passe à mettre à jour')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Gérer la boîte hb@legarec.fr, à surveiller' }));
@@ -405,12 +405,37 @@ describe('mailboxes', () => {
     expect(screen.queryByRole('button', { name: 'Supprimer la boîte' })).toBeNull();
     expect((await call('dev', '/mailboxes/b1/password', {})).status).toBe(403);
   });
-  it('never deletes a mailbox from the application', async () => {
+  it('never deletes the mailbox of a collaborator still active, and says why (10/12/2026)', async () => {
     openAs('dev', '/parametres/techniques/boites');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : tg@legarec.fr' }));
-    expect(screen.getByText(/espace client OVH/)).toBeVisible();
+    expect(screen.getByText(/désactivez d’abord son compte dans Équipe/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /Supprimer la boîte/ })).toBeNull();
-    expect(await (await call('dev', '/mailboxes')).text()).toContain('tg@legarec.fr');
+    expect((await call('dev', '/mailboxes/b3/remove', { address: 'tg@legarec.fr' })).status).toBe(409);
+  });
+  it('deletes the mailbox of a collaborator who left, once its whole address is typed', async () => {
+    openAs('dev', '/parametres/techniques/boites');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : lp@legarec.fr' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer la boîte' }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    expect(dialog.getByText(/tous ses messages, effacés définitivement/)).toBeVisible();
+    const confirmButton = dialog.getByRole('button', { name: 'Supprimer la boîte' });
+    expect(confirmButton).toBeDisabled();
+    await userEvent.type(dialog.getByLabelText(/Adresse complète de la boîte/), 'lp@legarec.fr');
+    await userEvent.click(confirmButton);
+    expect(await screen.findByText('Suppression demandée à OVH.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Gérer : lp@legarec.fr' })).toBeNull();
+  });
+  it('says in French why a mailbox is refused, and offers no collaborator twice', async () => {
+    openAs('dev', '/parametres/techniques/boites');
+    await userEvent.click(await screen.findByRole('button', { name: /Créer une boîte/ }));
+    const holder = screen.getByLabelText(/Collaborateur/);
+    expect(within(holder).queryByRole('option', { name: /Lucas/ })).toBeNull();
+    server.use(http.post('/api/mailboxes', () => HttpResponse.json({ code: 'HOLDER_HAS_MAILBOX' }, { status: 409 })));
+    await userEvent.type(screen.getByLabelText(/^Adresse/), 'nf');
+    await userEvent.selectOptions(holder, 'nf');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la boîte' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Créer la boîte' }));
+    expect(await screen.findByText('Ce collaborateur a déjà une boîte : une seule boîte nominative par collaborateur.')).toBeVisible();
   });
   it('asks the Developer for a mailbox when a collaborator is invited', async () => {
     const person = { firstName: 'Ana', lastName: 'Costa' };

@@ -6,6 +6,7 @@ import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Settings.module.css';
+import { problemText, refusalText } from './mailboxMessages';
 import { EmailLink } from '../../app/EmailLink';
 
 const SHARED = 'recouvrement@legarec.fr';
@@ -16,19 +17,24 @@ const CONNECTION = {
   PENDING: ['En cours chez OVH', 'info'],
   PASSWORD_NEEDED: ['Mot de passe à mettre à jour', 'warning'],
   ERROR: ['Connexion impossible', 'danger'],
+  REMOVING: ['Suppression en cours', 'info'],
 } as const;
+/** Runs a confirmed change; a refusal of the API is said in French rather than « L’action n’a pas abouti ». */
+type Attempt = (work: () => Promise<unknown>) => Promise<void>;
 /** Share of the space used, and the tone of its bar: warned from 80 %, alarmed from 95 %. */
 const used = (item: Mailbox) => (item.sizeMb ? Math.min(100, Math.round((item.usedMb / item.sizeMb) * 100)) : 0);
 const spaceTone = (share: number) => (share >= 95 ? 'danger' : share >= 80 ? 'warning' : 'info');
 /** What a mailbox needs from the Developer, if anything: a password to type again, a connection, some space. */
 const trouble = (item: Mailbox) =>
-  item.connection === 'ERROR'
-    ? 'connexion impossible'
-    : item.connection === 'PASSWORD_NEEDED'
-      ? 'mot de passe à mettre à jour'
-      : used(item) >= 90
-        ? `presque pleine (${used(item)} %)`
-        : null;
+  item.problem
+    ? problemText(item.problem, item.removing)
+    : item.connection === 'ERROR'
+      ? 'connexion impossible'
+      : item.connection === 'PASSWORD_NEEDED'
+        ? 'mot de passe à mettre à jour'
+        : used(item) >= 90
+          ? `presque pleine (${used(item)} %)`
+          : null;
 const HISTORY_SHOWN = 10;
 const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString('fr-FR')} Go` : `${mb} Mo`);
 
@@ -42,6 +48,17 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [issued, setIssued] = useState<{ address: string; password: string } | null>(null);
   const [allHistory, setAllHistory] = useState(false);
+  const [refused, setRefused] = useState('');
+  const attempt: Attempt = async (work) => {
+    setRefused('');
+    try {
+      await work();
+    } catch (failure) {
+      const text = refusalText(failure);
+      if (text === null) throw failure;
+      setRefused(text);
+    }
+  };
   if (!data)
     return (
       <div className={layout.card}>
@@ -75,15 +92,16 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         { k: 'Taille', v: size(DEFAULT_SIZE) },
       ],
       confirmLabel: 'Créer la boîte',
-      onConfirm: async () => {
-        setIssued({
-          address: `${request.local}@legarec.fr`,
-          ...(await change('/mailboxes', {
-            body: { local: request.local, holderId: null, sizeMb: DEFAULT_SIZE, requestId: request.id },
-            schema: issuedPassword,
-          })),
-        });
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          setIssued({
+            address: `${request.local}@legarec.fr`,
+            ...(await change('/mailboxes', {
+              body: { local: request.local, holderId: null, sizeMb: DEFAULT_SIZE, requestId: request.id },
+              schema: issuedPassword,
+            })),
+          });
+        }),
     });
   const refuse = (request: Data['requests'][number]) =>
     confirm({
@@ -95,13 +113,19 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         { k: 'Adresse', v: `${request.local}@legarec.fr` },
       ],
       confirmLabel: 'Refuser la demande',
-      onConfirm: async () => {
-        await change(`/mailboxes/requests/${request.id}`, { method: 'DELETE' });
-        toast({ message: 'Demande refusée.' });
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          await change(`/mailboxes/requests/${request.id}`, { method: 'DELETE' });
+          toast({ message: 'Demande refusée.' });
+        }),
     });
   return (
     <>
+      {refused && (
+        <Alerte tone="danger" title="Action non faite" text={refused}>
+          <Bouton variant="secondary" size="sm" label="Masquer ce message" onPress={() => setRefused('')} />
+        </Alerte>
+      )}
       {issued && (
         <Alerte
           tone="warning"
@@ -185,7 +209,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         onAction={() => setCreating(true)}
         padding="none"
       >
-        {creating && <CreateForm data={data} onClose={() => setCreating(false)} onIssued={setIssued} />}
+        {creating && <CreateForm data={data} onClose={() => setCreating(false)} onIssued={setIssued} onRefused={setRefused} />}
         <Tableau
           caption="Boîtes e-mail"
           hideCaption
@@ -234,7 +258,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           ]}
         />
       </Carte>
-      {current && <Manage key={current.id} item={current} canEdit={canEdit} onIssued={setIssued} onClose={() => setOpenId(null)} />}
+      {current && <Manage key={current.id} item={current} canEdit={canEdit} attempt={attempt} onIssued={setIssued} onClose={() => setOpenId(null)} />}
       {data.history.length > 0 && (
         <Carte title="Historique des boîtes" description={`${data.history.length} action${data.history.length > 1 ? 's' : ''}, la plus récente en premier.`}>
           <ul className={layout.list}>
@@ -270,10 +294,12 @@ function CreateForm({
   data,
   onClose,
   onIssued,
+  onRefused,
 }: {
   data: { sizes: number[]; holders: { id: string; name: string }[] };
   onClose: () => void;
   onIssued: OnIssued;
+  onRefused: (text: string) => void;
 }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -300,8 +326,12 @@ function CreateForm({
           onIssued({ address, ...(await change('/mailboxes', { body: parsed.data, schema: issuedPassword })) });
           onClose();
         } catch (failure) {
-          if (!(failure instanceof ApiError) || failure.status !== 409) throw failure;
-          setError('Cette adresse existe déjà.');
+          const text = refusalText(failure);
+          if (text === null) throw failure;
+          // What concerns the address is said under it; the rest above the card.
+          const code = failure instanceof ApiError ? (failure.body as { code?: string; fields?: string[] } | undefined) : undefined;
+          if (code?.code === 'ADDRESS_TAKEN' || code?.code === 'ADDRESS_OF_MEMBER' || code?.fields?.includes('local')) setError(text);
+          else onRefused(text);
         }
       },
     });
@@ -337,7 +367,7 @@ function CreateForm({
   );
 }
 
-function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: boolean; onIssued: OnIssued; onClose: () => void }) {
+function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; canEdit: boolean; attempt: Attempt; onIssued: OnIssued; onClose: () => void }) {
   const region = useRef<HTMLDivElement>(null);
   // The panel opens below the list: bring the eyes and the keyboard to it.
   useEffect(() => {
@@ -363,10 +393,11 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
       body: 'Le nouveau mot de passe est généré par l’API, enregistré chiffré pour l’envoi des messages et affiché une seule fois. L’ancien cesse de fonctionner.',
       details: recap,
       confirmLabel: 'Changer le mot de passe',
-      onConfirm: async () => {
-        onIssued({ address: item.address, ...(await change(`/mailboxes/${item.id}/password`, { schema: issuedPassword })) });
-        after?.();
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          onIssued({ address: item.address, ...(await change(`/mailboxes/${item.id}/password`, { schema: issuedPassword })) });
+          after?.();
+        }),
     });
   const redirect = (target: string, id: string | null, after?: () => void) => {
     const parsed = redirectionTarget.safeParse(target.trim());
@@ -377,13 +408,14 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
       body: 'Les messages reçus sont transmis à l’adresse de destination.',
       details: [...recap, { k: 'Destination', v: parsed.data }],
       confirmLabel: id ? 'Modifier la redirection' : 'Créer la redirection',
-      onConfirm: async () => {
-        await change(`/mailboxes/${item.id}/redirections${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: { to: parsed.data } });
-        setTo('');
-        setEditing(null);
-        toast({ message: 'Redirection enregistrée.' });
-        after?.();
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          await change(`/mailboxes/${item.id}/redirections${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: { to: parsed.data } });
+          setTo('');
+          setEditing(null);
+          toast({ message: 'Redirection enregistrée.' });
+          after?.();
+        }),
     });
   };
   const dropRedirection = (id: string, target: string) =>
@@ -393,10 +425,11 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
       body: 'Les prochains messages ne seront plus transmis.',
       details: [...recap, { k: 'Destination', v: target }],
       confirmLabel: 'Supprimer la redirection',
-      onConfirm: async () => {
-        await change(`/mailboxes/${item.id}/redirections/${id}`, { method: 'DELETE' });
-        toast({ message: 'Redirection supprimée.' });
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          await change(`/mailboxes/${item.id}/redirections/${id}`, { method: 'DELETE' });
+          toast({ message: 'Redirection supprimée.' });
+        }),
     });
   const saveReply = (text: string, end: string, after?: () => void) =>
     confirm({
@@ -404,11 +437,12 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
       body: 'Elle est envoyée à chaque personne qui écrit à cette boîte.',
       details: [...recap, { k: 'Jusqu’au', v: end || 'Sans date de fin' }],
       confirmLabel: 'Enregistrer la réponse',
-      onConfirm: async () => {
-        await change(`/mailboxes/${item.id}/auto-reply`, { method: 'PUT', body: { text, until: end || null } });
-        toast({ message: 'Réponse automatique enregistrée.' });
-        after?.();
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          await change(`/mailboxes/${item.id}/auto-reply`, { method: 'PUT', body: { text, until: end || null } });
+          toast({ message: 'Réponse automatique enregistrée.' });
+          after?.();
+        }),
     });
   const dropReply = () =>
     confirm({
@@ -417,13 +451,31 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
       body: 'Les personnes qui écrivent à cette boîte ne recevront plus de réponse automatique.',
       details: recap,
       confirmLabel: 'Supprimer la réponse',
-      onConfirm: async () => {
-        await change(`/mailboxes/${item.id}/auto-reply`, { method: 'DELETE' });
-        setReply('');
-        setUntil('');
-        toast({ message: 'Réponse automatique supprimée.' });
-      },
+      onConfirm: () =>
+        attempt(async () => {
+          await change(`/mailboxes/${item.id}/auto-reply`, { method: 'DELETE' });
+          setReply('');
+          setUntil('');
+          toast({ message: 'Réponse automatique supprimée.' });
+        }),
     });
+  // « Supprimer la boîte » (10/12/2026): irreversible, its whole address typed again, the identity proved.
+  const removeBox = () =>
+    confirm({
+      tone: 'danger',
+      title: `Supprimer la boîte ${item.address} ?`,
+      body: 'La boîte est supprimée chez OVH avec tous ses messages, effacés définitivement ; ses redirections et sa réponse automatique aussi. Son mot de passe est effacé tout de suite. Cette action est irréversible.',
+      details: [...recap, { k: 'Espace utilisé', v: `${size(item.usedMb)} sur ${size(item.sizeMb)}` }],
+      typeToConfirm: { label: 'Adresse complète de la boîte', expected: item.address },
+      confirmLabel: 'Supprimer la boîte',
+      onConfirm: () =>
+        attempt(async () => {
+          await change(`/mailboxes/${item.id}/remove`, { body: { address: item.address } });
+          onClose();
+          toast({ message: 'Suppression demandée à OVH.' });
+        }),
+    });
+  const removing = item.connection === 'REMOVING';
   const departureText = 'Bonjour, je ne fais plus partie du cabinet. Votre message est transmis à recouvrement@legarec.fr. Legarec, 01 87 88 02 98.';
   const mark = (step: string) => () => setDone((current) => ({ ...current, [step]: true }));
   const steps = [
@@ -448,6 +500,10 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
             />
           )}
           {!canEdit && <Alerte tone="neutral" icon="lock" text="Lecture seule." />}
+          {item.problem && (
+            <Alerte tone="danger" title={item.removing ? 'Suppression refusée par OVH' : 'Refusé par OVH'} text={problemText(item.problem, item.removing)} />
+          )}
+          {removing && <Alerte tone="info" text="Suppression en cours chez OVH : la boîte disparaît de la liste une fois supprimée." />}
           <h3 className={layout.ficheTitle}>Redirections</h3>
           {item.redirections.length === 0 && <p className={layout.muted}>Aucune redirection.</p>}
           <ul className={layout.list}>
@@ -511,7 +567,7 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
               )}
             </>
           )}
-          {canEdit && !item.protected && (
+          {canEdit && !item.protected && !item.removing && (
             <>
               <h3 className={layout.ficheTitle}>Mot de passe</h3>
               <div>
@@ -540,7 +596,18 @@ function Manage({ item, canEdit, onIssued, onClose }: { item: Mailbox; canEdit: 
                   </li>
                 ))}
               </ol>
-              <p className={layout.hint}>La suppression d’une boîte se fait dans l’espace client OVH.</p>
+            </>
+          )}
+          {canEdit && !item.protected && !removing && (
+            <>
+              <h3 className={layout.ficheTitle}>Suppression</h3>
+              {item.removable ? (
+                <div>
+                  <Bouton variant="danger-outline" size="sm" label="Supprimer la boîte" onPress={removeBox} />
+                </div>
+              ) : (
+                <p className={layout.hint}>Le collaborateur de cette boîte est encore actif ou invité : désactivez d’abord son compte dans Équipe.</p>
+              )}
             </>
           )}
         </div>
