@@ -1084,6 +1084,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // The Facturation screen: as the credit notes. An invoice typed by hand for an unknown creditor is nothing (question 298).
   'GET /staff/billing': { expect: only({ director: 200, manager: 200, developer: 200 }) },
+  'GET /staff/billing/statistics': { expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
     expect: only({ director: 404, manager: 404, developer: 404 }),

@@ -1,3 +1,4 @@
+import { UnstyledButton } from '@mantine/core';
 import { wholeEuros } from '@legarec/contracts';
 import { Progression, type ProgressionProps } from './Progression';
 import css from './Indicateur.module.css';
@@ -15,6 +16,9 @@ export interface IndicateurProps extends LayoutProps {
   loading?: boolean;
   variant?: 'tile' | 'cell';
   size?: 'md' | 'lg';
+  /** The figure leads to what it counts: it becomes a button, `pressed` while that is what the page shows. */
+  onPress?: () => void;
+  pressed?: boolean;
 }
 
 export function Indicateur({
@@ -29,9 +33,11 @@ export function Indicateur({
   variant = 'tile',
   size = 'md',
   layout,
+  onPress,
+  pressed,
 }: IndicateurProps) {
-  return (
-    <div className={css.root} data-variant={variant} style={layout}>
+  const content = (
+    <>
       <span className={css.label}>{label}</span>
       {loading ? (
         <span data-skeleton className={css.skeleton} />
@@ -46,6 +52,15 @@ export function Indicateur({
           {wholeEuros(sub)}
         </span>
       )}
+    </>
+  );
+  return onPress ? (
+    <UnstyledButton className={css.root} data-variant={variant} style={layout} aria-pressed={pressed} onClick={onPress}>
+      {content}
+    </UnstyledButton>
+  ) : (
+    <div className={css.root} data-variant={variant} style={layout}>
+      {content}
     </div>
   );
 }
