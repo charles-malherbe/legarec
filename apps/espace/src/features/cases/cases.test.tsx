@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { addressChecks, resetCases } from '../../mocks/routes/cases';
+import { addressChecks, changedDetails, resetCases } from '../../mocks/routes/cases';
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
@@ -518,6 +518,29 @@ describe('case file', () => {
   });
   it('lists no exchange for the Developer, who reads no case', async () => {
     expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(403);
+  });
+  /** The card « Contact principal », found by its title. */
+  const contactCard = async () => within((await screen.findByRole('heading', { name: 'Contact principal' })).closest('section')!);
+  it('writes the address of the main contact on two lines, never all in capitals (11/12/2026)', async () => {
+    changedDetails.demo = {
+      siret: '51233487100088',
+      address: '14 AV DES TILLEULS',
+      postalCode: '69003',
+      city: 'LYON 3EME',
+      contactName: 'Julien Ferrand',
+      contactTitle: 'gérant',
+    };
+    openAs('cl', '/debiteurs/demo');
+    const card = await contactCard();
+    expect(card.getByText('14 Av des Tilleuls')).toBeVisible();
+    expect(card.getByText('69003 Lyon 3eme')).toBeVisible();
+  });
+  it('says nothing of a main contact nobody named (11/12/2026)', async () => {
+    changedDetails.demo = { siret: '51233487100088', address: '12 rue des Artisans', postalCode: '69007', city: 'Lyon', contactName: '', contactTitle: '' };
+    openAs('cl', '/debiteurs/demo');
+    await contactCard();
+    expect(screen.queryByText(/Aucun interlocuteur/iu)).toBeNull();
+    expect(screen.getByText('Contact principal non renseigné')).toBeVisible();
   });
   it('records a GDPR request', async () => {
     openAs('cl', '/debiteurs/demo');
