@@ -1,11 +1,13 @@
 import { callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
 import { openExternal, startCall } from '@legarec/platform';
 import { Alerte, Badge, Bouton, EtatListe, Icone, isShortcutBlocked, Onglets, PageHeader, Progression, Toolbar, useToast, type PageAction } from '@legarec/ui';
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
-import { useApi, useChange } from '../../app/data';
+import { useApi } from '../../app/data';
+import { CallsDemo, useCallsChange } from './callsDemo';
+import { demoCalls } from './demo';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { acwText, callReducer, clock, idle } from './callMachine';
@@ -38,9 +40,16 @@ export function CallsPage() {
   const [params, setParams] = useSearchParams();
   const campaign = params.get('campagne');
   const [choosing, setChoosing] = useState(false);
-  const { data, isPending, error, refetch } = useApi(callsData, campaign ? `/calls?campaign=${encodeURIComponent(campaign)}` : '/calls', {
+  const {
+    data: fetched,
+    isPending,
+    error,
+    refetch,
+  } = useApi(callsData, campaign ? `/calls?campaign=${encodeURIComponent(campaign)}` : '/calls', {
     refetchInterval: (query) => (query.state.data?.targets.some((item) => item.aiPending) ? SUMMARY_POLL_MS : false),
   });
+  // In production while the telephony is « Simulé » (11/12/2026): the examples in place of the queue.
+  const data = useMemo(() => (fetched?.demo ? demoCalls(fetched) : fetched), [fetched]);
   const choose = (id: string | null) => {
     setChoosing(false);
     setParams(
@@ -87,7 +96,11 @@ export function CallsPage() {
         </div>
       </>
     );
-  return <Workspace key={data.campaignId ?? 'day'} data={data} onRetry={() => void refetch()} campaignAction={change} campaignPanel={panel} />;
+  return (
+    <CallsDemo.Provider value={data.demo}>
+      <Workspace key={data.campaignId ?? 'day'} data={data} onRetry={() => void refetch()} campaignAction={change} campaignPanel={panel} />
+    </CallsDemo.Provider>
+  );
 }
 
 function Workspace({
@@ -103,7 +116,7 @@ function Workspace({
 }) {
   const scope = useCreditorScope();
   const toast = useToast();
-  const change = useChange();
+  const change = useCallsChange();
   const [state, dispatch] = useReducer(callReducer, data, (initial) => {
     const index = Math.max(
       0,
@@ -156,10 +169,11 @@ function Workspace({
   const dial = useCallback(
     (value: string) => {
       if (down) return;
-      startCall(value);
+      // The demonstration dials nothing: the call is only played on the screen.
+      if (!data.demo) startCall(value);
       dispatch({ type: 'dial' });
     },
-    [down],
+    [down, data.demo],
   );
   /**
    * The summary of the call just ended, asked to the assistant by « Résumer » once its recording was announced, never at
@@ -180,9 +194,9 @@ function Workspace({
   );
   const toggleCall = useCallback(() => {
     if (state.inCall) void change(`/calls/${current.caseId}/hangup`);
-    else if (!down && phone) startCall(phone.value);
+    else if (!down && phone && !data.demo) startCall(phone.value);
     if (state.inCall || !down) dispatch({ type: 'toggleCall' });
-  }, [change, current.caseId, down, phone, state.inCall]);
+  }, [change, current.caseId, data.demo, down, phone, state.inCall]);
   /** The announcement of the recording; confirmed after the call, « Résumer » is offered (question 362). */
   const announce = () => dispatch({ type: 'announce' });
   const onSaved = (label: string, sent: boolean) => {
@@ -283,6 +297,13 @@ function Workspace({
         ]}
       />
       {campaignPanel}
+      {data.demo && (
+        <Alerte
+          tone="info"
+          title="Démonstration"
+          text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : les débiteurs ci-dessous sont des exemples. Aucun numéro n’est composé et rien n’est enregistré dans un dossier."
+        />
+      )}
       <Toolbar
         label="Filtrer la file d'appels"
         tabsLabel="File d'appels"

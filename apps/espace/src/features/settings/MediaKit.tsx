@@ -5,12 +5,11 @@ import type { CSSProperties } from 'react';
 import css from './Settings.module.css';
 
 // The firm's media kit (édition de novembre 2026), as media.legarec.fr serves it: from the bucket, or from the copy
-// kept with Caddy (infra/media/marque). Its 12 logos, under the names of the kit, and its ZIP.
+// kept with Caddy (infra/media/marque). Its logos under the names of the kit (8: the vertical logo is not offered, 11/12/2026), and its ZIP.
 const BASE = 'https://media.legarec.fr/marque';
 const KIT = `${BASE}/legarec-kit-media.zip`;
 const LOGOS = [
   ['Logo horizontal', 'Usage principal : site, e-mails, documents', 'legarec-logo-horizontal'],
-  ['Logo vertical', 'Formats carrés, réseaux sociaux, signalétique', 'legarec-logo-vertical'],
   ['Emblème', 'Favicon, avatar, petits formats', 'legarec-embleme'],
 ] as const;
 const VERSIONS = [

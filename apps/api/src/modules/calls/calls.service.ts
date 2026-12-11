@@ -256,6 +256,8 @@ export class CallsService {
     const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length / 1000) : 0;
     const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
     const instance = settings.text('technical', 'secrets', 'instance');
+    // In production while the telephony is « Simulé » (11/12/2026): the page shows its examples, the queue is not sent.
+    const demo = this.config.NODE_ENV === 'production' && !(await readServices(tx, this.config.NODE_ENV)).telephony;
     return {
       // The campaign chosen, or the queue of the day without one (question 242).
       campaign: campaign?.name ?? DAY_CALLS,
@@ -265,9 +267,9 @@ export class CallsService {
       pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
       tcx,
       aiAfterCall,
-      targets: targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
+      targets: demo ? [] : targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
       active:
-        lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
+        !demo && lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
           ? { caseId: lastOpen.caseId, seconds: Math.max(0, Math.round((now.getTime() - lastOpen.startedAt.getTime()) / 1000)), announced: false, phone: '' }
           : null,
       colleagues: await colleaguesOf(tx, actor.userId),
@@ -280,6 +282,7 @@ export class CallsService {
         duration: average ? `${Math.floor(average / 60)} min ${String(average % 60).padStart(2, '0')}` : '—',
         corrected,
       },
+      demo,
     };
   }
 

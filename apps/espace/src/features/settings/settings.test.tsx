@@ -214,7 +214,10 @@ describe('media kit', () => {
     // The folder of the copy, listed without loading it.
     const kept = Object.keys(import.meta.glob('../../../../../infra/media/marque/*')).map((path) => `https://media.legarec.fr/marque/${path.split('/').pop()}`);
     expect(kept).toHaveLength(13);
-    expect(opened.mock.calls.map(([url]) => url).sort()).toEqual(kept.sort());
+    // The vertical logo is still kept with Caddy, but no longer offered (11/12/2026).
+    const offered = kept.filter((url) => !url.includes('logo-vertical'));
+    expect(offered).toHaveLength(9);
+    expect(opened.mock.calls.map(([url]) => url).sort()).toEqual(offered.sort());
     expect(previews.map((image) => image.getAttribute('src')).every((src) => kept.includes(src ?? ''))).toBe(true);
     expect(screen.queryByRole('button', { name: /^(SVG|PDF)/ })).toBeNull();
     expect(document.body.textContent).not.toMatch(/Inter ·|Bleu nuit/);

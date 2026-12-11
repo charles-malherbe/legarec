@@ -397,7 +397,7 @@ export const technicalGroups = (): SettingGroup[] => [
             select(
               'mode',
               'Mode de la téléphonie',
-              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est copié. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
+              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est copié ; la page Appels montre des données de démonstration. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
               SERVICE_MODE_OPTIONS.simulated,
             ),
             // Typed in Secrets et clés with the two keys of 3CX (05/12/2026).

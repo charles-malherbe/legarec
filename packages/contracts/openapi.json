@@ -10881,6 +10881,7 @@
                               "COLLECTION_MAILBOX_PASSWORD",
                               "TCX_API_CLIENT_ID",
                               "TCX_API_CLIENT_SECRET",
+                              "TCX_MCP_SECRET",
                               "AI_API_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
@@ -17737,6 +17738,9 @@
                         "corrected"
                       ],
                       "additionalProperties": false
+                    },
+                    "demo": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -17750,7 +17754,8 @@
                     "targets",
                     "active",
                     "colleagues",
-                    "stats"
+                    "stats",
+                    "demo"
                   ],
                   "additionalProperties": false
                 }
