@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetTemplates } from '../../mocks/routes/templates';
-import { mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs } from '../../testing';
 
 const server = mockApi();
 afterEach(() => resetTemplates());
@@ -14,12 +14,14 @@ const ask = async () => {
 };
 
 describe('« M’envoyer un test » of a template (question 210)', () => {
-  it('greys the test of a text template, which the API never sends', async () => {
+  it('sends the test of an SMS template to one’s personal mobile, asked first in Mon compte (11/12/2026)', async () => {
     openAs('cl', '/parametres/modeles/sms');
-    const button = await screen.findByRole('button', { name: 'M’envoyer un test' });
-    expect(button).toHaveAccessibleDescription('Bientôt disponible : l’envoi d’un test de SMS n’est pas encore relié à l’espace.');
-    await userEvent.click(button);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'M’envoyer un test' })).not.toHaveAttribute('data-soon');
+    await ask();
+    expect(await screen.findByText('Renseignez votre mobile personnel dans Mon compte : le test d’un SMS part à ce numéro.')).toBeVisible();
+    expect((await call('cl', '/account/profile', { personalMobile: '06 12 34 56 78' }, 'PUT')).status).toBe(204);
+    await ask();
+    expect(await screen.findByText('Test envoyé à votre mobile.')).toBeVisible();
   });
 
   it('sends the test of an e-mail template', async () => {

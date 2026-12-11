@@ -1141,7 +1141,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates/amiable/preview', body: { sample: 'bp' }, status: 200, answer: templatePreviewAsked },
   { as: 'officer', request: `GET /templates/previews/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/inconnu/test', status: 404, answer: code('NOT_FOUND') },
-  { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NOT_AVAILABLE') },
+  { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NO_MOBILE') },
   // « Envoyer » of a document (question 210): the documents of the two test sets differ; letters.test.ts holds the rest.
   { as: 'manager', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },

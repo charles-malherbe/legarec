@@ -1,12 +1,4 @@
-import {
-  administersOffice,
-  TEMPLATE_MAX_BYTES,
-  type Role,
-  type TemplateCheck,
-  type TemplateDetail,
-  type templatesData,
-  whileHidden,
-} from '@legarec/contracts';
+import { administersOffice, TEMPLATE_MAX_BYTES, type Role, type TemplateCheck, type TemplateDetail, type templatesData, whileHidden } from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import {
   blockOf,
@@ -263,6 +255,14 @@ export class TemplatesService {
     if (asked?.role !== 'DIRECTOR' && asked?.role !== 'COLLECTION_MANAGER') throw forbidden();
     const served = await servedTemplate(tx, id);
     if (!served) throw notFound();
+    if (served.item.kind === 'SMS') {
+      if (PLACEHOLDER.test(served.source)) throw conflict('TEMPLATE_INCOMPLETE');
+      // To one's own personal mobile (Mon compte), as an e-mail goes to one's own address (11/12/2026).
+      const [mine] = await tx.$queryRaw<{ mobile: string }[]>`SELECT mobile FROM app.personal_mobiles() WHERE user_id = app.user_id()`;
+      if (!mine) throw conflict('NO_MOBILE');
+      await this.outbox.add({ queue: 'sms', name: 'template-test-sms', payload: served.task });
+      return;
+    }
     if (served.item.kind !== 'EMAIL') throw conflict('NOT_AVAILABLE');
     if (PLACEHOLDER.test(served.source) || PLACEHOLDER.test(served.item.subject ?? '')) throw conflict('TEMPLATE_INCOMPLETE');
     if (firmIncomplete(emailConfigOf(await SettingValues.read(tx), this.config))) throw conflict('FIRM_INCOMPLETE');
