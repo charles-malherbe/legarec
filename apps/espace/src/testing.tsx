@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll } from 'vitest';
@@ -35,4 +36,14 @@ export function openAs(account: string, path: string) {
 export async function call(account: string, path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST') {
   setAccount(account);
   return fetch(`/api${path}`, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+// Choosing an option scrolls to it, which jsdom cannot.
+Element.prototype.scrollIntoView ??= () => undefined;
+/** Chooses in a `ChampChoix`, as one types: the option whose text holds what is typed. */
+export async function pick(field: HTMLElement, text: string) {
+  await userEvent.click(field);
+  await userEvent.clear(field);
+  await userEvent.type(field, text);
+  await userEvent.click(await screen.findByRole('option', { name: new RegExp(text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u') }));
 }

@@ -1,6 +1,6 @@
 import { caseChoices, companyName, formatCents, importDone, importReport, type ImportReport } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Champ, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, ChampChoix, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -104,12 +104,11 @@ function Importer({ creditors }: { creditors: { id: string; name: string }[] }) 
     <>
       <Carte title="1. Créancier">
         <div className={layout.form}>
-          <Champ
+          <ChampChoix
             label="Créancier"
-            type="select"
             required
             value={creditorId}
-            options={[{ value: '', label: 'Choisir' }, ...creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
+            options={creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))}
             onChange={(value) => {
               setCreditorId(value);
               // The same file, read again for the creditor chosen.

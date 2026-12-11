@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, pick } from '../../testing';
 import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
@@ -209,8 +209,9 @@ describe('e-mails', () => {
     const panel = within(await screen.findByRole('region', { name: 'Transférer le message' }));
     const forward = panel.getByRole('button', { name: 'Transférer' });
     expect(forward).toBeDisabled();
-    await userEvent.selectOptions(await panel.findByRole('combobox', { name: 'Collègue' }), 'Marie DUBREUIL');
-    expect(panel.queryByRole('option', { name: 'Nora PETIT' })).toBeNull();
+    await pick(await panel.findByRole('combobox', { name: 'Collègue' }), 'Marie DUBREUIL');
+    await userEvent.click(panel.getByRole('combobox', { name: 'Collègue' }));
+    expect(screen.queryByRole('option', { name: 'Nora PETIT' })).toBeNull();
     await userEvent.type(panel.getByRole('textbox', { name: /Note/ }), 'Pour information');
     await userEvent.click(forward);
     const dialog = await inDialog();
@@ -292,7 +293,7 @@ describe('SMS', () => {
     openAs('cl', '/sms');
     await userEvent.click(await screen.findByRole('tab', { name: /Non rattachés/ }));
     await userEvent.type(await screen.findByLabelText('Rattacher à un dossier'), 'batiplus');
-    await userEvent.click(await screen.findByRole('button', { name: 'Rattacher à Bâtiplus SAS' }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Bâtiplus SAS/ }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Rattacher' }));
     await waitFor(() => expect(screen.getByRole('tab', { name: /Non rattachés/ })).toHaveTextContent('0'));
   });

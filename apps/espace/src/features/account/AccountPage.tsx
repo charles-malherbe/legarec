@@ -22,6 +22,7 @@ import {
   Carte,
   Case,
   Champ,
+  ChampChoix,
   CodesSecours,
   EtatListe,
   Icone,
@@ -179,9 +180,8 @@ function Profile({ data }: { data: AccountData }) {
                 void saveAbsence();
               }}
             >
-              <Champ
+              <ChampChoix
                 label="Remplaçant"
-                type="select"
                 value={absence.substituteId}
                 options={[{ value: '', label: 'Aucun' }, ...data.substitutes.map((item) => ({ value: item.id, label: fullName(item.name) }))]}
                 onChange={(substituteId) => setAbsence({ ...absence, substituteId })}

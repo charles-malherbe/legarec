@@ -19,7 +19,7 @@ import {
   siretText,
   type NewCase,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
@@ -285,11 +285,14 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       <Carte title="1. Créancier">
         <div className={layout.stack}>
           <div className={layout.form}>
-            {field('creditorId', 'Créancier', {
-              type: 'select',
-              required: true,
-              options: [{ value: '', label: 'Choisir' }, ...choices.creditors.map((creditor) => ({ value: creditor.id, label: companyName(creditor.name) }))],
-            })}
+            <ChampChoix
+              label="Créancier"
+              required
+              value={form.creditorId}
+              error={errors.creditorId}
+              options={choices.creditors.map((creditor) => ({ value: creditor.id, label: companyName(creditor.name) }))}
+              onChange={(creditorId) => set({ creditorId })}
+            />
             {field('externalReference', 'Réf. créancier', { optional: true, help: 'Numéro de client chez le créancier' })}
           </div>
           {mandate && (
@@ -552,9 +555,8 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
         <Carte title="5. Suivi">
           <div className={layout.stack}>
             <div className={layout.form}>
-              <Champ
+              <ChampChoix
                 label="Gestionnaire"
-                type="select"
                 value={officer}
                 help={choices.mayAssign && user.role !== 'DIRECTOR' && officer && officer !== 'me' ? 'Attribution pour le compte du Directeur' : undefined}
                 options={[
