@@ -1,5 +1,5 @@
 import { formatDate, PROOF_LABELS, PROVIDER_LABELS, type SendingProof } from '@legarec/contracts';
-import { Badge, Bouton, useToast } from '@legarec/ui';
+import { Badge, Bouton, useFenetre, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { DocumentPreview } from '../documents/DocumentPreview';
@@ -9,6 +9,7 @@ import css from '../documents/Documents.module.css';
 /** « Preuves d’envoi » of a case (11/12/2026): each file opened under its line, or downloaded; each reading is noted. */
 export function SendingProofs({ proofs }: { proofs: SendingProof[] }) {
   const toast = useToast();
+  const openWindow = useFenetre();
   const [open, setOpen] = useState<string | null>(null);
   const save = async (id: string) => {
     try {
@@ -41,6 +42,27 @@ export function SendingProofs({ proofs }: { proofs: SendingProof[] }) {
                 ariaLabel={`${open === key ? 'Fermer l’aperçu' : 'Aperçu'} : ${name}`}
                 expanded={open === key}
                 onPress={() => setOpen(open === key ? null : key)}
+              />
+              <Bouton
+                variant="secondary"
+                size="sm"
+                label="Ouvrir dans une fenêtre"
+                ariaLabel={`Ouvrir dans une fenêtre : ${name}`}
+                title="Pour la comparer à un autre document"
+                onPress={() =>
+                  openWindow({
+                    id: key,
+                    title: name,
+                    content: (
+                      <DocumentPreview
+                        fill
+                        wide
+                        path={proofPath(proof.id)}
+                        item={{ id: proof.id, name: PROOF_LABELS[proof.kind], kind: proof.fileKind, state: 'RECEIVED', auditedReading: false }}
+                      />
+                    ),
+                  })
+                }
               />
               <Bouton
                 variant="secondary"

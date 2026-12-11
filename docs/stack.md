@@ -9,6 +9,7 @@
 - **TanStack Table 9** (`@tanstack/react-table`) en direct, sans surcouche, affiché avec le `Table` de Mantine. Code v9 : `useTable` (pas `useReactTable`), fonctionnalités et modèles de lignes déclarés explicitement (`tableFeatures`), pas d'export `legacy`. Tout le câblage dans le composant `Tableau` de `packages/ui`.
 - **FullCalendar** pour l'agenda des relances (jour, semaine, mois, liste ; français). Extensions gratuites (MIT) uniquement. Alternative à évaluer : `@mantine/schedule` (voir `QUESTIONS.md`).
 - **@mantine/charts** (Recharts 3) pour les graphiques ; Recharts directement si un type manque.
+- **mantine-doc-viewer** (avec pdf.js) pour lire un document, **@gfazioli/mantine-window** pour en comparer deux, **@mantine/nprogress** pour la barre de progression (11/12/2026).
 - **@mantine/spotlight** pour la recherche rapide (« / ») et la palette de commandes (à la place de cmdk depuis le 11/12/2026).
 - TanStack Query (appels API), React Router, MSW (données simulées tant que l'API n'existe pas).
 - Types : `packages/contracts` (schémas Zod) est la seule source ; MSW, formulaires et API s'appuient dessus.

@@ -87,21 +87,12 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.canvas {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.canvas[hidden] {
-  display: none;
-}
-.pager {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  color: var(--text-2);
+.viewer[data-fill] {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }
 /* The preview: one column beside the list; under it (768 to 1599 px), the sheet beside its details. */
 .details {
