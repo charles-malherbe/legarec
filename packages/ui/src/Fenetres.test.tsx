@@ -1,6 +1,5 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
 import { expect, it } from 'vitest';
 import { FenetresProvider, useFenetre } from './Fenetres';
 import { axeViolations, renderUi } from './testing';
@@ -15,11 +14,9 @@ function Openers() {
 }
 const start = () =>
   renderUi(
-    <MemoryRouter>
-      <FenetresProvider>
-        <Openers />
-      </FenetresProvider>
-    </MemoryRouter>,
+    <FenetresProvider>
+      <Openers />
+    </FenetresProvider>,
   );
 const opened = () => screen.queryAllByRole('dialog').map((node) => node.getAttribute('aria-label'));
 

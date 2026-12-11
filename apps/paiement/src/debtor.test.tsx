@@ -7,10 +7,12 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import QRCode from 'qrcode';
 import { MemoryRouter } from 'react-router';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app/App';
 import { handlers, openSession, resetDebtors, unverified } from './mocks/handlers';
 
+// The viewer draws on a canvas jsdom has not.
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({ default: ({ name }: { name: string }) => <div role="region" aria-label={name} /> }));
 // The calendar of a date field asks the State for its public holidays: never the real register in a test.
 const server = setupServer(
   ...handlers,
@@ -309,6 +311,16 @@ it('downloads the PDF of a plan and of a receipt', async () => {
   } finally {
     HTMLAnchorElement.prototype.click = click;
   }
+});
+it('reads the plan and a receipt on the spot (11/12/2026)', async () => {
+  open('/espace/echeancier', 'durand');
+  await userEvent.click(await screen.findByRole('button', { name: /LGR-2026-00204/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Voir : l’échéancier' }));
+  expect(await screen.findByRole('region', { name: 'l’échéancier' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Fermer : l’échéancier' }));
+  expect(screen.queryByRole('region', { name: 'l’échéancier' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: /^Voir : la quittance de/ }));
+  expect(await screen.findByRole('region', { name: /^la quittance de/ })).toBeVisible();
 });
 it('downloads the copy of an invoice under its number, and says when there is none yet (question 271)', async () => {
   const saved: string[] = [];
