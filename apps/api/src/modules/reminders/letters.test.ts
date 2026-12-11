@@ -1,4 +1,4 @@
-import { ADDRESS_CHECK_REQUEST, caseDetail, firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
+import { ADDRESS_CHECK_REQUEST, caseDetail, firmGroups, isValidSiret, publicHolidays, sirenGroups, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -1408,7 +1408,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // Two letters written: the copy, then the original that leaves.
     expect(pages).toHaveLength(2);
     expect(readable(pages[0]!)).not.toContain(found.code);
-    expect(readable(pages[1]!)).toContain(`SIREN ${found.siret.slice(0, 9)} · Code de paiement ${found.code}`);
+    expect(readable(pages[1]!)).toContain(`SIREN ${sirenGroups(found.siret.slice(0, 9))} · Code de paiement ${found.code}`);
     expect(document.contains_access_code).toBe(false);
     const [kept] = await rows<{ storage_key: string }>('SELECT storage_key FROM documents WHERE id = $1', [document.id]);
     expect(posted.equals(await storageFor(test.config).read(kept!.storage_key))).toBe(false);
