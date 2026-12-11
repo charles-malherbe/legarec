@@ -431,7 +431,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -449,10 +449,6 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Litige, Réglés. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
-          },
-          {
-            kind: 'p',
-            text: 'L’onglet « Échanges » ([Débiteurs › Échanges](/debiteurs?onglet=echanges)) réunit les courriers simples et recommandés, les e-mails (relances et messages des collaborateurs, envoyés et reçus) et les SMS (envoyés et reçus) de tous les dossiers que vous lisez, les plus récents en tête : Date, Débiteur et référence (le lien ouvre l’onglet « Échanges » de la fiche), Créancier, Canal (« Courrier », « LRAR », « E-mail envoyé », « E-mail reçu », « SMS envoyé », « SMS reçu »), Objet ou extrait, Auteur, État (mêmes libellés que la fiche, « Reçu » pour un message reçu) et Suivi (numéro de suivi La Poste, « Voir l’accusé de réception », « Ouvrir la conversation »). Les filtres Canal, Sens (Envoyés, Reçus), État et Période (trois derniers mois par défaut) l’affinent, avec le créancier choisi en haut de l’écran ; la recherche trouve un débiteur, une référence, un numéro de suivi, une adresse e-mail ou un numéro de téléphone. « Exporter » télécharge la liste filtrée (noté au journal d’audit). Le Développeur, qui ne lit aucun dossier, n’y voit rien. Voir [Suivre un courrier ou une lettre recommandée](/aide/envoyer-une-relance#suivi-courrier).',
           },
           {
             kind: 'p',
@@ -831,7 +827,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -923,10 +919,6 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
-          },
-          {
-            kind: 'p',
-            text: 'Pour suivre tous les courriers à la fois, ouvrez [Débiteurs › Échanges](/debiteurs?onglet=echanges) et choisissez le canal « Courrier » ou « LRAR » : chaque ligne donne le dossier, l’état, le numéro de suivi et le dernier événement daté (« avisé le 14/11, en instance au bureau de poste », « distribué le … », « retour à l’expéditeur le … »), et l’accusé de réception s’il est arrivé. La recherche trouve un numéro de suivi ou l’adresse d’un débiteur. L’état se met à jour seul : MySendingBox prévient l’application à chaque étape, et toutes les 6 heures l’application redemande à MySendingBox, puis à La Poste, où en sont les courriers partis depuis moins de 60 jours ; aucun bouton n’est nécessaire.',
           },
           {
             kind: 'note',
