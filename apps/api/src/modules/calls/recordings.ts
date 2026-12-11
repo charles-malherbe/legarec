@@ -24,7 +24,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /**
  * The recordings of the calls (question 245; decision of 25/11/2026, question 117): once the sheet of a call says that its
  * recording was announced, the worker reads it at 3CX (as the summary of the call does), encrypts it with the vault and
- * puts it in the bucket `legarec-enregistrements`, then writes its row. Without that bucket, named and with its keys,
+ * puts it in the bucket `legarec-appels`, then writes its row. Without that bucket, named and with its keys,
  * nothing is read nor copied (question 383): the recording stays at 3CX. Never a recording without its announcement;
  * nothing is deleted at 3CX, which keeps its copy only a few days (decision of 26/11/2026). Harmless when run again: one
  * row per call.

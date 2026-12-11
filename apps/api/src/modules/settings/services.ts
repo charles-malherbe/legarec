@@ -27,7 +27,7 @@ export interface ServiceSetup {
   /** Production only, both together, with the two keys of the vault. */
   bucket: BucketPlace | null;
   /**
-   * The bucket `legarec-enregistrements` (question 383), in the region of the documents: production only, with its own two
+   * The bucket `legarec-appels` (question 383), in the region of the documents: production only, with its own two
    * keys of the vault. Without it, no recording of a call is copied.
    */
   recordings: BucketPlace | null;

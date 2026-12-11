@@ -23,7 +23,7 @@ export const SERVICE_SETTINGS = {
   AI_PRICE_TRANSCRIPTION: 'technical.assistant.price-transcription',
   S3_DOCUMENTS_BUCKET: 'technical.stockage.bucket',
   S3_REGION: 'technical.stockage.region',
-  // The bucket `legarec-enregistrements` (question 383): without it, no recording of a call is copied.
+  // The bucket `legarec-appels` (question 383): without it, no recording of a call is copied.
   S3_RECORDINGS_BUCKET: 'technical.stockage.recordings-bucket',
 } as const;
 export type ServiceSettingName = keyof typeof SERVICE_SETTINGS;

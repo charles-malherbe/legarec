@@ -48,7 +48,7 @@ const telephony: Telephony = {
   recording: (query) => (searched.push(query), recording()),
   presence: () => Promise.resolve([]),
 };
-/** Stands for the bucket `legarec-enregistrements`: a folder of this test, there or not as the test wants it. */
+/** Stands for the bucket `legarec-appels`: a folder of this test, there or not as the test wants it. */
 const bucketDir = join(tmpdir(), `legarec-recordings-${randomUUID()}`);
 const bucket = new Folder(bucketDir);
 let bucketThere = true;
