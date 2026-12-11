@@ -111,16 +111,10 @@ export class AccountService {
 
   // ---------------------------------------------------------------- Profile, in the transaction of the request
 
-  /** Noted: the journal and the histories show the name of whoever acts. */
-  async saveProfile(actor: StaffActor, body: { firstName: string; lastName: string; personalMobile?: string }): Promise<void> {
-    const { tx } = this.database;
-    const { personalMobile, ...names } = body;
-    const { count } = await tx.user.updateMany({ where: { id: actor.userId, NOT: names }, data: names });
-    if (count) await this.audit.log({ action: 'NAME_CHANGED' });
-    if (personalMobile === undefined) return;
-    // Stored as « +33612345678 »; the contract has checked it is a number (11/12/2026).
+  /** The personal mobile alone: nobody changes their own name (11/12/2026). Stored as « +33612345678 », checked by the contract. */
+  async saveProfile({ personalMobile }: { personalMobile: string }): Promise<void> {
     const wanted = personalMobile === '' ? null : phoneE164(personalMobile);
-    const [row] = await tx.$queryRaw<{ changed: boolean }[]>`SELECT app.set_personal_mobile(${wanted}) AS changed`;
+    const [row] = await this.database.tx.$queryRaw<{ changed: boolean }[]>`SELECT app.set_personal_mobile(${wanted}) AS changed`;
     if (row?.changed) await this.audit.log({ action: 'PERSONAL_MOBILE_CHANGED' });
   }
 

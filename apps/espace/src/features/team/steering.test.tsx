@@ -136,6 +136,18 @@ describe('members', () => {
     expect(await screen.findByText('Compte modifié.')).toBeVisible();
     expect(await screen.findByRole('button', { name: 'Gérer : Hugo BENALI-ROUX' })).toBeVisible();
   });
+  it('lets nobody correct their own name, but a Director (11/12/2026)', async () => {
+    openAs('cl', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Camille LAURENT' }));
+    const own = within(screen.getByRole('region', { name: 'Compte de Camille LAURENT' }));
+    expect(own.queryByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeNull();
+  });
+  it('lets a Director correct their own name', async () => {
+    openAs('ad', '/equipe');
+    await userEvent.click(await screen.findByRole('button', { name: 'Gérer : Marie DUBREUIL' }));
+    const own = within(screen.getByRole('region', { name: 'Compte de Marie DUBREUIL' }));
+    expect(own.getByRole('button', { name: 'Corriger le nom ou l’adresse' })).toBeVisible();
+  });
   it('moves the address of a creditor account, and says when it is taken', async () => {
     openAs('ad', '/equipe');
     await userEvent.click(await screen.findByRole('tab', { name: /Créanciers/ }));

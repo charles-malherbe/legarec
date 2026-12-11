@@ -213,6 +213,8 @@ export class MembersService {
     // The accounts of the creditors are none of the Developer's, even when the delegation shows them the creditors (question 275).
     if (!found || found.anonymizedAt || (found.role === 'CREDITOR' && actor.role === 'DEVELOPER')) throw notFound();
     if (found.role === 'DIRECTOR' && actor.role !== 'DIRECTOR') throw forbidden();
+    // Nobody changes their own name, but a Director, whom nobody else may change (11/12/2026).
+    if (id === actor.userId && found.role !== 'DIRECTOR') throw forbidden();
     const moved = body.email !== found.email.toLowerCase();
     if (moved && found.role !== 'CREDITOR') throw invalid({ fields: ['email'] });
     if (!moved && body.firstName === found.firstName && body.lastName === found.lastName) return;

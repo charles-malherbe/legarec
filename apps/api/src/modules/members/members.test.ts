@@ -573,6 +573,20 @@ describe('changes', () => {
   const nameOf = async (id: string) =>
     (await rows<{ first_name: string; last_name: string; email: string }>('SELECT first_name, last_name, email FROM users WHERE id = $1', [id]))[0]!;
 
+  it('lets nobody correct their own name, but a Director (11/12/2026)', async () => {
+    for (const [as, id, status] of [
+      ['manager', test.s.manager, 403],
+      ['developer', test.s.developer, 403],
+      ['director', test.s.director, 204],
+    ] as const) {
+      const before = await nameOf(id);
+      expect((await call(as, 'PUT', `/${id}`, { firstName: 'Autre', lastName: 'Nom', email: before.email })).status, as).toBe(status);
+      const after = await nameOf(id);
+      expect(after, as).toEqual(status === 204 ? { first_name: 'Autre', last_name: 'Nom', email: before.email } : before);
+      await rows('UPDATE users SET first_name = $2, last_name = $3 WHERE id = $1', [id, before.first_name, before.last_name]);
+    }
+  });
+
   it('corrects the names of a collaborator, notes it, and for the manager on behalf of the Director', async () => {
     const id = (
       await rows<{ id: string }>(

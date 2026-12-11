@@ -664,18 +664,13 @@ it('checks password rules', () => {
 });
 
 describe('my account', () => {
-  it.each(['cl', 'ad'])('changes my first and last names, everywhere they show (%s, 05/12/2026)', async (account) => {
+  it.each(['cl', 'ad'])('shows my first and last names, which I cannot change (%s, 11/12/2026)', async (account) => {
     setAccount(account);
     open('/compte?onglet=profil');
-    const first = await screen.findByLabelText('Prénom', {}, { timeout: 5000 });
-    await userEvent.clear(first);
-    await userEvent.type(first, 'Léa');
-    await userEvent.clear(screen.getByLabelText('Nom'));
-    await userEvent.type(screen.getByLabelText('Nom'), 'Martin');
-    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByText('Profil enregistré.')).toBeVisible();
-    expect(screen.getByLabelText('Prénom')).toHaveValue('Léa');
-    expect(await screen.findAllByText(/Léa Martin/)).not.toHaveLength(0);
+    expect(await screen.findByLabelText('Prénom', {}, { timeout: 5000 })).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Nom')).toHaveAttribute('readonly');
+    // What remains mine to change: my personal mobile.
+    expect(screen.getByLabelText(/Mobile personnel/)).not.toHaveAttribute('readonly');
   });
   it('opens on my profile, and from the menu of the account on any tab (05/12/2026)', async () => {
     setAccount('cl');

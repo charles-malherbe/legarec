@@ -74,7 +74,6 @@ const passwordError = (error: unknown) => {
 export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
-  // The profile first: one comes here to change one's name (05/12/2026).
   const [asked, setTab] = useTabParam(SLUGS, 'profil');
   // The Developer sees no case, hence no figure of one's own.
   const tabs = TABS.filter(([id]) => id !== 'activite' || user.role !== 'DEVELOPER');
@@ -100,22 +99,26 @@ export function AccountPage() {
   );
 }
 
+/** Nobody changes their own name here (11/12/2026). */
+const STAFF_NAME = 'Pour une correction, adressez-vous au Directeur.';
+const DIRECTOR_NAME = 'Se corrige dans Paramètres › Comptes utilisateurs.';
+
 function Profile({ data }: { data: AccountData }) {
   const user = useCurrentUser();
   const change = useChange();
   const toast = useToast();
-  const [names, setNames] = useState({ firstName: user.firstName, lastName: user.lastName, personalMobile: data.personalMobile ?? '' });
+  const [mobile, setMobile] = useState(data.personalMobile ?? '');
   const [absence, setAbsence] = useState(data.absence);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const saveNames = async () => {
-    const found = issues(profileForm, names);
+  const saveProfile = async () => {
+    const found = issues(profileForm, { personalMobile: mobile });
     setErrors(found ?? {});
     if (found) return;
-    const before = { firstName: user.firstName, lastName: user.lastName, personalMobile: data.personalMobile ?? '' };
-    await change('/account/profile', { method: 'PUT', body: names });
+    const before = data.personalMobile ?? '';
+    await change('/account/profile', { method: 'PUT', body: { personalMobile: mobile } });
     toast({
       message: 'Profil enregistré.',
-      undo: () => void change('/account/profile', { method: 'PUT', body: before }).then(() => setNames(before)),
+      undo: () => void change('/account/profile', { method: 'PUT', body: { personalMobile: before } }).then(() => setMobile(before)),
     });
   };
   const saveAbsence = async () => {
@@ -134,25 +137,13 @@ function Profile({ data }: { data: AccountData }) {
             className={layout.stack}
             onSubmit={(event) => {
               event.preventDefault();
-              void saveNames();
+              void saveProfile();
             }}
           >
             <Avatar title={personName(user.firstName, user.lastName)} size={48} />
             <div className={layout.form}>
-              <Champ
-                label="Prénom"
-                value={names.firstName}
-                error={errors.firstName}
-                autocomplete="given-name"
-                onChange={(firstName) => setNames({ ...names, firstName })}
-              />
-              <Champ
-                label="Nom"
-                value={names.lastName}
-                error={errors.lastName}
-                autocomplete="family-name"
-                onChange={(lastName) => setNames({ ...names, lastName })}
-              />
+              <Champ label="Prénom" value={user.firstName} readOnly />
+              <Champ label="Nom" value={user.lastName} readOnly help={user.role === 'DIRECTOR' ? DIRECTOR_NAME : STAFF_NAME} />
               <Champ label="E-mail" type="email" value={user.email} readOnly />
               <Champ label="Fonction" value={ROLE_LABELS[user.role]} readOnly />
               <Champ
@@ -165,11 +156,11 @@ function Profile({ data }: { data: AccountData }) {
                 label="Mobile personnel"
                 type="tel"
                 optional
-                value={names.personalMobile}
+                value={mobile}
                 error={errors.personalMobile}
                 autocomplete="tel"
                 help="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
-                onChange={(personalMobile) => setNames({ ...names, personalMobile })}
+                onChange={setMobile}
               />
             </div>
             <div>

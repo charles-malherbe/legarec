@@ -71,11 +71,12 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
     });
   const [identity, setIdentity] = useState({ firstName: item.firstName, lastName: item.lastName, email: item.email });
   const [identityError, setIdentityError] = useState<{ field: 'firstName' | 'lastName' | 'email'; text: string } | null>(null);
-  // The Director's account: the Director alone; those of the creditors: never the Developer.
+  // One's own account: a Director only (11/12/2026). The Director's account: the Director alone; those of the creditors: never the Developer.
   const editable =
     canManage &&
     item.status !== 'DISABLED' &&
     (item.role !== 'DIRECTOR' || user.role === 'DIRECTOR') &&
+    (item.id !== user.userId || user.role === 'DIRECTOR') &&
     (item.role !== 'CREDITOR' || user.role !== 'DEVELOPER');
   // A staff address is its OVH mailbox: it does not change here.
   const addressEditable = item.role === 'CREDITOR';

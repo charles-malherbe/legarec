@@ -42,7 +42,6 @@ const accounts = new Map<string, AccountData>();
 export const resetAccounts = () => {
   accounts.clear();
   state.delegations = [...ALL_DELEGATIONS];
-  state.names.clear();
 };
 /** As the API: the personal mobile told to the Directors and the Responsable du recouvrement, and to each about themself. */
 export const personalMobileOf = (userId: string, viewer: Session) =>
@@ -80,10 +79,9 @@ export const accountHandlers = [
     guarded<Info>(staff, async ({ request }, session) => {
       const parsed = profileForm.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
-      const { firstName, lastName, personalMobile } = parsed.data;
-      state.names.set(session.userId, { firstName, lastName });
+      const { personalMobile } = parsed.data;
       // As the API: « 06 12 34 56 78 », or nothing (11/12/2026).
-      if (personalMobile !== undefined) own(session).personalMobile = personalMobile === '' ? '' : phoneText(personalMobile);
+      own(session).personalMobile = personalMobile === '' ? '' : phoneText(personalMobile);
       return done();
     }),
   ),

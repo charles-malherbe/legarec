@@ -29,7 +29,7 @@ export class AccountController {
   @HttpCode(204)
   @ApiNoContentResponse()
   saveProfile(@Body({ schema: bodies['PUT /account/profile'] }) body: In<'PUT /account/profile'>) {
-    return this.account.saveProfile(me(), body);
+    return this.account.saveProfile(body);
   }
 
   @Put('absence')

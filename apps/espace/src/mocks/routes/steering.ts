@@ -1300,6 +1300,7 @@ export const steeringHandlers = [
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { firstName, lastName, email } = parsed.data;
       if (item.role === 'DIRECTOR' && session.role !== 'DIRECTOR') return forbidden();
+      if (item.id === session.userId && item.role !== 'DIRECTOR') return forbidden();
       const moved = email !== item.email.toLowerCase();
       // A staff address is its mailbox: not changed here (03/12/2026).
       if (moved && item.role !== 'CREDITOR') return HttpResponse.json({ code: 'INVALID', fields: ['email'] }, { status: 422 });

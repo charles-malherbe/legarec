@@ -85,35 +85,26 @@ describe('Mon compte', () => {
     expect(await read(browser)).toMatchObject({ notifications: [], twoFactor: { enabled: true, method: 'TOTP', mandatory: true } });
   });
 
-  it('changes the name, and nothing that the holder does not own', async () => {
+  it('never changes the name: what an old screen sends of it is ignored (11/12/2026)', async () => {
     const { id, email } = await newAccount(test);
     const browser = await signedIn(email);
-    const body = { firstName: ' Léa ', lastName: 'Martin', role: 'DIRECTOR', email: 'autre@exemple.test', status: 'DISABLED', creditorId: test.s.creditorA };
-    expect((await browser.change('/account/profile', body)).status).toBe(204);
-    expect(await rows('SELECT first_name, last_name, role::text, status::text, email::text, creditor_id FROM users WHERE id = $1', [id])).toEqual([
-      { first_name: 'Léa', last_name: 'Martin', role: 'CLAIMS_OFFICER', status: 'ACTIVE', email, creditor_id: null },
-    ]);
-    // Noted once, without the name.
-    expect((await browser.change('/account/profile', { firstName: 'Léa', lastName: 'Martin' })).status).toBe(204);
-    expect(await rows("SELECT action, params FROM audit_log WHERE actor_id = $1 AND action = 'NAME_CHANGED'", [id])).toEqual([
-      { action: 'NAME_CHANGED', params: {} },
-    ]);
-    expect(await browser.change('/account/profile', { firstName: ' ', lastName: 'M' })).toMatchObject({ status: 422, body: { fields: ['firstName'] } });
+    const names = await rows('SELECT first_name, last_name FROM users WHERE id = $1', [id]);
+    expect((await browser.change('/account/profile', { firstName: 'Léa', lastName: 'Martin', personalMobile: '' })).status).toBe(204);
+    expect(await rows('SELECT first_name, last_name FROM users WHERE id = $1', [id])).toEqual(names);
   });
 
   it('keeps a personal mobile, told to the Directors and the Responsable only, forgotten with the account (11/12/2026)', async () => {
     const { id, email } = await newAccount(test);
     const browser = await signedIn(email);
-    const names = { firstName: 'Léa', lastName: 'Martin' };
-    expect(await browser.change('/account/profile', { ...names, personalMobile: '06 12' })).toMatchObject({
+    expect(await browser.change('/account/profile', { personalMobile: '06 12' })).toMatchObject({
       status: 422,
       body: { fields: ['personalMobile'] },
     });
-    expect((await browser.change('/account/profile', { ...names, personalMobile: '06 12 34 56 78' })).status).toBe(204);
+    expect((await browser.change('/account/profile', { personalMobile: '06 12 34 56 78' })).status).toBe(204);
     expect(await rows('SELECT personal_mobile FROM users WHERE id = $1', [id])).toEqual([{ personal_mobile: '+33612345678' }]);
     expect(await read(browser)).toMatchObject({ personalMobile: '06 12 34 56 78' });
     // Noted without the number; nothing more when it is the same.
-    expect((await browser.change('/account/profile', { ...names, personalMobile: '+33 6 12 34 56 78' })).status).toBe(204);
+    expect((await browser.change('/account/profile', { personalMobile: '+33 6 12 34 56 78' })).status).toBe(204);
     expect(await rows("SELECT params FROM audit_log WHERE actor_id = $1 AND action = 'PERSONAL_MOBILE_CHANGED'", [id])).toEqual([{ params: {} }]);
     // The Director reads it in the team; a claims officer never reads a colleague's.
     const director = await signedIn(await emailOf(test, test.s.director));
@@ -127,11 +118,7 @@ describe('Mon compte', () => {
 
   it('keeps no mobile for alerts: none leaves by SMS (question 247)', async () => {
     const director = await signedIn(await emailOf(test, test.s.director));
-    const [held] = await rows<{ first_name: string; last_name: string }>('SELECT first_name, last_name FROM users WHERE id = $1', [test.s.director]);
-    const names = { firstName: held!.first_name, lastName: held!.last_name };
     expect(await read(director)).not.toHaveProperty('alertPhone');
-    // A number sent by an old screen is ignored, and kept nowhere.
-    expect((await director.change('/account/profile', { ...names, alertPhone: '06 12 34 56 78' })).status).toBe(204);
     expect(await rows("SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'alert_phone'")).toEqual([]);
   });
 

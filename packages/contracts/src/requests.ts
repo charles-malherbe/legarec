@@ -19,7 +19,18 @@ import {
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
-import { callCampaignArchive, capOverride, coordinate, newCallCampaign, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody, recipientSearch } from './communication';
+import {
+  callCampaignArchive,
+  capOverride,
+  coordinate,
+  newCallCampaign,
+  coordinateKind,
+  coordinateSource,
+  emailCategory,
+  outgoingMessage,
+  paymentLinkBody,
+  recipientSearch,
+} from './communication';
 import { insolvencyLiftBody } from './insolvency';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { newPassword, PASSWORD_MAX } from './auth';
 import { phoneE164 } from './communication';
-import { atMost, ID_MAX, NAME_MAX, NUMBER_MAX } from './limits';
+import { atMost, ID_MAX, NUMBER_MAX } from './limits';
 
 export const accountSession = z.object({ id: z.string(), device: z.string(), meta: z.string(), mobile: z.boolean(), current: z.boolean() });
 export type AccountSession = z.infer<typeof accountSession>;
@@ -32,18 +32,15 @@ export const accountData = z.object({
 });
 export type AccountData = z.infer<typeof accountData>;
 export const profileForm = z.object({
-  firstName: z.string().trim().min(1, { error: 'Saisissez votre prénom.' }).max(NAME_MAX, atMost(NAME_MAX)),
-  lastName: z.string().trim().min(1, { error: 'Saisissez votre nom.' }).max(NAME_MAX, atMost(NAME_MAX)),
   /**
-   * The personal mobile of the collaborator (11/12/2026), empty to remove it; absent leaves it as it is. Seen by them, the
+   * The personal mobile of the collaborator (11/12/2026), empty to remove it. Their name is not theirs to change. Seen by them, the
    * Directors and the Responsable du recouvrement only.
    */
   personalMobile: z
     .string()
     .trim()
     .max(NUMBER_MAX, atMost(NUMBER_MAX))
-    .refine((value) => value === '' || phoneE164(value) !== null, { error: 'Ce numéro de mobile n’est pas valide.' })
-    .optional(),
+    .refine((value) => value === '' || phoneE164(value) !== null, { error: 'Ce numéro de mobile n’est pas valide.' }),
 });
 const day = z.union([z.literal(''), z.iso.date()]);
 export const absenceForm = z

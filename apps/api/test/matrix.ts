@@ -569,7 +569,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/account': { expect: staffOf(200) },
   // One's own activity: never the Developer, who sees no case.
   'GET /staff/account/activity': { expect: staffOf(200, { developer: 403 }) },
-  'PUT /staff/account/profile': { body: () => ({ firstName: 'Nora', lastName: 'Test' }), expect: staffOf(204) },
+  'PUT /staff/account/profile': { body: () => ({ personalMobile: '' }), expect: staffOf(204) },
   'PUT /staff/account/absence': { body: () => ({ substituteId: '', from: '', to: '', autoReply: false }), expect: staffOf(204) },
   'PUT /staff/account/notifications': { body: () => ({ dailySummary: false }), expect: staffOf(204) },
   'PUT /staff/account/password': { body: () => ({ current: 'inconnu', next: 'un-mot-de-passe-2026!' }), expect: staffOf(422) },
