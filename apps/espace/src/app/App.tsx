@@ -1,5 +1,16 @@
 import { cssVariablesResolver, espaceTheme } from '@legarec/tokens';
-import { ActivationPage, ConfirmProvider, ForgotPasswordPage, PageLegale, Reauthentification, ResetPasswordPage, ToastProvider } from '@legarec/ui';
+import {
+  ActivationPage,
+  BarreProgression,
+  ChargementDePage,
+  ConfirmProvider,
+  FenetresProvider,
+  ForgotPasswordPage,
+  PageLegale,
+  Reauthentification,
+  ResetPasswordPage,
+  ToastProvider,
+} from '@legarec/ui';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';
@@ -59,9 +70,11 @@ function RequireSession() {
       <ToastProvider>
         <ConfirmProvider>
           <CreditorScopeProvider>
-            <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
-              <Outlet />
-            </Reauthentification>
+            <FenetresProvider>
+              <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
+                <Outlet />
+              </Reauthentification>
+            </FenetresProvider>
           </CreditorScopeProvider>
         </ConfirmProvider>
       </ToastProvider>
@@ -76,6 +89,7 @@ export function App() {
   return (
     <MantineProvider theme={espaceTheme} cssVariablesResolver={cssVariablesResolver}>
       <QueryClientProvider client={client}>
+        <BarreProgression />
         <Routes>
           <Route path="/connexion" element={<LoginPage />} />
           <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
@@ -100,7 +114,7 @@ export function App() {
               <Route
                 path="relances"
                 element={
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<ChargementDePage />}>
                     <RemindersPage />
                   </Suspense>
                 }
@@ -114,7 +128,7 @@ export function App() {
               <Route
                 path="rapports"
                 element={
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<ChargementDePage />}>
                     <ReportsPage />
                   </Suspense>
                 }
@@ -135,7 +149,7 @@ export function App() {
                 <Route
                   path="bibliotheque"
                   element={
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<ChargementDePage />}>
                       <LibraryPage />
                     </Suspense>
                   }

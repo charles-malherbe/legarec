@@ -1,4 +1,4 @@
-import { NOTIFICATION_KINDS, ROLE_LABELS, type AccountData } from '@legarec/contracts';
+import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { requireProof } from '../../platform/access/proof';
 import { Audit } from '../../platform/audit/audit';
@@ -62,6 +62,7 @@ export class AccountService {
       }),
       substitutes: await this.substitutes(tx, id),
       chosen: await tx.notificationPreference.findMany({ where: { userId: id }, select: { kind: true, inApp: true, email: true } }),
+      mobiles: await tx.$queryRaw<{ user_id: string; mobile: string }[]>`SELECT * FROM app.personal_mobiles()`,
     }));
     const now = new Date();
     const proofs = await this.accounts.about(id, async (tx) => ({
@@ -104,10 +105,18 @@ export class AccountService {
       notifications: me.role === 'DEVELOPER' ? [] : NOTIFICATION_KINDS.map((kind) => ({ ...kind, ...chosenFor.get(kind.id) })),
       dailySummary: me.dailySummary,
       quietHours: me.quietHours,
+      personalMobile: phoneText(own.mobiles.find((row) => row.user_id === id)?.mobile),
     };
   }
 
   // ---------------------------------------------------------------- Profile, in the transaction of the request
+
+  /** The personal mobile alone: nobody changes their own name (11/12/2026). Stored as « +33612345678 », checked by the contract. */
+  async saveProfile({ personalMobile }: { personalMobile: string }): Promise<void> {
+    const wanted = personalMobile === '' ? null : phoneE164(personalMobile);
+    const [row] = await this.database.tx.$queryRaw<{ changed: boolean }[]>`SELECT app.set_personal_mobile(${wanted}) AS changed`;
+    if (row?.changed) await this.audit.log({ action: 'PERSONAL_MOBILE_CHANGED' });
+  }
 
   async saveAbsence(actor: StaffActor, body: { substituteId: string; from: string; to: string; autoReply: boolean }): Promise<void> {
     const { tx } = this.database;

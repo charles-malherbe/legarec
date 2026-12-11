@@ -419,9 +419,9 @@ describe('one’s own account', () => {
 
   it('is changed by its holder, and nobody else’s is', async () => {
     const actor = staff(s.officerA, 'CLAIMS_OFFICER');
-    expect(await run(actor, (tx) => tx.$executeRawUnsafe("UPDATE users SET first_name = 'Alba' "))).toBe(1);
+    expect(await run(actor, (tx) => tx.$executeRawUnsafe("UPDATE users SET density = 'compact'"))).toBe(1);
     for (const statement of [
-      `UPDATE users SET first_name = 'x' WHERE id = '${s.officerB}'`,
+      `UPDATE users SET density = 'compact' WHERE id = '${s.officerB}'`,
       `UPDATE notification_preferences SET email = false WHERE user_id = '${s.officerB}'`,
       `UPDATE notifications SET read_at = now() WHERE user_id = '${s.officerB}'`,
     ])
@@ -432,6 +432,8 @@ describe('one’s own account', () => {
       ),
     ).rejects.toThrow(/row-level security/u);
     for (const statement of [
+      "UPDATE users SET first_name = 'x'",
+      "UPDATE users SET last_name = 'x'",
       "UPDATE users SET role = 'DIRECTOR'",
       "UPDATE users SET status = 'DISABLED'",
       "UPDATE users SET email = 'x@exemple.test'",

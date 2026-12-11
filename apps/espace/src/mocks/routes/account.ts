@@ -1,4 +1,13 @@
-import { DELEGATION_LABELS, NOTIFICATION_KINDS, ROLE_LABELS, type AccountData, type Delegation, type Session } from '@legarec/contracts';
+import {
+  DELEGATION_LABELS,
+  NOTIFICATION_KINDS,
+  phoneText,
+  profileForm,
+  ROLE_LABELS,
+  type AccountData,
+  type Delegation,
+  type Session,
+} from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, forbidden, guarded, notFound } from '../http';
@@ -26,6 +35,7 @@ const seed = (session: Session): AccountData => ({
   notifications: NOTIFICATION_KINDS.map((kind) => ({ ...kind })),
   dailySummary: true,
   quietHours: true,
+  personalMobile: '',
 });
 const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE' };
 const accounts = new Map<string, AccountData>();
@@ -33,6 +43,9 @@ export const resetAccounts = () => {
   accounts.clear();
   state.delegations = [...ALL_DELEGATIONS];
 };
+/** As the API: the personal mobile told to the Directors and the Responsable du recouvrement, and to each about themself. */
+export const personalMobileOf = (userId: string, viewer: Session) =>
+  viewer.userId === userId || viewer.role === 'DIRECTOR' || viewer.role === 'COLLECTION_MANAGER' ? accounts.get(userId)?.personalMobile || null : null;
 const own = (session: Session) => {
   const item = accounts.get(session.userId) ?? seed(session);
   accounts.set(session.userId, item);
@@ -59,6 +72,17 @@ export const accountHandlers = [
         // All of them concern cases.
         notifications: session.role === 'DEVELOPER' ? [] : data.notifications,
       });
+    }),
+  ),
+  http.put(
+    '/api/account/profile',
+    guarded<Info>(staff, async ({ request }, session) => {
+      const parsed = profileForm.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: parsed.error.issues.map((issue) => String(issue.path[0])) }, { status: 422 });
+      const { personalMobile } = parsed.data;
+      // As the API: « 06 12 34 56 78 », or nothing (11/12/2026).
+      own(session).personalMobile = personalMobile === '' ? '' : phoneText(personalMobile);
+      return done();
     }),
   ),
   http.put(

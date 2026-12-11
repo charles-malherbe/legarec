@@ -1,4 +1,4 @@
-import { administersOffice, hasDelegation, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
+import { administersOffice, hasDelegation, phoneText, ROLE_LABELS, UNIQUE_ROLES, type Member, type Role } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import type { memberChanges, newMember } from '@legarec/contracts';
@@ -79,6 +79,9 @@ export class MembersService {
     const ids = users.map((user) => user.id);
     const states = await tx.$queryRaw<{ user_id: string; second_factor: boolean; sessions: number }[]>`SELECT * FROM app.account_states()`;
     const stateOf = new Map(states.map((state) => [state.user_id, state]));
+    // Told to the Directors and the Responsable du recouvrement, and to each about themself (11/12/2026).
+    const mobiles = await tx.$queryRaw<{ user_id: string; mobile: string }[]>`SELECT * FROM app.personal_mobiles()`;
+    const mobileOf = new Map(mobiles.map((row) => [row.user_id, phoneText(row.mobile)]));
     // Told to whoever may remove them only: empty for the others.
     const unused = new Set((await tx.$queryRaw<{ id: string }[]>`SELECT app.unused_members() AS id`).map((row) => row.id));
     const held = await tx.case.groupBy({ by: ['officerId'], _count: { _all: true }, where: { officerId: { in: ids } } });
@@ -95,6 +98,7 @@ export class MembersService {
     const now = new Date();
     const members: Member[] = users.map(({ lastSeenAt, invitedAt, disabledAt, creditor, ...user }) => ({
       ...user,
+      personalMobile: mobileOf.get(user.id) ?? null,
       twoFactor: stateOf.get(user.id)?.second_factor ?? false,
       sessions: stateOf.get(user.id)?.sessions ?? 0,
       cases: heldBy.get(user.id) ?? 0,

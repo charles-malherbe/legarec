@@ -123,6 +123,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'PUT /notifications': [{ ids: ['n1', 'n2', 'n3', 'n4'], unread: false }],
     'POST /search': [{ query: 'batiplus' }, { query: '' }],
     'PUT /dashboard/priorities/:id': [{ done: true }],
+    'PUT /account/profile': [{ personalMobile: '06 12 34 56 78' }, { personalMobile: '' }],
     'PUT /account/absence': [
       { substituteId: 'tg', from: '2026-12-01', to: '2026-12-05', autoReply: true },
       { substituteId: '', from: '', to: '', autoReply: false },

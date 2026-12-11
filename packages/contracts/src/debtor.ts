@@ -90,6 +90,8 @@ export const debtorCase = debtorCaseSummary.extend({
     })
     .nullable(),
   payment: paymentInfo,
+  /** The service the debtor calls, as Paramètres du cabinet says it (11/12/2026). */
+  contact: z.object({ phone: z.string(), hours: z.string() }),
 });
 export type DebtorCase = z.infer<typeof debtorCase>;
 /** « Accepter cet échéancier »: what the debtor was shown. Anything changed since, and nothing is accepted. */

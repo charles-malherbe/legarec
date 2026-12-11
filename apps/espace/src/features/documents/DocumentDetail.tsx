@@ -8,7 +8,7 @@ import {
   type DocumentItem,
 } from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, useConfirm, useFenetre, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
@@ -33,6 +33,7 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const openWindow = useFenetre();
   // Why « Envoyer » was refused (question 210), for the document it was asked for: nothing has left.
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
   // Enlarged across the page, to be read without being downloaded.
@@ -187,6 +188,14 @@ export function DocumentDetail({ item, onBack, ref, under }: Props) {
                 }}
               />
             </span>
+          )}
+          {scanned && item.kind !== 'DOCX' && (
+            <Bouton
+              variant="secondary"
+              label="Ouvrir dans une fenêtre"
+              title="Pour le comparer à un autre document"
+              onPress={() => openWindow({ id: item.id, title: item.name, content: <DocumentPreview fill wide item={item} /> })}
+            />
           )}
           <HistoryButton key={item.id} id={item.id} />
         </div>

@@ -480,6 +480,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/account/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AccountController_saveProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account/absence": {
         parameters: {
             query?: never;
@@ -5642,8 +5658,26 @@ export interface operations {
                         }[];
                         dailySummary: boolean;
                         quietHours: boolean;
+                        personalMobile?: string;
                     };
                 };
+            };
+        };
+    };
+    AccountController_saveProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -5860,6 +5894,7 @@ export interface operations {
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             extension: string | null;
+                            personalMobile?: string | null;
                             /** @enum {string} */
                             status: "ACTIVE" | "INVITED" | "DISABLED";
                             twoFactor: boolean;
@@ -8223,11 +8258,39 @@ export interface operations {
                             id: string;
                             name: string;
                             cases: number;
-                            calls: number | null;
-                            promises: number | null;
-                            recovered: number;
+                            overdueReminders: number;
+                            kept: number | null;
                             rate: number;
+                            periods: {
+                                month: {
+                                    calls: number;
+                                    promises: number;
+                                    promisedAmount: number;
+                                    reminders: number;
+                                    recovered: number;
+                                };
+                                quarter: {
+                                    calls: number;
+                                    promises: number;
+                                    promisedAmount: number;
+                                    reminders: number;
+                                    recovered: number;
+                                };
+                                year: {
+                                    calls: number;
+                                    promises: number;
+                                    promisedAmount: number;
+                                    reminders: number;
+                                    recovered: number;
+                                };
+                            };
                         }[];
+                        unassigned: {
+                            month: number;
+                            quarter: number;
+                            year: number;
+                        };
+                        monthlyGoal?: number;
                         scheduled: {
                             id: string;
                             title: string;
@@ -12493,6 +12556,10 @@ export interface operations {
                             reference: string | null;
                             chequeOrder: string;
                             chequeAddress: string;
+                        };
+                        contact: {
+                            phone: string;
+                            hours: string;
                         };
                     };
                 };

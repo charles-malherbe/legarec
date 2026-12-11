@@ -1,5 +1,5 @@
 import { companyName, formatCents, fullName, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
-import { Avatar, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { BarChart } from '@mantine/charts';
 import '@mantine/charts/styles.css';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import { useTabParam } from '../../app/tabs';
 import { useReportPdf } from '../billing/billingPdf';
 import { ReportComment } from './ReportComment';
 import { CreditorReport } from './CreditorReport';
+import { TeamPerformance } from './TeamPerformance';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { z } from 'zod';
@@ -143,7 +144,7 @@ export function ReportsPage() {
                   ))}
                   {data.promisesKept !== null && (
                     <p className={layout.body}>
-                      Promesses de paiement tenues : <strong>{data.promisesKept} %</strong>
+                      Promesses de paiement tenues (30 derniers jours) : <strong>{data.promisesKept} %</strong>
                     </p>
                   )}
                 </div>
@@ -154,57 +155,9 @@ export function ReportsPage() {
           {/* Question 313: the Director writes the report of a month to the creditor picked. */}
           {user.role === 'DIRECTOR' && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
           <div className={layout.columns}>
-            {data.team.length > 0 && (
-              <div className={layout.wide}>
-                <Carte title={data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires'} padding="none">
-                  <Tableau
-                    caption="Performance des gestionnaires"
-                    hideCaption
-                    bordered={false}
-                    // One card per manager on a phone: the amount recovered stays in sight instead of being scrolled away.
-                    narrowCards
-                    rows={data.team}
-                    rowId={(row) => row.id}
-                    columns={[
-                      {
-                        key: 'name',
-                        label: 'Gestionnaire',
-                        render: (row) => (
-                          <span className={layout.inline}>
-                            <Avatar title={fullName(row.name)} size={32} />
-                            <strong>{fullName(row.name)}</strong>
-                          </span>
-                        ),
-                      },
-                      { key: 'cases', label: 'Dossiers', align: 'right', sortValue: (row) => row.cases, value: (row) => String(row.cases) },
-                      // Unknown while the telephony is not connected: a dash, not a zero.
-                      {
-                        key: 'calls',
-                        label: 'Appels',
-                        align: 'right',
-                        sortValue: (row) => row.calls ?? -1,
-                        value: (row) => (row.calls === null ? '—' : String(row.calls)),
-                      },
-                      {
-                        key: 'promises',
-                        label: 'Promesses',
-                        align: 'right',
-                        sortValue: (row) => row.promises ?? -1,
-                        value: (row) => (row.promises === null ? '—' : String(row.promises)),
-                      },
-                      {
-                        key: 'recovered',
-                        label: 'Recouvré',
-                        align: 'right',
-                        sortValue: (row) => row.recovered,
-                        value: (row) => ({ text: formatCents(row.recovered, { decimals: 'never' }), strong: true }),
-                      },
-                      { key: 'rate', label: 'Taux', align: 'right', sortValue: (row) => row.rate, value: (row) => `${row.rate} %` },
-                    ]}
-                  />
-                </Carte>
-              </div>
-            )}
+            <div className={layout.wide}>
+              <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
+            </div>
             {data.scheduledRecipients && (
               <aside className={layout.aside} aria-label="Rapports programmés">
                 <Carte

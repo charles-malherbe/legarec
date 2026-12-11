@@ -48,8 +48,8 @@ export interface TableauProps<Row> extends LayoutProps {
   sticky?: boolean;
   bordered?: boolean;
   dense?: boolean;
-  /** Narrow inner gutters and a minimum width, for tables with many columns. */
-  tight?: boolean;
+  /** Narrow inner gutters and a minimum width, for tables with many columns. « fit »: without the minimum width. */
+  tight?: boolean | 'fit';
   /**
    * One card per row as soon as the table's own box is narrow (under 40rem, so it follows the text size), as from 150 %
    * of text: for the short tables of a card (settings, registers), whose actions would otherwise be scrolled out of sight.
@@ -136,7 +136,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
       className={css.root}
       data-bordered={props.bordered !== false || undefined}
       data-dense={props.dense || undefined}
-      data-tight={props.tight || undefined}
+      data-tight={props.tight === 'fit' ? 'fit' : props.tight || undefined}
       data-narrow-cards={props.narrowCards && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined}
       // From 150 % of text, a table of a few rows becomes one card per row (styles below); a long one keeps scrolling.
       data-cards={virtual ? undefined : ''}

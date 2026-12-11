@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { newPassword, PASSWORD_MAX } from './auth';
-import { atMost, ID_MAX } from './limits';
+import { phoneE164 } from './communication';
+import { atMost, ID_MAX, NUMBER_MAX } from './limits';
 
 export const accountSession = z.object({ id: z.string(), device: z.string(), meta: z.string(), mobile: z.boolean(), current: z.boolean() });
 export type AccountSession = z.infer<typeof accountSession>;
@@ -26,8 +27,21 @@ export const accountData = z.object({
   notifications: z.array(notificationPreference),
   dailySummary: z.boolean(),
   quietHours: z.boolean(),
+  /** « 06 12 34 56 78 », or empty (11/12/2026). */
+  personalMobile: z.string().optional(),
 });
 export type AccountData = z.infer<typeof accountData>;
+export const profileForm = z.object({
+  /**
+   * The personal mobile of the collaborator (11/12/2026), empty to remove it. Their name is not theirs to change. Seen by them, the
+   * Directors and the Responsable du recouvrement only.
+   */
+  personalMobile: z
+    .string()
+    .trim()
+    .max(NUMBER_MAX, atMost(NUMBER_MAX))
+    .refine((value) => value === '' || phoneE164(value) !== null, { error: 'Ce numéro de mobile n’est pas valide.' }),
+});
 const day = z.union([z.literal(''), z.iso.date()]);
 export const absenceForm = z
   .object({ substituteId: z.string().max(ID_MAX), from: day, to: day, autoReply: z.boolean() })
