@@ -1,0 +1,22 @@
+.root {
+  width: 100%;
+  height: min(75vh, 48rem);
+  min-height: 20rem;
+}
+.root[data-fill] {
+  height: 100%;
+  min-height: 0;
+}
+.viewer {
+  height: 100%;
+  border-color: var(--border);
+  color: var(--text);
+}
+/* On a narrow screen its buttons go to a second line rather than out of sight. */
+.toolbar {
+  flex-wrap: wrap;
+}
+.controls {
+  justify-content: flex-start;
+  margin-inline-start: 0;
+}
