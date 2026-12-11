@@ -1,4 +1,4 @@
-import { contactHours, formatCents, reminderAmount, UNCERTAIN_SETTLE_DAYS, type AutomaticEmail } from '@legarec/contracts';
+import { contactHours, formatCents, reminderAmount, sirenGroups, UNCERTAIN_SETTLE_DAYS, type AutomaticEmail } from '@legarec/contracts';
 import type { AutomaticMessage, EmailsService } from '../../emails/emails.service';
 import { allowedOutsideProduction, ProviderRefused, type Attachment, type ResendClient } from '../../emails/resend';
 import { Audit } from '../../platform/audit/audit';
@@ -122,7 +122,11 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
     data: {
       case: { reference: found.reference, total_due: money(total), ...(code ? { access_code: code } : {}) },
       creditor: { name: found.creditor.name },
-      debtor: { company_name: found.debtor.name, siren: found.debtor.siren, ...(found.contactName ? { contact_name: found.contactName } : {}) },
+      debtor: {
+        company_name: found.debtor.name,
+        siren: sirenGroups(found.debtor.siren ?? ''),
+        ...(found.contactName ? { contact_name: found.contactName } : {}),
+      },
       invoices: unpaid.map((invoice) => ({
         number: invoice.number,
         issue_date: day(issued.get(invoice.id) ?? invoice.dueOn),

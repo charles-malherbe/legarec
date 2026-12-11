@@ -4451,6 +4451,9 @@
                           },
                           "creditor": {
                             "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -10899,6 +10902,10 @@
                               "until"
                             ],
                             "additionalProperties": false
+                          },
+                          "passwordChangedOn": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -10962,6 +10969,9 @@
                           },
                           "requestedBy": {
                             "type": "string"
+                          },
+                          "taken": {
+                            "type": "boolean"
                           }
                         },
                         "required": [

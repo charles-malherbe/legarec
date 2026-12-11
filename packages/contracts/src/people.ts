@@ -113,6 +113,12 @@ export const sirenText = (value: string | null | undefined) => {
   const digits = (value ?? '').replace(/\s/gu, '');
   return /^\d{9}$/u.test(digits) ? digits.replace(/^(\d{3})(\d{3})(\d{3})$/u, '$1 $2 $3') : (value ?? '').trim();
 };
+/** A French VAT number « FR 76 512 384 920 » (key, then the SIREN in groups); anything else as typed. */
+export const vatText = (value: string | null | undefined) => {
+  const compact = (value ?? '').replace(/\s/gu, '').toUpperCase();
+  const french = /^FR([0-9A-Z]{2})(\d{3})(\d{3})(\d{3})$/u.exec(compact);
+  return french ? `FR ${french.slice(1).join(' ')}` : (value ?? '').trim();
+};
 /** « FR76 3000 6000 0112 3456 7890 189 ». */
 export const ibanText = (value: string | null | undefined) => (value ? ibanGroups(value) : '');
 /** « BNPAFRPPXXX »: in capitals, without spaces. */

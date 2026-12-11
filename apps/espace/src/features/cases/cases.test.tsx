@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { addressChecks, resetCases } from '../../mocks/routes/cases';
+import { addressChecks, changedDetails, resetCases } from '../../mocks/routes/cases';
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
@@ -504,20 +504,36 @@ describe('case file', () => {
     expect((await screen.findAllByText(/Suite à notre échange téléphonique/)).length).toBeGreaterThan(0);
     expect(window.location.search).toBe('');
   });
-  it('lists in Débiteurs every letter, e-mail and SMS of the cases read, filtered by channel (10/12/2026)', async () => {
-    openAs('cl', '/debiteurs?onglet=echanges');
-    const list = await screen.findByRole('region', { name: 'Liste des échanges' });
-    expect(await within(list).findByText('N° 1A01234567890')).toBeVisible();
-    expect(within(list).getAllByText('LRAR').length).toBeGreaterThan(0);
-    expect(within(list).getAllByRole('link', { name: 'Bâtiplus SAS' })[0]).toHaveAttribute('href', '/debiteurs/demo?onglet=echanges');
-    await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
-    await waitFor(() => expect(within(list).queryByText('N° 1A01234567890')).toBeNull());
-    expect(within(list).getByText('SMS reçu')).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText('Sens'), 'OUT');
-    await waitFor(() => expect(within(list).queryByText('SMS reçu')).toBeNull());
+  it('has no « Échanges » tab in Débiteurs: the exchanges stay on each case (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs');
+    await screen.findByRole('region', { name: 'Liste des dossiers' });
+    expect(screen.queryByRole('tab', { name: /Échanges/ })).toBeNull();
   });
   it('lists no exchange for the Developer, who reads no case', async () => {
     expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(403);
+  });
+  /** The card « Contact principal », found by its title. */
+  const contactCard = async () => within((await screen.findByRole('heading', { name: 'Contact principal' })).closest('section')!);
+  it('writes the address of the main contact on two lines, never all in capitals (11/12/2026)', async () => {
+    changedDetails.demo = {
+      siret: '51233487100088',
+      address: '14 AV DES TILLEULS',
+      postalCode: '69003',
+      city: 'LYON 3EME',
+      contactName: 'Julien Ferrand',
+      contactTitle: 'gérant',
+    };
+    openAs('cl', '/debiteurs/demo');
+    const card = await contactCard();
+    expect(card.getByText('14 Av des Tilleuls')).toBeVisible();
+    expect(card.getByText('69003 Lyon 3eme')).toBeVisible();
+  });
+  it('says nothing of a main contact nobody named (11/12/2026)', async () => {
+    changedDetails.demo = { siret: '51233487100088', address: '12 rue des Artisans', postalCode: '69007', city: 'Lyon', contactName: '', contactTitle: '' };
+    openAs('cl', '/debiteurs/demo');
+    await contactCard();
+    expect(screen.queryByText(/Aucun interlocuteur/iu)).toBeNull();
+    expect(screen.getByText('Contact principal non renseigné')).toBeVisible();
   });
   it('records a GDPR request', async () => {
     openAs('cl', '/debiteurs/demo');

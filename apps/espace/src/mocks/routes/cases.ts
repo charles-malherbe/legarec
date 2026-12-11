@@ -661,7 +661,7 @@ const insolvencyOf = (item: Stored, session: Session): CaseDetail['insolvency'] 
 /** As the API: the Director and the manager may correct the debtor, from a case they act on (question 138). */
 type Details = NonNullable<CaseDetail['correctable']>['details'];
 /** « Modifier le débiteur » (06/12/2026): what the case knows of its debtor, as typed here. */
-const changedDetails: Record<string, Details> = {};
+export const changedDetails: Record<string, Details> = {};
 /**
  * As the API (lot 7, 07/12/2026): the letter that came back from the address of a case, until the address is confirmed or
  * changed. Empty in the simulation: no letter of the mockup came back.

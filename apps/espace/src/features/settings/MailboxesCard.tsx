@@ -57,6 +57,8 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       const text = refusalText(failure);
       if (text === null) throw failure;
       setRefused(text);
+      // What changed meanwhile (a request already closed, a mailbox found at OVH) shows at once.
+      void refetch();
     }
   };
   if (!data)
@@ -189,10 +191,16 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                   <span className={layout.hint}>
                     {fullName(request.holder)} · demandée par {fullName(request.requestedBy)}
                   </span>
+                  {request.taken && (
+                    <span className={layout.hint}>Cette adresse existe déjà dans la liste des boîtes : la demande ne peut plus qu’être refusée.</span>
+                  )}
                 </span>
+                {request.taken && <Badge label="Adresse déjà prise" tone="warning" />}
                 {canEdit && (
                   <>
-                    <Bouton size="sm" label="Créer la boîte" ariaLabel={`Créer la boîte ${request.local}@legarec.fr`} onPress={() => create(request)} />
+                    {!request.taken && (
+                      <Bouton size="sm" label="Créer la boîte" ariaLabel={`Créer la boîte ${request.local}@legarec.fr`} onPress={() => create(request)} />
+                    )}
                     <Bouton variant="ghost" size="sm" label="Refuser" ariaLabel={`Refuser : ${request.local}@legarec.fr`} onPress={() => refuse(request)} />
                   </>
                 )}
@@ -367,6 +375,14 @@ function CreateForm({
   );
 }
 
+const KIND = { MEMBER: 'Boîte nominative', FUNCTION: 'Adresse de fonction', SHARED: 'Boîte partagée' } as const;
+const DEPARTURE_TEXT = 'Bonjour, je ne fais plus partie du cabinet. Votre message est transmis à recouvrement@legarec.fr. Legarec, 01 87 88 02 98.';
+const dayText = (iso: string) => iso.split('-').reverse().join('/');
+
+/**
+ * « Gérer » a mailbox (11/12/2026): its state at a glance, then one titled block per subject, side by side when the card is
+ * wide, as « Gérer » an account in Équipe. Every change is confirmed, and the panel says what is already done.
+ */
 function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; canEdit: boolean; attempt: Attempt; onIssued: OnIssued; onClose: () => void }) {
   const region = useRef<HTMLDivElement>(null);
   // The panel opens below the list: bring the eyes and the keyboard to it.
@@ -382,10 +398,13 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
   const [editing, setEditing] = useState<string | null>(null);
   const [reply, setReply] = useState(item.autoReply?.text ?? '');
   const [until, setUntil] = useState(item.autoReply?.until ?? '');
-  const [done, setDone] = useState<Record<string, boolean>>({});
+  const [passwordDone, setPasswordDone] = useState(false);
+  const removing = item.connection === 'REMOVING';
+  const acts = canEdit && !removing;
+  const idOf = (part: string) => `mailbox-${item.id}-${part}`;
   const recap = [
     { k: 'Boîte', v: emailText(item.address) },
-    { k: 'Rattachée à', v: item.holder ? fullName(item.holder) : 'Adresse de fonction' },
+    { k: 'Rattachée à', v: item.holder ? fullName(item.holder) : KIND[item.kind] },
   ];
   const changePassword = (after?: () => void) =>
     confirm({
@@ -399,7 +418,7 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
           after?.();
         }),
     });
-  const redirect = (target: string, id: string | null, after?: () => void) => {
+  const redirect = (target: string, id: string | null) => {
     const parsed = redirectionTarget.safeParse(target.trim());
     if (!parsed.success) return setToError(parsed.error.issues[0]?.message ?? '');
     setToError('');
@@ -414,7 +433,6 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
           setTo('');
           setEditing(null);
           toast({ message: 'Redirection enregistrée.' });
-          after?.();
         }),
     });
   };
@@ -431,17 +449,18 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
           toast({ message: 'Redirection supprimée.' });
         }),
     });
-  const saveReply = (text: string, end: string, after?: () => void) =>
+  const saveReply = (text: string, end: string) =>
     confirm({
       title: 'Enregistrer cette réponse automatique ?',
       body: 'Elle est envoyée à chaque personne qui écrit à cette boîte.',
-      details: [...recap, { k: 'Jusqu’au', v: end || 'Sans date de fin' }],
+      details: [...recap, { k: 'Jusqu’au', v: end ? dayText(end) : 'Sans date de fin' }],
       confirmLabel: 'Enregistrer la réponse',
       onConfirm: () =>
         attempt(async () => {
           await change(`/mailboxes/${item.id}/auto-reply`, { method: 'PUT', body: { text, until: end || null } });
+          setReply(text);
+          setUntil(end);
           toast({ message: 'Réponse automatique enregistrée.' });
-          after?.();
         }),
     });
   const dropReply = () =>
@@ -475,28 +494,48 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
           toast({ message: 'Suppression demandée à OVH.' });
         }),
     });
-  const removing = item.connection === 'REMOVING';
-  const departureText = 'Bonjour, je ne fais plus partie du cabinet. Votre message est transmis à recouvrement@legarec.fr. Legarec, 01 87 88 02 98.';
-  const mark = (step: string) => () => setDone((current) => ({ ...current, [step]: true }));
+  // What is already done is read from the mailbox itself: the reply and the redirection stay « Fait » after a reload.
   const steps = [
-    { id: 'password', label: 'Changer le mot de passe', run: () => changePassword(mark('password')) },
-    { id: 'reply', label: 'Activer la réponse automatique de départ', run: () => saveReply(departureText, '', mark('reply')) },
-    { id: 'redirect', label: `Rediriger vers ${SHARED}`, run: () => redirect(SHARED, null, mark('redirect')) },
+    { id: 'password', label: 'Changer le mot de passe', done: passwordDone, run: () => changePassword(() => setPasswordDone(true)) },
+    {
+      id: 'reply',
+      label: 'Activer la réponse automatique de départ',
+      done: item.autoReply?.text === DEPARTURE_TEXT,
+      run: () => saveReply(DEPARTURE_TEXT, ''),
+    },
+    {
+      id: 'redirect',
+      label: `Rediriger vers ${SHARED}`,
+      done: item.redirections.some((entry) => entry.to.toLowerCase() === SHARED),
+      run: () => redirect(SHARED, null),
+    },
   ];
+  const share = used(item);
+  const connection = CONNECTION[item.connection];
   return (
     <div ref={region} tabIndex={-1} role="region" aria-label={`Boîte ${item.address}`}>
-      <Carte
-        title={item.address}
-        description={item.holder ? fullName(item.holder) : item.protected ? 'Boîte partagée' : 'Adresse de fonction'}
-        actionLabel="Fermer"
-        onAction={onClose}
-      >
+      <Carte title={item.address} description={item.holder ? fullName(item.holder) : KIND[item.kind]} actionLabel="Fermer" onAction={onClose}>
         <div className={layout.stack}>
+          <div className={css.manageHead}>
+            <div className={layout.inline}>
+              <Badge label={KIND[item.kind]} tone="marine" />
+              <Badge label={connection[0]} tone={connection[1]} />
+              {item.protected && <Badge label="Protégée" />}
+              {item.autoReply && <Badge label="Réponse automatique active" tone="info" />}
+            </div>
+            <Bouton
+              variant="ghost"
+              size="xs"
+              icon="copy"
+              label="Copier l’adresse"
+              onPress={() => void navigator.clipboard.writeText(item.address).then(() => toast({ message: 'Adresse copiée.' }))}
+            />
+          </div>
           {item.protected && (
             <Alerte
               tone="info"
               icon="lock"
-              text="Boîte protégée, en réception seule : ni changement de mot de passe, ni réponse automatique depuis l’application."
+              text="Boîte protégée, en réception seule : ni changement de mot de passe, ni réponse automatique, ni suppression depuis l’application."
             />
           )}
           {!canEdit && <Alerte tone="neutral" icon="lock" text="Lecture seule." />}
@@ -504,112 +543,182 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
             <Alerte tone="danger" title={item.removing ? 'Suppression refusée par OVH' : 'Refusé par OVH'} text={problemText(item.problem, item.removing)} />
           )}
           {removing && <Alerte tone="info" text="Suppression en cours chez OVH : la boîte disparaît de la liste une fois supprimée." />}
-          <h3 className={layout.ficheTitle}>Redirections</h3>
-          {item.redirections.length === 0 && <p className={layout.muted}>Aucune redirection.</p>}
-          <ul className={layout.list}>
-            {item.redirections.map((entry) => (
-              <li key={entry.id}>
-                <span className={layout.grow}>
-                  <EmailLink address={entry.to} className={layout.strong} />
-                </span>
-                {canEdit && (
-                  <span className={layout.inline}>
-                    <Bouton
-                      variant="secondary"
-                      size="xs"
-                      label="Modifier"
-                      ariaLabel={`Modifier : ${entry.to}`}
-                      onPress={() => {
-                        setEditing(entry.id);
-                        setTo(entry.to);
-                      }}
-                    />
-                    <Bouton
-                      variant="danger-outline"
-                      size="xs"
-                      label="Supprimer"
-                      ariaLabel={`Supprimer : ${entry.to}`}
-                      onPress={() => dropRedirection(entry.id, entry.to)}
-                    />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          {canEdit && (
-            <form
-              className={layout.form}
-              onSubmit={(event) => {
-                event.preventDefault();
-                redirect(to, editing);
-              }}
-            >
-              <Champ label={editing ? 'Nouvelle destination' : 'Rediriger vers'} type="email" value={to} error={toError} onChange={setTo} />
-              <Bouton type="submit" variant="secondary" size="sm" label={editing ? 'Modifier la redirection' : 'Créer la redirection'} />
-            </form>
-          )}
-          {!item.protected && (
-            <>
-              <h3 className={layout.ficheTitle}>Réponse automatique</h3>
-              <Champ label="Texte de la réponse" type="textarea" value={reply} disabled={!canEdit} onChange={setReply} />
-              <Champ label="Jusqu’au" type="date" optional value={until} disabled={!canEdit} onChange={setUntil} />
-              {canEdit && (
-                <div className={layout.inline}>
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    label="Enregistrer la réponse automatique"
-                    disabled={!reply.trim()}
-                    onPress={() => saveReply(reply, until)}
-                  />
-                  {item.autoReply && <Bouton variant="danger-outline" size="sm" label="Supprimer la réponse automatique" onPress={dropReply} />}
+          <div className={css.manage}>
+            <section aria-labelledby={idOf('state')} className={css.manageBlock}>
+              <h3 id={idOf('state')} className={css.manageTitle}>
+                État de la boîte
+              </h3>
+              <dl className={layout.facts}>
+                <div>
+                  <dt>Rattachée à</dt>
+                  <dd>{item.holder ? fullName(item.holder) : KIND[item.kind]}</dd>
+                </div>
+                <div>
+                  <dt>SMTP / IMAP</dt>
+                  <dd>{connection[0]}</dd>
+                </div>
+                <div>
+                  <dt>Mot de passe</dt>
+                  <dd>
+                    {item.protected
+                      ? 'Gardé dans le coffre'
+                      : item.passwordChangedOn
+                        ? `Changé le ${item.passwordChangedOn}`
+                        : 'Inconnu de l’application : à changer'}
+                  </dd>
+                </div>
+              </dl>
+              <Progression
+                value={share}
+                tone={spaceTone(share)}
+                label={`Espace utilisé : ${size(item.usedMb)} sur ${size(item.sizeMb)} (${share} %)`}
+                showValue
+              />
+              {acts && !item.protected && (
+                <div>
+                  <Bouton variant="secondary" size="sm" icon="key" label="Changer le mot de passe" onPress={() => changePassword()} />
                 </div>
               )}
-            </>
-          )}
-          {canEdit && !item.protected && !item.removing && (
-            <>
-              <h3 className={layout.ficheTitle}>Mot de passe</h3>
-              <div>
-                <Bouton variant="secondary" size="sm" icon="key" label="Changer le mot de passe" onPress={() => changePassword()} />
-              </div>
-              <h3 className={layout.ficheTitle}>Départ du collaborateur</h3>
-              <p className={layout.muted}>Trois étapes, chacune confirmée. Le compte se désactive ensuite depuis Équipe.</p>
-              <ol className={layout.list}>
-                {steps.map((step, index) => (
-                  <li key={step.id}>
-                    <span className={`${layout.strong} ${layout.grow}`}>
-                      {index + 1}. {step.label}
-                    </span>
-                    {done[step.id] ? (
-                      <Badge label="Fait" tone="success" />
-                    ) : (
+            </section>
+            <section aria-labelledby={idOf('redirections')} className={css.manageBlock}>
+              <h3 id={idOf('redirections')} className={css.manageTitle}>
+                Redirections
+              </h3>
+              {item.redirections.length === 0 ? (
+                <p className={layout.muted}>Aucune redirection : les messages restent dans la boîte.</p>
+              ) : (
+                <ul className={css.manageList}>
+                  {item.redirections.map((entry) => (
+                    <li key={entry.id}>
+                      <EmailLink address={entry.to} className={layout.strong} />
+                      {acts && (
+                        <span className={layout.inline}>
+                          <Bouton
+                            variant="secondary"
+                            size="xs"
+                            label="Modifier"
+                            ariaLabel={`Modifier : ${entry.to}`}
+                            onPress={() => {
+                              setEditing(entry.id);
+                              setTo(entry.to);
+                              setToError('');
+                            }}
+                          />
+                          <Bouton
+                            variant="danger-outline"
+                            size="xs"
+                            label="Supprimer"
+                            ariaLabel={`Supprimer : ${entry.to}`}
+                            onPress={() => dropRedirection(entry.id, entry.to)}
+                          />
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {acts && (
+                <form
+                  className={layout.form}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    redirect(to, editing);
+                  }}
+                >
+                  <Champ label={editing ? 'Nouvelle destination' : 'Rediriger vers'} type="email" value={to} error={toError} onChange={setTo} />
+                  <div className={css.manageActions}>
+                    <Bouton type="submit" variant="secondary" size="sm" label={editing ? 'Modifier la redirection' : 'Créer la redirection'} />
+                    {editing && (
                       <Bouton
-                        variant="secondary"
-                        size="xs"
-                        label="Lancer l’étape"
-                        ariaLabel={`Lancer l’étape : ${step.label}`}
-                        disabled={steps.slice(0, index).some((entry) => !done[entry.id])}
-                        onPress={step.run}
+                        variant="ghost"
+                        size="sm"
+                        label="Annuler la modification"
+                        onPress={() => {
+                          setEditing(null);
+                          setTo('');
+                          setToError('');
+                        }}
                       />
                     )}
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-          {canEdit && !item.protected && !removing && (
-            <>
-              <h3 className={layout.ficheTitle}>Suppression</h3>
-              {item.removable ? (
-                <div>
-                  <Bouton variant="danger-outline" size="sm" label="Supprimer la boîte" onPress={removeBox} />
-                </div>
-              ) : (
-                <p className={layout.hint}>Le collaborateur de cette boîte est encore actif ou invité : désactivez d’abord son compte dans Équipe.</p>
+                  </div>
+                </form>
               )}
-            </>
-          )}
+            </section>
+            {!item.protected && (
+              <section aria-labelledby={idOf('reply')} className={css.manageBlock}>
+                <h3 id={idOf('reply')} className={css.manageTitle}>
+                  Réponse automatique
+                </h3>
+                <p className={layout.muted}>
+                  {item.autoReply
+                    ? item.autoReply.until
+                      ? `Active jusqu’au ${dayText(item.autoReply.until)}.`
+                      : 'Active, sans date de fin.'
+                    : 'Aucune réponse automatique.'}
+                </p>
+                <Champ label="Texte de la réponse" type="textarea" value={reply} disabled={!acts} onChange={setReply} />
+                <Champ label="Jusqu’au" type="date" optional value={until} disabled={!acts} onChange={setUntil} />
+                {acts && (
+                  <div className={css.manageActions}>
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Enregistrer la réponse automatique"
+                      disabled={!reply.trim()}
+                      onPress={() => saveReply(reply, until)}
+                    />
+                    {item.autoReply && <Bouton variant="danger-outline" size="sm" label="Supprimer la réponse automatique" onPress={dropReply} />}
+                  </div>
+                )}
+              </section>
+            )}
+            {acts && !item.protected && !item.removing && item.holder && (
+              <section aria-labelledby={idOf('departure')} className={css.manageBlock}>
+                <h3 id={idOf('departure')} className={css.manageTitle}>
+                  Départ du collaborateur
+                </h3>
+                <p className={layout.muted}>Trois étapes, chacune confirmée. Le compte se désactive ensuite depuis Équipe.</p>
+                <ol className={css.manageList}>
+                  {steps.map((step, index) => (
+                    <li key={step.id}>
+                      <span className={layout.strong}>
+                        {index + 1}. {step.label}
+                      </span>
+                      {step.done ? (
+                        <Badge label="Fait" tone="success" />
+                      ) : (
+                        <Bouton
+                          variant="secondary"
+                          size="xs"
+                          label="Lancer l’étape"
+                          ariaLabel={`Lancer l’étape : ${step.label}`}
+                          disabled={steps.slice(0, index).some((entry) => !entry.done)}
+                          onPress={step.run}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {acts && !item.protected && (
+              <section aria-labelledby={idOf('removal')} className={css.manageBlock}>
+                <h3 id={idOf('removal')} className={css.manageTitle}>
+                  Suppression
+                </h3>
+                {item.removable ? (
+                  <>
+                    <p className={layout.muted}>Définitive : la boîte et tous ses messages sont effacés chez OVH.</p>
+                    <div>
+                      <Bouton variant="danger-outline" size="sm" label="Supprimer la boîte" onPress={removeBox} />
+                    </div>
+                  </>
+                ) : (
+                  <p className={layout.hint}>Le collaborateur de cette boîte est encore actif ou invité : désactivez d’abord son compte dans Équipe.</p>
+                )}
+              </section>
+            )}
+          </div>
         </div>
       </Carte>
     </div>

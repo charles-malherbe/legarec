@@ -1,4 +1,5 @@
 import Handlebars from 'handlebars';
+import { sirenText, siretText, vatText } from '@legarec/contracts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -24,6 +25,10 @@ export type CharteAssets = ReturnType<typeof charteAssets>;
 export function charteEngine(templates: string): typeof Handlebars {
   const engine = Handlebars.create();
   engine.registerPartial('charte', readFileSync(join(templates, 'charte', 'charte.hbs'), 'utf8'));
+  // The numbers of a company as printed (11/12/2026): « 512 384 920 », « 512 384 920 00027 », « FR 76 512 384 920 ».
+  engine.registerHelper('sirenOf', (value: unknown) => sirenText(typeof value === 'string' ? value : ''));
+  engine.registerHelper('siretOf', (value: unknown) => siretText(typeof value === 'string' ? value : ''));
+  engine.registerHelper('vatOf', (value: unknown) => vatText(typeof value === 'string' ? value : ''));
   return engine;
 }
 
