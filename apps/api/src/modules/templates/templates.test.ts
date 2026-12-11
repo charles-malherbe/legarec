@@ -134,7 +134,10 @@ describe('templates', () => {
     expect(await rows('SELECT removed_at FROM custom_templates WHERE code = $1', [id])).toEqual([{ removed_at: null }]);
     // Hidden instead: kept, out of the choices, shown again at will.
     expect((await call('manager', 'POST', `/${id}/hide`)).status).toBe(204);
-    expect(templatesData.parse((await call('officerA', 'GET', '')).body).items.find((item) => item.id === id)).toMatchObject({ hidden: true, whileHidden: null });
+    expect(templatesData.parse((await call('officerA', 'GET', '')).body).items.find((item) => item.id === id)).toMatchObject({
+      hidden: true,
+      whileHidden: null,
+    });
     expect((await call('manager', 'POST', `/${id}/show`)).status).toBe(204);
   });
   it('hides any template, those a mandatory sending needs too, and shows it again (question 290)', async () => {

@@ -11,6 +11,9 @@ import { codesOfSender, withoutCodes } from '../debtor-access/code-out';
 import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
+import { renderSms } from '../reminders/sms-reminder';
+import { exampleData, servedTemplate, templateOfTask, TESTERS } from '../templates/template-test.jobs';
+import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { internationalOf, nationalOf, SmsRefused, type JsonClient, type SmsApi } from './sms-api';
 import { REPORTS_AT_ONCE, replyToken, SmsPartnerClient } from './sms-partner';
 
@@ -162,6 +165,41 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         const api = await accountOf(asApplication, parts);
         try {
           await api.send(internationalOf(found.phone), accessCodeText(found.code));
+        } catch (error) {
+          throw new GiveUp(error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE');
+        }
+      },
+    },
+    // « M’envoyer un test » of an SMS template (11/12/2026): its version in service with the first example of the preview
+    // and the values of the firm, to the personal mobile of whoever asked. Nothing of a real case; kept nowhere. One try.
+    'template-test-sms': {
+      from: ['STAFF'],
+      repeatable: false,
+      run: async ({ payload, asAuthor, authorize }) => {
+        const asApplication = await authorize(async (tx) => {
+          const [row] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
+          return TESTERS.includes(row?.role ?? '');
+        });
+        const [served, mine] = await asAuthor(
+          async (tx) =>
+            [
+              await templateOfTask(tx, payload).then((id) => (id ? servedTemplate(tx, id) : null)),
+              await tx.$queryRaw<{ mobile: string }[]>`SELECT mobile FROM app.personal_mobiles() WHERE user_id = app.user_id()`.then((rows) => rows[0]),
+            ] as const,
+        );
+        if (served?.item.kind !== 'SMS') throw new GiveUp('NOT_AVAILABLE');
+        if (!mine) throw new GiveUp('NO_MOBILE');
+        const settings = await asApplication((tx) => SettingValues.read(tx));
+        const values: Record<string, string> = {};
+        for (const [group, fields] of Object.entries(exampleData(0, (field: string) => settings.text('firm', 'cabinet', field))))
+          for (const [field, value] of Object.entries(fields)) values[`${group}.${field}`] = String(value);
+        const text = renderSms(served.source, values);
+        if (!text) throw new GiveUp('NOT_AVAILABLE');
+        // A value of the firm, or a text of the template, still between brackets: nothing leaves with it.
+        if (PLACEHOLDER.test(text)) throw new GiveUp('FIRM_INCOMPLETE');
+        const api = await accountOf(asApplication, parts);
+        try {
+          await api.send(mine.mobile, `Test : ${text}`);
         } catch (error) {
           throw new GiveUp(error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE');
         }

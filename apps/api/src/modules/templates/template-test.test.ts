@@ -26,11 +26,12 @@ afterAll(async () => {
 });
 
 describe('« M’envoyer un test » of a template (question 210)', () => {
-  it('is for whoever imports templates, and for an e-mail only: texts wait for lot R', async () => {
+  it('is for whoever imports templates, for an e-mail or an SMS', async () => {
     expect((await send('officerA', 'relance-email-1')).status).toBe(403);
     expect((await send('developer', 'relance-email-1')).status).toBe(403);
     expect((await send('manager', 'inconnu')).status).toBe(404);
-    expect((await send('manager', 'sms')).body).toEqual({ code: 'NOT_AVAILABLE' });
+    // An SMS goes to one's personal mobile: without one in Mon compte, nothing to send it to.
+    expect((await send('manager', 'sms')).body).toEqual({ code: 'NO_MOBILE' });
     expect((await send('manager', 'amiable')).body).toEqual({ code: 'NOT_AVAILABLE' });
   });
 
@@ -58,6 +59,23 @@ describe('« M’envoyer un test » of a template (question 210)', () => {
     expect(message!.html).toContain('M. Julien Garnier');
     expect(message!.html).toContain('FR7630001007941234567890185');
     expect(message!.html).not.toMatch(PLACEHOLDER);
+  });
+
+  it('sends an SMS template to the personal mobile of whoever asked, with the values of the preview (11/12/2026)', async () => {
+    await rows("UPDATE users SET personal_mobile = '+33612345678' WHERE id = $1", [test.s.manager]);
+    try {
+      expect((await send('manager', 'sms')).status).toBe(204);
+      await worker.run();
+      const [sent] = worker.smsApi.sent.splice(0);
+      expect(sent!.to).toBe('+33612345678');
+      expect(sent!.text).toMatch(/^Test : /u);
+      expect(sent!.text).toContain('STOP');
+      expect(sent!.text).not.toMatch(PLACEHOLDER);
+      expect(sent!.text).not.toContain('{{');
+      expect(worker.templateTests).toEqual([]);
+    } finally {
+      await rows('UPDATE users SET personal_mobile = NULL WHERE id = $1', [test.s.manager]);
+    }
   });
 
   it('refuses a template added by the firm while its text is still between brackets', async () => {

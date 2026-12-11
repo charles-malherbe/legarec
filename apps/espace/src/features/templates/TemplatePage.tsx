@@ -25,14 +25,13 @@ import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Templates.module.css';
 
-/** The API sends a test of an e-mail template only: a text template waits for its own sending (question 210). */
-const SMS_TEST_SOON = 'l’envoi d’un test de SMS n’est pas encore relié à l’espace.';
 /** Why the API refused « M’envoyer un test », in place of the usual failure of the confirmation. */
 const TEST_REFUSALS: Partial<Record<string, string>> = {
   TEMPLATE_INCOMPLETE: 'Le texte du modèle contient encore des valeurs entre crochets : complétez-le avant d’envoyer un test.',
   FIRM_INCOMPLETE: 'Des valeurs du cabinet sont encore entre crochets : complétez-les dans Paramètres › Cabinet avant d’envoyer un test.',
   SERVICE_NOT_READY: 'Le service d’envoi des e-mails n’est pas encore configuré : le test ne peut pas partir.',
   NOT_AVAILABLE: 'L’envoi d’un test n’est pas encore disponible pour ce modèle.',
+  NO_MOBILE: 'Renseignez votre mobile personnel dans Mon compte : le test d’un SMS part à ce numéro.',
   TOO_MANY: 'Trop de tests envoyés en une heure : réessayez plus tard.',
 };
 
@@ -229,7 +228,7 @@ function Template({ item }: { item: TemplateDetail }) {
   const test = () =>
     confirm({
       title: 'Envoyer un test ?',
-      body: 'Le message part avec les données de démonstration, à vous seulement.',
+      body: `Le message part avec les données de démonstration, à vous seulement${item.kind === 'SMS' ? ', sur votre mobile personnel' : ''}.`,
       details: [{ k: 'Modèle', v: item.name }],
       confirmLabel: 'Envoyer le test',
       onConfirm: async () => {
@@ -243,7 +242,7 @@ function Template({ item }: { item: TemplateDetail }) {
           toast({ message: reason, tone: 'danger' });
           return;
         }
-        toast({ message: 'Test envoyé à votre adresse.' });
+        toast({ message: item.kind === 'SMS' ? 'Test envoyé à votre mobile.' : 'Test envoyé à votre adresse.' });
       },
     });
   return (
@@ -466,13 +465,7 @@ function Template({ item }: { item: TemplateDetail }) {
             )}
             <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" loading={previewing} onPress={() => void previewPdf()} />
             {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && (
-              <Bouton
-                variant="secondary"
-                size="sm"
-                label="M’envoyer un test"
-                onPress={test}
-                soon={item.kind === 'SMS' ? SMS_TEST_SOON : soon('template-tests')}
-              />
+              <Bouton variant="secondary" size="sm" label="M’envoyer un test" onPress={test} soon={soon('template-tests')} />
             )}
           </div>
         </section>

@@ -12,7 +12,7 @@ import { SettingValues } from '../settings/values';
 import type { Vault } from '../vault/vault';
 
 /** The roles that test a template, as they import it: PostgreSQL is asked again when the task runs. */
-const TESTERS = ['DIRECTOR', 'COLLECTION_MANAGER'];
+export const TESTERS = ['DIRECTOR', 'COLLECTION_MANAGER'];
 
 /** A template of the catalogue or one the firm added and kept, and the source of its version in service. */
 export async function servedTemplate(
@@ -33,7 +33,7 @@ export async function servedTemplate(
 }
 
 /** A task carries identifiers only: the place of a template in the catalogue, or the row of one the firm added. */
-async function templateOfTask(tx: Transaction, payload: Record<string, unknown>): Promise<string | null> {
+export async function templateOfTask(tx: Transaction, payload: Record<string, unknown>): Promise<string | null> {
   if (typeof payload.catalogue === 'number') return TEMPLATE_CATALOGUE[payload.catalogue]?.id ?? null;
   if (typeof payload.custom !== 'string') return null;
   const row = await tx.customTemplate.findFirst({ where: { id: payload.custom, removedAt: null }, select: { code: true } });

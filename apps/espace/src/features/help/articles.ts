@@ -1744,7 +1744,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai d’un modèle d’e-mail à votre adresse, avec les données de démonstration ; s’il ne peut pas partir (valeurs encore entre crochets dans le modèle ou dans Paramètres › Cabinet, service d’envoi pas encore configuré, trop de tests dans l’heure), le motif s’affiche. Pour un modèle de SMS, le bouton reste grisé : l’essai d’un SMS n’est pas encore disponible.',
+            text: 'L’« Historique des versions » permet de « Restaurer » une ancienne version, qui doit être soumise de nouveau. « M’envoyer un test » envoie un essai d’un modèle d’e-mail à votre adresse, avec les données de démonstration ; s’il ne peut pas partir (valeurs encore entre crochets dans le modèle ou dans Paramètres › Cabinet, service d’envoi pas encore configuré, trop de tests dans l’heure), le motif s’affiche. Pour un modèle de SMS, l’essai part à votre mobile personnel, renseigné dans [Mon compte](/compte), précédé de « Test : » ; sans ce numéro, le motif vous invite à le renseigner.',
           },
         ],
       },

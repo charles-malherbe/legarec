@@ -13,6 +13,7 @@ import {
 import { checkTemplate } from '@legarec/contracts/templateCheck';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
+import { personalMobileOf } from './account';
 import { done, forbidden, guarded, notFound } from '../http';
 import { administersTeam } from './steering';
 
@@ -209,7 +210,15 @@ export const templateHandlers = [
   ),
   http.post(
     '/api/templates/:id/test',
-    // An e-mail only: texts wait for lot R (question 210).
-    onTemplate(imports, (item) => (item.kind === 'EMAIL' ? done() : HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 }))),
+    // An e-mail to one's address; an SMS to one's personal mobile of Mon compte, refused without one (11/12/2026).
+    onTemplate(imports, (item, session) =>
+      item.kind === 'EMAIL'
+        ? done()
+        : item.kind === 'SMS'
+          ? personalMobileOf(session.userId, session)
+            ? done()
+            : HttpResponse.json({ code: 'NO_MOBILE' }, { status: 409 })
+          : HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 }),
+    ),
   ),
 ];
