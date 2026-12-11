@@ -63,15 +63,15 @@ expect 405 https://media.legarec.fr/marque/x.svg --request POST
 [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --header 'Host: espace.legarec.fr' http://127.0.0.1/)" = 308 ] || fail 'http to https'
 ok redirections
 
-# Public files: the bucket cannot be reached from here, the copy kept in the image answers (DECISIONS.md, 27/11/2026)
+# Public files: the copy kept in the image of Caddy, the only one since 11/12/2026 (DECISIONS.md)
 expect 200 https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png
 expect 200 https://media.legarec.fr/marque/legarec-kit-media.zip
 headers="$(get --head https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete-negatif.png | tr -d '\r')"
 for header in 'content-type: image/png' 'cache-control: public, max-age=31536000, immutable' "content-security-policy: default-src 'none'" 'strict-transport-security: ' 'x-content-type-options: nosniff'; do
   [ "$(grep -ci "^$header" <<< "$headers")" = 1 ] || fail "media copy: $header, once"
 done
-# Never the listing of a folder. A file in neither the copy nor the bucket gets the 502 of the proxy, never an empty
-# page: the last request of « Technical logs » checks it, and must stay the only 502 until then.
+# Never the listing of a folder, and a file the copy lacks is a 404 (no bucket since 11/12/2026).
+expect 404 https://media.legarec.fr/e-mails/v1/absent.png
 expect 404 https://media.legarec.fr/marque/
 ok 'media copy'
 
@@ -187,6 +187,8 @@ status "https://paiement.legarec.fr/$mark?email=$mark" > /dev/null
 status "https://api.legarec.fr/debtor/$mark?code=$mark" > /dev/null
 curl --silent --insecure --output /dev/null --resolve api.legarec.fr:443:127.0.0.1 --request-target "https://api.legarec.fr/debtor/$mark?code=$mark" https://api.legarec.fr/
 status "https://media.legarec.fr/$mark?code=$mark" --user-agent "$mark" --cookie "a=$mark" > /dev/null
+# The last one, the only 416: a range past the end of a file of the copy (no bucket since 11/12/2026).
+status "https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png?code=$mark" --range 999999999- > /dev/null
 # Read from a passing container of the worker's image, on the network of the logs alone.
 worker_image="$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps --quiet worker)")"
 loki() {
@@ -195,11 +197,11 @@ loki() {
 }
 for _ in $(seq 30); do
   loki 'query_range?query=%7Bapplication%3D%22legarec%22%2Ccontainer%3D~%22.*caddy.*%22%7D&limit=1000' > /tmp/caddy.json
-  # The last of the requests above, the only 502: the bucket cannot be reached from here and the copy lacks this file.
-  grep -qE 'status[\\]+":502' /tmp/caddy.json && break
+  # The last of the requests above, the only 416.
+  grep -qE 'status[\\]+":416' /tmp/caddy.json && break
   sleep 3
 done
-grep -qE 'status[\\]+":502' /tmp/caddy.json || fail 'last request not collected'
+grep -qE 'status[\\]+":416' /tmp/caddy.json || fail 'last request not collected'
 grep -q 'paiement.legarec.fr' /tmp/caddy.json || fail 'logs of Caddy not collected'
 grep -q '/debtor' /tmp/caddy.json || fail 'family of the route not logged'
 loki 'query_range?query=%7Bapplication%3D%22legarec%22%7D&limit=5000' > /tmp/all.json
