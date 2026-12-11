@@ -655,7 +655,7 @@ describe('rights of the roles inside', () => {
       'user_sessions UPDATE (last_seen_at, revoked_at)',
       'users DELETE (*)',
       'users INSERT (creditor_id, email, first_name, invited_at, invited_by, last_name, role)',
-      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users UPDATE (anonymized_at, disabled_at, disabled_by, disabled_reason, display, email, extension, first_name, invited_at, last_name, last_seen_at, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       // Written, never read.
       'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
@@ -673,7 +673,7 @@ describe('rights of the roles inside', () => {
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
       'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
-      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, password_hash, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
+      'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
       'debtor_access_codes UPDATE (code_cipher, code_hmac, generated_at, generated_by, version)',
       'debtors SELECT (anonymized_at, id, kind, name, name_confirmed, siren)',
@@ -1158,6 +1158,9 @@ describe('rights on the functions', () => {
     // Removals of 10/12/2026: an account, a mailbox (then done at OVH by the worker); account_unused is theirs alone.
     ...['remove_member', 'unused_members', 'remove_mailbox'].map((name) => [name, ['staff']] as [string, string[]]),
     ['mailbox_removed', ['worker']],
+    // The personal mobile of a collaborator (11/12/2026): read and written by the staff, forgotten by its trigger.
+    ...['personal_mobiles', 'set_personal_mobile'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['forget_personal_mobile', []],
     // The mailboxes as OVH has them, read every night (question 239).
     ['record_ovh_mailbox', ['worker']],
     // Called only inside record_ovh_mailbox (11/12/2026): granted to nobody.
@@ -1291,6 +1294,7 @@ describe('rights on the functions', () => {
       'my_display save_display',
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',
+      'personal_mobiles set_personal_mobile forget_personal_mobile',
       'tell_insolvency lift_insolvency purge_insolvency_notices',
       'ask_creditor cancel_creditor_request answer_creditor_request forget_creditor_requests',
       'ask_creditor_address withdraw_address_request',

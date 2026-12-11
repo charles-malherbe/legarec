@@ -1820,7 +1820,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». Dans « Performance des gestionnaires », chaque colonne chiffrée se trie ; sur un téléphone, chaque gestionnaire a sa carte.',
-              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le téléchargement est noté au journal d’audit.',
+              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -1887,7 +1887,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Comptes, rôles et sécurité
   {
@@ -1962,7 +1962,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, poste 3CX, langue et fuseau horaire.',
+              'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, poste 3CX, « Mobile personnel » (facultatif ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Équipe](/equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
@@ -2517,7 +2517,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Accueil : montant dû et part déjà réglée ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
+              'Accueil : montant dû et part déjà réglée, prochaine échéance et avancement de l’échéancier (« Voir l’échéancier »), trois derniers paiements reçus avec leur quittance, téléphone et horaires du service tirés de Paramètres du cabinet ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
               'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. Ni carte, ni prélèvement.',
               'Mon échéancier : lire et accepter le plan, télécharger le PDF et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
@@ -2532,7 +2532,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
 ];
 

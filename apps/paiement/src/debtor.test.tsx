@@ -388,3 +388,16 @@ it('asks the API again for an exit it did not receive before showing anyone', as
     server.resetHandlers();
   }
 });
+it('opens on the figures the API gives: the latest payments with their receipt, the plan and the service of the cabinet (11/12/2026)', async () => {
+  open('/espace', 'durand');
+  const payments = await screen.findByRole('region', { name: 'Derniers paiements reçus' });
+  expect(within(payments).getAllByRole('button', { name: /^Télécharger la quittance du paiement du / }).length).toBeGreaterThan(0);
+  const service = screen.getByRole('region', { name: 'Votre interlocuteur' });
+  expect(within(service).getByText('Lundi au vendredi, 9 h – 19 h')).toBeVisible();
+  expect(within(service).getByRole('link', { name: /01 87 88 02 98/ })).toBeVisible();
+});
+it('points to the plan proposed from the first page', async () => {
+  open('/espace', 'meunier');
+  expect(await screen.findByText('Un échéancier vous est proposé : lisez-le et acceptez-le en ligne.')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Voir l’échéancier proposé' })).toHaveAttribute('href', '/espace/echeancier');
+});
