@@ -36,7 +36,11 @@ const ask = async (as = 'officerA', period = 'month') => {
   return sent.status;
 };
 const set = (key: string, value: string) =>
-  rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3) ON CONFLICT (key) DO UPDATE SET value = $2::jsonb', [key, value, test.s.director]);
+  rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3) ON CONFLICT (key) DO UPDATE SET value = $2::jsonb', [
+    key,
+    value,
+    test.s.director,
+  ]);
 
 beforeAll(async () => {
   test = await startApp([], { services: ON });
@@ -139,13 +143,18 @@ describe('the comment of a report', () => {
       {
         scope: 'GLOBAL',
         periods: {
-          month: { text: 'Décembre 2026 (au 06/12)', kpis: [{ label: 'Recouvré', value: '1 251 €', delta: '2 paiements', tone: 'neutral', cents: 125_050 }], bars: [] },
+          month: {
+            text: 'Décembre 2026 (au 06/12)',
+            kpis: [{ label: 'Recouvré', value: '1 251 €', delta: '2 paiements', tone: 'neutral', cents: 125_050 }],
+            bars: [],
+          },
           quarter: { text: '4e trimestre 2026 (au 06/12)', kpis: [], bars: [] },
           year: { text: 'Année 2026 (au 06/12)', kpis: [], bars: [] },
         },
         outcomes: [],
         promisesKept: null,
         team: [],
+        unassigned: { month: 0, quarter: 0, year: 0 },
         scheduled: [],
       },
       'month',

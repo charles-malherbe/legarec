@@ -25,7 +25,7 @@ import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, Toolbar,
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
@@ -101,9 +101,26 @@ export function CasesPage() {
   // The colleagues of the firm as they are (06/12/2026), for the filter and « Attribuer à… »: active accounts only.
   const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
   const colleagues = (choices.data?.officers ?? []).map((person) => ({ value: person.id, label: fullName(person.name) }));
-  const officers = officerOptions(user, choices.data?.officers ?? []);
+  const colleaguesOptions = officerOptions(user, choices.data?.officers ?? []);
   const [age, setAge] = useState('all');
-  const [officer, setOfficer] = useState('all');
+  // The colleague is in the address (`?gestionnaire=`, an identifier), so that « Performance des gestionnaires » of Rapports
+  // opens their cases. While the colleagues load, or for an account closed since, the filter
+  // has no such option: one is added, rather than a filter unseen.
+  const [address, setAddress] = useSearchParams();
+  const officer = (validates && address.get('gestionnaire')) || 'all';
+  const setOfficer = (next: string) =>
+    setAddress(
+      (current) => {
+        const kept = new URLSearchParams(current);
+        if (next === 'all') kept.delete('gestionnaire');
+        else kept.set('gestionnaire', next);
+        return kept;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  const officers = colleaguesOptions.some((item) => item.value === officer)
+    ? colleaguesOptions
+    : [...colleaguesOptions, { value: officer, label: 'Gestionnaire choisi' }];
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string[]>([]);

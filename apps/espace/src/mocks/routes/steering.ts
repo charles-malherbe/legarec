@@ -38,6 +38,7 @@ import {
   scheduledReportMeta,
   teamCsv,
   type reportsData,
+  type TeamFigures,
   type teamData,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
@@ -675,13 +676,32 @@ const CLIENTS = [
   signer: signer ?? '',
 }));
 
+/** The year of the mock-up; its month and its quarter by their share of the « Recouvré » of the year. */
+const officer = (
+  id: string,
+  name: string,
+  cases: number,
+  rate: number,
+  overdueReminders: number,
+  kept: number,
+  year: TeamFigures,
+): z.infer<typeof reportsData>['team'][number] => {
+  const part = (of: number): TeamFigures => ({
+    calls: Math.round(year.calls * of),
+    promises: Math.round(year.promises * of),
+    promisedAmount: Math.round(year.promisedAmount * of),
+    reminders: Math.round(year.reminders * of),
+    recovered: Math.round(year.recovered * of),
+  });
+  return { id, name, cases, rate, overdueReminders, kept, periods: { month: part(18642 / 157800), quarter: part(35240 / 157800), year } };
+};
 /** Rapports as each role reads it: the screen and its export. */
 const reportsOf = (session: Session): z.infer<typeof reportsData> => {
   const personal = session.role === 'CLAIMS_OFFICER';
   const team = [
-    { id: 'cl', name: 'Camille Laurent', cases: 96, calls: 412, promises: 58, recovered: 63290000, rate: 59 },
-    { id: 'hb', name: 'Hugo Benali', cases: 82, calls: 365, promises: 44, recovered: 49140000, rate: 52 },
-    { id: 'sm', name: 'Sarah Morel', cases: 70, calls: 298, promises: 41, recovered: 45370000, rate: 54 },
+    officer('cl', 'Camille Laurent', 96, 59, 1, 81, { calls: 412, promises: 58, promisedAmount: 21460000, reminders: 634, recovered: 63290000 }),
+    officer('hb', 'Hugo Benali', 82, 52, 4, 76, { calls: 365, promises: 44, promisedAmount: 15840000, reminders: 541, recovered: 49140000 }),
+    officer('sm', 'Sarah Morel', 70, 54, 0, 77, { calls: 298, promises: 41, promisedAmount: 14350000, reminders: 462, recovered: 45370000 }),
   ];
   // « Honoraires »: the Director and the manager with the administrative delegation only (question 201).
   const withoutFees = (period: (typeof PERIODS)['month']) => ({ ...period, kpis: period.kpis.filter((item) => item.label !== 'Honoraires') });
@@ -702,6 +722,7 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
     ],
     promisesKept: 78,
     team: personal ? team.filter((item) => item.id === session.userId) : team,
+    unassigned: { month: 0, quarter: 0, year: 0 },
     scheduled: personal ? [] : scheduled,
     ...(personal
       ? {}

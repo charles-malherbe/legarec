@@ -80,18 +80,23 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
     bars: current.bars.map((item) => ({ label: item.label, entrusted: cents(item.entrusted), recovered: cents(item.recovered) })),
     outcomes: [
       ...data.outcomes.map((item) => ({ label: item.label, value: `${item.percent.toLocaleString('fr-FR')} %` })),
-      ...(data.promisesKept === null ? [] : [{ label: 'Promesses de paiement tenues', value: `${data.promisesKept.toLocaleString('fr-FR')} %` }]),
+      ...(data.promisesKept === null
+        ? []
+        : [{ label: 'Promesses de paiement tenues (30 derniers jours)', value: `${data.promisesKept.toLocaleString('fr-FR')} %` }]),
     ],
     teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
-    // Unknown without the telephony: a dash, never a zero.
-    team: data.team.map((item) => ({
-      name: item.name,
-      cases: item.cases.toLocaleString('fr-FR'),
-      calls: item.calls === null ? '—' : item.calls.toLocaleString('fr-FR'),
-      promises: item.promises === null ? '—' : item.promises.toLocaleString('fr-FR'),
-      recovered: cents(item.recovered),
-      rate: `${item.rate.toLocaleString('fr-FR')} %`,
-    })),
+    team: data.team.map((item) => {
+      const figures = item.periods[period];
+      return {
+        name: item.name,
+        cases: item.cases.toLocaleString('fr-FR'),
+        calls: figures.calls.toLocaleString('fr-FR'),
+        promises: figures.promises.toLocaleString('fr-FR'),
+        reminders: figures.reminders.toLocaleString('fr-FR'),
+        recovered: cents(figures.recovered),
+        rate: `${item.rate.toLocaleString('fr-FR')} %`,
+      };
+    }),
   };
 }
 

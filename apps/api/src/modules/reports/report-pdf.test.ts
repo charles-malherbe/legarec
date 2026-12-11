@@ -58,7 +58,7 @@ describe('the PDF of the reports', () => {
     expect(await rows('SELECT count(*)::int AS count FROM report_pdfs WHERE requested_by = $1', [test.s.manager])).toEqual([{ count: 1 }]);
   });
 
-  it('prints the figures of the period as the charte writes them, a dash for what the telephony does not tell', () => {
+  it('prints the figures of the period as the charte writes them, the team over that period', () => {
     const view = reportView(
       {
         scope: 'PERSONAL',
@@ -73,7 +73,23 @@ describe('the PDF of the reports', () => {
         },
         outcomes: [{ label: 'Soldés', percent: 62, tone: 'success' }],
         promisesKept: null,
-        team: [{ id: 'a', name: 'Hugo Benali', cases: 41, calls: null, promises: 3, recovered: 1_240_000, rate: 24.5 }],
+        team: [
+          {
+            id: 'a',
+            name: 'Hugo Benali',
+            cases: 41,
+            overdueReminders: 2,
+            kept: null,
+            rate: 24.5,
+            // The figures of the period that is printed, no other.
+            periods: {
+              month: { calls: 12, promises: 3, promisedAmount: 90_000, reminders: 1_250, recovered: 1_240_000 },
+              quarter: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 },
+              year: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 },
+            },
+          },
+        ],
+        unassigned: { month: 0, quarter: 0, year: 0 },
         scheduled: [],
       },
       'month',
@@ -94,7 +110,9 @@ describe('the PDF of the reports', () => {
     const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
     expect(view.bars).toEqual([{ label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000) }]);
     expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %' }]);
-    expect(view.team).toEqual([{ name: 'Hugo Benali', cases: '41', calls: '—', promises: '3', recovered: euros(1_240_000), rate: '24,5 %' }]);
+    expect(view.team).toEqual([
+      { name: 'Hugo Benali', cases: '41', calls: '12', promises: '3', reminders: (1_250).toLocaleString('fr-FR'), recovered: euros(1_240_000), rate: '24,5 %' },
+    ]);
   });
   it('lays the report out as the model of the cabinet, in Poppins, and fetches nothing', () => {
     const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
@@ -102,7 +120,7 @@ describe('the PDF of the reports', () => {
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
     const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
-    const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], scheduled: [] };
+    const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], unassigned: { month: 0, quarter: 0, year: 0 }, scheduled: [] };
     const year = { text: '2026', kpis: [{ label: 'Recouvré', value: '12 400 €', delta: '3 paiements', tone: 'good' as const }], bars: [] };
     const html = template(
       reportView({ ...data, periods: { month: year, quarter: year, year } }, 'year', null, '2026-12-06', {

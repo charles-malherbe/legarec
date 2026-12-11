@@ -8122,11 +8122,39 @@ export interface operations {
                             id: string;
                             name: string;
                             cases: number;
-                            calls: number | null;
-                            promises: number | null;
-                            recovered: number;
+                            overdueReminders: number;
+                            kept: number | null;
                             rate: number;
+                            periods: {
+                                month: {
+                                    calls: number;
+                                    promises: number;
+                                    promisedAmount: number;
+                                    reminders: number;
+                                    recovered: number;
+                                };
+                                quarter: {
+                                    calls: number;
+                                    promises: number;
+                                    promisedAmount: number;
+                                    reminders: number;
+                                    recovered: number;
+                                };
+                                year: {
+                                    calls: number;
+                                    promises: number;
+                                    promisedAmount: number;
+                                    reminders: number;
+                                    recovered: number;
+                                };
+                            };
                         }[];
+                        unassigned: {
+                            month: number;
+                            quarter: number;
+                            year: number;
+                        };
+                        monthlyGoal?: number;
                         scheduled: {
                             id: string;
                             title: string;
