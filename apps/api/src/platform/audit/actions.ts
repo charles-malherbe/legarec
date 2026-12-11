@@ -125,6 +125,8 @@ export const AUDIT_ACTIONS = {
   LETTER_SERVER_SET_TO_TEST: 'Serveur des courriers MySendingBox repassé en test',
   SMS_SET_TO_PRODUCTION: 'SMS Partner passé en production',
   SMS_SET_TO_SIMULATED: 'SMS Partner repassé en simulé',
+  TELEPHONY_SET_TO_PRODUCTION: 'Téléphonie 3CX passée en production',
+  TELEPHONY_SET_TO_SIMULATED: 'Téléphonie 3CX repassée en simulé',
   AI_SERVER_ENABLED: 'Assistant IA mis en service sur le serveur',
   AI_SERVER_DISABLED: 'Assistant IA coupé sur le serveur',
   SECRET_SAVED: 'Secret enregistré : {secret}',

@@ -2239,7 +2239,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -2268,7 +2268,10 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Section', 'Contenu'],
             rows: [
-              ['Téléphonie · 3CX', 'Adresse du standard, postes des utilisateurs, codes de qualification, options d’appel'],
+              [
+                'Téléphonie · 3CX',
+                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est copié ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
+              ],
               [
                 'E-mails',
                 'Resend pour les e-mails automatiques (suivi des ouvertures et des clics coupé), OVH MX Plan pour la messagerie, répartition des envois',
