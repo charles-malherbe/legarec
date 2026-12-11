@@ -8843,6 +8843,7 @@ export interface operations {
                                 text: string;
                                 until: string | null;
                             } | null;
+                            passwordChangedOn?: string | null;
                         }[];
                         sizes: number[];
                         holders: {
@@ -8854,6 +8855,7 @@ export interface operations {
                             holder: string;
                             local: string;
                             requestedBy: string;
+                            taken?: boolean;
                         }[];
                         history: {
                             id: string;
