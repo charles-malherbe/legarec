@@ -66,21 +66,47 @@ export interface ValidatedComment {
 /** The data of the template `report.hbs`: the figures of the screen for one period, as the charte writes them. */
 export function reportView(data: Data, period: Period, creditor: string | null, today: string, comment: ValidatedComment | null = null, madeOn = today) {
   const current = data.periods[period];
+  // The bars drawn in the page (11/12/2026): each amount against the largest one of the period, in whole percents.
+  const largest = Math.max(0, ...current.bars.flatMap((item) => [item.entrusted, item.recovered]));
+  const width = (value: number) => (largest > 0 ? Math.round((value / largest) * 100) : 0);
+  const percent = (value: number) => `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+  const rateOf = (recovered: number, entrusted: number) => (entrusted > 0 ? percent((recovered / entrusted) * 100) : '—');
+  const entrusted = current.bars.reduce((sum, item) => sum + item.entrusted, 0);
+  const recovered = current.bars.reduce((sum, item) => sum + item.recovered, 0);
+  const teamRecovered = data.team.reduce((sum, item) => sum + item.recovered, 0);
+  const counted = (values: (number | null)[]) =>
+    values.some((value) => value === null) ? '—' : values.reduce<number>((sum, value) => sum + (value ?? 0), 0).toLocaleString('fr-FR');
   return {
     kicker: KICKERS[period],
     title: `${PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
     span: `Du ${inWords(startOf(period, today))} au ${inWords(today)}`,
     scope: `${creditor ?? 'Tous les créanciers'} · ${SCOPES[data.scope]}`,
     madeOn: inWords(madeOn),
-    kpis: current.kpis.map((item) => ({ label: item.label, value: item.cents === undefined ? item.value : cents(item.cents), delta: item.delta })),
+    kpis: current.kpis.map((item) => ({
+      label: item.label,
+      value: item.cents === undefined ? item.value : cents(item.cents),
+      delta: item.delta,
+      tone: item.tone === 'good' || item.tone === 'bad' ? item.tone : '',
+    })),
     comment: comment && {
       paragraphs: comment.paragraphs,
       note: `Proposé par l’IA à partir des seuls chiffres de la période, relu et validé par ${comment.by} le ${inWords(comment.on)}.`,
     },
-    bars: current.bars.map((item) => ({ label: item.label, entrusted: cents(item.entrusted), recovered: cents(item.recovered) })),
+    bars: current.bars.map((item) => ({
+      label: item.label,
+      entrusted: cents(item.entrusted),
+      recovered: cents(item.recovered),
+      rate: rateOf(item.recovered, item.entrusted),
+      entrustedWidth: width(item.entrusted),
+      recoveredWidth: width(item.recovered),
+    })),
+    // The sum of the period, once there are two lines to add.
+    barsTotal: current.bars.length > 1 ? { entrusted: cents(entrusted), recovered: cents(recovered), rate: rateOf(recovered, entrusted) } : null,
     outcomes: [
-      ...data.outcomes.map((item) => ({ label: item.label, value: `${item.percent.toLocaleString('fr-FR')} %` })),
-      ...(data.promisesKept === null ? [] : [{ label: 'Promesses de paiement tenues', value: `${data.promisesKept.toLocaleString('fr-FR')} %` }]),
+      ...data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent), width: Math.min(100, Math.max(0, Math.round(item.percent))) })),
+      ...(data.promisesKept === null
+        ? []
+        : [{ label: 'Promesses de paiement tenues', value: percent(data.promisesKept), width: Math.min(100, Math.max(0, Math.round(data.promisesKept))) }]),
     ],
     teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
     // Unknown without the telephony: a dash, never a zero.
@@ -92,6 +118,15 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
       recovered: cents(item.recovered),
       rate: `${item.rate.toLocaleString('fr-FR')} %`,
     })),
+    teamTotal:
+      data.team.length > 1
+        ? {
+            cases: data.team.reduce((sum, item) => sum + item.cases, 0).toLocaleString('fr-FR'),
+            calls: counted(data.team.map((item) => item.calls)),
+            promises: counted(data.team.map((item) => item.promises)),
+            recovered: cents(teamRecovered),
+          }
+        : null,
   };
 }
 
