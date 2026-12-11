@@ -44,7 +44,9 @@ export const newReminder = z.object({
   title: z.string().trim().min(1, { error: 'Indiquez l’objet de la relance.' }).max(200, atMost(200)),
 });
 /** Cases the user may act on, and the reminders that would exceed the limits. */
-export const reminderTargets = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), creditor: z.string() })) });
+export const reminderTargets = z.object({
+  items: z.array(z.object({ id: z.string(), name: z.string(), creditor: z.string(), /** Searched too (11/12/2026). */ reference: z.string().optional() })),
+});
 export const reminderPlanned = z.object({ id: z.string(), limit: z.string().nullable() });
 
 /** In default from the first installment missed (question 145): no « late » plan. */

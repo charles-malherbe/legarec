@@ -4451,6 +4451,9 @@
                           },
                           "creditor": {
                             "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
                           }
                         },
                         "required": [
