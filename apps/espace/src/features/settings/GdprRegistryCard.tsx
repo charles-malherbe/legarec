@@ -1,6 +1,6 @@
 import { canAccessBilling, companyName, formatDate, GDPR_LABELS, gdprErasure, gdprExport, gdprRegistry, type GdprRequest } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, EtatListe, Tableau, useConfirm, usePages, useToast } from '@legarec/ui';
 import type { z } from 'zod';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -31,6 +31,8 @@ export function GdprRegistryCard() {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  // By pages, as Débiteurs (11/12/2026).
+  const pages = usePages(data?.items ?? [], 'demandes', 'Pagination du registre des demandes');
   if (!allowed) return null;
   const answer = (item: GdprRequest, status: 'ANSWERED' | 'REFUSED') =>
     confirm({
@@ -119,7 +121,7 @@ export function GdprRegistryCard() {
           // A short list: no inner scroll box, one card per row when narrow.
           sticky={false}
           narrowCards="wide"
-          rows={data.items}
+          rows={pages.shown}
           rowId={(row) => row.id}
           columns={[
             {
@@ -190,6 +192,7 @@ export function GdprRegistryCard() {
           ]}
         />
       )}
+      {pages.bar}
     </Carte>
   );
 }

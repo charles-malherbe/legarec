@@ -107,6 +107,48 @@
 .details {
   padding: var(--sp-5);
 }
+/* What a button opens under itself: a line of its own, never squeezed beside the buttons. */
+.panel {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 7em) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.facts dt {
+  color: var(--text-3);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.why {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+/* Beside the list (from 1600 px), it stays in sight while the list scrolls. */
+.aside {
+  position: sticky;
+  top: var(--sp-5);
+  max-height: calc(100dvh - 2 * var(--sp-5));
+  overflow-y: auto;
+}
+.aside[data-wide] {
+  position: static;
+  grid-column: 1 / -1;
+  max-height: none;
+}
 /* « Retour à la liste »: only while the detail is under the list (up to 1599 px). */
 .back {
   display: none;
@@ -119,6 +161,12 @@
   }
   .aside .viewer {
     margin-right: 0;
+  }
+  .aside[data-wide] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aside[data-wide] .viewer {
+    margin-right: var(--sp-5);
   }
 }
 .h2 {
@@ -307,6 +355,11 @@
   .grid3 > :last-child {
     grid-column: 1 / -1;
   }
+  .aside {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
   .back {
     display: block;
     grid-column: 1 / -1;
@@ -325,6 +378,12 @@
 @media (max-width: 1023px) {
   .grid3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* On a phone, the preview already has the whole width. */
+@media (max-width: 767px) {
+  .enlarge {
+    display: none;
   }
 }
 @media (max-width: 639px) {

@@ -57,6 +57,11 @@ const d = (
   tracking,
   author,
   auditedReading: false,
+  canAct: false,
+  containsAccessCode: false,
+  sharedOn: state === 'SHARED' ? date : null,
+  visibleToDebtor: category === 'RECEIPT',
+  scannedOn: state === 'SCANNING' ? null : date,
 });
 const seed = (): DocumentItem[] => [
   d(
@@ -320,9 +325,14 @@ const onDocument = guarded<Info>(staffWithCases, ({ params }, session) => {
   const item = ITEMS.find((entry) => entry.id === params.id);
   if (!item) return notFound();
   const own = readable(session).find((entry) => entry.id === item.caseId);
-  // A document without a case is handled by the manager; any other follows the rights on its case.
-  if (!item.caseId) return session.role === 'COLLECTION_MANAGER' ? done() : forbidden();
-  return own && actsOn(session, own.id) ? done() : forbidden();
+  // As the API: on a case one acts on, and clean; shared, its state says it.
+  if (!item.caseId) return HttpResponse.json({ code: 'TO_FILE' }, { status: 409 });
+  if (!own) return notFound();
+  if (!actsOn(session, own.id)) return forbidden();
+  if (item.state === 'SCANNING' || item.state === 'BLOCKED') return HttpResponse.json({ code: 'NOT_SCANNED' }, { status: 409 });
+  if (!item.sharedOn)
+    Object.assign(item, { sharedOn: new Date().toISOString().slice(0, 10), state: 'SHARED', status: DOCUMENT_STATES.SHARED, tone: TONES.SHARED });
+  return done();
 });
 
 /**
@@ -377,6 +387,7 @@ export const documentHandlers = [
         items: items.map((item) => ({
           ...item,
           auditedReading: !item.caseId || !actsOn(session, item.caseId),
+          canAct: !!item.caseId && actsOn(session, item.caseId),
           ...(session.role === 'DIRECTOR' && item.id === 'd1' ? { sealedOriginal: true } : {}),
         })),
         found: shown.length,
