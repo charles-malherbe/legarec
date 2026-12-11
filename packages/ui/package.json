@@ -21,6 +21,7 @@
     "@mantine/form": "9.8.2",
     "@mantine/hooks": "9.8.2",
     "@mantine/notifications": "9.8.2",
+    "@mantine/nprogress": "9.8.2",
     "@mantine/spotlight": "9.8.2",
     "@mantine/tiptap": "9.8.2",
     "@simplewebauthn/browser": "14.0.0",

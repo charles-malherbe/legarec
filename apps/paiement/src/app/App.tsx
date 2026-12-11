@@ -1,5 +1,5 @@
 import { cssVariablesResolver, publicTheme } from '@legarec/tokens';
-import { ConfirmProvider, EtatListe, PageLegale, ToastProvider } from '@legarec/ui';
+import { BarreProgression, ConfirmProvider, EtatListe, PageLegale, ToastProvider } from '@legarec/ui';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -37,6 +37,7 @@ export function App() {
   return (
     <MantineProvider theme={publicTheme} cssVariablesResolver={cssVariablesResolver}>
       <QueryClientProvider client={client}>
+        <BarreProgression />
         <ToastProvider>
           <ConfirmProvider>
             <Routes>

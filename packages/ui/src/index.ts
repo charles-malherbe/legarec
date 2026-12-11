@@ -52,3 +52,4 @@ export * from './PageLegale';
 export * from './EditeurTexte';
 export * from './Contact';
 export * from './ActiviteCollaborateur';
+export * from './BarreProgression';
