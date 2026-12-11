@@ -13,17 +13,23 @@ const PROBLEMS: Record<Problem, { title: string; text: string; retry?: true }> =
   browser: { title: 'Aperçu indisponible', text: 'Ce navigateur ne dessine pas les aperçus : téléchargez le document.' },
   unreadable: { title: 'L’aperçu n’a pas pu être affiché', text: 'Le fichier est peut-être abîmé, ou la connexion a été coupée.', retry: true },
 };
+interface PreviewProps {
+  item: Pick<DocumentItem, 'id' | 'name' | 'kind' | 'state' | 'auditedReading'>;
+  wide: boolean;
+  /** Where its file is read, when it is not the file of a document: a proof of sending, each reading noted. */
+  path?: string;
+}
 type Shown = { kind: 'loading' } | { kind: 'ready'; pages: number } | { kind: 'problem'; problem: Problem };
 
 /**
  * The file itself in the detail (06/12/2026): the pages of a PDF one at a time, an image as it is. Neither a Word file nor
  * a file still analysed or blocked by the antivirus is shown.
  */
-export function DocumentPreview({ item, wide }: { item: DocumentItem; wide: boolean }) {
+export function DocumentPreview({ item, wide, path }: PreviewProps) {
   if (item.kind === 'DOCX') return <Message title="Aperçu indisponible" text="Un fichier Word ne s’affiche pas ici : téléchargez-le pour l’ouvrir." />;
   if (item.state === 'SCANNING') return <Message title="Aperçu disponible après l’analyse" text="L’antivirus analyse encore ce fichier." />;
   if (item.state === 'BLOCKED') return <Message title="Aperçu indisponible" text="L’antivirus a bloqué ce fichier : il ne s’ouvre pas." />;
-  return <FilePreview key={item.id} item={item} wide={wide} />;
+  return <FilePreview key={item.id} item={item} wide={wide} path={path} />;
 }
 
 function Message({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
@@ -36,7 +42,7 @@ function Message({ title, text, children }: { title: string; text: string; child
   );
 }
 
-function FilePreview({ item, wide }: { item: DocumentItem; wide: boolean }) {
+function FilePreview({ item, wide, path = `/documents/${encodeURIComponent(item.id)}/file` }: PreviewProps) {
   // Read without acting on its case, the file is noted in the audit as a download: it waits to be asked for.
   const [asked, setAsked] = useState(!item.auditedReading);
   const [attempt, setAttempt] = useState(0);
@@ -52,7 +58,7 @@ function FilePreview({ item, wide }: { item: DocumentItem; wide: boolean }) {
     const load = async () => {
       const target = canvas.current;
       if (!target || !document.createElement('canvas').getContext('2d')) return setShown({ kind: 'problem', problem: 'browser' });
-      const { blob } = await download(`/documents/${encodeURIComponent(item.id)}/file`, undefined, { signal: stop.signal });
+      const { blob } = await download(path, undefined, { signal: stop.signal });
       if (item.kind !== 'PDF') {
         await drawImage(blob, target);
         if (!stop.signal.aborted) setShown({ kind: 'ready', pages: 1 });
@@ -73,7 +79,7 @@ function FilePreview({ item, wide }: { item: DocumentItem; wide: boolean }) {
       opened?.close();
       pdf.current = null;
     };
-  }, [asked, attempt, item.id, item.kind]);
+  }, [asked, attempt, path, item.kind]);
   const ready = shown.kind === 'ready';
   useEffect(() => {
     const target = canvas.current;

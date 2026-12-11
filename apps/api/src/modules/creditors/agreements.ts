@@ -3,10 +3,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { ApiError, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, sizeText } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
-import { sizeText } from '../documents/documents.service';
 import { checkFile } from '../documents/file-type';
 
 /** Under a neutral name: never that of the creditor (CLAUDE.md, no personal data in a file name). */

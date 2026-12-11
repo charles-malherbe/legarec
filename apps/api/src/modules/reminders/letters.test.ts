@@ -740,7 +740,7 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
     const LINK = 'https://lifebot.s3.amazonaws.com/proofs/delivery_proof_ltr.pdf?X-Amz-Signature=0123abcd';
     const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
     /** MySendingBox says the letter `ref` was delivered, with the link of its proof when it has one. */
-    const delivered = (ref: string, proof?: string) => {
+    const delivered = (ref: string, proof?: string, filing?: string) => {
       answer = () =>
         Promise.resolve({
           status: 200,
@@ -753,6 +753,7 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
                 { name: 'letter.distributed', created_at: ago(30) },
                 ...(proof ? [{ name: 'letter.delivery_proof', created_at: ago(1) }] : []),
               ],
+              ...(filing ? { filing_proof: { _id: 'file_proof_2', url: filing } } : {}),
               ...(proof ? { delivery_proof: { _id: 'file_proof_1', url: proof, path: 'proofs/delivery_proof_ltr.pdf' } } : {}),
             }),
         });
@@ -814,12 +815,50 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
       await worker.run();
       await sweepLetters(worker.asWorker, worker.letterTracking);
       expect(proofsAsked).toHaveLength(1);
-      expect(asked.filter((call) => call.url.endsWith('ltr_ack_1')).length).toBeLessThanOrEqual(1);
+      // Asked again for its proof of posting alone, not given yet (11/12/2026).
+      expect(asked.filter((call) => call.url.endsWith('ltr_ack_1')).length).toBeLessThanOrEqual(2);
       await expect(test.database.admin.query('UPDATE sendings SET acknowledgment_id = NULL WHERE case_id = $1', [found.id])).rejects.toThrow(
         'what the provider said of a sending is written once',
       );
       // Neither the link nor its signature in the journals.
       for (const line of test.logs) expect(line).not.toMatch(/lifebot|X-Amz-Signature|0123abcd/u);
+    });
+
+    it('files the proof of posting too, and lists both with the letter as proofs of sending, each reading audited (11/12/2026)', async () => {
+      const found = await sentLetter('ltr_proof_1');
+      delivered('ltr_proof_1', LINK, 'https://lifebot.s3.amazonaws.com/proofs/filing_proof_ltr.pdf?X-Amz-Signature=0123abcd');
+      proofAnswer = () => new Response(PROOF, { status: 200, headers: { 'content-type': 'application/pdf' } });
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      await worker.run();
+      const read = async () => caseDetail.parse((await call('officerA', 'GET', `/cases/${found.id}`)).body);
+      const seen = await read();
+      expect(seen.proofs.map(({ kind, provider, title }) => ({ kind, provider, title }))).toEqual(
+        expect.arrayContaining([
+          { kind: 'ACKNOWLEDGMENT', provider: 'MYSENDINGBOX', title: 'Courrier recommandé · relance amiable' },
+          { kind: 'FILING', provider: 'MYSENDINGBOX', title: 'Courrier recommandé · relance amiable' },
+          { kind: 'COPY', provider: 'MYSENDINGBOX', title: 'Courrier recommandé · relance amiable' },
+        ]),
+      );
+      // The tab « Documents » counts and lists them, those of this case alone.
+      expect(seen.documentCount).toBe(3);
+      const listed = await test.call('POST', `/staff/documents/search?case=${found.id}`, { as: 'officerA', body: { query: '' } });
+      expect((listed.body as { items: { caseId: string }[] }).items.map((item) => item.caseId)).toEqual([found.id, found.id, found.id]);
+      expect(seen.exchanges.find((item) => item.channel === 'REGISTERED_LETTER')).toMatchObject({ provider: 'MYSENDINGBOX', delivery: 'ACKNOWLEDGED' });
+      const filing = seen.proofs.find((item) => item.kind === 'FILING')!;
+      const file = await test.call('GET', `/staff/documents/${filing.id}/proof`, { as: 'officerA' });
+      expect(file.status).toBe(200);
+      expect(file.headers.get('content-disposition')).toBe('attachment; filename="preuve-envoi.pdf"');
+      expect((await test.call('GET', `/staff/documents/${filing.id}/proof`, { as: 'officerB' })).status).toBe(404);
+      expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'SENDING_PROOF_READ' AND entity_id = $1", [filing.id])).toEqual([
+        { actor_id: test.s.officerA },
+      ]);
+      // Filed once, and kept.
+      proofsAsked.splice(0);
+      await sweepLetters(worker.asWorker, worker.letterTracking);
+      expect((await read()).documentCount).toBe(3);
+      await expect(test.database.admin.query('UPDATE sendings SET filing_proof_id = NULL WHERE case_id = $1', [found.id])).rejects.toThrow(
+        'the proof of a sending is written once',
+      );
     });
 
     it('is never asked elsewhere, nor kept when the file is not a PDF or an image; the next run tries again', async () => {

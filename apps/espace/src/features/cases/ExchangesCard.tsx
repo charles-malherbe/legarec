@@ -1,13 +1,14 @@
-import { companyName, DELIVERY_LABELS, fullName, type CaseDetail } from '@legarec/contracts';
-import { download, saveFile } from '@legarec/platform';
+import { companyName, DELIVERY_LABELS, fullName, PROVIDER_LABELS, type CaseDetail } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
 import { useRecording } from '../calls/useRecording';
+import { saveProof } from '../documents/documentFiles';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { CHANNEL, DELIVERY, THREAD_PAGES } from './exchangeBadges';
+import { SendingProofs } from './SendingProofs';
 
 const CHANNELS = [
   ['/appels', 'Appeler'],
@@ -16,6 +17,8 @@ const CHANNELS = [
 ] as const;
 const FILTERS = [
   ['all', 'Tous'],
+  // What left by Resend, SMS Partner or MySendingBox (11/12/2026).
+  ['automatic', 'Envois automatiques'],
   ['portal', 'Espace débiteur'],
   ['proof', 'Preuves d’envoi'],
 ] as const;
@@ -29,7 +32,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   // « Écouter » a call whose recording is kept: the Director and the manager, as Équipe › Appels passés (question 385).
   const { playing, unheard, listen } = useRecording();
   const navigate = useNavigate();
-  const items = data.exchanges.filter((item) => filter === 'all' || (filter === 'portal' ? item.channel.startsWith('PORTAL') : item.delivery !== null));
+  const items = data.exchanges.filter((item) => filter === 'all' || (filter === 'portal' ? item.channel.startsWith('PORTAL') : item.provider !== undefined));
   const send = () =>
     confirm({
       title: 'Envoyer cette réponse au débiteur ?',
@@ -48,8 +51,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   // The signed acknowledgment of a registered letter (question 316): its file, shown once ClamAV found it clean.
   const saveAcknowledgment = async (id: string) => {
     try {
-      const { blob, name } = await download(`/documents/${encodeURIComponent(id)}/file`);
-      saveFile(blob, name);
+      await saveProof(id);
     } catch {
       toast({ message: 'L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.' });
     }
@@ -57,7 +59,15 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   return (
     <Carte title="Échanges avec le débiteur" padding="none">
       <div style={{ padding: 'var(--sp-3) var(--sp-5)' }} className={layout.between}>
-        <Onglets label="Filtrer les échanges" items={FILTERS.map(([id, label]) => ({ label, selected: id === filter, pick: () => setFilter(id) }))} />
+        <Onglets
+          label="Filtrer les échanges"
+          items={FILTERS.map(([id, label]) => ({
+            label,
+            count: id === 'proof' ? data.proofs.length : undefined,
+            selected: id === filter,
+            pick: () => setFilter(id),
+          }))}
+        />
         {data.canAct && (
           <span className={layout.inline}>
             {/* A channel not ready yet stays, greyed with « Bientôt » (DECISIONS.md, 28/11/2026). */}
@@ -67,7 +77,8 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
           </span>
         )}
       </div>
-      <ul className={layout.list}>
+      {filter === 'proof' && <SendingProofs proofs={data.proofs} />}
+      <ul className={layout.list} hidden={filter === 'proof'}>
         {items.map((item) => (
           <li key={item.id}>
             <Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />
@@ -76,6 +87,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
               <span className={layout.muted}>{item.text}</span>
               {item.author && <span className={layout.hint}>{item.channel.endsWith('_IN') ? `De ${item.author}` : `Par ${item.author}`}</span>}
               <span className={layout.inline}>
+                {item.provider && <Badge label={PROVIDER_LABELS[item.provider]} tone="neutral" variant="outline" />}
                 {!item.verified && <Badge label="non vérifié" tone="warning" />}
                 {item.delivery && <Badge label={DELIVERY_LABELS[item.delivery]} tone={DELIVERY[item.delivery]} variant="outline" />}
                 {item.recording && (

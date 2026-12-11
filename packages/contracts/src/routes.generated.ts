@@ -3632,6 +3632,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/{id}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_proof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/{id}/original": {
         parameters: {
             query?: never;
@@ -10344,6 +10360,8 @@ export interface operations {
                                 kind: "EMAIL" | "SMS";
                                 id: string;
                             } | null;
+                            /** @enum {string} */
+                            provider?: "RESEND" | "SMSPARTNER" | "MYSENDINGBOX";
                             caseId: string;
                             reference: string;
                             debtor: string;
@@ -10685,6 +10703,8 @@ export interface operations {
                                 kind: "EMAIL" | "SMS";
                                 id: string;
                             } | null;
+                            /** @enum {string} */
+                            provider?: "RESEND" | "SMSPARTNER" | "MYSENDINGBOX";
                         }[];
                         payments: {
                             id: string;
@@ -10708,13 +10728,21 @@ export interface operations {
                             };
                             version: number;
                         }[];
-                        documents: {
+                        proofs: {
                             id: string;
-                            name: string;
-                            meta: string;
                             /** @enum {string} */
-                            kind: "PDF" | "DOCX";
+                            kind: "FILING" | "ACKNOWLEDGMENT" | "COPY";
+                            title: string;
+                            /** @enum {string} */
+                            provider: "RESEND" | "SMSPARTNER" | "MYSENDINGBOX";
+                            /** Format: date */
+                            date: string;
+                            tracking: string | null;
+                            /** @enum {string} */
+                            fileKind: "PDF" | "PNG" | "JPEG";
+                            size: string;
                         }[];
+                        documentCount: number;
                         mandate: {
                             sector: string;
                             terms: {
@@ -11866,6 +11894,24 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Le fichier, sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocumentsController_proof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La preuve d’envoi, sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;

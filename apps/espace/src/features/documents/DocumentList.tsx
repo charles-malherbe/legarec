@@ -7,6 +7,8 @@ import { CATEGORY_TONE, saveDocument } from './documentFiles';
 import css from './Documents.module.css';
 
 interface Props {
+  /** The documents of one case (11/12/2026): neither its debtor nor its creditor on each line. */
+  inCase?: boolean;
   /** The page of documents the API sent, in its order. */
   items: DocumentItem[];
   view: 'list' | 'grid';
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
-export function DocumentList({ items, view, state, current, onPick, selection }: Props) {
+export function DocumentList({ items, view, state, current, onPick, selection, inCase }: Props) {
   if (view === 'grid' && !state)
     return (
       <div className={css.tiles}>
@@ -70,7 +72,9 @@ export function DocumentList({ items, view, state, current, onPick, selection }:
             </button>
           ),
         },
-        { key: 'debtor', label: 'Débiteur · créancier', value: (row) => ({ text: row.debtor, sub: row.creditor }) },
+        inCase
+          ? { key: 'tracking', label: 'Suivi', value: (row) => row.tracking }
+          : { key: 'debtor', label: 'Débiteur · créancier', value: (row) => ({ text: row.debtor, sub: row.creditor }) },
         { key: 'status', label: 'Statut', render: (row) => <Badge label={row.status} tone={row.tone} /> },
         { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
       ]}
