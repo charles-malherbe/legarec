@@ -300,6 +300,24 @@ describe('invitation', () => {
     // The address may be invited again.
     expect((await call('director', 'POST', '', body)).status).toBe(204);
   });
+
+  it('is cancelled once its mailbox was found at OVH and a link handed over, the mailbox given back to the firm (11/12/2026)', async () => {
+    const body = newMember({ email: 'retour@legarec.fr' });
+    expect((await call('director', 'POST', '', body)).status).toBe(204);
+    const id = (await idOf(body.email))!;
+    // The reading of the night found the mailbox at OVH and gave it to the person invited; a link was handed over.
+    const [mailbox] = await rows<{ id: string }>(
+      "INSERT INTO mailboxes (address, kind, holder_id, size_mb, used_mb, ovh_state) VALUES ($1, 'MEMBER', $2, 5000, 0, 'DONE') RETURNING id",
+      [body.email, id],
+    );
+    expect((await call('manager', 'POST', `/${id}/invitation-link`)).status).toBe(200);
+    expect(await rows('SELECT 1 FROM notifications WHERE target_id = $1', [id])).not.toEqual([]);
+    expect((await call('director', 'DELETE', `/${id}`)).status).toBe(204);
+    expect(await rows('SELECT 1 FROM users WHERE id = $1 UNION ALL SELECT 1 FROM notifications WHERE target_id = $1', [id])).toEqual([]);
+    expect(await rows('SELECT kind, holder_id, removed_at FROM mailboxes WHERE id = $1', [mailbox!.id])).toEqual([
+      { kind: 'FUNCTION', holder_id: null, removed_at: null },
+    ]);
+  });
 });
 
 describe('invitation link handed over in person', () => {
