@@ -207,6 +207,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
+              'Avant de taper : vos dossiers récents, les actions permises à votre rôle (« Nouveau débiteur », « Nouveau créancier »…) et toutes les pages qui vous sont ouvertes. Une action se trouve aussi en la tapant : « nouveau deb ».',
               'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
               'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
             ],
@@ -1731,7 +1732,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
-              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis « Importer un fichier corrigé ».',
+              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
               'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
               '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
               'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
@@ -1777,7 +1778,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   // Rapports
   {
@@ -1968,7 +1969,7 @@ export const ARTICLES: Article[] = [
     slug: 'mon-compte',
     category: 'security',
     title: 'Mon compte : profil, notifications et absence',
-    summary: 'Les quatre onglets de Mon compte, le centre de notifications et le remplacement pendant une absence.',
+    summary: 'Les onglets de Mon compte, le centre de notifications et le remplacement pendant une absence.',
     audience: 'Tous les collaborateurs',
     screens: [
       { label: 'Mon compte', href: '/compte' },
@@ -1983,6 +1984,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, poste 3CX, langue et fuseau horaire.',
+              'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
@@ -2006,6 +2008,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Un rond de couleur annonce le type de chaque notification : € Paiement, @ Message, J Échéance, ! Contentieux, M Créancier, i Système. Sous le texte : le type, le créancier ou le contexte, puis l’heure.',
+              'Une notification reçue pendant que Legarec est ouvert s’affiche aussi en bas de l’écran, dans la minute : « Ouvrir » mène à la page concernée et la marque comme lue.',
               'Une notification non lue est en gras, avec un filet à gauche. Son bouton (« Rapprocher », « Répondre »…) ouvre la page concernée et la marque comme lue ; « Marquer comme lue » ou « Marquer comme non lue » change seulement son état.',
               'Les catégories et « Non lues uniquement » filtrent la liste ; « Tout marquer comme lu » se défait avec « Annuler ».',
             ],
@@ -2040,7 +2043,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -2134,6 +2137,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'La personne reçoit un lien valable 72 heures pour choisir son mot de passe. Pour un collaborateur, l’invitation part dès que sa boîte e-mail est créée par le Développeur.',
           },
+          {
+            kind: 'p',
+            text: 'Directeur et Responsable : « Gérer » un gestionnaire ou le Responsable montre aussi son activité des six derniers mois et la part atteinte de ses objectifs, sur les dossiers que vous lisez.',
+          },
         ],
       },
       {
@@ -2155,7 +2162,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['roles-et-permissions', 'double-authentification'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   {
     slug: 'demande-rgpd',

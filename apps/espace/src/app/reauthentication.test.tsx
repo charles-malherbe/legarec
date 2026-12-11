@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -41,7 +41,7 @@ describe('a sensitive action', () => {
     await userEvent.type(asked.getByLabelText('Code à 6 chiffres'), '123456');
     await userEvent.click(asked.getByRole('button', { name: 'Confirmer' }));
     expect(await screen.findByText('TCX_API_CLIENT_SECRET renouvelé.')).toBeVisible();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
   it('asks for the password without a second factor', async () => {
@@ -50,7 +50,7 @@ describe('a sensitive action', () => {
     await userEvent.type(asked.getByLabelText('Mot de passe'), 'motdepasse12');
     await userEvent.click(asked.getByRole('button', { name: 'Confirmer' }));
     expect(await screen.findByText('Délégation retirée.')).toBeVisible();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await call('ad', '/delegations/developer/technical', { active: true }, 'PUT');
   });
 
@@ -113,7 +113,7 @@ describe('a sensitive action', () => {
     expect(await screen.findByRole('heading', { name: 'Session fermée' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Aller à la connexion' }));
     expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeVisible();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
   it('is sent again once, and says so when it is refused again', async () => {
@@ -140,7 +140,7 @@ describe('a sensitive action', () => {
     try {
       other.postMessage(null);
       expect(await screen.findByRole('button', { name: 'Se connecter' })).toBeVisible();
-      expect(screen.queryByRole('alertdialog')).toBeNull();
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     } finally {
       other.close();
     }

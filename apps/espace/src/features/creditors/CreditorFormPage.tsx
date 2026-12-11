@@ -16,7 +16,7 @@ import {
   todayInParis,
   type CreditorFile,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Case, Champ, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Case, Champ, ChampChoix, ChampAdresse, EtatListe, FicheSirene, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import { vatNumberOf } from '@legarec/platform';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -129,14 +129,13 @@ function IdentityFields({
       {field('name', 'Nom affiché', { required: true })}
       {field('sector', 'Secteur', { optional: true })}
       {field('vatNumber', 'N° de TVA', { optional: true, help: 'Calculé d’après le SIREN, modifiable' })}
-      <Champ
+      <ChampChoix
         label="Gestionnaire du compte"
-        type="select"
         optional
         help="Reçoit les messages du créancier"
         value={value.managerId ?? ''}
         error={errors['identity.managerId']}
-        options={[{ value: '', label: 'À choisir' }, ...managers.map((manager) => ({ value: manager.id, label: fullName(manager.name) }))]}
+        options={managers.map((manager) => ({ value: manager.id, label: fullName(manager.name) }))}
         onChange={(next) => onChange({ ...value, managerId: next || null })}
       />
       <ChampAdresse

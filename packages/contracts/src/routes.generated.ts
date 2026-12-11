@@ -2000,6 +2000,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/account/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ActivityController_own"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/members/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ActivityController_member"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/team": {
         parameters: {
             query?: never;
@@ -8631,6 +8663,84 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ActivityController_own: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        days: {
+                            /** Format: date */
+                            day: string;
+                            calls: number;
+                            reminders: number;
+                            messages: number;
+                            payments: number;
+                        }[];
+                        goals: {
+                            /** @enum {string} */
+                            id: "calls" | "promises" | "cashed";
+                            done: number;
+                            goal: number;
+                            percent: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ActivityController_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        days: {
+                            /** Format: date */
+                            day: string;
+                            calls: number;
+                            reminders: number;
+                            messages: number;
+                            payments: number;
+                        }[];
+                        goals: {
+                            /** @enum {string} */
+                            id: "calls" | "promises" | "cashed";
+                            done: number;
+                            goal: number;
+                            percent: number;
+                        }[];
+                    };
+                };
             };
         };
     };

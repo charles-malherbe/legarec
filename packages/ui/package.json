@@ -14,12 +14,14 @@
     "@legarec/contracts": "workspace:*",
     "@legarec/platform": "workspace:*",
     "@legarec/tokens": "workspace:*",
+    "@mantine/charts": "9.8.2",
     "@mantine/core": "9.8.2",
     "@mantine/dates": "9.8.2",
     "@mantine/dropzone": "9.8.2",
     "@mantine/form": "9.8.2",
     "@mantine/hooks": "9.8.2",
     "@mantine/notifications": "9.8.2",
+    "@mantine/spotlight": "9.8.2",
     "@mantine/tiptap": "9.8.2",
     "@simplewebauthn/browser": "14.0.0",
     "@tanstack/react-query": "5.108.4",
@@ -29,11 +31,11 @@
     "@tiptap/pm": "3.35.0",
     "@tiptap/react": "3.35.0",
     "@tiptap/starter-kit": "3.35.0",
-    "cmdk": "1.1.1",
     "dayjs": "1.11.23",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "8.5.2",
+    "recharts": "3.11.0",
     "zod": "4.6.7"
   }
 }

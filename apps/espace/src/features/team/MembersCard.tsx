@@ -15,7 +15,21 @@ import {
   type Member,
   type Role,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Indicateur, type IndicateurProps, Onglets, Tableau, useConfirm, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  ChampChoix,
+  EtatListe,
+  Indicateur,
+  type IndicateurProps,
+  Onglets,
+  Tableau,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import { useState } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -507,11 +521,11 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
           onChange={(value) => setRole(roleSchema.parse(value))}
         />
         {partner && (
-          <Champ
+          <ChampChoix
             label="Créancier"
-            type="select"
+            required
             value={creditorId}
-            options={[{ value: '', label: 'Choisir…' }, ...creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
+            options={creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))}
             onChange={setCreditorId}
           />
         )}

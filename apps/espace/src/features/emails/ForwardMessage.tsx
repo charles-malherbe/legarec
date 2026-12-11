@@ -1,5 +1,5 @@
 import { companyName, emailText, forwardRecipients, fullName, type EmailThread } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampChoix, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -87,15 +87,12 @@ export function ForwardMessage({ mail, from, onClose }: { mail: EmailThread; fro
         ) : !isPending && !data?.items.length ? (
           <Alerte tone="info" compact text="Aucun collègue ne peut lire ce dossier : le message ne peut pas être transféré." />
         ) : (
-          <Champ
+          <ChampChoix
             label="Collègue"
-            type="select"
+            placeholder={isPending ? 'Chargement…' : 'Choisir un collègue'}
             value={to}
             disabled={isPending}
-            options={[
-              { value: '', label: isPending ? 'Chargement…' : 'Choisir un collègue' },
-              ...(data?.items ?? []).map((item) => ({ value: item.id, label: fullName(item.name) })),
-            ]}
+            options={(data?.items ?? []).map((item) => ({ value: item.id, label: fullName(item.name) }))}
             onChange={setTo}
           />
         )

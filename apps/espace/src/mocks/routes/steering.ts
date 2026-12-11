@@ -23,6 +23,9 @@ import {
   monthsAfter,
   readContractTerms,
   todayInParis,
+  activityStart,
+  reached,
+  type MemberActivity,
   type Member,
   type NotificationItem,
   type Role,
@@ -859,6 +862,25 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
 };
 
 /** Équipe for one period: the screen and its export. */
+/** Invented figures, the same at each reading: those who steer work on no case. */
+const activityOf = (id: string): MemberActivity => {
+  const to = todayInParis();
+  const from = activityStart(to);
+  const seed = [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+  const days: MemberActivity['days'] = [];
+  for (let time = Date.parse(`${from}T12:00:00Z`), index = 0; time <= Date.parse(`${to}T12:00:00Z`); time += 86_400_000, index += 1) {
+    const weekday = new Date(time).getUTCDay();
+    const turn = (seed + index * 7) % 11;
+    if (weekday === 0 || weekday === 6 || turn === 0) continue;
+    days.push({ day: new Date(time).toISOString().slice(0, 10), calls: turn, reminders: turn % 4, messages: turn % 3, payments: turn % 2 });
+  }
+  return {
+    from,
+    to,
+    days,
+    goals: [...reached('calls', 84, 120), ...reached('promises', 7, 10), ...reached('cashed', 1_240_000, 4_000_000)],
+  };
+};
 const teamOf = (period: string): z.infer<typeof teamData> => {
   const factor = { day: 1, week: 4.7, month: 19.7 }[period] ?? 1;
   const scale = (value: number) => Math.round(value * factor);
@@ -1147,6 +1169,18 @@ export const steeringHandlers = [
       const data = teamOf(new URL(request.url).searchParams.get('period') ?? 'day');
       audit(session, `Export CSV de l’équipe : ${data.agents.length} collaborateurs`);
       return csvFile(teamCsv(data), 'equipe');
+    }),
+  ),
+  http.get(
+    '/api/account/activity',
+    guarded<Info>(staffWithCases, (_info, session) => HttpResponse.json(activityOf(session.userId))),
+  ),
+  http.get(
+    '/api/members/:id/activity',
+    guarded<Info>(steers, ({ params }) => {
+      const item = members.find((entry) => entry.id === params.id);
+      const followed = item && item.status !== 'INVITED' && (item.role === 'CLAIMS_OFFICER' || item.role === 'COLLECTION_MANAGER');
+      return followed ? HttpResponse.json(activityOf(item.id)) : notFound();
     }),
   ),
   http.get(

@@ -16,6 +16,7 @@ import {
   Bouton,
   Case,
   Champ,
+  ChampChoix,
   EditeurTexte,
   EtatListe,
   Icone,
@@ -688,9 +689,8 @@ function Reader({
                 />
               )}
             </div>
-            <Champ
+            <ChampChoix
               label="Modèle"
-              type="select"
               value={template}
               options={[{ value: '', label: 'Aucun (message libre)' }, ...templates.map((item) => ({ value: item.id, label: item.name }))]}
               onChange={(id) => {
