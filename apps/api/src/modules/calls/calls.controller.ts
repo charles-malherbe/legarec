@@ -1,4 +1,4 @@
-import { callCampaigns, callsData, callsQuery, incomingCall, REQUEST_BODIES } from '@legarec/contracts';
+import { callCampaigns, callsData, callsQuery, callTranscript, incomingCall, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import {
   ApiConflictResponse,
@@ -47,9 +47,9 @@ export class CallsController {
     return this.campaigns.list();
   }
 
-  /** A new campaign: the Director and the Responsable du recouvrement. */
+  /** A new campaign: whoever calls (question 427). */
   @Post('campaigns')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @Commits()
   @ApiCreatedResponse({ description: 'Identifiant de la campagne.' })
   @ApiForbiddenResponse({ description: 'FORBIDDEN' })
@@ -61,7 +61,7 @@ export class CallsController {
 
   /** Archived, or taken back by the « Annuler » of its toast. */
   @Put('campaigns/:id')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -97,6 +97,14 @@ export class CallsController {
   async recording(@Param('id') id: string) {
     const sound = await this.calls.recording(id);
     return new StreamableFile(sound, { type: 'audio/wav', disposition: 'inline; filename="enregistrement.wav"', length: sound.byteLength });
+  }
+
+  /** The transcription of a call (question 396): the Director and the manager, on a case they read; each reading audited. */
+  @Get('transcripts/:id')
+  @Staff('DIRECTOR', 'COLLECTION_MANAGER')
+  @ApiOkResponse({ standardSchema: callTranscript })
+  transcript(@Param('id') id: string) {
+    return this.calls.transcript(id);
   }
 
   @Post(':id/hangup')

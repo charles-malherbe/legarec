@@ -3344,6 +3344,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/calls/transcripts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CallsController_transcript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/calls/{id}/hangup": {
         parameters: {
             query?: never;
@@ -8800,6 +8816,7 @@ export interface operations {
                             tone: "success" | "info" | "neutral" | "violet" | "warning" | "danger";
                             /** @enum {string} */
                             recording: "AVAILABLE" | "LIVE" | "NONE";
+                            transcript?: boolean;
                         }[];
                         callsTotal: number;
                         alerts: string[];
@@ -10494,6 +10511,7 @@ export interface operations {
                             acknowledgmentId: string | null;
                             verified: boolean;
                             recording?: boolean;
+                            transcript?: boolean;
                             author?: string | null;
                             thread?: {
                                 /** @enum {string} */
@@ -10837,6 +10855,7 @@ export interface operations {
                             acknowledgmentId: string | null;
                             verified: boolean;
                             recording?: boolean;
+                            transcript?: boolean;
                             author?: string | null;
                             thread?: {
                                 /** @enum {string} */
@@ -11501,6 +11520,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CallsController_transcript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
             };
         };
     };

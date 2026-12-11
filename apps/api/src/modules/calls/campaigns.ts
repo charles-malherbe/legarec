@@ -9,7 +9,7 @@ import { dayOf } from '../../platform/format';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 /** Those who create and archive the campaigns, as PostgreSQL knows them (policies of `call_campaigns`). */
-const STEERING: readonly string[] = ['DIRECTOR', 'COLLECTION_MANAGER'];
+const CALLERS: readonly string[] = ['DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER'];
 /** A campaign brings this many cases at most into the queue, the latest first. */
 export const CAMPAIGN_SHOWN = 100;
 const frenchDay = (date: Date) => {
@@ -40,37 +40,40 @@ export class CallCampaigns {
   /** The campaigns offered (not archived), by name; the creditors to limit a new one to, for those who create them. */
   async list(): Promise<z.infer<typeof callCampaigns>> {
     const { tx } = this.database;
-    const canManage = await this.steers();
+    const canManage = await this.calls();
     const rows = await tx.callCampaign.findMany({ where: { archivedAt: null }, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: 200 });
     const ids = [...new Set(rows.flatMap((row) => [row.creditorId, row.createdById]).filter((id): id is string => id !== null))];
     const [creditors, authors] = await Promise.all([
-      tx.creditor.findMany({ where: canManage ? {} : { id: { in: ids } }, orderBy: [{ name: 'asc' }, { id: 'asc' }], take: 1000, select: { id: true, name: true } }),
+      tx.creditor.findMany({
+        where: canManage ? {} : { id: { in: ids } },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: 1000,
+        select: { id: true, name: true },
+      }),
       tx.user.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true } }),
     ]);
     const creditorName = new Map(creditors.map((row) => [row.id, row.name]));
     const authorName = new Map(authors.map((row) => [row.id, personName(row.firstName, row.lastName)]));
     return {
       canManage,
-      campaigns: rows.map(
-        (row): CallCampaign => ({
-          id: row.id,
-          name: row.name,
-          minDaysLate: row.minDaysLate,
-          minAmount: row.minAmountCents === null ? null : Number(row.minAmountCents),
-          creditorId: row.creditorId,
-          creditor: row.creditorId ? (creditorName.get(row.creditorId) ?? null) : null,
-          author: authorName.get(row.createdById) ?? '—',
-          created: frenchDay(row.createdAt),
-        }),
-      ),
+      campaigns: rows.map((row): CallCampaign => ({
+        id: row.id,
+        name: row.name,
+        minDaysLate: row.minDaysLate,
+        minAmount: row.minAmountCents === null ? null : Number(row.minAmountCents),
+        creditorId: row.creditorId,
+        creditor: row.creditorId ? (creditorName.get(row.creditorId) ?? null) : null,
+        author: authorName.get(row.createdById) ?? '—',
+        created: frenchDay(row.createdAt),
+      })),
       creditors: canManage ? creditors : [],
     };
   }
 
-  /** A new campaign, by the Director or the Responsable du recouvrement; two campaigns offered never share a name. */
+  /** A new campaign, by any collaborator who calls (question 427); two campaigns offered never share a name. */
   async add(body: z.infer<typeof newCallCampaign>): Promise<{ id: string }> {
     const { tx } = this.database;
-    if (!(await this.steers())) throw forbidden();
+    if (!(await this.calls())) throw forbidden();
     if (body.creditorId !== null && (!UUID.test(body.creditorId) || !(await tx.creditor.findUnique({ where: { id: body.creditorId }, select: { id: true } }))))
       throw invalid({ field: 'creditorId' });
     await this.free(body.name);
@@ -90,7 +93,7 @@ export class CallCampaigns {
   /** Archived (no longer offered), or taken back by the « Annuler » of its toast. */
   async archive(id: string, archived: boolean): Promise<void> {
     const { tx } = this.database;
-    if (!(await this.steers())) throw forbidden();
+    if (!(await this.calls())) throw forbidden();
     if (!UUID.test(id)) throw notFound();
     const found = await tx.callCampaign.findUnique({ where: { id }, select: { name: true, archivedAt: true } });
     if (!found) throw notFound();
@@ -148,8 +151,8 @@ export class CallCampaigns {
     if (taken) throw conflict('NAME_TAKEN');
   }
 
-  private async steers(): Promise<boolean> {
+  private async calls(): Promise<boolean> {
     const [row] = await this.database.tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
-    return STEERING.includes(row?.role ?? '');
+    return CALLERS.includes(row?.role ?? '');
   }
 }

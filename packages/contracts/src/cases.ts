@@ -148,6 +148,11 @@ export const exchange = z.object({
    */
   recording: z.boolean().optional(),
   /**
+   * A call whose transcription is kept (question 396, 11/12/2026): « Lire la transcription » on the case, for the Director
+   * and the manager only, as `GET /staff/calls/transcripts/:id` (`id` is the call). Absent for the others.
+   */
+  transcript: z.boolean().optional(),
+  /**
    * An e-mail or an SMS (10/12/2026): who wrote it, a colleague or the address of the other side; and its conversation in
    * E-mails or SMS when that page lists it.
    */

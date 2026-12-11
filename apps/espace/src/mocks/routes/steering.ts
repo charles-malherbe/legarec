@@ -48,6 +48,7 @@ import {
   type reportsData,
   type TeamFigures,
   type teamData,
+  writesCreditorReports,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
@@ -936,7 +937,8 @@ const SIMULATED_REPORT = {
   recommendations: 'Nous poursuivrons les relances amiables le mois prochain et vous proposerons, si besoin, un échéancier pour les dossiers concernés.',
 };
 const writtenKey = (creditor: string, month: string) => `${creditor}|${month}`;
-const isDirector = (session: Session) => session.role === 'DIRECTOR';
+// « Rapport rédigé au créancier » (question 431): the Director, and the manager under the administrative delegation.
+const writesReports = (session: Session) => writesCreditorReports(session);
 /** An ended month of the last two years, and a creditor of the list; otherwise nothing, as in the API. */
 const writtenOf = (creditor: string, month: string): Written | null => {
   const today = todayInParis().slice(0, 7);
@@ -1058,7 +1060,7 @@ export const steeringHandlers = [
   ),
   http.get(
     '/api/creditor-reports',
-    guarded<Info>(isDirector, ({ request }) => {
+    guarded<Info>(writesReports, ({ request }) => {
       const parsed = creditorReportQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
       const found = parsed.success ? writtenOf(parsed.data.creditor, parsed.data.month) : null;
       return found ? HttpResponse.json(found) : notFound();
@@ -1066,7 +1068,7 @@ export const steeringHandlers = [
   ),
   http.put(
     '/api/creditor-reports',
-    guarded<Info>(isDirector, async ({ request }) => {
+    guarded<Info>(writesReports, async ({ request }) => {
       const parsed = creditorReportDraft.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { creditor, month, ...parts } = parsed.data;
@@ -1080,7 +1082,7 @@ export const steeringHandlers = [
   ),
   http.post(
     '/api/creditor-reports/ai',
-    guarded<Info>(isDirector, async ({ request }) => {
+    guarded<Info>(writesReports, async ({ request }) => {
       const parsed = creditorReportQuery.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const found = writtenOf(parsed.data.creditor, parsed.data.month);
@@ -1094,7 +1096,7 @@ export const steeringHandlers = [
   ),
   http.put(
     '/api/creditor-reports/ai/:id',
-    guarded<Info>(isDirector, async ({ request, params }) => {
+    guarded<Info>(writesReports, async ({ request, params }) => {
       const parsed = reportCommentDecision.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const found = [...creditorReports.values()].find((item) => item.last?.id === params.id);
@@ -1105,7 +1107,7 @@ export const steeringHandlers = [
   ),
   http.post(
     '/api/creditor-reports/send',
-    guarded<Info>(isDirector, async ({ request }, session) => {
+    guarded<Info>(writesReports, async ({ request }, session) => {
       const parsed = creditorReportSend.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const found = writtenOf(parsed.data.creditor, parsed.data.month);
@@ -1162,6 +1164,17 @@ export const steeringHandlers = [
       if (params.id !== 'x2' && !CALLS.some((item) => item.id === params.id && item.recording === 'AVAILABLE')) return notFound();
       audit(session, 'Enregistrement d’un appel écouté');
       return new HttpResponse(silence(), { headers: { 'content-type': 'audio/wav', 'content-disposition': 'inline; filename="enregistrement.wav"' } });
+    }),
+  ),
+  // « Lire la transcription » (question 396): the call of the demo case whose transcription is kept; each reading audited.
+  http.get(
+    '/api/calls/transcripts/:id',
+    guarded<Info>(steers, ({ params }, session) => {
+      if (params.id !== 'x2') return notFound();
+      audit(session, 'Transcription d’un appel lue');
+      return HttpResponse.json({
+        text: 'Vous : Bonjour, je vous appelle au sujet des factures en retard.\nInterlocuteur : Nous réglerons 18 600 € le 28/11, et nous voudrions un échéancier pour le solde.',
+      });
     }),
   ),
   http.get(

@@ -99,6 +99,14 @@ export function administersOffice(actor: Actor): boolean {
   return actor.role === 'DIRECTOR' || holdsDelegation(actor, 'ADMINISTRATIVE');
 }
 
+/**
+ * « Rapport rédigé au créancier » (question 431, 11/12/2026): the Director, and the Responsable du recouvrement under the
+ * administrative delegation; never the Developer, whatever his delegation.
+ */
+export function writesCreditorReports(actor: Actor): boolean {
+  return actor.role === 'DIRECTOR' || (actor.role === 'COLLECTION_MANAGER' && holdsDelegation(actor, 'ADMINISTRATIVE'));
+}
+
 export function canAccessBilling(actor: Actor): boolean {
   return actor.role === 'DIRECTOR' || hasDelegation(actor, 'ADMINISTRATIVE');
 }

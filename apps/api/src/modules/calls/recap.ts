@@ -73,7 +73,7 @@ export function recapTitle(call: RecapCall): string {
  * The calls of a case as lines of « Échanges avec le débiteur »: the result qualified, the duration and what follows
  * (lot T). Whoever reads the case reads its calls (row security of `calls`); the notes of the sheet stay on the call.
  * `listen`: the reader may listen to the recordings (the Director and the manager, as `GET /staff/calls/recordings/:id`):
- * each call whose recording is kept says so (question 385).
+ * each call whose recording is kept says so (question 385), and whose transcription is kept (question 396).
  */
 export async function callExchanges(tx: Transaction, caseId: string, take: number, listen = false): Promise<(Exchange & { at: Date })[]> {
   const calls = await tx.call.findMany({
@@ -101,6 +101,11 @@ export async function callExchanges(tx: Transaction, caseId: string, take: numbe
       ? (await tx.callRecording.findMany({ where: { callId: { in: calls.map((call) => call.id) } }, select: { callId: true } })).map((row) => row.callId)
       : [],
   );
+  const transcribed = new Set(
+    listen && calls.length
+      ? (await tx.callTranscript.findMany({ where: { callId: { in: calls.map((call) => call.id) } }, select: { callId: true } })).map((row) => row.callId)
+      : [],
+  );
   const planned = calls.flatMap((call) => (call.recallReminderId ? [call.recallReminderId] : []));
   const callbacks = new Map(
     planned.length
@@ -119,7 +124,7 @@ export async function callExchanges(tx: Transaction, caseId: string, take: numbe
     delivery: null,
     acknowledgmentId: null,
     verified: true,
-    ...(listen ? { recording: kept.has(call.id) } : {}),
+    ...(listen ? { recording: kept.has(call.id), transcript: transcribed.has(call.id) } : {}),
     at: call.startedAt,
   }));
 }

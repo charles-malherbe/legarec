@@ -1123,24 +1123,27 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ decision: 'ACCEPTED' }),
     expect: withCases(404),
   },
-  // The written report to a creditor (question 313): the Director's alone (PostgreSQL refuses the liar a draft); an unknown creditor is nothing.
+  // The written report to a creditor (question 313): the Director's and the manager's under the administrative delegation (question 431), never the Developer's (PostgreSQL refuses the liar a draft); an unknown creditor is nothing.
   'GET /staff/creditor-reports': {
     path: () => `/staff/creditor-reports?creditor=${randomUUID()}&month=${endedMonth()}`,
-    expect: only({ director: 404, liar: 404 }),
+    expect: only({ director: 404, manager: 404, liar: 404 }),
   },
   'PUT /staff/creditor-reports': {
     body: () => ({ creditor: randomUUID(), month: endedMonth(), synthesis: 'Un mois calme.', actions: '', attention: '', recommendations: '' }),
-    expect: only({ director: 404, liar: 404 }),
+    expect: only({ director: 404, manager: 404, liar: 404 }),
   },
-  'POST /staff/creditor-reports/ai': { body: () => ({ creditor: randomUUID(), month: endedMonth() }), expect: only({ director: 404, liar: 404 }) },
+  'POST /staff/creditor-reports/ai': {
+    body: () => ({ creditor: randomUUID(), month: endedMonth() }),
+    expect: only({ director: 404, manager: 404, liar: 404 }),
+  },
   'PUT /staff/creditor-reports/ai/:id': {
     path: () => `/staff/creditor-reports/ai/${randomUUID()}`,
     body: () => ({ decision: 'ACCEPTED' }),
-    expect: only({ director: 404, liar: 404 }),
+    expect: only({ director: 404, manager: 404, liar: 404 }),
   },
   'POST /staff/creditor-reports/send': {
     body: () => ({ creditor: randomUUID(), month: endedMonth(), version: 1 }),
-    expect: only({ director: 404, liar: 404 }),
+    expect: only({ director: 404, manager: 404, liar: 404 }),
   },
   'POST /staff/reports/scheduled': {
     body: () => ({ title: 'Synthèse', frequency: 'WEEKLY', recipients: [randomUUID()] }),
@@ -1232,12 +1235,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/calls/campaigns': { expect: withCases(200) },
   'POST /staff/calls/campaigns': {
     body: () => ({ name: `Campagne ${randomUUID().slice(0, 8)}`, minDaysLate: 60, minAmount: null, creditorId: null }),
-    expect: only({ director: 201, manager: 201, managerAlone: 201, liar: 403 }),
+    // Whoever calls creates them (question 427).
+    expect: withCases(201),
   },
   'PUT /staff/calls/campaigns/:id': {
     path: () => `/staff/calls/campaigns/${randomUUID()}`,
     body: () => ({ archived: true }),
-    expect: only({ director: 404, manager: 404, managerAlone: 404, liar: 403 }),
+    expect: withCases(404),
   },
   'PUT /staff/calls/incoming': { body: () => ({ answered: false }), expect: staffOf(204) },
   'POST /staff/calls/:id/hangup': {
@@ -1268,6 +1272,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // The recording of a call (question 245): the Director and the manager, on a case they read; the liar reads none.
   'GET /staff/calls/recordings/:id': { path: recordedCall, expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 404 }) },
+  // The transcription of a call (question 396): the Director and the manager; none kept here.
+  'GET /staff/calls/transcripts/:id': {
+    path: () => `/staff/calls/transcripts/${randomUUID()}`,
+    expect: only({ director: 404, manager: 404, managerAlone: 404, liar: 404 }),
+  },
   // The summary of the last call by the assistant: whoever acts on the case; off in the tests (409).
   'POST /staff/calls/:id/ai-summary': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/ai-summary`,

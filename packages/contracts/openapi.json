@@ -10131,6 +10131,9 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       },
@@ -10152,6 +10155,9 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -10175,6 +10181,9 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -10198,6 +10207,9 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -10224,6 +10236,9 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -10668,6 +10683,9 @@
                               "LIVE",
                               "NONE"
                             ]
+                          },
+                          "transcript": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -15000,6 +15018,9 @@
                           "recording": {
                             "type": "boolean"
                           },
+                          "transcript": {
+                            "type": "boolean"
+                          },
                           "author": {
                             "nullable": true,
                             "type": "string"
@@ -16132,6 +16153,9 @@
                             "type": "boolean"
                           },
                           "recording": {
+                            "type": "boolean"
+                          },
+                          "transcript": {
                             "type": "boolean"
                           },
                           "author": {
@@ -17735,7 +17759,8 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR",
-            "COLLECTION_MANAGER"
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
           ]
         }
       }
@@ -17762,7 +17787,8 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR",
-            "COLLECTION_MANAGER"
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
           ]
         }
       }
@@ -17856,6 +17882,43 @@
         "responses": {
           "200": {
             "description": "L’enregistrement de l’appel (WAV), sous un nom neutre."
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/calls/transcripts/{id}": {
+      "get": {
+        "operationId": "CallsController_transcript",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "tags": [

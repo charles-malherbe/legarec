@@ -32,13 +32,13 @@ describe('the campaigns of calls (question 242)', () => {
     expect(await screen.findByText(/^Campagne « Appels du jour »/u)).toBeVisible();
   });
 
-  it('are chosen by a claims officer, who neither creates nor archives them', async () => {
+  it('are chosen, created and archived by a claims officer too (question 427)', async () => {
     openAs('hb', '/appels');
     await userEvent.click(within(await header()).getByRole('button', { name: 'Changer de campagne' }));
     const list = await screen.findByRole('list', { name: 'Campagnes d’appels' });
     expect(within(list).getByRole('button', { name: /^Retards 60 j \+/u })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Nouvelle campagne' })).toBeNull();
-    expect(within(list).queryByRole('button', { name: /^Archiver/u })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Nouvelle campagne' })).toBeVisible();
+    expect(within(list).getAllByRole('button', { name: /^Archiver/u }).length).toBeGreaterThan(0);
   });
 
   it('are created and archived by the Responsable du recouvrement, archiving undone by its toast', async () => {
@@ -74,10 +74,11 @@ describe('the campaigns of calls (question 242)', () => {
     );
   });
 
-  it('are created by the Director and the manager only, in the simulation as in the API', async () => {
+  it('are created by whoever calls, never by the Developer, in the simulation as in the API', async () => {
     const body = { name: 'Essai', minDaysLate: 30, minAmount: null, creditorId: null };
-    expect((await call('hb', '/calls/campaigns', body)).status).toBe(403);
+    expect((await call('hb', '/calls/campaigns', body)).status).toBe(201);
     expect((await call('dev', '/calls/campaigns')).status).toBe(403);
-    expect((await call('ad', '/calls/campaigns', body)).status).toBe(201);
+    expect((await call('dev', '/calls/campaigns', { ...body, name: 'Autre essai' })).status).toBe(403);
+    expect((await call('ad', '/calls/campaigns', { ...body, name: 'Essai bis' })).status).toBe(201);
   });
 });
