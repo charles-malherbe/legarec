@@ -1,5 +1,6 @@
 import { Heatmap, RadialBarChart } from '@mantine/charts';
 import '@mantine/charts/styles.layer.css';
+import { useEffect, useRef } from 'react';
 import css from './ActiviteCollaborateur.module.css';
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -19,8 +20,15 @@ export interface CarteChaleurProps {
 }
 /** A square a day, the darker the more was done (Mantine Heatmap). */
 export function CarteChaleur({ from, to, values, label, describe }: CarteChaleurProps) {
+  const chart = useRef<SVGSVGElement>(null);
+  // On a narrow screen, the latest weeks first.
+  useEffect(() => {
+    const box = chart.current?.parentElement;
+    if (box) box.scrollLeft = box.scrollWidth;
+  }, []);
   return (
     <Heatmap
+      ref={chart}
       role="img"
       aria-label={label}
       data={values}
@@ -61,7 +69,7 @@ export function Anneaux({ rings, label }: AnneauxProps) {
         data={[{ name: 'Objectif', percent: 100, color: 'var(--data-1)' }, ...rings]}
         dataKey="percent"
         barSize={16}
-        emptyBackgroundColor="var(--surface-3)"
+        classNames={{ root: css.ringsChart }}
         withTooltip={false}
         accessibilityLayer={false}
       />

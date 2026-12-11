@@ -38,8 +38,12 @@
   height: 200px;
   flex: none;
 }
+.ringsChart {
+  --chart-empty-background: var(--surface-3);
+}
 .legend {
   flex: 1 1 220px;
+  max-width: 460px;
   min-width: 0;
   display: flex;
   flex-direction: column;

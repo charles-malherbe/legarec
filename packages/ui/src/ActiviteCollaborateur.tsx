@@ -1,5 +1,5 @@
 import { ACTIVITY_LABELS, formatCents, formatDate, GOAL_LABELS, type ActivityGoal, type ActivityKind, type MemberActivity } from '@legarec/contracts';
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense } from 'react';
 import css from './ActiviteCollaborateur.module.css';
 import { Carte } from './Carte';
 import { EtatListe } from './EtatListe';
@@ -22,12 +22,8 @@ const DETAIL: Record<ActivityGoal['id'], (goal: ActivityGoal) => string> = {
 
 /** What a collaborator did day by day, and how far their goals are reached (11/12/2026). */
 export function ActiviteCollaborateur({ activity }: { activity: MemberActivity }) {
-  const scroll = useRef<HTMLDivElement>(null);
   const rows = activity.days.map((day) => ({ ...day, total: KINDS.reduce((sum, kind) => sum + day[kind], 0) }));
   const total = rows.reduce((sum, day) => sum + day.total, 0);
-  useEffect(() => {
-    scroll.current?.scrollTo?.({ left: scroll.current.scrollWidth });
-  }, []);
   return (
     <div className={layout.stack}>
       <Carte title="Activité des six derniers mois" description="Appels qualifiés, relances et messages envoyés, paiements enregistrés, jour par jour">
@@ -36,7 +32,7 @@ export function ActiviteCollaborateur({ activity }: { activity: MemberActivity }
         ) : (
           <>
             {/* Reached with the keyboard too, to be scrolled on a narrow screen. */}
-            <div ref={scroll} className={css.scroll} role="region" aria-label="Calendrier de l’activité" tabIndex={0}>
+            <div className={css.scroll} role="region" aria-label="Calendrier de l’activité" tabIndex={0}>
               <Suspense fallback={null}>
                 <CarteChaleur
                   from={activity.from}
