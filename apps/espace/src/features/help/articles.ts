@@ -2331,6 +2331,14 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Depuis le 11/12/2026, « Gérer » ouvre la fiche de la boîte sous la liste : en tête, son type, son état SMTP / IMAP et « Copier l’adresse » ; puis des blocs côte à côte. « État de la boîte » : collaborateur, connexion, date du dernier changement de mot de passe, espace utilisé, et « Changer le mot de passe ». « Redirections » : chaque destination avec « Modifier » et « Supprimer », et « Annuler la modification ». « Réponse automatique » : active ou non, jusqu’à quelle date, texte à enregistrer ou à supprimer. « Départ du collaborateur » (boîte nominative seulement) : trois étapes, dont la réponse de départ et la redirection vers recouvrement@ restent « Fait » d’une visite à l’autre. « Suppression ».',
+          },
+          {
+            kind: 'p',
+            text: 'Demandes de boîte : une boîte demandée à l’invitation d’un collaborateur et qui existait déjà chez OVH est reprise au relevé de la nuit, rattachée au collaborateur, et sa demande disparaît d’elle-même. Une demande dont l’adresse est prise par une autre boîte porte « Adresse déjà prise » et ne peut plus qu’être refusée.',
+          },
+          {
+            kind: 'p',
             text: 'Un collaborateur qui a déjà une boîte (créée, en cours de création ou demandée) n’est plus proposé dans « Collaborateur ». Chaque refus est dit en clair au-dessus de la carte : adresse déjà prise, collaborateur qui a déjà une boîte, demande déjà ouverte, rôle insuffisant, identité non confirmée, serveur injoignable. Une boîte refusée par OVH dit pourquoi (clé sans droits ou offre pleine, adresse déjà chez OVH, OVH injoignable, trop de demandes) et quoi faire.',
           },
         ],

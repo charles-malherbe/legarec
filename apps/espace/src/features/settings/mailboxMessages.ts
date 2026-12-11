@@ -59,7 +59,7 @@ export function refusalText(error: unknown): string | null {
         ? 'Action non faite : votre identité n’a pas été confirmée.'
         : 'Votre rôle ne permet pas cette action (Directeur, ou Développeur avec la délégation technique ; jamais sur recouvrement@).';
     case 404:
-      return 'Cette boîte n’existe plus. La liste est mise à jour.';
+      return 'Cette boîte ou cette demande n’existe plus : elle a déjà été traitée. La liste est mise à jour.';
     case 429:
       return 'Trop de demandes en peu de temps : attendez une minute puis réessayez.';
     default:
