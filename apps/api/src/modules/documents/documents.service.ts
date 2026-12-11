@@ -16,7 +16,7 @@ import { Audit } from '../../platform/audit/audit';
 import { Database, type Transaction } from '../../platform/database/database';
 import { containing, sql } from '../../platform/database/sql';
 import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, sizeText } from '../../platform/format';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
 import { InternalKeys } from '../vault/internal-keys';
@@ -32,12 +32,6 @@ const CASES_OFFERED = 8;
 /** A document posted as it is: what MySendingBox prints in one letter, far above a letter of a few pages. */
 export const SENT_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const EXTENSIONS: Record<FileKind, string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
-export const sizeText = (bytes: number) =>
-  bytes >= 1024 * 1024 * 1024
-    ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
-    : bytes >= 1024 * 1024
-      ? `${(bytes / 1024 ** 2).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
-      : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 /** A number of an invoice written in the file, as a word of it; too short or without a digit, it proves nothing. */
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/gu, ' ');
 const telling = (number: string) => /\d/u.test(number) && number.replace(/[^A-Za-z0-9]/gu, '').length >= 6;
@@ -137,6 +131,11 @@ const SENDERS: Record<keyof typeof ARRIVALS, string> = {
   DEBTOR: 'Débiteur',
   PROVIDER: 'MySendingBox',
 };
+/** What the audit says of a document read, in its history. */
+const READINGS: Record<string, string> = {
+  SEALED_LETTER_READ: 'Original avec code d’accès consulté',
+  SENDING_PROOF_READ: 'Preuve d’envoi consultée ou téléchargée',
+};
 const SCANS = {
   CLEAN: { title: 'Analysé : aucune menace', tone: 'success' },
   INFECTED: { title: 'Analysé : fichier refusé', tone: 'danger' },
@@ -176,12 +175,14 @@ export class DocumentsService {
    * sorted by the API, with the counts of the categories under the same filters. The search reads the name of the file,
    * its title, the debtor, the creditor, the reference of the case and the numbers of its invoices.
    */
-  async search(query: string, { category, creditor, state, sort, page, size }: DocumentSearch): Promise<DocumentList> {
+  async search(query: string, { category, creditor, state, case: caseId, sort, page, size }: DocumentSearch): Promise<DocumentList> {
     const { tx } = this.database;
     const matching = await this.matching(query);
     const base: Where = {
       ...(creditor === 'all' ? {} : { creditorId: creditor }),
       ...(state === 'all' ? {} : STATE_WHERE[state]),
+      // Beside « Statut », which may speak of the case too.
+      ...(caseId === 'all' ? {} : { AND: { caseId } }),
       ...(matching ? { id: { in: matching } } : {}),
     };
     const where: Where = category === 'all' ? base : { ...base, category };
@@ -447,7 +448,7 @@ export class DocumentsService {
     });
     if (!found) throw notFound();
     const audit = await tx.auditEntry.findMany({
-      where: { entityType: 'document', entityId: id, action: { in: ['DOCUMENT_DOWNLOADED', 'SEALED_LETTER_READ'] } },
+      where: { entityType: 'document', entityId: id, action: { in: ['DOCUMENT_DOWNLOADED', 'SEALED_LETTER_READ', 'SENDING_PROOF_READ'] } },
       orderBy: { occurredAt: 'asc' },
       take: 50,
       select: { occurredAt: true, actorLabel: true, action: true },
@@ -484,7 +485,7 @@ export class DocumentsService {
     for (const entry of audit)
       items.push({
         at: entry.occurredAt.toISOString(),
-        title: entry.action === 'SEALED_LETTER_READ' ? 'Original avec code d’accès consulté' : 'Téléchargé hors de ses dossiers',
+        title: READINGS[entry.action] ?? 'Téléchargé hors de ses dossiers',
         who: entry.actorLabel,
         tone: 'neutral',
       });
@@ -502,6 +503,23 @@ export class DocumentsService {
       SELECT coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = ${found.caseId}::uuid), false) AS acts`;
     if (!acting?.acts) await this.audit.log({ action: 'DOCUMENT_DOWNLOADED', entity: { type: 'document', id } });
     return { bytes: await this.storage.read(found.storageKey), type: CONTENT_TYPES[found.kind], name: `document.${EXTENSIONS[found.kind]}` };
+  }
+
+  /**
+   * A proof of sending (11/12/2026): the proof of posting or the acknowledgment of a letter, or what left. PostgreSQL
+   * decides which sendings are read; each reading is noted in the audit, whoever reads it.
+   */
+  async proof(id: string): Promise<{ bytes: Buffer; type: string; name: string }> {
+    const { tx } = this.database;
+    const proves = await tx.sending.findFirst({
+      where: { OR: [{ acknowledgmentId: id }, { filingProofId: id }, { documentId: id, status: 'SENT' }] },
+      select: { id: true },
+    });
+    const found = proves && (await tx.document.findUnique({ where: { id }, select: { storageKey: true, kind: true, scanStatus: true } }));
+    if (!found) throw notFound();
+    if (found.scanStatus !== 'CLEAN') throw conflict('NOT_SCANNED');
+    await this.audit.log({ action: 'SENDING_PROOF_READ', entity: { type: 'document', id } });
+    return { bytes: await this.storage.read(found.storageKey), type: CONTENT_TYPES[found.kind], name: `preuve-envoi.${EXTENSIONS[found.kind]}` };
   }
 
   /**

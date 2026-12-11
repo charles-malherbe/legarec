@@ -73,6 +73,8 @@ export const documentSearchQuery = z.object({
   category: z.union([documentCategory, z.literal('all')]).default('all'),
   creditor: z.string().max(ID_MAX).default('all'),
   state: z.union([documentState, z.literal('all')]).default('all'),
+  /** « Documents » of a case (11/12/2026): its documents only. */
+  case: z.string().max(ID_MAX).default('all'),
   sort: documentSort.default('date'),
   page: z
     .string()

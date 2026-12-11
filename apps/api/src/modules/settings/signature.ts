@@ -7,12 +7,11 @@ import { AnyStaff, Staff } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { Database, type Transaction } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, sizeText } from '../../platform/format';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
-import { sizeText } from '../documents/documents.service';
 import { checkFile } from '../documents/file-type';
 import { Vault } from '../vault/vault';
 

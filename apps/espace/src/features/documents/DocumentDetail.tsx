@@ -24,10 +24,12 @@ interface Props {
   /** Back to the document in the list, when the detail is under it (narrow page). */
   onBack: () => void;
   ref?: Ref<HTMLElement>;
+  /** Always under its list, as in « Documents » of a case: never a column beside it. */
+  under?: boolean;
 }
 
 /** « Aperçu du document »: what it is, where it stands, and what may be done with it. */
-export function DocumentDetail({ item, onBack, ref }: Props) {
+export function DocumentDetail({ item, onBack, ref, under }: Props) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -101,7 +103,7 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
       },
     });
   return (
-    <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`} data-wide={wide || undefined}>
+    <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`} data-wide={wide || undefined} data-under={under || undefined}>
       <div className={css.back}>
         <Bouton variant="link" size="sm" icon="arrow-left" label="Retour à la liste" onPress={onBack} />
       </div>

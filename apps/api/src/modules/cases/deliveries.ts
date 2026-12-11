@@ -1,6 +1,6 @@
-import type { CaseDetail, Exchange } from '@legarec/contracts';
+import type { CaseDetail, Exchange, SendingProof } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
-import { longDay } from '../../platform/format';
+import { dayOf, longDay, sizeText } from '../../platform/format';
 import { condemnation, condemnationNote, letterState, reminderState, type LetterState, type ReminderState } from '../reminders/delivery-facts';
 import { detailOf } from '../reminders/sendings.jobs';
 
@@ -26,6 +26,7 @@ export const shownExchange = (line: Exchange): Exchange => ({
   verified: line.verified,
   ...(line.author === undefined ? {} : { author: line.author }),
   ...(line.thread === undefined ? {} : { thread: line.thread }),
+  ...(line.provider === undefined ? {} : { provider: line.provider }),
   // A call whose recording is kept, for whoever may listen (question 385).
   ...(line.recording === undefined ? {} : { recording: line.recording }),
 });
@@ -94,6 +95,7 @@ export async function reminderExchanges(tx: Transaction, scope: ExchangeScope | 
       caseId: true,
       createdBy: true,
       level: true,
+      template: true,
       status: true,
       simulated: true,
       createdAt: true,
@@ -115,7 +117,8 @@ export async function reminderExchanges(tx: Transaction, scope: ExchangeScope | 
     return {
       id: `sending-${line.id}`,
       channel: 'EMAIL_OUT' as const,
-      title: line.level ? `Relance n°${line.level} par e-mail` : 'E-mail du cabinet',
+      provider: 'RESEND' as const,
+      title: line.level ? `Relance n°${line.level} par e-mail` : detailOf({ channel: 'EMAIL', template: line.template, level: null }),
       text,
       when: longDay(at),
       delivery: state,
@@ -129,6 +132,9 @@ export async function reminderExchanges(tx: Transaction, scope: ExchangeScope | 
     };
   });
 }
+
+/** How the history says that the notice of a new message left by SMS (`portal-notice-sms`). */
+const SMS_NOTICE = 'SMS · avis de nouveau message';
 
 /** What the line of a letter says besides its badge and its number. */
 const LETTER_TEXT: Partial<Record<LetterState, string>> = {
@@ -195,6 +201,7 @@ export async function letterExchanges(
     return {
       id: `sending-${line.id}`,
       channel: registered ? ('REGISTERED_LETTER' as const) : ('LETTER' as const),
+      provider: 'MYSENDINGBOX' as const,
       title: detailOf({ channel: line.channel, template: line.template, level: null }),
       text,
       when: longDay(at),
@@ -208,4 +215,90 @@ export async function letterExchanges(
       sought: line.trackingNumber ? [line.trackingNumber] : [],
     };
   });
+}
+
+/**
+ * The files that prove the sendings of a case (11/12/2026): the proof of posting and the signed acknowledgment MySendingBox
+ * gave, and what left, by post or joined to an e-mail. Clean files only, the most recent first; read with the rights of
+ * the person who opens the case. Neither Resend nor SMS Partner gives any file.
+ */
+export async function proofsOf(tx: Transaction, caseId: string, take: number): Promise<SendingProof[]> {
+  const lines = await tx.sending.findMany({
+    where: { caseId, status: 'SENT', OR: [{ acknowledgmentId: { not: null } }, { filingProofId: { not: null } }, { documentId: { not: null } }] },
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: {
+      channel: true,
+      template: true,
+      level: true,
+      sentAt: true,
+      createdAt: true,
+      trackingNumber: true,
+      acknowledgmentId: true,
+      filingProofId: true,
+      documentId: true,
+    },
+  });
+  const ids = lines.flatMap((line) => [line.acknowledgmentId, line.filingProofId, line.documentId]).filter((id): id is string => id !== null);
+  if (ids.length === 0) return [];
+  const files = new Map(
+    (
+      await tx.document.findMany({
+        where: { id: { in: ids }, scanStatus: 'CLEAN' },
+        select: { id: true, kind: true, sizeBytes: true, createdAt: true },
+      })
+    ).map((file) => [file.id, file]),
+  );
+  const proofs = lines.flatMap((line) =>
+    (
+      [
+        ['ACKNOWLEDGMENT', line.acknowledgmentId],
+        ['FILING', line.filingProofId],
+        ['COPY', line.documentId],
+      ] as const
+    ).flatMap(([kind, id]) => {
+      const file = id ? files.get(id) : undefined;
+      if (!file || file.kind === 'DOCX') return [];
+      const at = kind === 'COPY' ? (line.sentAt ?? line.createdAt) : file.createdAt;
+      return [
+        {
+          id: file.id,
+          kind,
+          title: detailOf(line),
+          provider: line.channel === 'EMAIL' ? ('RESEND' as const) : ('MYSENDINGBOX' as const),
+          date: dayOf(at),
+          tracking: line.trackingNumber,
+          fileKind: file.kind,
+          size: sizeText(file.sizeBytes),
+        },
+      ];
+    }),
+  );
+  return proofs.toSorted((a, b) => b.date.localeCompare(a.date));
+}
+
+/**
+ * The notices of a new message that left by SMS (question 256): their text is kept nowhere, the history alone says they
+ * left. As lines of the exchanges, the most recent first.
+ */
+export async function noticeExchanges(tx: Transaction, caseId: string, take: number): Promise<(Exchange & { at: Date })[]> {
+  const lines = await tx.caseEvent.findMany({
+    where: { caseId, kind: 'REMINDER_SENT', detail: SMS_NOTICE },
+    orderBy: { occurredAt: 'desc' },
+    take,
+    select: { id: true, occurredAt: true },
+  });
+  return lines.map((line) => ({
+    id: `notice-${line.id}`,
+    channel: 'SMS_OUT' as const,
+    provider: 'SMSPARTNER' as const,
+    title: 'Avis de nouveau message',
+    text: '',
+    when: longDay(line.occurredAt),
+    delivery: 'SENT' as const,
+    acknowledgmentId: null,
+    verified: true,
+    author: 'automatique',
+    at: line.occurredAt,
+  }));
 }

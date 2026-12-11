@@ -629,7 +629,8 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   history: extra[item.id]?.history ?? [],
   exchanges: [],
   payments: payments[item.id] ?? [],
-  documents: [],
+  proofs: [],
+  documentCount: 0,
   mandate: { sector: '', terms: creditorFacts.mandateOf(item.creditorId)?.terms ?? [] },
   otherClaims: [],
   scenario: [],
@@ -872,6 +873,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x4',
         channel: 'REGISTERED_LETTER',
+        provider: 'MYSENDINGBOX',
         title: 'Premier courrier recommandé',
         text: 'Distribué le 16/09 à Lyon.',
         when: '15/09 10:00',
@@ -882,6 +884,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x5',
         channel: 'EMAIL_OUT',
+        provider: 'RESEND',
         title: 'Relance n°2 – relance ferme',
         text: 'Ouverte le 13/11 à 08:15.',
         when: '12/11 09:00',
@@ -892,6 +895,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x7',
         channel: 'EMAIL_OUT',
+        provider: 'RESEND',
         title: 'Relance n°2 par e-mail',
         text: 'Niveau 2 · adresse rejetée le 12/11',
         when: '12/11 09:00',
@@ -903,6 +907,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x8',
         channel: 'REGISTERED_LETTER',
+        provider: 'MYSENDINGBOX',
         title: 'Courrier recommandé · relance ferme',
         text: 'N° 1A01234567890 · avisé le 14/11, en instance au bureau de poste',
         when: '12/11 10:30',
@@ -913,6 +918,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       {
         id: 'x6',
         channel: 'SMS_OUT',
+        provider: 'SMSPARTNER',
         title: 'Relance SMS avec lien de l’espace débiteur',
         text: 'Distribué. Aucun clic sur le lien.',
         when: '05/10 10:00',
@@ -941,13 +947,42 @@ function detailOf(item: Stored, session: Session): CaseDetail {
             },
           ])
         : []),
-    documents: [
-      { id: 'd1', name: 'Relance n°2 – relance ferme.pdf', meta: 'Envoyée le 12/11/2026 · ouverte le 13/11', kind: 'PDF' },
-      { id: 'd2', name: 'Proposition d’échéancier (8 mois).docx', meta: 'Brouillon du 21/11/2026', kind: 'DOCX' },
-      { id: 'd3', name: 'F-2026-0712.pdf', meta: 'Facture du créancier · 18 600 €', kind: 'PDF' },
-      { id: 'd4', name: 'F-2026-0745.pdf', meta: 'Facture du créancier · 16 400 €', kind: 'PDF' },
-      { id: 'd5', name: 'F-2026-0790.pdf', meta: 'Facture du créancier · 13 200 €', kind: 'PDF' },
-    ],
+    proofs: isDemo
+      ? [
+          {
+            id: 'd2',
+            kind: 'COPY',
+            title: 'Courrier recommandé · relance ferme',
+            provider: 'MYSENDINGBOX',
+            date: '2026-11-12',
+            tracking: '1A01234567890',
+            fileKind: 'PDF',
+            size: '96 Ko',
+          },
+          {
+            id: 'ar-0142',
+            kind: 'ACKNOWLEDGMENT',
+            title: 'Courrier recommandé · relance amiable',
+            provider: 'MYSENDINGBOX',
+            date: '2026-09-18',
+            tracking: null,
+            fileKind: 'PDF',
+            size: '41 Ko',
+          },
+          {
+            id: 'depot-0142',
+            kind: 'FILING',
+            title: 'Courrier recommandé · relance amiable',
+            provider: 'MYSENDINGBOX',
+            date: '2026-09-15',
+            tracking: null,
+            fileKind: 'PDF',
+            size: '38 Ko',
+          },
+        ]
+      : [],
+    // As « Documents » lists them.
+    documentCount: isDemo ? 3 : 0,
     mandate: {
       sector: 'Négoce de matériaux BTP',
       terms: [

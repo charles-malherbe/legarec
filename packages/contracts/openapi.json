@@ -14763,6 +14763,14 @@
                             ],
                             "additionalProperties": false
                           },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "RESEND",
+                              "SMSPARTNER",
+                              "MYSENDINGBOX"
+                            ]
+                          },
                           "caseId": {
                             "type": "string"
                           },
@@ -15888,6 +15896,14 @@
                               "id"
                             ],
                             "additionalProperties": false
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "RESEND",
+                              "SMSPARTNER",
+                              "MYSENDINGBOX"
+                            ]
                           }
                         },
                         "required": [
@@ -16010,7 +16026,7 @@
                         "additionalProperties": false
                       }
                     },
-                    "documents": {
+                    "proofs": {
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -16018,28 +16034,63 @@
                           "id": {
                             "type": "string"
                           },
-                          "name": {
-                            "type": "string"
-                          },
-                          "meta": {
-                            "type": "string"
-                          },
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "PDF",
-                              "DOCX"
+                              "FILING",
+                              "ACKNOWLEDGMENT",
+                              "COPY"
                             ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "RESEND",
+                              "SMSPARTNER",
+                              "MYSENDINGBOX"
+                            ]
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "tracking": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "fileKind": {
+                            "type": "string",
+                            "enum": [
+                              "PDF",
+                              "PNG",
+                              "JPEG"
+                            ]
+                          },
+                          "size": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "id",
-                          "name",
-                          "meta",
-                          "kind"
+                          "kind",
+                          "title",
+                          "provider",
+                          "date",
+                          "tracking",
+                          "fileKind",
+                          "size"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "documentCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     },
                     "mandate": {
                       "type": "object",
@@ -16401,7 +16452,8 @@
                     "register",
                     "exchanges",
                     "payments",
-                    "documents",
+                    "proofs",
+                    "documentCount",
                     "mandate",
                     "otherClaims",
                     "scenario",
@@ -18712,6 +18764,28 @@
         "responses": {
           "200": {
             "description": "Le fichier, sous un nom neutre."
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ]
+        }
+      }
+    },
+    "/staff/documents/{id}/proof": {
+      "get": {
+        "operationId": "DocumentsController_proof",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "La preuve d’envoi, sous un nom neutre."
           }
         },
         "tags": [

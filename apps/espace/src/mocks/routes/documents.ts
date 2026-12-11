@@ -368,12 +368,16 @@ export const documentHandlers = [
       const filters = documentSearchQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
       const body = searchBody.safeParse(await request.json().catch(() => null));
       if (!filters.success || !body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const { category, creditor, state, sort, page, size } = filters.data;
+      const { category, creditor, state, case: caseId, sort, page, size } = filters.data;
       const own = new Set(readable(session).map((item) => item.id));
       const officer = session.role === 'CLAIMS_OFFICER';
       const visible = officer ? ITEMS.filter((item) => item.caseId && own.has(item.caseId)) : ITEMS;
       const base = visible.filter(
-        (item) => (creditor === 'all' || item.creditorId === creditor) && (state === 'all' || item.state === state) && found(body.data.query, item),
+        (item) =>
+          (caseId === 'all' || item.caseId === caseId) &&
+          (creditor === 'all' || item.creditorId === creditor) &&
+          (state === 'all' || item.state === state) &&
+          found(body.data.query, item),
       );
       const shown = base
         .filter((item) => category === 'all' || item.category === category)
@@ -395,7 +399,7 @@ export const documentHandlers = [
         total: officer ? visible.length : 3630,
         size: officer ? '1,1 Mo' : '2,4 Go',
         counts:
-          !officer && creditor === 'all' && state === 'all' && !body.data.query.trim()
+          !officer && caseId === 'all' && creditor === 'all' && state === 'all' && !body.data.query.trim()
             ? MOCKUP_COUNTS
             : Object.fromEntries(
                 (Object.keys(DOCUMENT_CATEGORIES) as DocumentCategory[]).map((key) => [key, base.filter((item) => item.category === key).length]),
@@ -466,20 +470,6 @@ export const documentHandlers = [
   http.get(
     '/api/documents/:id/file',
     guarded<Info>(staffWithCases, ({ params }, session) => {
-      // The signed acknowledgment of the first registered letter of the demonstration (« Échanges », question 316).
-      if (params.id === DEMO_ACKNOWLEDGMENT)
-        return readable(session).some((entry) => entry.id === 'demo')
-          ? new HttpResponse(
-              demoPdf([
-                [
-                  [20, 'LEGAREC'],
-                  [16, 'AVIS DE RÉCEPTION SIGNÉ'],
-                  [11, 'Débiteur : Bâtiplus SAS'],
-                ],
-              ]),
-              { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' } },
-            )
-          : notFound();
       const item = ITEMS.find((entry) => entry.id === params.id);
       if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
       // As the API: nothing before the antivirus found it clean.
@@ -494,6 +484,25 @@ export const documentHandlers = [
       return new HttpResponse(demoPdf(pagesOf(item)), {
         headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
       });
+    }),
+  ),
+  // A proof of sending of the demonstration (11/12/2026), each reading noted in the audit.
+  http.get(
+    '/api/documents/:id/proof',
+    guarded<Info>(staffWithCases, ({ params }, session) => {
+      const title = { [DEMO_ACKNOWLEDGMENT]: 'AVIS DE RÉCEPTION SIGNÉ', 'depot-0142': 'PREUVE DE DÉPÔT', d2: 'RELANCE' }[String(params.id)];
+      if (!title || !readable(session).some((entry) => entry.id === 'demo')) return notFound();
+      audit(session, 'Preuve d’envoi consultée ou téléchargée');
+      return new HttpResponse(
+        demoPdf([
+          [
+            [20, 'LEGAREC'],
+            [16, title],
+            [11, 'Débiteur : Bâtiplus SAS'],
+          ],
+        ]),
+        { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="preuve-envoi.pdf"' } },
+      );
     }),
   ),
   // The original that carried the access code: the Director alone, each reading noted in the audit.
