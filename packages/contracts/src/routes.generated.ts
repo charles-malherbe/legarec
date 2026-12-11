@@ -6406,6 +6406,7 @@ export interface operations {
                             id: string;
                             name: string;
                             creditor: string;
+                            reference?: string;
                         }[];
                     };
                 };
