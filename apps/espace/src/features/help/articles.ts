@@ -288,6 +288,10 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
+            text: 'Le bouton en forme d’œil, à droite de « Aa » en haut de l’écran, l’active ou le retire en un clic, sans ouvrir le panneau ; il reste coloré tant que le mode est actif.',
+          },
+          {
+            kind: 'p',
             text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
           },
           {
@@ -347,7 +351,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   // Dossiers
   {

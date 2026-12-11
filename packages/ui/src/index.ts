@@ -37,6 +37,7 @@ export * from './idle';
 export * from './affichage';
 export * from './AnnonceDePage';
 export * from './BoutonsAffichage';
+export * from './BoutonMalvoyant';
 export * from './PanneauAffichage';
 export * from './ReglagesAffichage';
 export * from './PageConnexion';

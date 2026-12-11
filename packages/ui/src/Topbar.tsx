@@ -9,6 +9,7 @@ import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
+import { BoutonMalvoyant } from './BoutonMalvoyant';
 import { PanneauAffichage } from './PanneauAffichage';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
@@ -175,6 +176,7 @@ export function Topbar(props: TopbarProps) {
           </ol>
         </nav>
         <PanneauAffichage value={display.value} onChange={display.onChange} buttonClassName={css.iconButton} />
+        <BoutonMalvoyant value={display.value} onChange={display.onChange} className={css.iconButton} />
         <div role="search" className={css.searchBox}>
           <button
             type="button"
