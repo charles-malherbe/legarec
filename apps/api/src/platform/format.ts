@@ -38,3 +38,11 @@ export function ago(date: Date, now = new Date()): string {
   return dayOf(date).slice(0, 4) === dayOf(now).slice(0, 4) ? short(date) : withYear(date);
 }
 export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** « 182 Ko », « 1,4 Mo »: the size of a file as the screens write it. */
+export const sizeText = (bytes: number) =>
+  bytes >= 1024 * 1024 * 1024
+    ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
+    : bytes >= 1024 * 1024
+      ? `${(bytes / 1024 ** 2).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
+      : `${Math.max(1, Math.round(bytes / 1024))} Ko`;

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { addressChecks, resetCases } from '../../mocks/routes/cases';
+import { addressChecks, changedDetails, resetCases } from '../../mocks/routes/cases';
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
@@ -471,15 +471,50 @@ describe('case file', () => {
       openAs('cl', '/debiteurs/demo');
       await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
       await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
-      await waitFor(() => expect(saved).toEqual(['document.pdf']));
+      await waitFor(() => expect(saved).toEqual(['preuve-envoi.pdf']));
       // Unreadable meanwhile: said, without anything of the answer.
-      server.use(http.get('/api/documents/:id/file', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+      server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
       await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
       expect(await screen.findByText('L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.')).toBeVisible();
       expect(saved).toHaveLength(1);
     } finally {
       vi.restoreAllMocks();
     }
+  });
+  it('lists the automatic sendings with their provider, and the proofs of sending, previewed and downloaded (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Envois automatiques' }));
+    // Resend, SMS Partner and MySendingBox; neither the call nor the message written from a mailbox.
+    expect(screen.getAllByText('Resend').length).toBeGreaterThan(0);
+    expect(screen.getByText('SMS Partner')).toBeVisible();
+    expect(screen.getAllByText('MySendingBox').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Appel sortant · 4 min 32')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Preuves d’envoi/ }));
+    const proofs = screen.getByRole('list', { name: 'Preuves d’envoi' });
+    expect(within(proofs).getByText('Preuve de dépôt')).toBeVisible();
+    expect(within(proofs).getByText('Accusé de réception signé')).toBeVisible();
+    await userEvent.click(within(proofs).getByRole('button', { name: /^Aperçu : Preuve de dépôt/ }));
+    expect(within(proofs).getByRole('button', { name: /^Fermer l’aperçu : Preuve de dépôt/ })).toHaveAttribute('aria-expanded', 'true');
+    server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+    await userEvent.click(within(proofs).getByRole('button', { name: /^Télécharger : Preuve de dépôt/ }));
+    expect(await screen.findByText('La preuve d’envoi n’a pas pu être téléchargée. Réessayez dans un instant.')).toBeVisible();
+  });
+  it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('tab', { name: /^Documents/ }));
+    const row = await screen.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS\.pdf/ });
+    // Those of another case are not there.
+    expect(screen.queryByText('BL-2026-10-02 (contestation).pdf')).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
+    await userEvent.click(row);
+    const detail = screen.getByRole('complementary', { name: 'Aperçu du document' });
+    expect(within(detail).getByRole('button', { name: 'Télécharger' })).toBeEnabled();
+    await userEvent.click(within(detail).getByRole('button', { name: 'Retour à la liste' }));
+    expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Factures du créancier/ }));
+    await waitFor(() => expect(screen.queryByText('Relance n°2 – Bâtiplus SAS.pdf')).toBeNull());
+    expect(screen.getByText('F-2026-0712.pdf')).toBeVisible();
   });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');
@@ -504,20 +539,36 @@ describe('case file', () => {
     expect((await screen.findAllByText(/Suite à notre échange téléphonique/)).length).toBeGreaterThan(0);
     expect(window.location.search).toBe('');
   });
-  it('lists in Débiteurs every letter, e-mail and SMS of the cases read, filtered by channel (10/12/2026)', async () => {
-    openAs('cl', '/debiteurs?onglet=echanges');
-    const list = await screen.findByRole('region', { name: 'Liste des échanges' });
-    expect(await within(list).findByText('N° 1A01234567890')).toBeVisible();
-    expect(within(list).getAllByText('LRAR').length).toBeGreaterThan(0);
-    expect(within(list).getAllByRole('link', { name: 'Bâtiplus SAS' })[0]).toHaveAttribute('href', '/debiteurs/demo?onglet=echanges');
-    await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
-    await waitFor(() => expect(within(list).queryByText('N° 1A01234567890')).toBeNull());
-    expect(within(list).getByText('SMS reçu')).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText('Sens'), 'OUT');
-    await waitFor(() => expect(within(list).queryByText('SMS reçu')).toBeNull());
+  it('has no « Échanges » tab in Débiteurs: the exchanges stay on each case (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs');
+    await screen.findByRole('region', { name: 'Liste des dossiers' });
+    expect(screen.queryByRole('tab', { name: /Échanges/ })).toBeNull();
   });
   it('lists no exchange for the Developer, who reads no case', async () => {
     expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(403);
+  });
+  /** The card « Contact principal », found by its title. */
+  const contactCard = async () => within((await screen.findByRole('heading', { name: 'Contact principal' })).closest('section')!);
+  it('writes the address of the main contact on two lines, never all in capitals (11/12/2026)', async () => {
+    changedDetails.demo = {
+      siret: '51233487100088',
+      address: '14 AV DES TILLEULS',
+      postalCode: '69003',
+      city: 'LYON 3EME',
+      contactName: 'Julien Ferrand',
+      contactTitle: 'gérant',
+    };
+    openAs('cl', '/debiteurs/demo');
+    const card = await contactCard();
+    expect(card.getByText('14 Av des Tilleuls')).toBeVisible();
+    expect(card.getByText('69003 Lyon 3eme')).toBeVisible();
+  });
+  it('says nothing of a main contact nobody named (11/12/2026)', async () => {
+    changedDetails.demo = { siret: '51233487100088', address: '12 rue des Artisans', postalCode: '69007', city: 'Lyon', contactName: '', contactTitle: '' };
+    openAs('cl', '/debiteurs/demo');
+    await contactCard();
+    expect(screen.queryByText(/Aucun interlocuteur/iu)).toBeNull();
+    expect(screen.getByText('Contact principal non renseigné')).toBeVisible();
   });
   it('records a GDPR request', async () => {
     openAs('cl', '/debiteurs/demo');

@@ -11,6 +11,7 @@ import {
   phoneText,
   sirenText,
   siretText,
+  vatText,
   softCapitals,
 } from './people';
 
@@ -62,6 +63,10 @@ describe('how people, companies and identifiers are shown', () => {
     expect(sirenText('512384920')).toBe('512 384 920');
     expect(siretText('51238492000027')).toBe('512 384 920 00027');
     expect(siretText('[SIRET]')).toBe('[SIRET]');
+    expect(vatText('fr76512384920')).toBe('FR 76 512 384 920');
+    expect(vatText('FR 76 512384920')).toBe('FR 76 512 384 920');
+    expect(vatText('[N° TVA]')).toBe('[N° TVA]');
+    expect(vatText('BE0123456789')).toBe('BE0123456789');
     expect(ibanText('fr7630006000011234567890189')).toBe('FR76 3000 6000 0112 3456 7890 189');
     expect(bicText('bnpa fr pp xxx')).toBe('BNPAFRPPXXX');
   });

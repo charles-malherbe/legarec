@@ -1,8 +1,5 @@
 import {
   BATCH_TEMPLATE_LABELS,
-  CASE_EXCHANGE_CHANNEL_LABELS,
-  CASE_EXCHANGE_PERIOD_LABELS,
-  DELIVERY_LABELS,
   batchTemplate,
   canAccessBilling,
   caseChoices,
@@ -37,7 +34,6 @@ import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
-import { CaseExchangesTab } from './CaseExchangesTab';
 import { DepositsTab } from './DepositsTab';
 
 const TABS: [CaseFilter, string][] = [
@@ -48,7 +44,7 @@ const TABS: [CaseFilter, string][] = [
   ['dispute', 'Litige'],
   ['settled', 'Réglés'],
 ];
-type Tab = CaseFilter | 'deposits' | 'exchanges';
+type Tab = CaseFilter | 'deposits';
 /** The tabs in the address: `/debiteurs?onglet=en-retard`. */
 const SLUGS: Record<Tab, string> = {
   all: 'tous',
@@ -59,14 +55,7 @@ const SLUGS: Record<Tab, string> = {
   settled: 'regles',
   unassigned: 'sans-gestionnaire',
   deposits: 'depots',
-  exchanges: 'echanges',
 };
-/** The filters of « Échanges » (10/12/2026). */
-const options = (all: string, labels: Record<string, string>) => [{ value: 'all', label: all }, ...Object.entries(labels).map(([value, label]) => ({ value, label }))];
-const EXCHANGE_CHANNELS = options('Tous les canaux', CASE_EXCHANGE_CHANNEL_LABELS);
-const EXCHANGE_DIRECTIONS = options('Envoyés et reçus', { OUT: 'Envoyés', IN: 'Reçus' });
-const EXCHANGE_STATES = options('Tous les états', DELIVERY_LABELS);
-const EXCHANGE_PERIODS = Object.entries(CASE_EXCHANGE_PERIOD_LABELS).map(([value, label]) => ({ value, label }));
 const AGES = [
   ['all', 'Toute ancienneté'],
   ['0-30', '0 – 30 j'],
@@ -108,12 +97,6 @@ export function CasesPage() {
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string[]>([]);
   const [target, setTarget] = useState('');
-  const exchanges = tab === 'exchanges';
-  const [channel, setChannel] = useState('all');
-  const [direction, setDirection] = useState('all');
-  const [delivery, setDelivery] = useState('all');
-  const [period, setPeriod] = useState('90');
-  const exchangeParams = new URLSearchParams({ creditor: scope.id, channel, direction, state: delivery, period });
   // A tab picked, or opened by a link, starts on its first page with nothing selected.
   const [shown, setShown] = useState(tab);
   if (shown !== tab) {
@@ -122,7 +105,7 @@ export function CasesPage() {
     setSelected([]);
   }
   // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
-  const status = tab === 'deposits' || tab === 'exchanges' ? 'all' : tab;
+  const status = tab === 'deposits' ? 'all' : tab;
   const params = new URLSearchParams({ creditor: scope.id, status, age, officer, page: String(page), size: String(size) });
   const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
   const { exporting, exportFile } = useExport();
@@ -138,8 +121,6 @@ export function CasesPage() {
   const tabs: [Tab, string][] = [
     ...(manages && (data?.counts.unassigned || tab === 'unassigned') ? [...TABS, ['unassigned', 'Sans gestionnaire'] as [CaseFilter, string]] : TABS),
     ...(validates && (deposits.data?.count || tab === 'deposits') ? [['deposits', 'Dépôts à valider'] as ['deposits', string]] : []),
-    // Every letter, e-mail and SMS of the cases read (10/12/2026).
-    ['exchanges', 'Échanges'],
   ];
   const state = listState({
     pending: isPending,
@@ -288,8 +269,7 @@ export function CasesPage() {
           {
             label: 'Exporter',
             loading: exporting,
-            onPress: () =>
-              void exportFile(exchanges ? `/cases/exchanges/export?${exchangeParams}` : `/cases/export?${exportParams}`, { query: search }),
+            onPress: () => void exportFile(`/cases/export?${exportParams}`, { query: search }),
           },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: '+ Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
@@ -297,7 +277,7 @@ export function CasesPage() {
       <Toolbar
         label="Filtrer les débiteurs"
         tabsLabel="Statut"
-        placeholder={exchanges ? 'Débiteur, référence, n° de suivi, adresse…' : 'Débiteur, SIRET, n° de facture…'}
+        placeholder="Débiteur, SIRET, n° de facture…"
         query={query}
         onQuery={(value) => {
           setQuery(value);
@@ -306,7 +286,7 @@ export function CasesPage() {
         }}
         tabs={tabs.map(([id, label]) => ({
           label,
-          count: id === 'deposits' ? (deposits.data?.count ?? '') : id === 'exchanges' ? '' : (data?.counts[id] ?? ''),
+          count: id === 'deposits' ? (deposits.data?.count ?? '') : (data?.counts[id] ?? ''),
           selected: id === tab,
           pick: () => setTab(id),
         }))}
@@ -314,36 +294,13 @@ export function CasesPage() {
           name: scope.id === 'all' ? 'Tous les créanciers' : (rows[0]?.creditor ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
         }}
-        filters={
-          exchanges
-            ? [
-                { label: 'Canal', value: channel, options: EXCHANGE_CHANNELS, onChange: narrow(setChannel) },
-                { label: 'Sens', value: direction, options: EXCHANGE_DIRECTIONS, onChange: narrow(setDirection) },
-                { label: 'État', value: delivery, options: EXCHANGE_STATES, onChange: narrow(setDelivery) },
-                { label: 'Période', value: period, options: EXCHANGE_PERIODS, onChange: narrow(setPeriod) },
-              ]
-            : [
-                { label: 'Ancienneté', value: age, options: AGES, onChange: narrow(setAge) },
-                ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
-              ]
-        }
+        filters={[
+          { label: 'Ancienneté', value: age, options: AGES, onChange: narrow(setAge) },
+          ...(validates ? [{ label: 'Gestionnaire', value: officer, options: officers, onChange: narrow(setOfficer) }] : []),
+        ]}
       />
       {tab === 'deposits' && <DepositsTab data={deposits.data} pending={deposits.isPending} error={deposits.error} onRetry={() => void deposits.refetch()} />}
-      {exchanges && (
-        <CaseExchangesTab
-          params={exchangeParams}
-          query={search}
-          page={page}
-          size={size}
-          onPage={setPage}
-          onSize={(value) => {
-            setSize(value);
-            setPage(1);
-          }}
-          onClear={() => setQuery('')}
-        />
-      )}
-      <section aria-label="Liste des dossiers" className={layout.card} hidden={tab === 'deposits' || exchanges}>
+      <section aria-label="Liste des dossiers" className={layout.card} hidden={tab === 'deposits'}>
         <Tableau
           caption="Dossiers"
           hideCaption

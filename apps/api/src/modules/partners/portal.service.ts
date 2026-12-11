@@ -14,10 +14,10 @@ import { randomUUID } from 'node:crypto';
 import { Database } from '../../platform/database/database';
 import { Outbox } from '../../platform/queue/outbox';
 import { Storage } from '../../platform/storage/storage';
-import { EXTENSIONS, sizeText } from '../documents/documents.service';
+import { EXTENSIONS } from '../documents/documents.service';
 import { checkFile, CONTENT_TYPES, type FileKind } from '../documents/file-type';
 import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, sizeText } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
 
 /**

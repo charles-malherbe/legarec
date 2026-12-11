@@ -10,6 +10,7 @@ import {
   phoneGroups,
   ribOf,
   sirenGroups,
+  vatText,
   WEEK_DAYS,
   type OpeningHours,
   type SettingsSection,
@@ -41,7 +42,9 @@ const COUNTRIES = new Intl.DisplayNames('fr-FR', { type: 'region' });
 /** Under the host's number: the country whose numbering plan knows it (checked in the browser, nothing is sent). */
 const phoneHint = (value: string) => {
   const found = isPlaceholder(value) || !value.trim() ? null : checkedPhone(value.trim());
-  return found ? `Numéro vérifié · ${found.country ? (COUNTRIES.of(found.country) ?? found.country) : 'numéro international'}` : 'Avec l’indicatif pour un numéro à l’étranger, par exemple +353 1 234 5678.';
+  return found
+    ? `Numéro vérifié · ${found.country ? (COUNTRIES.of(found.country) ?? found.country) : 'numéro international'}`
+    : 'Avec l’indicatif pour un numéro à l’étranger, par exemple +353 1 234 5678.';
 };
 /** The register is asked for any 9 digits; the key of the SIREN is checked on saving. */
 const nineDigits = (value: string) => /^\d{9}$/u.test(compact(value));
@@ -172,7 +175,7 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
             />
             {computed && compact(current) !== computed && !disabled && (
               <div className={css.hintRow}>
-                <span>Calculé à partir du SIREN : {computed}</span>
+                <span>Calculé à partir du SIREN : {vatText(computed)}</span>
                 <Bouton variant="secondary" size="sm" label="Utiliser ce numéro" onPress={() => onChange(field.id, computed)} />
               </div>
             )}

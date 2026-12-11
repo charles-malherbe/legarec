@@ -432,7 +432,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -453,10 +453,6 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’onglet « Échanges » ([Débiteurs › Échanges](/debiteurs?onglet=echanges)) réunit les courriers simples et recommandés, les e-mails (relances et messages des collaborateurs, envoyés et reçus) et les SMS (envoyés et reçus) de tous les dossiers que vous lisez, les plus récents en tête : Date, Débiteur et référence (le lien ouvre l’onglet « Échanges » de la fiche), Créancier, Canal (« Courrier », « LRAR », « E-mail envoyé », « E-mail reçu », « SMS envoyé », « SMS reçu »), Objet ou extrait, Auteur, État (mêmes libellés que la fiche, « Reçu » pour un message reçu) et Suivi (numéro de suivi La Poste, « Voir l’accusé de réception », « Ouvrir la conversation »). Les filtres Canal, Sens (Envoyés, Reçus), État et Période (trois derniers mois par défaut) l’affinent, avec le créancier choisi en haut de l’écran ; la recherche trouve un débiteur, une référence, un numéro de suivi, une adresse e-mail ou un numéro de téléphone. « Exporter » télécharge la liste filtrée (noté au journal d’audit). Le Développeur, qui ne lit aucun dossier, n’y voit rien. Voir [Suivre un courrier ou une lettre recommandée](/aide/envoyer-une-relance#suivi-courrier).',
-          },
-          {
-            kind: 'p',
             text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée.',
           },
         ],
@@ -468,11 +464,11 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
+              'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
-              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès.',
-              'Documents : courriers, pièces et quittances du dossier.',
+              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
+              'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
             ],
           },
           {
@@ -542,7 +538,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Créanciers
   {
@@ -801,7 +797,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'agenda-des-relances',
@@ -826,13 +822,13 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« + Planifier une relance » ajoute une relance manuelle. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+            text: '« + Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
           },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -911,7 +907,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Preuves d’envoi » les regroupe avec les relances par e-mail.',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Envois automatiques » les regroupe avec les relances par e-mail (Resend) et les SMS (SMS Partner).',
           },
           {
             kind: 'p',
@@ -923,11 +919,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
+            text: 'Le filtre « Preuves d’envoi » de l’onglet « Échanges » liste les fichiers du dossier, les plus récents en tête : « Copie du courrier envoyé », « Preuve de dépôt » et « Accusé de réception signé » (les deux derniers fournis par MySendingBox, pour une lettre recommandée réellement envoyée). « Aperçu » ouvre le fichier sous sa ligne, « Télécharger » l’enregistre ; chaque ouverture est notée au journal d’audit. Ni Resend ni SMS Partner ne fournissent de fichier : l’état et la date d’un e-mail ou d’un SMS se lisent dans « Envois automatiques ».',
           },
           {
             kind: 'p',
-            text: 'Pour suivre tous les courriers à la fois, ouvrez [Débiteurs › Échanges](/debiteurs?onglet=echanges) et choisissez le canal « Courrier » ou « LRAR » : chaque ligne donne le dossier, l’état, le numéro de suivi et le dernier événement daté (« avisé le 14/11, en instance au bureau de poste », « distribué le … », « retour à l’expéditeur le … »), et l’accusé de réception s’il est arrivé. La recherche trouve un numéro de suivi ou l’adresse d’un débiteur. L’état se met à jour seul : MySendingBox prévient l’application à chaque étape, et toutes les 6 heures l’application redemande à MySendingBox, puis à La Poste, où en sont les courriers partis depuis moins de 60 jours ; aucun bouton n’est nécessaire.',
+            text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
           },
           {
             kind: 'note',
@@ -978,7 +974,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Paiements
   {
@@ -2356,6 +2352,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Depuis le 10/12/2026, « Supprimer la boîte » (dans « Gérer », bloc « Suppression ») supprime une boîte chez OVH : tous ses messages sont effacés définitivement, avec ses redirections et sa réponse automatique. Tapez l’adresse complète de la boîte pour confirmer, puis votre identité est vérifiée de nouveau. La boîte passe à « Suppression en cours », puis disparaît de la liste ; l’historique la garde. Directeur, ou Développeur avec la délégation technique ; jamais recouvrement@, ni la boîte d’un collaborateur encore actif ou invité (désactivez d’abord son compte dans Équipe).',
+          },
+          {
+            kind: 'p',
+            text: 'Depuis le 11/12/2026, « Gérer » ouvre la fiche de la boîte sous la liste : en tête, son type, son état SMTP / IMAP et « Copier l’adresse » ; puis des blocs côte à côte. « État de la boîte » : collaborateur, connexion, date du dernier changement de mot de passe, espace utilisé, et « Changer le mot de passe ». « Redirections » : chaque destination avec « Modifier » et « Supprimer », et « Annuler la modification ». « Réponse automatique » : active ou non, jusqu’à quelle date, texte à enregistrer ou à supprimer. « Départ du collaborateur » (boîte nominative seulement) : trois étapes, dont la réponse de départ et la redirection vers recouvrement@ restent « Fait » d’une visite à l’autre. « Suppression ».',
+          },
+          {
+            kind: 'p',
+            text: 'Demandes de boîte : une boîte demandée à l’invitation d’un collaborateur et qui existait déjà chez OVH est reprise au relevé de la nuit, rattachée au collaborateur, et sa demande disparaît d’elle-même. Une demande dont l’adresse est prise par une autre boîte porte « Adresse déjà prise » et ne peut plus qu’être refusée.',
           },
           {
             kind: 'p',

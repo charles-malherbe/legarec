@@ -586,6 +586,8 @@ model Sending {
   /// The signed acknowledgment of receipt of a registered letter (question 316): the document of the case that holds the
   /// proof MySendingBox gave, filed by the worker once. Read by the team, never by the creditor.
   acknowledgmentId String?     @map("acknowledgment_id") @db.Uuid
+  /// The proof that La Poste took a registered letter (11/12/2026): its document, as the acknowledgment above.
+  filingProofId String?        @map("filing_proof_id") @db.Uuid
 
   case     Case      @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   contact  CaseContact? @relation(fields: [contactId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)

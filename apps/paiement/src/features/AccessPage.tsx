@@ -5,6 +5,7 @@ import {
   debtorIdentifier,
   debtorLink,
   debtorSession,
+  sirenText,
   type DebtorAccessError,
   type DebtorIdentifier,
 } from '@legarec/contracts';
@@ -110,7 +111,7 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
     confirm({
       title: 'Recevoir votre code par SMS ?',
       body: 'Si un numéro est enregistré dans votre dossier, le code y est envoyé.',
-      details: [{ k: kind === 'SIREN' ? 'SIREN' : 'Référence', v: value }],
+      details: [{ k: kind === 'SIREN' ? 'SIREN' : 'Référence', v: kind === 'SIREN' ? sirenText(value) : value }],
       confirmLabel: 'Envoyer le SMS',
       onConfirm: async () => {
         try {
