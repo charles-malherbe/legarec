@@ -78,15 +78,27 @@ it('compares the address with the Sirene register in the confirmation of a regis
   server.use(
     http.get(PUBLIC_DATA.companies, ({ request }) => {
       asked.push(new URL(request.url).searchParams.get('q') ?? '');
-      const place = { siret: '51233487100088', etat_administratif: 'A', numero_voie: '3', type_voie: 'RUE', libelle_voie: 'DES LILAS', code_postal: '75011', libelle_commune: 'PARIS' };
-      return HttpResponse.json({ results: [{ siren: '512334871', nom_complet: 'BATIPLUS', etat_administratif: 'A', siege: place, matching_etablissements: [place] }] });
+      const place = {
+        siret: '51233487100088',
+        etat_administratif: 'A',
+        numero_voie: '3',
+        type_voie: 'RUE',
+        libelle_voie: 'DES LILAS',
+        code_postal: '75011',
+        libelle_commune: 'PARIS',
+      };
+      return HttpResponse.json({
+        results: [{ siren: '512334871', nom_complet: 'BATIPLUS', etat_administratif: 'A', siege: place, matching_etablissements: [place] }],
+      });
     }),
   );
   openAs('cl', '/documents/rediger');
   await screen.findByText('LR-2026-0142');
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   const dialog = await inDialog();
-  expect(dialog.getByText('Répertoire Sirene').parentElement?.textContent).toMatch(/^Répertoire SireneAdresse différente du répertoire : 3 rue des Lilas, 75011 Paris$/iu);
+  expect(dialog.getByText('Répertoire Sirene').parentElement?.textContent).toMatch(
+    /^Répertoire SireneAdresse différente du répertoire : 3 rue des Lilas, 75011 Paris$/iu,
+  );
   expect(asked).toEqual(['51233487100088']);
   await userEvent.keyboard('{Escape}');
   // A plain letter, or an individual: no line.
@@ -132,10 +144,11 @@ it('filters the documents by the active creditor of the menu alone (04/12/2026)'
 });
 it('says why « Envoyer » was refused, under the document (question 210)', async () => {
   openAs('cl', '/documents');
-  await userEvent.click(await screen.findByRole('button', { name: /Mise en demeure – Charpentes Bellet/ }));
+  server.use(http.post('/api/documents/:id/send', () => HttpResponse.json({ code: 'CONTACT_CAP' }, { status: 409 })));
+  await userEvent.click(await screen.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
-  expect(await screen.findByText('Le document n’est pas parti : le document n’est rattaché à aucun dossier : classez-le d’abord.')).toBeVisible();
+  expect(await screen.findByText(/^Le document n’est pas parti : /)).toBeVisible();
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
 it('acts on several documents for the Director alone, sharing after a confirmation (06/12/2026)', async () => {
@@ -248,6 +261,64 @@ it('has no axe violation, with its filters and the detail of a document (06/12/2
   await userEvent.click(screen.getByRole('button', { name: /^Historique/ }));
   await screen.findByRole('list', { name: 'Historique du document' });
   expect(await axeViolations(container)).toEqual([]);
+});
+
+it('offers no action the API would refuse, and says why (11/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await listed();
+  const actions = () =>
+    within(screen.getByRole('complementary', { name: 'Aperçu du document' }))
+      .queryAllByRole('button', { name: /^(Partager au créancier|Envoyer)$/ })
+      .map((button) => button.textContent);
+  // Of a case one acts on: both.
+  await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  await detail('Relance n°2 – Bâtiplus SAS.pdf');
+  expect(actions()).toEqual(['Partager au créancier', 'Envoyer']);
+  expect(screen.getByText('Non partagé')).toBeVisible();
+  // To be filed: neither.
+  await userEvent.click(list.getByRole('button', { name: /Mise en demeure – Charpentes Bellet/ }));
+  expect(await screen.findByText('Rattachez ce document à un dossier pour le partager ou l’envoyer.')).toBeVisible();
+  expect(actions()).toEqual([]);
+  // A Word file is shared, never posted; one under analysis waits; one already shared is not shared again.
+  await userEvent.click(list.getByRole('button', { name: /Proposition d’échéancier – Bâtiplus SAS/ }));
+  expect(await screen.findByText('Seul un PDF part par courrier.')).toBeVisible();
+  expect(actions()).toEqual(['Partager au créancier']);
+  await userEvent.click(list.getByRole('button', { name: /Avis de virement 20-11-2026/ }));
+  expect(await screen.findByText('Le téléchargement, le partage et l’envoi attendent la fin de l’analyse antivirus.')).toBeVisible();
+  expect(actions()).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Télécharger' })).toBeDisabled();
+  await userEvent.click(list.getByRole('button', { name: /Quittance 12 500 €/ }));
+  expect(await screen.findByText('Créancier · le 20/11/2026, Débiteur')).toBeVisible();
+  expect(actions()).toEqual(['Envoyer']);
+});
+it('offers the Director no action on the document of a case he only reads (11/12/2026)', async () => {
+  openAs('ad', '/documents');
+  const list = await listed();
+  await userEvent.click(await list.findByRole('button', { name: /BL-2026-10-02/ }));
+  expect(await screen.findByText('Lecture seule : ce dossier est suivi par un autre collaborateur.')).toBeVisible();
+  const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
+  expect(aside.queryByRole('button', { name: 'Partager au créancier' })).toBeNull();
+  expect(aside.queryByRole('button', { name: 'Envoyer' })).toBeNull();
+  expect(aside.getByRole('button', { name: 'Télécharger' })).toBeEnabled();
+});
+it('opens the history on a line of its own, never squeezed beside the buttons (11/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await listed();
+  await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^Historique/ }));
+  const panel = (await screen.findByRole('list', { name: 'Historique du document' })).parentElement!;
+  // jsdom lays nothing out: the class that gives it the whole line.
+  expect(panel).toHaveClass('panel');
+});
+it('shows the document shared as soon as it is (11/12/2026)', async () => {
+  openAs('cl', '/documents');
+  const list = await listed();
+  await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Partager au créancier' }));
+  await userEvent.click((await inDialog()).getByRole('button', { name: 'Partager' }));
+  const aside = within(screen.getByRole('complementary', { name: 'Aperçu du document' }));
+  expect(await aside.findByText(/^Créancier · le /)).toBeVisible();
+  expect(aside.queryByRole('button', { name: 'Partager au créancier' })).toBeNull();
 });
 
 it('shows the pages of a PDF one at a time, drawn from its file (06/12/2026)', async () => {

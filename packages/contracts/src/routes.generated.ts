@@ -11618,6 +11618,13 @@ export interface operations {
                             author: string;
                             sealedOriginal?: boolean;
                             auditedReading: boolean;
+                            canAct: boolean;
+                            containsAccessCode: boolean;
+                            /** Format: date */
+                            sharedOn: string | null;
+                            visibleToDebtor: boolean;
+                            /** Format: date */
+                            scannedOn: string | null;
                         }[];
                         found: number;
                         page: number;
