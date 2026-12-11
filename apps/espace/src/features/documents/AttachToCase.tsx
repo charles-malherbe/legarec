@@ -54,7 +54,7 @@ export function AttachToCase({ item }: { item: DocumentItem }) {
     <>
       <Bouton variant="secondary" label="Rattacher à un dossier" expanded={open} controls={panel} onPress={() => setOpen((value) => !value)} />
       {open && (
-        <div id={panel} className={`${layout.grow} ${layout.stack}`}>
+        <div id={panel} className={`${css.panel} ${layout.stack}`}>
           <Champ
             label="Dossier"
             type="search"
