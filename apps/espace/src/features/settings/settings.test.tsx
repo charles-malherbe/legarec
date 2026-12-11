@@ -480,6 +480,10 @@ describe('mailboxes', () => {
   it('runs the departure steps in order, each one confirmed', async () => {
     openAs('ad', '/parametres/techniques/boites');
     await userEvent.click(await screen.findByRole('button', { name: 'Gérer : tg@legarec.fr' }));
+    // One titled block per subject (11/12/2026).
+    for (const title of ['État de la boîte', 'Redirections', 'Réponse automatique', 'Départ du collaborateur', 'Suppression'])
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copier l’adresse' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Lancer l’étape : Rediriger/ })).toBeDisabled();
     for (const [step, confirmLabel] of [
       [/Changer le mot de passe/, 'Changer le mot de passe'],

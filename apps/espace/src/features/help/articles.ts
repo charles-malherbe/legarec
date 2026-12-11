@@ -2238,7 +2238,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -2325,6 +2325,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Depuis le 10/12/2026, « Supprimer la boîte » (dans « Gérer », bloc « Suppression ») supprime une boîte chez OVH : tous ses messages sont effacés définitivement, avec ses redirections et sa réponse automatique. Tapez l’adresse complète de la boîte pour confirmer, puis votre identité est vérifiée de nouveau. La boîte passe à « Suppression en cours », puis disparaît de la liste ; l’historique la garde. Directeur, ou Développeur avec la délégation technique ; jamais recouvrement@, ni la boîte d’un collaborateur encore actif ou invité (désactivez d’abord son compte dans Équipe).',
+          },
+          {
+            kind: 'p',
+            text: 'Depuis le 11/12/2026, « Gérer » ouvre la fiche de la boîte sous la liste : en tête, son type, son état SMTP / IMAP et « Copier l’adresse » ; puis des blocs côte à côte. « État de la boîte » : collaborateur, connexion, date du dernier changement de mot de passe, espace utilisé, et « Changer le mot de passe ». « Redirections » : chaque destination avec « Modifier » et « Supprimer », et « Annuler la modification ». « Réponse automatique » : active ou non, jusqu’à quelle date, texte à enregistrer ou à supprimer. « Départ du collaborateur » (boîte nominative seulement) : trois étapes, dont la réponse de départ et la redirection vers recouvrement@ restent « Fait » d’une visite à l’autre. « Suppression ».',
+          },
+          {
+            kind: 'p',
+            text: 'Demandes de boîte : une boîte demandée à l’invitation d’un collaborateur et qui existait déjà chez OVH est reprise au relevé de la nuit, rattachée au collaborateur, et sa demande disparaît d’elle-même. Une demande dont l’adresse est prise par une autre boîte porte « Adresse déjà prise » et ne peut plus qu’être refusée.',
           },
           {
             kind: 'p',
