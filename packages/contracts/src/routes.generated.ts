@@ -11349,6 +11349,7 @@ export interface operations {
                             duration: string;
                             corrected: number;
                         };
+                        demo: boolean;
                     };
                 };
             };

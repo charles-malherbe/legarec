@@ -2,7 +2,8 @@ import { Bouton, useShortcut } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { companyName, fullName, incomingCall as incoming, phoneText } from '@legarec/contracts';
-import { useApi, useChange } from '../../app/data';
+import { useApi } from '../../app/data';
+import { useCallsChange } from './callsDemo';
 import css from './Calls.module.css';
 import layout from '@legarec/ui/layout.module.css';
 
@@ -16,7 +17,7 @@ export const INCOMING_POLL_MS = 5_000;
 export function IncomingCall() {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const change = useChange();
+  const change = useCallsChange();
   const data = useApi(incoming, '/calls/incoming', { refetchInterval: INCOMING_POLL_MS }).data?.call;
   const close = () => {
     // A reading on its way would open the window again until the API knows the call is taken.

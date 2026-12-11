@@ -17737,6 +17737,9 @@
                         "corrected"
                       ],
                       "additionalProperties": false
+                    },
+                    "demo": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -17750,7 +17753,8 @@
                     "targets",
                     "active",
                     "colleagues",
-                    "stats"
+                    "stats",
+                    "demo"
                   ],
                   "additionalProperties": false
                 }

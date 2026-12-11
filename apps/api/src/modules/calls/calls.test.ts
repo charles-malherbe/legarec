@@ -3,6 +3,16 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { Database, type Transaction } from '../../platform/database/database';
+import { Audit } from '../../platform/audit/audit';
+import { Clock } from '../../platform/clock';
+import { CONFIG } from '../../platform/config/config';
+import { RateLimits } from '../../platform/limits/rate-limits';
+import { Outbox } from '../../platform/queue/outbox';
+import { Recordings } from '../../platform/storage/recordings';
+import { PaymentLinks } from '../cases/payment-links';
+import { Vault } from '../vault/vault';
+import { CallsService } from './calls.service';
+import { CallCampaigns } from './campaigns';
 import { createLogger } from '../../platform/logging/logger';
 import { readPresence, readRinging, telephonyOf } from './calls.jobs';
 import { CallControlTelephony, SimulatedTelephony, TelephonyError, type Telephony } from './telephony';
@@ -65,6 +75,27 @@ afterAll(async () => {
 });
 
 describe('the queue of the calls', () => {
+  it('sends no queue in production while the telephony is « Simulé »: the page shows its examples (11/12/2026)', async () => {
+    const mine = await caseOf(test.s.officerA, 'Bâtiplus Démonstration');
+    expect((await queue('officerA')).demo).toBe(false);
+    const production = new CallsService(
+      test.pool,
+      test.app.get(Outbox),
+      test.app.get(Clock),
+      { ...test.app.get(CONFIG), NODE_ENV: 'production' },
+      test.app.get(PaymentLinks),
+      test.app.get(RateLimits),
+      test.app.get(Recordings),
+      test.app.get(Vault),
+      test.app.get(Audit),
+      test.app.get(CallCampaigns),
+    );
+    const actor = { kind: 'staff', userId: test.s.officerA, role: 'CLAIMS_OFFICER', delegations: [] } as const;
+    const shown = await test.pool.run(actor, () => production.queue(actor));
+    expect(shown).toMatchObject({ demo: true, targets: [], active: null });
+    expect(JSON.stringify(shown)).not.toContain(mine.id);
+  });
+
   it('offers the calls planned up to today on the cases one acts on, with what the screen shows', async () => {
     const mine = await caseOf(test.s.officerA, 'Bâtiplus Appels');
     const theirs = await caseOf(test.s.officerB, 'Garage Appels');
