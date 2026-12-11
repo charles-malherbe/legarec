@@ -1,0 +1,24 @@
+.input {
+  padding-right: var(--sp-6);
+  text-overflow: ellipsis;
+}
+.chevron {
+  position: absolute;
+  right: var(--sp-2h);
+  display: flex;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.note {
+  padding: var(--sp-2) var(--sp-2h);
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

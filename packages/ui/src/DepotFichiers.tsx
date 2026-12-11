@@ -55,7 +55,8 @@ export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files
     const allowed: File[] = [];
     for (const file of picked) {
       if (!extensions.some((ext) => file.name.toLowerCase().endsWith(ext))) refused.push(`« ${file.name} » refusé : format non accepté (${formats}).`);
-      else if (file.size > maxMb * 1_000_000) refused.push(`« ${file.name} » refusé : ${tailleFichier(file.size)}, au-delà de ${maxMb} Mo.`);
+      else if (file.size > maxMb * 1_000_000)
+        refused.push(`« ${file.name} » refusé : ${tailleFichier(file.size)}, au-delà de ${tailleFichier(maxMb * 1_000_000)}.`);
       else if (multiple && [...files, ...allowed].some((other) => sameFile(other, file))) refused.push(`« ${file.name} » est déjà dans la liste.`);
       else allowed.push(file);
     }

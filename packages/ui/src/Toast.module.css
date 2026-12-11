@@ -1,23 +1,9 @@
 .wrap {
-  position: fixed;
-  right: var(--sp-6);
-  bottom: var(--sp-6);
-  z-index: 300;
   display: flex;
   justify-content: flex-end;
 }
-/* « Messages persistants »: at the top of the page, under its bar, where a magnifier looks first (DECISIONS.md, 04/12/2026). */
-:global(:root[data-messages='persistent']) .wrap:not([data-inline]) {
-  top: var(--sp-6);
-  bottom: auto;
-  right: var(--sp-4);
-  left: var(--sp-4);
+:global(:root[data-messages='persistent']) .region .wrap {
   justify-content: center;
-}
-.wrap[data-inline] {
-  position: relative;
-  right: 0;
-  bottom: 0;
 }
 .root {
   --accent: var(--success-strong);
@@ -32,7 +18,6 @@
   color: var(--on-dark);
   box-shadow: var(--shadow-lg);
   border-left: 4px solid var(--accent);
-  animation: in 0.18s ease-out;
 }
 .root[data-tone='danger'] {
   --accent: var(--danger-on-dark);
@@ -72,17 +57,4 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-@keyframes in {
-  from {
-    transform: translateY(12px);
-    opacity: 0;
-  }
-}
-@media (max-width: 639px) {
-  .wrap:not([data-inline]) {
-    left: var(--sp-3);
-    right: var(--sp-3);
-    bottom: var(--sp-3);
-  }
 }

@@ -736,7 +736,10 @@ describe('templates', () => {
   it('imports, acknowledges the warnings, submits, then publishes by delegation', async () => {
     openAs('cl', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
-    await userEvent.upload(screen.getByLabelText('Fichier du modèle'), new File([`${good}<p>Sommation</p>`], 'mise-en-demeure-v5.html', { type: 'text/html' }));
+    await userEvent.upload(
+      screen.getByLabelText('Déposez le fichier .html modifié ici'),
+      new File([`${good}<p>Sommation</p>`], 'mise-en-demeure-v5.html', { type: 'text/html' }),
+    );
     const submit = await screen.findByRole('button', { name: 'Soumettre pour validation' });
     expect(submit).toBeDisabled();
     expect(screen.getByTitle('Aperçu du fichier importé')).toHaveAttribute('sandbox', '');
@@ -792,7 +795,8 @@ describe('templates', () => {
     expect(screen.queryByRole('radio', { name: /Facture forfaitaire/ })).toBeNull();
     openAs('ad', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    const told = await screen.findByText('« Facture forfaitaire » est de nouveau proposé à l’envoi et à la génération.');
+    await userEvent.click(within(told.closest<HTMLElement>('[role="status"]')!).getByRole('button', { name: 'Annuler' }));
     expect(await screen.findByRole('button', { name: 'Réafficher : Facture forfaitaire' })).toBeVisible();
     expect((await call('hb', '/templates/fac-forfait/show', {})).status).toBe(403);
     expect((await call('ad', '/templates/fac-com/hide', {})).status).toBe(409);

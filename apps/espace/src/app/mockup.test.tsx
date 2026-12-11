@@ -5,7 +5,7 @@ import { resetCases } from '../mocks/routes/cases';
 import { resetCollection } from '../mocks/routes/collection';
 import { resetMessages } from '../mocks/routes/messages';
 import { resetSteering } from '../mocks/routes/steering';
-import { call, mockApi, openAs } from '../testing';
+import { call, mockApi, openAs, pick } from '../testing';
 
 mockApi();
 afterEach(() => {
@@ -19,7 +19,7 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 it('keeps a draft for its author only, then resumes it', async () => {
   openAs('cl', '/e-mails');
   await userEvent.click(await screen.findByRole('button', { name: /\+ Rédiger/ }));
-  await userEvent.selectOptions((await screen.findAllByLabelText('Modèle'))[0]!, 'Confirmation de promesse');
+  await pick((await screen.findAllByLabelText('Modèle'))[0]!, 'Confirmation de promesse');
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
   expect(await screen.findByText('Brouillon enregistré.')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: /^Brouillons/ }));
@@ -67,7 +67,7 @@ it('narrows a batch of letters by creditor', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));
   expect(screen.getByText('38 débiteurs')).toBeVisible();
-  await userEvent.selectOptions(screen.getByLabelText('Créancier'), 'md');
+  await pick(screen.getByLabelText('Créancier'), 'Matériaux Delta');
   await waitFor(() => expect(screen.getByText('13 débiteurs')).toBeVisible());
 });
 it('imports files after a confirmation', async () => {

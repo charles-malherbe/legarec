@@ -1,7 +1,22 @@
 import { fullName, L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Case, Champ, EtatListe, Icone, Interrupteur, PageHeader, useConfirm, useToast } from '@legarec/ui';
-import { useRef, useState } from 'react';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  ChampChoix,
+  DepotFichiers,
+  EtatListe,
+  Icone,
+  Interrupteur,
+  PageHeader,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -99,10 +114,8 @@ function Template({ item }: { item: TemplateDetail }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const input = useRef<HTMLInputElement>(null);
   const [sampleId, setSampleId] = useState(item.samples[0]?.id ?? '');
   const [highlight, setHighlight] = useState(true);
-  const [over, setOver] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [fileError, setFileError] = useState('');
   const [lastImport, setLastImport] = useState<{ fileName: string; source: string } | null>(null);
@@ -120,10 +133,6 @@ function Template({ item }: { item: TemplateDetail }) {
     if (!file) return;
     setFileError('');
     setAcknowledged(false);
-    if (file.size > 500_000 || !file.name.toLowerCase().endsWith(`.${extension}`)) {
-      setFileError(`Choisissez un fichier .${extension} de 500 Ko maximum.`);
-      return;
-    }
     try {
       const body = { fileName: file.name, source: await file.text() };
       await change(`${path}/import`, { body });
@@ -265,12 +274,11 @@ function Template({ item }: { item: TemplateDetail }) {
           <Carte title="Modèle">
             <div className={layout.stack}>
               <div className={layout.form}>
-                <Champ
+                <ChampChoix
                   label="Modèle à modifier"
-                  type="select"
                   value={item.id}
                   options={(list.data?.items ?? [item]).map((entry) => ({ value: entry.id, label: entry.name }))}
-                  onChange={(value) => void navigate(`/parametres/modeles/${value}`)}
+                  onChange={(value) => value && void navigate(`/parametres/modeles/${value}`)}
                 />
                 <Champ label="Nom affiché dans l’application" value={item.name} readOnly />
               </div>
@@ -301,38 +309,17 @@ function Template({ item }: { item: TemplateDetail }) {
                 </span>
                 <Bouton variant="secondary" size="sm" icon="download" label="Télécharger" onPress={download} />
               </div>
-              {item.canImport && !item.pending && item.status !== 'WAITING' && (
-                <div
-                  className={css.drop}
-                  data-over={over || undefined}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setOver(true);
-                  }}
-                  onDragLeave={() => setOver(false)}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setOver(false);
-                    void importFile(event.dataTransfer.files[0]);
-                  }}
-                >
-                  <span>Déposez le fichier .{extension} modifié ici</span>
-                  <span className={layout.hint}>ou</span>
-                  <Bouton size="sm" icon="upload" label="Choisir un fichier" onPress={() => input.current?.click()} />
-                  <span className={layout.hint}>{extension.toUpperCase()} en UTF-8, 500 Ko maximum, sans script ni ressource externe</span>
-                </div>
+              {/* Sent at once, never listed: what the API finds in it is shown under the zone. */}
+              {item.canImport && item.status !== 'WAITING' && (!item.pending || errors.length > 0) && (
+                <DepotFichiers
+                  label={`Déposez le fichier .${extension} ${item.pending ? 'corrigé' : 'modifié'} ici`}
+                  hint={`${extension.toUpperCase()} en UTF-8, 500 Ko maximum, sans script ni ressource externe`}
+                  accept={`.${extension}`}
+                  maxMb={0.5}
+                  files={[]}
+                  onChange={(files) => void importFile(files[0])}
+                />
               )}
-              <input
-                ref={input}
-                type="file"
-                accept={`.${extension}`}
-                hidden
-                aria-label="Fichier du modèle"
-                onChange={(event) => {
-                  void importFile(event.currentTarget.files?.[0]);
-                  event.currentTarget.value = '';
-                }}
-              />
               {fileError && <Alerte tone="danger" text={fileError} />}
               {item.pending && (
                 <div className={layout.stack} role="status">
@@ -372,10 +359,8 @@ function Template({ item }: { item: TemplateDetail }) {
               )}
               {item.canImport && (item.pending || item.status === 'RESTORED') && item.status !== 'WAITING' && (
                 <div className={layout.inline}>
-                  {errors.length === 0 ? (
+                  {errors.length === 0 && (
                     <Bouton size="sm" label="Soumettre pour validation" disabled={warnings.length > 0 && !acknowledged} onPress={submit} />
-                  ) : (
-                    <Bouton size="sm" icon="upload" label="Importer un fichier corrigé" onPress={() => input.current?.click()} />
                   )}
                   <Bouton variant="secondary" size="sm" label="Annuler l’import" onPress={() => void cancelImport()} />
                 </div>

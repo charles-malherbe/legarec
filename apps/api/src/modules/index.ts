@@ -40,6 +40,7 @@ import { ClaimImports } from './partners/imports';
 import { PortalService } from './partners/portal.service';
 import { DelegationsController } from './delegations/delegations.controller';
 import { MembersController } from './members/members.controller';
+import { ActivityController } from './members/activity.controller';
 import { TeamController } from './members/team.controller';
 import { MembersService } from './members/members.service';
 import { DashboardController } from './dashboard/dashboard.controller';
@@ -117,6 +118,7 @@ export const controllers: Type[] = [
   DashboardController,
   ReportsController,
   CreditorReportsController,
+  ActivityController,
   TeamController,
   SecretsController,
   ServiceAccountsController,
