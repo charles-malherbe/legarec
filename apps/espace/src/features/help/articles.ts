@@ -1192,6 +1192,26 @@ export const ARTICLES: Article[] = [
     screens: [{ label: 'Facturation', href: '/facturation' }],
     sections: [
       {
+        id: 'statistiques',
+        title: 'Lire les statistiques',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'En haut de [Facturation](/facturation), choisissez « Mois », « Trimestre » ou « Année », puis la période avec les flèches ; « Aujourd’hui » revient à la période en cours.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Facturé » : hors taxes, avoirs émis dans la période déduits. « Encaissé » : toutes taxes comprises, factures réglées dans la période, déduites d’un reversement ou marquées réglées. Chaque montant est comparé à la période précédente ; une période en cours l’est aux mêmes jours de la précédente (« à la même date »).',
+              '« À encaisser » et « En retard » : ce qui reste dû aujourd’hui, quelle que soit la période choisie. Une facture est en retard quand son échéance est passée ; une facture de commission, déduite du reversement, n’a pas d’échéance.',
+              'Cliquez sur un de ces chiffres : la liste ne montre plus que les factures comptées. « Afficher toutes les factures » retire ce filtre.',
+              '« Facturé et encaissé par mois » : les douze mois qui finissent avec la période ; « Voir les données par mois » donne les mêmes montants en tableau.',
+              '« Par créancier » : les cinq créanciers les plus facturés de la période ; cliquez sur un nom pour voir ses factures, ou sur « Voir tous les créanciers » pour le tableau complet. Dessous, les avoirs émis et le délai moyen de paiement, en jours, des factures saisies à la main et réglées dans la période.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'creer',
         title: 'Créer depuis un modèle',
         blocks: [
@@ -1260,7 +1280,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'valider-les-reversements',

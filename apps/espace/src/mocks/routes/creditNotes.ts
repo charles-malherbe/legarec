@@ -101,6 +101,12 @@ export const correctedStatus = (number: string): 'Avoir partiel' | 'Annulée par
   if (!source || !items.some((item) => item.invoiceId === source.id)) return null;
   return leftOf(source) > 0 ? 'Avoir partiel' : 'Annulée par avoir';
 };
+/** What the statistics of the billing read of the credit notes: those issued, and what they left of an invoice. */
+export const creditNotesIssued = () => items.map(({ client, issuedOn, net, gross }) => ({ client: client.name, issuedOn, net, gross }));
+export const leftOnInvoice = (number: string) => {
+  const source = INVOICES.find((item) => item.number === number);
+  return source ? leftOf(source) : null;
+};
 const data = (session: Session): CreditNotesData => ({
   invoices: INVOICES.filter((item) => leftOf(item) > 0).map((item) => ({
     ...item,
