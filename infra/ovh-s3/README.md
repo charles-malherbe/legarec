@@ -14,7 +14,7 @@ Un utilisateur par clé, chacun limité à son seul bucket. Chez OVHcloud (Publi
 | `legarec-sauvegardes-ecriture` | ObjectStore operator | `legarec-sauvegardes` | `legarec-sauvegardes-ecriture.json` | lire, écrire, supprimer un objet, lister le bucket | configuration du serveur : `PGBACKREST_REPO1_S3_KEY`, `PGBACKREST_REPO1_S3_KEY_SECRET` |
 | `legarec-sauvegardes-lecture` | ObjectStore operator | `legarec-sauvegardes` | `legarec-sauvegardes-lecture.json` | lire, lister le bucket | configuration du serveur (essai de restauration) |
 
-Aucun utilisateur pour `legarec-media` : il est lu en public et rempli à la main depuis `infra/media`.
+Pas de bucket `legarec-media` (supprimé le 11/12/2026) : `media.legarec.fr` sert la copie de `infra/media` gardée dans l'image de Caddy.
 
 Aucune politique ne donne `s3:DeleteObjectVersion`, ni le droit de changer les versions, le cycle de vie ou la politique d'un
 bucket : avec les versions activées, une suppression ne pose qu'un marqueur, et l'objet reste jusqu'à l'échéance de la règle

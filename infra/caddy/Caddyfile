@@ -1,5 +1,6 @@
 # Reverse proxy of production, after kits/caddy/Caddyfile.exemple. No secret here: the values that depend on the server
-# come from /etc/legarec/caddy.env (ACME_EMAIL, AUTHORIZED_IPS, S3_REGION). Without AUTHORIZED_IPS, nobody is authorised.
+# come from /etc/legarec/caddy.env (ACME_EMAIL, AUTHORIZED_IPS). Without AUTHORIZED_IPS, nobody is authorised. S3_REGION
+# is no longer read here since the bucket legarec-media went (11/12/2026).
 {
 	email {$ACME_EMAIL}
 	# No remote control, and nothing written but the certificates.
@@ -147,14 +148,8 @@ n8n.legarec.fr {
 	reverse_proxy n8n:5678
 }
 
-# The copy of the public files kept in the image (infra/media, same paths as the bucket), for when the bucket does not
-# exist yet, refuses, lacks the file or does not answer (DECISIONS.md, 27/11/2026).
-(media_kept) {
-	root * /srv/media
-	@kept file
-	header @kept Cache-Control "public, max-age=31536000, immutable"
-}
-
+# The public files (logos of the e-mails, media kit, public documents): the copy of infra/media kept in the image, at the
+# same paths. No bucket since 11/12/2026 (DECISIONS.md): a new file is served once Caddy is deployed again.
 media.legarec.fr {
 	import security
 	import access_log
@@ -164,55 +159,16 @@ media.legarec.fr {
 	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
 	@change not method GET HEAD
 	respond @change 405
-	# A folder is never listed, neither by the bucket nor by the copy.
+	# A folder is never listed.
 	@folder path */
 	respond @folder 404
-	# Public bucket first.
-	rewrite * ?
-	reverse_proxy https://legarec-media.s3.{$S3_REGION}.io.cloud.ovh.net {
-		header_up Host legarec-media.s3.{$S3_REGION}.io.cloud.ovh.net
-		header_up -Authorization
-		header_up -Cookie
-		# Who looks at a logo, and where, stays with the firm.
-		header_up -X-Forwarded-For
-		header_up -X-Forwarded-Host
-		header_up -Referer
-		header_up -User-Agent
-		header_down -Set-Cookie
-		# Nothing of the provider goes down to the visitor.
-		header_down -X-Amz-*
-		# A bucket that does not answer gives way to the copy within seconds, not when the mail client gives up.
-		transport http {
-			dial_timeout 3s
-			tls_timeout 3s
-			response_header_timeout 5s
-		}
-		# Versioned paths, never replaced: kept for a year, but not an error.
-		@found status 200 206 304
-		handle_response @found {
-			header Cache-Control "public, max-age=31536000, immutable"
-			copy_response
-		}
-		# Bucket absent, refusing or without the file: the copy, or 404 without the answer of the provider.
-		handle_response {
-			import media_kept
-			file_server @kept
-			@missing not file
-			respond @missing 404
-		}
-	}
-	# Bucket unreachable: the copy, or the 502 of the proxy. A file served while handling an error keeps the code of the
-	# error unless told otherwise: 200, for the whole file, since nothing partial or conditional can be answered with it.
-	handle_errors 502 503 504 {
-		import security
-		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
-		import media_kept
-		request_header -Range
-		request_header -If-*
-		file_server @kept {
-			status 200
-		}
-	}
+	root * /srv/media
+	@kept file
+	# Versioned paths, never replaced: kept for a year.
+	header @kept Cache-Control "public, max-age=31536000, immutable"
+	@missing not file
+	respond @missing 404
+	file_server @kept
 }
 
 # Redirections, without any parameter. The path of a letter may be in them: it never leaves with a click.
