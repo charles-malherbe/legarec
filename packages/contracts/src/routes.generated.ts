@@ -12283,6 +12283,10 @@ export interface operations {
                             chequeOrder: string;
                             chequeAddress: string;
                         };
+                        contact: {
+                            phone: string;
+                            hours: string;
+                        };
                     };
                 };
             };

@@ -19443,6 +19443,22 @@
                         "chequeAddress"
                       ],
                       "additionalProperties": false
+                    },
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "phone": {
+                          "type": "string"
+                        },
+                        "hours": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "hours"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -19465,7 +19481,8 @@
                     "lastMessage",
                     "unread",
                     "plan",
-                    "payment"
+                    "payment",
+                    "contact"
                   ],
                   "additionalProperties": false
                 }

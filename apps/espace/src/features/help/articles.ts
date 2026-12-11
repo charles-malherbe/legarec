@@ -2486,7 +2486,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Accueil : montant dû et part déjà réglée ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
+              'Accueil : montant dû et part déjà réglée, prochaine échéance et avancement de l’échéancier (« Voir l’échéancier »), trois derniers paiements reçus avec leur quittance, téléphone et horaires du service tirés de Paramètres du cabinet ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
               'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. Ni carte, ni prélèvement.',
               'Mon échéancier : lire et accepter le plan, télécharger le PDF et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
@@ -2501,7 +2501,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
 ];
 
