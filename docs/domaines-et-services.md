@@ -9,7 +9,7 @@
 | `paiement.legarec.fr` | Espace débiteur : d'abord échanges avec les collaborateurs (messages, pièces), puis solde, échéancier, RIB et consignes pour les chèques ; liens des courriers et SMS |
 | `api.legarec.fr` | API back-end (NestJS), seule porte d'accès aux données |
 | `mail.legarec.fr` | Envoi des e-mails automatiques (Resend) ; pas de réception |
-| `media.legarec.fr` | Fichiers publics (bucket legarec-media, sinon copie de `infra/media` servie par Caddy) : `e-mails/v1/`, `marque/`, `documents-publics/` |
+| `media.legarec.fr` | Fichiers publics (copie de `infra/media` servie par Caddy ; plus de bucket depuis le 11/12/2026) : `e-mails/v1/`, `marque/`, `documents-publics/` |
 | `n8n.legarec.fr` | Automatisations (accès restreint) |
 
 ## Proxy inverse (Caddy)
@@ -38,7 +38,7 @@ Seul service exposé sur Internet (ports 80 et 443) : HTTPS automatique, en-têt
 - **Téléphonie** : 3CX, à l'adresse saisie dans Paramètres techniques › Téléphonie (aucune adresse écrite dans le code), par l'API Call Control (question 71) : appels, files, qualification (codes PROMESSE, ECHEANCIER, RAPPEL, LITIGE, DEJA_PAYE, ABSENT, NON_REPONSE, FAUX_NUMERO). Poste du collaborateur dans son profil ; renvoi vers le mobile réglé dans 3CX.
 - **Lettres recommandées et courriers** : MySendingBox. Deux comptes : test et production, choisis par variable d'environnement. Jamais de bascule implicite vers la production.
 - **Paiement** : chèque et virement sur le compte dédié uniquement (RIB, référence du dossier). Aucun paiement en ligne.
-- **Fichiers** : OVHcloud Object Storage (région Paris, décision du 26/11/2026) : `legarec-media` (public), `legarec-documents` (privé, URL présignées), `legarec-sauvegardes` (versioning). Une clé d'accès par bucket.
+- **Fichiers** : OVHcloud Object Storage (région Paris, décision du 26/11/2026) : `legarec-documents` (privé, URL présignées), `legarec-sauvegardes` (versioning). Une clé d'accès par bucket.
 - **Antivirus** : ClamAV, sur le serveur ; tout fichier reçu reste en quarantaine jusqu'au résultat (question 87).
 - **Données d'entreprise** : API publique Recherche d'entreprises (forme juridique d'un débiteur), en tâche de fond, sans clé ; corrigeable à la main (question 80).
 - **Clés de ces services** : où les créer, avec quels droits, où les saisir : `docs/api.md`, « Clés et secrets ».
