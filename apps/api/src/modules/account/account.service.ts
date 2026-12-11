@@ -109,13 +109,6 @@ export class AccountService {
 
   // ---------------------------------------------------------------- Profile, in the transaction of the request
 
-  /** Noted: the journal and the histories show the name of whoever acts. */
-  async saveProfile(actor: StaffActor, names: { firstName: string; lastName: string }): Promise<void> {
-    const { tx } = this.database;
-    const { count } = await tx.user.updateMany({ where: { id: actor.userId, NOT: names }, data: names });
-    if (count) await this.audit.log({ action: 'NAME_CHANGED' });
-  }
-
   async saveAbsence(actor: StaffActor, body: { substituteId: string; from: string; to: string; autoReply: boolean }): Promise<void> {
     const { tx } = this.database;
     if (body.substituteId && !(await this.substitutes(tx, actor.userId)).some((person) => person.id === body.substituteId))

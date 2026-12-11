@@ -567,7 +567,6 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'PUT /partner/auth/preferences': { body: () => ({ theme: 'light', display: STANDARD_DISPLAY }), expect: only({ partnerA: 204, partnerB: 204 }) },
 
   'GET /staff/account': { expect: staffOf(200) },
-  'PUT /staff/account/profile': { body: () => ({ firstName: 'Nora', lastName: 'Test' }), expect: staffOf(204) },
   'PUT /staff/account/absence': { body: () => ({ substituteId: '', from: '', to: '', autoReply: false }), expect: staffOf(204) },
   'PUT /staff/account/notifications': { body: () => ({ dailySummary: false }), expect: staffOf(204) },
   'PUT /staff/account/password': { body: () => ({ current: 'inconnu', next: 'un-mot-de-passe-2026!' }), expect: staffOf(422) },

@@ -2952,23 +2952,6 @@
         }
       }
     },
-    "/staff/account/profile": {
-      "put": {
-        "operationId": "AccountController_saveProfile",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "account"
-        ],
-        "x-access": {
-          "portal": "staff"
-        }
-      }
-    },
     "/staff/account/absence": {
       "put": {
         "operationId": "AccountController_saveAbsence",

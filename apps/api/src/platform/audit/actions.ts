@@ -19,6 +19,7 @@ export const AUDIT_ACTIONS = {
   // One's own account
   PROOF_GIVEN: 'Identité confirmée avant une action sensible',
   PROOF_REFUSED: 'Confirmation d’identité refusée',
+  /** No longer written (11/12/2026): names the lines already kept. */
   NAME_CHANGED: 'Nom modifié dans Mon compte',
   ALERT_PHONE_CHANGED: 'Mobile des alertes SMS modifié dans Mon compte',
   PASSWORD_CHANGED: 'Mot de passe modifié',

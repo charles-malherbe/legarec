@@ -320,7 +320,7 @@ export function Topbar(props: TopbarProps) {
                       {emailText(account.email)}
                     </span>
                     <Badge label={account.roleLabel} tone="marine" layout={{ alignSelf: 'flex-start', marginTop: 'var(--sp-1h)' }} />
-                    <span className={css.identityAction}>Modifier mon profil</span>
+                    <span className={css.identityAction}>Voir mon profil</span>
                   </span>
                 </Link>
                 {/* The status of 3CX is that of a telephone extension: without one, it says nothing. */}

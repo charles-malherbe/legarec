@@ -53,12 +53,11 @@ afterAll(async () => {
 });
 
 describe('support', () => {
-  it('names the role of whoever acts, whatever name they give themselves', async () => {
+  it('names the role of whoever acts', async () => {
     const { id } = await newAccount(test);
-    await call('developer', 'PUT', '/staff/account/profile', { firstName: 'Remi', lastName: 'Test' });
+    await rows("UPDATE users SET first_name = 'Remi', last_name = 'Test' WHERE id = $1", [test.s.developer]);
     await support('developer', id, 'require-2fa');
     expect(await read()).toEqual(['Remi Test (Développeur) a exigé la double authentification pour Nora Test']);
-    expect(await rows("SELECT action FROM audit_log WHERE actor_id = $1 AND action = 'NAME_CHANGED'", [test.s.developer])).toHaveLength(1);
   });
 
   it.each(['unlock', 'reset-2fa'])('refuses what has no object, so that nothing is buried under it: %s', async (action) => {

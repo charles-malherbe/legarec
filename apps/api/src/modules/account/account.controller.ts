@@ -25,13 +25,6 @@ export class AccountController {
     return this.account.data(me());
   }
 
-  @Put('profile')
-  @HttpCode(204)
-  @ApiNoContentResponse()
-  saveProfile(@Body({ schema: bodies['PUT /account/profile'] }) body: In<'PUT /account/profile'>) {
-    return this.account.saveProfile(me(), body);
-  }
-
   @Put('absence')
   @HttpCode(204)
   @ApiNoContentResponse()

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { newPassword, PASSWORD_MAX } from './auth';
-import { atMost, ID_MAX, NAME_MAX } from './limits';
+import { atMost, ID_MAX } from './limits';
 
 export const accountSession = z.object({ id: z.string(), device: z.string(), meta: z.string(), mobile: z.boolean(), current: z.boolean() });
 export type AccountSession = z.infer<typeof accountSession>;
@@ -28,10 +28,6 @@ export const accountData = z.object({
   quietHours: z.boolean(),
 });
 export type AccountData = z.infer<typeof accountData>;
-export const profileForm = z.object({
-  firstName: z.string().trim().min(1, { error: 'Saisissez votre prénom.' }).max(NAME_MAX, atMost(NAME_MAX)),
-  lastName: z.string().trim().min(1, { error: 'Saisissez votre nom.' }).max(NAME_MAX, atMost(NAME_MAX)),
-});
 const day = z.union([z.literal(''), z.iso.date()]);
 export const absenceForm = z
   .object({ substituteId: z.string().max(ID_MAX), from: day, to: day, autoReply: z.boolean() })

@@ -41,7 +41,6 @@ export const state = {
   preferences: new Map<string, Session['preferences']>(),
   /** The delegations open, by the person they are given to (04/12/2026). */
   delegations: [...ALL_DELEGATIONS] as DelegationSlot[],
-  names: new Map<string, { firstName: string; lastName: string }>(),
   /** The last cases opened by each account, the latest first (as `users.recent_case_ids`). */
   recentCases: new Map<string, string[]>(),
 };
@@ -68,7 +67,6 @@ export function currentSession(): Session | null {
   return account
     ? {
         ...account,
-        ...state.names.get(account.userId),
         activeDelegations: delegationsOf(account.role, state.delegations),
         preferences: state.preferences.get(account.userId) ?? account.preferences,
       }

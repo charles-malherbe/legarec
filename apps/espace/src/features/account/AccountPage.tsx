@@ -7,7 +7,6 @@ import {
   fullName,
   passwordForm,
   personName,
-  profileForm,
   ROLE_LABELS,
   totpSetup,
   webauthnOptions,
@@ -71,7 +70,6 @@ const passwordError = (error: unknown) => {
 export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
-  // The profile first: one comes here to change one's name (05/12/2026).
   const [tab, setTab] = useTabParam(SLUGS, 'profil');
   return (
     <>
@@ -93,24 +91,16 @@ export function AccountPage() {
   );
 }
 
+/** Nobody changes their own name here (11/12/2026). */
+const STAFF_NAME = 'Pour une correction, adressez-vous au Directeur.';
+const DIRECTOR_NAME = 'Se corrige dans Paramètres › Comptes utilisateurs.';
+
 function Profile({ data }: { data: AccountData }) {
   const user = useCurrentUser();
   const change = useChange();
   const toast = useToast();
-  const [names, setNames] = useState({ firstName: user.firstName, lastName: user.lastName });
   const [absence, setAbsence] = useState(data.absence);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const saveNames = async () => {
-    const found = issues(profileForm, names);
-    setErrors(found ?? {});
-    if (found) return;
-    const before = { firstName: user.firstName, lastName: user.lastName };
-    await change('/account/profile', { method: 'PUT', body: names });
-    toast({
-      message: 'Profil enregistré.',
-      undo: () => void change('/account/profile', { method: 'PUT', body: before }).then(() => setNames(before)),
-    });
-  };
   const saveAbsence = async () => {
     const found = issues(absenceForm, absence);
     setErrors(found ?? {});
@@ -123,29 +113,11 @@ function Profile({ data }: { data: AccountData }) {
     <div className={layout.columns}>
       <div className={layout.wide}>
         <Carte title="Informations personnelles">
-          <form
-            className={layout.stack}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveNames();
-            }}
-          >
+          <div className={layout.stack}>
             <Avatar title={personName(user.firstName, user.lastName)} size={48} />
             <div className={layout.form}>
-              <Champ
-                label="Prénom"
-                value={names.firstName}
-                error={errors.firstName}
-                autocomplete="given-name"
-                onChange={(firstName) => setNames({ ...names, firstName })}
-              />
-              <Champ
-                label="Nom"
-                value={names.lastName}
-                error={errors.lastName}
-                autocomplete="family-name"
-                onChange={(lastName) => setNames({ ...names, lastName })}
-              />
+              <Champ label="Prénom" value={user.firstName} readOnly />
+              <Champ label="Nom" value={user.lastName} readOnly help={user.role === 'DIRECTOR' ? DIRECTOR_NAME : STAFF_NAME} />
               <Champ label="E-mail" type="email" value={user.email} readOnly />
               <Champ label="Fonction" value={ROLE_LABELS[user.role]} readOnly />
               <Champ
@@ -159,10 +131,7 @@ function Profile({ data }: { data: AccountData }) {
               <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>
               <p className={css.signature}>{data.signature.join('\n')}</p>
             </div>
-            <div className={layout.end}>
-              <Bouton type="submit" label="Enregistrer" />
-            </div>
-          </form>
+          </div>
         </Carte>
       </div>
       <div className={layout.aside}>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
+import { absenceForm, passwordForm, supportTicket } from './account';
 import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
 import { callQualification } from './calls';
 import {
@@ -19,7 +19,18 @@ import {
 import { litigationOutcome, litigationStage, newReminder } from './collection';
 import { creditNoteDraftBody, creditNoteIssue } from './creditNotes';
 import { creditorRequestBody, creditorRequestCancel, portalRequestAnswer } from './creditorRequests';
-import { callCampaignArchive, capOverride, coordinate, newCallCampaign, coordinateKind, coordinateSource, emailCategory, outgoingMessage, paymentLinkBody, recipientSearch } from './communication';
+import {
+  callCampaignArchive,
+  capOverride,
+  coordinate,
+  newCallCampaign,
+  coordinateKind,
+  coordinateSource,
+  emailCategory,
+  outgoingMessage,
+  paymentLinkBody,
+  recipientSearch,
+} from './communication';
 import { insolvencyLiftBody } from './insolvency';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
 import { PLACEHOLDER } from './format';
@@ -335,7 +346,6 @@ export const REQUEST_BODIES = {
     'PUT /notifications': notificationsBody,
     'POST /search': searchBody,
     'PUT /dashboard/priorities/:id': doneBody,
-    'PUT /account/profile': profileForm,
     'PUT /account/absence': absenceForm,
     'PUT /account/password': passwordForm,
     'PUT /account/notifications': accountPreferencesBody,

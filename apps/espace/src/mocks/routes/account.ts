@@ -32,7 +32,6 @@ const accounts = new Map<string, AccountData>();
 export const resetAccounts = () => {
   accounts.clear();
   state.delegations = [...ALL_DELEGATIONS];
-  state.names.clear();
 };
 const own = (session: Session) => {
   const item = accounts.get(session.userId) ?? seed(session);
@@ -60,15 +59,6 @@ export const accountHandlers = [
         // All of them concern cases.
         notifications: session.role === 'DEVELOPER' ? [] : data.notifications,
       });
-    }),
-  ),
-  http.put(
-    '/api/account/profile',
-    guarded<Info>(staff, async ({ request }, session) => {
-      const { firstName, lastName } = (await request.json()) as { firstName: string; lastName: string };
-      const names = { firstName, lastName };
-      state.names.set(session.userId, names);
-      return done();
     }),
   ),
   http.put(
