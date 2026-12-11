@@ -5610,6 +5610,7 @@ export interface operations {
                         }[];
                         dailySummary: boolean;
                         quietHours: boolean;
+                        personalMobile?: string;
                     };
                 };
             };
@@ -5845,6 +5846,7 @@ export interface operations {
                             /** @enum {string} */
                             role: "DEVELOPER" | "DIRECTOR" | "COLLECTION_MANAGER" | "CLAIMS_OFFICER" | "CREDITOR";
                             extension: string | null;
+                            personalMobile?: string | null;
                             /** @enum {string} */
                             status: "ACTIVE" | "INVITED" | "DISABLED";
                             twoFactor: boolean;

@@ -15,7 +15,21 @@ import {
   type Member,
   type Role,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Indicateur, type IndicateurProps, Onglets, Tableau, useConfirm, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  EtatListe,
+  Indicateur,
+  type IndicateurProps,
+  LienTelephone,
+  Onglets,
+  Tableau,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import { useState } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -295,6 +309,12 @@ export function MembersCard() {
                 <span className={layout.text}>
                   <span className={layout.strong}>{personName(row.firstName, row.lastName)}</span>
                   <EmailLink address={row.email} />
+                  {/* Told by the API to the Directors and the Responsable du recouvrement only (11/12/2026). */}
+                  {row.personalMobile && (
+                    <span className={layout.hint}>
+                      Mobile personnel : <LienTelephone number={row.personalMobile} />
+                    </span>
+                  )}
                 </span>
               ),
             },

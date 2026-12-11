@@ -97,14 +97,14 @@ function Profile({ data }: { data: AccountData }) {
   const user = useCurrentUser();
   const change = useChange();
   const toast = useToast();
-  const [names, setNames] = useState({ firstName: user.firstName, lastName: user.lastName });
+  const [names, setNames] = useState({ firstName: user.firstName, lastName: user.lastName, personalMobile: data.personalMobile ?? '' });
   const [absence, setAbsence] = useState(data.absence);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const saveNames = async () => {
     const found = issues(profileForm, names);
     setErrors(found ?? {});
     if (found) return;
-    const before = { firstName: user.firstName, lastName: user.lastName };
+    const before = { firstName: user.firstName, lastName: user.lastName, personalMobile: data.personalMobile ?? '' };
     await change('/account/profile', { method: 'PUT', body: names });
     toast({
       message: 'Profil enregistré.',
@@ -153,6 +153,16 @@ function Profile({ data }: { data: AccountData }) {
                 value={user.extension ?? 'Aucun'}
                 readOnly
                 help="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
+              />
+              <Champ
+                label="Mobile personnel"
+                type="tel"
+                optional
+                value={names.personalMobile}
+                error={errors.personalMobile}
+                autocomplete="tel"
+                help="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
+                onChange={(personalMobile) => setNames({ ...names, personalMobile })}
               />
             </div>
             <div>

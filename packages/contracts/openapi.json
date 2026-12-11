@@ -2925,6 +2925,9 @@
                     },
                     "quietHours": {
                       "type": "boolean"
+                    },
+                    "personalMobile": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -3255,6 +3258,10 @@
                             ]
                           },
                           "extension": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "personalMobile": {
                             "nullable": true,
                             "type": "string"
                           },

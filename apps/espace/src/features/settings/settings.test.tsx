@@ -858,6 +858,20 @@ describe('account and help', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour le mot de passe' }));
     expect(await screen.findByText(text)).toBeVisible();
   });
+  it('keeps a personal mobile, seen by the Director in the team (11/12/2026)', async () => {
+    openAs('cl', '/compte');
+    const mobile = await screen.findByLabelText(/^Mobile personnel/);
+    await userEvent.type(mobile, '06 12 34');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Ce numéro de mobile n’est pas valide.')).toBeVisible();
+    await userEvent.clear(mobile);
+    await userEvent.type(mobile, '0612345678');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Profil enregistré.')).toBeVisible();
+    openAs('ad', '/equipe');
+    const row = (await screen.findByText('cl@legarec.fr')).closest('tr')!;
+    expect(within(row).getByRole('link', { name: '06 12 34 56 78' })).toBeVisible();
+  });
   it('says that the network is cut, rather than that the password is wrong', async () => {
     server.use(http.put('/api/account/password', () => HttpResponse.error()));
     openAs('cl', '/compte');
