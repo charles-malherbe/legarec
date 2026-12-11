@@ -480,7 +480,7 @@ export const technicalGroups = (): SettingGroup[] => [
               SERVICE_MODE_OPTIONS.simulated,
             ),
             value('shared', 'Boîte partagée', 'Réception seule : personne n’écrit depuis cette boîte', 'recouvrement@legarec.fr'),
-            value('smtp', 'Serveur d’envoi (SMTP)', 'Envoi depuis l’adresse de chaque collaborateur', 'smtp.mail.ovh.net · port 465 · SSL/TLS'),
+            value('smtp', 'Serveur d’envoi (SMTP)', 'Envoi depuis l’adresse de chaque collaborateur', 'ssl0.ovh.net · port 465 · SSL/TLS'),
             value('imap', 'Serveur de réception (IMAP)', 'Synchronisation toutes les 1 à 2 minutes', 'ssl0.ovh.net · port 993 · SSL/TLS'),
           ]),
         ],
