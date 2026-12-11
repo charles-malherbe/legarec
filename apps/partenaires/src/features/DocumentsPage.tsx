@@ -1,5 +1,5 @@
 import { formatDate, portalAgreement, portalDocuments, portalReports } from '@legarec/contracts';
-import { Badge, Bouton, EtatListe } from '@legarec/ui';
+import { Badge, Bouton, EtatListe, usePages } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
@@ -8,6 +8,7 @@ function MonthlyReports() {
   const { data, error, refetch } = useApi(portalReports, '/portal/reports');
   const save = useDownload();
   const { prepare, pending } = usePreparedPdf();
+  const pages = usePages(data?.items ?? [], 'rapports', 'Pagination des rapports mensuels');
   return (
     <section className={css.panel} data-flush aria-labelledby="rapports-titre">
       <h2 id="rapports-titre">Rapports mensuels</h2>
@@ -17,7 +18,7 @@ function MonthlyReports() {
         <EtatListe kind="empty" title="Aucun rapport" text="Votre premier rapport mensuel apparaîtra ici." />
       ) : (
         <ul className={css.activity}>
-          {data.items.map((item) => (
+          {pages.shown.map((item) => (
             <li key={item.month}>
               <Badge label="PDF" tone="marine" />
               <span className={css.lines}>
@@ -49,6 +50,7 @@ function MonthlyReports() {
           ))}
         </ul>
       )}
+      {pages.bar}
     </section>
   );
 }
@@ -91,6 +93,8 @@ function Agreement() {
 export function DocumentsPage() {
   const { data, error, refetch } = useApi(portalDocuments, '/portal/documents');
   const save = useDownload();
+  // By pages, as everywhere else (11/12/2026).
+  const pages = usePages(data?.items ?? [], 'documents', 'Pagination des documents partagés');
   return (
     <>
       <div className={css.heading}>
@@ -108,7 +112,7 @@ export function DocumentsPage() {
           <EtatListe kind="empty" title="Aucun document" text="Vos relevés et rapports apparaîtront ici." />
         ) : (
           <ul className={css.activity}>
-            {data.items.map((item) => (
+            {pages.shown.map((item) => (
               <li key={item.id}>
                 <Badge label={item.extension} tone="marine" />
                 <span className={css.lines}>
@@ -129,6 +133,7 @@ export function DocumentsPage() {
             ))}
           </ul>
         )}
+        {pages.bar}
       </section>
       <Agreement />
     </>
