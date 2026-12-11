@@ -207,3 +207,23 @@ describe('device settings', () => {
     expect(root().contrast).toBe('high');
   });
 });
+
+describe('BoutonMalvoyant', () => {
+  it('turns « Mode malvoyant » on and off from the bar, without opening the panel (11/12/2026)', async () => {
+    const { container } = renderUi(<Public />);
+    const button = screen.getByRole('button', { name: 'Mode malvoyant' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(root().textSize).toBe(String(LOW_VISION_PRESET.textSize));
+    // The panel says the same: its switch is on.
+    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
+    expect(within(screen.getByRole('dialog')).getByRole('switch', { name: 'Mode malvoyant' })).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(root().textSize).toBe(String(STANDARD_DISPLAY.textSize));
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
