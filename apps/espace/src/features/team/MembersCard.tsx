@@ -25,6 +25,7 @@ import {
   EtatListe,
   Indicateur,
   type IndicateurProps,
+  LienTelephone,
   Onglets,
   Tableau,
   useConfirm,
@@ -309,6 +310,12 @@ export function MembersCard() {
                 <span className={layout.text}>
                   <span className={layout.strong}>{personName(row.firstName, row.lastName)}</span>
                   <EmailLink address={row.email} />
+                  {/* Told by the API to the Directors and the Responsable du recouvrement only (11/12/2026). */}
+                  {row.personalMobile && (
+                    <span className={layout.hint}>
+                      Mobile personnel : <LienTelephone number={row.personalMobile} />
+                    </span>
+                  )}
                 </span>
               ),
             },

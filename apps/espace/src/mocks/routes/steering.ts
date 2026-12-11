@@ -51,6 +51,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
+import { personalMobileOf } from './account';
 import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
 import { audit } from '../audit';
@@ -1190,7 +1191,10 @@ export const steeringHandlers = [
       (_info, session) =>
         HttpResponse.json({
           // The Developer supports the staff: no creditor account and no figure about cases.
-          members: supports(session) ? members.filter((item) => item.role !== 'CREDITOR').map((item) => ({ ...item, cases: 0 })) : members,
+          members: (supports(session) ? members.filter((item) => item.role !== 'CREDITOR').map((item) => ({ ...item, cases: 0 })) : members).map((item) => ({
+            ...item,
+            personalMobile: personalMobileOf(item.id, session),
+          })),
           canSupport: manages(session),
           // As the API: never the creditors to the Developer, even with the administrative delegation (question 275).
           creditors: administers(session) && !supports(session) ? MEMBER_CREDITORS : [],

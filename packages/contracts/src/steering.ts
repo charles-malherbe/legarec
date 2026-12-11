@@ -253,6 +253,8 @@ export const member = z.object({
   email: z.email(),
   role,
   extension: z.string().nullable(),
+  /** « 06 12 34 56 78 »: told to the Directors and the Responsable du recouvrement only (11/12/2026). */
+  personalMobile: z.string().nullable().optional(),
   status: z.enum(['ACTIVE', 'INVITED', 'DISABLED']),
   twoFactor: z.boolean(),
   cases: z.number().int(),

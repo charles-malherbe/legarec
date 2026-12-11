@@ -106,13 +106,75 @@ describe('the PDF of the reports', () => {
       comment: null,
     });
     // Without its cents, a figure stays as the screen says it.
-    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %' }]);
+    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', tone: 'good' }]);
     const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
-    expect(view.bars).toEqual([{ label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000) }]);
-    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %' }]);
+    expect(view.bars).toEqual([
+      { label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000), rate: '24,8 %', entrustedWidth: 100, recoveredWidth: 25 },
+    ]);
+    // One line: no total, no total of the team (11/12/2026).
+    expect(view.barsTotal).toBeNull();
+    expect(view.teamTotal).toBeNull();
+    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %', width: 62 }]);
     expect(view.team).toEqual([
       { name: 'Hugo Benali', cases: '41', calls: '12', promises: '3', reminders: (1_250).toLocaleString('fr-FR'), recovered: euros(1_240_000), rate: '24,5 %' },
     ]);
+  });
+  it('adds the totals of the period and of the team, and draws the bars against the largest amount (11/12/2026)', () => {
+    const none = { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 };
+    const month = {
+      text: 'T4 2026',
+      kpis: [{ label: 'Recouvré', value: '1 €', delta: '−3 %', tone: 'bad' as const }],
+      bars: [
+        { label: 'Oct.', entrusted: 400_000, recovered: 100_000 },
+        { label: 'Nov.', entrusted: 0, recovered: 200_000 },
+      ],
+    };
+    const view = reportView(
+      {
+        scope: 'GLOBAL',
+        periods: { month, quarter: month, year: month },
+        outcomes: [{ label: 'Soldés', percent: 33.3, tone: 'success' }],
+        promisesKept: 50,
+        team: [
+          {
+            id: 'a',
+            name: 'Hugo Benali',
+            cases: 2,
+            overdueReminders: 0,
+            kept: null,
+            rate: 25,
+            periods: { month: none, quarter: { ...none, calls: 5, promises: 1, reminders: 4, recovered: 100_000 }, year: none },
+          },
+          {
+            id: 'b',
+            name: 'Sarah Morel',
+            cases: 3,
+            overdueReminders: 0,
+            kept: null,
+            rate: 10,
+            periods: { month: none, quarter: { ...none, calls: 6, promises: 2, reminders: 3, recovered: 200_000 }, year: none },
+          },
+        ],
+        unassigned: { month: 0, quarter: 0, year: 0 },
+        scheduled: [],
+      },
+      'quarter',
+      null,
+      '2026-12-05',
+    );
+    const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
+    expect(view.kpis[0]?.tone).toBe('bad');
+    expect(view.bars.map((item) => [item.rate, item.entrustedWidth, item.recoveredWidth])).toEqual([
+      ['25 %', 100, 25],
+      ['—', 0, 50],
+    ]);
+    expect(view.barsTotal).toEqual({ entrusted: euros(400_000), recovered: euros(300_000), rate: '75 %' });
+    expect(view.outcomes).toEqual([
+      { label: 'Soldés', value: '33,3 %', width: 33 },
+      { label: 'Promesses de paiement tenues (30 derniers jours)', value: '50 %', width: 50 },
+    ]);
+    // The sum of the lines of the period printed.
+    expect(view.teamTotal).toEqual({ cases: '5', calls: '11', promises: '3', reminders: '7', recovered: euros(300_000) });
   });
   it('lays the report out as the model of the cabinet, in Poppins, and fetches nothing', () => {
     const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
@@ -143,6 +205,9 @@ describe('the PDF of the reports', () => {
       'Rapport annuel Rapport de l’année · 2026 Période Du 1er janvier 2026 au 6 décembre 2026 Périmètre Tous les créanciers · tous les dossiers Édité le 6 décembre 2026 12 400 € Recouvré 3 paiements Commentaire de la période Une année régulière.',
     );
     expect(printed).toContain('LEGAREC · Cabinet de recouvrement · Document interne au cabinet');
+    // A part without figures says so, rather than an empty table (11/12/2026).
+    expect(printed).toContain('Aucune créance confiée ni aucun paiement sur la période.');
+    expect(printed).toContain('Aucun dossier clos sur ce périmètre.');
     // The gold of the charte never colours a text.
     expect(html).not.toMatch(/(?:^|[^-])color:\s*#FCBE03/iu);
   });
