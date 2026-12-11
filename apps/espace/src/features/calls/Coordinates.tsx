@@ -11,7 +11,7 @@ import {
 } from '@legarec/contracts';
 import { Badge, Bouton, Case, Champ, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useEffect, useState } from 'react';
-import { useChange } from '../../app/data';
+import { useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Calls.module.css';
 import { EmailLink } from '../../app/EmailLink';
@@ -55,7 +55,7 @@ export function Coordinates({
   onDial: (value: string) => void;
   openPhone: boolean;
 }) {
-  const change = useChange();
+  const change = useCallsChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [edit, setEdit] = useState<Edit | null>(null);

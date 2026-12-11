@@ -20,7 +20,7 @@ import {
 import { Alerte, Badge, Bouton, Case, Champ, SuggestionIA, useConfirm } from '@legarec/ui';
 import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
-import { useChange } from '../../app/data';
+import { useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import { clock, qualificationErrors, type CallEvent, type CallState } from './callMachine';
 import css from './Calls.module.css';
@@ -82,7 +82,7 @@ interface Props {
 }
 
 export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onSummarize, onAnnounce, onDial, onSaved }: Props) {
-  const change = useChange();
+  const change = useCallsChange();
   const confirm = useConfirm();
   const first = target.invoices[0];
   const [who, setWho] = useState('main');

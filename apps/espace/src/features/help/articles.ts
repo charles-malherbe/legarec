@@ -2318,7 +2318,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Téléphonie · 3CX',
-                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est copié ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
+                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est copié, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
               ],
               [
                 'E-mails',

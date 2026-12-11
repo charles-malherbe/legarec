@@ -99,6 +99,11 @@ export const callsData = z.object({
     duration: z.string(),
     corrected: z.number().int(),
   }),
+  /**
+   * In production while Paramètres techniques › Téléphonie is « Simulé » (11/12/2026): the page shows its examples in place
+   * of the queue, nothing is dialled nor recorded on a case. The queue is then left empty.
+   */
+  demo: z.boolean(),
 });
 
 /**
