@@ -2,6 +2,7 @@ import { ADDRESS_CHECK_REQUEST, CREDITOR_REQUEST_TOPICS } from '@legarec/contrac
 import { mergedTrack, postalTrackOf, type LaPosteClient } from '../../letters/laposte';
 import type { LetterTrack, MySendingBoxClient, ProofDownloader } from '../../letters/mysendingbox';
 import type { Transaction } from '../../platform/database/database';
+import { sql } from '../../platform/database/sql';
 import { dayOf } from '../../platform/format';
 import type { AppLogger } from '../../platform/logging/logger';
 import { GiveUp } from '../../platform/queue/errors';
@@ -28,6 +29,8 @@ interface Line {
 }
 /** How long a letter is followed: far beyond the fifteen days La Poste keeps a registered letter at the counter. */
 const FOLLOWED_DAYS = 60;
+/** How long the proof of posting of a letter already delivered or returned is still asked for (11/12/2026). */
+const FILING_PROOF_DAYS = 15;
 /** Letters asked again by each run of the clock: a few seconds of calls. */
 const BATCH = 50;
 
@@ -145,13 +148,35 @@ async function apply(tx: Transaction, line: Line, track: LetterTrack, number: st
   return changed;
 }
 
+/** The two proofs of a registered letter kept in its case: the signed acknowledgment, and the proof of posting (11/12/2026). */
+const PROOFS = {
+  ACKNOWLEDGMENT: {
+    awaited: sql`delivered_at IS NOT NULL AND acknowledgment_id IS NULL`,
+    title: 'AR signé',
+    file: 'ar-signe',
+    kept: (tx: Transaction, id: string, document: string) =>
+      tx.sending.updateMany({ where: { id, acknowledgmentId: null }, data: { acknowledgmentId: document } }),
+    event: ['REMINDER_ACKNOWLEDGED', 'Accusé de réception reçu', 'AR signé rangé dans les documents'],
+    missed: 'acknowledgment not filed',
+  },
+  FILING: {
+    awaited: sql`filing_proof_id IS NULL`,
+    title: 'Preuve de dépôt',
+    file: 'preuve-depot',
+    kept: (tx: Transaction, id: string, document: string) => tx.sending.updateMany({ where: { id, filingProofId: null }, data: { filingProofId: document } }),
+    event: ['REMINDER_FILING_PROOF', 'Preuve de dépôt reçue', 'preuve de dépôt rangée dans les documents'],
+    missed: 'filing proof not filed',
+  },
+} as const;
+
 /**
- * The signed acknowledgment of a registered letter (question 316), downloaded outside any transaction: kept when the file
- * really is a PDF without anything active inside, or an image; filed in the documents of the case (« AR signé »), read
+ * A proof of a registered letter (question 316), downloaded outside any transaction: kept when the file really is a PDF
+ * without anything active inside, or an image; filed in the documents of the case (« AR signé », « Preuve de dépôt »), read
  * by ClamAV before anyone opens it, and named on the line of the letter, once. Said in the history of the case, never to
  * the creditor. False when the line had it already, or no longer awaits it; the file stored is then removed.
  */
-async function fileAcknowledgment(asApplication: Run, parts: LetterTracking, sending: string, link: string, at: Date): Promise<boolean> {
+async function fileProof(asApplication: Run, parts: LetterTracking, sending: string, link: string, at: Date, which: keyof typeof PROOFS): Promise<boolean> {
+  const proof = PROOFS[which];
   const bytes = await parts.proofs.get(link);
   const kind = kindOf(bytes);
   const extension = kind ? PROOF_KINDS[kind] : undefined;
@@ -162,8 +187,7 @@ async function fileAcknowledgment(asApplication: Run, parts: LetterTracking, sen
     filed = await asApplication(async (tx) => {
       const [line] = await tx.$queryRaw<{ case_id: string; creditor_id: string; template: string }[]>`
         SELECT case_id, creditor_id, template FROM sendings
-        WHERE id = ${sending}::uuid AND channel = 'REGISTERED_LETTER' AND status = 'SENT' AND NOT simulated AND delivered_at IS NOT NULL
-          AND acknowledgment_id IS NULL
+        WHERE id = ${sending}::uuid AND channel = 'REGISTERED_LETTER' AND status = 'SENT' AND NOT simulated AND ${proof.awaited}
         FOR UPDATE`;
       if (!line) return false;
       const about = detailOf({ channel: 'REGISTERED_LETTER', template: line.template, level: null });
@@ -173,8 +197,8 @@ async function fileAcknowledgment(asApplication: Run, parts: LetterTracking, sen
           creditorId: line.creditor_id,
           category: 'EVIDENCE',
           kind,
-          title: `AR signé · ${about}`,
-          originalName: `ar-signe-${dayOf(at)}.${extension}`,
+          title: `${proof.title} · ${about}`,
+          originalName: `${proof.file}-${dayOf(at)}.${extension}`,
           storageKey: stored.key,
           sizeBytes: stored.size,
           sha256: stored.sha256,
@@ -183,10 +207,11 @@ async function fileAcknowledgment(asApplication: Run, parts: LetterTracking, sen
         },
         select: { id: true },
       });
-      await tx.sending.updateMany({ where: { id: sending, acknowledgmentId: null }, data: { acknowledgmentId: document.id } });
+      await proof.kept(tx, sending, document.id);
       // A file received: ClamAV reads it before anyone may open it.
       await tx.$queryRaw`SELECT app.enqueue('documents', 'scan-document', ${JSON.stringify({ document: document.id })}::jsonb, NULL, NULL::timestamptz)`;
-      await note(tx, line.case_id, 'REMINDER_ACKNOWLEDGED', 'Accusé de réception reçu', `${about} · AR signé rangé dans les documents`, 'success');
+      const [event, said, where] = proof.event;
+      await note(tx, line.case_id, event, said, `${about} · ${where}`, 'success');
       return true;
     });
   } finally {
@@ -207,8 +232,10 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
   const { vault, mysendingbox, laposte, logger, now = () => new Date() } = parts;
   const real = parts.real();
   const known = await asApplication(async (tx) => {
-    const [line] = await tx.$queryRaw<{ id: string; provider_ref: string; channel: string; tracking_number: string | null; acknowledged: boolean }[]>`
-      SELECT id, provider_ref, channel::text AS channel, tracking_number, acknowledgment_id IS NOT NULL AS acknowledged FROM sendings
+    const [line] = await tx.$queryRaw<
+      { id: string; provider_ref: string; channel: string; tracking_number: string | null; acknowledged: boolean; posted: boolean }[]
+    >`
+      SELECT id, provider_ref, channel::text AS channel, tracking_number, acknowledgment_id IS NOT NULL AS acknowledged, filing_proof_id IS NOT NULL AS posted FROM sendings
       WHERE id = ${sending}::uuid AND channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL`;
     if (!line) return null;
     const key = async (name: string) => {
@@ -221,6 +248,7 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
       ref: line.provider_ref,
       registered,
       acknowledged: line.acknowledged,
+      posted: line.posted,
       number: line.tracking_number,
       key: await key(real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY'),
       // La Poste knows the letters posted for real only.
@@ -254,21 +282,27 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
       FROM sendings WHERE id = ${known.id}::uuid AND status = 'SENT' FOR UPDATE`;
     return line ? apply(tx, line, track, number, now()) : false;
   });
-  // The signed acknowledgment: a registered letter posted for real only, never a test one.
-  if (!real || !known.registered || known.acknowledged || !letter.deliveryProof) return changed;
-  try {
-    return (await fileAcknowledgment(asApplication, parts, known.id, letter.deliveryProof, now())) || changed;
-  } catch (error) {
-    // Neither the link nor the file: the next run asks again.
-    logger.warn({ kind: 'mysendingbox', errorType: failureOf(error) }, 'acknowledgment not filed');
-    return changed;
+  // Its proofs: a registered letter posted for real only, never a test one.
+  if (!real || !known.registered) return changed;
+  const links = { FILING: known.posted ? null : letter.filingProof, ACKNOWLEDGMENT: known.acknowledged ? null : letter.deliveryProof };
+  let filed = false;
+  for (const which of ['FILING', 'ACKNOWLEDGMENT'] as const) {
+    const link = links[which];
+    if (!link) continue;
+    try {
+      filed = (await fileProof(asApplication, parts, known.id, link, now(), which)) || filed;
+    } catch (error) {
+      // Neither the link nor the file: the next run asks again.
+      logger.warn({ kind: 'mysendingbox', errorType: failureOf(error) }, PROOFS[which].missed);
+    }
   }
+  return filed || changed;
 }
 
 /**
  * The letters still on their way, asked again by the clock: a webhook may be lost, and MySendingBox gives up after eight.
  * Sent for real less than 60 days ago, neither delivered nor returned, or, posted for real, a registered letter delivered
- * whose signed acknowledgment is awaited (question 316); the letters on their way first, then those asked the longest
+ * whose signed acknowledgment is awaited (question 316), or one whose proof of posting is; the letters on their way first, then those asked the longest
  * ago, 50 at most.
  */
 export async function sweepLetters(asApplication: Run, parts: LetterTracking): Promise<number> {
@@ -278,9 +312,11 @@ export async function sweepLetters(asApplication: Run, parts: LetterTracking): P
       SELECT id::text AS id FROM sendings
       WHERE channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL
         AND ((delivered_at IS NULL AND undelivered_at IS NULL)
-          OR (${parts.real()}::boolean AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL))
+          OR (${parts.real()}::boolean AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL)
+          OR (${parts.real()}::boolean AND channel = 'REGISTERED_LETTER' AND filing_proof_id IS NULL
+            AND created_at > now() - make_interval(days => ${FILING_PROOF_DAYS}::int)))
         AND created_at > now() - make_interval(days => ${FOLLOWED_DAYS}::int)
-      ORDER BY delivered_at IS NOT NULL, coalesce(confirmed_at, created_at), id LIMIT ${BATCH}`,
+      ORDER BY delivered_at IS NOT NULL OR undelivered_at IS NOT NULL, coalesce(confirmed_at, created_at), id LIMIT ${BATCH}`,
   );
   let changed = 0;
   for (const { id } of due) {

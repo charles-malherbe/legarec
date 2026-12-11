@@ -4,7 +4,7 @@ import { Alerte, Badge, Bouton, Carte, EtatListe, LienTelephone, Onglets, Statut
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
-import { ready, soon, soonAt } from '../../app/features';
+import { ready, soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { ApiError } from '../../app/api';
@@ -12,6 +12,7 @@ import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccessCodeCard } from './AccessCodeCard';
+import { CaseDocumentsTab } from './CaseDocumentsTab';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
 import { CreditorRequest, CreditorRequests } from './CreditorRequest';
@@ -88,7 +89,7 @@ function CaseView({ data }: { data: CaseDetail }) {
     ['invoices', 'Factures', data.invoices.length],
     ['history', 'Historique', data.history.length],
     ['exchanges', 'Échanges', data.exchanges.length],
-    ['documents', 'Documents', data.documents.length],
+    ['documents', 'Documents', data.documentCount],
   ];
   const regenerate = async () => {
     await change(`/cases/${data.id}/ai-summary`);
@@ -321,30 +322,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           )}
           {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
           {tab === 'exchanges' && <ExchangesCard data={data} />}
-          {tab === 'documents' && (
-            <Carte
-              title="Documents du dossier"
-              padding="none"
-              actionLabel={data.canAct ? '+ Nouveau courrier' : undefined}
-              actionSoon={soonAt('/documents/rediger')}
-              actionHref="/documents/rediger"
-            >
-              <ul className={layout.list}>
-                {data.documents.map((item) => (
-                  <li key={item.id}>
-                    <Badge label={item.kind} tone={item.kind === 'PDF' ? 'danger' : 'info'} />
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <strong className={layout.strong}>{item.name}</strong>
-                      <span className={layout.muted}>{item.meta}</span>
-                    </span>
-                    <Link to="/documents" className={layout.link} aria-label={`Ouvrir ${item.name}`}>
-                      Ouvrir
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Carte>
-          )}
+          {tab === 'documents' && <CaseDocumentsTab data={data} />}
         </div>
         <aside className={layout.aside} aria-label="Informations du dossier">
           <Carte title="Mandat" actionLabel="Voir le créancier →" actionVariant="link" actionHref={`/creanciers/${data.creditorId}`}>

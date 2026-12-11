@@ -111,6 +111,28 @@ export const DELIVERY_LABELS: Record<z.infer<typeof deliveryStatus>, string> = {
   FAILED: 'Erreur',
 };
 export const exchangeChannel = z.enum(['EMAIL_IN', 'EMAIL_OUT', 'CALL', 'SMS_IN', 'SMS_OUT', 'LETTER', 'REGISTERED_LETTER', 'PORTAL_IN', 'PORTAL_OUT']);
+/** The service a sending leaves by (11/12/2026); a message of a colleague leaves by their own mailbox, without any. */
+export const sendingProvider = z.enum(['RESEND', 'SMSPARTNER', 'MYSENDINGBOX']);
+export const PROVIDER_LABELS: Record<z.infer<typeof sendingProvider>, string> = { RESEND: 'Resend', SMSPARTNER: 'SMS Partner', MYSENDINGBOX: 'MySendingBox' };
+/** A file that proves a sending (11/12/2026): the proof of posting, the signed acknowledgment, or the letter as it left. */
+export const sendingProof = z.object({
+  /** Its document: `GET /staff/documents/:id/proof`, each reading noted in the audit. */
+  id: z.string(),
+  kind: z.enum(['FILING', 'ACKNOWLEDGMENT', 'COPY']),
+  /** What was sent (« Courrier recommandé · mise en demeure »). */
+  title: z.string(),
+  provider: sendingProvider,
+  date: z.iso.date(),
+  tracking: z.string().nullable(),
+  fileKind: z.enum(['PDF', 'PNG', 'JPEG']),
+  size: z.string(),
+});
+export type SendingProof = z.infer<typeof sendingProof>;
+export const PROOF_LABELS: Record<SendingProof['kind'], string> = {
+  FILING: 'Preuve de dépôt',
+  ACKNOWLEDGMENT: 'Accusé de réception signé',
+  COPY: 'Copie du courrier envoyé',
+};
 export const exchange = z.object({
   id: z.string(),
   channel: exchangeChannel,
@@ -130,7 +152,12 @@ export const exchange = z.object({
    * E-mails or SMS when that page lists it.
    */
   author: z.string().nullable().optional(),
-  thread: z.object({ kind: z.enum(['EMAIL', 'SMS']), id: z.string() }).nullable().optional(),
+  thread: z
+    .object({ kind: z.enum(['EMAIL', 'SMS']), id: z.string() })
+    .nullable()
+    .optional(),
+  /** The service it left by; absent for a message received, a call or a message written from a mailbox. */
+  provider: sendingProvider.optional(),
 });
 export type Exchange = z.infer<typeof exchange>;
 
@@ -155,9 +182,15 @@ export const CASE_EXCHANGE_PERIOD_LABELS: Record<z.infer<typeof caseExchangePeri
 };
 export const caseExchangesQuery = z.object({
   creditor: z.string().max(ID_MAX).default('all'),
-  channel: z.enum(['all', ...caseExchangeChannel.options]).catch('all').default('all'),
+  channel: z
+    .enum(['all', ...caseExchangeChannel.options])
+    .catch('all')
+    .default('all'),
   direction: z.enum(['all', 'OUT', 'IN']).catch('all').default('all'),
-  state: z.enum(['all', ...deliveryStatus.options]).catch('all').default('all'),
+  state: z
+    .enum(['all', ...deliveryStatus.options])
+    .catch('all')
+    .default('all'),
   period: caseExchangePeriod.catch('90').default('90'),
   page: z.coerce.number().int().min(1).max(1_000).catch(1).default(1),
   size: z.coerce.number().int().min(1).max(100).catch(25).default(25),
@@ -261,7 +294,10 @@ export const caseDetail = caseListItem.extend({
   register: z.object({ kind: z.enum(['COMPANY', 'SOLE_TRADER']), siret: z.string().regex(/^\d{14}$/u) }).nullable(),
   exchanges: z.array(exchange),
   payments: z.array(payment),
-  documents: z.array(z.object({ id: z.string(), name: z.string(), meta: z.string(), kind: z.enum(['PDF', 'DOCX']) })),
+  /** Files that prove its sendings, the most recent first (11/12/2026). */
+  proofs: z.array(sendingProof),
+  /** Documents of the case: the list itself is `POST /staff/documents/search?case=`. */
+  documentCount: z.number().int().nonnegative(),
   mandate: z.object({ sector: z.string(), terms: z.array(z.object({ label: z.string(), value: z.string() })) }),
   otherClaims: z.array(z.object({ creditor: z.string(), invoices: z.number().int(), amount: cents })),
   scenario: z.array(z.object({ label: z.string(), when: z.string(), state: z.enum(['DONE', 'NEXT', 'TODO']) })),

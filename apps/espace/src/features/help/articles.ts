@@ -470,8 +470,8 @@ export const ARTICLES: Article[] = [
               'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
-              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès.',
-              'Documents : courriers, pièces et quittances du dossier.',
+              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
+              'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
             ],
           },
           {
@@ -541,7 +541,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Créanciers
   {
@@ -910,7 +910,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Preuves d’envoi » les regroupe avec les relances par e-mail.',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Envois automatiques » les regroupe avec les relances par e-mail (Resend) et les SMS (SMS Partner).',
           },
           {
             kind: 'p',
@@ -919,6 +919,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » télécharge le fichier. Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
+          },
+          {
+            kind: 'p',
+            text: 'Le filtre « Preuves d’envoi » de l’onglet « Échanges » liste les fichiers du dossier, les plus récents en tête : « Copie du courrier envoyé », « Preuve de dépôt » et « Accusé de réception signé » (les deux derniers fournis par MySendingBox, pour une lettre recommandée réellement envoyée). « Aperçu » ouvre le fichier sous sa ligne, « Télécharger » l’enregistre ; chaque ouverture est notée au journal d’audit. Ni Resend ni SMS Partner ne fournissent de fichier : l’état et la date d’un e-mail ou d’un SMS se lisent dans « Envois automatiques ».',
           },
           {
             kind: 'p',
@@ -977,7 +981,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Paiements
   {

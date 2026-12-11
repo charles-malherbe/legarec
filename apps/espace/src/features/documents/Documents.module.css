@@ -451,3 +451,25 @@
   padding: 0;
   list-style: none;
 }
+
+/* Under its list, whatever the width (« Documents » of a case). */
+.aside[data-under] {
+  position: static;
+  max-height: none;
+  overflow-y: visible;
+}
+.aside[data-under] .back {
+  display: block;
+  grid-column: 1 / -1;
+  padding: var(--sp-3) var(--sp-5) 0;
+}
+@media (min-width: 768px) {
+  .aside[data-under]:not([data-wide]) {
+    display: grid;
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .aside[data-under]:not([data-wide]) .viewer {
+    margin-right: 0;
+  }
+}

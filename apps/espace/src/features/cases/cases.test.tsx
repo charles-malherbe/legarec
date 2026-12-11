@@ -471,15 +471,50 @@ describe('case file', () => {
       openAs('cl', '/debiteurs/demo');
       await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
       await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
-      await waitFor(() => expect(saved).toEqual(['document.pdf']));
+      await waitFor(() => expect(saved).toEqual(['preuve-envoi.pdf']));
       // Unreadable meanwhile: said, without anything of the answer.
-      server.use(http.get('/api/documents/:id/file', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+      server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
       await userEvent.click(screen.getByRole('button', { name: 'Voir l’accusé de réception' }));
       expect(await screen.findByText('L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.')).toBeVisible();
       expect(saved).toHaveLength(1);
     } finally {
       vi.restoreAllMocks();
     }
+  });
+  it('lists the automatic sendings with their provider, and the proofs of sending, previewed and downloaded (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('tab', { name: /Échanges/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Envois automatiques' }));
+    // Resend, SMS Partner and MySendingBox; neither the call nor the message written from a mailbox.
+    expect(screen.getAllByText('Resend').length).toBeGreaterThan(0);
+    expect(screen.getByText('SMS Partner')).toBeVisible();
+    expect(screen.getAllByText('MySendingBox').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Appel sortant · 4 min 32')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Preuves d’envoi/ }));
+    const proofs = screen.getByRole('list', { name: 'Preuves d’envoi' });
+    expect(within(proofs).getByText('Preuve de dépôt')).toBeVisible();
+    expect(within(proofs).getByText('Accusé de réception signé')).toBeVisible();
+    await userEvent.click(within(proofs).getByRole('button', { name: /^Aperçu : Preuve de dépôt/ }));
+    expect(within(proofs).getByRole('button', { name: /^Fermer l’aperçu : Preuve de dépôt/ })).toHaveAttribute('aria-expanded', 'true');
+    server.use(http.get('/api/documents/:id/proof', () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 })));
+    await userEvent.click(within(proofs).getByRole('button', { name: /^Télécharger : Preuve de dépôt/ }));
+    expect(await screen.findByText('La preuve d’envoi n’a pas pu être téléchargée. Réessayez dans un instant.')).toBeVisible();
+  });
+  it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('tab', { name: /^Documents/ }));
+    const row = await screen.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS\.pdf/ });
+    // Those of another case are not there.
+    expect(screen.queryByText('BL-2026-10-02 (contestation).pdf')).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
+    await userEvent.click(row);
+    const detail = screen.getByRole('complementary', { name: 'Aperçu du document' });
+    expect(within(detail).getByRole('button', { name: 'Télécharger' })).toBeEnabled();
+    await userEvent.click(within(detail).getByRole('button', { name: 'Retour à la liste' }));
+    expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Factures du créancier/ }));
+    await waitFor(() => expect(screen.queryByText('Relance n°2 – Bâtiplus SAS.pdf')).toBeNull());
+    expect(screen.getByText('F-2026-0712.pdf')).toBeVisible();
   });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');

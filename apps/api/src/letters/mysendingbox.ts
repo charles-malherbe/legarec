@@ -227,12 +227,19 @@ export class MySendingBoxClient {
    * What MySendingBox says of a letter now (`GET /letters/:id`): what is believed, never the body of a webhook. Null when it
    * does not know it (404). Its mode, its events by name and date, the number La Poste tracks it by once it is known
    * (`tracking_number`, a registered letter), and the link of its proof of delivery once La Poste gave it (`delivery_proof`:
-   * the signed acknowledgment of a registered letter, question 316); the rest (address, file, other proofs) is not read.
+   * the signed acknowledgment of a registered letter, question 316), as that of its proof of posting (`filing_proof`, 11/12/2026);
+   * the rest (address, file, other proofs) is not read.
    */
   async read(
     key: string,
     ref: string,
-  ): Promise<{ live: boolean; events: { name: string; at: Date }[]; trackingNumber: string | null; deliveryProof: string | null } | null> {
+  ): Promise<{
+    live: boolean;
+    events: { name: string; at: Date }[];
+    trackingNumber: string | null;
+    deliveryProof: string | null;
+    filingProof: string | null;
+  } | null> {
     if (!REF.test(ref)) return null;
     let answer: Awaited<ReturnType<FormClient>>;
     try {
@@ -253,6 +260,7 @@ export class MySendingBoxClient {
       events?: unknown;
       tracking_number?: unknown;
       delivery_proof?: unknown;
+      filing_proof?: unknown;
     } | null;
     if (body?._id !== ref) return null;
     const events = (Array.isArray(body.events) ? body.events : []).flatMap((event: unknown) => {
@@ -260,6 +268,12 @@ export class MySendingBoxClient {
       const at = typeof created === 'string' ? new Date(created) : null;
       return typeof name === 'string' && at && !Number.isNaN(at.getTime()) ? [{ name: name.startsWith('letter.') ? name : `letter.${name}`, at }] : [];
     });
-    return { live: body.mode === 'live', events, trackingNumber: trackingNumberOf(body.tracking_number), deliveryProof: proofLinkOf(body.delivery_proof) };
+    return {
+      live: body.mode === 'live',
+      events,
+      trackingNumber: trackingNumberOf(body.tracking_number),
+      deliveryProof: proofLinkOf(body.delivery_proof),
+      filingProof: proofLinkOf(body.filing_proof),
+    };
   }
 }
