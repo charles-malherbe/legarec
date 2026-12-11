@@ -19,11 +19,11 @@ type Shown = { kind: 'loading' } | { kind: 'ready'; pages: number } | { kind: 'p
  * The file itself in the detail (06/12/2026): the pages of a PDF one at a time, an image as it is. Neither a Word file nor
  * a file still analysed or blocked by the antivirus is shown.
  */
-export function DocumentPreview({ item }: { item: DocumentItem }) {
+export function DocumentPreview({ item, wide }: { item: DocumentItem; wide: boolean }) {
   if (item.kind === 'DOCX') return <Message title="Aperçu indisponible" text="Un fichier Word ne s’affiche pas ici : téléchargez-le pour l’ouvrir." />;
   if (item.state === 'SCANNING') return <Message title="Aperçu disponible après l’analyse" text="L’antivirus analyse encore ce fichier." />;
   if (item.state === 'BLOCKED') return <Message title="Aperçu indisponible" text="L’antivirus a bloqué ce fichier : il ne s’ouvre pas." />;
-  return <FilePreview key={item.id} item={item} />;
+  return <FilePreview key={item.id} item={item} wide={wide} />;
 }
 
 function Message({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
@@ -36,7 +36,7 @@ function Message({ title, text, children }: { title: string; text: string; child
   );
 }
 
-function FilePreview({ item }: { item: DocumentItem }) {
+function FilePreview({ item, wide }: { item: DocumentItem; wide: boolean }) {
   // Read without acting on its case, the file is noted in the audit as a download: it waits to be asked for.
   const [asked, setAsked] = useState(!item.auditedReading);
   const [attempt, setAttempt] = useState(0);
@@ -54,7 +54,7 @@ function FilePreview({ item }: { item: DocumentItem }) {
       if (!target || !document.createElement('canvas').getContext('2d')) return setShown({ kind: 'problem', problem: 'browser' });
       const { blob } = await download(`/documents/${encodeURIComponent(item.id)}/file`, undefined, { signal: stop.signal });
       if (item.kind !== 'PDF') {
-        await drawImage(blob, target, widthOf(box.current));
+        await drawImage(blob, target);
         if (!stop.signal.aborted) setShown({ kind: 'ready', pages: 1 });
         return;
       }
@@ -79,7 +79,7 @@ function FilePreview({ item }: { item: DocumentItem }) {
     const target = canvas.current;
     if (!ready || !target || !pdf.current) return;
     pdf.current.draw(page, target, widthOf(box.current)).catch(() => setShown({ kind: 'problem', problem: 'unreadable' }));
-  }, [ready, page]);
+  }, [ready, page, wide]);
   // Each document has its own preview (`key`): a new try starts again from its first page.
   const retry = () => {
     setShown({ kind: 'loading' });
@@ -148,7 +148,9 @@ function FilePreview({ item }: { item: DocumentItem }) {
 }
 
 /** The width a page is drawn across, in CSS pixels: the box, less its padding. */
-const widthOf = (box: HTMLElement | null) => Math.max(200, (box?.clientWidth ?? 0) - 24);
+const widthOf = (box: HTMLElement | null) => Math.min(PAGE_MAX, Math.max(200, (box?.clientWidth ?? 0) - 24));
+/** Enlarged, a page stays at a size read at a glance. */
+const PAGE_MAX = 900;
 
 /** Why the file was not shown: still analysed (409), locked by a password, or unreadable. */
 function problemOf(error: unknown): Problem {
@@ -157,12 +159,12 @@ function problemOf(error: unknown): Problem {
   return 'unreadable';
 }
 
-/** An image across the width of the box, never enlarged beyond its own size. */
-async function drawImage(blob: Blob, canvas: HTMLCanvasElement, width: number) {
+/** An image, never enlarged beyond its own size: the box narrows it (`max-width`). */
+async function drawImage(blob: Blob, canvas: HTMLCanvasElement) {
   const bitmap = await createImageBitmap(blob);
   try {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const scale = Math.min(1, width / bitmap.width);
+    const scale = Math.min(1, PAGE_MAX / bitmap.width);
     canvas.width = Math.max(1, Math.round(bitmap.width * scale * ratio));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale * ratio));
     canvas.style.width = `${Math.round(bitmap.width * scale)}px`;

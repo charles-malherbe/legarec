@@ -129,6 +129,14 @@ const ARRIVALS: Record<'UPLOAD' | 'GENERATED' | 'CREDITOR' | 'DEBTOR' | 'PROVIDE
   // The signed acknowledgment of a registered letter (question 316).
   PROVIDER: 'Reçu de MySendingBox',
 };
+/** Who a document comes from when no colleague is its author. */
+const SENDERS: Record<keyof typeof ARRIVALS, string> = {
+  UPLOAD: 'Automatique',
+  GENERATED: 'Automatique',
+  CREDITOR: 'Créancier',
+  DEBTOR: 'Débiteur',
+  PROVIDER: 'MySendingBox',
+};
 const SCANS = {
   CLEAN: { title: 'Analysé : aucune menace', tone: 'success' },
   INFECTED: { title: 'Analysé : fichier refusé', tone: 'danger' },
@@ -194,7 +202,10 @@ export class DocumentsService {
         originalName: true,
         sizeBytes: true,
         scanStatus: true,
+        scannedAt: true,
         sharedWithCreditorAt: true,
+        visibleToDebtor: true,
+        containsAccessCode: true,
         createdAt: true,
         source: true,
         author: { select: { firstName: true, lastName: true } },
@@ -245,9 +256,14 @@ export class DocumentsService {
         kind: row.kind,
         ...stateOf(row),
         tracking: trackingOf(row.sendings[0]),
-        author: row.author ? `${row.author.firstName} ${row.author.lastName}` : 'Automatique',
+        author: row.author ? `${row.author.firstName} ${row.author.lastName}` : SENDERS[row.source],
         ...(sealed.has(row.id) ? { sealedOriginal: true } : {}),
         auditedReading: !acting.has(row.id),
+        canAct: acting.has(row.id),
+        containsAccessCode: row.containsAccessCode,
+        sharedOn: row.sharedWithCreditorAt ? dayOf(row.sharedWithCreditorAt) : null,
+        visibleToDebtor: row.visibleToDebtor,
+        scannedOn: row.scannedAt ? dayOf(row.scannedAt) : null,
       })),
       found,
       page: shown,
