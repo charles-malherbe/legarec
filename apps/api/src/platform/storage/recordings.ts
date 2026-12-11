@@ -2,7 +2,7 @@ import { Bucket, BucketError, checkedKey, type BucketKeys, type BucketPlace, typ
 import type { Files, Left, Storage } from './storage';
 
 /**
- * The recordings of the calls (question 383, answer of 07/12/2026): in the bucket `legarec-enregistrements` alone, named in
+ * The recordings of the calls (question 383, answer of 07/12/2026): in the bucket `legarec-appels` alone, named in
  * Paramètres techniques › Stockage des fichiers and opened with its own two keys. As long as it is not there, nothing is
  * copied: the recording stays at 3CX, which keeps it a few days. Never on the disk of the server, nor in the bucket of the
  * documents. A recording copied there before (lot T, until 09/12/2026) is still read and erased there.
