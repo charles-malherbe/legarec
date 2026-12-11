@@ -1,0 +1,10 @@
+{
+  "Statement": [
+    {
+      "Sid": "legarec-sauvegardes-lecture",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": ["arn:aws:s3:::legarec-sauvegardes", "arn:aws:s3:::legarec-sauvegardes/*"]
+    }
+  ]
+}
