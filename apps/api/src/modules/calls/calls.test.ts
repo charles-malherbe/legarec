@@ -589,9 +589,9 @@ describe('an incoming call', () => {
       presence: async () => [],
     };
     const logger = createLogger('silent');
-    expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(1);
+    expect(await readRinging(asWorker, { vault: undefined as never, production: true, real: () => true, telephony: ringing }, logger)).toBe(1);
     // Read again: the same call is not noted twice.
-    expect(await readRinging(asWorker, { vault: undefined as never, production: true, telephony: ringing }, logger)).toBe(0);
+    expect(await readRinging(asWorker, { vault: undefined as never, production: true, real: () => true, telephony: ringing }, logger)).toBe(0);
     const shown = incomingCall.parse((await call('officerA', 'GET', '/calls/incoming')).body);
     expect(shown.call).toMatchObject({ caseId: mine.id, company: 'Entrant Appels', name: 'Julien Ferrand' });
     expect(incomingCall.parse((await call('officerB', 'GET', '/calls/incoming')).body)).toEqual({ call: null });
@@ -612,7 +612,7 @@ describe('the presence of the colleagues (question 243)', () => {
     recording: async () => null,
     presence,
   });
-  const setup = (telephony: Telephony) => ({ vault: undefined as never, production: true, telephony });
+  const setup = (telephony: Telephony) => ({ vault: undefined as never, production: true, real: () => true, telephony });
   const colleagues = async () => (await queue('officerA')).colleagues.filter((item) => ['221', '222', '223', '224'].includes(item.extension));
 
   it('names the state of each extension as the worker last read it at 3CX, and greys a transfer to whoever is busy or away', async () => {
@@ -653,7 +653,7 @@ describe('the presence of the colleagues (question 243)', () => {
       await rows("UPDATE extension_presence SET read_at = now() - interval '61 seconds'");
       expect((await colleagues()).find((item) => item.extension === '223')).toMatchObject({ state: 'Statut inconnu', available: true });
       // Simulated, as outside production: nothing is known.
-      expect(await readPresence(asWorker, { vault: undefined as never, production: false }, logger)).toBe(0);
+      expect(await readPresence(asWorker, { vault: undefined as never, production: false, real: () => false }, logger)).toBe(0);
       expect(await rows('SELECT * FROM extension_presence')).toEqual([]);
     } finally {
       for (const id of people) await rows('UPDATE users SET extension = NULL WHERE id = $1', [id]);
@@ -679,9 +679,14 @@ describe('the presence of the colleagues (question 243)', () => {
 
 describe('the adapter of 3CX', () => {
   it('is simulated outside production, whatever the vault holds', async () => {
-    expect(await telephonyOf(asWorker, { vault: undefined as never, production: false })).toBeInstanceOf(SimulatedTelephony);
+    expect(await telephonyOf(asWorker, { vault: undefined as never, production: false, real: () => false })).toBeInstanceOf(SimulatedTelephony);
     // In production, nothing while its keys and the address of the instance are missing.
-    expect(await telephonyOf(asWorker, { vault: undefined as never, production: true })).toBeNull();
+    expect(await telephonyOf(asWorker, { vault: undefined as never, production: true, real: () => true })).toBeNull();
+    // In production, « Simulé » in Paramètres techniques › Téléphonie (11/12/2026): 3CX is never asked, and no silence
+    // is kept as a recording of the firm.
+    const simulated = await telephonyOf(asWorker, { vault: undefined as never, production: true, real: () => false });
+    expect(simulated).toBeInstanceOf(SimulatedTelephony);
+    expect(await simulated!.recording({ extension: '101', numbers: [], from: new Date(), to: new Date() })).toBeNull();
     expect(await new SimulatedTelephony().ringing()).toEqual([]);
     expect(await new SimulatedTelephony().presence()).toEqual([]);
   });

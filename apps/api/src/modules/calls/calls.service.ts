@@ -34,7 +34,7 @@ import { lateDays } from '../creditors/late';
 import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
-import { readAiSetup } from '../settings/services';
+import { readAiSetup, readServices } from '../settings/services';
 import { SettingValues } from '../settings/values';
 import { Vault } from '../vault/vault';
 import { CallCampaigns } from './campaigns';
@@ -321,9 +321,12 @@ export class CallsService {
     return (await readAiSetup(this.database.tx, this.config.NODE_ENV))?.transcription != null && aiSettings(settings, CALL_SUMMARY_SETTING).on;
   }
 
-  /** In production nothing is simulated: without its two keys, 3CX cannot be reached and the screen says so. */
+  /**
+   * Simulated (outside production, or « Simulé » in Paramètres techniques › Téléphonie), everything answers. In
+   * « Production », without its two keys, 3CX cannot be reached and the screen says so.
+   */
   private async reachable(): Promise<Data['tcx']> {
-    if (this.config.NODE_ENV !== 'production') return 'CONNECTED';
+    if (!(await readServices(this.database.tx, this.config.NODE_ENV)).telephony) return 'CONNECTED';
     const [row] = await this.database.tx.$queryRaw<{ ready: boolean }[]>`SELECT app.telephony_ready() AS ready`;
     return row?.ready === true ? 'CONNECTED' : 'DOWN';
   }

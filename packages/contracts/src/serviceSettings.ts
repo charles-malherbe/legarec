@@ -8,6 +8,9 @@ export const SERVICE_SETTINGS = {
   OVH_ENV: 'technical.emails.ovh-mode',
   MYSENDINGBOX_ENV: 'technical.courriers.mode',
   SMSPARTNER_ENV: 'technical.smspartner.mode',
+  // Never a variable of the server: 3CX was real in production as soon as its keys were typed. Asked by the user on
+  // 11/12/2026, a mode like the others; « Simulé » until it is changed.
+  TCX_ENV: 'technical.telephonie.mode',
   API_PUBLIC_URL: 'technical.secrets.url',
   AI_ENABLED: 'technical.assistant.enabled',
   AI_PROVIDER: 'technical.assistant.provider',
@@ -58,6 +61,12 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     on: 'Passer les SMS en production ?',
     off: 'Repasser les SMS en simulé ?',
     body: 'Les SMS partiront réellement par SMS Partner, et seront facturés.',
+  },
+  'telephonie.mode': {
+    label: 'Téléphonie 3CX',
+    on: 'Passer la téléphonie 3CX en production ?',
+    off: 'Repasser la téléphonie 3CX en simulé ?',
+    body: 'La page Appels lira les appels qui sonnent et l’état des postes chez 3CX, raccrochera par 3CX, et les enregistrements des appels seront copiés depuis 3CX.',
   },
   'assistant.enabled': {
     label: 'Assistant IA',
