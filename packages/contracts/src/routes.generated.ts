@@ -1568,6 +1568,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/billing/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BillingController_statistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/billing/drafts/{id}": {
         parameters: {
             query?: never;
@@ -6406,6 +6422,7 @@ export interface operations {
                             id: string;
                             name: string;
                             creditor: string;
+                            reference?: string;
                         }[];
                     };
                 };
@@ -7555,6 +7572,8 @@ export interface operations {
                             tone: "success" | "marine" | "warning" | "danger" | "neutral";
                             /** Format: date */
                             dueOn?: string | null;
+                            /** Format: date */
+                            settledOn?: string | null;
                             left?: number;
                             settleable?: boolean;
                             /** Format: date */
@@ -7629,6 +7648,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    BillingController_statistics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        label: string;
+                        inLabel: string;
+                        previousLabel: string;
+                        invoiced: {
+                            net: number;
+                            gross: number;
+                            count: number;
+                            previous: number;
+                        };
+                        collected: {
+                            amount: number;
+                            count: number;
+                            previous: number;
+                        };
+                        creditNotes: {
+                            net: number;
+                            count: number;
+                        };
+                        due: {
+                            amount: number;
+                            count: number;
+                        };
+                        late: {
+                            amount: number;
+                            count: number;
+                        };
+                        delay: {
+                            days: number | null;
+                            count: number;
+                        };
+                        months: {
+                            /** Format: date */
+                            month: string;
+                            invoiced: number;
+                            collected: number;
+                        }[];
+                        creditors: {
+                            id: string;
+                            name: string;
+                            invoiced: number;
+                            collected: number;
+                            due: number;
+                        }[];
+                    };
+                };
             };
         };
     };
@@ -8871,6 +8957,7 @@ export interface operations {
                                 text: string;
                                 until: string | null;
                             } | null;
+                            passwordChangedOn?: string | null;
                         }[];
                         sizes: number[];
                         holders: {
@@ -8882,6 +8969,7 @@ export interface operations {
                             holder: string;
                             local: string;
                             requestedBy: string;
+                            taken?: boolean;
                         }[];
                         history: {
                             id: string;
@@ -11646,6 +11734,13 @@ export interface operations {
                             author: string;
                             sealedOriginal?: boolean;
                             auditedReading: boolean;
+                            canAct: boolean;
+                            containsAccessCode: boolean;
+                            /** Format: date */
+                            sharedOn: string | null;
+                            visibleToDebtor: boolean;
+                            /** Format: date */
+                            scannedOn: string | null;
                         }[];
                         found: number;
                         page: number;

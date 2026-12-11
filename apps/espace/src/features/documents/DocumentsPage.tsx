@@ -71,7 +71,8 @@ export function DocumentsPage() {
   const pick = (id: string) => {
     setSelected(id);
     const box = detail.current?.getBoundingClientRect();
-    if (!box || box.top < window.innerHeight * 0.75) return;
+    // Already in sight; above it, as below, it is brought back.
+    if (!box || (box.bottom > 0 && box.top > -box.height / 2 && box.top < window.innerHeight * 0.75)) return;
     detail.current?.scrollIntoView({ block: 'start' });
     detail.current?.querySelector('h2')?.focus({ preventScroll: true });
   };

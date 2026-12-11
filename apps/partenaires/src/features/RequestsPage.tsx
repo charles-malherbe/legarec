@@ -8,7 +8,7 @@ import {
   type PortalRequest,
 } from '@legarec/contracts';
 import { ApiError, upload } from '@legarec/platform';
-import { Alerte, Bouton, Champ, DepotFichiers, EtatListe, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, DepotFichiers, EtatListe, useConfirm, useToast, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
 import { useApi, useChange } from '../app/data';
@@ -34,6 +34,8 @@ export function RequestsPage() {
   const { data, error, refetch } = useApi(portalRequests, '/portal/requests');
   const waiting = data?.items.filter((item) => item.state === 'OPEN') ?? [];
   const answered = data?.items.filter((item) => item.state === 'ANSWERED') ?? [];
+  // The answered requests by pages, as everywhere else (11/12/2026).
+  const past = usePages(answered, 'demandes', 'Pagination des demandes répondues');
   return (
     <>
       <div className={css.heading}>
@@ -64,7 +66,7 @@ export function RequestsPage() {
             <section aria-labelledby="repondues-titre" className={css.panel}>
               <h2 id="repondues-titre">Demandes répondues</h2>
               <ul className={css.requests}>
-                {answered.map((item) => (
+                {past.shown.map((item) => (
                   <li key={item.id} className={css.request}>
                     <Asked item={item} />
                     {item.answer && (
@@ -77,6 +79,7 @@ export function RequestsPage() {
                   </li>
                 ))}
               </ul>
+              {past.bar}
             </section>
           )}
         </>

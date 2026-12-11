@@ -251,7 +251,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   // Affichage
   {
@@ -322,7 +322,7 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
           {
             kind: 'p',
-            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page.',
+            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page. C’est le cas de toutes les listes longues : débiteurs, documents, échéanciers, contentieux, e-mails, SMS, facturation, reversements, notifications, modèles, registre RGPD, et dans l’espace créancier les dossiers, reversements, factures, documents, rapports et demandes répondues.',
           },
         ],
       },
@@ -431,7 +431,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -452,10 +452,6 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’onglet « Échanges » ([Débiteurs › Échanges](/debiteurs?onglet=echanges)) réunit les courriers simples et recommandés, les e-mails (relances et messages des collaborateurs, envoyés et reçus) et les SMS (envoyés et reçus) de tous les dossiers que vous lisez, les plus récents en tête : Date, Débiteur et référence (le lien ouvre l’onglet « Échanges » de la fiche), Créancier, Canal (« Courrier », « LRAR », « E-mail envoyé », « E-mail reçu », « SMS envoyé », « SMS reçu »), Objet ou extrait, Auteur, État (mêmes libellés que la fiche, « Reçu » pour un message reçu) et Suivi (numéro de suivi La Poste, « Voir l’accusé de réception », « Ouvrir la conversation »). Les filtres Canal, Sens (Envoyés, Reçus), État et Période (trois derniers mois par défaut) l’affinent, avec le créancier choisi en haut de l’écran ; la recherche trouve un débiteur, une référence, un numéro de suivi, une adresse e-mail ou un numéro de téléphone. « Exporter » télécharge la liste filtrée (noté au journal d’audit). Le Développeur, qui ne lit aucun dossier, n’y voit rien. Voir [Suivre un courrier ou une lettre recommandée](/aide/envoyer-une-relance#suivi-courrier).',
-          },
-          {
-            kind: 'p',
             text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée.',
           },
         ],
@@ -467,7 +463,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Vue d’ensemble : synthèse, contact principal, mandat, scénario de relance.',
+              'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès.',
@@ -800,7 +796,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'agenda-des-relances',
@@ -825,13 +821,13 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« + Planifier une relance » ajoute une relance manuelle. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+            text: '« + Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
           },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -923,10 +919,6 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
-          },
-          {
-            kind: 'p',
-            text: 'Pour suivre tous les courriers à la fois, ouvrez [Débiteurs › Échanges](/debiteurs?onglet=echanges) et choisissez le canal « Courrier » ou « LRAR » : chaque ligne donne le dossier, l’état, le numéro de suivi et le dernier événement daté (« avisé le 14/11, en instance au bureau de poste », « distribué le … », « retour à l’expéditeur le … »), et l’accusé de réception s’il est arrivé. La recherche trouve un numéro de suivi ou l’adresse d’un débiteur. L’état se met à jour seul : MySendingBox prévient l’application à chaque étape, et toutes les 6 heures l’application redemande à MySendingBox, puis à La Poste, où en sont les courriers partis depuis moins de 60 jours ; aucun bouton n’est nécessaire.',
           },
           {
             kind: 'note',
@@ -1192,6 +1184,26 @@ export const ARTICLES: Article[] = [
     screens: [{ label: 'Facturation', href: '/facturation' }],
     sections: [
       {
+        id: 'statistiques',
+        title: 'Lire les statistiques',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'En haut de [Facturation](/facturation), choisissez « Mois », « Trimestre » ou « Année », puis la période avec les flèches ; « Aujourd’hui » revient à la période en cours.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Facturé » : hors taxes, avoirs émis dans la période déduits. « Encaissé » : toutes taxes comprises, factures réglées dans la période, déduites d’un reversement ou marquées réglées. Chaque montant est comparé à la période précédente ; une période en cours l’est aux mêmes jours de la précédente (« à la même date »).',
+              '« À encaisser » et « En retard » : ce qui reste dû aujourd’hui, quelle que soit la période choisie. Une facture est en retard quand son échéance est passée ; une facture de commission, déduite du reversement, n’a pas d’échéance.',
+              'Cliquez sur un de ces chiffres : la liste ne montre plus que les factures comptées. « Afficher toutes les factures » retire ce filtre.',
+              '« Facturé et encaissé par mois » : les douze mois qui finissent avec la période ; « Voir les données par mois » donne les mêmes montants en tableau.',
+              '« Par créancier » : les cinq créanciers les plus facturés de la période ; cliquez sur un nom pour voir ses factures, ou sur « Voir tous les créanciers » pour le tableau complet. Dessous, les avoirs émis et le délai moyen de paiement, en jours, des factures saisies à la main et réglées dans la période.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'creer',
         title: 'Créer depuis un modèle',
         blocks: [
@@ -1260,7 +1272,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -1679,6 +1691,7 @@ export const ARTICLES: Article[] = [
               'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
               'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'L’aperçu montre le fichier lui-même : un PDF page par page (« Page précédente du document », « Page suivante du document »), une image telle quelle. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
+              'Le détail dit aussi quand le document a été ajouté, le résultat de l’antivirus et avec qui il est partagé (créancier, débiteur). Il ne propose que ce qui est possible : « Partager au créancier » et « Envoyer » demandent un document analysé, rattaché à un dossier sur lequel vous agissez et sans code d’accès du débiteur (« Envoyer » : un PDF) ; sinon une phrase dit pourquoi. Sur le dossier d’un autre, le Directeur lit en « Lecture seule ». « Agrandir l’aperçu » le montre sur toute la largeur de la page, « Réduire l’aperçu » le remet à sa place.',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
               '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier.',
               '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé et par le Responsable du recouvrement ; un fichier bloqué par l’antivirus ne se rattache pas.',
@@ -1693,7 +1706,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2349,6 +2362,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Depuis le 10/12/2026, « Supprimer la boîte » (dans « Gérer », bloc « Suppression ») supprime une boîte chez OVH : tous ses messages sont effacés définitivement, avec ses redirections et sa réponse automatique. Tapez l’adresse complète de la boîte pour confirmer, puis votre identité est vérifiée de nouveau. La boîte passe à « Suppression en cours », puis disparaît de la liste ; l’historique la garde. Directeur, ou Développeur avec la délégation technique ; jamais recouvrement@, ni la boîte d’un collaborateur encore actif ou invité (désactivez d’abord son compte dans Équipe).',
+          },
+          {
+            kind: 'p',
+            text: 'Depuis le 11/12/2026, « Gérer » ouvre la fiche de la boîte sous la liste : en tête, son type, son état SMTP / IMAP et « Copier l’adresse » ; puis des blocs côte à côte. « État de la boîte » : collaborateur, connexion, date du dernier changement de mot de passe, espace utilisé, et « Changer le mot de passe ». « Redirections » : chaque destination avec « Modifier » et « Supprimer », et « Annuler la modification ». « Réponse automatique » : active ou non, jusqu’à quelle date, texte à enregistrer ou à supprimer. « Départ du collaborateur » (boîte nominative seulement) : trois étapes, dont la réponse de départ et la redirection vers recouvrement@ restent « Fait » d’une visite à l’autre. « Suppression ».',
+          },
+          {
+            kind: 'p',
+            text: 'Demandes de boîte : une boîte demandée à l’invitation d’un collaborateur et qui existait déjà chez OVH est reprise au relevé de la nuit, rattachée au collaborateur, et sa demande disparaît d’elle-même. Une demande dont l’adresse est prise par une autre boîte porte « Adresse déjà prise » et ne peut plus qu’être refusée.',
           },
           {
             kind: 'p',

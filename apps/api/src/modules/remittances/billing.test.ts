@@ -1,4 +1,4 @@
-import { billingData, formatCents, monthsAfter, remittanceDraft } from '@legarec/contracts';
+import { billingData, billingStatistics, formatCents, monthsAfter, remittanceDraft } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -18,6 +18,11 @@ const read = async (as = 'director') => {
   const answer = await call(as, 'GET', '/billing');
   expect(answer.status, JSON.stringify(answer.body)).toBe(200);
   return billingData.parse(answer.body);
+};
+const statistics = async (query = '', as = 'director') => {
+  const answer = await call(as, 'GET', `/billing/statistics${query}`);
+  expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+  return billingStatistics.parse(answer.body);
 };
 const year = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4);
 const written = async () =>
@@ -128,6 +133,7 @@ describe('the billing of the firm', () => {
     };
     for (const as of ['officerA', 'officerB', 'developerAlone']) {
       expect(await call(as, 'GET', '/billing'), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+      expect(await call(as, 'GET', '/billing/statistics'), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
       expect(await call(as, 'POST', '/billing', body), as).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
     }
     for (const as of ['partnerA', 'debtorA']) expect((await call(as, 'GET', '/billing')).status, as).toBeGreaterThanOrEqual(401);
@@ -138,15 +144,18 @@ describe('the billing of the firm', () => {
     const data = await read();
     expect(data.documents).toEqual([]);
     expect(data.nextNumbers).toEqual({ INVOICE: `FA-${year()}-0001`, QUOTE: `DE-${year()}-0001`, CONTRACT: `CT-${year()}-0001` });
-    expect(data.stats.map((item) => item.value)).toEqual([`${formatCents(0)} HT`, `${formatCents(0)} HT`, formatCents(0), `0 · ${formatCents(0)}`, '0 actif']);
-    expect(data.stats.map((item) => item.label)).toEqual([
-      `Facturé en ${year()}`,
-      expect.stringMatching(/^Facturé en \p{L}+$/u),
-      'À encaisser',
-      'Devis en attente',
-      'Contrats',
-    ]);
-    expect(data.stats[4]!.sub).toBe('0 à renouveler, 0 à signer');
+    expect(data.stats.map((item) => item.value)).toEqual([`0 · ${formatCents(0)}`, '0 actif']);
+    expect(data.stats.map((item) => item.label)).toEqual(['Devis en attente', 'Contrats']);
+    expect(await statistics()).toMatchObject({
+      label: year(),
+      invoiced: { net: 0, gross: 0, count: 0, previous: 0 },
+      collected: { amount: 0, count: 0, previous: 0 },
+      due: { amount: 0, count: 0 },
+      late: { amount: 0, count: 0 },
+      delay: { days: null, count: 0 },
+      creditors: [],
+    });
+    expect(data.stats[1]!.sub).toBe('0 à renouveler, 0 à signer');
     // The clients are the creditors in activity, as they are recorded.
     expect(data.clients.map((item) => item.id)).toEqual(expect.arrayContaining([test.s.creditorA, test.s.creditorB]));
     // The identity of the firm comes from the settings, brackets included.
@@ -194,8 +203,26 @@ describe('the billing of the firm', () => {
     });
     // Invoiced before VAT, credit notes taken off; to collect: what no remittance settled, less the credit notes, with VAT.
     const net = 17_000 + 100_000 + 50_000 + 20_000 - 10_000 - 20_000;
-    expect(data.stats[0]).toMatchObject({ value: `${formatCents(net)} HT`, sub: '4 factures, avoirs déduits' });
-    expect(data.stats[2]).toMatchObject({ value: formatCents(120_000 + 48_000), sub: '2 factures non réglées', tone: 'warning' });
+    const figures = await statistics('?period=month', 'manager');
+    expect(figures).toMatchObject({
+      invoiced: { net, gross: net * 1.2, count: 4, previous: 0 },
+      // The commission retained from the remittance.
+      collected: { amount: 20_400, count: 1, previous: 0 },
+      creditNotes: { net: 30_000, count: 2 },
+      due: { amount: 120_000 + 48_000, count: 2 },
+      late: { amount: 0, count: 0 },
+      // No invoice typed by hand settled: a commission, retained the day it is issued, has no delay.
+      delay: { days: null, count: 0 },
+      creditors: [{ id: delta.creditor, name: 'Matériaux Delta', invoiced: net * 1.2, collected: 20_400, due: 168_000 }],
+    });
+    expect(figures.months).toHaveLength(12);
+    expect(figures.months.at(-1)).toEqual({ month: figures.from, invoiced: net * 1.2, collected: 20_400 });
+    // The month before: nothing was issued, but what is due is as of today.
+    expect(await statistics('?period=month&back=1')).toMatchObject({ invoiced: { count: 0 }, due: { count: 2 }, creditors: [{ invoiced: 0, due: 168_000 }] });
+    expect(mine.find((item) => item.id === issued)).toMatchObject({ settledOn: null, left: 120_000 });
+    expect(commission.settledOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    for (const query of ['?period=week', '?back=-1', '?back=121', '?back=x'])
+      expect((await call('director', 'GET', `/billing/statistics${query}`)).status, query).toBeGreaterThanOrEqual(400);
   });
 
   it('creates no commission by hand, and no invoice nor quote while the firm is between brackets: nothing is written', async () => {
@@ -247,6 +274,10 @@ describe('the billing of the firm', () => {
     try {
       const readings: [string, (tx: Transaction) => Promise<{ data: unknown }[]>][] = [
         ['billing_overview', (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.billing_overview() AS data`],
+        [
+          'billing_statistics',
+          (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.billing_statistics('2026-01-01', '2026-12-31', '2025-01-01', '2025-12-31') AS data`,
+        ],
         ['credit_notes', (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.credit_notes() AS data`],
         ['commercial_overview', (tx) => tx.$queryRaw<{ data: unknown }[]>`SELECT app.commercial_overview() AS data`],
       ];
@@ -374,12 +405,15 @@ describe('an invoice typed by hand (question 298)', () => {
     expect(await settle('director', { expectedLeft: gross - 1 })).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
     expect(await settle('director', { paidOn: after(today(), 1) })).toMatchObject({ status: 422 });
     expect(await settle('director', { paidOn: after(today(), -1) })).toMatchObject({ status: 422 });
-    const dueBefore = (await read()).stats[2]!.value;
+    const before = await statistics('?period=month');
     expect((await settle('manager')).status).toBe(204);
     expect(await settle('director')).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
     const data = await read();
     expect(data.documents.find((item) => item.id === id)).toMatchObject({ status: 'Réglée', tone: 'success', settleable: false });
-    expect(data.stats[2]!.value).not.toBe(dueBefore);
+    const settled = await statistics('?period=month');
+    expect(settled.due).toEqual({ amount: before.due.amount - gross, count: before.due.count - 1 });
+    expect(settled.collected).toMatchObject({ amount: before.collected.amount + gross, count: before.collected.count + 1 });
+    expect(settled.delay).toEqual({ days: 0, count: 1 });
     expect(await rows('SELECT method::text, amount_cents::int AS amount FROM invoice_settlements WHERE invoice_id = $1', [id])).toEqual([
       { method: 'CHEQUE', amount: gross },
     ]);
@@ -402,6 +436,7 @@ describe('an invoice typed by hand (question 298)', () => {
     )) as [{ id: string }];
     await credit(cancelled, creditor, 11_969);
     const data = await read();
+    expect((await statistics()).late).toEqual({ amount: 12_000, count: 1 });
     expect(data.documents.find((item) => item.id === late)).toMatchObject({ status: 'En retard', tone: 'danger', settleable: true });
     expect(data.documents.find((item) => item.id === cancelled)).toMatchObject({ status: 'Annulée par avoir', settleable: false, left: 0 });
     expect(await call('director', 'POST', `/billing/${cancelled}/settlement`, { paidOn: today(), method: 'TRANSFER', expectedLeft: 1 })).toMatchObject({

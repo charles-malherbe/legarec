@@ -1,5 +1,5 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Bouton, Case, EtatListe, PageHeader, useToast } from '@legarec/ui';
+import { Bouton, Case, EtatListe, PageHeader, usePages, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -30,6 +30,13 @@ export function NotificationsPage() {
   const [onlyUnread, setOnlyUnread] = useState(false);
   const unread = data.filter((item) => item.unread);
   const rows = data.filter((item) => (kind === 'all' || item.kind === kind) && (!onlyUnread || item.unread));
+  // By pages, as Débiteurs (11/12/2026): the days of the page shown, in their order.
+  const pages = usePages(
+    DAYS.flatMap(([id]) => rows.filter((item) => item.day === id)),
+    'notifications',
+    'Pagination des notifications',
+    `${kind}|${onlyUnread}`,
+  );
   const set = (ids: string[], value: boolean) => change('/notifications', { method: 'PUT', body: { ids, unread: value } });
   const readAll = async () => {
     const ids = unread.map((item) => item.id);
@@ -71,7 +78,7 @@ export function NotificationsPage() {
       ) : (
         <div className={styles.days}>
           {DAYS.map(([id, label]) => {
-            const items = rows.filter((item) => item.day === id);
+            const items = pages.shown.filter((item) => item.day === id);
             return items.length === 0 ? null : (
               <section key={id} className={styles.day}>
                 <h2 className={styles.dayTitle}>{label}</h2>
@@ -113,6 +120,7 @@ export function NotificationsPage() {
               </section>
             );
           })}
+          {pages.bar}
         </div>
       )}
     </>

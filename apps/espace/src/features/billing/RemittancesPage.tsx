@@ -15,7 +15,7 @@ import {
   type RemittanceRow,
   type RemittanceState,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, PageHeader, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, PageHeader, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -566,11 +566,13 @@ function Batches({
   onPaid?: (batch: z.infer<typeof remittanceBatches>['items'][number]) => void;
   loading: boolean;
 }) {
+  // A long history by pages, as Débiteurs (11/12/2026).
+  const pages = usePages(items, 'lots', 'Pagination des lots de reversement', onPaid ? 'todo' : 'paid');
   if (loading) return <EtatListe kind="loading" />;
   if (!items.length) return <EtatListe kind="empty" title={onPaid ? 'Aucun virement à faire' : 'Aucun reversement versé'} />;
   return (
     <>
-      {items.map((batch) => (
+      {pages.shown.map((batch) => (
         <BatchCard
           key={batch.id}
           id={batch.id}
@@ -581,6 +583,7 @@ function Batches({
           onPaid={onPaid ? () => onPaid(batch) : undefined}
         />
       ))}
+      {pages.bar}
     </>
   );
 }

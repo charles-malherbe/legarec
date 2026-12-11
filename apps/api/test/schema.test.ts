@@ -1117,7 +1117,7 @@ describe('rights on the functions', () => {
     ['partner_billing', ['partner']],
     ['billing_print', ['partner', 'staff']],
     ['report_fees', ['staff']],
-    ...['billing_overview', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
+    ...['billing_overview', 'billing_statistics', 'credit_notes', 'save_credit_note_draft', 'delete_credit_note_draft', 'issue_credit_note'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ...['save_invoice_draft', 'delete_invoice_draft', 'issue_invoice', 'settle_invoice'].map((name) => [name, ['staff']] as [string, string[]]),
@@ -1160,6 +1160,8 @@ describe('rights on the functions', () => {
     ['mailbox_removed', ['worker']],
     // The mailboxes as OVH has them, read every night (question 239).
     ['record_ovh_mailbox', ['worker']],
+    // Called only inside record_ovh_mailbox (11/12/2026): granted to nobody.
+    ['close_found_requests', []],
     // Messages of the team (lot R).
     ...['queue_staff_email', 'my_mailbox', 'handles_mailbox', 'forward_recipients'].map((name) => [name, ['staff']] as [string, string[]]),
     ['collection_mailbox_password', ['worker']],
@@ -1246,7 +1248,7 @@ describe('rights on the functions', () => {
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recording_keys',
-      'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox',
+      'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
@@ -1258,7 +1260,7 @@ describe('rights on the functions', () => {
       'gdpr_request gdpr_keeper gdpr_registry gdpr_answer gdpr_export gdpr_erasure gdpr_erase',
       'anonymize_case forget_case forget_debtor erasure_blockers erasure_digest case_writable',
       'note_ai_decision note_ai_report_decision ai_key ai_spent ai_budget_alert forget_call_lines operations_alert ai_journal ai_journal_totals ai_month_spent planned_contacts sent_contacts service_ready service_key tell_sending_failed hook_secret letter_named hook_alert invalidate_unreachable_contact settle_sending keep_sending check_cap_override keep_done_reminder litigation_rules case_exists correct_debtor accept_deposit refuse_deposit remittance_core creditor_payouts creditor_reporting remittance_sources remittance_summary note_settlement remittance_draft validate_remittances mark_remittances_paid remittance_batches remittance_batch',
-      'billing_overview billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
+      'billing_overview billing_statistics billing_print creditor_statement remittance_statement batch_remittance credit_notes save_credit_note_draft delete_credit_note_draft issue_credit_note invoice_lines_left invoice_left invoice_settled_on check_credit_lines',
       // « Honoraires » of the reports (question 201): NULL for whoever does not read the billing.
       'report_fees',
       'queue_scheduled_reports',

@@ -1,6 +1,14 @@
-import { DOCUMENT_CATEGORIES, DOCUMENT_SENDING_REFUSALS, documentHistory, documentSendingRefusal, formatDateTime, type DocumentItem } from '@legarec/contracts';
+import {
+  DOCUMENT_CATEGORIES,
+  DOCUMENT_SENDING_REFUSALS,
+  documentHistory,
+  documentSendingRefusal,
+  formatDate,
+  formatDateTime,
+  type DocumentItem,
+} from '@legarec/contracts';
 import { ApiError, download, saveFile } from '@legarec/platform';
-import { Alerte, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type Ref } from 'react';
 import { Link } from 'react-router';
@@ -25,6 +33,9 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
   const toast = useToast();
   // Why « Envoyer » was refused (question 210), for the document it was asked for: nothing has left.
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
+  // Enlarged across the page, to be read without being downloaded.
+  const [wide, setWide] = useState(false);
+  const { scanned, shareable, sendable, why } = allowed(item);
   const fetchFile = async () => {
     try {
       await saveDocument(item);
@@ -90,11 +101,11 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
       },
     });
   return (
-    <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`}>
+    <aside ref={ref} aria-label="Aperçu du document" className={`${layout.card} ${css.aside}`} data-wide={wide || undefined}>
       <div className={css.back}>
         <Bouton variant="link" size="sm" icon="arrow-left" label="Retour à la liste" onPress={onBack} />
       </div>
-      <DocumentPreview item={item} />
+      <DocumentPreview item={item} wide={wide} />
       <div className={`${layout.stack} ${css.details}`}>
         <div className={layout.text}>
           {/* Reached from the list when the detail is under it: the focus comes here. */}
@@ -105,7 +116,7 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
             {DOCUMENT_CATEGORIES[item.category]} · {item.kind} · {item.size}
           </span>
         </div>
-        <dl className={layout.facts}>
+        <dl className={css.facts}>
           <div>
             <dt>Dossier</dt>
             <dd>
@@ -114,7 +125,7 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
                   {item.debtor}
                 </Link>
               ) : (
-                item.debtor
+                'À classer : aucun dossier'
               )}
             </dd>
           </div>
@@ -127,8 +138,22 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
             <dd>{item.author}</dd>
           </div>
           <div>
+            <dt>Ajouté le</dt>
+            <dd>{formatDate(item.date)}</dd>
+          </div>
+          <div>
             <dt>Statut</dt>
-            <dd>{item.status}</dd>
+            <dd>
+              <Badge label={item.status} tone={item.tone} />
+            </dd>
+          </div>
+          <div>
+            <dt>Antivirus</dt>
+            <dd>{item.state === 'SCANNING' ? 'Analyse en cours' : `${item.state === 'BLOCKED' ? 'Fichier bloqué' : 'Aucune menace'}${on(item.scannedOn)}`}</dd>
+          </div>
+          <div>
+            <dt>Partage</dt>
+            <dd>{[item.sharedOn && `Créancier${on(item.sharedOn)}`, item.visibleToDebtor && 'Débiteur'].filter(Boolean).join(', ') || 'Non partagé'}</dd>
           </div>
           {/* The last sending of the document, once there is one. */}
           {item.tracking !== '—' && (
@@ -138,20 +163,63 @@ export function DocumentDetail({ item, onBack, ref }: Props) {
             </div>
           )}
         </dl>
+        {why && <p className={css.why}>{why}</p>}
         <div className={layout.inline}>
-          <Bouton label="Télécharger" onPress={() => void fetchFile()} />
+          {item.state !== 'BLOCKED' && <Bouton label="Télécharger" disabled={!scanned} onPress={() => void fetchFile()} />}
           {/* To file (06/12/2026): it joins a case; a file blocked by the antivirus joins none. Its key is not the one of the
               history, beside it: two children of the same key would leave one behind. */}
           {!item.caseId && item.state !== 'BLOCKED' && <AttachToCase key={`rattacher-${item.id}`} item={item} />}
           {item.sealedOriginal && <Bouton variant="secondary" label="Original avec code" onPress={fetchOriginal} />}
-          <Bouton variant="secondary" label="Partager au créancier" onPress={share} />
-          <Bouton variant="secondary" label="Envoyer" onPress={send} soon={soon('document-sending')} />
+          {shareable && <Bouton variant="secondary" label="Partager au créancier" onPress={share} />}
+          {sendable && <Bouton variant="secondary" label="Envoyer" onPress={send} soon={soon('document-sending')} />}
+          {scanned && item.kind !== 'DOCX' && (
+            <span className={css.enlarge}>
+              <Bouton
+                variant="secondary"
+                icon={wide ? 'search-minus' : 'eye'}
+                label={wide ? 'Réduire l’aperçu' : 'Agrandir l’aperçu'}
+                onPress={({ currentTarget }) => {
+                  setWide((value) => !value);
+                  // It moves under the list, or back beside it: once there, it is brought into view.
+                  requestAnimationFrame(() => currentTarget.closest('aside')?.scrollIntoView({ block: 'start' }));
+                }}
+              />
+            </span>
+          )}
           <HistoryButton key={item.id} id={item.id} />
         </div>
         {refusal?.id === item.id && <Alerte tone="danger" compact text={`Le document n’est pas parti : ${refusal.text}.`} />}
       </div>
     </aside>
   );
+}
+
+/** « le 12/11/2026 », after what happened that day; nothing without a day. */
+const on = (day: string | null) => (day ? ` · le ${formatDate(day)}` : '');
+
+/** What the API would accept for this document, so that no button leads to a refusal; and, in words, why one is missing. */
+function allowed(item: DocumentItem) {
+  const scanned = item.state !== 'SCANNING' && item.state !== 'BLOCKED';
+  const free = scanned && !!item.caseId && item.canAct && !item.containsAccessCode;
+  return {
+    scanned,
+    shareable: free && !item.sharedOn,
+    sendable: free && item.kind === 'PDF',
+    why:
+      item.state === 'BLOCKED'
+        ? 'L’antivirus a bloqué ce fichier : il ne peut être ni téléchargé, ni partagé, ni envoyé.'
+        : item.caseId && !item.canAct
+          ? 'Lecture seule : ce dossier est suivi par un autre collaborateur.'
+          : !scanned
+            ? 'Le téléchargement, le partage et l’envoi attendent la fin de l’analyse antivirus.'
+            : !item.caseId
+              ? 'Rattachez ce document à un dossier pour le partager ou l’envoyer.'
+              : item.containsAccessCode
+                ? 'Ce document contient le code d’accès du débiteur : il ne peut être ni partagé, ni envoyé.'
+                : item.kind !== 'PDF'
+                  ? 'Seul un PDF part par courrier.'
+                  : null,
+  };
 }
 
 /** Why the API refused to post a document (409), in the words of the firm; null for any other failure. */
@@ -176,7 +244,7 @@ function HistoryButton({ id }: { id: string }) {
         onPress={() => setOpen((value) => !value)}
       />
       {open && (
-        <div id={list} className={layout.grow}>
+        <div id={list} className={css.panel}>
           {!data ? (
             <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} compact />
           ) : (

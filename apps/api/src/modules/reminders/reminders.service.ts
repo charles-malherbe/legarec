@@ -105,9 +105,9 @@ export class RemindersService {
       where: { closedOn: null, ...(actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {}) },
       orderBy: { reference: 'asc' },
       take: 2000,
-      select: { id: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } },
+      select: { id: true, reference: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } },
     });
-    return { items: rows.map((row) => ({ id: row.id, name: row.depositedName ?? row.debtor.name, creditor: row.creditor.name })) };
+    return { items: rows.map((row) => ({ id: row.id, name: row.depositedName ?? row.debtor.name, creditor: row.creditor.name, reference: row.reference })) };
   }
 
   /** Over a cap of the debtor, whatever the creditor, or outside the hours: planned all the same, with the warning. */

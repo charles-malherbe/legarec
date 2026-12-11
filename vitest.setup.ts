@@ -24,6 +24,8 @@ if (typeof window !== 'undefined') {
     unobserve() {}
     disconnect() {}
   };
+  // jsdom lays nothing out, so nothing is ever out of sight.
+  Element.prototype.scrollIntoView ??= () => {};
   // ProseMirror (the editor of the e-mails) asks where the caret is drawn; jsdom draws nothing.
   const empty = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
   const none = () => new DOMRect(0, 0, 0, 0);

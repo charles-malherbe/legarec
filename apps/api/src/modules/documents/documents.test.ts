@@ -395,6 +395,22 @@ describe('the list of documents (06/12/2026)', () => {
     expect((await search('officerB', '', 'state=TO_FILE&size=100')).items.some((entry) => entry.id === loose)).toBe(false);
   });
 
+  it('says what may be done with a document, and what the detail shows of it (11/12/2026)', async () => {
+    const id = await makeCase(test.s.officerA, 'DE-2026-0001');
+    await file(id, 'Pièce du détail.pdf', { shared: true });
+    const seen = async (as: string) => (await search(as, 'Pièce du détail')).items[0];
+    const day = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/u) as string;
+    expect(await seen('officerA')).toMatchObject({ canAct: true, containsAccessCode: false, sharedOn: day, scannedOn: day, visibleToDebtor: false });
+    // The Director only reads it: what the screen must not offer.
+    expect(await seen('director')).toMatchObject({ canAct: false, sharedOn: day });
+    await rows(
+      `INSERT INTO documents (case_id, creditor_id, category, kind, title, original_name, storage_key, size_bytes, sha256, source, uploaded_by_creditor, scan_status)
+       VALUES ($1, $2, 'EVIDENCE', 'PDF', 'Pièce', 'Pièce du créancier DE.pdf', gen_random_uuid()::text, 2048, repeat('0', 64), 'CREDITOR', $2, 'PENDING')`,
+      [id, creditor],
+    );
+    expect((await search('officerA', 'Pièce du créancier DE')).items[0]).toMatchObject({ author: 'Créancier', sharedOn: null, scannedOn: null });
+  });
+
   it('says whose opening of a file the audit notes, as a download, for its preview', async () => {
     const id = await makeCase(test.s.officerA, 'AU-2026-0001');
     const kept = await file(id, 'Pièce suivie.pdf');

@@ -21,6 +21,8 @@ export async function notify(title: string, body: string): Promise<boolean> {
   return true;
 }
 
+/** How long a browser has to start saving a file. */
+const SAVED_MS = 60_000;
 /** File names must be generated identifiers: no personal data, no access code. */
 export function saveFile(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
@@ -28,7 +30,8 @@ export function saveFile(blob: Blob, fileName: string): void {
   link.href = url;
   link.download = fileName;
   link.click();
-  URL.revokeObjectURL(url);
+  // Safari and Firefox read the file after the click: revoked at once, the download fails or is empty.
+  setTimeout(() => URL.revokeObjectURL(url), SAVED_MS);
 }
 
 /**

@@ -1,5 +1,6 @@
-import { getDocument, GlobalWorkerOptions, RenderingCancelledException, type RenderTask } from 'pdfjs-dist';
-import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { getDocument, GlobalWorkerOptions, RenderingCancelledException, type RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
+// The « legacy » build: the other one calls functions (`Map.getOrInsertComputed`, `Math.sumPrecise`) that only the newest browsers have.
+import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 // Loaded with the first preview only (a chunk of its own); the worker comes from the site itself (script-src 'self').
 GlobalWorkerOptions.workerSrc = worker;

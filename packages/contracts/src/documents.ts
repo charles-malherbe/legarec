@@ -50,6 +50,16 @@ export const documentItem = z.object({
    * on another's), or none (to be filed). Its preview then waits for « Afficher l’aperçu ».
    */
   auditedReading: z.boolean(),
+  /** This person acts on its case: it may be shared or posted. False for one to file, or of a case only read (the Director). */
+  canAct: z.boolean(),
+  /** Neither shared nor posted: it carries the access code of the debtor, as the API would answer. */
+  containsAccessCode: z.boolean(),
+  /** Since when the creditor sees it; null: not shared. */
+  sharedOn: z.iso.date().nullable(),
+  /** The debtor sees it in their own space. */
+  visibleToDebtor: z.boolean(),
+  /** When the antivirus answered; null while it has not. */
+  scannedOn: z.iso.date().nullable(),
 });
 export type DocumentItem = z.infer<typeof documentItem>;
 export const documentSort = z.enum(['date', 'name']);

@@ -40,15 +40,15 @@
       Cabinet de recouvrement amiable<br>
       {{firm.address}}<br>
       {{firm.phone}}<br>
-      SIREN {{firm.siren}}<br>
-      TVA intracommunautaire {{firm.vat}}
+      SIREN {{sirenOf firm.siren}}<br>
+      TVA intracommunautaire {{vatOf firm.vat}}
     </div>
     <div class="party">
       <h3>Client</h3>
       <div class="name">{{client.legalName}}</div>
       {{#each client.address}}{{this}}<br>{{/each}}
-      {{#if client.siren}}SIREN {{client.siren}}<br>{{/if}}
-      {{#if client.vatNumber}}TVA intracommunautaire {{client.vatNumber}}{{/if}}
+      {{#if client.siren}}SIREN {{sirenOf client.siren}}<br>{{/if}}
+      {{#if client.vatNumber}}TVA intracommunautaire {{vatOf client.vatNumber}}{{/if}}
     </div>
   </div>
   {{#if subject}}<div class="box"><p>{{subject}}</p></div>{{/if}}
