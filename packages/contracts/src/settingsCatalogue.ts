@@ -393,6 +393,13 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('pbx', 'Standard téléphonique · 3CX', 'Appels sortants et entrants, enregistrements et statuts des gestionnaires passent par 3CX.', [
+            // A mode like the SMS (11/12/2026): « Simulé » until it is changed, real only in production with the keys.
+            select(
+              'mode',
+              'Mode de la téléphonie',
+              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est copié. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
+              SERVICE_MODE_OPTIONS.simulated,
+            ),
             // Typed in Secrets et clés with the two keys of 3CX (05/12/2026).
             value('instance-link', 'Adresse du standard 3CX', '', 'Se saisit dans Secrets et clés, avec les clés de 3CX'),
             value('number', 'Numéro principal', '', '01 87 88 02 98'),
