@@ -1,4 +1,4 @@
-import { caseDetail, companyName, emailText, formatCents, formatDate, fullName, type CaseDetail } from '@legarec/contracts';
+import { addressParts, caseDetail, companyName, emailText, formatCents, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, EtatListe, LienTelephone, Onglets, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
 import { useState } from 'react';
@@ -28,6 +28,8 @@ import { ReminderForm } from './ReminderForm';
 import { EmailLink } from '../../app/EmailLink';
 
 type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
+/** The name the API gives when no contact person is known. */
+const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
 const SLUGS: Record<Tab, string> = { overview: 'vue-d-ensemble', invoices: 'factures', history: 'historique', exchanges: 'echanges', documents: 'documents' };
 /** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
@@ -82,7 +84,9 @@ function CaseView({ data }: { data: CaseDetail }) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const creditorName = companyName(data.creditor);
   const officerName = data.officer && fullName(data.officer);
-  const contactName = fullName(data.mainContact.name);
+  // No contact person known: the card says nothing rather than « Aucun INTERLOCUTEUR » (11/12/2026).
+  const contactName = data.mainContact.name === NO_CONTACT ? '' : fullName(data.mainContact.name);
+  const address = addressParts(data.mainContact.address);
   const initials = initialsOf(data.name);
   const tabs: [Tab, string, number?][] = [
     ['overview', 'Vue d’ensemble'],
@@ -177,7 +181,11 @@ function CaseView({ data }: { data: CaseDetail }) {
           style={{ paddingBlock: 'var(--sp-3)', borderTop: '1px solid var(--surface-3)', background: 'var(--surface-2)' }}
         >
           <span>
-            <strong>{contactName}</strong> <span className={layout.muted}>· {[data.mainContact.title, 'contact principal'].filter(Boolean).join(', ')}</span>
+            {contactName && <strong>{contactName}</strong>}{' '}
+            <span className={layout.muted}>
+              {contactName ? '· ' : ''}
+              {[data.mainContact.title, contactName ? 'contact principal' : 'Contact principal non renseigné'].filter(Boolean).join(', ')}
+            </span>
           </span>
           {data.contacts.map((contact) => (
             <span key={contact.id} className={layout.inline}>
@@ -376,10 +384,12 @@ function CaseView({ data }: { data: CaseDetail }) {
           ))}
           <Carte title="Contact principal">
             <div className={layout.stack}>
-              <div className={layout.text}>
-                <strong>{contactName}</strong>
-                <span className={layout.muted}>{data.mainContact.title}</span>
-              </div>
+              {(contactName || data.mainContact.title) && (
+                <div className={layout.text}>
+                  {contactName && <strong>{contactName}</strong>}
+                  {data.mainContact.title && <span className={layout.muted}>{data.mainContact.title}</span>}
+                </div>
+              )}
               <dl className={layout.stacked}>
                 <div>
                   <dt>Téléphone</dt>
@@ -395,13 +405,29 @@ function CaseView({ data }: { data: CaseDetail }) {
                 </div>
                 <div>
                   <dt>Adresse</dt>
-                  <dd>{data.mainContact.address}</dd>
+                  {/* The street, then the postal code and the town, never all in capitals (11/12/2026). */}
+                  <dd className={layout.text}>
+                    {address.address ? <span>{softCapitals(address.address)}</span> : null}
+                    {address.postalCode || address.city ? <span>{[address.postalCode, softCapitals(address.city)].filter(Boolean).join(' ')}</span> : null}
+                    {!address.address && !address.city ? '—' : null}
+                  </dd>
                 </div>
               </dl>
               {data.canAct && (
                 <div className={layout.inline}>
-                  <Bouton variant="secondary" label="Appeler" ariaLabel={`Appeler ${contactName}`} onPress={() => startCall(data.mainContact.phone)} />
-                  <Bouton variant="secondary" label="E-mail" ariaLabel={`E-mail : ${contactName}`} onPress={() => writeEmail(null)} soon={soon('emails')} />
+                  <Bouton
+                    variant="secondary"
+                    label="Appeler"
+                    ariaLabel={`Appeler ${contactName || companyName(data.name)}`}
+                    onPress={() => startCall(data.mainContact.phone)}
+                  />
+                  <Bouton
+                    variant="secondary"
+                    label="E-mail"
+                    ariaLabel={`E-mail : ${contactName || companyName(data.name)}`}
+                    onPress={() => writeEmail(null)}
+                    soon={soon('emails')}
+                  />
                 </div>
               )}
             </div>

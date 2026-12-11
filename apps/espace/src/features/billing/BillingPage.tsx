@@ -1,5 +1,8 @@
 import {
   billingData,
+  type BillingPeriod,
+  billingPeriodDays,
+  billingStatistics,
   BILLING_MODEL_OF,
   billingTotals,
   companyName,
@@ -25,15 +28,18 @@ import {
   templatesData,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, PageHeader, Tableau, Toolbar, useConfirm, usePages, useToast } from '@legarec/ui';
-import { useEffect, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ApiError } from '../../app/api';
+import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import { ContractTermField } from './BillingFields';
 import css from './Billing.module.css';
 import { CONTRACT_TERMS, TYPES } from './templates';
+import { type Focus, inFocus, invoiceFigures } from './billingFigures';
+import { PeriodBar } from './PeriodBar';
 import { useBillingPdf, useSendDocument } from './billingPdf';
 import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList, FIRM_LABELS } from './CreditNotes';
 
@@ -42,6 +48,8 @@ const TABS: [BillingType, string][] = [
   ['QUOTE', 'Devis'],
   ['CONTRACT', 'Contrats'],
 ];
+/** Their library of charts is heavy: read when the page opens. */
+const BillingCharts = lazy(() => import('./BillingCharts'));
 /** Tab and type « Avoir », added after the others (question 69, V4). */
 type Kind = BillingType | 'CREDIT_NOTE';
 const LIST_TABS: [Kind, string][] = [...TABS, ['CREDIT_NOTE', 'Avoirs']];
@@ -119,11 +127,26 @@ type Seed = {
 };
 type Row = BillingData['documents'][number] & { draft?: BillingDraft };
 
+const LoadingCard = () => (
+  <div className={layout.card}>
+    <EtatListe kind="loading" />
+  </div>
+);
+
 export function BillingPage() {
   const toast = useToast();
   const { fetchPdf, pending } = useBillingPdf();
   const sending = useSendDocument();
   const { data, isPending, error, refetch } = useApi(billingData, '/billing');
+  const [{ period, back }, setPeriod] = useState<{ period: BillingPeriod; back: number }>({ period: 'year', back: 0 });
+  const statisticsPath = `/billing/statistics?period=${period}&back=${back}`;
+  // The figures of the former period stay while those of the next one are read, rather than the page jumping.
+  const statistics = useQuery({ queryKey: [statisticsPath], queryFn: () => api(billingStatistics, statisticsPath), placeholderData: keepPreviousData });
+  /** The invoices a figure counts, shown alone in the list. */
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [jump, setJump] = useState(0);
+  const list = useRef<HTMLDivElement>(null);
+  const creator = useRef<HTMLDivElement>(null);
   // Read with the page, so that a model hidden in Paramètres › Modèles is never offered, even for an instant.
   // A model removed there is no longer in the list (05/12/2026): it is not offered either.
   const listed = useApi(templatesData, '/templates').data?.items;
@@ -139,13 +162,36 @@ export function BillingPage() {
     if (prefill) void navigate(location.pathname + location.search, { replace: true, state: null });
   }, [prefill, navigate, location.pathname, location.search]);
   const [creating, setCreating] = useState(true);
-  const [tab, setTab] = useState<Kind>(prefill ? 'CREDIT_NOTE' : 'INVOICE');
+  const [tab, setTabOnly] = useState<Kind>(prefill ? 'CREDIT_NOTE' : 'INVOICE');
   const [query, setQuery] = useState('');
   const [client, setClient] = useState('all');
   const [status, setStatus] = useState('all');
   const [seed, setSeed] = useState<Seed>(
     prefill ? { key: 0, type: 'CREDIT_NOTE', invoice: prefill.invoice, reason: prefill.reason, commission: prefill.commission } : { key: 0, type: 'INVOICE' },
   );
+  const setTab = (next: Kind) => {
+    setTabOnly(next);
+    setFocus(null);
+  };
+  /** The list, on these rows alone, brought into view. */
+  const showList = (next: { tab: Kind; focus?: Focus; client?: string }) => {
+    setTabOnly(next.tab);
+    setFocus(next.focus ?? null);
+    setClient(next.client ?? 'all');
+    setStatus('all');
+    setQuery('');
+    setJump(jump + 1);
+  };
+  useEffect(() => {
+    if (jump > 0) list.current?.scrollIntoView({ block: 'start' });
+  }, [jump]);
+  // The statistics stand above the creator: opened on a document, it comes into view.
+  const opened = seed.key > 0 || prefill !== null;
+  const loaded = data !== undefined;
+  useEffect(() => {
+    if (opened && loaded) creator.current?.scrollIntoView({ block: 'start' });
+  }, [opened, loaded, seed.key]);
+  const today = todayInParis();
   const credits = creditNoteRows(useApi(creditNotesData, '/credit-notes').data);
   const change = useChange();
   const confirm = useConfirm();
@@ -189,11 +235,12 @@ export function BillingPage() {
   const rows = documents.filter(
     (item) =>
       item.type === tab &&
+      (!focus || (!item.draft && inFocus(item, focus, today))) &&
       (client === 'all' || item.client === client) &&
       (status === 'all' || item.status === status) &&
       matches(query, item.number, item.client, item.idLine, item.subject),
   );
-  const pages = usePages(rows, 'documents', 'Pagination des documents', [tab, client, status, query].join('|'));
+  const pages = usePages(rows, 'documents', 'Pagination des documents', [tab, client, status, query, focus?.label].join('|'));
   const state = listState({
     pending: isPending,
     error,
@@ -212,7 +259,10 @@ export function BillingPage() {
         loading={isPending}
         description="Factures, devis et contrats du cabinet envers ses créanciers et prospects · créés à partir de modèles"
         statsLabel="Facturation du cabinet"
-        stats={data?.stats ?? []}
+        stats={[
+          ...(statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : []),
+          ...(data?.stats ?? []),
+        ]}
         actions={[
           { label: 'Modèles', href: '/parametres/modeles' },
           { label: 'Reversements', href: '/facturation/reversements' },
@@ -225,69 +275,100 @@ export function BillingPage() {
           },
         ]}
       />
+      <PeriodBar
+        period={period}
+        back={back}
+        label={billingPeriodDays(period, back, today).label}
+        onChange={(next, shift) => {
+          setPeriod({ period: next, back: shift });
+          // The invoices of another period are no longer those of the figure.
+          if (focus?.kind === 'issued' || focus?.kind === 'settled') setFocus(null);
+        }}
+      />
+      {statistics.data && !statistics.error ? (
+        <Suspense fallback={<LoadingCard />}>
+          <BillingCharts data={statistics.data} onCreditor={(name) => showList({ tab: 'INVOICE', client: name })} />
+        </Suspense>
+      ) : statistics.error ? (
+        <div className={layout.card}>
+          <EtatListe kind="error" title="Statistiques indisponibles" onAction={() => void statistics.refetch()} />
+        </div>
+      ) : (
+        <LoadingCard />
+      )}
       {!data && (
         <div className={layout.card}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
         </div>
       )}
-      {data && creating && (
-        <Creator
-          hiddenModels={hiddenModels}
-          key={`${seed.key}`}
-          data={data}
-          seed={seed}
-          onClose={() => setCreating(false)}
-          onIssued={() => {
-            setCreating(false);
-            setTab('CREDIT_NOTE');
-          }}
-        />
-      )}
+      <div ref={creator} className={css.target} hidden={!(data && creating)}>
+        {data && creating && (
+          <Creator
+            hiddenModels={hiddenModels}
+            key={`${seed.key}`}
+            data={data}
+            seed={seed}
+            onClose={() => setCreating(false)}
+            onIssued={() => {
+              setCreating(false);
+              setTab('CREDIT_NOTE');
+            }}
+          />
+        )}
+      </div>
       {settling && <Settlement key={settling.id} row={settling} onClose={() => setSettling(null)} />}
       {deciding && <Decision key={`${deciding.row.id}-${deciding.answer}`} row={deciding.row} answer={deciding.answer} onClose={() => setDeciding(null)} />}
-      <Toolbar
-        label="Filtrer les documents"
-        tabsLabel="Type de document"
-        placeholder="N°, client, SIREN…"
-        query={query}
-        onQuery={setQuery}
-        tabs={LIST_TABS.map(([id, label]) => ({
-          label,
-          count: id === 'CREDIT_NOTE' ? credits.length : documents.filter((item) => item.type === id).length,
-          selected: id === tab,
-          pick: () => {
-            setTab(id);
-            setStatus('all');
-          },
-        }))}
-        filters={[
-          {
-            label: 'Client',
-            value: client,
-            options: [
-              { value: 'all', label: 'Tous les clients' },
-              ...[...new Set(tab === 'CREDIT_NOTE' ? credits.map((item) => item.client) : documents.map((item) => item.client))].map((value) => ({
-                value,
-                label: companyName(value),
-              })),
-            ],
-            onChange: setClient,
-          },
-          {
-            label: 'Statut',
-            value: status,
-            options: [
-              { value: 'all', label: 'Tous les statuts' },
-              ...[
-                ...new Set(
-                  tab === 'CREDIT_NOTE' ? credits.map((item) => item.status) : documents.filter((item) => item.type === tab).map((item) => item.status),
-                ),
-              ].map((value) => ({ value, label: value })),
-            ],
-            onChange: setStatus,
-          },
-        ]}
-      />
+      <div ref={list} className={css.target}>
+        <Toolbar
+          label="Filtrer les documents"
+          tabsLabel="Type de document"
+          placeholder="N°, client, SIREN…"
+          query={query}
+          onQuery={setQuery}
+          tabs={LIST_TABS.map(([id, label]) => ({
+            label,
+            count: id === 'CREDIT_NOTE' ? credits.length : documents.filter((item) => item.type === id).length,
+            selected: id === tab,
+            pick: () => {
+              setTab(id);
+              setStatus('all');
+            },
+          }))}
+          filters={[
+            {
+              label: 'Client',
+              value: client,
+              options: [
+                { value: 'all', label: 'Tous les clients' },
+                ...[...new Set(tab === 'CREDIT_NOTE' ? credits.map((item) => item.client) : documents.map((item) => item.client))].map((value) => ({
+                  value,
+                  label: companyName(value),
+                })),
+              ],
+              onChange: setClient,
+            },
+            {
+              label: 'Statut',
+              value: status,
+              options: [
+                { value: 'all', label: 'Tous les statuts' },
+                ...[
+                  ...new Set(
+                    tab === 'CREDIT_NOTE' ? credits.map((item) => item.status) : documents.filter((item) => item.type === tab).map((item) => item.status),
+                  ),
+                ].map((value) => ({ value, label: value })),
+              ],
+              onChange: setStatus,
+            },
+          ]}
+        />
+      </div>
+      {focus && (
+        <div role="status" className={layout.inline}>
+          <Badge label={focus.label} tone="marine" size="md" />
+          <Bouton variant="secondary" size="sm" icon="x" label="Afficher toutes les factures" onPress={() => setFocus(null)} />
+        </div>
+      )}
       {tab === 'CREDIT_NOTE' ? (
         <CreditNotesList
           query={query}
@@ -297,7 +378,11 @@ export function BillingPage() {
           onClear={() => setQuery('')}
         />
       ) : (
-        <Carte title={TABS.find(([id]) => id === tab)?.[1]} description={`${rows.length} documents`} padding="none">
+        <Carte
+          title={TABS.find(([id]) => id === tab)?.[1]}
+          description={rows.length > 1 ? `${rows.length} documents` : `${rows.length} document`}
+          padding="none"
+        >
           <Tableau
             caption="Documents"
             hideCaption

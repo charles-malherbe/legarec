@@ -97,8 +97,9 @@ export class MailboxesController {
       const found = replies.find((item) => item.mailboxId === mailboxId);
       return found ? { text: found.text, until: found.until ? found.until.toISOString().slice(0, 10) : null } : null;
     };
-    const requests = await tx.$queryRaw<{ id: string; holder: string; local: string; requested_by: string }[]>`
-      SELECT r.id, h.first_name || ' ' || h.last_name AS holder, r.local, b.first_name || ' ' || b.last_name AS requested_by
+    const requests = await tx.$queryRaw<{ id: string; holder: string; local: string; requested_by: string; taken: boolean }[]>`
+      SELECT r.id, h.first_name || ' ' || h.last_name AS holder, r.local, b.first_name || ' ' || b.last_name AS requested_by,
+        EXISTS (SELECT 1 FROM mailboxes m WHERE m.address = (r.local || ${DOMAIN})::citext AND m.removed_at IS NULL) AS taken
       FROM mailbox_requests r JOIN users h ON h.id = r.user_id JOIN users b ON b.id = r.requested_by
       WHERE r.status = 'OPEN' ORDER BY r.created_at`;
     // Those of the team whose address has no mailbox yet (made, being made, or found at OVH), and none asked for.
@@ -132,10 +133,11 @@ export class MailboxesController {
         removable: !box.protected && !box.held && (!box.removing || box.ovh_state === 'FAILED'),
         redirections: redirections.filter((item) => item.mailboxId === box.id).map(({ id, target }) => ({ id, to: target })),
         autoReply: replyOf(box.id),
+        passwordChangedOn: box.password_changed_at ? moment(box.password_changed_at) : null,
       })),
       sizes: MAILBOX_SIZES,
       holders,
-      requests: requests.map(({ id, holder, local, requested_by }) => ({ id, holder, local, requestedBy: requested_by })),
+      requests: requests.map(({ id, holder, local, requested_by, taken }) => ({ id, holder, local, requestedBy: requested_by, taken })),
       history: history.map((entry) => ({
         id: entry.id,
         when: moment(entry.occurred_at),

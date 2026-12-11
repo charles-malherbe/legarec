@@ -1,4 +1,4 @@
-import { companyName } from '@legarec/contracts';
+import { companyName, vatText } from '@legarec/contracts';
 import { findCompany, type CompanyRecord } from '@legarec/platform';
 import { useState } from 'react';
 import { Bouton } from './Bouton';
@@ -55,7 +55,7 @@ export function FicheSirene({ number, onUse, intro, useLabel, askLabel = 'Cherch
       <span className={css.text}>
         <span className={css.strong}>{companyName(record.name)}</span>
         <span>
-          {record.line}, {record.postalCode} {record.city} · TVA {record.vatNumber}
+          {record.line}, {record.postalCode} {record.city} · TVA {vatText(record.vatNumber)}
         </span>
         {(record.legalForm || record.manager) && <span>{[record.legalForm, record.manager].filter(Boolean).join(' · ')}</span>}
         {record.sector && <span>Secteur : {record.sector}</span>}

@@ -9,6 +9,10 @@ import {
   type Agent,
   type BillingData,
   type BillingDraft,
+  type BillingPeriod,
+  billingPeriodDays,
+  type BillingStatistics,
+  billingStatisticsQuery,
   billingTotals,
   COMMERCIAL_SUBJECTS,
   commercialStatus,
@@ -16,6 +20,7 @@ import {
   CONTRACT_TEMPLATES,
   MANUAL_INVOICE_TEMPLATES,
   QUOTE_TEMPLATES,
+  monthsAfter,
   readContractTerms,
   todayInParis,
   type Member,
@@ -42,7 +47,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
-import { correctedStatus } from './creditNotes';
+import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
 import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
@@ -440,7 +445,16 @@ const doc = (
   duration: string | null,
   status: string,
   tone: BillingData['documents'][number]['tone'],
-  manual?: { dueOn?: string; left?: number; settleable?: boolean; validUntil?: string | null; decidable?: boolean; idLine?: string; toProspect?: boolean },
+  manual?: {
+    dueOn?: string;
+    settledOn?: string;
+    left?: number;
+    settleable?: boolean;
+    validUntil?: string | null;
+    decidable?: boolean;
+    idLine?: string;
+    toProspect?: boolean;
+  },
 ): BillingData['documents'][number] => ({
   id: number,
   type,
@@ -456,16 +470,23 @@ const doc = (
   ...manual,
 });
 const seedDocuments = () => [
-  doc('FA-2026-0117', 'INVOICE', 'Énergies Rhône', '626 018 154', 'Commission octobre 2026', '2026-11-02', 984528, null, 'Payée', 'success'),
-  doc('FA-2026-0116', 'INVOICE', 'Matériaux Delta', '401 228 975', 'Commission octobre 2026', '2026-11-02', 531264, null, 'Déduite du reversement', 'success'),
-  doc('FA-2026-0115', 'INVOICE', 'Médiatel', '183 016 617', 'Commission octobre 2026', '2026-11-02', 390240, null, 'Envoyée', 'marine'),
+  doc('FA-2026-0117', 'INVOICE', 'Énergies Rhône', '626 018 154', 'Commission octobre 2026', '2026-11-02', 984528, null, 'Payée', 'success', {
+    settledOn: '2026-11-15',
+  }),
+  doc('FA-2026-0116', 'INVOICE', 'Matériaux Delta', '401 228 975', 'Commission octobre 2026', '2026-11-02', 531264, null, 'Déduite du reversement', 'success', {
+    settledOn: '2026-11-15',
+  }),
+  doc('FA-2026-0115', 'INVOICE', 'Médiatel', '183 016 617', 'Commission octobre 2026', '2026-11-02', 390240, null, 'Envoyée', 'marine', { left: 390240 }),
   // Typed by hand (question 298): due 30 days after, settled by hand.
   doc('FA-2026-0114', 'INVOICE', 'TransAlp Leasing', '418 609 137', 'Refacturation de frais de procédure', '2026-10-28', 128400, null, 'En retard', 'danger', {
     dueOn: '2026-11-27',
     left: 128400,
     settleable: true,
   }),
-  doc('FA-2026-0113', 'INVOICE', 'Crédit Horizon', '199 603 085', 'Commission septembre 2026', '2026-10-02', 219600, null, 'En retard', 'danger'),
+  doc('FA-2026-0113', 'INVOICE', 'Crédit Horizon', '199 603 085', 'Commission septembre 2026', '2026-10-02', 219600, null, 'En retard', 'danger', {
+    dueOn: '2026-11-01',
+    left: 219600,
+  }),
   // Quotes and contracts (question 299): the answer of the client noted by hand.
   doc('DE-2026-0042', 'QUOTE', 'Boulangeries Rivaud', '', 'Recouvrement amiable', '2026-11-18', 1224000, null, 'En attente', 'warning', {
     idLine: 'Prospect',
@@ -564,6 +585,113 @@ const seedDocuments = () => [
   ),
 ];
 let documents = seedDocuments();
+function billingFigures(period: BillingPeriod, back: number): BillingStatistics {
+  const today = todayInParis();
+  const days = billingPeriodDays(period, back, today);
+  const invoices = documents.flatMap((item) => {
+    if (item.type !== 'INVOICE' || item.amount === null) return [];
+    const left = leftOnInvoice(item.number) ?? item.left ?? 0;
+    const due = !item.settledOn && left > 0 ? left : 0;
+    return [
+      {
+        client: item.client,
+        issuedOn: item.date,
+        net: Math.round(item.amount / 1.2),
+        gross: item.amount,
+        settledOn: item.settledOn ?? '',
+        dueOn: item.dueOn,
+        due,
+      },
+    ];
+  });
+  const notes = creditNotesIssued();
+  // Signed: a credit note takes off what it corrects, in the period it is issued.
+  const issued = [...invoices, ...notes.map((item) => ({ ...item, net: -item.net, gross: -item.gross }))];
+  const sum = <T>(list: readonly T[], of: (item: T) => number) => list.reduce((total, item) => total + of(item), 0);
+  const between = (day: string, from: string, to: string) => day >= from && day <= to;
+  const during = (day: string) => between(day, days.from, days.to);
+  const before = (day: string) => between(day, days.previousFrom, days.previousTo);
+  const settled = invoices.filter((item) => during(item.settledOn));
+  const byHand = settled.filter((item) => item.dueOn);
+  const due = invoices.filter((item) => item.due > 0);
+  const late = due.filter((item) => item.dueOn && item.dueOn < today);
+  const credited = notes.filter((item) => during(item.issuedOn));
+  const last = `${(days.to < today ? days.to : today).slice(0, 7)}-01`;
+  return {
+    from: days.from,
+    to: days.to,
+    label: days.label,
+    inLabel: days.inLabel,
+    previousLabel: days.previousLabel,
+    invoiced: {
+      net: sum(
+        issued.filter((item) => during(item.issuedOn)),
+        (item) => item.net,
+      ),
+      gross: sum(
+        issued.filter((item) => during(item.issuedOn)),
+        (item) => item.gross,
+      ),
+      count: invoices.filter((item) => during(item.issuedOn)).length,
+      previous: sum(
+        issued.filter((item) => before(item.issuedOn)),
+        (item) => item.net,
+      ),
+    },
+    collected: {
+      amount: sum(settled, (item) => item.gross),
+      count: settled.length,
+      previous: sum(
+        invoices.filter((item) => before(item.settledOn)),
+        (item) => item.gross,
+      ),
+    },
+    creditNotes: { net: sum(credited, (item) => item.net), count: credited.length },
+    due: { amount: sum(due, (item) => item.due), count: due.length },
+    late: { amount: sum(late, (item) => item.due), count: late.length },
+    delay: {
+      days: byHand.length ? Math.round(sum(byHand, (item) => Date.parse(item.settledOn) - Date.parse(item.issuedOn)) / byHand.length / 86_400_000) : null,
+      count: byHand.length,
+    },
+    months: Array.from({ length: 12 }, (_, index) => {
+      const month = monthsAfter(last, index - 11);
+      const inMonth = (day: string) => day.slice(0, 7) === month.slice(0, 7);
+      return {
+        month,
+        invoiced: sum(
+          issued.filter((item) => inMonth(item.issuedOn)),
+          (item) => item.gross,
+        ),
+        collected: sum(
+          invoices.filter((item) => inMonth(item.settledOn)),
+          (item) => item.gross,
+        ),
+      };
+    }),
+    creditors: [...new Set(issued.map((item) => item.client))]
+      .map((name) => ({
+        id: name,
+        name,
+        invoiced: sum(
+          issued.filter((item) => item.client === name && during(item.issuedOn)),
+          (item) => item.gross,
+        ),
+        collected: sum(
+          settled.filter((item) => item.client === name),
+          (item) => item.gross,
+        ),
+        due: sum(
+          due.filter((item) => item.client === name),
+          (item) => item.due,
+        ),
+      }))
+      .filter(
+        ({ name, due: owed }) =>
+          owed > 0 || issued.some((item) => item.client === name && during(item.issuedOn)) || settled.some((item) => item.client === name),
+      )
+      .sort((a, b) => b.invoiced - a.invoiced || b.due - a.due),
+  };
+}
 /** Drafts of invoice typed by hand: their author's alone (question 298). */
 let billingDrafts: BillingDraft[] = [];
 let nextInvoice = 118;
@@ -1229,14 +1357,20 @@ export const steeringHandlers = [
           CONTRACT: `CT-2026-${String(nextContract).padStart(4, '0')}`,
         },
         stats: [
-          { label: 'Facturé en 2026', value: '131 860 € HT', sub: 'commissions et frais refacturés' },
-          { label: 'Facturé en novembre', value: '15 627 € HT', sub: '5 factures de commission' },
-          { label: 'À encaisser', value: '3 480 €', sub: '2 factures en retard', tone: 'danger' },
           { label: 'Devis en attente', value: '2 · 12 876 €', sub: 'réponse du client à noter', tone: 'warning' },
           { label: 'Contrats', value: '5 actifs', sub: '1 à renouveler, 1 à signer' },
         ],
       }),
     ),
+  ),
+  // « Statistiques »: counted from the invoices listed and the credit notes issued, as `app.billing_statistics`.
+  http.get(
+    '/api/billing/statistics',
+    guarded<Info>(canAccessBilling, ({ request }) => {
+      const asked = billingStatisticsQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+      if (!asked.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      return HttpResponse.json(billingFigures(asked.data.period, asked.data.back));
+    }),
   ),
   // « Créer depuis un modèle › Facture » (question 298): a draft without a number, or the invoice issued, due in 30 days.
   http.post(
@@ -1335,7 +1469,9 @@ export const steeringHandlers = [
       const item = documents.find((entry) => entry.id === params.id && entry.type === 'INVOICE');
       if (!item) return notFound();
       if (!item.settleable || item.left !== body.expectedLeft) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
-      documents = documents.map((entry) => (entry === item ? { ...entry, status: 'Réglée', tone: 'success' as const, settleable: false } : entry));
+      documents = documents.map((entry) =>
+        entry === item ? { ...entry, status: 'Réglée', tone: 'success' as const, settleable: false, settledOn: body.paidOn } : entry,
+      );
       return done();
     }),
   ),

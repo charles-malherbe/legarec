@@ -109,7 +109,7 @@ describe('the mailboxes', () => {
       test.s.manager,
     ]);
     const before = await list();
-    expect(before.requests).toContainEqual({ id: request!.id, holder: 'Nadia Kaci', local: name, requestedBy: expect.any(String) });
+    expect(before.requests).toContainEqual({ id: request!.id, holder: 'Nadia Kaci', local: name, requestedBy: expect.any(String), taken: false });
     expect(before.holders.map((item) => item.id)).not.toContain(userId);
     // The address and the holder come from the request, whatever the screen sends.
     const answer = await create('director', { local: 'autre', requestId: request!.id });
@@ -315,6 +315,27 @@ describe('the mailboxes read at OVH every night (question 239)', () => {
     // Not twice.
     await call('director', 'POST', `/${box.id}/password`);
     expect([...(await worker.run()), ...(await worker.run())]).toEqual([]);
+  });
+
+  it('close the request of a collaborator whose mailbox OVH already had (11/12/2026)', async () => {
+    const name = local();
+    const { rows: invited } = await test.database.admin.query<{ id: string }>(
+      "INSERT INTO users (role, status, first_name, last_name, email, invited_by, invited_at) VALUES ('CLAIMS_OFFICER', 'INVITED', 'Léa', 'Roux', $1, $2, now()) RETURNING id",
+      [`${name}@legarec.fr`, test.s.manager],
+    );
+    const [request] = await rows<{ id: string }>('INSERT INTO mailbox_requests (user_id, local, requested_by) VALUES ($1, $2, $3) RETURNING id', [
+      invited[0]!.id,
+      name,
+      test.s.manager,
+    ]);
+    expect((await list()).requests.map((item) => item.id)).toContain(request!.id);
+    worker.mailboxes.accounts.set(name, { password: 'inconnu', sizeMb: 5000 });
+    await census();
+    // The mailbox is theirs, and their request leaves the list: nothing is left to create nor to refuse.
+    expect(await boxOf(`${name}@legarec.fr`)).toMatchObject({ kind: 'MEMBER', holder: 'Léa Roux' });
+    expect((await list()).requests.map((item) => item.id)).not.toContain(request!.id);
+    expect(await rows('SELECT status FROM mailbox_requests WHERE id = $1', [request!.id])).toEqual([{ status: 'DONE' }]);
+    expect((await call('director', 'DELETE', `/requests/${request!.id}`)).status).toBe(404);
   });
 
   it('say a mailbox whose creation failed but that OVH has needs a new password', async () => {

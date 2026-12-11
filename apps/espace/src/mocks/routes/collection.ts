@@ -489,7 +489,7 @@ export const collectionHandlers = [
       HttpResponse.json({
         items: readable(session)
           .filter((item) => actsOn(session, item.id))
-          .map(({ id, name, creditor }) => ({ id, name, creditor })),
+          .map(({ id, name, creditor, reference }) => ({ id, name, creditor, reference })),
       }),
     ),
   ),

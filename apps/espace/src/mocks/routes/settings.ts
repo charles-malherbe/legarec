@@ -225,7 +225,9 @@ type OwnImage = { on: string; status: 'PENDING' | 'CLEAN'; since: number };
 let signerChosen: string | null = null;
 let signatureImages = new Map<string, OwnImage[]>();
 const imagesOf = (directorId: string) =>
-  (signatureImages.get(directorId) ?? []).map((image) => (image.status === 'PENDING' && Date.now() - image.since >= 2_000 ? Object.assign(image, { status: 'CLEAN' as const }) : image));
+  (signatureImages.get(directorId) ?? []).map((image) =>
+    image.status === 'PENDING' && Date.now() - image.since >= 2_000 ? Object.assign(image, { status: 'CLEAN' as const }) : image,
+  );
 const withImage = (directorId: string) => imagesOf(directorId).some((image) => image.status === 'CLEAN');
 const firmSigner = () => DIRECTORS.find((item) => item.id === signerChosen) ?? DIRECTORS[0]!;
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
@@ -546,7 +548,13 @@ export const settingsHandlers = [
         holders: [{ id: 'nf', name: 'Nadia Faure' }].filter((item) => !boxes.some((entry) => entry.holder === item.name && !entry.removing)),
         history: boxHistory,
         // As the contract says: the account behind a request stays in the simulation.
-        requests: mailboxRequests().map(({ id, holder, local, requestedBy }) => ({ id, holder, local, requestedBy })),
+        requests: mailboxRequests().map(({ id, holder, local, requestedBy }) => ({
+          id,
+          holder,
+          local,
+          requestedBy,
+          taken: boxes.some((box) => box.address === `${local}@legarec.fr`),
+        })),
       }),
     ),
   ),

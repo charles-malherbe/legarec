@@ -2,7 +2,10 @@ import {
   billingData,
   billingPdfAsked,
   billingRecipients,
+  billingPeriodDays,
   billingSaved,
+  billingStatistics,
+  billingStatisticsQuery,
   billingTotals,
   COMMERCIAL_SUBJECTS,
   commercialStatus,
@@ -14,7 +17,7 @@ import {
   readContractTerms,
   REQUEST_BODIES,
 } from '@legarec/contracts';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiConflictResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
@@ -51,12 +54,26 @@ interface Read {
   }[];
   drafts: { id: string; templateId: string; creditorId: string; lines: { label: string; quantity: number; unit_cents: number }[]; updatedAt: string }[];
   nextInvoice: string;
-  yearNet: number;
-  yearCount: number;
-  monthNet: number;
-  monthCount: number;
-  dueGross: number;
+}
+/** As `app.billing_statistics` reads them. */
+interface Figures {
+  invoicedNet: number;
+  invoicedGross: number;
+  invoices: number;
+  invoicedBefore: number;
+  creditedNet: number;
+  creditNotes: number;
+  collected: number;
+  settled: number;
+  collectedBefore: number;
+  delayDays: number | null;
+  delayCount: number;
+  due: number;
   dueCount: number;
+  late: number;
+  lateCount: number;
+  months: { month: string; invoiced: number; collected: number }[];
+  creditors: { id: string; invoiced: number; collected: number; due: number }[];
 }
 type Line = { label: string; quantity: number; unit_cents: number };
 type Prospect = { name: string; address: string; siren: string | null; signer: string };
@@ -85,7 +102,6 @@ interface Commercial {
   nextContract: string;
 }
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
-const paris = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...options, timeZone: 'Europe/Paris' }).format(new Date());
 
 /**
  * The status of an invoice is never written: the credit notes that cite it, the remittance that retained it, or, for one
@@ -144,7 +160,6 @@ export class BillingController {
     const director = await firmSigner(tx);
     const values = await SettingValues.read(tx);
     const firm = (field: string) => values.text('firm', 'cabinet', field);
-    const year = paris({ year: 'numeric' });
     const today = dayOf(new Date());
     return {
       firm: {
@@ -184,6 +199,7 @@ export class BillingController {
             duration: null,
             ...statusOf(invoice, today),
             dueOn: invoice.dueOn,
+            settledOn: invoice.settledOn,
             left: invoice.left,
             settleable: invoice.dueOn !== null && invoice.settledOn === null && invoice.left > 0,
           };
@@ -242,25 +258,38 @@ export class BillingController {
           }),
         ),
       nextNumbers: { INVOICE: data.nextInvoice, QUOTE: offers.nextQuote, CONTRACT: offers.nextContract },
-      stats: [
-        {
-          label: `Facturé en ${year}`,
-          value: `${formatCents(data.yearNet, { decimals: 'never' })} HT`,
-          sub: `${plural(data.yearCount, 'facture', 'factures')}, avoirs déduits`,
-        },
-        {
-          label: `Facturé en ${paris({ month: 'long' })}`,
-          value: `${formatCents(data.monthNet, { decimals: 'never' })} HT`,
-          sub: `${plural(data.monthCount, 'facture', 'factures')}, avoirs déduits`,
-        },
-        {
-          label: 'À encaisser',
-          value: formatCents(data.dueGross, { decimals: 'never' }),
-          sub: plural(data.dueCount, 'facture non réglée', 'factures non réglées'),
-          ...(data.dueCount > 0 ? { tone: 'warning' as const } : {}),
-        },
-        ...this.offerStats(offers, today),
-      ],
+      stats: this.offerStats(offers, today),
+    };
+  }
+
+  /** « Statistiques »: what was invoiced and settled over a period, against the one before, and what is due today. */
+  @Get('statistics')
+  @ApiOkResponse({ standardSchema: billingStatistics })
+  async statistics(
+    @Query({ schema: billingStatisticsQuery }) { period, back }: z.infer<typeof billingStatisticsQuery>,
+  ): Promise<z.infer<typeof billingStatistics>> {
+    const tx = this.database.tx;
+    const days = billingPeriodDays(period, back, dayOf(new Date()));
+    const [{ data }] = (await tx.$queryRaw<{ data: Figures }[]>`
+      SELECT app.billing_statistics(${days.from}::date, ${days.to}::date, ${days.previousFrom}::date, ${days.previousTo}::date) AS data`) as [
+      { data: Figures },
+    ];
+    const named = await tx.creditor.findMany({ where: { id: { in: data.creditors.map((item) => item.id) } }, select: { id: true, name: true } });
+    const names = new Map(named.map((item) => [item.id, item.name]));
+    return {
+      from: days.from,
+      to: days.to,
+      label: days.label,
+      inLabel: days.inLabel,
+      previousLabel: days.previousLabel,
+      invoiced: { net: data.invoicedNet, gross: data.invoicedGross, count: data.invoices, previous: data.invoicedBefore },
+      collected: { amount: data.collected, count: data.settled, previous: data.collectedBefore },
+      creditNotes: { net: data.creditedNet, count: data.creditNotes },
+      due: { amount: data.due, count: data.dueCount },
+      late: { amount: data.late, count: data.lateCount },
+      delay: { days: data.delayDays, count: data.delayCount },
+      months: data.months,
+      creditors: data.creditors.map((item) => ({ ...item, name: names.get(item.id) ?? '' })),
     };
   }
 

@@ -45,7 +45,16 @@ it('plans a reminder on an own case, with undo', async () => {
   const form = screen.getByRole('button', { name: 'Planifier' });
   await userEvent.click(form);
   expect(await screen.findByText('Choisissez un débiteur.')).toBeVisible();
-  await userEvent.selectOptions(screen.getByLabelText('Débiteur'), 'demo');
+  // Found by typing, then picked (11/12/2026).
+  await userEvent.type(screen.getByLabelText('Débiteur'), 'batiplus');
+  await userEvent.click(await screen.findByRole('option', { name: /Bâtiplus/ }));
+  // The object follows the channel until one is typed.
+  expect(screen.getByLabelText('Objet')).toHaveValue('Appel de relance');
+  await userEvent.click(screen.getByRole('button', { name: 'SMS' }));
+  expect(screen.getByLabelText('Objet')).toHaveValue('SMS de relance');
+  await userEvent.click(screen.getByRole('button', { name: /^Demain :/ }));
+  expect(screen.getByText(/^SMS le .*, pour /)).toBeVisible();
+  await userEvent.clear(screen.getByLabelText('Objet'));
   await userEvent.type(screen.getByLabelText('Objet'), 'Point sur la promesse');
   await userEvent.click(form);
   expect(await screen.findByText(/^Relance planifiée\./)).toBeVisible();
