@@ -4,6 +4,7 @@ import {
   BarreProgression,
   ChargementDePage,
   ConfirmProvider,
+  FenetresProvider,
   ForgotPasswordPage,
   PageLegale,
   Reauthentification,
@@ -69,9 +70,11 @@ function RequireSession() {
       <ToastProvider>
         <ConfirmProvider>
           <CreditorScopeProvider>
-            <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
-              <Outlet />
-            </Reauthentification>
+            <FenetresProvider>
+              <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
+                <Outlet />
+              </Reauthentification>
+            </FenetresProvider>
           </CreditorScopeProvider>
         </ConfirmProvider>
       </ToastProvider>

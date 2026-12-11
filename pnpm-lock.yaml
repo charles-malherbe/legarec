@@ -396,9 +396,6 @@ importers:
       '@tanstack/react-query':
         specifier: 5.108.4
         version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
-      pdfjs-dist:
-        specifier: 6.5.438
-        version: 6.5.438
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -540,6 +537,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@gfazioli/mantine-window':
+        specifier: 3.4.10
+        version: 3.4.10(@mantine/core@9.8.2(@mantine/hooks@9.8.2(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.8.2(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@legarec/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -906,6 +906,14 @@ packages:
       react: ^17 || ^18 || ^19
       react-dom: ^17 || ^18 || ^19
       temporal-polyfill: ^1.0.7
+
+  '@gfazioli/mantine-window@3.4.10':
+    resolution: {integrity: sha512-2Baf3ouy/0e0Yc2brLl1hADQq3EUtzeGsd79ewfTD9FmfRf+DDzrQuUcLdXENC1gHJ5IbPTUt+SOoC3TQchaWQ==}
+    peerDependencies:
+      '@mantine/core': '>=9.0.0'
+      '@mantine/hooks': '>=9.0.0'
+      react: ^18.x || ^19.x
+      react-dom: ^18.x || ^19.x
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
@@ -4993,6 +5001,13 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       temporal-polyfill: 1.0.7
+
+  '@gfazioli/mantine-window@3.4.10(@mantine/core@9.8.2(@mantine/hooks@9.8.2(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mantine/hooks@9.8.2(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@mantine/core': 9.8.2(@mantine/hooks@9.8.2(react@19.3.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@mantine/hooks': 9.8.2(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@hexagon/base64@1.1.28': {}
 

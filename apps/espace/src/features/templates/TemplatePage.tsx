@@ -14,6 +14,7 @@ import {
   Interrupteur,
   PageHeader,
   useConfirm,
+  useFenetre,
   useToast,
 } from '@legarec/ui';
 import { useState } from 'react';
@@ -114,6 +115,7 @@ function Template({ item }: { item: TemplateDetail }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const openWindow = useFenetre();
   const [sampleId, setSampleId] = useState(item.samples[0]?.id ?? '');
   const [highlight, setHighlight] = useState(true);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -444,6 +446,24 @@ function Template({ item }: { item: TemplateDetail }) {
             )}
           </div>
           <div className={layout.inline}>
+            {item.pending?.accepted && (
+              <Bouton
+                variant="secondary"
+                size="sm"
+                label="Comparer à la version en service"
+                onPress={() =>
+                  openWindow({
+                    id: `modele-${item.id}`,
+                    title: `${item.name}, version ${item.version} en service`,
+                    content: (
+                      <div className={css.paper}>
+                        <Preview item={item} values={values} highlight={highlight} kind={kind} />
+                      </div>
+                    ),
+                  })
+                }
+              />
+            )}
             <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" loading={previewing} onPress={() => void previewPdf()} />
             {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && (
               <Bouton
