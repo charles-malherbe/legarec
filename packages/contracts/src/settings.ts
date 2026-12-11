@@ -68,6 +68,8 @@ export const SERVICE_SECRETS = {
   COLLECTION_MAILBOX_PASSWORD: 'Boîte recouvrement@ (lecture)',
   TCX_API_CLIENT_ID: '3CX (API Call Control)',
   TCX_API_CLIENT_SECRET: '3CX (API Call Control)',
+  /** Kept only, used by nothing yet (11/12/2026): the secret of the MCP server of 3CX. */
+  TCX_MCP_SECRET: '3CX (serveur MCP)',
   AI_API_KEY: 'IA',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;

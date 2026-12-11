@@ -572,7 +572,7 @@ Restent : un paiement encaissé jamais reversé ou encore en attente (le créanc
 | OVH, boîtes (R) | `OVH_API_APP_KEY`, `OVH_API_APP_SECRET`, `OVH_API_CONSUMER_KEY` | eu.api.ovh.com/createToken, règles `/email/domain/legarec.fr/*` seulement | **Aucune** : pas de mode test trouvé, elle agirait sur les vraies boîtes |
 | SMS Partner (07/12/2026, à la place d'OVH SMS) | `SMSPARTNER_API_KEY` (les noms `OVH_SMS_*` restent dans le type, jamais dans le coffre) | Tableau de bord SMS Partner > API : clé du compte du cabinet | **Aucune** : SMS simulés tant que « Mode des SMS » n'est pas « Production » |
 | recouvrement@ (R) | `COLLECTION_MAILBOX_PASSWORD` | Mot de passe de la boîte, posé chez OVH | **Aucune** : serveur IMAP simulé |
-| 3CX (T) | `TCX_API_CLIENT_ID`, `TCX_API_CLIENT_SECRET` | Console 3CX > Integrations > API | **Aucune** : standard simulé, hors production et tant que « Mode de la téléphonie » (Paramètres techniques › Téléphonie, `technical.telephonie.mode`) vaut « Simulé » |
+| 3CX (T) | `TCX_API_CLIENT_ID`, `TCX_API_CLIENT_SECRET`, `TCX_MCP_SECRET` (serveur MCP de 3CX, rangé seulement, lu par rien encore, 11/12/2026) | Console 3CX > Integrations > API | **Aucune** : standard simulé, hors production et tant que « Mode de la téléphonie » (Paramètres techniques › Téléphonie, `technical.telephonie.mode`) vaut « Simulé » |
 | IA (W) | `AI_API_KEY`, seulement si un hébergeur est retenu (106) | — | Aucune : modèle local |
 
 Deux clés suffisent donc en développement : Resend (test) et MySendingBox (`test_`), saisies par le cabinet dans Paramètres techniques › Secrets et clés de l'espace de développement (plus aucun `.env`, 07/12/2026). Sans elles, tout marche en simulé.
