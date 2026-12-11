@@ -33,6 +33,7 @@ import {
   sendingRefusal,
   gdprRegistry,
   billingData,
+  billingStatistics,
   creditNotesData,
   partnerSession,
   proofNeeded,
@@ -416,6 +417,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   // The Facturation screen: same rights as the credit notes, on both sides.
   // The Developer with the administrative delegation as the manager (question 275).
   ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /billing', status: 200, answer: billingData })),
+  // Its statistics: the same rights; a period that is not one is refused.
+  ...each(['director', 'manager', 'developer'], () => ({ request: 'GET /billing/statistics?period=month&back=1', status: 200, answer: billingStatistics })),
+  { as: 'officer', request: 'GET /billing/statistics', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'GET /billing/statistics?period=week', status: 422, answer: refused('INVALID') },
   { as: 'director', request: `POST /billing/${UNKNOWN}/pdf`, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: `POST /billing/${UNKNOWN}/pdf`, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: `GET /billing/pdfs/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
@@ -693,7 +698,12 @@ export const ACCOUNT_PARITY: Parity[] = [
     answer: caseList,
   })),
   // « Échanges » of Débiteurs (10/12/2026): not the Developer, even with the administrative delegation (question 275).
-  ...each(['director', 'manager', 'officer'], () => ({ request: 'POST /cases/exchanges?period=all', body: { query: '' }, status: 200, answer: caseExchangeList })),
+  ...each(['director', 'manager', 'officer'], () => ({
+    request: 'POST /cases/exchanges?period=all',
+    body: { query: '' },
+    status: 200,
+    answer: caseExchangeList,
+  })),
   { as: 'developer', request: 'POST /cases/exchanges?period=all', body: { query: '' }, status: 403, answer: code('FORBIDDEN') },
   ...each(['director', 'officer'], () => ({ request: 'POST /cases/exchanges/export?channel=LETTER', body: { query: '' }, status: 200 })),
   { as: 'developer', request: 'POST /cases/exchanges/export', body: { query: '' }, status: 403, answer: code('FORBIDDEN') },

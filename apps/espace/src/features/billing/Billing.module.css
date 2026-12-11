@@ -208,3 +208,11 @@
     padding: var(--sp-2);
   }
 }
+.periodFacts {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+/* The list, under a figure pressed in the header: below the sticky bar of the application. */
+.target {
+  scroll-margin-top: var(--sp-8);
+}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { daysLater, monthText } from './format';
 import { atMost, EMAIL_MAX, ID_MAX, NAME_MAX } from './limits';
 import { cents } from './money';
 import { role } from './roles';
@@ -280,6 +281,8 @@ export const billingDocument = z.object({
   tone: z.enum(['success', 'marine', 'warning', 'danger', 'neutral']),
   /** An invoice typed by hand (question 298): its due day; null for a commission, settled by its remittance. */
   dueOn: z.iso.date().nullable().optional(),
+  /** The day it was settled, by a remittance or by hand; null when it is not. */
+  settledOn: z.iso.date().nullable().optional(),
   /** What is still due on it, with tax, credit notes taken off: the amount the settlement confirms. */
   left: cents.optional(),
   /** « Marquer réglée »: an invoice typed by hand, not settled, with something still due. */
@@ -399,9 +402,67 @@ export const billingData = z.object({
   drafts: z.array(billingDraft).optional(),
   /** Provisional, for the types that have a series: drawn at the issuance only. */
   nextNumbers: z.partialRecord(billingType, z.string()),
+  /** The quotes and the contracts; the figures of the invoices are those of `billingStatistics`. */
   stats: z.array(z.object({ label: z.string(), value: z.string(), sub: z.string(), tone: z.enum(['default', 'danger', 'warning']).optional() })),
 });
 export type BillingData = z.infer<typeof billingData>;
+export const billingPeriod = z.enum(['month', 'quarter', 'year']);
+export type BillingPeriod = z.infer<typeof billingPeriod>;
+/** How many periods before the current one the statistics go back. */
+export const BILLING_PERIODS_BACK = 120;
+/** GET /billing/statistics: the period, and how many of them before the current one; an unknown period is refused. */
+export const billingStatisticsQuery = z.object({
+  period: billingPeriod.default('year'),
+  back: z.coerce.number().int().min(0).max(BILLING_PERIODS_BACK).default(0),
+});
+/** The days of a period, those it is compared with, and how both are named: « en décembre 2026 », « novembre 2026 à la même date ». */
+export function billingPeriodDays(period: BillingPeriod, back: number, today: string) {
+  const span = { month: 1, quarter: 3, year: 12 }[period];
+  const [year, month] = today.split('-').map(Number) as [number, number];
+  const opening = `${year}-${String(Math.floor((month - 1) / span) * span + 1).padStart(2, '0')}-01`;
+  const name = (day: string) => {
+    const quarter = Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1;
+    if (period === 'month') return monthText(day);
+    return period === 'year' ? day.slice(0, 4) : `${quarter}${quarter === 1 ? 'er' : 'e'} trimestre ${day.slice(0, 4)}`;
+  };
+  const from = monthsAfter(opening, -back * span);
+  const to = daysLater(monthsAfter(from, span), -1);
+  const previousFrom = monthsAfter(from, -span);
+  // A period under way is compared with the same days of the one before, never with the whole of it.
+  const running = today < to;
+  return {
+    from,
+    to,
+    previousFrom,
+    previousTo: running ? monthsAfter(today, -span) : daysLater(from, -1),
+    label: name(from),
+    inLabel: `${period === 'quarter' ? 'au' : 'en'} ${name(from)}`,
+    previousLabel: `${name(previousFrom)}${running ? ' à la même date' : ''}`,
+  };
+}
+const invoiceFigure = z.object({ amount: cents, count: z.number().int() });
+/** GET /billing/statistics. Amounts in cents, with tax unless `net`; `due` and `late` as of today, whatever the period. */
+export const billingStatistics = z.object({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  label: z.string(),
+  inLabel: z.string(),
+  previousLabel: z.string(),
+  /** Before tax (`net`) and with it, the credit notes issued in the period taken off; `previous` before tax. */
+  invoiced: z.object({ net: cents, gross: cents, count: z.number().int(), previous: cents }),
+  /** Settled in the period: retained from a remittance, or noted by hand. */
+  collected: invoiceFigure.extend({ previous: cents }),
+  creditNotes: z.object({ net: cents, count: z.number().int() }),
+  due: invoiceFigure,
+  late: invoiceFigure,
+  /** Days from the issuance to the settlement of the invoices typed by hand settled in the period; null when none was. */
+  delay: z.object({ days: z.number().int().nullable(), count: z.number().int() }),
+  /** Twelve months, the last one that of the end of the period, or the current one. */
+  months: z.array(z.object({ month: z.iso.date(), invoiced: cents, collected: cents })),
+  /** Those invoiced or collected in the period, or who still owe something. */
+  creditors: z.array(z.object({ id: z.string(), name: z.string(), invoiced: cents, collected: cents, due: cents })),
+});
+export type BillingStatistics = z.infer<typeof billingStatistics>;
 export interface BillingLine {
   label: string;
   quantity: string;
