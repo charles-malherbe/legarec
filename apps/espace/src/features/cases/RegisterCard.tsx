@@ -1,4 +1,4 @@
-import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, type CaseDetail } from '@legarec/contracts';
+import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, vatText, type CaseDetail } from '@legarec/contracts';
 import { findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
 import { Alerte, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -176,7 +176,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
     ['Activité', record.activity ? [record.activity, record.sector].filter(Boolean).join(' · ') : '—'],
     ['Effectif', record.workforce || '—'],
     ['Dirigeants', record.managers.length > 0 ? record.managers.join(' ; ') : '—'],
-    ['TVA', record.vatNumber || '—'],
+    ['TVA', vatText(record.vatNumber) || '—'],
     ['Siège', [record.line, [record.postalCode, record.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'],
   ];
   if (place && place.siret !== record.siret)

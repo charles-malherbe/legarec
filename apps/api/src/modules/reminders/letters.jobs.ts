@@ -245,7 +245,7 @@ async function factsOf(
           })),
         ),
       },
-      creancier: { nom: found.creditor.legalName ?? found.creditor.name, adresse: creditorAddress, siren: found.creditor.siren ?? '' },
+      creancier: { nom: found.creditor.legalName ?? found.creditor.name, adresse: creditorAddress, siren: sirenGroups(found.creditor.siren ?? '') },
       date: { jour: long(today), limite: long(plusDays(today, delay)) },
       echeancier: plan
         ? {
@@ -341,7 +341,13 @@ export type LetterPreparer = (
   accessFor?: AccessFor,
 ) => Promise<Prepared>;
 
-export function letterPreparer({ database, pdf, templates, portal, storage }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
+export function letterPreparer({
+  database,
+  pdf,
+  templates,
+  portal,
+  storage,
+}: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
   const { engine, page } = letterLayout(templates);
   /**
    * The PDF of a letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
@@ -470,7 +476,7 @@ export function letterJobs({
       const establishment = await companies(siret);
       if (!establishment || !sameEstablishment(to, establishment)) return null;
       const code = await asAuthor((tx) => accessCodeOf(tx, vault, caseId));
-      return code ? { siren: siret.slice(0, 9), code } : null;
+      return code ? { siren: sirenGroups(siret.slice(0, 9)), code } : null;
     };
   const fail = async (asApplication: Run, sending: string, caseId: string, failure: string, from: 'QUEUED' | 'UNCERTAIN' = 'QUEUED'): Promise<never> => {
     throw new GiveUp((await markFailed(asApplication, sending, caseId, failure, from)).code);
