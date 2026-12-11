@@ -39,24 +39,43 @@ const report = z.object({
   ),
   bars: z.array(z.object({ label: z.string(), entrusted: cents, recovered: cents })),
 });
+/** What a colleague did over one period (« Performance des gestionnaires », 11/12/2026). */
+const teamFigures = z.object({
+  /** Call sheets they saved. */
+  calls: z.number().int(),
+  /** Promises they obtained (call sheets and payment plans, as « Équipe »), and their amount. */
+  promises: z.number().int(),
+  promisedAmount: cents,
+  /** Reminders sent, then payments received, on the cases they hold today. */
+  reminders: z.number().int(),
+  recovered: cents,
+});
+export type TeamFigures = z.infer<typeof teamFigures>;
+const perPeriod = <T extends z.ZodType>(shape: T) => z.object({ month: shape, quarter: shape, year: shape });
 export const reportsData = z.object({
   scope: z.enum(['GLOBAL', 'TEAM', 'PERSONAL']),
   periods: z.object({ month: report, quarter: report, year: report }),
   outcomes: z.array(z.object({ label: z.string(), percent: z.number(), tone: z.enum(['success', 'teal', 'warning', 'neutral', 'danger']) })),
-  /** Null while nothing records a promise and what became of it (telephony, lot T). */
+  /** Share of the team's promises due in the last 30 days that were kept; null when none fell due. */
   promisesKept: z.number().nullable(),
   team: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
       cases: z.number().int(),
-      /** Null while the telephony is not connected: an unknown number is not zero. */
-      calls: z.number().int().nullable(),
-      promises: z.number().int().nullable(),
-      recovered: cents,
+      /** Planned in the agenda over the last 30 days and not done, on their cases. */
+      overdueReminders: z.number().int(),
+      /** Share of their promises due in the last 30 days that were kept; null when none fell due. */
+      kept: z.number().nullable(),
+      /** Recovered out of entrusted on the cases they hold, whatever the period. */
       rate: z.number(),
+      periods: perPeriod(teamFigures),
     }),
   ),
+  /** Received on the cases nobody holds: with the lines of the team, it makes the « Recouvré » of the period. */
+  unassigned: perPeriod(cents),
+  /** The monthly goal of collections of the firm, for the Director and the manager, all creditors together; absent when empty. */
+  monthlyGoal: cents.optional(),
   /** For the Director and the manager: the reports that leave by e-mail, and whom they may be sent to. Empty for anyone else. */
   scheduled: z.array(
     z.object({

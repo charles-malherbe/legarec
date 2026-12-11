@@ -50,7 +50,8 @@ export function toCsv(blocks: Block[]): string {
 }
 
 /** Neutral names: the list and the day, never a name, a number or a code. */
-export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'rapports' | 'equipe' | 'journal-ia', day: string): string => `${list}-${day}.csv`;
+export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'rapports' | 'equipe' | 'journal-ia', day: string): string =>
+  `${list}-${day}.csv`;
 
 // Queries of the exports: those of the lists, plus the period the screen shows.
 export const dashboardPeriod = z.enum(['week', 'month', 'year']);
@@ -165,14 +166,39 @@ export function reportsCsv(data: z.infer<typeof reportsData>, period: z.infer<ty
       header: ['Issue', 'Part (%)'],
       rows: [
         ...data.outcomes.map((item): Cell[] => [item.label, item.percent]),
-        ...(data.promisesKept === null ? [] : [['Promesses de paiement tenues', data.promisesKept]]),
+        ...(data.promisesKept === null ? [] : [['Promesses de paiement tenues (30 derniers jours)', data.promisesKept]]),
       ],
     },
     {
       title: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
-      header: ['Gestionnaire', 'Dossiers', 'Appels', 'Promesses', 'Recouvré (€)', 'Taux (%)'],
-      // Unknown without the telephony (null): an empty cell, never a zero.
-      rows: data.team.map((item) => [item.name, item.cases, item.calls, item.promises, csvAmount(item.recovered), item.rate]),
+      header: [
+        'Gestionnaire',
+        'Dossiers',
+        'Appels',
+        'Promesses',
+        'Montant promis (€)',
+        'Promesses tenues sur 30 jours (%)',
+        'Relances',
+        'Relances en retard',
+        'Recouvré (€)',
+        'Taux (%)',
+      ],
+      rows: data.team.map((item) => {
+        const figures = item.periods[period];
+        return [
+          item.name,
+          item.cases,
+          figures.calls,
+          figures.promises,
+          csvAmount(figures.promisedAmount),
+          // No promise fell due (null): an empty cell, never a zero.
+          item.kept,
+          figures.reminders,
+          item.overdueReminders,
+          csvAmount(figures.recovered),
+          item.rate,
+        ];
+      }),
     },
   ]);
 }

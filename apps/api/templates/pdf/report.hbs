@@ -94,16 +94,16 @@
   <section class="part">
     <h2>{{teamTitle}}</h2>
     <table class="lines">
-      <thead><tr><th>Gestionnaire</th><th class="num">Dossiers</th><th class="num">Appels</th><th class="num">Promesses</th><th class="num">Recouvré</th><th class="num">Taux</th></tr></thead>
+      <thead><tr><th>Gestionnaire</th><th class="num">Dossiers</th><th class="num">Appels</th><th class="num">Promesses</th><th class="num">Relances</th><th class="num">Recouvré</th><th class="num">Taux</th></tr></thead>
       <tbody>
-        {{#each team}}<tr><td>{{name}}</td><td class="num">{{cases}}</td><td class="num">{{calls}}</td><td class="num">{{promises}}</td><td class="num">{{recovered}}</td><td class="num">{{rate}}</td></tr>{{/each}}
-        {{#if teamTotal}}<tr class="total"><td>Équipe</td><td class="num">{{teamTotal.cases}}</td><td class="num">{{teamTotal.calls}}</td><td class="num">{{teamTotal.promises}}</td><td class="num">{{teamTotal.recovered}}</td><td></td></tr>{{/if}}
+        {{#each team}}<tr><td>{{name}}</td><td class="num">{{cases}}</td><td class="num">{{calls}}</td><td class="num">{{promises}}</td><td class="num">{{reminders}}</td><td class="num">{{recovered}}</td><td class="num">{{rate}}</td></tr>{{/each}}
+        {{#if teamTotal}}<tr class="total"><td>Équipe</td><td class="num">{{teamTotal.cases}}</td><td class="num">{{teamTotal.calls}}</td><td class="num">{{teamTotal.promises}}</td><td class="num">{{teamTotal.reminders}}</td><td class="num">{{teamTotal.recovered}}</td><td></td></tr>{{/if}}
       </tbody>
     </table>
   </section>
   <div class="small foot">
     <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>
-    <span>Appels et promesses : « — » tant que la téléphonie n’est pas connectée.</span>
+    <span>Appels : fiches d’appel enregistrées. Dossiers et taux : à ce jour.</span>
   </div>
 </body>
 </html>

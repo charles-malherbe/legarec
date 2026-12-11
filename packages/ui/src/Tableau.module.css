@@ -102,6 +102,10 @@
   padding-left: var(--sp-2);
   padding-right: var(--sp-2);
 }
+/* « fit »: no minimum width, for a table that turns into cards before it gets too narrow. */
+.root[data-tight='fit'] .table {
+  min-width: 0;
+}
 .root[data-tight] th {
   white-space: normal;
 }
@@ -213,6 +217,10 @@
   }
   .root[data-narrow-cards] .table td.check {
     width: auto;
+  }
+  /* A tight table: its cards keep the gutters of the others. */
+  .root[data-narrow-cards][data-tight] .table td:not(:first-child):not(:last-child) {
+    padding-inline: var(--sp-4);
   }
 }
 /* A table with many columns or buttons (narrowCards="wide") becomes cards sooner, before its last column is scrolled away. */

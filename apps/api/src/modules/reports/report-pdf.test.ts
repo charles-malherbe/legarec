@@ -58,7 +58,7 @@ describe('the PDF of the reports', () => {
     expect(await rows('SELECT count(*)::int AS count FROM report_pdfs WHERE requested_by = $1', [test.s.manager])).toEqual([{ count: 1 }]);
   });
 
-  it('prints the figures of the period as the charte writes them, a dash for what the telephony does not tell', () => {
+  it('prints the figures of the period as the charte writes them, the team over that period', () => {
     const view = reportView(
       {
         scope: 'PERSONAL',
@@ -73,7 +73,23 @@ describe('the PDF of the reports', () => {
         },
         outcomes: [{ label: 'Soldés', percent: 62, tone: 'success' }],
         promisesKept: null,
-        team: [{ id: 'a', name: 'Hugo Benali', cases: 41, calls: null, promises: 3, recovered: 1_240_000, rate: 24.5 }],
+        team: [
+          {
+            id: 'a',
+            name: 'Hugo Benali',
+            cases: 41,
+            overdueReminders: 2,
+            kept: null,
+            rate: 24.5,
+            // The figures of the period that is printed, no other.
+            periods: {
+              month: { calls: 12, promises: 3, promisedAmount: 90_000, reminders: 1_250, recovered: 1_240_000 },
+              quarter: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 },
+              year: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 },
+            },
+          },
+        ],
+        unassigned: { month: 0, quarter: 0, year: 0 },
         scheduled: [],
       },
       'month',
@@ -99,9 +115,12 @@ describe('the PDF of the reports', () => {
     expect(view.barsTotal).toBeNull();
     expect(view.teamTotal).toBeNull();
     expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %', width: 62 }]);
-    expect(view.team).toEqual([{ name: 'Hugo Benali', cases: '41', calls: '—', promises: '3', recovered: euros(1_240_000), rate: '24,5 %' }]);
+    expect(view.team).toEqual([
+      { name: 'Hugo Benali', cases: '41', calls: '12', promises: '3', reminders: (1_250).toLocaleString('fr-FR'), recovered: euros(1_240_000), rate: '24,5 %' },
+    ]);
   });
   it('adds the totals of the period and of the team, and draws the bars against the largest amount (11/12/2026)', () => {
+    const none = { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 };
     const month = {
       text: 'T4 2026',
       kpis: [{ label: 'Recouvré', value: '1 €', delta: '−3 %', tone: 'bad' as const }],
@@ -117,9 +136,26 @@ describe('the PDF of the reports', () => {
         outcomes: [{ label: 'Soldés', percent: 33.3, tone: 'success' }],
         promisesKept: 50,
         team: [
-          { id: 'a', name: 'Hugo Benali', cases: 2, calls: 5, promises: 1, recovered: 100_000, rate: 25 },
-          { id: 'b', name: 'Sarah Morel', cases: 3, calls: null, promises: 2, recovered: 200_000, rate: 10 },
+          {
+            id: 'a',
+            name: 'Hugo Benali',
+            cases: 2,
+            overdueReminders: 0,
+            kept: null,
+            rate: 25,
+            periods: { month: none, quarter: { ...none, calls: 5, promises: 1, reminders: 4, recovered: 100_000 }, year: none },
+          },
+          {
+            id: 'b',
+            name: 'Sarah Morel',
+            cases: 3,
+            overdueReminders: 0,
+            kept: null,
+            rate: 10,
+            periods: { month: none, quarter: { ...none, calls: 6, promises: 2, reminders: 3, recovered: 200_000 }, year: none },
+          },
         ],
+        unassigned: { month: 0, quarter: 0, year: 0 },
         scheduled: [],
       },
       'quarter',
@@ -135,10 +171,10 @@ describe('the PDF of the reports', () => {
     expect(view.barsTotal).toEqual({ entrusted: euros(400_000), recovered: euros(300_000), rate: '75 %' });
     expect(view.outcomes).toEqual([
       { label: 'Soldés', value: '33,3 %', width: 33 },
-      { label: 'Promesses de paiement tenues', value: '50 %', width: 50 },
+      { label: 'Promesses de paiement tenues (30 derniers jours)', value: '50 %', width: 50 },
     ]);
-    // Calls unknown for one of them: unknown for the team, never a sum that looks whole.
-    expect(view.teamTotal).toEqual({ cases: '5', calls: '—', promises: '3', recovered: euros(300_000) });
+    // The sum of the lines of the period printed.
+    expect(view.teamTotal).toEqual({ cases: '5', calls: '11', promises: '3', reminders: '7', recovered: euros(300_000) });
   });
   it('lays the report out as the model of the cabinet, in Poppins, and fetches nothing', () => {
     const templates = fileURLToPath(new URL('../../../templates/pdf/', import.meta.url));
@@ -146,7 +182,7 @@ describe('the PDF of the reports', () => {
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
     const template = charteTemplate<ReturnType<typeof reportView>>(templates, 'report.hbs');
-    const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], scheduled: [] };
+    const data = { scope: 'GLOBAL' as const, outcomes: [], promisesKept: null, team: [], unassigned: { month: 0, quarter: 0, year: 0 }, scheduled: [] };
     const year = { text: '2026', kpis: [{ label: 'Recouvré', value: '12 400 €', delta: '3 paiements', tone: 'good' as const }], bars: [] };
     const html = template(
       reportView({ ...data, periods: { month: year, quarter: year, year } }, 'year', null, '2026-12-06', {

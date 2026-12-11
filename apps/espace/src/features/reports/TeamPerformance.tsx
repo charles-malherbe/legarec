@@ -1,0 +1,139 @@
+import { formatCents, fullName, type reportsData, type TeamFigures } from '@legarec/contracts';
+import { Avatar, Carte, Progression, Tableau } from '@legarec/ui';
+import layout from '@legarec/ui/layout.module.css';
+import { Link } from 'react-router';
+import type { z } from 'zod';
+
+type Data = z.infer<typeof reportsData>;
+type Row = Data['team'][number];
+const euros = (value: number) => formatCents(value, { decimals: 'never' });
+const count = (value: number) => value.toLocaleString('fr-FR');
+
+/**
+ * « Performance des gestionnaires » (11/12/2026), « Vos résultats » for an officer: what each one did over the period of
+ * the page. The API decides whose lines come. Listed by name, without any ranking (article L1222-4 of the labour code, as
+ * on « Équipe »); each column of figures sorts on request.
+ */
+export function TeamPerformance({ data, period, description }: { data: Data; period: keyof Data['periods']; description: string }) {
+  const personal = data.scope === 'PERSONAL';
+  const title = personal ? 'Vos résultats' : 'Performance des gestionnaires';
+  const of = (row: Row): TeamFigures => row.periods[period];
+  const total = (key: keyof TeamFigures) => data.team.reduce((sum, row) => sum + of(row)[key], 0);
+  const unassigned = data.unassigned[period];
+  // Of the whole firm for one month: against nothing else.
+  const goal = !personal && period === 'month' ? data.monthlyGoal : undefined;
+  const recovered = total('recovered') + unassigned;
+  return (
+    <Carte
+      title={title}
+      description={description}
+      padding="none"
+      actionLabel={personal ? undefined : 'Suivi détaillé →'}
+      actionVariant="link"
+      actionHref={personal ? undefined : '/equipe'}
+      footer={
+        <>
+          {unassigned > 0 && <>Recouvré sur les dossiers sans gestionnaire : {euros(unassigned)}. </>}
+          Appels : fiches d’appel enregistrées. Relances et recouvré : sur les dossiers suivis aujourd’hui. Promesses tenues : échues depuis 30 jours. Relances
+          en retard : prévues à l’agenda depuis 30 jours et non faites. Dossiers en cours et taux : à ce jour, toutes périodes. Ce suivi sert à organiser le
+          travail et à former, sans classement.
+        </>
+      }
+    >
+      {data.team.length > 1 && (
+        <dl className={layout.figures} style={{ borderTop: 0 }}>
+          {[
+            ['Dossiers en cours', count(data.team.reduce((sum, row) => sum + row.cases, 0))],
+            ['Appels', count(total('calls'))],
+            ['Promesses', count(total('promises'))],
+            ['Relances', count(total('reminders'))],
+            ['Recouvré', euros(recovered)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {goal !== undefined && (
+        <div className={layout.tightStack} style={{ padding: 'var(--sp-3h) var(--sp-6)', borderBottom: '1px solid var(--border)' }}>
+          <span className={layout.between}>
+            <span>Objectif du mois</span>
+            <strong className={layout.num}>
+              {euros(recovered)} sur {euros(goal)} · {Math.round((recovered / goal) * 100)} %
+            </strong>
+          </span>
+          <Progression value={(recovered / goal) * 100} tone="success" size="md" label="Objectif du mois" />
+        </div>
+      )}
+      <Tableau
+        caption={title}
+        hideCaption
+        bordered={false}
+        tight="fit"
+        // A handful of rows: never a scroll of its own inside the card.
+        sticky={false}
+        // One card per manager on a phone: the amount recovered stays in sight instead of being scrolled away.
+        narrowCards
+        rows={data.team}
+        rowId={(row) => row.id}
+        state={
+          data.team.length === 0
+            ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Les résultats s’affichent dès qu’un gestionnaire suit des dossiers.' }
+            : undefined
+        }
+        columns={[
+          {
+            key: 'name',
+            label: 'Gestionnaire',
+            width: '12rem',
+            sortValue: (row) => fullName(row.name),
+            render: (row) => (
+              <span className={layout.inline} style={{ flexWrap: 'nowrap' }}>
+                <Avatar title={fullName(row.name)} size={32} />
+                <span className={layout.text}>
+                  <strong>{fullName(row.name)}</strong>
+                  <Link
+                    className={layout.link}
+                    to={personal ? '/debiteurs' : `/debiteurs?gestionnaire=${row.id}`}
+                    aria-label={personal ? 'Voir vos dossiers' : `Voir les dossiers de ${fullName(row.name)}`}
+                  >
+                    {personal ? 'Voir vos dossiers' : 'Voir les dossiers'}
+                  </Link>
+                </span>
+              </span>
+            ),
+          },
+          { key: 'cases', label: 'Dossiers', align: 'right', sortValue: (row) => row.cases, value: (row) => count(row.cases) },
+          { key: 'calls', label: 'Appels', align: 'right', sortValue: (row) => of(row).calls, value: (row) => count(of(row).calls) },
+          {
+            key: 'promises',
+            label: 'Promesses',
+            align: 'right',
+            sortValue: (row) => of(row).promises,
+            value: (row) => ({
+              text: of(row).promises ? `${count(of(row).promises)} · ${euros(of(row).promisedAmount)}` : '0',
+              sub: row.kept === null ? undefined : `${row.kept} % tenues`,
+            }),
+          },
+          {
+            key: 'reminders',
+            label: 'Relances',
+            align: 'right',
+            sortValue: (row) => of(row).reminders,
+            value: (row) => ({ text: count(of(row).reminders), sub: row.overdueReminders ? `${count(row.overdueReminders)} en retard` : undefined }),
+          },
+          {
+            key: 'recovered',
+            label: 'Recouvré',
+            align: 'right',
+            sortValue: (row) => of(row).recovered,
+            value: (row) => ({ text: euros(of(row).recovered), strong: true }),
+          },
+          { key: 'rate', label: 'Taux', align: 'right', sortValue: (row) => row.rate, value: (row) => `${row.rate} %` },
+        ]}
+      />
+    </Carte>
+  );
+}

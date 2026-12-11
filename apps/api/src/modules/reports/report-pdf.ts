@@ -73,9 +73,7 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
   const rateOf = (recovered: number, entrusted: number) => (entrusted > 0 ? percent((recovered / entrusted) * 100) : '—');
   const entrusted = current.bars.reduce((sum, item) => sum + item.entrusted, 0);
   const recovered = current.bars.reduce((sum, item) => sum + item.recovered, 0);
-  const teamRecovered = data.team.reduce((sum, item) => sum + item.recovered, 0);
-  const counted = (values: (number | null)[]) =>
-    values.some((value) => value === null) ? '—' : values.reduce<number>((sum, value) => sum + (value ?? 0), 0).toLocaleString('fr-FR');
+  const ofTeam = (key: 'calls' | 'promises' | 'reminders' | 'recovered') => data.team.reduce((sum, item) => sum + item.periods[period][key], 0);
   return {
     kicker: KICKERS[period],
     title: `${PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
@@ -106,25 +104,35 @@ export function reportView(data: Data, period: Period, creditor: string | null, 
       ...data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent), width: Math.min(100, Math.max(0, Math.round(item.percent))) })),
       ...(data.promisesKept === null
         ? []
-        : [{ label: 'Promesses de paiement tenues', value: percent(data.promisesKept), width: Math.min(100, Math.max(0, Math.round(data.promisesKept))) }]),
+        : [
+            {
+              label: 'Promesses de paiement tenues (30 derniers jours)',
+              value: percent(data.promisesKept),
+              width: Math.min(100, Math.max(0, Math.round(data.promisesKept))),
+            },
+          ]),
     ],
     teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
-    // Unknown without the telephony: a dash, never a zero.
-    team: data.team.map((item) => ({
-      name: item.name,
-      cases: item.cases.toLocaleString('fr-FR'),
-      calls: item.calls === null ? '—' : item.calls.toLocaleString('fr-FR'),
-      promises: item.promises === null ? '—' : item.promises.toLocaleString('fr-FR'),
-      recovered: cents(item.recovered),
-      rate: `${item.rate.toLocaleString('fr-FR')} %`,
-    })),
+    team: data.team.map((item) => {
+      const figures = item.periods[period];
+      return {
+        name: item.name,
+        cases: item.cases.toLocaleString('fr-FR'),
+        calls: figures.calls.toLocaleString('fr-FR'),
+        promises: figures.promises.toLocaleString('fr-FR'),
+        reminders: figures.reminders.toLocaleString('fr-FR'),
+        recovered: cents(figures.recovered),
+        rate: `${item.rate.toLocaleString('fr-FR')} %`,
+      };
+    }),
     teamTotal:
       data.team.length > 1
         ? {
             cases: data.team.reduce((sum, item) => sum + item.cases, 0).toLocaleString('fr-FR'),
-            calls: counted(data.team.map((item) => item.calls)),
-            promises: counted(data.team.map((item) => item.promises)),
-            recovered: cents(teamRecovered),
+            calls: ofTeam('calls').toLocaleString('fr-FR'),
+            promises: ofTeam('promises').toLocaleString('fr-FR'),
+            reminders: ofTeam('reminders').toLocaleString('fr-FR'),
+            recovered: cents(ofTeam('recovered')),
           }
         : null,
   };

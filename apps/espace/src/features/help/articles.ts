@@ -1819,7 +1819,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
-              'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». Dans « Performance des gestionnaires », chaque colonne chiffrée se trie ; sur un téléphone, chaque gestionnaire a sa carte.',
+              'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
@@ -1827,6 +1827,27 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
+          },
+        ],
+      },
+      {
+        id: 'performance-des-gestionnaires',
+        title: 'La performance des gestionnaires',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dossiers : les dossiers en cours de chacun, aujourd’hui. « Voir les dossiers » ouvre [Débiteurs](/debiteurs) sur ceux du gestionnaire.',
+              'Appels : les fiches d’appel qu’il a enregistrées sur la période.',
+              'Promesses : les promesses de paiement et les échéanciers qu’il a obtenus sur la période, avec leur montant ; en dessous, la part de celles échues depuis 30 jours qui ont été tenues.',
+              'Relances : les relances envoyées sur ses dossiers sur la période ; en dessous, celles prévues à l’agenda depuis 30 jours et non faites.',
+              'Recouvré : les paiements reçus sur la période, sur les dossiers qu’il suit aujourd’hui. Ceux des dossiers sans gestionnaire sont dits sous le tableau.',
+              'Taux : le recouvré rapporté au confié sur ses dossiers, toutes périodes.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli. « Suivi détaillé » ouvre [Équipe](/equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
           },
         ],
       },
