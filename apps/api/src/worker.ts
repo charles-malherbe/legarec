@@ -119,8 +119,9 @@ const bodacc = new BodaccClient((url, init) => fetch(url, { ...init, redirect: '
 const proofs = new ProofDownloader((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
 const letterTracking: LetterTracking = { vault, mysendingbox, laposte, proofs, storage, real: () => live().letters, logger };
-// 3CX has no test mode: simulated outside production, whatever the vault holds (lot T).
-const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production' };
+// 3CX has no test mode: simulated outside production, whatever the vault holds (lot T), and in production until
+// Paramètres techniques › Téléphonie says « Production » (11/12/2026).
+const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production', real: () => live().telephony };
 // SMTP and IMAP of the mailboxes of legarec.fr (lot R): OVH has no test mode, so only with the mailboxes in « Production ».
 const mail = {
   vault,

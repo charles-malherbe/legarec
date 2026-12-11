@@ -43,6 +43,7 @@ const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> 
   'emails.ovh-mode': ['MAILBOXES_SET_TO_PRODUCTION', 'MAILBOXES_SET_TO_SIMULATED'],
   'courriers.mode': ['LETTER_SERVER_SET_TO_PRODUCTION', 'LETTER_SERVER_SET_TO_TEST'],
   'smspartner.mode': ['SMS_SET_TO_PRODUCTION', 'SMS_SET_TO_SIMULATED'],
+  'telephonie.mode': ['TELEPHONY_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_SIMULATED'],
   'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
 };
 const body = REQUEST_BODIES.staff['PUT /settings/:scope/:id'];
@@ -108,16 +109,16 @@ export class SettingsController {
           ...field,
           ...(keys && field.id === 'hooks' ? { value: integrationStates(keys).hooks } : {}),
           // Outside production, a service is never put in production, whatever is recorded (07/12/2026): said beside it.
-          ...(scope === 'technical' && this.config.NODE_ENV !== 'production' && (isServiceMode(id, field.id) || (id === 'stockage' && (field.id === 'bucket' || field.id === 'recordings-bucket')))
+          ...(scope === 'technical' &&
+          this.config.NODE_ENV !== 'production' &&
+          (isServiceMode(id, field.id) || (id === 'stockage' && (field.id === 'bucket' || field.id === 'recordings-bucket')))
             ? { status: 'Sans effet hors production', statusTone: 'neutral' as const }
             : {}),
           locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isDirectorField(id, field.id)),
         })),
       })),
       tables: await Promise.all(
-        (item.tables ?? []).map((table) =>
-          keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen) : this.table(table),
-        ),
+        (item.tables ?? []).map((table) => (keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen) : this.table(table))),
       ),
       notes: item.notes ?? [],
     };
@@ -245,9 +246,13 @@ export class SettingsController {
       integrations,
       courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
+      telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
-      stockage: services.bucket ? { status: 'Bucket OVHcloud', statusTone: 'success' as const } : { status: 'Disque du serveur', statusTone: 'neutral' as const },
-      ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}) };
+      stockage: services.bucket
+        ? { status: 'Bucket OVHcloud', statusTone: 'success' as const }
+        : { status: 'Disque du serveur', statusTone: 'neutral' as const },
+      ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}),
+    };
   }
 
   /** The mode of the server for the letters (Paramètres techniques › Courriers): `test` outside production, whatever is set. */

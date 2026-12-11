@@ -425,10 +425,15 @@ describe('the settings of the services (07/12/2026)', () => {
     expect((await put('manager', 'techniques/emails', { mode: 'Production' })).status).toBe(403);
     expect((await put('developer', 'techniques/emails', { mode: 'Production' })).status).toBe(204);
     expect((await put('director', 'techniques/smspartner', { mode: 'Production' })).status).toBe(204);
+    // 3CX (11/12/2026): « Simulé » until it is changed.
+    expect((await field('director', 'techniques/telephonie', 'mode')).value).toBe('Simulé');
+    expect((await put('director', 'techniques/telephonie', { mode: 'Production' })).status).toBe(204);
     expect((await put('director', 'techniques/assistant', { enabled: true, fast: 'modele-rapide' })).status).toBe(204);
     expect((await put('director', 'techniques/emails', { mode: 'Test' })).status).toBe(204);
     const actions = (await rows<{ action: string }>('SELECT action FROM audit_log ORDER BY occurred_at')).map((row) => row.action);
-    expect(actions).toEqual(expect.arrayContaining(['EMAILS_SET_TO_PRODUCTION', 'SMS_SET_TO_PRODUCTION', 'AI_SERVER_ENABLED', 'EMAILS_SET_TO_TEST']));
+    expect(actions).toEqual(
+      expect.arrayContaining(['EMAILS_SET_TO_PRODUCTION', 'SMS_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_PRODUCTION', 'AI_SERVER_ENABLED', 'EMAILS_SET_TO_TEST']),
+    );
   });
 
   it.each([
@@ -482,11 +487,20 @@ describe('what the services run with', () => {
       [SERVICE_SETTINGS.OVH_ENV]: 'Production',
       [SERVICE_SETTINGS.MYSENDINGBOX_ENV]: 'Production',
       [SERVICE_SETTINGS.SMSPARTNER_ENV]: 'Production',
+      [SERVICE_SETTINGS.TCX_ENV]: 'Production',
       [SERVICE_SETTINGS.S3_DOCUMENTS_BUCKET]: 'legarec-documents',
     });
-    expect(serviceSetup(all, 'production')).toMatchObject({ resend: true, ovh: true, letters: true, sms: true, bucket: { bucket: 'legarec-documents' } });
+    expect(serviceSetup(() => undefined, 'production')).toMatchObject({ telephony: false });
+    expect(serviceSetup(all, 'production')).toMatchObject({
+      resend: true,
+      ovh: true,
+      letters: true,
+      sms: true,
+      telephony: true,
+      bucket: { bucket: 'legarec-documents' },
+    });
     for (const nodeEnv of ['development', 'test'])
-      expect(serviceSetup(all, nodeEnv)).toMatchObject({ resend: false, ovh: false, letters: false, sms: false, bucket: null });
+      expect(serviceSetup(all, nodeEnv)).toMatchObject({ resend: false, ovh: false, letters: false, sms: false, telephony: false, bucket: null });
   });
 
   it('turns the AI on only with everything, and never with the simulated provider in production', () => {

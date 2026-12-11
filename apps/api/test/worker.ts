@@ -324,8 +324,11 @@ export function startMailWorker(
         simulated: mailboxes,
         client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))),
       }),
-      ...callJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }),
-      ...recordingJobs({ vault, production, telephony: telephony ?? new SimulatedTelephony() }, recordings ?? new Recordings(() => Promise.resolve(null), storageFor(test.config))),
+      ...callJobs({ vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() }),
+      ...recordingJobs(
+        { vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() },
+        recordings ?? new Recordings(() => Promise.resolve(null), storageFor(test.config)),
+      ),
       ...bodaccJobs({
         bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
         logger,
@@ -345,7 +348,7 @@ export function startMailWorker(
       ...aiJobs(() => ai ?? null, vault),
       ...emailAiJobs(() => ai ?? null, vault),
       ...smsAiJobs(() => ai ?? null, vault),
-      ...callAiJobs(() => ai ?? null, vault, { vault, production, telephony: telephony ?? new SimulatedTelephony() }),
+      ...callAiJobs(() => ai ?? null, vault, { vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() }),
       ...importColumnsJobs(() => ai ?? null, vault),
       ...reportCommentJobs(() => ai ?? null, vault),
       ...creditorReportJobs(() => ai ?? null, vault),
