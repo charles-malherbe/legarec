@@ -251,7 +251,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   // Affichage
   {
@@ -322,7 +322,7 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
           {
             kind: 'p',
-            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page.',
+            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page. C’est le cas de toutes les listes longues : débiteurs, documents, échéanciers, contentieux, e-mails, SMS, facturation, reversements, notifications, modèles, registre RGPD, et dans l’espace créancier les dossiers, reversements, factures, documents, rapports et demandes répondues.',
           },
         ],
       },
