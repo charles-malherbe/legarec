@@ -81,12 +81,14 @@ export function silentWav(seconds: number): Uint8Array {
 /** Nothing rings, nothing is dropped: the screens work, no call is placed; every call has left a short silence. */
 export class SimulatedTelephony implements Telephony {
   readonly simulated = true;
+  /** `recordings: false` in production (« Simulé »): no call has left anything to copy nor to summarize. */
+  constructor(private readonly options: { recordings: boolean } = { recordings: true }) {}
   async drop(): Promise<void> {}
   async ringing(): Promise<Ringing[]> {
     return [];
   }
   async recording(): Promise<Uint8Array | null> {
-    return silentWav(2);
+    return this.options.recordings ? silentWav(2) : null;
   }
   /** No extension is known without 3CX: every colleague stays « Statut inconnu ». */
   async presence(): Promise<Presence[]> {

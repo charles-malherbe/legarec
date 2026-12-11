@@ -18,6 +18,8 @@ export interface ServiceSetup {
   letters: boolean;
   /** The SMS of SMS Partner (was SMSPARTNER_ENV=production). */
   sms: boolean;
+  /** 3CX, with its two keys and its address (Paramètres techniques › Téléphonie, 11/12/2026): simulated otherwise. */
+  telephony: boolean;
   /** Where SMS Partner posts the answers (was API_PUBLIC_URL). */
   api: string;
   /** What `aiSetup` reads: off unless everything is there. */
@@ -60,11 +62,13 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
     ovh: on('OVH_ENV'),
     letters: on('MYSENDINGBOX_ENV'),
     sms: on('SMSPARTNER_ENV'),
+    telephony: on('TCX_ENV'),
     api: (text('API_PUBLIC_URL') ?? API_DEFAULT).replace(/\/$/u, ''),
     ai: {
       NODE_ENV: nodeEnv,
       AI_ENABLED: raw('AI_ENABLED') === true ? 'true' : undefined,
-      AI_PROVIDER: typeof provider === 'string' && Object.hasOwn(AI_PROVIDERS, provider) ? AI_PROVIDERS[provider as keyof typeof AI_PROVIDERS] : 'openai-compatible',
+      AI_PROVIDER:
+        typeof provider === 'string' && Object.hasOwn(AI_PROVIDERS, provider) ? AI_PROVIDERS[provider as keyof typeof AI_PROVIDERS] : 'openai-compatible',
       AI_BASE_URL: text('AI_BASE_URL'),
       IA_MODELE_RAPIDE: text('IA_MODELE_RAPIDE'),
       IA_MODELE_AVANCE: text('IA_MODELE_AVANCE'),

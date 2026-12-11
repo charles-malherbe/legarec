@@ -10,17 +10,22 @@ type AsWorker = <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
 export interface TelephonySetup {
   vault: Vault;
   production: boolean;
+  /** « Production » in Paramètres techniques › Téléphonie (11/12/2026), read again every minute: simulated otherwise. */
+  real: () => boolean;
   /** Only to test the adapter: the real one is built from the vault. */
   telephony?: Telephony;
 }
 
 /**
- * The telephony the worker uses now: simulated outside production, whatever is in the vault (3CX has no test mode); in
- * production, 3CX with its two keys and the address of Paramètres techniques › Secrets et clés, or nothing while one is missing.
+ * The telephony the worker uses now: simulated outside production, whatever is in the vault (3CX has no test mode), and in
+ * production while Paramètres techniques › Téléphonie says « Simulé », without any recording then: no silence is kept as
+ * a call of the firm. In « Production », 3CX with its two keys and the address of Paramètres techniques › Secrets et clés,
+ * or nothing while one is missing.
  */
 export async function telephonyOf(asWorker: AsWorker, setup: TelephonySetup): Promise<Telephony | null> {
   if (setup.telephony) return setup.telephony;
   if (!setup.production) return new SimulatedTelephony();
+  if (!setup.real()) return new SimulatedTelephony({ recordings: false });
   const { clientId, secret, instance } = await asWorker(async (tx) => {
     const key = async (name: 'TCX_API_CLIENT_ID' | 'TCX_API_CLIENT_SECRET') => {
       const [row] = await tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.telephony_key(${name})`;
