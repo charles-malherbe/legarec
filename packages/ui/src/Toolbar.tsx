@@ -5,6 +5,7 @@ import { Icone } from './Icone';
 import { Onglets, type OngletItem } from './Onglets';
 import { useShortcut } from './shortcuts';
 import css from './Toolbar.module.css';
+import selection from './Selection.module.css';
 
 export interface ToolbarFilter {
   label: string;
@@ -107,7 +108,7 @@ export function Toolbar({
             key={filter.label}
             aria-label={filter.label}
             value={filter.value}
-            className={css.select}
+            className={`${css.select} ${selection.selection}`}
             onChange={(event) => filter.onChange(event.currentTarget.value)}
           >
             {filter.options.map((option) =>

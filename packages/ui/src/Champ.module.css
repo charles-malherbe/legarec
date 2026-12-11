@@ -62,6 +62,7 @@ textarea.input {
   resize: vertical;
 }
 .input[data-size='lg'] {
+  --selection-height: var(--control-lg);
   height: var(--control-lg);
 }
 /* Room for the control drawn inside the field (« Afficher », « Masquer »). */

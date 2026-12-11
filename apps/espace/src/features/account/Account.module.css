@@ -48,3 +48,10 @@
 .choice input {
   accent-color: var(--marine);
 }
+/* A password needs no more room than this: longer lines would push « Afficher » away from what it shows. */
+.password {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: calc(var(--control-md) * 12);
+}

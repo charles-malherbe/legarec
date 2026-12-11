@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Champ } from './Champ';
+import { ChampMotDePasse, ReglesMotDePasse } from './ChampMotDePasse';
 import { LienEmail } from './Contact';
 import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
 import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
@@ -65,19 +66,9 @@ function PasswordFields({
 }) {
   return (
     <>
-      <Champ label={labels[0]} type="password" size="lg" autocomplete="new-password" value={first} onChange={onFirst} />
-      <Champ label={labels[1]} type="password" size="lg" autocomplete="new-password" value={second} onChange={onSecond} />
-      <ul aria-label="Règles du mot de passe" className={css.rules}>
-        {passwordRules(email, first, second).map(([label, ok]) => (
-          <li key={label} data-ok={ok || undefined}>
-            <span aria-hidden className={css.mark}>
-              {ok ? '✓' : '·'}
-            </span>
-            {label}
-            <span hidden>{ok ? ' : respectée' : ''}</span>
-          </li>
-        ))}
-      </ul>
+      <ChampMotDePasse label={labels[0]} size="lg" autocomplete="new-password" value={first} onChange={onFirst} />
+      <ChampMotDePasse label={labels[1]} size="lg" autocomplete="new-password" value={second} onChange={onSecond} />
+      <ReglesMotDePasse rules={passwordRules(email, first, second)} />
     </>
   );
 }

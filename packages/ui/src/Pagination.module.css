@@ -25,6 +25,7 @@
   gap: var(--sp-2);
 }
 .select {
+  --selection-height: var(--control-sm);
   height: var(--control-sm);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);

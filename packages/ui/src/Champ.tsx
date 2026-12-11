@@ -7,6 +7,7 @@ import '@mantine/dates/styles.layer.css';
 import { useId, useState, type ChangeEvent, type HTMLInputAutoCompleteAttribute, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Icone } from './Icone';
 import css from './Champ.module.css';
+import selection from './Selection.module.css';
 import type { LayoutProps } from './types';
 
 type Option = string | { value: string; label: string };
@@ -144,6 +145,7 @@ export function Champ(props: ChampProps) {
         {type === 'select' ? (
           <NativeSelect
             {...shared}
+            classNames={{ ...shared.classNames, input: `${css.input} ${selection.selection}` }}
             rightSection={<span hidden />}
             data={(props.options ?? []).map((option) => (typeof option === 'string' ? { value: option, label: option } : option))}
           />
