@@ -43,16 +43,18 @@ import { ApiError } from '../../app/api';
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
+import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
 
 const TABS = [
   ['profil', 'Profil'],
+  ['activite', 'Activité'],
   ['securite', 'Sécurité et connexion'],
   ['notifications', 'Notifications'],
   ['preferences', 'Préférences'],
 ] as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
-const SLUGS = { profil: 'profil', securite: 'securite', notifications: 'notifications', preferences: 'preferences' } as const;
+const SLUGS = { profil: 'profil', activite: 'activite', securite: 'securite', notifications: 'notifications', preferences: 'preferences' } as const;
 const issues = (schema: ZodType, value: unknown) => {
   const parsed = schema.safeParse(value);
   return parsed.success ? null : Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message]));
@@ -73,11 +75,14 @@ export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
   // The profile first: one comes here to change one's name (05/12/2026).
-  const [tab, setTab] = useTabParam(SLUGS, 'profil');
+  const [asked, setTab] = useTabParam(SLUGS, 'profil');
+  // The Developer sees no case, hence no figure of one's own.
+  const tabs = TABS.filter(([id]) => id !== 'activite' || user.role !== 'DEVELOPER');
+  const tab = tabs.some(([id]) => id === asked) ? asked : 'profil';
   return (
     <>
       <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} />
-      <Onglets variant="underline" label="Sections du compte" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
+      <Onglets variant="underline" label="Sections du compte" items={tabs.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
       {!data ? (
         <div className={layout.card}>
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
@@ -85,6 +90,7 @@ export function AccountPage() {
       ) : (
         <>
           {tab === 'profil' && <Profile data={data} />}
+          {tab === 'activite' && <MemberActivity path="/account/activity" />}
           {tab === 'securite' && <Security data={data} />}
           {tab === 'notifications' && <Notifications data={data} />}
           {tab === 'preferences' && <Preferences />}

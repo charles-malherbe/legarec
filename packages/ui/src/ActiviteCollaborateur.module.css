@@ -1,0 +1,71 @@
+/* The weeks may be wider than a phone: they scroll in their own box, the latest first in sight. */
+.scroll {
+  overflow-x: auto;
+  min-height: 190px;
+  padding-bottom: var(--sp-1);
+}
+.heat {
+  --heatmap-empty-rect-bg: var(--surface-3);
+  display: block;
+  max-width: none;
+}
+.heatLabel {
+  fill: var(--text-2);
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-6);
+  margin: var(--sp-4) 0 0;
+  font-size: var(--fs-sm);
+}
+.totals dt {
+  color: var(--text-3);
+}
+.totals dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-5) var(--sp-8);
+}
+.rings {
+  width: 200px;
+  height: 200px;
+  flex: none;
+}
+.legend {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+}
+.legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 var(--sp-2);
+  align-items: center;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-xs);
+}
+.percent {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.detail {
+  grid-column: 2 / -1;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}

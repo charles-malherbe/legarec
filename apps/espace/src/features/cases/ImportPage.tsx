@@ -1,6 +1,6 @@
 import { caseChoices, companyName, formatCents, importDone, importReport, type ImportReport } from '@legarec/contracts';
 import { saveFile, upload } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Champ, ChampChoix, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, ChampChoix, DepotFichiers, EtatListe, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';

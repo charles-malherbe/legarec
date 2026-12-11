@@ -3,7 +3,6 @@ import { ToastProvider } from '@legarec/ui';
 import { MantineProvider } from '@mantine/core';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApi, openAs } from '../testing';
 import { useNewNotifications } from './useNewNotifications';
