@@ -78,6 +78,7 @@ export const AUDIT_ACTIONS = {
   DOCUMENT_FILED: 'Document à classer rattaché à un dossier',
   DOCUMENT_SHARED: 'Document partagé au créancier',
   DOCUMENT_DOWNLOADED: 'Document téléchargé hors de ses dossiers',
+  SENDING_PROOF_READ: 'Preuve d’envoi consultée ou téléchargée',
   SEALED_LETTER_READ: 'Original d’un courrier avec code d’accès consulté',
   CALL_RECORDING_PLAYED: 'Enregistrement d’un appel écouté',
   // Templates

@@ -1,0 +1,5 @@
+/* Above a list inside a card without padding: categories may scroll in their row rather than widen the page. */
+.filters {
+  padding: var(--sp-3) var(--sp-5);
+  overflow-x: auto;
+}

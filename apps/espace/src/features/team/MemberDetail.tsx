@@ -8,6 +8,7 @@ import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import css from './Team.module.css';
 import { EmailLink } from '../../app/EmailLink';
+import { MemberActivity } from './MemberActivity';
 
 const MISSIONS: Record<Role, string> = {
   DEVELOPER: 'Administration technique de la plateforme.',
@@ -140,6 +141,11 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   // The detail opens below the list: bring the keyboard to it.
   useEffect(() => heading.current?.focus(), []);
   const status = STATUS[item.status];
+  // Individual figures: for the Director and the manager, on those who work on the cases.
+  const followed =
+    (user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER') &&
+    (item.role === 'CLAIMS_OFFICER' || item.role === 'COLLECTION_MANAGER') &&
+    item.status !== 'INVITED';
   const sections = [
     { id: 'role', title: 'Rôle' },
     { id: 'access', title: 'Connexion et sécurité' },
@@ -149,7 +155,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
   const title = (id: (typeof sections)[number]['id']) => sections.find((section) => section.id === id)!.title;
   const headingId = (id: string) => `member-${item.id}-${id}`;
   return (
-    <div ref={heading} tabIndex={-1} role="region" aria-label={`Compte de ${name}`}>
+    <div ref={heading} tabIndex={-1} role="region" aria-label={`Compte de ${name}`} className={layout.stack}>
       <Carte title={name} description={emailText(item.email)} actionLabel="Fermer" onAction={onClose}>
         <div className={layout.stack}>
           <div className={css.manageHead}>
@@ -390,6 +396,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
           </div>
         </div>
       </Carte>
+      {followed && <MemberActivity path={`/members/${item.id}/activity`} />}
     </div>
   );
 }

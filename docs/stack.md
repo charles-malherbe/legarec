@@ -9,7 +9,7 @@
 - **TanStack Table 9** (`@tanstack/react-table`) en direct, sans surcouche, affiché avec le `Table` de Mantine. Code v9 : `useTable` (pas `useReactTable`), fonctionnalités et modèles de lignes déclarés explicitement (`tableFeatures`), pas d'export `legacy`. Tout le câblage dans le composant `Tableau` de `packages/ui`.
 - **FullCalendar** pour l'agenda des relances (jour, semaine, mois, liste ; français). Extensions gratuites (MIT) uniquement. Alternative à évaluer : `@mantine/schedule` (voir `QUESTIONS.md`).
 - **@mantine/charts** (Recharts 3) pour les graphiques ; Recharts directement si un type manque.
-- **cmdk** pour la recherche rapide (« / ») et la palette de commandes, dans une `Modal` Mantine.
+- **@mantine/spotlight** pour la recherche rapide (« / ») et la palette de commandes (à la place de cmdk depuis le 11/12/2026).
 - TanStack Query (appels API), React Router, MSW (données simulées tant que l'API n'existe pas).
 - Types : `packages/contracts` (schémas Zod) est la seule source ; MSW, formulaires et API s'appuient dessus.
 - Police Roboto hébergée dans `packages/tokens` (woff2), jamais chargée depuis un service externe ; les PDF (courriers compris) ont la leur, Poppins, dans `apps/api/templates/pdf/charte` (décision du 06/12/2026).

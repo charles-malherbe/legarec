@@ -9,7 +9,7 @@ import { mockApi, openAs } from '../testing';
 import { FEATURES, pending, ready, SOON, soonAt, unknownFeatures, type Feature } from './features';
 
 const server = mockApi();
-// cmdk brings the active result into view: jsdom lays nothing out.
+// The search brings the active result into view: jsdom lays nothing out.
 Element.prototype.scrollIntoView = vi.fn();
 beforeEach(() => resetCalls());
 afterEach(() => {

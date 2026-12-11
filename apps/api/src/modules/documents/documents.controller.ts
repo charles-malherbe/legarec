@@ -100,6 +100,15 @@ export class DocumentsController {
     return new StreamableFile(bytes, { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
   }
 
+  /** A proof of sending (11/12/2026): each reading noted in the audit. */
+  @Get(':id/proof')
+  @WithCases()
+  @ApiOkResponse({ description: 'La preuve d’envoi, sous un nom neutre.' })
+  async proof(@Param('id') id: string) {
+    const { bytes, type, name } = await this.documents.proof(id);
+    return new StreamableFile(bytes, { type, disposition: `attachment; filename="${name}"`, length: bytes.byteLength });
+  }
+
   /** The original of a letter that carried the access code (question 118): the Director alone, noted in the audit. */
   @Get(':id/original')
   @Staff('DIRECTOR')

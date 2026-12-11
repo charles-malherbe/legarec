@@ -207,6 +207,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
+              'Avant de taper : vos dossiers récents, les actions permises à votre rôle (« Nouveau débiteur », « Nouveau créancier »…) et toutes les pages qui vous sont ouvertes. Une action se trouve aussi en la tapant : « nouveau deb ».',
               'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
               'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
             ],
@@ -466,8 +467,8 @@ export const ARTICLES: Article[] = [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
-              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès.',
-              'Documents : courriers, pièces et quittances du dossier.',
+              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
+              'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
             ],
           },
           {
@@ -537,7 +538,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Créanciers
   {
@@ -906,7 +907,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Preuves d’envoi » les regroupe avec les relances par e-mail.',
+            text: 'Dans l’onglet « Échanges » de la fiche, chaque courrier a sa ligne, avec le badge « Courrier » ou « LRAR » et ce qui est parti (« Courrier recommandé · mise en demeure », « Courrier · relance amiable »…). Son état : « En attente » (pas encore parti), « Envoyé » (accepté par MySendingBox), « Distribué », « Non distribué » (retourné à l’expéditeur, adresse erronée, perdu par La Poste, annulé chez MySendingBox ou échec chez MySendingBox, avec la date), « Incertain » (sans réponse de MySendingBox ; pour une lettre recommandée, à trancher dans l’encart « Envois incertains » de [Relances](/relances)) ou « Erreur » (non envoyé). Le filtre « Envois automatiques » les regroupe avec les relances par e-mail (Resend) et les SMS (SMS Partner).',
           },
           {
             kind: 'p',
@@ -915,6 +916,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » télécharge le fichier. Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
+          },
+          {
+            kind: 'p',
+            text: 'Le filtre « Preuves d’envoi » de l’onglet « Échanges » liste les fichiers du dossier, les plus récents en tête : « Copie du courrier envoyé », « Preuve de dépôt » et « Accusé de réception signé » (les deux derniers fournis par MySendingBox, pour une lettre recommandée réellement envoyée). « Aperçu » ouvre le fichier sous sa ligne, « Télécharger » l’enregistre ; chaque ouverture est notée au journal d’audit. Ni Resend ni SMS Partner ne fournissent de fichier : l’état et la date d’un e-mail ou d’un SMS se lisent dans « Envois automatiques ».',
           },
           {
             kind: 'p',
@@ -969,7 +974,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Paiements
   {
@@ -1727,7 +1732,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
-              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis « Importer un fichier corrigé ».',
+              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
               'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
               '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
               'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
@@ -1773,7 +1778,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   // Rapports
   {
@@ -1943,7 +1948,7 @@ export const ARTICLES: Article[] = [
     slug: 'mon-compte',
     category: 'security',
     title: 'Mon compte : profil, notifications et absence',
-    summary: 'Les quatre onglets de Mon compte, le centre de notifications et le remplacement pendant une absence.',
+    summary: 'Les onglets de Mon compte, le centre de notifications et le remplacement pendant une absence.',
     audience: 'Tous les collaborateurs',
     screens: [
       { label: 'Mon compte', href: '/compte' },
@@ -1958,6 +1963,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Profil, ouvert en premier : prénom et nom (modifiables, puis « Enregistrer » ; « Annuler » dans le message qui suit), fonction, poste 3CX, « Mobile personnel » (facultatif ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Équipe](/equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
@@ -1981,6 +1987,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Un rond de couleur annonce le type de chaque notification : € Paiement, @ Message, J Échéance, ! Contentieux, M Créancier, i Système. Sous le texte : le type, le créancier ou le contexte, puis l’heure.',
+              'Une notification reçue pendant que Legarec est ouvert s’affiche aussi en bas de l’écran, dans la minute : « Ouvrir » mène à la page concernée et la marque comme lue.',
               'Une notification non lue est en gras, avec un filet à gauche. Son bouton (« Rapprocher », « Répondre »…) ouvre la page concernée et la marque comme lue ; « Marquer comme lue » ou « Marquer comme non lue » change seulement son état.',
               'Les catégories et « Non lues uniquement » filtrent la liste ; « Tout marquer comme lu » se défait avec « Annuler ».',
             ],
@@ -2109,6 +2116,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'La personne reçoit un lien valable 72 heures pour choisir son mot de passe. Pour un collaborateur, l’invitation part dès que sa boîte e-mail est créée par le Développeur.',
           },
+          {
+            kind: 'p',
+            text: 'Directeur et Responsable : « Gérer » un gestionnaire ou le Responsable montre aussi son activité des six derniers mois et la part atteinte de ses objectifs, sur les dossiers que vous lisez.',
+          },
         ],
       },
       {
@@ -2130,7 +2141,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['roles-et-permissions', 'double-authentification'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   {
     slug: 'demande-rgpd',

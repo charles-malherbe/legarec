@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetCreditors } from '../../mocks/routes/creditors';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, pick } from '../../testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -55,7 +55,7 @@ describe('who opens the screen', () => {
   it('the file of a creditor fills it in', async () => {
     openAs('cl', '/creanciers/md');
     await userEvent.click(await screen.findByRole('link', { name: '+ Ajouter un débiteur' }));
-    expect(await screen.findByLabelText(/^Créancier/)).toHaveValue('md');
+    expect(await screen.findByLabelText(/^Créancier/)).toHaveValue('Matériaux Delta');
     expect(await screen.findByText('Honoraires amiable')).toBeVisible();
   });
 });
@@ -72,7 +72,7 @@ describe('a case', () => {
     await invoice(', facture 2', 'F-901', '100', '2099-01-01');
     expect(screen.getByText(/F-901 est due le/)).toBeVisible();
     expect(screen.getByText('Indemnités (1 × 40 €)')).toBeVisible();
-    await choose('Gestionnaire', 'hb');
+    await pick(await screen.findByLabelText(/^Gestionnaire/), 'Hugo');
     await press('Ouvrir le dossier');
     const box = await dialog();
     for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007 00002', '2', 'Marie DUBREUIL, Directeur']) expect(box.getByText(text)).toBeVisible();
@@ -89,7 +89,7 @@ describe('a case', () => {
     await screen.findByText('Honoraires amiable');
     await debtor();
     await invoice();
-    await choose('Gestionnaire', 'hb');
+    await pick(await screen.findByLabelText(/^Gestionnaire/), 'Hugo');
     await press('Ouvrir le dossier');
     await userEvent.click((await dialog()).getByRole('button', { name: 'Ouvrir le dossier' }));
     expect(await screen.findByText(/ouvert, mais pas attribué/)).toBeVisible();
@@ -97,7 +97,7 @@ describe('a case', () => {
 
   it('shows what is wrong beside each field, and confirms nothing', async () => {
     openAs('cl', '/debiteurs/nouveau');
-    await choose('Créancier', 'md');
+    await pick(await screen.findByLabelText(/^Créancier/), 'Matériaux Delta');
     await screen.findByText('Honoraires amiable');
     await type('SIRET', '123 456 789');
     await type('N° de facture', 'F-1');

@@ -567,6 +567,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'PUT /partner/auth/preferences': { body: () => ({ theme: 'light', display: STANDARD_DISPLAY }), expect: only({ partnerA: 204, partnerB: 204 }) },
 
   'GET /staff/account': { expect: staffOf(200) },
+  // One's own activity: never the Developer, who sees no case.
+  'GET /staff/account/activity': { expect: staffOf(200, { developer: 403 }) },
   'PUT /staff/account/profile': { body: () => ({ firstName: 'Nora', lastName: 'Test' }), expect: staffOf(204) },
   'PUT /staff/account/absence': { body: () => ({ substituteId: '', from: '', to: '', autoReply: false }), expect: staffOf(204) },
   'PUT /staff/account/notifications': { body: () => ({ dailySummary: false }), expect: staffOf(204) },
@@ -585,6 +587,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ firstName: 'Nora', lastName: 'Test', role: 'CLAIMS_OFFICER', email: `n${randomBytes(6).toString('hex')}@legarec.fr` }),
     expect: team,
   },
+  'GET /staff/members/:id/activity': { path: member('ACTIVE', '/activity'), expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }) },
   'DELETE /staff/members/:id': { path: member('INVITED'), expect: team },
   'POST /staff/members/:id/invitation-link': { path: member('INVITED', '/invitation-link'), expect: only({ director: 200, manager: 200, developer: 200 }) },
   'POST /staff/members/:id/disable': { path: member('ACTIVE', '/disable'), body: () => ({ reason: 'Départ', cases: 0 }), expect: team },
@@ -1419,6 +1422,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/documents/:id/file': {
     path: (test) => documentPath(test, '/file'),
     expect: only({ director: 500, manager: 500, managerAlone: 500, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // A proof of sending (11/12/2026): this document proves none.
+  'GET /staff/documents/:id/proof': {
+    path: (test) => documentPath(test, '/proof'),
+    expect: only({ director: 404, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
   },
   // The original that carried the access code (question 118): the Director alone, checked again by PostgreSQL; this document has none.
   'GET /staff/documents/:id/original': { path: (test) => documentPath(test, '/original'), expect: only({ director: 404, liar: 404 }) },

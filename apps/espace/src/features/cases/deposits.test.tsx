@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetDeposits } from '../../mocks/routes/deposits';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, pick } from '../../testing';
 
 mockApi();
 beforeEach(() => {
@@ -52,7 +52,7 @@ describe('the import of invoices by the Director (30/11/2026)', () => {
     expect(await screen.findByRole('link', { name: 'Importer des factures' })).toHaveAttribute('href', '/debiteurs/import');
     page.unmount();
     openAs('ad', '/debiteurs/import');
-    await userEvent.selectOptions(await screen.findByLabelText(/^Créancier/), 'Matériaux Delta');
+    await pick(await screen.findByLabelText(/^Créancier/), 'Matériaux Delta');
     await userEvent.upload(
       screen.getByLabelText('Déposez votre fichier CSV ou Excel'),
       new File(['debiteur;siret;email;telephone;adresse;numero_facture;date_emission;date_echeance;montant_ttc\r\n'], 'factures.csv', { type: 'text/csv' }),

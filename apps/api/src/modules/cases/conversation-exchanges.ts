@@ -97,6 +97,8 @@ export async function conversationExchanges(
     return {
       id: `exchange-${line.id}`,
       channel: `${line.channel}_${line.direction}` as const,
+      // A message of a colleague leaves by their own mailbox, an SMS by SMS Partner.
+      ...(!email && line.direction === 'OUT' ? { provider: 'SMSPARTNER' as const } : {}),
       title: email ? subject || 'Sans objet' : SMS_TITLES[line.direction],
       text: [excerpt(line.text), line.state === 'FAILED' ? 'Non envoyé' : null].filter(Boolean).join(' · '),
       when: longDay(line.occurredAt),

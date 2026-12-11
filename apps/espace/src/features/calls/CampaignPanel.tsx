@@ -1,6 +1,6 @@
 import { callCampaigns, DAY_CALLS, formatCents, newCallCampaign, parseCents, type CallCampaign } from '@legarec/contracts';
 import { ApiError } from '../../app/api';
-import { Alerte, Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Champ, ChampChoix, EtatListe, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -41,7 +41,12 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
   };
 
   return (
-    <Carte title="Changer de campagne" description="Les dossiers de la campagne suivent, dans la file, les appels du jour." actionLabel="Fermer" onAction={onClose}>
+    <Carte
+      title="Changer de campagne"
+      description="Les dossiers de la campagne suivent, dans la file, les appels du jour."
+      actionLabel="Fermer"
+      onAction={onClose}
+    >
       {isPending ? (
         <EtatListe kind="loading" compact />
       ) : error || !data ? (
@@ -68,12 +73,18 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
                     </span>
                   </span>
                 </button>
-                {data.canManage && <Bouton label={`Archiver la campagne ${item.name}`} icon="box" iconOnly variant="ghost" size="xs" onPress={() => void archive(item)} />}
+                {data.canManage && (
+                  <Bouton label={`Archiver la campagne ${item.name}`} icon="box" iconOnly variant="ghost" size="xs" onPress={() => void archive(item)} />
+                )}
               </li>
             ))}
           </ul>
           {data.campaigns.length === 0 && (
-            <p className={layout.hint}>{data.canManage ? 'Aucune campagne pour l’instant : créez la première ci-dessous.' : 'Aucune campagne pour l’instant : le Directeur ou le Responsable du recouvrement les crée.'}</p>
+            <p className={layout.hint}>
+              {data.canManage
+                ? 'Aucune campagne pour l’instant : créez la première ci-dessous.'
+                : 'Aucune campagne pour l’instant : le Directeur ou le Responsable du recouvrement les crée.'}
+            </p>
           )}
           {data.canManage &&
             (creating ? (
@@ -86,7 +97,14 @@ export function CampaignPanel({ current, onChoose, onClose }: { current: string 
                 }}
               />
             ) : (
-              <Bouton label="Nouvelle campagne" icon="plus" variant="secondary" size="sm" onPress={() => setCreating(true)} layout={{ alignSelf: 'flex-start' }} />
+              <Bouton
+                label="Nouvelle campagne"
+                icon="plus"
+                variant="secondary"
+                size="sm"
+                onPress={() => setCreating(true)}
+                layout={{ alignSelf: 'flex-start' }}
+              />
             ))}
         </div>
       )}
@@ -151,9 +169,8 @@ function NewCampaign({ creditors, onCancel, onCreated }: { creditors: { id: stri
           onChange={setDays}
         />
         <Champ label="Montant dû minimal" inputMode="decimal" suffix="€" optional value={amount} error={errors.minAmount} onChange={setAmount} />
-        <Champ
+        <ChampChoix
           label="Créancier"
-          type="select"
           value={creditor}
           options={[{ value: '', label: 'Tous les créanciers' }, ...creditors.map((item) => ({ value: item.id, label: item.name }))]}
           error={errors.creditorId}

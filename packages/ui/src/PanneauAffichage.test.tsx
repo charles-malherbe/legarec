@@ -173,7 +173,11 @@ describe('persistent messages', () => {
     root().messages = 'normal';
     await userEvent.click(screen.getByRole('button', { name: 'Fermer la notification' }));
     await userEvent.click(screen.getByRole('button', { name: 'Montrer' }));
+    // Once the first has left the screen, the mouse is no longer on it.
+    act(() => vi.advanceTimersByTime(1_000));
     act(() => vi.advanceTimersByTime(9_000));
+    // The time it takes to leave the screen.
+    act(() => vi.advanceTimersByTime(1_000));
     expect(screen.queryByText('Préférence enregistrée.')).toBeNull();
   });
 });

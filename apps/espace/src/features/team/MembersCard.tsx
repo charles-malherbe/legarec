@@ -21,6 +21,7 @@ import {
   Bouton,
   Carte,
   Champ,
+  ChampChoix,
   EtatListe,
   Indicateur,
   type IndicateurProps,
@@ -527,11 +528,11 @@ function InviteForm({ creditors, onDone }: { creditors: { id: string; name: stri
           onChange={(value) => setRole(roleSchema.parse(value))}
         />
         {partner && (
-          <Champ
+          <ChampChoix
             label="Créancier"
-            type="select"
+            required
             value={creditorId}
-            options={[{ value: '', label: 'Choisir…' }, ...creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
+            options={creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))}
             onChange={setCreditorId}
           />
         )}

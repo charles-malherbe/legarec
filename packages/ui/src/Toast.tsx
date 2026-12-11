@@ -1,4 +1,6 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createNotificationsStore, hideNotification, Notifications, showNotification, type NotificationData } from '@mantine/notifications';
+import '@mantine/notifications/styles.layer.css';
+import { createContext, use, useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { Icone } from './Icone';
 import css from './Toast.module.css';
 
@@ -10,14 +12,13 @@ export interface ToastProps {
   actionLabel?: string;
   onAction?: () => void;
   onClose?: () => void;
-  inline?: boolean;
 }
 const ICON = { success: 'check-circle', danger: 'alert', info: 'info' } as const;
 
-export function Toast({ open, message, tone = 'success', actionLabel, onAction, onClose, inline }: ToastProps) {
+export function Toast({ open, message, tone = 'success', actionLabel, onAction, onClose }: ToastProps) {
   if (!open) return null;
   return (
-    <div className={css.wrap} data-inline={inline || undefined}>
+    <div className={css.wrap}>
       <div role={tone === 'danger' ? 'alert' : 'status'} className={css.root} data-tone={tone}>
         <span className={css.icon}>
           <Icone icon={ICON[tone]} size={18} />
@@ -40,36 +41,74 @@ export interface ToastRequest {
   message: string;
   tone?: ToastTone;
   undo?: () => void;
+  /** Another action than « Annuler »: « Ouvrir » on a notification just received. Never with `undo`. */
+  action?: { label: string; run: () => void };
 }
 const ToastContext = createContext<((request: ToastRequest) => void) | null>(null);
+/** Messages on screen at once. */
+const SHOWN = 3;
 
+/**
+ * The messages, shown by the notifications system of Mantine (11/12/2026): several at once, each kept while the mouse is
+ * on one. Their look stays that of `Toast`, which also says each one to screen readers. One store per provider: another
+ * person signed in sees nothing of the former one.
+ */
 export function ToastProvider({ children, duration = 8000 }: { children: ReactNode; duration?: number }) {
-  const [current, setCurrent] = useState<ToastRequest | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [store] = useState(createNotificationsStore);
+  const prefix = useId();
+  const count = useRef(0);
   const show = useCallback(
-    (request: ToastRequest) => {
-      clearTimeout(timer.current);
-      setCurrent(request);
-      // « Messages persistants » (panel « Affichage »): the message stays until it is closed, to be read with a magnifier.
-      if (document.documentElement.dataset.messages !== 'persistent') timer.current = setTimeout(() => setCurrent(null), duration);
+    ({ message, tone, undo, action }: ToastRequest) => {
+      const id = `${prefix}-${(count.current += 1)}`;
+      const close = () => void hideNotification(id, store);
+      const button = undo ? { label: 'Annuler', run: undo } : action;
+      // « Messages persistants » (panel « Affichage »): the message stays until it is closed, at the top of the page, to be
+      // read with a magnifier.
+      const persistent = document.documentElement.dataset.messages === 'persistent';
+      // The latest is read at once: it takes the place of the oldest, which would otherwise make it wait. A persistent one
+      // keeps its place until it is closed.
+      const oldest = store.getState().notifications;
+      if (!persistent && oldest.length >= SHOWN && oldest[0]?.id) hideNotification(oldest[0].id, store);
+      const render = () => (
+        <Toast
+          open
+          message={message}
+          tone={tone}
+          actionLabel={button?.label}
+          onAction={() => {
+            button?.run();
+            close();
+          }}
+          onClose={close}
+        />
+      );
+      const shown: NotificationData = {
+        id,
+        message,
+        // The message inside has its own role (status, or alert when something failed): said once.
+        role: 'presentation',
+        renderNotification: render,
+        position: persistent ? 'top-center' : 'bottom-right',
+        ...(persistent ? { autoClose: false } : {}),
+      };
+      showNotification(shown, store);
     },
-    [duration],
+    [prefix, store],
   );
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const close = () => setCurrent(null);
   return (
-    <ToastContext value={useMemo(() => show, [show])}>
+    <ToastContext value={show}>
       {children}
-      <Toast
-        open={!!current}
-        message={current?.message ?? ''}
-        tone={current?.tone}
-        actionLabel={current?.undo ? 'Annuler' : undefined}
-        onAction={() => {
-          current?.undo?.();
-          close();
-        }}
-        onClose={close}
+      <Notifications
+        store={store}
+        autoClose={duration}
+        limit={SHOWN}
+        zIndex={300}
+        containerWidth={480}
+        notificationMaxHeight="60vh"
+        // A swipe would lose « Annuler » without a word: the button closes.
+        allowDragDismiss={false}
+        allowScrollDismiss={false}
+        classNames={{ root: css.region }}
       />
     </ToastContext>
   );
