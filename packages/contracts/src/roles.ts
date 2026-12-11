@@ -85,8 +85,7 @@ export function canReadCase(actor: Actor, item: { officerId: string | null; offi
 
 export function canActOnCase(actor: Actor, item: { officerId: string | null; officerRole: Role | null }): boolean {
   if (actor.role === 'DIRECTOR') return item.officerId === actor.userId;
-  // The Developer reads, and acts on no case.
-  if (actor.role === 'DEVELOPER') return false;
+  // The Developer acts, under the administrative delegation, on the cases he reads for the Director (question 410).
   return canReadCase(actor, item);
 }
 

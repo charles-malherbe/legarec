@@ -183,7 +183,7 @@ describe('litigation', () => {
     expect((await call('ad', '/litigation/bellet/stage', { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(403);
     const { cases } = (await (await call('hb', '/litigation')).json()) as { cases: { id: string }[] };
     expect(cases.map((item) => item.id)).toEqual(['fabre', 'pixelia']);
-    expect((await call('dev', '/litigation')).status).toBe(403);
+    expect((await call('dev', '/litigation')).status).toBe(200);
     expect((await call('hb', '/litigation/bellet/consent', { version: 1 })).status).toBe(404);
     expect((await call('cl', '/litigation/valmont/stage', { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(409);
     expect((await call('cl', '/litigation/bellet/stage', { stage: 'ENFORCEABLE_TITLE', version: 1 })).status).toBe(409);

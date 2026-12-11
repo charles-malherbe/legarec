@@ -2,7 +2,7 @@ import { CREDITOR_REQUEST_TOPICS, REQUEST_BODIES, type AskedTopic } from '@legar
 import { Body, Controller, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { databaseCode } from '../../platform/database/codes';
 import { Database, type Transaction } from '../../platform/database/database';
 import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
@@ -121,7 +121,7 @@ export class CreditorRequestsController {
   ) {}
 
   @Post()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -139,7 +139,7 @@ export class CreditorRequestsController {
    * asks it any more. A request sent by e-mail is withdrawn from the case; the e-mail gone is not called back.
    */
   @Put(':requestId/cancel')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @HttpCode(204)
   @ApiNoContentResponse()
   async cancel(

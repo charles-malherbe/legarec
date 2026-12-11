@@ -107,11 +107,12 @@ describe('calls', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Décrocher/ }));
     expect(await screen.findByRole('heading', { name: 'Bâtiplus SAS' })).toBeVisible();
   });
-  it('refuses the Director and the Developer', async () => {
+  it('refuses the Director, and opens the queue to the delegated Developer', async () => {
     const sheet = { outcome: 'NO_ANSWER', tcxCode: 'NON_REPONSE', interlocutor: '', notes: '', months: null, recall: null, announced: false, sendRecap: false };
     const body = { ...sheet, promise: null, alreadyPaid: null, dispute: null, absent: null };
     expect((await call('ad', '/calls/demo/qualification', body)).status).toBe(403);
-    expect((await call('dev', '/calls')).status).toBe(403);
+    // The delegated Developer reads the queue as the manager (question 410).
+    expect((await call('dev', '/calls')).status).toBe(200);
   });
 });
 
@@ -253,7 +254,7 @@ describe('e-mails', () => {
     expect(threads.map((item) => item.id)).toEqual(['m2', 'm4']);
     expect((await call('hb', '/emails/m1/replies', { text: 'x' })).status).toBe(403);
     expect((await call('ad', '/emails/m1/replies', { text: 'x' })).status).toBe(403);
-    expect((await call('dev', '/emails')).status).toBe(403);
+    expect((await call('dev', '/emails')).status).toBe(200);
   });
 });
 

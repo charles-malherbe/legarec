@@ -50,9 +50,9 @@ let outbound: string;
 
 beforeAll(async () => {
   test = await startApp();
-  [{ id: mailbox }] = await rows<{ id: string }>(
+  [{ id: mailbox }] = (await rows<{ id: string }>(
     "INSERT INTO mailboxes (address, kind, size_mb, ovh_state, password_changed_at) VALUES ('echanges@legarec.fr', 'FUNCTION', 5000, 'DONE', now()) RETURNING id",
-  ) as [{ id: string }];
+  )) as [{ id: string }];
   email = await conversation(test.s.cases.ofA, test.s.creditorA, 'EMAIL', [
     { direction: 'OUT', state: 'SENT', subject: 'Relance de vos factures', text: 'Bonjour, sauf erreur…', author: test.s.officerA, at: '2026-11-02T09:00:00Z' },
     { direction: 'IN', state: 'RECEIVED', subject: 'Re: Relance de vos factures', text: 'Je paie le ••••  vendredi.', at: '2026-11-03T09:00:00Z' },
@@ -146,10 +146,10 @@ describe('« Échanges » of Débiteurs (10/12/2026)', () => {
       author: expect.stringMatching(/\S+ \S+/u),
     });
     expect(lines[0]!.reference).toMatch(/\S/u);
-    // The manager reads both, the Director too; the Developer none.
+    // The manager reads both, the Director too; the Developer without the delegation none.
     expect(mine(await list('manager')).some((line) => line.caseId === test.s.cases.ofB)).toBe(true);
     expect(mine(await list('director')).length).toBe(9);
-    expect(await list('developer')).toBe(403);
+    expect(await list('developerAlone')).toBe(403);
   });
 
   it('narrows by channel, direction, state and period', async () => {

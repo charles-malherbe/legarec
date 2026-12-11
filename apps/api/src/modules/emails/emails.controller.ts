@@ -8,7 +8,7 @@ import { emailDraftOutput } from '../../ai/prompts/email-draft';
 import { emailTriageOutput } from '../../ai/prompts/email-triage';
 import { readAiSetup } from '../settings/services';
 import { emailConfigOf } from '../../emails/config';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
@@ -146,7 +146,7 @@ const PORTAL_TEXT = 5000;
  */
 @ApiTags('emails')
 @Controller('staff/emails')
-@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+@ActsOnCases()
 export class EmailsController {
   constructor(
     @Inject(Database) private readonly database: Database,

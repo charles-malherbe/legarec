@@ -1,6 +1,6 @@
 import { Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
-import { Staff } from '../platform/access/access';
+import { ActsOnCases } from '../platform/access/access';
 import { CONFIG, type Config } from '../platform/config/config';
 import { Database } from '../platform/database/database';
 import { ApiError, notFound } from '../platform/errors/api-error';
@@ -16,7 +16,7 @@ import { readAiSetup } from '../modules/settings/services';
 /** The summary of a case (docs/ia.md): asked again by whoever acts on it, reported when it is wrong. */
 @ApiTags('ai')
 @Controller('staff/cases')
-@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+@ActsOnCases()
 export class AiController {
   constructor(
     @Inject(Database) private readonly database: Database,
@@ -38,7 +38,8 @@ export class AiController {
   @ApiNoContentResponse()
   async regenerate(@Param('id') id: string) {
     await this.actsOn(id);
-    if (!(await readAiSetup(this.database.tx, this.config.NODE_ENV)) || !aiSettings(await SettingValues.read(this.database.tx), 'ia4').on) throw new ApiError(409, 'AI_OFF');
+    if (!(await readAiSetup(this.database.tx, this.config.NODE_ENV)) || !aiSettings(await SettingValues.read(this.database.tx), 'ia4').on)
+      throw new ApiError(409, 'AI_OFF');
     const by = (currentActor() as StaffActor).userId;
     // The budget is the firm's: twenty an hour per colleague; nothing new on the case, the worker does not call.
     await this.limits.take({ name: 'ai-summary', max: 20, seconds: 3600 }, by);

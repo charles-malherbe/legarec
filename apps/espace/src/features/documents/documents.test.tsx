@@ -133,7 +133,7 @@ it('lists receipts and scopes documents by role', async () => {
   const options = { table: true, pay: true, indemnity: false };
   const letter = { template: 'FRIENDLY', caseIds: ['demo'], filters: null, expected: 1, channel: 'LETTER', delay: 8, months: 4, options };
   expect((await call('ad', '/documents/compose', letter)).status).toBe(403);
-  expect((await call('dev', '/documents/search', { query: '' })).status).toBe(403);
+  expect((await call('dev', '/documents/search', { query: '' })).status).toBe(200);
 });
 
 it('filters the documents by the active creditor of the menu alone (04/12/2026)', async () => {

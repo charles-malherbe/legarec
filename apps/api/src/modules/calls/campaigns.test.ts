@@ -64,7 +64,7 @@ describe('the campaigns of calls (question 242)', () => {
     // « Annuler »: taken back, unless another one took its name meanwhile.
     expect((await call('manager', 'PUT', `/calls/campaigns/${id}`, { archived: false })).status).toBe(204);
     expect((await list('officerA')).campaigns.some((item) => item.id === id)).toBe(true);
-    expect((await call('developer', 'GET', '/calls/campaigns')).status).toBe(403);
+    expect((await call('developerAlone', 'GET', '/calls/campaigns')).status).toBe(403);
   });
 
   it('bring their cases into the queue after what the day asks, under the rules of the calls', async () => {

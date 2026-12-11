@@ -97,6 +97,6 @@ describe('the agenda of the reminders', () => {
     const director = (await call('director', 'GET', '/reminders/targets')).body as { items: { id: string }[] };
     const held = await rows<{ id: string }>('SELECT id FROM cases WHERE officer_id = $1 AND closed_on IS NULL', [test.s.director]);
     expect(director.items.map((item) => item.id).sort()).toEqual(held.map((row) => row.id).sort());
-    expect((await call('developer', 'GET', '/reminders')).status).toBe(403);
+    expect((await call('developerAlone', 'GET', '/reminders')).status).toBe(403);
   });
 });

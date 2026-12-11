@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { aiSettings } from '../../ai/ai.jobs';
 import { smsDraftOutput } from '../../ai/prompts/sms-draft';
 import { SMS_DRAFT_SETTING } from '../../ai/sms.jobs';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
 import { Database } from '../../platform/database/database';
@@ -90,7 +90,7 @@ interface ThreadRow {
  */
 @ApiTags('sms')
 @Controller('staff/sms')
-@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+@ActsOnCases()
 export class SmsController {
   constructor(
     @Inject(Database) private readonly database: Database,

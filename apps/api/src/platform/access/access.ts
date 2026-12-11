@@ -26,6 +26,11 @@ export const StaffOrDelegate = (delegation: Delegation | readonly Delegation[], 
  * question 275 (07/12/2026), the administrative delegation of the Developer is whole too: both rules open the same.
  */
 export const StaffOrOfficeDelegate = (delegations: readonly Delegation[], ...roles: StaffRole[]) => rule({ portal: 'staff', roles, delegations, office: true });
+/**
+ * Acts on cases: the roles that hold them, and the Developer under the administrative delegation, on the cases he reads for
+ * the Director (question 410, 11/12/2026); PostgreSQL (`app.can_act_on_case`) says which.
+ */
+export const ActsOnCases = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 /** Any signed-in collaborator. */
 export const AnyStaff = () => rule({ portal: 'staff' });
 export const Partner = () => rule({ portal: 'partner' });

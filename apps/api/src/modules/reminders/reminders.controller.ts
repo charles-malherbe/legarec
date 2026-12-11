@@ -2,7 +2,7 @@ import { agenda, REQUEST_BODIES, reminderPlanned, reminderTargets } from '@legar
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import type { StaffActor } from '../account/account.service';
@@ -15,7 +15,7 @@ const me = () => currentActor() as StaffActor;
 /** The agenda of the reminders: whoever reads cases; the Developer reads none. */
 @ApiTags('reminders')
 @Controller('staff/reminders')
-@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+@ActsOnCases()
 export class RemindersController {
   constructor(@Inject(RemindersService) private readonly reminders: RemindersService) {}
 

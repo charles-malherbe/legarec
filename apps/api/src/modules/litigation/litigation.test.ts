@@ -127,7 +127,7 @@ describe('litigation in a minimal follow-up', () => {
     expect((await fileOf('manager', mine))!.canAct).toBe(true);
     expect((await call('director', 'POST', `/litigation/${file.id}/stage`, { stage: 'PAYMENT_ORDER', version: 1 })).status).toBe(403);
     expect((await call('officerB', 'PUT', `/litigation/${file.id}`, { court: 'x', partnerName: '', version: 1 })).status).toBe(404);
-    expect((await call('developer', 'GET', '/litigation')).status).toBe(403);
+    expect((await call('developerAlone', 'GET', '/litigation')).status).toBe(403);
     // The rules hold in PostgreSQL too, whoever writes.
     await expect(rows("UPDATE litigation_files SET stage = 'ENFORCEABLE_TITLE', version = version + 1 WHERE id = $1", [file.id])).rejects.toThrow(
       /one step at a time/u,

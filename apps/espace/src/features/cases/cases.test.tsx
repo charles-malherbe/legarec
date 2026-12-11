@@ -65,9 +65,9 @@ describe('case access', () => {
     expect((await call('hb', '/cases/demo')).status).toBe(403);
     expect((await call('hb', '/cases/inconnu')).status).toBe(404);
     expect((await call('hb', '/cases/assign', { ids: ['helio'], officerId: 'hb' })).status).toBe(403);
-    // The Developer reads with the administrative delegation, and acts on none (question 275).
+    // The Developer acts with the administrative delegation, for the Director (questions 275 and 410).
     expect((await call('dev', '/cases/demo')).status).toBe(200);
-    expect((await call('dev', '/cases/demo/portal-messages', { text: 'Bonjour' })).status).toBe(403);
+    expect((await call('dev', '/cases/demo/portal-messages', { text: 'Bonjour' })).status).toBe(204);
   });
   it('shows the Director a read-only file and records the consultation', async () => {
     openAs('ad', '/debiteurs/demo');
@@ -394,7 +394,7 @@ describe('case file', () => {
     for (const [account, status] of [
       ['ad', 403],
       ['hb', 404],
-      ['dev', 403],
+      ['dev', 200],
     ] as const)
       expect((await call(account, '/cases/demo/access-code')).status).toBe(status);
   });
@@ -544,8 +544,8 @@ describe('case file', () => {
     await screen.findByRole('region', { name: 'Liste des dossiers' });
     expect(screen.queryByRole('tab', { name: /Échanges/ })).toBeNull();
   });
-  it('lists no exchange for the Developer, who reads no case', async () => {
-    expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(403);
+  it('lists the exchanges to the delegated Developer (question 410)', async () => {
+    expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(200);
   });
   /** The card « Contact principal », found by its title. */
   const contactCard = async () => within((await screen.findByRole('heading', { name: 'Contact principal' })).closest('section')!);
@@ -737,7 +737,8 @@ it('writes to the debtor from the case file, only with the right to act on it', 
   expect(await screen.findByText('Message envoyé.')).toBeVisible();
   const body = { to: 'x@exemple.fr', subject: 'a', paragraphs: ['b'], caseId: 'demo' };
   expect((await call('ad', '/emails/messages', body)).status).toBe(403);
-  expect((await call('dev', '/emails/messages', body)).status).toBe(403);
+  // The delegated Developer acts on the case: only the address is refused.
+  expect((await call('dev', '/emails/messages', body)).status).toBe(422);
 });
 it('asks the creditor in its space from the case file, after a confirmation with its summary; its cancellation is confirmed', async () => {
   openAs('cl', '/debiteurs/demo');

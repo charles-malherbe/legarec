@@ -11,7 +11,7 @@ import {
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { AnyStaff, Staff } from '../../platform/access/access';
+import { ActsOnCases, AnyStaff, Staff } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import type { StaffActor } from '../account/account.service';
@@ -33,7 +33,7 @@ export class CallsController {
 
   /** The queue of the day, and the cases of the campaign chosen (`?campaign=`, question 242). */
   @Get()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @ApiOkResponse({ standardSchema: callsData })
   queue(@Query({ schema: callsQuery }) { campaign }: z.infer<typeof callsQuery>) {
     return this.calls.queue(me(), campaign);
@@ -41,7 +41,7 @@ export class CallsController {
 
   /** The campaigns offered by « Changer de campagne » (question 242). */
   @Get('campaigns')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @ApiOkResponse({ standardSchema: callCampaigns })
   campaignList() {
     return this.campaigns.list();
@@ -108,7 +108,7 @@ export class CallsController {
   }
 
   @Post(':id/hangup')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -117,7 +117,7 @@ export class CallsController {
   }
 
   @Post(':id/qualification')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -126,7 +126,7 @@ export class CallsController {
   }
 
   @Delete(':id/qualification')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -136,7 +136,7 @@ export class CallsController {
 
   /** After a call whose recording was announced: the assistant transcribes it and proposes its sheet (docs/ia.md, « Appels »). */
   @Post(':id/ai-summary')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
@@ -145,7 +145,7 @@ export class CallsController {
   }
 
   @Post(':id/ai-decision')
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

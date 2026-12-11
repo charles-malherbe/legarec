@@ -2,8 +2,7 @@ import { codeBySms, debtorCase, debtorLink, debtorMessages, debtorSession, payme
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Anonymous, Debtor } from '../../platform/access/access';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases, Anonymous, Debtor } from '../../platform/access/access';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { LimitedSpace } from './limited';
@@ -187,7 +186,7 @@ export class StaffPortalController {
   constructor(@Inject(PortalMessages) private readonly messages: PortalMessages) {}
 
   @Post()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

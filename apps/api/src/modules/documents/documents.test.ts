@@ -286,9 +286,9 @@ describe('the history of a document', () => {
     expect(await history('manager', id)).toEqual(told);
     // The audit is read by the Director alone (and the Developer, who reads no document).
     expect(await history('director', id)).toEqual([...told, ['Téléchargé hors de ses dossiers', expect.any(String)]]);
-    // A document of a case one does not read is not there; the Developer reads none.
+    // A document of a case one does not read is not there; the Developer without the delegation reads none.
     expect(await history('officerB', id)).toBe(404);
-    expect(await history('developer', id)).toBe(403);
+    expect(await history('developerAlone', id)).toBe(403);
     expect(await history('officerA', randomUUID())).toBe(404);
   });
 });

@@ -13,7 +13,7 @@ import {
   type Session,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
-import { done, forbidden, guarded, notFound, staffWithCases, unauthorized } from '../http';
+import { done, forbidden, guarded, notFound, readsCases, unauthorized } from '../http';
 import { currentSession } from '../state';
 import { askByCall, creditorRefusal, disputeByCall, insolventCase, promiseByCall, readable, recapByCall, undoCallDispute, undoCallPromise } from './cases';
 import { creditorFacts } from './creditorFacts';
@@ -296,7 +296,7 @@ export const resetCalls = () => {
   Object.assign(callState, { tcx: 'CONNECTED', active: true, aiEnabled: true, summary: 'ready', summaries: [], incoming: false, decisions: [], sheets: [] });
 };
 const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => Response | Promise<Response>) =>
-  guarded<Info>(staffWithCases, (info, session) => {
+  guarded<Info>(readsCases, (info, session) => {
     const item = targets.find((entry) => entry.caseId === info.params.id);
     if (!item) return notFound();
     const allowed = session.role !== 'DIRECTOR' && readable(session).some((entry) => entry.id === item.caseId);
@@ -306,7 +306,7 @@ const onTarget = (resolve: (item: CallTarget, info: Info, session: Session) => R
 export const callHandlers = [
   http.get(
     '/api/calls',
-    guarded<Info>(staffWithCases, ({ request }, session) => {
+    guarded<Info>(readsCases, ({ request }, session) => {
       const chosen = callsQuery.parse(Object.fromEntries(new URL(request.url).searchParams)).campaign;
       const campaign = campaigns.find((item) => item.id === chosen && !item.archived) ?? null;
       const allowed = session.role === 'DIRECTOR' ? [] : readable(session).map((item) => item.id);
@@ -358,7 +358,7 @@ export const callHandlers = [
   ),
   http.get(
     '/api/calls/campaigns',
-    guarded(staffWithCases, (_info, session) =>
+    guarded(readsCases, (_info, session) =>
       HttpResponse.json({
         canManage: steersCampaigns(session),
         campaigns: campaigns.filter((item) => !item.archived).map(({ archived: _archived, ...item }) => item),
@@ -412,7 +412,7 @@ export const callHandlers = [
       (_info, session) =>
         HttpResponse.json({
           call:
-            callState.incoming && staffWithCases(session)
+            callState.incoming && readsCases(session)
               ? {
                   caseId: 'demo',
                   name: 'Julien Ferrand',

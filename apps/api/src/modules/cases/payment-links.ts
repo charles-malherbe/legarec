@@ -2,7 +2,7 @@ import { contactHours, paymentLinkTexts, REQUEST_BODIES, type SendingRefusal } f
 import { Body, Controller, HttpCode, Inject, Injectable, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { Clock } from '../../platform/clock';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
@@ -168,7 +168,7 @@ export class PaymentLinksController {
   constructor(@Inject(PaymentLinks) private readonly links: PaymentLinks) {}
 
   @Post()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

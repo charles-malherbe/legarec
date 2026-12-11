@@ -2,7 +2,7 @@ import { REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { Database } from '../../platform/database/database';
 import { conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { Commits } from '../../platform/http/transaction.interceptor';
@@ -20,7 +20,7 @@ export class DisputeLiftController {
   constructor(@Inject(Database) private readonly database: Database) {}
 
   @Post()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
