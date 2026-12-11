@@ -2,7 +2,7 @@ import { composeData, composeQuery, REQUEST_BODIES, sendingOutcome } from '@lega
 import { Body, Controller, Get, HttpCode, Inject, Post, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { ComposeService } from './compose.service';
 
@@ -12,7 +12,7 @@ type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 /** « Rédiger un courrier »: whoever acts on cases. */
 @ApiTags('documents')
 @Controller('staff/documents/compose')
-@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+@ActsOnCases()
 export class ComposeController {
   constructor(@Inject(ComposeService) private readonly service: ComposeService) {}
 

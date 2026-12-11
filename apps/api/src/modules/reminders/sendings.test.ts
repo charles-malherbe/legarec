@@ -242,7 +242,7 @@ describe('a reminder from a case', () => {
     expect((await remind('officerB', made)).status).toBe(404);
     // The Director reads every case, and acts on theirs only; the Developer reads none.
     expect((await remind('director', made)).status).toBe(403);
-    expect((await remind('developer', made)).status).toBe(403);
+    expect((await remind('developerAlone', made)).status).toBe(403);
     expect((await remind('manager', made)).status).toBe(204);
     expect((await sendings(made.id)).length).toBe(1);
     await worker.run();
@@ -751,11 +751,11 @@ describe('reminders from the list of cases', () => {
     for (const [as, made, status] of [
       ['director', [individual], 403],
       ['officerA', [mine, theirs], 404],
-      ['developer', [mine], 403],
+      ['developerAlone', [mine], 403],
       ['partnerA', [mine], 403],
     ] as const)
       expect((await test.call('POST', '/staff/cases/reminders/preview', { as, body: { ids: made.map(({ id }) => id) } })).status).toBe(status);
-    expect((await batch('developer', friendly(mine))).status).toBe(403);
+    expect((await batch('developerAlone', friendly(mine))).status).toBe(403);
     expect((await batch('partnerA', friendly(mine))).status).toBe(403);
     // The delegation of the Director gives the manager nothing on the cases of the Director.
     expect((await batch('manager', friendly(directors))).status).toBe(404);

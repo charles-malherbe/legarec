@@ -243,15 +243,21 @@ describe('the Developer and the cases (question 275)', () => {
     expect(await as('delegate', (tx) => tx.creditor.count())).toBeGreaterThan(0);
   });
 
-  it('acts on none, and notes the consultation on behalf of the Director', async () => {
+  it('acts on those it reads, never on a case of a Director, on behalf of the Director (question 410)', async () => {
+    await as('delegate', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases.ofA}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`);
     await expect(
-      as('delegate', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases.ofA}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`),
+      as('delegate', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases.ofDirector}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`),
     ).rejects.toThrow(/case not found/u);
-    expect(await as('delegate', (tx) => tx.case.updateMany({ where: { id: s.cases.unassigned }, data: { status: 'PROMISE' } }))).toEqual({ count: 0 });
+    expect(await rows("SELECT on_behalf_of_id FROM case_events WHERE case_id = $1 AND actor_id = $2 AND title = 'Essai'", [s.cases.ofA, s.developer])).toEqual([
+      { on_behalf_of_id: s.director },
+    ]);
+    // Without the delegation, the Developer acts on none.
+    await expect(
+      as('developer', (tx) => tx.$executeRaw`SELECT app.add_case_event(${s.cases.ofA}::uuid, ${marker()}, 'Essai', NULL, 'neutral'::event_tone, false)`),
+    ).rejects.toThrow();
+    // Acting on it as the manager does, he is no reader to note (as for the manager); his actions are noted instead.
     await as('delegate', (tx) => tx.$executeRaw`SELECT app.note_consultation(${s.cases.ofB}::uuid)`);
-    expect(
-      await rows("SELECT actor_id, on_behalf_of_id FROM case_events WHERE case_id = $1 AND kind = 'CASE_VIEWED' AND actor_id = $2", [s.cases.ofB, s.developer]),
-    ).toEqual([{ actor_id: s.developer, on_behalf_of_id: s.director }]);
+    expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'CASE_VIEWED' AND actor_id = $2", [s.cases.ofB, s.developer])).toEqual([]);
   });
 
   it('sees nothing once the delegation is withdrawn', async () => {

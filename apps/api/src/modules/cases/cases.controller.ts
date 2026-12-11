@@ -17,7 +17,7 @@ import {
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff, StaffOrDelegate } from '../../platform/access/access';
+import { ActsOnCases, Staff, StaffOrDelegate } from '../../platform/access/access';
 import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { csvFile } from '../../platform/http/csv';
@@ -35,7 +35,8 @@ const me = () => currentActor() as StaffActor;
 const REMINDERS: RateLimit = { name: 'case-reminders', max: 120, seconds: 3_600 };
 /** E-mails asked from the list by one account in an hour: three full pages. */
 const REMINDER_LINES: RateLimit = { name: 'case-reminder-lines', max: 300, seconds: 3_600 };
-const WithCases = () => Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
+// Question 410: the delegated Developer acts on the cases he reads for the Director.
+const WithCases = ActsOnCases;
 /** The list and a case: also the Developer, who reads for the Director with the administrative delegation (question 275). */
 const ReadsCases = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 /** Whoever opens a case (D1). */

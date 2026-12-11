@@ -1,7 +1,7 @@
 import { documentCases, documentHistory, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases, Staff } from '../../platform/access/access';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
@@ -11,7 +11,8 @@ import type { z } from 'zod';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
-const WithCases = () => Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
+// Question 410: the delegated Developer acts on the cases he reads for the Director.
+const WithCases = ActsOnCases;
 /** Documents posted, per account: as many as the reminders of a case card. */
 const SENT: RateLimit = { name: 'document-sendings', max: 120, seconds: 3_600 };
 

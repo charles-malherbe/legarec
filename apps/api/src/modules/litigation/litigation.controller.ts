@@ -2,7 +2,7 @@ import { litigationData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff } from '../../platform/access/access';
+import { ActsOnCases } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import type { StaffActor } from '../account/account.service';
@@ -15,7 +15,7 @@ const me = () => currentActor() as StaffActor;
 /** Litigation in a minimal follow-up: whoever reads cases; the Developer reads none. */
 @ApiTags('litigation')
 @Controller('staff')
-@Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+@ActsOnCases()
 export class LitigationController {
   constructor(@Inject(LitigationService) private readonly litigation: LitigationService) {}
 

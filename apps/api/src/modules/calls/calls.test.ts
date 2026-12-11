@@ -84,7 +84,7 @@ describe('the queue of the calls', () => {
     expect(shown).toMatchObject({ tcx: 'CONNECTED', pbxUrl: null, line: '01 87 88 02 98', campaign: 'Appels du jour' });
     // The Director calls on their own cases only; the Developer reads none.
     expect((await queue('director')).targets.some((item) => item.caseId === mine.id)).toBe(false);
-    expect((await call('developer', 'GET', '/calls')).status).toBe(403);
+    expect((await call('developerAlone', 'GET', '/calls')).status).toBe(403);
   });
 
   it('says beside an address what Resend said of its reminders, and the history of the coordinates in words', async () => {

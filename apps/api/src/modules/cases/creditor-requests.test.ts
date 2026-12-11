@@ -173,7 +173,7 @@ describe('a request to the creditor from the case', () => {
   it('is refused to whoever does not act on the case, without an account of the creditor, and on a case closed', async () => {
     expect((await ask('officerB')).status).toBe(404);
     expect((await ask('director')).status).toBe(403);
-    expect((await ask('developer')).status).toBe(403);
+    expect((await ask('developerAlone')).status).toBe(403);
     expect((await ask('partnerA')).status).toBe(403);
     // The Director reads the case, but changes nothing in it.
     const request = await latest();

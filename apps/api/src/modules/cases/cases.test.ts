@@ -330,17 +330,21 @@ describe('who reads what', () => {
       ['officerA', s.cases.ofA, 200],
       ['developerAlone', s.cases.ofA, 403],
       ['developer', s.cases.ofA, 200],
-      ['developer', s.cases.ofDirector, 404],
+      ['developer', s.cases.ofDirector, 403],
       ['director', s.cases.ofB, 200],
     ] as const)
       expect((await call(as, 'GET', `/${id}`)).status, `${as} ${id}`).toBe(status);
   });
 
-  it('shows the Developer a case read for the Director: no action, the consultation noted with both names (question 275)', async () => {
-    const found = await detail('developer', test.s.cases.ofB);
-    expect(found.canAct).toBe(false);
-    expect(found.history.find((entry) => entry.title === 'Dossier consulté')).toMatchObject({ actor: 'Devon Test', onBehalfOf: 'Dora Test' });
-    expect((await call('developer', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai' })).status).toBe(403);
+  it('lets the Developer act for the Director on a case he reads, his actions noted with both names (questions 275 and 410)', async () => {
+    expect((await detail('developer', test.s.cases.ofB)).canAct).toBe(true);
+    expect((await call('developer', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai du Développeur' })).status).toBe(204);
+    expect(
+      await rows("SELECT on_behalf_of_id FROM case_events WHERE case_id = $1 AND actor_id = $2 AND kind = 'CASE_NOTE'", [test.s.cases.ofB, test.s.developer]),
+    ).toEqual([{ on_behalf_of_id: test.s.director }]);
+    // Never a case of a Director, and nothing without the delegation.
+    expect((await call('developer', 'POST', `/${test.s.cases.ofDirector}/notes`, { text: 'Essai' })).status).toBe(404);
+    expect((await call('developerAlone', 'POST', `/${test.s.cases.ofB}/notes`, { text: 'Essai' })).status).toBe(403);
   });
 
   it('never shows an officer anything of another one, in a search either', async () => {
@@ -495,7 +499,8 @@ describe('the coordinates', () => {
     for (const [as, status] of [
       ['director', 403],
       ['officerA', 404],
-      ['developer', 403],
+      // The delegated Developer acts on it for the Director (question 410).
+      ['developer', 204],
     ] as const)
       expect((await change(as, { status: 'VERIFIED' })).status, as).toBe(status);
     // Of another case.

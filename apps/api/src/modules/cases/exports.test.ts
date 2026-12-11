@@ -61,7 +61,7 @@ describe('Débiteurs', () => {
     expect(await lastAudit('CASES_EXPORTED')).toEqual({ actor_id: test.s.officerA, params: { count: 1 } });
   });
 
-  it.each(['developer', 'partnerA', 'debtorA'])('is refused to %s', async (as) => {
+  it.each(['developerAlone', 'partnerA', 'debtorA'])('is refused to %s', async (as) => {
     expect((await exportCases(as)).status).toBe(403);
   });
 });

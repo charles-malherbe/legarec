@@ -2098,7 +2098,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
-              'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; lecture des dossiers sans gestionnaire, des gestionnaires et du Responsable, sans aucune action sur eux. Jamais les dossiers d’un Directeur.',
+              'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable (relances, notes, appels, messages, échéanciers, paiements), chaque action inscrite pour le compte du Directeur. Jamais les dossiers d’un Directeur, ni l’effacement des données d’un débiteur.',
               'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet, registre des données personnelles.',
             ],
           },

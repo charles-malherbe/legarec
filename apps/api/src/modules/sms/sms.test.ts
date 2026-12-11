@@ -87,7 +87,7 @@ describe('the SMS received', () => {
     expect(mine.threads.some((item) => item.caseId === test.s.cases.ofB)).toBe(false);
     expect(mine.stats).toBeNull();
     expect((await list('manager')).stats).not.toBeNull();
-    expect((await call('developer', 'GET', '')).status).toBe(403);
+    expect((await call('developerAlone', 'GET', '')).status).toBe(403);
   });
 
   it('never keep the access code of the debtor who wrote', async () => {

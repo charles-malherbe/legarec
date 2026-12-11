@@ -16,7 +16,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
-import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment } from './cases';
 import { contactCap, relancesText } from './settings';
 
@@ -436,7 +436,7 @@ const followed = <S extends z.ZodType<{ version: number }>>(
   schema: S,
   apply: (item: StoredLitigation, body: z.infer<S>, session: Session) => Response | undefined | void,
 ) =>
-  guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+  guarded<Info>(readsCases, async ({ request, params }, session) => {
     const body = schema.safeParse(await request.json());
     if (!body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
     const item = litigation.find((entry) => entry.id === params.id && reads(session, entry.officerId));
@@ -453,7 +453,7 @@ const followed = <S extends z.ZodType<{ version: number }>>(
 export const collectionHandlers = [
   http.get(
     '/api/sendings/uncertain',
-    guarded(staffWithCases, (_info, session) =>
+    guarded(readsCases, (_info, session) =>
       !decides(session)
         ? forbidden()
         : HttpResponse.json({ items: uncertain.filter((item) => acts(session, item.officerId)).map(({ officerId: _officer, ...item }) => item) }),
@@ -461,7 +461,7 @@ export const collectionHandlers = [
   ),
   http.put(
     '/api/sendings/:id/settlement',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       if (!decides(session)) return forbidden();
       const { outcome } = (await request.json()) as { outcome?: string };
       if (outcome !== 'SENT' && outcome !== 'NOT_SENT') return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
@@ -475,7 +475,7 @@ export const collectionHandlers = [
   ),
   http.get(
     '/api/reminders',
-    guarded(staffWithCases, (_info, session) =>
+    guarded(readsCases, (_info, session) =>
       HttpResponse.json({
         today: '2026-11-21',
         items: reminders.filter((item) => reads(session, item.officerId)).map((item) => ({ ...item, canAct: acts(session, item.officerId) })),
@@ -485,7 +485,7 @@ export const collectionHandlers = [
   ),
   http.get(
     '/api/reminders/targets',
-    guarded(staffWithCases, (_info, session) =>
+    guarded(readsCases, (_info, session) =>
       HttpResponse.json({
         items: readable(session)
           .filter((item) => actsOn(session, item.id))
@@ -495,7 +495,7 @@ export const collectionHandlers = [
   ),
   http.post(
     '/api/reminders',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const parsed = newReminder.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { caseId, type, date, time, title } = parsed.data;
@@ -529,7 +529,7 @@ export const collectionHandlers = [
   ),
   http.delete(
     '/api/reminders/:id',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const item = reminders.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       // Only a reminder planned by hand, never a scenario step, an installment nor a court deadline.
@@ -542,7 +542,7 @@ export const collectionHandlers = [
   ),
   http.put(
     '/api/reminders/:id',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       const item = reminders.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       if (!acts(session, item.officerId)) return forbidden();
@@ -553,7 +553,7 @@ export const collectionHandlers = [
   ),
   http.get(
     '/api/payment-plans',
-    guarded(staffWithCases, (_info, session) => {
+    guarded(readsCases, (_info, session) => {
       const visible = plans.filter((plan) => reads(session, plan.officerId));
       const manager = session.role === 'COLLECTION_MANAGER';
       const { role } = session;
@@ -577,7 +577,7 @@ export const collectionHandlers = [
   ),
   http.get(
     '/api/payment-plans/simulation/:id',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const item = readable(session).find((entry) => entry.id === params.id);
       if (!item) return notFound();
       if (!actsOn(session, item.id)) return forbidden();
@@ -588,7 +588,7 @@ export const collectionHandlers = [
   ),
   http.post(
     '/api/payment-plans',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { caseId } = (await request.json()) as { caseId: string };
       // A case that is not shown does not exist (API: 404, never 403).
       if (!readable(session).some((entry) => entry.id === caseId)) return notFound();
@@ -642,7 +642,7 @@ export const collectionHandlers = [
   ),
   http.post(
     '/api/payment-plans/:id/reminder',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       // As the API: the plan of a case one does not read does not exist; one read without acting on it is refused.
       const plan = plans.find((item) => item.id === params.id && reads(session, item.officerId));
       if (!plan) return notFound();
@@ -659,7 +659,7 @@ export const collectionHandlers = [
   ),
   http.get(
     '/api/litigation',
-    guarded(staffWithCases, (_info, session) => {
+    guarded(readsCases, (_info, session) => {
       const visible = litigation.filter((item) => reads(session, item.officerId));
       const open = visible.filter((item) => item.stage < CLOSED);
       return HttpResponse.json({

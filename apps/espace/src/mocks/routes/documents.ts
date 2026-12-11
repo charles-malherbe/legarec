@@ -17,7 +17,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { demoPdf } from '../demoPdf';
-import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { actsOn, readable, registerOfCase } from './cases';
 import { offeredTemplate } from './templates';
 
@@ -321,7 +321,7 @@ const pagesOf = (item: DocumentItem): [number, string][][] => [
     [11, 'Suite du document de démonstration.'],
   ],
 ];
-const onDocument = guarded<Info>(staffWithCases, ({ params }, session) => {
+const onDocument = guarded<Info>(readsCases, ({ params }, session) => {
   const item = ITEMS.find((entry) => entry.id === params.id);
   if (!item) return notFound();
   const own = readable(session).find((entry) => entry.id === item.caseId);
@@ -364,7 +364,7 @@ export const documentHandlers = [
   // « Tous les documents », as the API (06/12/2026): filters in the URL, the search in the body, one page at a time.
   http.post(
     '/api/documents/search',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const filters = documentSearchQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
       const body = searchBody.safeParse(await request.json().catch(() => null));
       if (!filters.success || !body.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
@@ -409,7 +409,7 @@ export const documentHandlers = [
   ),
   http.post(
     '/api/documents/import',
-    guarded<Info>(staffWithCases, ({ request }, session) => {
+    guarded<Info>(readsCases, ({ request }, session) => {
       if (!MIME.has((request.headers.get('content-type') ?? '').toLowerCase())) return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
       const status = actsOn(session, 'demo') ? 'ATTACHED' : 'TO_FILE';
       audit(session, status === 'ATTACHED' ? 'Document importé et rattaché à un dossier' : 'Document importé, à classer');
@@ -420,7 +420,7 @@ export const documentHandlers = [
   // « Rattacher à un dossier » (06/12/2026): the open cases one acts on that the words find (in the body), then the one chosen.
   http.post(
     '/api/documents/:id/cases',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       const item = toFile(params.id, session);
       if (item instanceof Response) return item;
       const body = searchBody.safeParse(await request.json().catch(() => null));
@@ -442,7 +442,7 @@ export const documentHandlers = [
   ),
   http.post(
     '/api/documents/:id/attach',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       const item = toFile(params.id, session);
       if (item instanceof Response) return item;
       const body = linkBody.safeParse(await request.json().catch(() => null));
@@ -469,7 +469,7 @@ export const documentHandlers = [
   // A clean file under a neutral name; the demonstration gives the same one for each document.
   http.get(
     '/api/documents/:id/file',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const item = ITEMS.find((entry) => entry.id === params.id);
       if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
       // As the API: nothing before the antivirus found it clean.
@@ -489,7 +489,7 @@ export const documentHandlers = [
   // A proof of sending of the demonstration (11/12/2026), each reading noted in the audit.
   http.get(
     '/api/documents/:id/proof',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const title = { [DEMO_ACKNOWLEDGMENT]: 'AVIS DE RÉCEPTION SIGNÉ', 'depot-0142': 'PREUVE DE DÉPÔT', d2: 'RELANCE' }[String(params.id)];
       if (!title || !readable(session).some((entry) => entry.id === 'demo')) return notFound();
       audit(session, 'Preuve d’envoi consultée ou téléchargée');
@@ -508,7 +508,7 @@ export const documentHandlers = [
   // The original that carried the access code: the Director alone, each reading noted in the audit.
   http.get(
     '/api/documents/:id/original',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       if (session.role !== 'DIRECTOR') return forbidden();
       if (params.id !== 'd1') return notFound();
       audit(session, 'Original avec code d’accès consulté');
@@ -520,7 +520,7 @@ export const documentHandlers = [
   // Its life as the API tells it: the arrival, the analysis, then the sendings; the audit for the Director alone.
   http.get(
     '/api/documents/:id/history',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const item = ITEMS.find((entry) => entry.id === params.id);
       if (!item || (item.caseId && !readable(session).some((entry) => entry.id === item.caseId))) return notFound();
       const at = (time: string) => `${item.date}T${time}:00.000Z`;
@@ -537,7 +537,7 @@ export const documentHandlers = [
   // Posted to the debtor as a plain letter (question 210): a document of a case one acts on; one to file is refused.
   http.post(
     '/api/documents/:id/send',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       const item = ITEMS.find((entry) => entry.id === params.id);
       if (!item) return notFound();
       if (!item.caseId) return HttpResponse.json({ code: 'TO_FILE' }, { status: 409 });
@@ -550,7 +550,7 @@ export const documentHandlers = [
   ),
   http.get(
     '/api/documents/compose',
-    guarded<Info>(staffWithCases, ({ request }, session) => {
+    guarded<Info>(readsCases, ({ request }, session) => {
       const allowed = readable(session)
         .filter((item) => session.role !== 'DIRECTOR' || item.officerId === session.userId)
         .map((item) => item.id);
@@ -564,7 +564,7 @@ export const documentHandlers = [
   ),
   http.post(
     '/api/documents/compose',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { caseIds, filters, expected, template, channel } = (await request.json()) as {
         caseIds: string[] | null;
         filters: { creditor: string; age: string } | null;
@@ -595,7 +595,7 @@ export const documentHandlers = [
   ),
   http.post(
     '/api/documents/compose/draft',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { caseId } = (await request.json()) as { caseId: string };
       return actsOn(session, caseId) ? done() : forbidden();
     }),

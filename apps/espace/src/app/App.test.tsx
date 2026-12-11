@@ -651,11 +651,11 @@ it('restricts technical settings and billing by role', () => {
   expect(canOpen('/facturation', user('COLLECTION_MANAGER'))).toBe(false);
   expect(canOpen('/facturation', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBe(true);
   expect(canOpen('/debiteurs/demo', user('DEVELOPER', ['TECHNICAL']))).toBe(false);
-  // With the administrative delegation (question 275): creditors, cases read only, billing; nothing else of the cases.
+  // With the administrative delegation (questions 275 and 410): creditors, the screens of the cases, billing.
   const delegate = user('DEVELOPER', ['TECHNICAL', 'ADMINISTRATIVE']);
-  for (const path of ['/debiteurs', '/debiteurs/demo', '/creanciers', '/creanciers/c1', '/facturation']) expect(canOpen(path, delegate), path).toBe(true);
-  for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/relances', '/appels', '/documents', '/rapports'])
-    expect(canOpen(path, delegate), path).toBe(false);
+  for (const path of ['/debiteurs', '/debiteurs/demo', '/creanciers', '/creanciers/c1', '/facturation', '/relances', '/appels', '/documents'])
+    expect(canOpen(path, delegate), path).toBe(true);
+  for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/rapports']) expect(canOpen(path, delegate), path).toBe(false);
   expect(delegationFor('/debiteurs/demo', delegate)).toBe('administrative');
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
 });

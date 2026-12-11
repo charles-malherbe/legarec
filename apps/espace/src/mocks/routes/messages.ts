@@ -11,7 +11,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
-import { done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { actsOn, caseOfEmail, contactsOf, readable } from './cases';
 import { BILLING_CONTACTS, isBillingDocument, PROSPECT_QUOTES } from './creditNotes';
 import { creditorContactList } from './creditors';
@@ -301,7 +301,7 @@ const seedSms = (): SmsThread[] => [
     ],
     // Question 376: a draft of the assistant already written, to apply or ignore.
     ai: {
-      draft: "Bonjour, merci pour votre message. Nous étudions votre demande de report au 05/12 et revenons vers vous rapidement.",
+      draft: 'Bonjour, merci pour votre message. Nous étudions votre demande de report au 05/12 et revenons vers vous rapidement.',
       draftable: false,
     },
   },
@@ -409,7 +409,7 @@ const mayGiveCapReason = (session: Session, reason: string | undefined) => reaso
 export const mailState = { failNext: false, sentThisHour: 12 };
 /** The draft the worker writes for a message whose draft is asked (demonstration and tests). */
 /** The draft of an SMS the simulated assistant writes: short, in the basic alphabet of the phones. */
-const SMS_DRAFT = "Bonjour, merci pour votre message. Nous notons votre paiement prévu cette semaine. Bonne journée.";
+const SMS_DRAFT = 'Bonjour, merci pour votre message. Nous notons votre paiement prévu cette semaine. Bonne journée.';
 const LATER_DRAFT = 'Bonjour,\n\nMerci pour votre message, bien reçu. Nous l’étudions et revenons vers vous rapidement au sujet de votre dossier.';
 /** For the tests: a message sorted by the assistant, without a draft yet, for which one may be asked. */
 export const draftLater = (id: string) => {
@@ -428,7 +428,7 @@ const ids = (session: Session) => new Set([...readable(session).map((item) => it
 const mayAnswer = (session: Session, caseId: string | null) => ids(session).has(caseId ?? '') && (session.role !== 'DIRECTOR' || caseId === 'lagarde');
 
 const onMail = (resolve: (item: EmailThread, info: Info, session: Session) => Response | Promise<Response>, answer = false) =>
-  guarded<Info>(staffWithCases, (info, session) => {
+  guarded<Info>(readsCases, (info, session) => {
     const item = mails.find((entry) => entry.id === info.params.id);
     if (!item) return notFound();
     return (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId)) ? resolve(item, info, session) : forbidden();
@@ -439,7 +439,7 @@ const forwardTargets = (item: EmailThread, session: Session) =>
     (account) => ({ id: account.userId, name: `${account.firstName} ${account.lastName}`, address: account.email }),
   );
 const onSms = (resolve: (item: SmsThread, info: Info, session: Session) => Response | Promise<Response>, answer = false) =>
-  guarded<Info>(staffWithCases, (info, session) => {
+  guarded<Info>(readsCases, (info, session) => {
     const item = sms.find((entry) => entry.id === info.params.id);
     if (!item) return notFound();
     const ok = item.linked ? (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId ?? '')) : session.role === 'COLLECTION_MANAGER';
@@ -504,7 +504,7 @@ const draftsOf = (session: Session) => drafts.get(session.userId) ?? [];
 export const messageHandlers = [
   http.post(
     '/api/emails/drafts',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const raw = (await request.json()) as Omit<EmailDraft, 'id' | 'updated'> & { id?: string };
       const body = { ...raw, caseId: raw.caseId || null };
       if (body.caseId && !actsOn(session, body.caseId)) return forbidden();
@@ -518,7 +518,7 @@ export const messageHandlers = [
   ),
   http.delete(
     '/api/emails/drafts/:id',
-    guarded<Info>(staffWithCases, ({ params }, session) => {
+    guarded<Info>(readsCases, ({ params }, session) => {
       drafts.set(
         session.userId,
         draftsOf(session).filter((item) => item.id !== params.id),
@@ -528,7 +528,7 @@ export const messageHandlers = [
   ),
   http.get(
     '/api/emails',
-    guarded(staffWithCases, (_info, session) => {
+    guarded(readsCases, (_info, session) => {
       const visible = mails.filter((item) => ids(session).has(item.caseId));
       return HttpResponse.json({
         sender: {
@@ -561,7 +561,7 @@ export const messageHandlers = [
   ),
   http.post(
     '/api/emails/messages',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const parsed = outgoingMessage.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const { caseId, to, statement, capOverride, documentId, creditorId } = parsed.data;
@@ -594,7 +594,7 @@ export const messageHandlers = [
   ),
   http.post(
     '/api/emails/recipients',
-    guarded(staffWithCases, async ({ request }, session) => {
+    guarded(readsCases, async ({ request }, session) => {
       const parsed = recipientSearch.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const q = fold(parsed.data.query);
@@ -705,13 +705,14 @@ export const messageHandlers = [
   ),
   http.get(
     '/api/sms',
-    guarded(staffWithCases, (_info, session) => {
+    guarded(readsCases, (_info, session) => {
       const visible = sms.filter((item) => (item.linked ? ids(session).has(item.caseId ?? '') : session.role === 'COLLECTION_MANAGER'));
       return HttpResponse.json({
         threads: visible.map((item) => {
           const canAct = item.linked ? mayAnswer(session, item.caseId) : session.role === 'COLLECTION_MANAGER';
           // As the API: a draft may be asked only by whoever acts on the case, never for a number that answered STOP.
-          const ai = item.ai && (item.ai.draft !== null || (canAct && !item.stopped)) ? { ...item.ai, draftable: item.ai.draftable && canAct && !item.stopped } : null;
+          const ai =
+            item.ai && (item.ai.draft !== null || (canAct && !item.stopped)) ? { ...item.ai, draftable: item.ai.draftable && canAct && !item.stopped } : null;
           return { ...item, canAct, ai, canLift: item.stopped && canAct && (session.role === 'COLLECTION_MANAGER' || session.role === 'DIRECTOR') };
         }),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 64,

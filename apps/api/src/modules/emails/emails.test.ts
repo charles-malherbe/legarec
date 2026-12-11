@@ -92,7 +92,7 @@ describe('the messages of a collaborator', () => {
   });
 
   it('are refused to the Developer and to the creditors', async () => {
-    for (const as of ['developer', 'partnerA', 'debtorA']) expect([401, 403]).toContain((await call(as, 'GET', '')).status);
+    for (const as of ['developerAlone', 'partnerA', 'debtorA']) expect([401, 403]).toContain((await call(as, 'GET', '')).status);
   });
 
   it('show what arrived, once, in the case whose contact wrote, to whoever reads the case', async () => {

@@ -77,7 +77,7 @@ describe('the campaigns of calls (question 242)', () => {
   it('are created by whoever calls, never by the Developer, in the simulation as in the API', async () => {
     const body = { name: 'Essai', minDaysLate: 30, minAmount: null, creditorId: null };
     expect((await call('hb', '/calls/campaigns', body)).status).toBe(201);
-    expect((await call('dev', '/calls/campaigns')).status).toBe(403);
+    expect((await call('dev', '/calls/campaigns')).status).toBe(200);
     expect((await call('dev', '/calls/campaigns', { ...body, name: 'Autre essai' })).status).toBe(403);
     expect((await call('ad', '/calls/campaigns', { ...body, name: 'Essai bis' })).status).toBe(201);
   });

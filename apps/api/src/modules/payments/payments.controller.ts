@@ -2,7 +2,7 @@ import { administersOffice, interestRates, planSimulation, plansData, REQUEST_BO
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
+import { ActsOnCases, Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { currentActor } from '../../platform/http/context';
@@ -16,7 +16,8 @@ import { Plans } from './plans';
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const me = () => currentActor() as StaffActor;
-const WithCases = () => Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
+// Question 410: the delegated Developer acts on the cases he reads for the Director.
+const WithCases = ActsOnCases;
 
 /** Cheques and transfers typed by hand, on the cases one acts on. */
 @ApiTags('payments')

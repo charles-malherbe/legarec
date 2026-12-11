@@ -42,7 +42,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
-import { csvFile, done, forbidden, guarded, notFound, readsCases, staffWithCases } from '../http';
+import { csvFile, done, forbidden, guarded, notFound, readsCases } from '../http';
 import { creditorFacts } from './creditorFacts';
 import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
@@ -1011,7 +1011,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
 type Info = { request: Request; params: Record<string, unknown> };
 /** Every change on a case goes through here: the API refuses what the role cannot do. */
 const acting = (resolve: (item: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
-  guarded<Info>(staffWithCases, (info, session) => {
+  guarded<Info>(readsCases, (info, session) => {
     const item = find(info.params.id);
     if (!item || !canReadCase(session, ownership(item))) return notFound();
     return canActOnCase(session, ownership(item)) ? resolve(item, session, info) : forbidden();
@@ -1026,7 +1026,7 @@ const plainName = (name: string) =>
 const administers = (session: Session) => session.role === 'DIRECTOR' || hasDelegation(session, 'ADMINISTRATIVE');
 const bulk = (title: string, apply: (item: Stored, body: { officerId?: string; reason?: string }) => void, managerOnly = false) =>
   guarded<Info>(
-    (session) => staffWithCases(session) && (!managerOnly || administers(session)),
+    (session) => readsCases(session) && (!managerOnly || administers(session)),
     async ({ request }, session) => {
       const body = (await request.json()) as { ids: string[]; officerId?: string; reason?: string };
       const items = body.ids.map(find);
@@ -1106,7 +1106,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
 export const caseHandlers = [
   http.post(
     '/api/cases/exchanges',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const params = new URL(request.url).searchParams;
       const { query } = (await request.json()) as { query: string };
       const items = exchangesFound(session, params, query);
@@ -1117,7 +1117,7 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/exchanges/export',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { query } = (await request.json()) as { query: string };
       const items = exchangesFound(session, new URL(request.url).searchParams, query);
       audit(session, `Export CSV des échanges des débiteurs : ${items.length} échanges`);
@@ -1126,7 +1126,7 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/export',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { query } = (await request.json()) as { query: string };
       const { list } = found(session, new URL(request.url).searchParams, query);
       audit(session, `Export CSV des débiteurs : ${list.length} dossiers`);
@@ -1184,7 +1184,7 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/cases/reminders/preview',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { ids } = (await request.json()) as { ids: string[] };
       const known = allOf(ids, session);
       if (known instanceof Response) return known;
@@ -1200,7 +1200,7 @@ export const caseHandlers = [
   http.post(
     '/api/cases/reminders',
     // Then each one judged by itself: another template than the one confirmed never leaves.
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { items } = (await request.json()) as { items: { id: string; template: BatchTemplate }[] };
       const known = allOf(
         items.map((item) => item.id),
@@ -1390,7 +1390,7 @@ export const caseHandlers = [
   ),
   http.put(
     '/api/cases/:id/debtor',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       // As the API: the Director and the manager alone, then the cases they read.
       if (!opens(session)) return forbidden();
       const item = find(params.id);
@@ -1409,7 +1409,7 @@ export const caseHandlers = [
   ),
   http.put(
     '/api/cases/:id/debtor-details',
-    guarded<Info>(staffWithCases, async ({ params, request }, session) => {
+    guarded<Info>(readsCases, async ({ params, request }, session) => {
       // As the API: the Director and the manager alone, from a case they act on.
       if (!opens(session)) return forbidden();
       const item = find(params.id);
@@ -1591,7 +1591,7 @@ export const caseHandlers = [
     '/api/cases/:id/insolvency-lift',
     // As `app.lift_insolvency`: the manager, or the Director on a case of their own; every notice not lifted at once, as the
     // page showed them (the latest and how many), with a reason kept in the history.
-    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+    guarded<Info>(readsCases, async ({ request, params }, session) => {
       if (!opens(session)) return forbidden();
       const parsed = insolvencyLiftBody.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
@@ -1610,7 +1610,7 @@ export const caseHandlers = [
   http.post(
     '/api/cases/:id/payment-links',
     // As `PaymentLinks.send` of the API, in the order of its rules.
-    guarded<Info>(staffWithCases, async ({ request, params }, session) => {
+    guarded<Info>(readsCases, async ({ request, params }, session) => {
       const parsed = paymentLinkBody.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const body = parsed.data;
@@ -1741,7 +1741,7 @@ export const caseHandlers = [
   ),
   http.post(
     '/api/gdpr/requests',
-    guarded<Info>(staffWithCases, async ({ request }, session) => {
+    guarded<Info>(readsCases, async ({ request }, session) => {
       const { caseId, kind, origin } = (await request.json()) as { caseId: string; kind: GdprRequest['kind']; origin: string };
       const item = readable(session).find((entry) => entry.id === caseId);
       if (!item) return notFound();
