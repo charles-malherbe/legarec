@@ -130,6 +130,8 @@ model User {
   email             String      @unique @db.Citext
   creditorId        String?     @map("creditor_id") @db.Uuid
   extension         String?
+  /// Read and written through app.personal_mobiles() and app.set_personal_mobile() only (11/12/2026).
+  personalMobile    String?     @map("personal_mobile")
   lastSeenAt        DateTime?   @map("last_seen_at") @db.Timestamptz(3)
   disabledAt        DateTime?   @map("disabled_at") @db.Timestamptz(3)
   disabledById      String?     @map("disabled_by") @db.Uuid

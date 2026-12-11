@@ -45,6 +45,7 @@ const item = (id: string, reference: string, debtor: string, creditor: string, d
   unread: 0,
   plan: null,
   payment: payment(reference),
+  contact: { phone: '01 87 88 02 98', hours: 'Lundi au vendredi, 9 h – 19 h' },
   ...data,
 });
 /** Fingerprint of the simulated PDF of a plan. */

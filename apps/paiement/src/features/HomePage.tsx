@@ -12,6 +12,11 @@ export function HomePage() {
   const save = useDownload();
   const debtor = useDebtor();
   const total = item.principal + item.interest + item.indemnity;
+  const plan = item.plan;
+  const paidCount = plan?.installments.filter((row) => row.status === 'PAID').length ?? 0;
+  const late = plan?.installments.filter((row) => row.status === 'LATE').length ?? 0;
+  // The three latest, newest first: the full list stays on the plan page.
+  const payments = [...item.payments].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   return (
     <div className={css.columns}>
       <div className={css.stack}>
@@ -107,7 +112,50 @@ export function HomePage() {
           ) : (
             <p>Aucune échéance prévue.</p>
           )}
+          {plan && (
+            <>
+              <span className={css.hint}>
+                {plan.acceptedOn === null
+                  ? 'Un échéancier vous est proposé : lisez-le et acceptez-le en ligne.'
+                  : `Échéancier : ${paidCount} échéance${paidCount > 1 ? 's' : ''} réglée${paidCount > 1 ? 's' : ''} sur ${plan.installments.length}${late > 0 ? `, ${late} en retard` : ''}.`}
+              </span>
+              <div>
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  label={plan.acceptedOn === null ? 'Voir l’échéancier proposé' : 'Voir l’échéancier'}
+                  href="/espace/echeancier"
+                />
+              </div>
+            </>
+          )}
         </section>
+        {payments.length > 0 && (
+          <section aria-labelledby="paiements-titre" className={css.panel}>
+            <h2 id="paiements-titre">Derniers paiements reçus</h2>
+            <ul className={css.list}>
+              {payments.map((payment) => (
+                <li key={payment.id}>
+                  <span className={css.text}>
+                    {euros(payment.amount)}
+                    <small>
+                      {payment.method === 'TRANSFER' ? 'Virement' : 'Chèque'} reçu le {formatDate(payment.date)}
+                    </small>
+                  </span>
+                  {payment.receiptFile && payment.receiptId && (
+                    <Bouton
+                      variant="link"
+                      size="sm"
+                      label="Quittance"
+                      ariaLabel={`Télécharger la quittance du paiement du ${formatDate(payment.date)}`}
+                      onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section aria-labelledby="fact-titre" className={css.panel}>
           <h2 id="fact-titre">Factures concernées</h2>
           <ul className={css.list}>
@@ -138,8 +186,8 @@ export function HomePage() {
         <section aria-labelledby="aide-titre" className={css.panel}>
           <h2 id="aide-titre">Votre interlocuteur</h2>
           <span>{fullName(item.officer)}</span>
-          <LienTelephone number="01 87 88 02 98" />
-          <span className={css.hint}>Du lundi au vendredi, 9 h – 19 h</span>
+          {item.contact.phone && <LienTelephone number={item.contact.phone} />}
+          {item.contact.hours && <span className={css.hint}>{item.contact.hours}</span>}
         </section>
       </aside>
     </div>
