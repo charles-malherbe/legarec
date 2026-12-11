@@ -855,8 +855,33 @@ describe('account and help', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
     await userEvent.type(screen.getByLabelText('Mot de passe actuel'), 'motdepasse12');
     await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'Un-mot-de-passe-9!');
+    await userEvent.type(screen.getByLabelText('Confirmer le nouveau mot de passe'), 'Un-mot-de-passe-9!');
     await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour le mot de passe' }));
     expect(await screen.findByText(text)).toBeVisible();
+  });
+  it('ticks the rules of a new password, shows it, and asks for it twice (11/12/2026)', async () => {
+    openAs('cl', '/compte');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
+    const next = screen.getByLabelText('Nouveau mot de passe');
+    const kept = () =>
+      within(screen.getByRole('list', { name: 'Règles du mot de passe' }))
+        .getAllByRole('listitem')
+        .map((item) => item.hasAttribute('data-ok'));
+    expect(kept()).toEqual([false, false, false, false, false]);
+    await userEvent.type(screen.getByLabelText('Mot de passe actuel'), 'motdepasse12');
+    await userEvent.type(next, 'Un-mot-de-passe-9!');
+    expect(kept()).toEqual([true, true, true, true, false]);
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher : Nouveau mot de passe' }));
+    expect(next).toHaveAttribute('type', 'text');
+    await userEvent.type(screen.getByLabelText('Confirmer le nouveau mot de passe'), 'Autre-mot-9!');
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour le mot de passe' }));
+    expect(await screen.findByText('Les deux saisies ne sont pas identiques.')).toBeVisible();
+    await userEvent.clear(screen.getByLabelText('Confirmer le nouveau mot de passe'));
+    await userEvent.type(screen.getByLabelText('Confirmer le nouveau mot de passe'), 'Un-mot-de-passe-9!');
+    expect(kept()).toEqual([true, true, true, true, true]);
+    await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour le mot de passe' }));
+    expect(await screen.findByText('Mot de passe modifié. Vos autres sessions ont été fermées.')).toBeVisible();
+    expect(next).toHaveValue('');
   });
   it('says that the network is cut, rather than that the password is wrong', async () => {
     server.use(http.put('/api/account/password', () => HttpResponse.error()));
@@ -864,6 +889,7 @@ describe('account and help', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Sécurité et connexion' }));
     await userEvent.type(screen.getByLabelText('Mot de passe actuel'), 'motdepasse12');
     await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'Un-mot-de-passe-9!');
+    await userEvent.type(screen.getByLabelText('Confirmer le nouveau mot de passe'), 'Un-mot-de-passe-9!');
     await userEvent.click(screen.getByRole('button', { name: 'Mettre à jour le mot de passe' }));
     expect(await screen.findByText('Le service ne répond pas. Vérifiez votre connexion et réessayez.')).toBeVisible();
     expect(screen.getByLabelText('Nouveau mot de passe')).toHaveValue('Un-mot-de-passe-9!');

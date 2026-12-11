@@ -21,6 +21,7 @@ import {
   Carte,
   Case,
   Champ,
+  ChampMotDePasse,
   CodesSecours,
   EtatListe,
   Icone,
@@ -29,6 +30,7 @@ import {
   PageHeader,
   Reglage,
   ReglagesAffichage,
+  ReglesMotDePasse,
   Tableau,
   useConfirm,
   useToast,
@@ -57,14 +59,22 @@ const issues = (schema: ZodType, value: unknown) => {
 };
 
 const LOCKED = 'Compte bloqué pendant 15 minutes après 5 tentatives échouées.';
+const SAME_AS_ADDRESS = 'Le nouveau mot de passe doit être différent de votre adresse e-mail.';
+const NO_PASSWORD = { current: '', next: '', again: '' };
+/** The rules of the API (`passwordForm`), ticked as the password is typed. */
+const rulesOf = (email: string, next: string, again: string): [string, boolean][] => [
+  ['12 caractères minimum', next.trim().length >= 12],
+  ['Au moins un chiffre', /\d/u.test(next)],
+  ['Au moins un caractère spécial', /[^\p{L}\d\s]/u.test(next)],
+  ['Différent de l’adresse e-mail', next.length > 0 && !email.toLowerCase().includes(next.toLowerCase())],
+  ['Les deux saisies sont identiques', next.length > 0 && next === again],
+];
 const passwordError = (error: unknown) => {
   if (!(error instanceof ApiError) || error.status >= 500) return OFFLINE;
   // The screen goes back to the sign-in.
   if (error.status === 401) return '';
   if (error.status === 423) return LOCKED;
-  return (error.body as { code?: string } | undefined)?.code === 'INVALID'
-    ? 'Le nouveau mot de passe doit être différent de votre adresse e-mail.'
-    : 'Mot de passe actuel incorrect.';
+  return (error.body as { code?: string } | undefined)?.code === 'INVALID' ? SAME_AS_ADDRESS : 'Mot de passe actuel incorrect.';
 };
 
 export function AccountPage() {
@@ -219,21 +229,29 @@ function Delegations() {
 }
 
 function Security({ data }: { data: AccountData }) {
+  const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [form, setForm] = useState({ current: '', next: '' });
+  const [form, setForm] = useState(NO_PASSWORD);
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const savePassword = async () => {
-    const found = issues(passwordForm, form);
-    setErrors(found ?? {});
-    if (found) return;
+    const { again, ...body } = form;
+    const found = issues(passwordForm, body) ?? {};
+    if (!found.next && again !== body.next) found.again = 'Les deux saisies ne sont pas identiques.';
+    setErrors(found);
+    if (saving || Object.keys(found).length) return;
+    setSaving(true);
     try {
-      await change('/account/password', { method: 'PUT', body: form });
-      setForm({ current: '', next: '' });
-      toast({ message: 'Mot de passe modifié.' });
+      await change('/account/password', { method: 'PUT', body });
+      setForm(NO_PASSWORD);
+      toast({ message: 'Mot de passe modifié. Vos autres sessions ont été fermées.' });
     } catch (error) {
-      setErrors({ current: passwordError(error) });
+      const refused = passwordError(error);
+      setErrors({ [refused === SAME_AS_ADDRESS ? 'next' : 'current']: refused });
+    } finally {
+      setSaving(false);
     }
   };
   const signOut = (targets: AccountSession[], all: boolean) =>
@@ -262,29 +280,37 @@ function Security({ data }: { data: AccountData }) {
               void savePassword();
             }}
           >
-            <Champ
-              label="Mot de passe actuel"
-              type="password"
-              autocomplete="current-password"
-              value={form.current}
-              error={errors.current}
-              onChange={(current) => setForm({ ...form, current })}
-            />
-            <Champ
-              label="Nouveau mot de passe"
-              type="password"
-              autocomplete="new-password"
-              value={form.next}
-              error={errors.next}
-              onChange={(next) => setForm({ ...form, next })}
-            />
-            <p className={layout.muted}>
-              12 caractères minimum, avec au moins un chiffre et un caractère spécial. Dernière modification : {formatDate(data.passwordChangedOn)}. Votre
-              session se ferme automatiquement après 30 minutes d’inactivité.
-            </p>
-            <div>
-              <Bouton type="submit" variant="secondary" label="Mettre à jour le mot de passe" />
+            {/* For the password manager: which account the password is of. */}
+            <input type="text" name="username" autoComplete="username" value={user.email} readOnly hidden />
+            <p className={layout.muted}>Dernière modification : {formatDate(data.passwordChangedOn)}.</p>
+            <div className={css.password}>
+              <ChampMotDePasse
+                label="Mot de passe actuel"
+                autocomplete="current-password"
+                value={form.current}
+                error={errors.current}
+                onChange={(current) => setForm({ ...form, current })}
+              />
+              <ChampMotDePasse
+                label="Nouveau mot de passe"
+                autocomplete="new-password"
+                value={form.next}
+                error={errors.next}
+                onChange={(next) => setForm({ ...form, next })}
+              />
+              <ChampMotDePasse
+                label="Confirmer le nouveau mot de passe"
+                autocomplete="new-password"
+                value={form.again}
+                error={errors.again}
+                onChange={(again) => setForm({ ...form, again })}
+              />
             </div>
+            <ReglesMotDePasse rules={rulesOf(user.email, form.next, form.again)} />
+            <div>
+              <Bouton type="submit" label="Mettre à jour le mot de passe" loading={saving} />
+            </div>
+            <p className={layout.muted}>Vos autres sessions seront fermées. Celle-ci se ferme automatiquement après 30 minutes d’inactivité.</p>
           </form>
         </Carte>
         <TwoFactor data={data} />

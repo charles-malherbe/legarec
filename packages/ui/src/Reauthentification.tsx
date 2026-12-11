@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { z } from 'zod';
 import { Bouton } from './Bouton';
 import { Champ } from './Champ';
+import { ChampMotDePasse } from './ChampMotDePasse';
 import css from './Confirm.module.css';
 import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
 import { Icone } from './Icone';
@@ -184,7 +185,7 @@ function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given
                       )}
                     </>
                   ) : password ? (
-                    <Champ label="Mot de passe" type="password" autocomplete="current-password" autoFocus value={value} error={error} onChange={setValue} />
+                    <ChampMotDePasse label="Mot de passe" autocomplete="current-password" autoFocus value={value} error={error} onChange={setValue} />
                   ) : (
                     <Champ
                       label="Code à 6 chiffres"

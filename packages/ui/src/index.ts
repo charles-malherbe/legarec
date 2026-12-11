@@ -7,6 +7,7 @@ export * from './Statut';
 export * from './Avatar';
 export * from './Bouton';
 export * from './Champ';
+export * from './ChampMotDePasse';
 export * from './ChampAdresse';
 export * from './ChampCases';
 export * from './Interrupteur';

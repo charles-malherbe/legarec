@@ -1935,7 +1935,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans le même onglet : « Mettre à jour le mot de passe » (12 caractères minimum), et « Sessions actives » pour déconnecter un appareil ou « Déconnecter les autres sessions » si un appareil a été perdu, volé ou partagé. Mot de passe oublié : le lien de réinitialisation est valable 1 heure.',
+            text: 'Dans le même onglet : « Mettre à jour le mot de passe » : l’actuel, puis le nouveau saisi deux fois (12 caractères minimum, un chiffre et un caractère spécial ; chaque règle se coche pendant la saisie, « Afficher » montre ce que vous tapez). Vos autres sessions sont alors fermées. Et « Sessions actives » pour déconnecter un appareil ou « Déconnecter les autres sessions » si un appareil a été perdu, volé ou partagé. Mot de passe oublié : le lien de réinitialisation est valable 1 heure.',
           },
         ],
       },

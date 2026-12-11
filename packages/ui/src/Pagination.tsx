@@ -2,6 +2,7 @@ import { UnstyledButton } from '@mantine/core';
 import { useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import css from './Pagination.module.css';
+import selection from './Selection.module.css';
 
 export interface PaginationProps {
   total: number;
@@ -29,7 +30,7 @@ export function Pagination({ total, page: rawPage, size, unit = 'éléments', la
       <div className={css.right}>
         <label className={css.size}>
           Lignes par page
-          <select value={size} onChange={(event) => onSize(Number(event.currentTarget.value))} className={css.select}>
+          <select value={size} onChange={(event) => onSize(Number(event.currentTarget.value))} className={`${css.select} ${selection.selection}`}>
             {PAGE_SIZES.map((n) => (
               <option key={n}>{n}</option>
             ))}
