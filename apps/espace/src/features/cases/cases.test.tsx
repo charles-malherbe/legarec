@@ -504,17 +504,10 @@ describe('case file', () => {
     expect((await screen.findAllByText(/Suite à notre échange téléphonique/)).length).toBeGreaterThan(0);
     expect(window.location.search).toBe('');
   });
-  it('lists in Débiteurs every letter, e-mail and SMS of the cases read, filtered by channel (10/12/2026)', async () => {
-    openAs('cl', '/debiteurs?onglet=echanges');
-    const list = await screen.findByRole('region', { name: 'Liste des échanges' });
-    expect(await within(list).findByText('N° 1A01234567890')).toBeVisible();
-    expect(within(list).getAllByText('LRAR').length).toBeGreaterThan(0);
-    expect(within(list).getAllByRole('link', { name: 'Bâtiplus SAS' })[0]).toHaveAttribute('href', '/debiteurs/demo?onglet=echanges');
-    await userEvent.selectOptions(screen.getByLabelText('Canal'), 'SMS');
-    await waitFor(() => expect(within(list).queryByText('N° 1A01234567890')).toBeNull());
-    expect(within(list).getByText('SMS reçu')).toBeVisible();
-    await userEvent.selectOptions(screen.getByLabelText('Sens'), 'OUT');
-    await waitFor(() => expect(within(list).queryByText('SMS reçu')).toBeNull());
+  it('has no « Échanges » tab in Débiteurs: the exchanges stay on each case (11/12/2026)', async () => {
+    openAs('cl', '/debiteurs');
+    await screen.findByRole('region', { name: 'Liste des dossiers' });
+    expect(screen.queryByRole('tab', { name: /Échanges/ })).toBeNull();
   });
   it('lists no exchange for the Developer, who reads no case', async () => {
     expect((await call('dev', '/cases/exchanges?period=all', { query: '' })).status).toBe(403);
