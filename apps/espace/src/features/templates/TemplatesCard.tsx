@@ -1,5 +1,5 @@
 import { administersOffice, CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
@@ -43,6 +43,13 @@ export function TemplatesCard() {
   // Hiding takes the rights of the validation of templates (05/12/2026): the Director or the administrative delegate. No
   // template is removed (question 290).
   const validates = administersOffice(user);
+  // By pages, as Débiteurs (11/12/2026); a new tab starts on its first page.
+  const pages = usePages(
+    (data?.items ?? []).filter((item) => tab === 'all' || (tab === 'HIDDEN' ? item.hidden : item.category === tab)),
+    'modèles',
+    'Pagination des modèles',
+    tab,
+  );
   if (!data)
     return (
       <div className={layout.card}>
@@ -81,7 +88,7 @@ export function TemplatesCard() {
         <EtatListe kind="empty" title="Aucun modèle masqué" text="Un modèle masqué reste ici, avec ses versions, jusqu’à ce qu’il soit réaffiché." />
       ) : (
         <ul className={layout.list}>
-          {items.map((item) => (
+          {pages.shown.map((item) => (
             <li key={item.id} data-hidden={item.hidden || undefined} className={templates.row}>
               <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
               <span className={`${layout.text} ${layout.grow}`}>
@@ -128,6 +135,7 @@ export function TemplatesCard() {
           ))}
         </ul>
       )}
+      {pages.bar}
     </Carte>
   );
 }
