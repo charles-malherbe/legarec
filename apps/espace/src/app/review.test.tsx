@@ -8,7 +8,7 @@ import { resetCollection } from '../mocks/routes/collection';
 import { resetMessages } from '../mocks/routes/messages';
 import { resetSettings } from '../mocks/routes/settings';
 import { resetSteering } from '../mocks/routes/steering';
-import { call, mockApi, openAs } from '../testing';
+import { call, mockApi, openAs, pick } from '../testing';
 
 const server = mockApi();
 afterEach(() => {
@@ -169,7 +169,7 @@ describe('documents and letters', () => {
   it('recalls the filters before any batch', async () => {
     openAs('cl', '/documents/rediger');
     await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));
-    await userEvent.selectOptions(screen.getByLabelText('Créancier'), 'md');
+    await pick(screen.getByLabelText('Créancier'), 'Matériaux Delta');
     await screen.findByText('13 débiteurs');
     await userEvent.click(screen.getByRole('button', { name: 'Générer le PDF' }));
     const dialog = await inDialog();
@@ -180,7 +180,7 @@ describe('documents and letters', () => {
     openAs('cl', '/documents/rediger');
     await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));
     server.use(http.get('/api/documents/compose', () => new HttpResponse(null, { status: 500 })));
-    await userEvent.selectOptions(screen.getByLabelText('Créancier'), 'md');
+    await pick(screen.getByLabelText('Créancier'), 'Matériaux Delta');
     expect(screen.getByRole('button', { name: /Générer et envoyer/ })).toBeDisabled();
     expect(await screen.findByText(/n’a pas pu être recomptée/, undefined, { timeout: 4000 })).toBeVisible();
     expect(screen.getByRole('button', { name: /Générer et envoyer/ })).toBeDisabled();

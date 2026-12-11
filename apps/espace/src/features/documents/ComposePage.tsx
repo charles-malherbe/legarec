@@ -26,7 +26,7 @@ import {
   type LetterRecipient,
   type LetterTemplate,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, EtatListe, Interrupteur, LienTelephone, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EtatListe, Interrupteur, LienTelephone, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
@@ -345,12 +345,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
               {batch ? (
                 <>
                   <div className={layout.form}>
-                    <Champ
+                    <ChampChoix
                       label="Créancier"
-                      type="select"
                       value={filters.creditor}
                       options={[{ value: 'all', label: 'Tous' }, ...batch.creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
-                      onChange={filters.setCreditor}
+                      onChange={(value) => filters.setCreditor(value || 'all')}
                     />
                     <Champ
                       label="Ancienneté"

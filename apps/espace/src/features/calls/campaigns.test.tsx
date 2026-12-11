@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, pick } from '../../testing';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
 mockApi();
@@ -55,7 +55,7 @@ describe('the campaigns of calls (question 242)', () => {
     await userEvent.clear(screen.getByLabelText(/^Retard minimal/u));
     await userEvent.type(screen.getByLabelText(/^Retard minimal/u), '90');
     await userEvent.type(screen.getByLabelText(/^Montant dû minimal/u), '5 000');
-    await userEvent.selectOptions(screen.getByLabelText(/^Créancier/u), 'TransAlp Leasing');
+    await pick(screen.getByLabelText(/^Créancier/u), 'TransAlp Leasing');
     await userEvent.click(screen.getByRole('button', { name: 'Créer la campagne' }));
     expect(await screen.findByText(/^Campagne « Gros retards »/u)).toBeVisible();
 
@@ -67,7 +67,11 @@ describe('the campaigns of calls (question 242)', () => {
     // Archived while chosen: back to the calls of the day.
     expect(await screen.findByText(/^Campagne « Appels du jour »/u)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    await vi.waitFor(async () => expect(((await (await call('cl', '/calls/campaigns')).json()) as { campaigns: { name: string }[] }).campaigns.map((item) => item.name)).toContain('Gros retards'));
+    await vi.waitFor(async () =>
+      expect(((await (await call('cl', '/calls/campaigns')).json()) as { campaigns: { name: string }[] }).campaigns.map((item) => item.name)).toContain(
+        'Gros retards',
+      ),
+    );
   });
 
   it('are created by the Director and the manager only, in the simulation as in the API', async () => {

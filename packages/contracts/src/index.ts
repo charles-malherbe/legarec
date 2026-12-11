@@ -26,6 +26,7 @@ export * from './settings';
 export * from './settingsCatalogue';
 export * from './serviceSettings';
 export * from './account';
+export * from './activity';
 export * from './portal';
 export * from './debtor';
 export * from './emails';
