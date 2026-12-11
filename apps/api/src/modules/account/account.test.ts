@@ -101,6 +101,30 @@ describe('Mon compte', () => {
     expect(await browser.change('/account/profile', { firstName: ' ', lastName: 'M' })).toMatchObject({ status: 422, body: { fields: ['firstName'] } });
   });
 
+  it('keeps a personal mobile, told to the Directors and the Responsable only, forgotten with the account (11/12/2026)', async () => {
+    const { id, email } = await newAccount(test);
+    const browser = await signedIn(email);
+    const names = { firstName: 'Léa', lastName: 'Martin' };
+    expect(await browser.change('/account/profile', { ...names, personalMobile: '06 12' })).toMatchObject({
+      status: 422,
+      body: { fields: ['personalMobile'] },
+    });
+    expect((await browser.change('/account/profile', { ...names, personalMobile: '06 12 34 56 78' })).status).toBe(204);
+    expect(await rows('SELECT personal_mobile FROM users WHERE id = $1', [id])).toEqual([{ personal_mobile: '+33612345678' }]);
+    expect(await read(browser)).toMatchObject({ personalMobile: '06 12 34 56 78' });
+    // Noted without the number; nothing more when it is the same.
+    expect((await browser.change('/account/profile', { ...names, personalMobile: '+33 6 12 34 56 78' })).status).toBe(204);
+    expect(await rows("SELECT params FROM audit_log WHERE actor_id = $1 AND action = 'PERSONAL_MOBILE_CHANGED'", [id])).toEqual([{ params: {} }]);
+    // The Director reads it in the team; a claims officer never reads a colleague's.
+    const director = await signedIn(await emailOf(test, test.s.director));
+    const listed = (await director.get('/members')).body as { members: { id: string; personalMobile?: string | null }[] };
+    expect(listed.members.find((member) => member.id === id)?.personalMobile).toBe('06 12 34 56 78');
+    expect(await rows('SELECT count(*)::int AS n FROM users WHERE personal_mobile IS NOT NULL AND id <> $1', [id])).toEqual([{ n: 0 }]);
+    // Gone when the account is disabled.
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [id]);
+    expect(await rows('SELECT personal_mobile FROM users WHERE id = $1', [id])).toEqual([{ personal_mobile: null }]);
+  });
+
   it('keeps no mobile for alerts: none leaves by SMS (question 247)', async () => {
     const director = await signedIn(await emailOf(test, test.s.director));
     const [held] = await rows<{ first_name: string; last_name: string }>('SELECT first_name, last_name FROM users WHERE id = $1', [test.s.director]);
