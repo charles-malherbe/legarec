@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
 import { useDownload } from '../app/download';
+import { Voir } from '../app/Voir';
 import { useCase } from '../app/Space';
 
 const STATUS: Record<string, [string, Tone]> = {
@@ -38,13 +39,15 @@ export function PlanPage() {
             <Installments plan={item.plan} withStatus />
             <div className={css.inline}>
               <Bouton label="Voir les moyens de paiement" href="/espace/payer" />
-              <Bouton
-                variant="secondary"
-                label="Télécharger l’échéancier (PDF)"
-                disabled={!item.plan.fingerprint}
-                title={item.plan.fingerprint ? undefined : 'Document indisponible'}
-                onPress={() => void save(`/debtor/cases/${item.id}/plan/file`)}
-              />
+              <Voir path={`/debtor/cases/${item.id}/plan/file`} label="l’échéancier" disabled={!item.plan.fingerprint}>
+                <Bouton
+                  variant="secondary"
+                  label="Télécharger l’échéancier (PDF)"
+                  disabled={!item.plan.fingerprint}
+                  title={item.plan.fingerprint ? undefined : 'Document indisponible'}
+                  onPress={() => void save(`/debtor/cases/${item.id}/plan/file`)}
+                />
+              </Voir>
             </div>
           </>
         ) : (
@@ -59,7 +62,7 @@ export function PlanPage() {
           ) : (
             <ul className={css.list}>
               {item.payments.map((payment) => (
-                <li key={payment.id}>
+                <li key={payment.id} style={{ flexWrap: 'wrap' }}>
                   <span className={css.text}>
                     {euros(payment.amount)}
                     <small>
@@ -67,15 +70,21 @@ export function PlanPage() {
                     </small>
                   </span>
                   {payment.receiptId ? (
-                    <Bouton
-                      variant="link"
-                      size="sm"
-                      label="Quittance"
-                      ariaLabel={`Quittance de ${euros(payment.amount)}`}
+                    <Voir
+                      path={`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`}
+                      label={`la quittance de ${euros(payment.amount)}`}
                       disabled={!payment.receiptFile}
-                      title={payment.receiptFile ? undefined : 'Quittance en préparation'}
-                      onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
-                    />
+                    >
+                      <Bouton
+                        variant="link"
+                        size="sm"
+                        label="Quittance"
+                        ariaLabel={`Quittance de ${euros(payment.amount)}`}
+                        disabled={!payment.receiptFile}
+                        title={payment.receiptFile ? undefined : 'Quittance en préparation'}
+                        onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
+                      />
+                    </Voir>
                   ) : (
                     <Badge label="En attente" tone="neutral" />
                   )}
@@ -151,7 +160,9 @@ function Proposed({ item, plan, onDownload }: { item: DebtorCase; plan: Plan; on
       {!ready && <p role="status">Le document de l’échéancier est en préparation : revenez dans quelques minutes pour l’accepter.</p>}
       <div className={css.inline}>
         <Bouton label="Accepter cet échéancier" disabled={!ready} onPress={accept} />
-        <Bouton variant="secondary" label="Télécharger l’échéancier (PDF)" disabled={!ready} onPress={onDownload} />
+        <Voir path={`/debtor/cases/${item.id}/plan/file`} label="l’échéancier" disabled={!ready}>
+          <Bouton variant="secondary" label="Télécharger l’échéancier (PDF)" disabled={!ready} onPress={onDownload} />
+        </Voir>
       </div>
     </>
   );

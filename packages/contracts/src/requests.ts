@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { absenceForm, passwordForm, supportTicket } from './account';
+import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
 import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
 import { callQualification } from './calls';
 import {
@@ -346,6 +346,7 @@ export const REQUEST_BODIES = {
     'PUT /notifications': notificationsBody,
     'POST /search': searchBody,
     'PUT /dashboard/priorities/:id': doneBody,
+    'PUT /account/profile': profileForm,
     'PUT /account/absence': absenceForm,
     'PUT /account/password': passwordForm,
     'PUT /account/notifications': accountPreferencesBody,

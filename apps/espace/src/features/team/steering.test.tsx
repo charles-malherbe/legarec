@@ -563,7 +563,69 @@ describe('what the API answers before the telephony', () => {
     expect(await screen.findByText(/Téléphonie non connectée/)).toBeVisible();
     shown();
   }, 30_000);
-  it('shows reports without calls, promises nor scheduled reports', async () => {
+  it('gives each manager their figures of the period, what is late, their cases and the goal of the month', async () => {
+    const report = { text: 'Décembre 2026 (au 11/12)', kpis: [], bars: [] };
+    const none = { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 };
+    const line = (id: string, name: string, calls: number, recovered: number, overdueReminders: number, kept: number | null) => ({
+      id,
+      name,
+      cases: 3,
+      overdueReminders,
+      kept,
+      rate: 50,
+      periods: { month: { calls, promises: 2, promisedAmount: 150_000, reminders: 7, recovered }, quarter: none, year: none },
+    });
+    server.use(
+      http.get('/api/reports', () =>
+        HttpResponse.json({
+          scope: 'GLOBAL',
+          periods: { month: report, quarter: report, year: report },
+          outcomes: [],
+          promisesKept: 75,
+          team: [line('hb', 'Hugo Benali', 12, 600_000, 4, 75), line('sm', 'Sarah Morel', 30, 1_300_000, 0, null)],
+          unassigned: { month: 100_000, quarter: 0, year: 0 },
+          monthlyGoal: 4_000_000,
+          scheduled: [],
+        }),
+      ),
+    );
+    const { container } = openAs('ad', '/rapports?onglet=mois');
+    const table = within(await screen.findByRole('table', { name: 'Performance des gestionnaires' }));
+    const names = () =>
+      table
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getByText(/^(Hugo|Sarah) /u).textContent);
+    expect(names()).toEqual(['Hugo BENALI', 'Sarah MOREL']);
+    const row = within(table.getByText('Hugo BENALI').closest('tr')!);
+    expect(row.getByText('4 en retard')).toBeVisible();
+    expect(row.getByText('75 % tenues')).toBeVisible();
+    expect(row.getByText(/^2 · 1\s500\s€$/u)).toBeVisible();
+    expect(row.getByText(/^6\s000\s€$/u)).toBeVisible();
+    expect(row.getByRole('link', { name: 'Voir les dossiers de Hugo BENALI' })).toHaveAttribute('href', '/debiteurs?gestionnaire=hb');
+    // 6 000 + 13 000 + 1 000 on the cases of nobody, against the goal.
+    expect(screen.getByText(/^20\s000\s€ sur 40\s000\s€ · 50 %$/u)).toBeVisible();
+    expect(screen.getByText(/Recouvré sur les dossiers sans gestionnaire : 1\s000\s€/u)).toBeVisible();
+    await userEvent.click(table.getByRole('button', { name: 'Appels' }));
+    expect(names()).toEqual(['Sarah MOREL', 'Hugo BENALI']);
+    expect(await axeViolations(container)).toEqual([]);
+    // Another period: its own figures, and no goal of a month.
+    await userEvent.click(screen.getByRole('tab', { name: 'Année' }));
+    expect(screen.queryByText('Objectif du mois')).toBeNull();
+    expect(row.queryByText(/^6\s000\s€$/u)).toBeNull();
+  });
+  it('opens the cases of the manager picked in the reports', async () => {
+    const asked: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.includes('/cases/search')) asked.push(new URL(request.url).searchParams.get('officer') ?? '');
+    });
+    openAs('ad', '/debiteurs?gestionnaire=hb');
+    expect(await screen.findByRole('combobox', { name: 'Gestionnaire' })).toHaveValue('hb');
+    await vi.waitFor(() => expect(asked).toContain('hb'));
+    expect(asked).not.toContain('all');
+    server.events.removeAllListeners();
+  });
+  it('shows no scheduled report nor what it does not know', async () => {
     const report = { text: 'Année 2026 (au 26/11)', kpis: [{ label: 'Recouvré', value: '600,00 €', delta: '2 paiements', tone: 'neutral' }], bars: [] };
     server.use(
       http.get('/api/reports', () =>
@@ -572,14 +634,29 @@ describe('what the API answers before the telephony', () => {
           periods: { month: report, quarter: report, year: report },
           outcomes: [{ label: 'Recouvré intégralement', percent: 100, tone: 'success' }],
           promisesKept: null,
-          team: [{ id: 'u1', name: 'Hugo Benali', cases: 3, calls: null, promises: null, recovered: 60000, rate: 50 }],
+          team: [
+            {
+              id: 'u1',
+              name: 'Hugo Benali',
+              cases: 3,
+              overdueReminders: 0,
+              kept: null,
+              rate: 50,
+              periods: {
+                month: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 },
+                quarter: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 },
+                year: { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 60_000 },
+              },
+            },
+          ],
+          unassigned: { month: 0, quarter: 0, year: 0 },
           scheduled: [],
         }),
       ),
     );
     const { container } = openAs('cl', '/rapports');
     const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
-    expect(row.getAllByText('—')).toHaveLength(2);
+    expect(row.queryByText(/tenues|en retard/u)).toBeNull();
     expect(screen.queryByText(/Promesses de paiement tenues/)).toBeNull();
     expect(screen.queryByText('Rapports programmés')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
@@ -610,7 +687,7 @@ describe('what the API answers before the telephony', () => {
   }, 30_000);
   it('shows no scheduled report to an officer', async () => {
     openAs('hb', '/rapports');
-    await screen.findByText(/vos dossiers/);
+    await screen.findByText(/· vos dossiers/);
     expect(screen.queryByText('Rapports programmés')).toBeNull();
   });
   it('gives the figures of the chart as a table, « Voir les données »', async () => {
@@ -630,6 +707,7 @@ describe('what the API answers before the telephony', () => {
           outcomes: [],
           promisesKept: null,
           team: [],
+          unassigned: { month: 0, quarter: 0, year: 0 },
           scheduled: [],
         }),
       ),

@@ -1,6 +1,7 @@
 import { cssVariablesResolver, publicTheme } from '@legarec/tokens';
 import {
   ActivationPage,
+  BarreProgression,
   ConfirmProvider,
   EtatListe,
   ForgotPasswordPage,
@@ -62,6 +63,7 @@ export function App() {
   return (
     <MantineProvider theme={publicTheme} cssVariablesResolver={cssVariablesResolver}>
       <QueryClientProvider client={client}>
+        <BarreProgression />
         <PortailContext value="partenaires">
           <Routes>
             <Route path="/connexion" element={<LoginPage />} />

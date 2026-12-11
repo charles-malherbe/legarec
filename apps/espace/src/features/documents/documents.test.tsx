@@ -11,20 +11,19 @@ import { call, mockApi, openAs } from '../../testing';
 const server = mockApi();
 // jsdom draws nothing: « Retour à la liste » scrolls nowhere.
 Element.prototype.scrollIntoView = vi.fn();
-// pdf.js draws on a canvas jsdom has not: a stand-in opens the PDF of two pages, and keeps what it was given.
-const pdf = vi.hoisted(() => ({ opened: [] as Uint8Array[], draw: vi.fn(async () => {}) }));
-vi.mock('./pdfRender', () => ({
-  openPdf: async (data: Uint8Array) => {
-    pdf.opened.push(data);
-    return { pages: 2, draw: pdf.draw, close: () => {} };
+// The viewer draws on a canvas jsdom has not: a stand-in keeps the file it was given.
+const viewer = vi.hoisted(() => ({ opened: [] as Uint8Array[] }));
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({
+  default: ({ bytes, url, name }: { bytes?: Uint8Array; url?: string; name: string }) => {
+    if (bytes) viewer.opened.push(bytes);
+    return <div role="region" aria-label={name} data-image={url} />;
   },
 }));
 afterEach(() => {
   // A document filed by a test is to be filed again for the next one.
   resetDocuments();
   vi.restoreAllMocks();
-  pdf.opened.length = 0;
-  pdf.draw.mockClear();
+  viewer.opened.length = 0;
 });
 /** As a browser that draws: jsdom gives no canvas context. */
 const drawing = () => vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
@@ -321,19 +320,27 @@ it('shows the document shared as soon as it is (11/12/2026)', async () => {
   expect(aside.queryByRole('button', { name: 'Partager au créancier' })).toBeNull();
 });
 
-it('shows the pages of a PDF one at a time, drawn from its file (06/12/2026)', async () => {
+it('reads a PDF in the viewer, from its file alone (06/12/2026, 11/12/2026)', async () => {
   drawing();
   openAs('cl', '/documents');
   const list = await listed();
   await userEvent.click(await list.findByRole('button', { name: /Relance n°2 – Bâtiplus SAS/ }));
-  expect(await screen.findByRole('img', { name: 'Aperçu de Relance n°2 – Bâtiplus SAS.pdf, page 1 sur 2' })).toBeVisible();
-  expect(new TextDecoder().decode(pdf.opened.at(-1)).startsWith('%PDF-1.4')).toBe(true);
-  await waitFor(() => expect(pdf.draw).toHaveBeenLastCalledWith(1, expect.any(HTMLCanvasElement), expect.any(Number)));
-  expect(screen.getByRole('button', { name: 'Page précédente du document' })).toBeDisabled();
-  await userEvent.click(screen.getByRole('button', { name: 'Page suivante du document' }));
-  expect(await screen.findByRole('img', { name: 'Aperçu de Relance n°2 – Bâtiplus SAS.pdf, page 2 sur 2' })).toBeVisible();
-  await waitFor(() => expect(pdf.draw).toHaveBeenLastCalledWith(2, expect.any(HTMLCanvasElement), expect.any(Number)));
-  expect(screen.getByRole('button', { name: 'Page suivante du document' })).toBeDisabled();
+  expect(await screen.findByRole('region', { name: 'Relance n°2 – Bâtiplus SAS.pdf' })).toBeVisible();
+  expect(new TextDecoder().decode(viewer.opened.at(-1)).startsWith('%PDF-1.4')).toBe(true);
+});
+it('opens two documents in windows, to compare them (11/12/2026)', async () => {
+  drawing();
+  openAs('cl', '/documents');
+  const list = await listed();
+  for (const name of [/Relance n°2 – Bâtiplus SAS/, /F-2026-0712/]) {
+    await userEvent.click(await list.findByRole('button', { name }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir dans une fenêtre' }));
+  }
+  const first = screen.getByRole('dialog', { name: 'Relance n°2 – Bâtiplus SAS.pdf' });
+  expect(await within(first).findByRole('region', { name: 'Relance n°2 – Bâtiplus SAS.pdf' })).toBeVisible();
+  expect(screen.getByRole('dialog', { name: 'F-2026-0712.pdf' })).toBeVisible();
+  await userEvent.click(within(first).getByRole('button', { name: /^Fermer/ }));
+  expect(screen.queryByRole('dialog', { name: 'Relance n°2 – Bâtiplus SAS.pdf' })).toBeNull();
 });
 it('opens on demand the preview of a document outside one’s cases, noted in the audit as a download (06/12/2026)', async () => {
   drawing();
@@ -348,7 +355,7 @@ it('opens on demand the preview of a document outside one’s cases, noted in th
     expect(await screen.findByText(/l’ouverture de son aperçu est inscrite au journal d’audit, comme un téléchargement/)).toBeVisible();
     expect(files).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Afficher l’aperçu' }));
-    expect(await screen.findByRole('img', { name: /^Aperçu de Mise en demeure – Charpentes Bellet\.pdf/ })).toBeVisible();
+    expect(await screen.findByRole('region', { name: /^Mise en demeure – Charpentes Bellet\.pdf/ })).toBeVisible();
     expect(files).toHaveLength(1);
   } finally {
     server.events.removeListener('request:start', seen);

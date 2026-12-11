@@ -7,6 +7,7 @@ import {
   fullName,
   passwordForm,
   personName,
+  profileForm,
   ROLE_LABELS,
   totpSetup,
   webauthnOptions,
@@ -116,8 +117,20 @@ function Profile({ data }: { data: AccountData }) {
   const user = useCurrentUser();
   const change = useChange();
   const toast = useToast();
+  const [mobile, setMobile] = useState(data.personalMobile ?? '');
   const [absence, setAbsence] = useState(data.absence);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const saveProfile = async () => {
+    const found = issues(profileForm, { personalMobile: mobile });
+    setErrors(found ?? {});
+    if (found) return;
+    const before = data.personalMobile ?? '';
+    await change('/account/profile', { method: 'PUT', body: { personalMobile: mobile } });
+    toast({
+      message: 'Profil enregistré.',
+      undo: () => void change('/account/profile', { method: 'PUT', body: { personalMobile: before } }).then(() => setMobile(before)),
+    });
+  };
   const saveAbsence = async () => {
     const found = issues(absenceForm, absence);
     setErrors(found ?? {});
@@ -130,7 +143,13 @@ function Profile({ data }: { data: AccountData }) {
     <div className={layout.columns}>
       <div className={layout.wide}>
         <Carte title="Informations personnelles">
-          <div className={layout.stack}>
+          <form
+            className={layout.stack}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void saveProfile();
+            }}
+          >
             <Avatar title={personName(user.firstName, user.lastName)} size={48} />
             <div className={layout.form}>
               <Champ label="Prénom" value={user.firstName} readOnly />
@@ -143,12 +162,25 @@ function Profile({ data }: { data: AccountData }) {
                 readOnly
                 help="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
               />
+              <Champ
+                label="Mobile personnel"
+                type="tel"
+                optional
+                value={mobile}
+                error={errors.personalMobile}
+                autocomplete="tel"
+                help="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
+                onChange={setMobile}
+              />
             </div>
             <div>
               <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>
               <p className={css.signature}>{data.signature.join('\n')}</p>
             </div>
-          </div>
+            <div className={layout.end}>
+              <Bouton type="submit" label="Enregistrer" />
+            </div>
+          </form>
         </Carte>
       </div>
       <div className={layout.aside}>

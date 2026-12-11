@@ -194,6 +194,11 @@ export const formatPhone = (value: string) => {
  * A number checked against the numbering plan of its country (libphonenumber-js, offline: nothing is sent anywhere),
  * written as {@link formatPhone} does, with its country code (« FR », « IE »…); null when no plan knows it.
  */
+/** « +33612345678 »: a valid number as stored, or null (11/12/2026). */
+export function phoneE164(value: string): string | null {
+  const number = parsePhoneNumberFromString(value.replace(/\(0\)/u, ''), 'FR');
+  return number?.isValid() ? number.number : null;
+}
 export function checkedPhone(value: string): { formatted: string; country: string } | null {
   const number = parsePhoneNumberFromString(value.replace(/\(0\)/u, ''), 'FR');
   if (!number?.isValid()) return null;

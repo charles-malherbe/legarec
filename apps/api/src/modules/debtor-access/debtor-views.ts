@@ -166,6 +166,7 @@ export class DebtorViews {
         chequeOrder: firm('chequePayee'),
         chequeAddress: firm('chequeAddress'),
       },
+      contact: { phone: firm('phone'), hours: firm('hours') },
     };
   }
 

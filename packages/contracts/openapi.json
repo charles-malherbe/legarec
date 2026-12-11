@@ -2925,6 +2925,9 @@
                     },
                     "quietHours": {
                       "type": "boolean"
+                    },
+                    "personalMobile": {
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -2942,6 +2945,23 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/account/profile": {
+      "put": {
+        "operationId": "AccountController_saveProfile",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": [
@@ -3238,6 +3258,10 @@
                             ]
                           },
                           "extension": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "personalMobile": {
                             "nullable": true,
                             "type": "string"
                           },
@@ -9390,38 +9414,186 @@
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
-                          "calls": {
-                            "nullable": true,
+                          "overdueReminders": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
                           },
-                          "promises": {
+                          "kept": {
                             "nullable": true,
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          "recovered": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
+                            "type": "number"
                           },
                           "rate": {
                             "type": "number"
+                          },
+                          "periods": {
+                            "type": "object",
+                            "properties": {
+                              "month": {
+                                "type": "object",
+                                "properties": {
+                                  "calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promises": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promisedAmount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "reminders": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "recovered": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "calls",
+                                  "promises",
+                                  "promisedAmount",
+                                  "reminders",
+                                  "recovered"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "quarter": {
+                                "type": "object",
+                                "properties": {
+                                  "calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promises": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promisedAmount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "reminders": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "recovered": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "calls",
+                                  "promises",
+                                  "promisedAmount",
+                                  "reminders",
+                                  "recovered"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "year": {
+                                "type": "object",
+                                "properties": {
+                                  "calls": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promises": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "promisedAmount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "reminders": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "recovered": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "calls",
+                                  "promises",
+                                  "promisedAmount",
+                                  "reminders",
+                                  "recovered"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "month",
+                              "quarter",
+                              "year"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
                           "id",
                           "name",
                           "cases",
-                          "calls",
-                          "promises",
-                          "recovered",
-                          "rate"
+                          "overdueReminders",
+                          "kept",
+                          "rate",
+                          "periods"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "unassigned": {
+                      "type": "object",
+                      "properties": {
+                        "month": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "quarter": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "year": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "month",
+                        "quarter",
+                        "year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "monthlyGoal": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "scheduled": {
                       "type": "array",
@@ -9494,6 +9666,7 @@
                     "outcomes",
                     "promisesKept",
                     "team",
+                    "unassigned",
                     "scheduled"
                   ],
                   "additionalProperties": false
@@ -20043,6 +20216,22 @@
                         "chequeAddress"
                       ],
                       "additionalProperties": false
+                    },
+                    "contact": {
+                      "type": "object",
+                      "properties": {
+                        "phone": {
+                          "type": "string"
+                        },
+                        "hours": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "phone",
+                        "hours"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -20065,7 +20254,8 @@
                     "lastMessage",
                     "unread",
                     "plan",
-                    "payment"
+                    "payment",
+                    "contact"
                   ],
                   "additionalProperties": false
                 }

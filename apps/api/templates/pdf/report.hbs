@@ -32,6 +32,15 @@
   .part { break-inside: avoid; }
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6mm 6mm; }
   .foot span { white-space: nowrap; }
+  /* The amounts drawn as bars (11/12/2026): entrusted in slate, recovered in navy, against the largest of the period. */
+  .kpi .delta.good { color: var(--navy); font-weight: 700; }
+  .kpi .delta.bad { color: var(--ink); font-weight: 700; }
+  .bar { display: block; height: 1.6mm; margin-top: 0.8mm; border-radius: 0.8mm; background: var(--line); }
+  .bar i { display: block; height: 100%; border-radius: 0.8mm; background: var(--navy); }
+  .bar.entrusted i { background: var(--slate); }
+  .graph { width: 34%; }
+  tr.total td { font-weight: 700; border-top: 0.35mm solid var(--navy); }
+  .empty { margin: 0; color: var(--slate); }
 </style>
 </head>
 <body>
@@ -47,7 +56,7 @@
     </tr>
   </table>
   <div class="kpis">
-    {{#each kpis}}<div class="kpi"><b>{{value}}</b><span class="label">{{label}}</span><span class="delta">{{delta}}</span></div>{{/each}}
+    {{#each kpis}}<div class="kpi"><b>{{value}}</b><span class="label">{{label}}</span><span class="delta {{tone}}">{{delta}}</span></div>{{/each}}
   </div>
   {{#if comment}}
   <section class="part">
@@ -60,27 +69,41 @@
   {{/if}}
   <section class="part">
     <h2>Créances confiées et montants recouvrés</h2>
+    {{#if bars.length}}
     <table class="lines">
-      <thead><tr><th>Période</th><th class="num">Confié</th><th class="num">Recouvré</th></tr></thead>
-      <tbody>{{#each bars}}<tr><td>{{label}}</td><td class="num">{{entrusted}}</td><td class="num">{{recovered}}</td></tr>{{/each}}</tbody>
+      <thead><tr><th>Période</th><th class="graph">Confié / recouvré</th><th class="num">Confié</th><th class="num">Recouvré</th><th class="num">Taux</th></tr></thead>
+      <tbody>
+        {{#each bars}}<tr><td>{{label}}</td><td class="graph"><span class="bar entrusted"><i style="width: {{entrustedWidth}}%"></i></span><span class="bar"><i style="width: {{recoveredWidth}}%"></i></span></td><td class="num">{{entrusted}}</td><td class="num">{{recovered}}</td><td class="num">{{rate}}</td></tr>{{/each}}
+        {{#if barsTotal}}<tr class="total"><td>Total</td><td></td><td class="num">{{barsTotal.entrusted}}</td><td class="num">{{barsTotal.recovered}}</td><td class="num">{{barsTotal.rate}}</td></tr>{{/if}}
+      </tbody>
     </table>
+    {{else}}
+    <p class="empty">Aucune créance confiée ni aucun paiement sur la période.</p>
+    {{/if}}
   </section>
   <section class="part">
     <h2>Issue des dossiers clos</h2>
+    {{#if outcomes.length}}
     <table class="lines">
-      <tbody>{{#each outcomes}}<tr><td>{{label}}</td><td class="num">{{value}}</td></tr>{{/each}}</tbody>
+      <tbody>{{#each outcomes}}<tr><td>{{label}}</td><td class="graph"><span class="bar"><i style="width: {{width}}%"></i></span></td><td class="num">{{value}}</td></tr>{{/each}}</tbody>
     </table>
+    {{else}}
+    <p class="empty">Aucun dossier clos sur ce périmètre.</p>
+    {{/if}}
   </section>
   <section class="part">
     <h2>{{teamTitle}}</h2>
     <table class="lines">
-      <thead><tr><th>Gestionnaire</th><th class="num">Dossiers</th><th class="num">Appels</th><th class="num">Promesses</th><th class="num">Recouvré</th><th class="num">Taux</th></tr></thead>
-      <tbody>{{#each team}}<tr><td>{{name}}</td><td class="num">{{cases}}</td><td class="num">{{calls}}</td><td class="num">{{promises}}</td><td class="num">{{recovered}}</td><td class="num">{{rate}}</td></tr>{{/each}}</tbody>
+      <thead><tr><th>Gestionnaire</th><th class="num">Dossiers</th><th class="num">Appels</th><th class="num">Promesses</th><th class="num">Relances</th><th class="num">Recouvré</th><th class="num">Taux</th></tr></thead>
+      <tbody>
+        {{#each team}}<tr><td>{{name}}</td><td class="num">{{cases}}</td><td class="num">{{calls}}</td><td class="num">{{promises}}</td><td class="num">{{reminders}}</td><td class="num">{{recovered}}</td><td class="num">{{rate}}</td></tr>{{/each}}
+        {{#if teamTotal}}<tr class="total"><td>Équipe</td><td class="num">{{teamTotal.cases}}</td><td class="num">{{teamTotal.calls}}</td><td class="num">{{teamTotal.promises}}</td><td class="num">{{teamTotal.reminders}}</td><td class="num">{{teamTotal.recovered}}</td><td></td></tr>{{/if}}
+      </tbody>
     </table>
   </section>
   <div class="small foot">
     <span>LEGAREC · Cabinet de recouvrement · Document interne au cabinet</span>
-    <span>Appels et promesses : « — » tant que la téléphonie n’est pas connectée.</span>
+    <span>Appels : fiches d’appel enregistrées. Dossiers et taux : à ce jour.</span>
   </div>
 </body>
 </html>
