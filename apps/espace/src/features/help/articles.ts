@@ -800,7 +800,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   {
     slug: 'agenda-des-relances',
@@ -825,7 +825,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« + Planifier une relance » ajoute une relance manuelle. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+            text: '« + Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
           },
         ],
       },
