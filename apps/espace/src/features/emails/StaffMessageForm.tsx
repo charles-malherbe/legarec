@@ -1,5 +1,5 @@
 import { companyName, emailText, fullName, phoneText, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EditeurTexte, useConfirm, useToast } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -224,9 +224,8 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
             />
           )}
           {templates.length > 0 && (
-            <Champ
+            <ChampChoix
               label="Modèle"
-              type="select"
               value={template}
               options={[{ value: '', label: 'Aucun (message libre)' }, ...templates.map((item) => ({ value: item.id, label: item.name }))]}
               onChange={pick}

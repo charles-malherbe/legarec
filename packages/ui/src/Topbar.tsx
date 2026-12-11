@@ -1,6 +1,6 @@
 import { emailText, fullName } from '@legarec/contracts';
-import { FocusTrap, Modal, Portal } from '@mantine/core';
-import { Command } from 'cmdk';
+import { FocusTrap, Portal } from '@mantine/core';
+import { createSpotlight } from '@mantine/spotlight';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Affichage } from './affichage';
@@ -8,20 +8,13 @@ import { Avatar, type AvatarProps } from './Avatar';
 import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { PanneauAffichage } from './PanneauAffichage';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
 import css from './Topbar.module.css';
 import type { Tone } from './types';
 
-export interface SearchHit {
-  id: string;
-  group: string;
-  title: string;
-  sub: string;
-  href: string;
-  initials: string;
-}
 export interface TopbarNotification {
   id: string;
   text: string;
@@ -63,7 +56,7 @@ type Panel = 'create' | 'notif' | 'account' | null;
 
 export function Topbar(props: TopbarProps) {
   const [panel, setPanel] = useState<Panel>(null);
-  const [searching, setSearching] = useState(false);
+  const [[palette, { open: openPalette, close: closePalette }]] = useState(createSpotlight);
   const [keys, setKeys] = useState(false);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -125,7 +118,7 @@ export function Topbar(props: TopbarProps) {
       const key = event.key.toLowerCase();
       if ((event.ctrlKey || event.metaKey) && key === 'k') {
         event.preventDefault();
-        setSearching(true);
+        openPalette();
         return;
       }
       if (event.key === 'Escape') {
@@ -139,7 +132,7 @@ export function Topbar(props: TopbarProps) {
         setKeys(true);
       } else if (event.key === '/') {
         event.preventDefault();
-        setSearching(true);
+        openPalette();
       } else if (Date.now() - goAt.current < 1200 && onGoTo(key)) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -155,9 +148,8 @@ export function Topbar(props: TopbarProps) {
     };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [onGoTo]);
+  }, [onGoTo, openPalette]);
 
-  const groups = [...new Set(search.hits.map((hit) => hit.group))];
   return (
     <div ref={root} className={css.wrap}>
       <header className={css.root}>
@@ -189,7 +181,7 @@ export function Topbar(props: TopbarProps) {
             className={css.search}
             aria-haspopup="dialog"
             aria-label="Débiteur, SIRET, SIREN, facture… Rechercher dans Legarec"
-            onClick={() => setSearching(true)}
+            onClick={() => openPalette()}
           >
             <Icone icon="search" size={16} />
             <span className={css.searchText}>Débiteur, SIRET, SIREN, facture…</span>
@@ -418,76 +410,7 @@ export function Topbar(props: TopbarProps) {
         </div>
       )}
 
-      {searching && (
-        <Modal
-          opened
-          onClose={() => setSearching(false)}
-          withCloseButton={false}
-          title={undefined}
-          padding={0}
-          size={560}
-          yOffset="12vh"
-          zIndex={420}
-          classNames={{ content: css.searchModal }}
-          transitionProps={{ duration: 0 }}
-        >
-          <Command shouldFilter={false} label="Rechercher dans Legarec" className={css.command}>
-            <div className={css.commandHead}>
-              <Icone icon="search" size={16} />
-              <Command.Input
-                value={search.query}
-                onValueChange={search.onQuery}
-                placeholder="Débiteur, SIRET, SIREN, facture…"
-                className={css.commandInput}
-                data-autofocus
-              />
-            </div>
-            <Command.List className={css.commandList} label="Résultats">
-              {search.loading && search.hits.length === 0 ? (
-                <Command.Loading className={css.commandEmpty} label="Recherche en cours">
-                  Recherche…
-                </Command.Loading>
-              ) : (
-                <Command.Empty className={css.commandEmpty}>Aucun résultat pour « {search.query} ».</Command.Empty>
-              )}
-              {groups.map((group) => (
-                <Command.Group key={group} heading={group} className={css.commandGroup}>
-                  {search.hits
-                    .filter((hit) => hit.group === group)
-                    .map((hit) => (
-                      <Command.Item
-                        key={hit.id}
-                        value={hit.id}
-                        className={css.commandItem}
-                        onSelect={() => {
-                          setSearching(false);
-                          search.onQuery('');
-                          search.onOpen(hit);
-                        }}
-                      >
-                        <span aria-hidden className={css.hitBadge}>
-                          {hit.initials}
-                        </span>
-                        <span className={css.grow}>
-                          <span>{hit.title}</span>
-                          <span className={css.hint}>{hit.sub}</span>
-                        </span>
-                      </Command.Item>
-                    ))}
-                </Command.Group>
-              ))}
-            </Command.List>
-            <div className={css.commandFoot}>
-              <span>
-                <kbd className={css.kbd}>Entrée</kbd> ouvrir
-              </span>
-              <span>
-                <kbd className={css.kbd}>Échap</kbd> fermer
-              </span>
-            </div>
-          </Command>
-        </Modal>
-      )}
+      <PaletteRecherche store={palette} onClose={closePalette} {...search} />
       {keys && <KeysDialog groups={props.keyGroups} onClose={() => setKeys(false)} />}
     </div>
   );

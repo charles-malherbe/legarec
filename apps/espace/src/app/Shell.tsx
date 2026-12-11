@@ -37,10 +37,13 @@ import { useApi } from './data';
 import { pending, ready } from './features';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
+import { useNewNotifications } from './useNewNotifications';
 import { AccessDenied } from '../features/error/ErrorPage';
 import { IncomingCall } from '../features/calls/IncomingCall';
 import css from './Shell.module.css';
 
+/** The counters of the menu and the notifications, read again while the tab is in front (11/12/2026). */
+const SHELL_EVERY = 60_000;
 const NOTIFICATION: Record<Notification['kind'], { symbol: string; tone: Tone }> = {
   PAYMENT: { symbol: '€', tone: 'success' },
   MESSAGE: { symbol: '@', tone: 'info' },
@@ -117,14 +120,15 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
       ]
     : []),
 ];
-const CREATE = [
-  { label: 'Débiteur', href: '/debiteurs/nouveau', icon: 'users', key: 'D' },
-  { label: 'Créancier', href: '/creanciers/nouveau', icon: 'building', key: 'M' },
+/** `action`: what the search offers too, a page of its own. */
+const CREATE: { label: string; action?: string; href: string; icon: TopbarProps['createItems'][number]['icon']; key: string }[] = [
+  { label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'users', key: 'D' },
+  { label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building', key: 'M' },
   { label: 'Relance planifiée', href: '/relances', icon: 'agenda', key: 'R' },
   { label: 'Courrier', href: '/documents/rediger', icon: 'newdoc', key: 'C' },
   { label: 'Échéancier', href: '/echeanciers', icon: 'plan', key: 'E' },
-  { label: 'Import de factures', href: '/creanciers/demo', icon: 'upload', key: 'I' },
-] as const;
+  { label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'upload', key: 'I' },
+];
 const PAGES: [string, string][] = [
   ['/', 'Tableau de bord'],
   ['/debiteurs', 'Débiteurs'],
@@ -232,7 +236,12 @@ export function Shell() {
   const [presence, setPresence] = useState<'dispo' | 'pause' | 'absent'>('dispo');
   const [query, setQuery] = useState('');
   const [debounced] = useDebouncedValue(query.trim(), 200);
-  const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell') });
+  // Read again every minute for what has just been received: not an action of the person, it keeps no session alive.
+  const { data: shell } = useQuery({
+    queryKey: ['shell'],
+    queryFn: () => api(shellData, '/shell', { background: client.getQueryData(['shell']) !== undefined }),
+    refetchInterval: SHELL_EVERY,
+  });
   const { data: hits = [], isFetching: searchingApi } = useQuery({
     queryKey: ['search', debounced],
     queryFn: () => api(z.array(searchHit), '/search', { method: 'POST', body: { query: debounced } }),
@@ -280,6 +289,11 @@ export function Shell() {
     await api(z.undefined(), '/notifications/read', { method: 'POST', body: { ids } });
     await client.invalidateQueries({ queryKey: ['shell'] });
   };
+
+  useNewNotifications(shell?.notifications, (item) => {
+    if (item) void read([item.id]);
+    void navigate(item?.href ?? '/notifications');
+  });
 
   const counts = shell?.counts;
   const menu: SidebarGroup[] = [
@@ -373,9 +387,10 @@ export function Shell() {
         : trail;
   const acting = delegationFor(pathname, user);
   const typed = query.trim();
-  const pageHits = (
-    typed ? PAGES.filter(([href, label]) => canOpen(href, user) && matchesAll(typed, label)) : PAGES.filter(([href]) => canOpen(href, user))
-  ).slice(0, 4);
+  // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
+  const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || user.role === 'DIRECTOR'));
+  const actionHits = creations.flatMap(({ action, href }) => (action && (!typed || matchesAll(typed, action)) ? [{ action, href }] : []));
+  const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && (!typed || matchesAll(typed, label)));
   const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];
   // The articles of the help are only loaded once something is typed.
   const { data: articles = [] } = useQuery({
@@ -424,6 +439,14 @@ export function Shell() {
             loading: typed.length > 0 && (debounced !== typed || searchingApi),
             hits: [
               ...caseHits,
+              ...actionHits.map((item) => ({
+                id: `action:${item.action}`,
+                group: 'Actions',
+                title: item.action,
+                sub: pending(item.href) ? 'Action · bientôt disponible' : 'Action',
+                href: item.href,
+                initials: '+',
+              })),
               ...pageHits.map(([href, label]) => ({
                 id: `page:${href}`,
                 group: typed ? 'Pages' : 'Accès rapide',
@@ -450,7 +473,7 @@ export function Shell() {
               })),
             ],
           }}
-          createItems={CREATE.filter((item) => canOpen(item.href, user)).map((item) => ({ ...item, soon: !!pending(item.href) }))}
+          createItems={creations.map(({ label, href, icon, key }) => ({ label, href, icon, key, soon: !!pending(href) }))}
           notifications={{
             href: '/notifications',
             preferencesHref: '/compte?onglet=notifications',
