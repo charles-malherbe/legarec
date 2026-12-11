@@ -8,6 +8,7 @@ import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
+import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
 import { MembersCard } from './MembersCard';
 import css from './Team.module.css';
@@ -50,6 +51,7 @@ function Activity() {
   const [creditor, setCreditor] = useState('all');
   // The recording of a call, read from the API and played in memory (question 245); one at a time.
   const { playing, unheard, listen } = useRecording();
+  const readTranscript = useTranscription();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const agents = data?.agents ?? [];
@@ -409,6 +411,16 @@ function Activity() {
                         pressed={playing === row.id}
                         onPress={() => void listen(row.id)}
                       />
+                      {row.transcript && (
+                        <Bouton
+                          variant="secondary"
+                          size="sm"
+                          icon="file"
+                          label="Lire la transcription"
+                          ariaLabel={`Lire la transcription : appel ${row.time}, ${companyName(row.debtor)}`}
+                          onPress={() => readTranscript(row.id, `appel ${row.time}, ${companyName(row.debtor)}`)}
+                        />
+                      )}
                       {unheard === row.id && (
                         <span className={layout.hint} role="status">
                           Enregistrement indisponible.

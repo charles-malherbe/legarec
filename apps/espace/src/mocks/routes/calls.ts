@@ -284,7 +284,8 @@ const CREDITORS = [
   { id: 'mt', name: 'Médiatel' },
   { id: 'tl', name: 'TransAlp Leasing' },
 ];
-const steersCampaigns = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER';
+// Question 427: whoever calls creates and archives the campaigns.
+const steersCampaigns = (session: Session) => session.role === 'DIRECTOR' || session.role === 'COLLECTION_MANAGER' || session.role === 'CLAIMS_OFFICER';
 export const resetCalls = () => {
   targets = seed();
   campaigns = seedCampaigns();
@@ -326,7 +327,13 @@ export const callHandlers = [
         // As the API, roughly: the calls not planned for today become those of the campaign, when they belong to it.
         .map((item) =>
           campaign && item.kind === 'CALL' && item.daysLate >= campaign.minDaysLate && (!campaign.creditorId || item.creditorId === campaign.creditorId)
-            ? { ...item, kind: 'CAMPAIGN' as const, reason: `Campagne « ${campaign.name} » · ${item.daysLate} jours de retard`, slot: 'Aujourd’hui', priority: 'NORMAL' as const }
+            ? {
+                ...item,
+                kind: 'CAMPAIGN' as const,
+                reason: `Campagne « ${campaign.name} » · ${item.daysLate} jours de retard`,
+                slot: 'Aujourd’hui',
+                priority: 'NORMAL' as const,
+              }
             : item,
         );
       return HttpResponse.json({
@@ -367,10 +374,21 @@ export const callHandlers = [
       const { name, minDaysLate, minAmount, creditorId } = parsed.data;
       const creditor = creditorId === null ? null : CREDITORS.find((item) => item.id === creditorId);
       if (creditor === undefined) return HttpResponse.json({ code: 'INVALID', field: 'creditorId' }, { status: 422 });
-      if (campaigns.some((item) => !item.archived && item.name.toLowerCase() === name.toLowerCase())) return HttpResponse.json({ code: 'NAME_TAKEN' }, { status: 409 });
+      if (campaigns.some((item) => !item.archived && item.name.toLowerCase() === name.toLowerCase()))
+        return HttpResponse.json({ code: 'NAME_TAKEN' }, { status: 409 });
       const id = crypto.randomUUID();
       const today = new Date().toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
-      campaigns.push({ id, name, minDaysLate, minAmount, creditorId, creditor: creditor?.name ?? null, author: personName(session.firstName, session.lastName), created: today, archived: false });
+      campaigns.push({
+        id,
+        name,
+        minDaysLate,
+        minAmount,
+        creditorId,
+        creditor: creditor?.name ?? null,
+        author: personName(session.firstName, session.lastName),
+        created: today,
+        archived: false,
+      });
       return HttpResponse.json({ id }, { status: 201 });
     }),
   ),

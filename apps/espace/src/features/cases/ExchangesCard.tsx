@@ -3,6 +3,7 @@ import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast } from '@leg
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
+import { useTranscription } from '../calls/TranscriptionAppel';
 import { useRecording } from '../calls/useRecording';
 import { saveProof } from '../documents/documentFiles';
 import { soonAt } from '../../app/features';
@@ -31,6 +32,8 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
   const [reply, setReply] = useState('');
   // « Écouter » a call whose recording is kept: the Director and the manager, as Équipe › Appels passés (question 385).
   const { playing, unheard, listen } = useRecording();
+  // « Lire la transcription » of a call whose transcription is kept: the Director and the manager (question 396).
+  const readTranscript = useTranscription();
   const navigate = useNavigate();
   const items = data.exchanges.filter((item) => filter === 'all' || (filter === 'portal' ? item.channel.startsWith('PORTAL') : item.provider !== undefined));
   const send = () =>
@@ -99,6 +102,16 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
                     ariaLabel={`${playing === item.id ? 'Pause' : 'Écouter'} : ${item.title.toLowerCase()}, ${item.when}`}
                     pressed={playing === item.id}
                     onPress={() => void listen(item.id)}
+                  />
+                )}
+                {item.transcript && (
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    icon="file"
+                    label="Lire la transcription"
+                    ariaLabel={`Lire la transcription : ${item.title.toLowerCase()}, ${item.when}`}
+                    onPress={() => readTranscript(item.id, `${item.title}, ${item.when}`)}
                   />
                 )}
                 {unheard === item.id && (

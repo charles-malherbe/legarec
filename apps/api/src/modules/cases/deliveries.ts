@@ -29,6 +29,7 @@ export const shownExchange = (line: Exchange): Exchange => ({
   ...(line.provider === undefined ? {} : { provider: line.provider }),
   // A call whose recording is kept, for whoever may listen (question 385).
   ...(line.recording === undefined ? {} : { recording: line.recording }),
+  ...(line.transcript === undefined ? {} : { transcript: line.transcript }),
 });
 
 /**

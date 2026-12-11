@@ -213,6 +213,20 @@ describe('the summary of a call', () => {
     expect(kept!.text_cipher.includes(Buffer.from('chantier'))).toBe(false);
     expect(new Vault(test.config).openFor(transcriptBinding(kept!.id), kept!.text_cipher)).toBe(HEARD);
     expect(() => new Vault(test.config).openFor(transcriptBinding(randomUUID()), kept!.text_cipher)).toThrow();
+    // Read by the Director and the manager, each reading in the audit (question 396); never by the officer who called.
+    for (const as of ['director', 'manager']) expect((await call(as, 'GET', `/calls/transcripts/${line!.call_id}`)).body).toEqual({ text: HEARD });
+    expect((await call('officerA', 'GET', `/calls/transcripts/${line!.call_id}`)).status).toBe(403);
+    expect((await call('manager', 'GET', `/calls/transcripts/${randomUUID()}`)).status).toBe(404);
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'CALL_TRANSCRIPT_READ' AND entity_id = $1 ORDER BY occurred_at", [line!.call_id])).toEqual(
+      [{ actor_id: test.s.director }, { actor_id: test.s.manager }],
+    );
+    // Offered on the case to them alone, beside « Écouter ».
+    const exchanges = async (as: string) =>
+      ((await call(as, 'GET', `/cases/${caseId}`)).body as { exchanges: { id: string; transcript?: boolean }[] }).exchanges.find(
+        (item) => item.id === line!.call_id,
+      );
+    expect(await exchanges('manager')).toMatchObject({ transcript: true });
+    expect((await exchanges('officerA'))?.transcript).toBeUndefined();
   });
 
   it('is asked once per call, and the decision on it is noted once', async () => {

@@ -32,24 +32,26 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 describe('the campaigns of calls (question 242)', () => {
-  it('are created and archived by the Director and the manager, and chosen by whoever calls', async () => {
+  it('are created and archived by whoever calls (question 427), never by the Developer', async () => {
     const name = `Retards ${randomUUID().slice(0, 6)}`;
-    expect((await call('officerA', 'POST', '/calls/campaigns', { name, minDaysLate: 60, minAmount: null, creditorId: null })).status).toBe(403);
-    // A claims officer who announces another role: PostgreSQL knows better.
-    expect((await call('liar', 'POST', '/calls/campaigns', { name, minDaysLate: 60, minAmount: null, creditorId: null })).status).toBe(403);
+    expect((await call('developer', 'POST', '/calls/campaigns', { name, minDaysLate: 60, minAmount: null, creditorId: null })).status).toBe(403);
+    const byOfficer = await call('officerA', 'POST', '/calls/campaigns', { name: `${name} G`, minDaysLate: 30, minAmount: null, creditorId: null });
+    expect(byOfficer.status).toBe(201);
+    expect((await call('officerA', 'PUT', `/calls/campaigns/${(byOfficer.body as { id: string }).id}`, { archived: true })).status).toBe(204);
     const made = await call('manager', 'POST', '/calls/campaigns', { name, minDaysLate: 60, minAmount: 100000, creditorId: test.s.creditorB });
     expect(made.status).toBe(201);
     const id = (made.body as { id: string }).id;
     // Two campaigns offered never share a name, whatever the case of the letters.
-    expect((await call('director', 'POST', '/calls/campaigns', { name: name.toUpperCase(), minDaysLate: 0, minAmount: null, creditorId: null })).body).toMatchObject({
+    expect(
+      (await call('director', 'POST', '/calls/campaigns', { name: name.toUpperCase(), minDaysLate: 0, minAmount: null, creditorId: null })).body,
+    ).toMatchObject({
       code: 'NAME_TAKEN',
     });
     expect((await call('director', 'POST', '/calls/campaigns', { name: 'Autre', minDaysLate: 0, minAmount: null, creditorId: randomUUID() })).status).toBe(422);
     expect((await call('director', 'POST', '/calls/campaigns', { name: 'x'.repeat(61), minDaysLate: 0, minAmount: null, creditorId: null })).status).toBe(422);
 
     const seen = await list('officerA');
-    expect(seen.canManage).toBe(false);
-    expect(seen.creditors).toEqual([]);
+    expect(seen.canManage).toBe(true);
     expect(seen.campaigns.find((item) => item.id === id)).toMatchObject({ name, minDaysLate: 60, minAmount: 100000, creditorId: test.s.creditorB });
     const steering = await list('manager');
     expect(steering.campaigns.find((item) => item.id === id)).toMatchObject({ creditor: 'Créancier BETA-MARK', author: expect.any(String) });
@@ -57,7 +59,6 @@ describe('the campaigns of calls (question 242)', () => {
     expect(steering.creditors.length).toBeGreaterThan(1);
     expect(await rows('SELECT action FROM audit_log WHERE entity_id = $1', [id])).toEqual([{ action: 'CALL_CAMPAIGN_ADDED' }]);
 
-    expect((await call('officerA', 'PUT', `/calls/campaigns/${id}`, { archived: true })).status).toBe(403);
     expect((await call('director', 'PUT', `/calls/campaigns/${id}`, { archived: true })).status).toBe(204);
     expect((await list('officerA')).campaigns.some((item) => item.id === id)).toBe(false);
     // « Annuler »: taken back, unless another one took its name meanwhile.
@@ -98,7 +99,11 @@ describe('the campaigns of calls (question 242)', () => {
     expect(shown.campaignId).toBe(id);
     expect(shown.campaign).toMatch(/^Bêta /u);
     const ids = shown.targets.map((item) => item.caseId);
-    expect(shown.targets.find((item) => item.caseId === kept)).toMatchObject({ kind: 'CAMPAIGN', priority: 'NORMAL', reason: expect.stringContaining('jours de retard') });
+    expect(shown.targets.find((item) => item.caseId === kept)).toMatchObject({
+      kind: 'CAMPAIGN',
+      priority: 'NORMAL',
+      reason: expect.stringContaining('jours de retard'),
+    });
     for (const left of [noLetter, disputed, otherCreditor, small, theirs, promised, capped]) expect(ids).not.toContain(left);
     // What the day asks comes first.
     const kinds = shown.targets.map((item) => item.kind);

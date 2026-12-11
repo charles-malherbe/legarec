@@ -83,9 +83,10 @@ afterAll(async () => {
 
 /** « Rapport rédigé au créancier » (question 313): pre-written by the assistant, read, changed and sent by the Director. */
 describe('the written report to a creditor', () => {
-  it('is the Director’s alone, for an ended month of a creditor that exists', async () => {
+  it('is the Director’s and the manager’s under the delegation (question 431), for an ended month of a creditor that exists', async () => {
     expect(await read()).toMatchObject({ available: true, status: 'DRAFT', version: 0, attempts: 0, last: null });
-    for (const as of ['manager', 'officerA', 'developer', 'partnerA'])
+    expect((await send('manager', 'GET', `/creditor-reports?creditor=${creditor}&month=${lastMonth()}`)).status).toBe(200);
+    for (const as of ['managerAlone', 'officerA', 'developer', 'partnerA'])
       expect((await send(as, 'GET', `/creditor-reports?creditor=${creditor}&month=${lastMonth()}`)).status).toBe(403);
     const thisMonth = dayOf(new Date()).slice(0, 7);
     expect((await send('director', 'GET', `/creditor-reports?creditor=${creditor}&month=${thisMonth}`)).status).toBe(404);
@@ -158,7 +159,13 @@ describe('the written report to a creditor', () => {
     expect(draft.version).toBeGreaterThan(empty.version);
     // The text confirmed, or nothing.
     expect((await send('director', 'POST', '/creditor-reports/send', { creditor, month, version: empty.version })).body).toMatchObject({ code: 'CHANGED' });
-    expect((await send('manager', 'POST', '/creditor-reports/send', { creditor, month, version: draft.version })).status).toBe(403);
+    expect((await send('developer', 'POST', '/creditor-reports/send', { creditor, month, version: draft.version })).status).toBe(403);
+    // Its space open to two accounts, one still invited: only the active one hears of it.
+    await rows('UPDATE creditors SET portal_enabled = true WHERE id = $1', [creditor]);
+    await rows(
+      "INSERT INTO users (role, status, first_name, last_name, email, creditor_id) VALUES ('CREDITOR', 'ACTIVE', 'Paul', 'Test', 'paul-rapport@exemple.test', $1), ('CREDITOR', 'INVITED', 'Ines', 'Test', 'ines-rapport@exemple.test', $1)",
+      [creditor],
+    );
     expect((await send('director', 'POST', '/creditor-reports/send', { creditor, month, version: draft.version })).status).toBe(204);
     const sent = await read();
     expect(sent).toMatchObject({ status: 'SENT', parts: { synthesis: 'Un mois calme.\nDeux lignes.' } });
@@ -166,6 +173,20 @@ describe('the written report to a creditor', () => {
     expect(await rows("SELECT entity_id, actor_id FROM audit_log WHERE action = 'CREDITOR_REPORT_SENT' AND entity_id = $1", [creditor])).toEqual([
       { entity_id: creditor, actor_id: test.s.director },
     ]);
+    // Announced to each active account of the creditor by « Votre rapport mensuel est disponible » (question 430).
+    const accounts = await rows<{ id: string }>(
+      "SELECT u.id FROM users u JOIN creditors c ON c.id = u.creditor_id WHERE u.creditor_id = $1 AND u.role = 'CREDITOR' AND u.status = 'ACTIVE' AND c.status = 'ACTIVE' AND c.portal_enabled ORDER BY u.id",
+      [creditor],
+    );
+    expect(accounts.length).toBe(1);
+    expect(
+      await rows(
+        "SELECT actor_id AS id FROM outbox WHERE name = 'report-notice' AND payload ->> 'month' = $1 AND actor_id = ANY($2::uuid[]) ORDER BY actor_id",
+        [`${month}-01`, accounts.map((row) => row.id)],
+      ),
+    ).toEqual(accounts);
+    // Nobody announces it again by hand.
+    await expect(rows('SELECT app.queue_written_report_notices(id) FROM creditor_reports WHERE creditor_id = $1', [creditor])).rejects.toThrow();
     // Sent, it never changes, and no proposal is asked for it any more.
     expect((await send('director', 'PUT', '/creditor-reports', { creditor, month, ...PROPOSAL })).body).toMatchObject({ code: 'ALREADY_SENT' });
     expect((await send('director', 'POST', '/creditor-reports/send', { creditor, month, version: sent.version })).body).toMatchObject({ code: 'ALREADY_SENT' });

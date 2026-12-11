@@ -279,7 +279,7 @@ describe('rights of the roles inside', () => {
       'director_signatures INSERT (director_id, kind, scan_status, sha256, size_bytes, storage_key)',
       'director_signatures SELECT (created_at, director_id, id, kind, scan_status, scanned_at, size_bytes, withdrawn_at)',
       'director_signatures UPDATE (withdrawn_at)',
-      // Campaigns of calls (question 242): read by whoever calls, created and archived by the Director and the manager (policies).
+      // Campaigns of calls (question 242): read by whoever calls, created and archived by whoever calls (policies, question 427).
       'call_campaigns INSERT (creditor_id, min_amount_cents, min_days_late, name)',
       'call_campaigns SELECT (archived_at, created_at, created_by, creditor_id, id, min_amount_cents, min_days_late, name)',
       'call_campaigns UPDATE (archived_at)',
@@ -597,6 +597,8 @@ describe('rights of the roles inside', () => {
       'claim_deposits INSERT (*)',
       'claim_deposits SELECT (*)',
       'claim_deposits UPDATE (*)',
+      'call_transcripts SELECT (call_id, case_id, id, text_cipher)',
+      'creditor_reports SELECT (creditor_id, id, month, sent_at, sent_by, status)',
       'creditors SELECT (address, city, id, legal_name, name, portal_enabled, postal_code, report_notice_month, siren, status, vat_number)',
       'creditors UPDATE (report_notice_month)',
       // ask_creditor, cancel_creditor_request and answer_creditor_request (07/12/2026).
@@ -1256,6 +1258,8 @@ describe('rights on the functions', () => {
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
+      // Questions 396, 430 and 431 (11/12/2026).
+      'call_transcript writes_creditor_reports queue_written_report_notices',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
       'import_template cancel_template submit_template review_template add_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',

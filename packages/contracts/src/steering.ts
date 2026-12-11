@@ -218,6 +218,8 @@ export const teamCall = z.object({
   result: z.string(),
   tone: z.enum(['success', 'info', 'neutral', 'violet', 'warning', 'danger']),
   recording: z.enum(['AVAILABLE', 'LIVE', 'NONE']),
+  /** Its transcription is kept (question 396): « Lire la transcription » beside « Écouter ». */
+  transcript: z.boolean().optional(),
 });
 export const teamData = z.object({
   agents: z.array(agent),

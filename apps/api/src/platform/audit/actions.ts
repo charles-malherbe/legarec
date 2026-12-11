@@ -82,6 +82,7 @@ export const AUDIT_ACTIONS = {
   SENDING_PROOF_READ: 'Preuve d’envoi consultée ou téléchargée',
   SEALED_LETTER_READ: 'Original d’un courrier avec code d’accès consulté',
   CALL_RECORDING_PLAYED: 'Enregistrement d’un appel écouté',
+  CALL_TRANSCRIPT_READ: 'Transcription d’un appel lue',
   // Templates
   TEMPLATE_IMPORTED: 'Modèle importé',
   TEMPLATE_RESTORED: 'Version d’un modèle restaurée',

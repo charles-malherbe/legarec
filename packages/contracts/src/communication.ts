@@ -148,6 +148,9 @@ export const newCallCampaign = z.object({
 export const callCampaignArchive = z.object({ archived: z.boolean() });
 
 /** The window of an incoming call from a known number, or nothing (polled every 5 seconds). */
+/** The transcription of a call (question 396): read by the Director and the manager, each reading audited. */
+export const callTranscript = z.object({ text: z.string() });
+
 export const incomingCall = z.object({
   call: z
     .object({ caseId: z.string(), name: z.string(), company: z.string(), phone: z.string(), reference: z.string(), creditor: z.string(), last: z.string() })

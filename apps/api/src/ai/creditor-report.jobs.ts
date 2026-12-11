@@ -69,7 +69,8 @@ async function actionsOf(tx: Transaction, creditor: string, from: string, to: st
 }
 
 /**
- * The written report of a month (question 313): asked by the Director for a draft; the month read with their rights,
+ * The written report of a month (question 313): asked by the Director (or the manager under the administrative
+ * delegation, question 431) for a draft; the month read with their rights,
  * minimized, sent once to the advanced model, and written in the journal whatever happens. Shown « Proposé par l’IA »
  * until they apply or ignore it; applied, it fills the draft they still read, change and send themselves.
  */
@@ -84,10 +85,13 @@ export const creditorReportJobs = (setup: () => AiSetup | null, vault: Pick<Vaul
       if (!UUID.test(report) || !UUID.test(by)) throw new GiveUp('UNKNOWN_TASK');
       const ai = setup();
       if (!ai) throw new GiveUp('AI_OFF');
-      // Still the Director who asked, and the report still a draft they read.
+      // Still the one who asked, still allowed to write it (the Director, or the manager under the administrative
+      // delegation, question 431), and the report still a draft they read.
       const asApplication = await authorize(async (tx) => {
-        const [row] = await tx.$queryRaw<{ role: string | null; me: string | null }[]>`SELECT app.staff_role()::text AS role, app.user_id()::text AS me`;
-        if (row?.role !== 'DIRECTOR' || row.me !== by) return false;
+        const [row] = await tx.$queryRaw<
+          { writes: boolean | null; me: string | null }[]
+        >`SELECT app.writes_creditor_reports() AS writes, app.user_id()::text AS me`;
+        if (!row?.writes || row.me !== by) return false;
         return (await tx.creditorReport.count({ where: { id: report, status: 'DRAFT' } })) === 1;
       });
       const read = await asAuthor(async (tx) => {

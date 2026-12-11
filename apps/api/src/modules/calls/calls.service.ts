@@ -39,6 +39,7 @@ import { SettingValues } from '../settings/values';
 import { Vault } from '../vault/vault';
 import { CallCampaigns } from './campaigns';
 import { recordingBinding } from './recordings';
+import { transcriptBinding } from '../../ai/call.jobs';
 
 const DAY_MS = 86_400_000;
 const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -754,6 +755,19 @@ export class CallsService {
     const sound = this.vault.openBytesFor(recordingBinding(row.id), await this.recordings.read(row.storageKey));
     await this.audit.log({ action: 'CALL_RECORDING_PLAYED', entity: { type: 'call', id: callId } });
     return sound;
+  }
+
+  /**
+   * The transcription of a call (question 396, answer of 11/12/2026), decrypted for the Director and the manager (the
+   * route and PostgreSQL say who) on a case they read; each reading goes in the audit. None, or out of reach: 404.
+   */
+  async transcript(callId: string): Promise<{ text: string }> {
+    if (!UUID.test(callId)) throw notFound();
+    const [row] = await this.database.tx.$queryRaw<{ id: string; text_cipher: Uint8Array }[]>`SELECT * FROM app.call_transcript(${callId}::uuid)`;
+    if (!row) throw notFound();
+    const text = this.vault.openFor(transcriptBinding(row.id), row.text_cipher);
+    await this.audit.log({ action: 'CALL_TRANSCRIPT_READ', entity: { type: 'call', id: callId } });
+    return { text };
   }
 
   /** A call ringing on the extension of the caller, from a number of a case they read: the window opens on it. */

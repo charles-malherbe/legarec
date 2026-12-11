@@ -471,7 +471,7 @@ export const ARTICLES: Article[] = [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance.',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
-              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, pour le Directeur et le Responsable du recouvrement, chaque écoute au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
+              'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur et le Responsable du recouvrement, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
             ],
           },
@@ -1347,7 +1347,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'factures-et-avoirs'],
-    updated: UPDATED,
+    updated: '11/12/2026',
   },
   // Canaux
   {
@@ -1368,7 +1368,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
-              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » permet de choisir une campagne d’appels : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur et le Responsable du recouvrement créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; les gestionnaires choisissent parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
+              'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » permet de choisir une campagne d’appels : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement et les gestionnaires créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
               'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace débiteur ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en litige (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà en litige ou au contentieux ; décochée, seul l’appel est noté.',
@@ -1869,7 +1869,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Seuls les chiffres de la période partent vers le fournisseur d’IA (montants, nombres de factures et de dossiers, taux) : jamais le nom d’un débiteur, d’un créancier ou d’un collaborateur, ni une coordonnée. Chaque demande est notée au journal de l’IA et comptée dans le budget du mois. Le bouton n’apparaît que si le Directeur a activé « Commentaire des rapports » dans [Paramètres › Assistant IA](/parametres/ia).',
+            text: 'Seuls les chiffres de la période partent vers le fournisseur d’IA (montants, nombres de factures et de dossiers, taux) : jamais le nom d’un débiteur, d’un créancier ou d’un collaborateur, ni une coordonnée. Chaque demande est notée au journal de l’IA et comptée dans le budget du mois. À l’envoi, chaque compte actif de l’espace du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », sans chiffre ni nom, qui mène à « Relevés et rapports ». Le bouton n’apparaît que si le Directeur a activé « Commentaire des rapports » dans [Paramètres › Assistant IA](/parametres/ia).',
           },
         ],
       },
@@ -1879,7 +1879,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Réservé au Directeur. Dans [Rapports](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
+            text: 'Réservé au Directeur, et au Responsable du recouvrement qui a la délégation administrative (jamais au Développeur). Dans [Rapports](/rapports), choisissez un créancier : la carte « Rapport rédigé au créancier » permet d’écrire, pour un mois terminé, la « Synthèse », les « Actions menées », les « Points d’attention » et les « Recommandations et prochaines étapes ».',
           },
           {
             kind: 'steps',
@@ -1892,7 +1892,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Une fois envoyé, le rapport ne peut plus être modifié, et l’envoi est inscrit au journal d’audit. Dans le PDF, il est signé « Rapport établi par le service recouvrement », sans nom de collaborateur ; s’il vient d’une proposition appliquée, il précise « Texte préparé avec l’assistant IA du cabinet, relu et validé par un collaborateur ». Pour proposer une rédaction, seuls partent vers le fournisseur d’IA les chiffres du mois (dossiers numérotés « Dossier 1 », « Dossier 2 »…, statuts, montants confiés et recouvrés, encaissements, reversements) et le nombre d’actions de chaque type : jamais le nom du créancier, d’un débiteur ou d’un collaborateur, ni une référence ou une coordonnée. Le bouton n’apparaît que si le Directeur a activé « Rapport rédigé au créancier » dans [Paramètres › Assistant IA](/parametres/ia).',
+            text: 'Une fois envoyé, le rapport ne peut plus être modifié, et l’envoi est inscrit au journal d’audit. Dans le PDF, il est signé « Rapport établi par le service recouvrement », sans nom de collaborateur ; s’il vient d’une proposition appliquée, il précise « Texte préparé avec l’assistant IA du cabinet, relu et validé par un collaborateur ». Pour proposer une rédaction, seuls partent vers le fournisseur d’IA les chiffres du mois (dossiers numérotés « Dossier 1 », « Dossier 2 »…, statuts, montants confiés et recouvrés, encaissements, reversements) et le nombre d’actions de chaque type : jamais le nom du créancier, d’un débiteur ou d’un collaborateur, ni une référence ou une coordonnée. À l’envoi, chaque compte actif de l’espace du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », sans chiffre ni nom, qui mène à « Relevés et rapports ». Le bouton n’apparaît que si le Directeur a activé « Rapport rédigé au créancier » dans [Paramètres › Assistant IA](/parametres/ia).',
           },
         ],
       },
@@ -1906,7 +1906,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur et copié dans Legarec ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Un enregistrement est gardé 6 mois, puis effacé ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu.',
+            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur et copié dans Legarec ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Un enregistrement est gardé 6 mois, puis effacé ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu. « Lire la transcription » ouvre, dans une fenêtre, la transcription d’un appel résumé par l’assistant IA, gardée 6 mois elle aussi ; même réservation, chaque lecture au journal d’audit.',
           },
         ],
       },
@@ -2447,7 +2447,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '10/12/2026',
+    updated: '11/12/2026',
   },
   // Espaces externes
   {
@@ -2497,7 +2497,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand le Directeur a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. Aucun e-mail de plus ne part à l’envoi : le créancier le lit dans son espace.',
+            text: 'Quand le cabinet a envoyé le rapport rédigé du mois (Rapports › « Rapport rédigé au créancier »), le PDF « Rapport mensuel » de ce mois s’ouvre sur sa « Synthèse », ses « Actions menées », ses « Points d’attention » et ses « Recommandations et prochaines étapes », avant les dossiers, les encaissements et les reversements. À l’envoi, chaque compte actif du créancier reçoit l’e-mail « Votre rapport mensuel est disponible », qui mène à « Relevés et rapports ».',
           },
         ],
       },

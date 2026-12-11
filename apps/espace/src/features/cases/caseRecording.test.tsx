@@ -39,3 +39,16 @@ it('is not offered to a claims officer, even on a case of their own', async () =
   expect(await screen.findByText('Appel sortant · 4 min 32')).toBeVisible();
   expect(screen.queryByRole('button', { name: LISTEN })).toBeNull();
 });
+
+// Question 396 (11/12/2026): the transcription kept is read beside « Écouter », in a window, by the same two roles.
+it('opens the transcription of a call in a window, for the Director and the manager alone', async () => {
+  openAs('cl', '/debiteurs/demo?onglet=echanges');
+  await userEvent.click(await screen.findByRole('button', { name: 'Lire la transcription : appel sortant · 4 min 32, 21/11 09:00' }));
+  expect(await screen.findByText(/Nous réglerons 18 600 € le 28\/11/u)).toBeVisible();
+});
+
+it('offers no transcription to a claims officer', async () => {
+  openAs('hb', '/debiteurs/mistral?onglet=echanges');
+  expect(await screen.findByText('Appel sortant · 4 min 32')).toBeVisible();
+  expect(screen.queryByRole('button', { name: /^Lire la transcription/u })).toBeNull();
+});

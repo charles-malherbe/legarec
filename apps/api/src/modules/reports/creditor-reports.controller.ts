@@ -5,11 +5,11 @@ import type { z } from 'zod';
 import { CREDITOR_REPORT_FEATURE } from '../../ai/creditor-report.jobs';
 import { aiSettings } from '../../ai/ai.jobs';
 import { creditorReportOutput } from '../../ai/prompts/creditor-report';
-import { Staff } from '../../platform/access/access';
+import { StaffOrDelegate } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { Database } from '../../platform/database/database';
-import { ApiError, conflict, invalid, notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, moment } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
@@ -28,12 +28,13 @@ const MONTHS_BACK = 24;
 
 /**
  * « Rapport rédigé au créancier » (question 313, 07/12/2026): four written parts of an ended month, pre-written by the
- * assistant on request, read, changed and sent by the Director (question 431). Sent, they join the monthly report of that
- * month in the creditor's space, and never change again. PostgreSQL lets the Director alone read or write a draft.
+ * assistant on request, read, changed and sent by the Director, or by the Responsable du recouvrement under the
+ * administrative delegation (question 431, 11/12/2026), never by the Developer. Sent, they join the monthly report of that
+ * month in the creditor's space, and never change again. PostgreSQL lets no one else read or write a draft.
  */
 @ApiTags('reports')
 @Controller('staff/creditor-reports')
-@Staff('DIRECTOR')
+@StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
 export class CreditorReportsController {
   constructor(
     @Inject(Database) private readonly database: Database,
@@ -43,8 +44,9 @@ export class CreditorReportsController {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
-  /** An ended month of the last two years, and a creditor that exists: otherwise nothing. */
+  /** An ended month of the last two years, and a creditor that exists: otherwise nothing. The Developer never writes one. */
   private async month(creditor: string, month: string): Promise<Date> {
+    if ((currentActor() as { role?: string }).role === 'DEVELOPER') throw forbidden();
     const today = dayOf(new Date()).slice(0, 7);
     const [year, number] = today.split('-').map(Number) as [number, number];
     const oldest = new Date(Date.UTC(year, number - 1 - MONTHS_BACK, 1)).toISOString().slice(0, 7);
@@ -139,6 +141,7 @@ export class CreditorReportsController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'NOT_FOUND' })
   async decide(@Param('id') id: string, @Body({ schema: bodies['PUT /creditor-reports/ai/:id'] }) { decision }: In<'PUT /creditor-reports/ai/:id'>) {
+    if ((currentActor() as { role?: string }).role === 'DEVELOPER') throw forbidden();
     if (!UUID.test(id)) throw notFound();
     const { count } = await this.database.tx.aiReportComment.updateMany({ where: { id, outcome: 'SUGGESTED', reportId: { not: null } }, data: { decision } });
     if (count !== 1) throw notFound();
@@ -146,7 +149,8 @@ export class CreditorReportsController {
 
   /**
    * « Envoyer au créancier », after its confirmation: the text confirmed (`version`, 409 CHANGED otherwise), with its
-   * synthesis (422). Sent, it joins the monthly report of the creditor's space; written in the audit log.
+   * synthesis (422). Sent, it joins the monthly report of the creditor's space, announced to its accounts by e-mail
+   * (question 430); written in the audit log.
    */
   @Post('send')
   @Commits()
@@ -167,6 +171,8 @@ export class CreditorReportsController {
     if (!report.synthesis.trim()) throw invalid({ field: 'synthesis' });
     const { count } = await tx.creditorReport.updateMany({ where: { id: report.id, status: 'DRAFT', version }, data: { status: 'SENT' } });
     if (count !== 1) throw conflict('CHANGED');
+    // « Votre rapport mensuel est disponible » to each active account of the creditor (question 430), sent by the worker.
+    await tx.$queryRaw`SELECT app.queue_written_report_notices(${report.id}::uuid) AS queued`;
     await this.audit.log({ action: 'CREDITOR_REPORT_SENT', entity: { type: 'creditor', id: creditor } });
   }
 }

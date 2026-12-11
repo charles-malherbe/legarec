@@ -1,4 +1,14 @@
-import { companyName, formatCents, fullName, REPORT_FREQUENCY_LABELS, reportFrequency, reportsData, SCHEDULED_TITLE_MAX, shellData } from '@legarec/contracts';
+import {
+  companyName,
+  formatCents,
+  fullName,
+  REPORT_FREQUENCY_LABELS,
+  reportFrequency,
+  reportsData,
+  SCHEDULED_TITLE_MAX,
+  shellData,
+  writesCreditorReports,
+} from '@legarec/contracts';
 import { Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { BarChart } from '@mantine/charts';
 import '@mantine/charts/styles.css';
@@ -153,7 +163,7 @@ export function ReportsPage() {
           </div>
           <ReportComment creditor={scope.id} period={period} />
           {/* Question 313: the Director writes the report of a month to the creditor picked. */}
-          {user.role === 'DIRECTOR' && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
+          {writesCreditorReports(user) && scope.id !== 'all' && <CreditorReport key={scope.id} creditor={scope.id} creditorName={creditorName} />}
           <div className={layout.columns}>
             <div className={layout.wide}>
               <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
