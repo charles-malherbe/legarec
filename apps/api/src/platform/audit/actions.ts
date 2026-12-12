@@ -28,6 +28,12 @@ export const AUDIT_ACTIONS = {
   SECOND_FACTOR_ENABLED: 'Double authentification activée',
   SECOND_FACTOR_DISABLED: 'Double authentification désactivée',
   SESSIONS_CLOSED: 'Sessions fermées : {count}',
+  // Lock screen of the espace (12/12/2026)
+  UNLOCK_CODE_SET: 'Code de verrouillage choisi dans Mon compte',
+  UNLOCK_CODE_REMOVED: 'Code de verrouillage retiré dans Mon compte',
+  SESSION_LOCKED: 'Espace verrouillé',
+  SESSION_UNLOCKED: 'Espace déverrouillé par le code',
+  UNLOCK_REFUSED: 'Code de verrouillage refusé',
   // Accounts of the others
   MEMBER_INVITED: 'Invitation créée ({role})',
   INVITATION_CANCELLED: 'Invitation supprimée ({role})',

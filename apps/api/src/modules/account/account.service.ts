@@ -10,15 +10,17 @@ import { ago, dayOf } from '../../platform/format';
 import { Accounts } from '../auth/accounts';
 import { AuthKeys } from '../auth/keys';
 import { refuseAddress } from '../auth/links';
+import { Locks } from '../auth/locks';
 import { SecondFactors } from '../auth/second-factors';
 import { Sessions } from '../auth/sessions';
 import { SignIn } from '../auth/sign-in';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
-const OPEN = (now: Date) => ({
+/** With a code of the lock screen, a session idle for thirty minutes is locked, not closed: still open until its twelve hours. */
+const OPEN = (now: Date, lockable: boolean) => ({
   revokedAt: null,
   expiresAt: { gt: now },
-  lastSeenAt: { gt: new Date(now.getTime() - 30 * 60_000) },
+  ...(lockable ? {} : { lastSeenAt: { gt: new Date(now.getTime() - 30 * 60_000) } }),
   OR: [{ secondFactorNeeded: false }, { secondFactorAt: { not: null } }],
 });
 const day = (date: Date | null) => (date ? date.toISOString().slice(0, 10) : '');
@@ -37,6 +39,7 @@ export class AccountService {
     @Inject(SignIn) private readonly signIn: SignIn,
     @Inject(PASSWORDS) private readonly passwords: Passwords,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(Locks) private readonly locks: Locks,
   ) {}
 
   async data(actor: StaffActor): Promise<AccountData> {
@@ -65,18 +68,22 @@ export class AccountService {
       mobiles: await tx.$queryRaw<{ user_id: string; mobile: string }[]>`SELECT * FROM app.personal_mobiles()`,
     }));
     const now = new Date();
-    const proofs = await this.accounts.about(id, async (tx) => ({
-      factors: await tx.secondFactor.findMany({
-        where: { userId: id, confirmedAt: { not: null } },
-        select: { kind: true, confirmedAt: true },
-        orderBy: { confirmedAt: 'asc' },
-      }),
-      sessions: await tx.userSession.findMany({
-        where: { userId: id, portal: 'STAFF', ...OPEN(now) },
-        select: { id: true, deviceLabel: true, mobile: true, ip: true, lastSeenAt: true },
-        orderBy: { lastSeenAt: 'desc' },
-      }),
-    }));
+    const proofs = await this.accounts.about(id, async (tx) => {
+      const unlockCode = await this.locks.chosenOn(tx, id);
+      return {
+        unlockCode,
+        factors: await tx.secondFactor.findMany({
+          where: { userId: id, confirmedAt: { not: null } },
+          select: { kind: true, confirmedAt: true },
+          orderBy: { confirmedAt: 'asc' },
+        }),
+        sessions: await tx.userSession.findMany({
+          where: { userId: id, portal: 'STAFF', ...OPEN(now, unlockCode !== null) },
+          select: { id: true, deviceLabel: true, mobile: true, ip: true, lastSeenAt: true },
+          orderBy: { lastSeenAt: 'desc' },
+        }),
+      };
+    });
     const { me, chosen } = own;
     const [first] = proofs.factors;
     const chosenFor = new Map(chosen.map(({ kind, inApp, email }) => [kind, { inApp, email }]));
@@ -106,6 +113,7 @@ export class AccountService {
       dailySummary: me.dailySummary,
       quietHours: me.quietHours,
       personalMobile: phoneText(own.mobiles.find((row) => row.user_id === id)?.mobile),
+      unlockCode: { set: proofs.unlockCode !== null, since: proofs.unlockCode ? dayOf(proofs.unlockCode) : null },
     };
   }
 

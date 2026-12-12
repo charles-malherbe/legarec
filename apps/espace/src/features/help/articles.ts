@@ -2004,9 +2004,37 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'verrouillage',
+        title: 'Code de verrouillage',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Sans activité, un avertissement s’affiche au bout de 28 minutes. Sans code de verrouillage, la session se ferme à 30 minutes. Avec un code, l’espace se verrouille à la place : vous retrouvez votre page après avoir tapé vos 4 chiffres, sans vous reconnecter.',
+          },
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite).',
+              'Dans « Code de verrouillage », cliquez sur « Choisir un code » (ou « Changer le code »). Votre identité vous est demandée si votre dernière confirmation date de plus de 10 minutes.',
+              'Tapez 4 chiffres deux fois, puis « Enregistrer le code ». 0000, 1234 et les chiffres identiques ou qui se suivent sont refusés.',
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Pour verrouiller tout de suite : menu de votre compte, en haut à droite, « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble.',
+              'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Changer d’utilisateur » pour vous déconnecter vraiment. Rien de la page n’est gardé derrière l’écran.',
+              'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
+              'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
+              '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '12/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -2028,7 +2056,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; vu par vous, les Directeurs et le Responsable du recouvrement dans [Équipe](/equipe), jamais par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
-              'Sécurité et connexion : mot de passe, double authentification, sessions actives.',
+              'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
@@ -2086,7 +2114,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '11/12/2026',
+    updated: '12/12/2026',
   },
   {
     slug: 'roles-et-permissions',

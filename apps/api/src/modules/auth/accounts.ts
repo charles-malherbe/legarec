@@ -3,7 +3,7 @@ import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
 import { ApiError } from '../../platform/errors/api-error';
 
-export type AttemptScope = 'SIGN_IN' | 'SECOND_FACTOR' | 'PASSWORD';
+export type AttemptScope = 'SIGN_IN' | 'SECOND_FACTOR' | 'PASSWORD' | 'UNLOCK';
 type Work<T> = (tx: Transaction) => Promise<T>;
 type StaffActor = Extract<Actor, { kind: 'staff' }>;
 const unknown = (): never => {

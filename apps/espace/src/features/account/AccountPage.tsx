@@ -10,6 +10,7 @@ import {
   profileForm,
   ROLE_LABELS,
   totpSetup,
+  unlockCodeForm,
   webauthnOptions,
   type AccountData,
   type AccountSession,
@@ -348,10 +349,15 @@ function Security({ data }: { data: AccountData }) {
             <div>
               <Bouton type="submit" label="Mettre à jour le mot de passe" loading={saving} />
             </div>
-            <p className={layout.muted}>Vos autres sessions seront fermées. Celle-ci se ferme automatiquement après 30 minutes d’inactivité.</p>
+            <p className={layout.muted}>
+              {data.unlockCode.set
+                ? 'Vos autres sessions seront fermées. Celle-ci se verrouille automatiquement après 30 minutes d’inactivité.'
+                : 'Vos autres sessions seront fermées. Celle-ci se ferme automatiquement après 30 minutes d’inactivité.'}
+            </p>
           </form>
         </Carte>
         <TwoFactor data={data} />
+        <UnlockCode data={data} />
       </div>
       <div className={layout.aside}>
         <Carte title="Sessions actives" padding="none">
@@ -493,6 +499,116 @@ function TwoFactor({ data }: { data: AccountData }) {
           </div>
         )}
       </div>
+    </Carte>
+  );
+}
+
+const NO_CODE = { code: '', confirmation: '' };
+/**
+ * Code of the lock screen (12/12/2026): with it, thirty minutes without activity lock the espace instead of signing out.
+ * Chosen, changed or removed after a proof of identity; never one itself.
+ */
+function UnlockCode({ data }: { data: AccountData }) {
+  const change = useChange();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [form, setForm] = useState<typeof NO_CODE | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const { unlockCode } = data;
+  const save = async () => {
+    if (!form) return;
+    const found = issues(unlockCodeForm, form) ?? {};
+    setErrors(found);
+    if (saving || Object.keys(found).length) return;
+    setSaving(true);
+    try {
+      await change('/account/unlock-code', { method: 'PUT', body: { code: form.code } });
+      setForm(null);
+      toast({ message: unlockCode.set ? 'Code de verrouillage modifié.' : 'Code de verrouillage enregistré.' });
+    } catch (caught) {
+      if (notProved(caught)) return;
+      setErrors({
+        code: caught instanceof ApiError && caught.status === 422 ? 'Ce code est trop simple : évitez 4 chiffres identiques ou qui se suivent.' : OFFLINE,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+  const remove = () =>
+    confirm({
+      tone: 'danger',
+      title: 'Retirer le code de verrouillage ?',
+      body: 'Après 30 minutes d’inactivité, vous serez de nouveau déconnecté au lieu de voir l’écran de verrouillage.',
+      confirmLabel: 'Retirer le code',
+      onConfirm: async () => {
+        await change('/account/unlock-code', { method: 'DELETE' });
+        toast({ message: 'Code de verrouillage retiré.' });
+      },
+    });
+  return (
+    <Carte
+      title="Code de verrouillage"
+      badge={unlockCode.set ? 'Activé' : 'Non activé'}
+      badgeTone={unlockCode.set ? 'success' : 'neutral'}
+      description={
+        unlockCode.set && unlockCode.since
+          ? `Choisi le ${formatDate(unlockCode.since)}. Après 30 minutes d’inactivité, l’espace se verrouille au lieu de vous déconnecter.`
+          : 'Choisissez un code à 4 chiffres : après 30 minutes d’inactivité, l’espace se verrouillera au lieu de vous déconnecter.'
+      }
+    >
+      {form ? (
+        <form
+          className={layout.stack}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <div className={css.password}>
+            <Champ
+              label="Code à 4 chiffres"
+              type="password"
+              inputMode="numeric"
+              autocomplete="off"
+              maxLength={4}
+              value={form.code}
+              error={errors.code}
+              onChange={(code) => setForm({ ...form, code })}
+            />
+            <Champ
+              label="Confirmer le code"
+              type="password"
+              inputMode="numeric"
+              autocomplete="off"
+              maxLength={4}
+              value={form.confirmation}
+              error={errors.confirmation}
+              onChange={(confirmation) => setForm({ ...form, confirmation })}
+            />
+          </div>
+          <p className={layout.muted}>
+            Évitez 0000, 1234 et les chiffres identiques ou qui se suivent. Ce code ne remplace pas votre mot de passe ni la double authentification.
+          </p>
+          <div className={layout.inline}>
+            <Bouton type="submit" size="sm" label="Enregistrer le code" loading={saving} />
+            <Bouton
+              variant="secondary"
+              size="sm"
+              label="Annuler"
+              onPress={() => {
+                setForm(null);
+                setErrors({});
+              }}
+            />
+          </div>
+        </form>
+      ) : (
+        <div className={layout.inline}>
+          <Bouton variant="secondary" size="sm" icon="lock" label={unlockCode.set ? 'Changer le code' : 'Choisir un code'} onPress={() => setForm(NO_CODE)} />
+          {unlockCode.set && <Bouton variant="danger-outline" size="sm" label="Retirer le code" onPress={remove} />}
+        </div>
+      )}
     </Carte>
   );
 }

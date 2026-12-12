@@ -50,6 +50,10 @@ export function SignInHelpPage() {
         <section className={css.section}>
           <h2>Déconnexion automatique</h2>
           <p>Sans activité, un avertissement s’affiche au bout de 28 minutes, puis la session se ferme à 30 minutes.</p>
+          <p>
+            Si vous avez choisi un code de verrouillage dans Mon compte, l’espace se verrouille à la place : votre code à 4 chiffres le rouvre. Après 5 codes
+            incorrects, ou 12 heures après la connexion, il faut se reconnecter.
+          </p>
         </section>
         <section className={css.section}>
           <h2>Vous êtes créancier ?</h2>

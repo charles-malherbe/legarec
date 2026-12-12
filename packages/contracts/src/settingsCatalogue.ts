@@ -676,7 +676,14 @@ export const technicalGroups = (): SettingGroup[] => [
           sw('x1', 'Double authentification obligatoire pour le Développeur', 'Ce compte ne peut pas se connecter sans 2FA', true, true),
           sw('x5', 'Recommander la 2FA aux autres rôles', 'Rappel affiché à chaque connexion tant qu’elle n’est pas activée'),
           sw('x6', 'Bloquer le compte après 5 tentatives échouées', 'Blocage de 15 minutes, alerte envoyée à l’utilisateur', true, true),
-          sw('x7', 'Déconnexion automatique après 30 minutes d’inactivité', 'S’applique à tous les comptes, créanciers compris', true, true),
+          // Changed on 12/12/2026 at the request of the user (DECISIONS.md): locked rather than signed out, with a code of four digits.
+          sw(
+            'x7',
+            'Verrouillage automatique après 30 minutes d’inactivité (déconnexion sans code de verrouillage)',
+            'S’applique à tous les comptes, créanciers compris ; code à 4 chiffres choisi dans Mon compte',
+            true,
+            true,
+          ),
           sw('x8', 'Journal d’audit', 'Chaque connexion et chaque action sensible est enregistrée (utilisateur, action, date, adresse IP)', true, true),
           sw('x2', 'Cloisonnement par créancier', 'Un gestionnaire ne voit que ses dossiers, un créancier que les siens', true, true),
           sw('x3', 'Masquer les IBAN des débiteurs', 'Visibles seulement par le Directeur', true, true),

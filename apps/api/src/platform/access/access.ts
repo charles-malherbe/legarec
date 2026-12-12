@@ -8,7 +8,15 @@ export { PREFIX, type Portal } from '../http/origin';
 export type StaffRole = Exclude<Role, 'CREDITOR'>;
 
 export type AccessRule =
-  | { portal: 'staff'; anonymous?: boolean; roles?: readonly StaffRole[]; delegations?: readonly Delegation[]; office?: boolean }
+  | {
+      portal: 'staff';
+      anonymous?: boolean;
+      roles?: readonly StaffRole[];
+      delegations?: readonly Delegation[];
+      office?: boolean;
+      /** Answered while the session is locked; every other route answers 423. */
+      whileLocked?: boolean;
+    }
   | { portal: 'partner' | 'debtor'; anonymous?: boolean }
   | { portal: 'public' | 'hook' | 'health' }
   | { portal: 'service'; scope: string };
@@ -33,6 +41,8 @@ export const StaffOrOfficeDelegate = (delegations: readonly Delegation[], ...rol
 export const ActsOnCases = () => StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER');
 /** Any signed-in collaborator. */
 export const AnyStaff = () => rule({ portal: 'staff' });
+/** Any signed-in collaborator, even behind the lock screen: who is there, and nothing else. */
+export const StaffEvenLocked = () => rule({ portal: 'staff', whileLocked: true });
 export const Partner = () => rule({ portal: 'partner' });
 export const Debtor = () => rule({ portal: 'debtor' });
 /** Before signing in: login, forgotten password, invitation. */
@@ -45,7 +55,7 @@ export const Health = () => rule({ portal: 'health' });
 
 /** Finds out who is calling, from the cookie of the portal. */
 export interface ActorResolver {
-  resolve(portal: Portal, request: { headers: Record<string, unknown> }): Promise<Actor | null>;
+  resolve(portal: Portal, request: { headers: Record<string, unknown> }, access?: AccessRule): Promise<Actor | null>;
 }
 export const ACTOR_RESOLVER = Symbol('ACTOR_RESOLVER');
 

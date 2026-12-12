@@ -45,6 +45,8 @@ export interface TopbarProps {
   keyGroups: { label: string; items: { label: string; keys: string[] }[] }[];
   onGoTo: (letter: string) => boolean;
   onLogout: () => void;
+  /** « Verrouiller », offered once a code of the lock screen is chosen (12/12/2026). */
+  onLock?: () => void;
 }
 const PRESENCE = {
   dispo: ['Disponible', 'Reçoit les appels de la file'],
@@ -383,6 +385,19 @@ export function Topbar(props: TopbarProps) {
                   </button>
                 </div>
                 <div className={css.section}>
+                  {props.onLock && (
+                    <button
+                      type="button"
+                      className={css.entry}
+                      onClick={() => {
+                        close();
+                        props.onLock?.();
+                      }}
+                    >
+                      <Icone icon="lock" size={16} color="var(--text-3)" />
+                      Verrouiller
+                    </button>
+                  )}
                   <button type="button" className={css.entry} data-danger onClick={props.onLogout}>
                     <Icone icon="logout" size={16} />
                     Se déconnecter
@@ -500,15 +515,33 @@ function Dialog({
 }
 
 /** Warning shown after 28 minutes without activity; logout at 30 minutes. */
-export function SessionExpiry({ secondsLeft, onStay, onLogout }: { secondsLeft: number; onStay: () => void; onLogout: () => void }) {
+/** `locks`: a code of the lock screen is chosen, and the espace is locked instead of signed out (12/12/2026). */
+export function SessionExpiry({
+  secondsLeft,
+  onStay,
+  onLogout,
+  locks = false,
+}: {
+  secondsLeft: number;
+  onStay: () => void;
+  onLogout: () => void;
+  locks?: boolean;
+}) {
   const left = `${Math.floor(secondsLeft / 60)} min ${String(secondsLeft % 60).padStart(2, '0')} s`;
+  const title = locks ? 'Votre session va être verrouillée' : 'Votre session va expirer';
   return (
-    <Dialog label="Votre session va expirer" role="alertdialog">
+    <Dialog label={title} role="alertdialog">
       <div className={css.expiry}>
-        <h2 className={css.dialogTitle}>Votre session va expirer</h2>
-        <p>
-          Sans activité, vous serez déconnecté dans <strong>{left}</strong>. Les fiches en cours de saisie sont conservées en brouillon.
-        </p>
+        <h2 className={css.dialogTitle}>{title}</h2>
+        {locks ? (
+          <p>
+            Sans activité, l’espace sera verrouillé dans <strong>{left}</strong>. Votre code de verrouillage à 4 chiffres le rouvrira.
+          </p>
+        ) : (
+          <p>
+            Sans activité, vous serez déconnecté dans <strong>{left}</strong>. Les fiches en cours de saisie sont conservées en brouillon.
+          </p>
+        )}
         <div className={css.expiryActions}>
           <Bouton variant="secondary" size="lg" label="Se déconnecter" onPress={onLogout} />
           <Bouton size="lg" label="Rester connecté" autoFocus onPress={onStay} />

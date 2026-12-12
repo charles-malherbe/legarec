@@ -464,6 +464,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/auth/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LockController_lock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/auth/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LockController_unlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account": {
         parameters: {
             query?: never;
@@ -619,6 +651,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["AccountController_disable"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/account/unlock-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AccountController_chooseUnlockCode"];
+        post?: never;
+        delete: operations["AccountController_removeUnlockCode"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4727,6 +4775,12 @@ export interface operations {
                             menuCollapsed: boolean;
                             menuClosedGroups: string[];
                         };
+                        unlockCode?: boolean;
+                    } | {
+                        /** @enum {boolean} */
+                        locked: true;
+                        firstName: string;
+                        initials: string;
                     };
                 };
             };
@@ -4788,6 +4842,7 @@ export interface operations {
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
+                            unlockCode?: boolean;
                         } | null;
                     } | {
                         /** @enum {string} */
@@ -4863,6 +4918,7 @@ export interface operations {
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
+                            unlockCode?: boolean;
                         } | null;
                     } | {
                         /** @enum {string} */
@@ -4982,6 +5038,7 @@ export interface operations {
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
+                            unlockCode?: boolean;
                         } | null;
                     };
                 };
@@ -5246,6 +5303,7 @@ export interface operations {
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
+                            unlockCode?: boolean;
                         } | null;
                     } | {
                         /** @enum {string} */
@@ -5321,6 +5379,7 @@ export interface operations {
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
+                            unlockCode?: boolean;
                         } | null;
                     } | {
                         /** @enum {string} */
@@ -5440,6 +5499,7 @@ export interface operations {
                                 menuCollapsed: boolean;
                                 menuClosedGroups: string[];
                             };
+                            unlockCode?: boolean;
                         } | null;
                     };
                 };
@@ -5688,6 +5748,40 @@ export interface operations {
             };
         };
     };
+    LockController_lock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LockController_unlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AccountController_data: {
         parameters: {
             query?: never;
@@ -5739,6 +5833,10 @@ export interface operations {
                         dailySummary: boolean;
                         quietHours: boolean;
                         personalMobile?: string;
+                        unlockCode: {
+                            set: boolean;
+                            since: string | null;
+                        };
                     };
                 };
             };
@@ -5900,6 +5998,40 @@ export interface operations {
         };
     };
     AccountController_disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountController_chooseUnlockCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AccountController_removeUnlockCode: {
         parameters: {
             query?: never;
             header?: never;

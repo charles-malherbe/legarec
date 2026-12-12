@@ -18,6 +18,17 @@ export function onSessionLost(listener: () => void): () => void {
   return () => void lost.delete(listener);
 }
 
+const locked = new Set<() => void>();
+/**
+ * Told when the API answers that the session is locked (12/12/2026): by « Verrouiller », after thirty minutes, or from
+ * another tab. The screen then shows the lock screen, and keeps nothing of the page.
+ */
+export function onSessionLocked(listener: () => void): () => void {
+  locked.add(listener);
+  return () => void locked.delete(listener);
+}
+const isLocked = (status: number, body: unknown) => status === 423 && (body as { session?: unknown } | undefined)?.session === 'LOCKED';
+
 /** Asks whoever is there for a proof of identity; false when they give none. */
 type ProofAsker = (method: string, path: string) => Promise<boolean>;
 let prover: ProofAsker | null = null;
@@ -54,6 +65,7 @@ async function read<T extends z.ZodType>(schema: T, response: Response, path: st
   if (response.ok) return schema.parse(body);
   // The sign-in itself answers for the proof that it was given.
   if (response.status === 401 && !path.startsWith('/auth/')) for (const tell of lost) tell();
+  if (isLocked(response.status, body)) for (const tell of locked) tell();
   throw new ApiError(response.status, body);
 }
 

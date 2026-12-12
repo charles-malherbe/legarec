@@ -29,6 +29,8 @@ export const accountData = z.object({
   quietHours: z.boolean(),
   /** « 06 12 34 56 78 », or empty (11/12/2026). */
   personalMobile: z.string().optional(),
+  /** Code of the lock screen (12/12/2026): chosen or not, and since when. */
+  unlockCode: z.object({ set: z.boolean(), since: z.string().nullable() }),
 });
 export type AccountData = z.infer<typeof accountData>;
 export const profileForm = z.object({

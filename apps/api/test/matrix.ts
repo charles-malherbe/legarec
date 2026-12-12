@@ -586,6 +586,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
   ...signIn('staff'),
   ...signIn('partner'),
   'GET /staff/auth/session': { expect: staffOf(200) },
+  // Lock screen (12/12/2026): nobody of the test set has chosen a code yet; unlocked by the cookie alone (`locks.test.ts`).
+  'POST /staff/auth/lock': { expect: staffOf(409) },
+  'POST /staff/auth/unlock': { body: () => ({ code: '1234' }), expect: everyone(401) },
   'GET /partner/auth/session': { expect: only({ partnerA: 200, partnerB: 200 }) },
   'PUT /staff/auth/preferences': { body: () => ({ theme: 'dark', density: 'compact' }), expect: staffOf(204) },
   'PUT /partner/auth/preferences': { body: () => ({ theme: 'light', display: STANDARD_DISPLAY }), expect: only({ partnerA: 204, partnerB: 204 }) },
@@ -605,6 +608,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'DELETE /staff/account/two-factor': { expect: staffOf(204, { developer: 403 }) },
   'DELETE /staff/account/sessions/:id': { path: () => `/staff/account/sessions/${randomUUID()}`, expect: staffOf(404) },
   'DELETE /staff/account/sessions': { expect: staffOf(204) },
+  'PUT /staff/account/unlock-code': { body: () => ({ code: '2580' }), expect: staffOf(204) },
+  'DELETE /staff/account/unlock-code': { expect: staffOf(204) },
 
   'GET /staff/members': { expect: staffOf(200, { officerA: 403, officerB: 403 }) },
   'POST /staff/members': {

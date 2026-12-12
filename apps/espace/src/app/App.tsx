@@ -4,6 +4,7 @@ import {
   BarreProgression,
   ChargementDePage,
   ConfirmProvider,
+  EcranVerrouillage,
   FenetresProvider,
   ForgotPasswordPage,
   PageLegale,
@@ -47,7 +48,7 @@ import { PlansPage } from '../features/plans/PlansPage';
 import { CreditorScopeProvider } from './creditorScope';
 import { ready } from './features';
 import { SoonPage } from '../features/soon/SoonPage';
-import { CurrentUser, SESSION_KEY, useSession, useSessionEnd } from './session';
+import { CurrentUser, isLocked, SESSION_KEY, useSession, useSessionEnd, useUnlock } from './session';
 import { Shell } from './Shell';
 
 // FullCalendar is only loaded with the agenda.
@@ -61,10 +62,13 @@ const LibraryPage = import.meta.env.DEV ? lazy(() => import('../features/library
 function RequireSession() {
   const { data, isPending } = useSession();
   const client = useQueryClient();
+  const { unlock, switchUser } = useUnlock();
   useSessionEnd();
   if (isPending) return null;
   // A single answer that fails changes nothing: what is on screen stays.
   if (data === undefined) return <ErrorPage code={500} />;
+  // Locked (12/12/2026): the page is unmounted, and the lock screen alone is left.
+  if (isLocked(data)) return <EcranVerrouillage firstName={data.firstName} initials={data.initials} onUnlock={unlock} onSwitchUser={switchUser} />;
   return data ? (
     // Another person, another screen: nothing typed, asked nor about to be confirmed by the former one is left.
     <CurrentUser key={data.userId} value={data}>

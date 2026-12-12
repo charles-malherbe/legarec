@@ -5,8 +5,8 @@ import {
   partnerSession,
   proofNeeded,
   REQUEST_BODIES,
-  session as staffSession,
   setupDone,
+  staffSessionAnswer,
   totpKey,
   totpSetup,
   webauthnOptions,
@@ -14,12 +14,13 @@ import {
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, type Type } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Anonymous, AnyStaff, Partner } from '../../platform/access/access';
+import { Anonymous, AnyStaff, Partner, StaffEvenLocked } from '../../platform/access/access';
 import type { Actor } from '../../platform/database/actor';
 import { Database } from '../../platform/database/database';
 import { currentActor } from '../../platform/http/context';
 import { NoTransaction } from '../../platform/http/transaction.interceptor';
 import { Links } from './links';
+import { Locks } from './locks';
 import { Proofs } from './proofs';
 import { Sessions, type AccountPortal } from './sessions';
 import { SignIn } from './sign-in';
@@ -28,7 +29,8 @@ import { SessionViews } from './views';
 /** The same routes for both portals, each with its own cookie, its own accounts and its own rules. */
 export function authController(portal: AccountPortal): Type {
   const bodies = REQUEST_BODIES[portal];
-  const SignedIn = portal === 'staff' ? AnyStaff : Partner;
+  // Who is there is told behind the lock screen too: a greeting, nothing else.
+  const SignedIn = portal === 'staff' ? StaffEvenLocked : Partner;
   type Body_<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 
   @ApiTags('auth')
@@ -39,14 +41,16 @@ export function authController(portal: AccountPortal): Type {
       @Inject(Links) private readonly links: Links,
       @Inject(Sessions) private readonly sessions: Sessions,
       @Inject(SessionViews) private readonly views: SessionViews,
+      @Inject(Locks) private readonly locks: Locks,
     ) {}
 
     @Get('session')
     @SignedIn()
     @NoTransaction()
-    @ApiOkResponse({ standardSchema: portal === 'staff' ? staffSession : partnerSession })
+    @ApiOkResponse({ standardSchema: portal === 'staff' ? staffSessionAnswer : partnerSession })
     session() {
       const actor = currentActor() as Extract<Actor, { kind: 'staff' | 'partner' }>;
+      if (actor.session?.locked) return this.locks.greeting(actor.userId);
       return actor.kind === 'staff' ? this.views.staff(actor) : this.views.partner(actor);
     }
 
@@ -198,6 +202,33 @@ export class ProofController {
   @ApiNoContentResponse()
   give(@Body({ schema: proofBody }) body: z.infer<typeof proofBody>) {
     return this.proofs.give(currentActor() as Extract<Actor, { kind: 'staff' }>, body);
+  }
+}
+
+const unlockBody = REQUEST_BODIES.staff['POST /auth/unlock'];
+/** Lock screen of the espace (12/12/2026): of the team only. */
+@ApiTags('auth')
+@Controller('staff/auth')
+export class LockController {
+  constructor(@Inject(Locks) private readonly locks: Locks) {}
+
+  @Post('lock')
+  @AnyStaff()
+  @NoTransaction()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  lock() {
+    return this.locks.lock(currentActor() as Extract<Actor, { kind: 'staff' }>);
+  }
+
+  /** The session is read here, locked as it is: the cookie alone says whose it is. */
+  @Post('unlock')
+  @Anonymous('staff')
+  @NoTransaction()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  unlock(@Body({ schema: unlockBody }) { code }: z.infer<typeof unlockBody>) {
+    return this.locks.unlock(code);
   }
 }
 

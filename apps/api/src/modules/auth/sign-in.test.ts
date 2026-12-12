@@ -44,6 +44,7 @@ describe('password', () => {
         directorName: 'Dora Test',
         twoFactorEnabled: false,
         preferences: { theme: 'light', density: 'comfortable', display: STANDARD_DISPLAY, displayChosen: false, menuCollapsed: false, menuClosedGroups: [] },
+        unlockCode: false,
       },
     });
     const session = await browser.session();

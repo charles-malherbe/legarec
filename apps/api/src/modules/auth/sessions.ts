@@ -1,10 +1,11 @@
 import type { Delegation, Role } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { DebtorSignIn } from './debtor-sign-in';
-import type { ActorResolver, Portal } from '../../platform/access/access';
+import type { AccessRule, ActorResolver, Portal } from '../../platform/access/access';
 import { newToken } from '../../platform/crypto/keyring';
 import type { Actor } from '../../platform/database/actor';
 import type { Transaction } from '../../platform/database/database';
+import { ApiError } from '../../platform/errors/api-error';
 import { cookies, isBackground, requestFacts, userAgent } from '../../platform/http/context';
 import { Accounts } from './accounts';
 import { deviceOf } from './devices';
@@ -33,6 +34,8 @@ export interface CurrentSession {
   provedAt: Date;
   secondFactor: boolean;
   delegations: Delegation[];
+  /** Behind the lock screen: the code of four digits opens it again. */
+  locked: boolean;
 }
 interface Row {
   session_id: string;
@@ -43,9 +46,13 @@ interface Row {
   proved_at: Date;
   second_factor: boolean;
   delegations: Delegation[];
+  locked: boolean;
 }
 
-/** One cookie per portal, opaque, whose digest alone is stored. Thirty minutes without anything asked close it. */
+/**
+ * One cookie per portal, opaque, whose digest alone is stored. Thirty minutes without anything asked close it, or lock it
+ * when the account has a code of four digits (12/12/2026).
+ */
 @Injectable()
 export class Sessions {
   constructor(
@@ -64,8 +71,18 @@ export class Sessions {
       (tx) => tx.$queryRaw<Row[]>`SELECT * FROM app.resume_session(${PORTAL[portal]}::account_portal, ${hashes}::text[], ${isBackground()})`,
     );
     if (!row) return null;
-    const { session_id: id, user_id: userId, role, creditor_id: creditorId, complete, proved_at: provedAt, second_factor: secondFactor, delegations } = row;
-    return { id, userId, role, creditorId, complete, provedAt, secondFactor, delegations };
+    const {
+      session_id: id,
+      user_id: userId,
+      role,
+      creditor_id: creditorId,
+      complete,
+      proved_at: provedAt,
+      second_factor: secondFactor,
+      delegations,
+      locked,
+    } = row;
+    return { id, userId, role, creditorId, complete, provedAt, secondFactor, delegations, locked };
   }
 
   /** Opened by the password; complete at once when no second factor is expected. */
@@ -139,6 +156,31 @@ export class Sessions {
     return device !== null && device.expiresAt > now;
   }
 
+  /** Locked: the same session, opened again by the code alone. Null when it was closed meanwhile. */
+  async lock(tx: Transaction, id: string): Promise<boolean> {
+    const { count } = await tx.userSession.updateMany({
+      where: { id, revokedAt: null, lockedAt: null, expiresAt: { gt: new Date() } },
+      data: { lockedAt: new Date() },
+    });
+    return count > 0;
+  }
+
+  /**
+   * Opened again by the code: another cookie, so that the one shown before the lock opens nothing. The proof of identity is
+   * left as it was: what matters most still asks for the password or the second factor. Null when it was closed meanwhile.
+   */
+  async unlock(tx: Transaction, id: string): Promise<{ token: string; persistent: boolean } | null> {
+    const token = newToken();
+    const now = new Date();
+    const { count } = await tx.userSession.updateMany({
+      where: { id, revokedAt: null, expiresAt: { gt: now } },
+      data: { tokenHash: new Uint8Array(this.keys.sessionHash(token)), lockedAt: null, lastSeenAt: now },
+    });
+    if (!count) return null;
+    const { persistent } = await tx.userSession.findUniqueOrThrow({ where: { id }, select: { persistent: true } });
+    return { token, persistent };
+  }
+
   async close(portal: AccountPortal): Promise<void> {
     const session = await this.current(portal);
     if (session)
@@ -152,9 +194,9 @@ export class Sessions {
 }
 
 export function actorOf(session: CurrentSession): Actor | null {
-  const { id, provedAt, secondFactor, userId, role, creditorId, delegations, complete } = session;
+  const { id, provedAt, secondFactor, userId, role, creditorId, delegations, complete, locked } = session;
   if (!complete) return null;
-  const facts = { id, provedAt, secondFactor };
+  const facts = { id, provedAt, secondFactor, ...(locked ? { locked } : {}) };
   if (role !== 'CREDITOR') return { kind: 'staff', userId, role, delegations, session: facts, provedAt };
   return creditorId ? { kind: 'partner', userId, creditorId, session: facts } : null;
 }
@@ -168,12 +210,15 @@ export class SessionResolver implements ActorResolver {
     @Inject(ServiceTokens) private readonly services: ServiceTokens,
   ) {}
 
-  async resolve(portal: Portal, request: { headers: Record<string, unknown> }): Promise<Actor | null> {
+  async resolve(portal: Portal, request: { headers: Record<string, unknown> }, access?: AccessRule): Promise<Actor | null> {
     if (portal === 'debtor') return this.debtors.current();
     // n8n (lot X): its token, never a cookie.
     if (portal === 'service') return this.services.resolve(request.headers.authorization);
     if (portal !== 'staff' && portal !== 'partner') return null;
     const session = await this.sessions.current(portal);
-    return session && actorOf(session);
+    const actor = session && actorOf(session);
+    // Behind the lock screen, nothing is answered but who is there: background requests included.
+    if (actor && session.locked && !(access?.portal === 'staff' && access.whileLocked)) throw new ApiError(423, 'LOCKED', { session: 'LOCKED' });
+    return actor;
   }
 }

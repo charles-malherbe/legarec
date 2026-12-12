@@ -47,185 +47,215 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "userId": {
-                      "type": "string"
-                    },
-                    "firstName": {
-                      "type": "string"
-                    },
-                    "lastName": {
-                      "type": "string"
-                    },
-                    "email": {
-                      "type": "string",
-                      "format": "email",
-                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                    },
-                    "role": {
-                      "type": "string",
-                      "enum": [
-                        "DEVELOPER",
-                        "DIRECTOR",
-                        "COLLECTION_MANAGER",
-                        "CLAIMS_OFFICER",
-                        "CREDITOR"
-                      ]
-                    },
-                    "activeDelegations": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": [
-                          "TECHNICAL",
-                          "ADMINISTRATIVE"
-                        ]
-                      }
-                    },
-                    "directorName": {
-                      "type": "string"
-                    },
-                    "twoFactorEnabled": {
-                      "type": "boolean"
-                    },
-                    "extension": {
-                      "nullable": true,
-                      "type": "string"
-                    },
-                    "preferences": {
+                  "anyOf": [
+                    {
                       "type": "object",
                       "properties": {
-                        "theme": {
+                        "userId": {
+                          "type": "string"
+                        },
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "lastName": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        },
+                        "role": {
                           "type": "string",
                           "enum": [
-                            "light",
-                            "dark",
-                            "system"
+                            "DEVELOPER",
+                            "DIRECTOR",
+                            "COLLECTION_MANAGER",
+                            "CLAIMS_OFFICER",
+                            "CREDITOR"
                           ]
                         },
-                        "density": {
-                          "type": "string",
-                          "enum": [
-                            "comfortable",
-                            "compact"
-                          ]
-                        },
-                        "display": {
-                          "type": "object",
-                          "properties": {
-                            "lowVision": {
-                              "type": "boolean"
-                            },
-                            "textSize": {
-                              "type": "number",
-                              "enum": [
-                                100,
-                                125,
-                                150,
-                                175,
-                                200
-                              ]
-                            },
-                            "contrast": {
-                              "type": "string",
-                              "enum": [
-                                "standard",
-                                "enhanced",
-                                "high"
-                              ]
-                            },
-                            "spacing": {
-                              "type": "string",
-                              "enum": [
-                                "standard",
-                                "airy"
-                              ]
-                            },
-                            "font": {
-                              "type": "string",
-                              "enum": [
-                                "roboto",
-                                "legible"
-                              ]
-                            },
-                            "underlineLinks": {
-                              "type": "boolean"
-                            },
-                            "strongFocus": {
-                              "type": "boolean"
-                            },
-                            "iconLabels": {
-                              "type": "boolean"
-                            },
-                            "messages": {
-                              "type": "string",
-                              "enum": [
-                                "normal",
-                                "persistent"
-                              ]
-                            },
-                            "motion": {
-                              "type": "string",
-                              "enum": [
-                                "device",
-                                "reduced"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "lowVision",
-                            "textSize",
-                            "contrast",
-                            "spacing",
-                            "font",
-                            "underlineLinks",
-                            "strongFocus",
-                            "iconLabels",
-                            "messages",
-                            "motion"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "displayChosen": {
-                          "type": "boolean"
-                        },
-                        "menuCollapsed": {
-                          "type": "boolean"
-                        },
-                        "menuClosedGroups": {
-                          "maxItems": 10,
+                        "activeDelegations": {
                           "type": "array",
                           "items": {
                             "type": "string",
-                            "pattern": "^[a-z]{1,16}$"
+                            "enum": [
+                              "TECHNICAL",
+                              "ADMINISTRATIVE"
+                            ]
                           }
+                        },
+                        "directorName": {
+                          "type": "string"
+                        },
+                        "twoFactorEnabled": {
+                          "type": "boolean"
+                        },
+                        "extension": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "preferences": {
+                          "type": "object",
+                          "properties": {
+                            "theme": {
+                              "type": "string",
+                              "enum": [
+                                "light",
+                                "dark",
+                                "system"
+                              ]
+                            },
+                            "density": {
+                              "type": "string",
+                              "enum": [
+                                "comfortable",
+                                "compact"
+                              ]
+                            },
+                            "display": {
+                              "type": "object",
+                              "properties": {
+                                "lowVision": {
+                                  "type": "boolean"
+                                },
+                                "textSize": {
+                                  "type": "number",
+                                  "enum": [
+                                    100,
+                                    125,
+                                    150,
+                                    175,
+                                    200
+                                  ]
+                                },
+                                "contrast": {
+                                  "type": "string",
+                                  "enum": [
+                                    "standard",
+                                    "enhanced",
+                                    "high"
+                                  ]
+                                },
+                                "spacing": {
+                                  "type": "string",
+                                  "enum": [
+                                    "standard",
+                                    "airy"
+                                  ]
+                                },
+                                "font": {
+                                  "type": "string",
+                                  "enum": [
+                                    "roboto",
+                                    "legible"
+                                  ]
+                                },
+                                "underlineLinks": {
+                                  "type": "boolean"
+                                },
+                                "strongFocus": {
+                                  "type": "boolean"
+                                },
+                                "iconLabels": {
+                                  "type": "boolean"
+                                },
+                                "messages": {
+                                  "type": "string",
+                                  "enum": [
+                                    "normal",
+                                    "persistent"
+                                  ]
+                                },
+                                "motion": {
+                                  "type": "string",
+                                  "enum": [
+                                    "device",
+                                    "reduced"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "lowVision",
+                                "textSize",
+                                "contrast",
+                                "spacing",
+                                "font",
+                                "underlineLinks",
+                                "strongFocus",
+                                "iconLabels",
+                                "messages",
+                                "motion"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "displayChosen": {
+                              "type": "boolean"
+                            },
+                            "menuCollapsed": {
+                              "type": "boolean"
+                            },
+                            "menuClosedGroups": {
+                              "maxItems": 10,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z]{1,16}$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "theme",
+                            "density",
+                            "display",
+                            "displayChosen",
+                            "menuCollapsed",
+                            "menuClosedGroups"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "unlockCode": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
-                        "theme",
-                        "density",
-                        "display",
-                        "displayChosen",
-                        "menuCollapsed",
-                        "menuClosedGroups"
+                        "userId",
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "role",
+                        "activeDelegations",
+                        "directorName",
+                        "twoFactorEnabled",
+                        "extension",
+                        "preferences"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "locked": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "firstName": {
+                          "type": "string"
+                        },
+                        "initials": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "locked",
+                        "firstName",
+                        "initials"
                       ],
                       "additionalProperties": false
                     }
-                  },
-                  "required": [
-                    "userId",
-                    "firstName",
-                    "lastName",
-                    "email",
-                    "role",
-                    "activeDelegations",
-                    "directorName",
-                    "twoFactorEnabled",
-                    "extension",
-                    "preferences"
-                  ],
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -235,7 +265,8 @@
           "auth"
         ],
         "x-access": {
-          "portal": "staff"
+          "portal": "staff",
+          "whileLocked": true
         }
       }
     },
@@ -425,6 +456,9 @@
                                 "menuClosedGroups"
                               ],
                               "additionalProperties": false
+                            },
+                            "unlockCode": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -717,6 +751,9 @@
                                 "menuClosedGroups"
                               ],
                               "additionalProperties": false
+                            },
+                            "unlockCode": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -1079,6 +1116,9 @@
                             "menuClosedGroups"
                           ],
                           "additionalProperties": false
+                        },
+                        "unlockCode": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -1713,6 +1753,9 @@
                                 "menuClosedGroups"
                               ],
                               "additionalProperties": false
+                            },
+                            "unlockCode": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -2005,6 +2048,9 @@
                                 "menuClosedGroups"
                               ],
                               "additionalProperties": false
+                            },
+                            "unlockCode": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -2367,6 +2413,9 @@
                             "menuClosedGroups"
                           ],
                           "additionalProperties": false
+                        },
+                        "unlockCode": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -2764,6 +2813,41 @@
         }
       }
     },
+    "/staff/auth/lock": {
+      "post": {
+        "operationId": "LockController_lock",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/auth/unlock": {
+      "post": {
+        "operationId": "LockController_unlock",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "auth"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "anonymous": true
+        }
+      }
+    },
     "/staff/account": {
       "get": {
         "operationId": "AccountController_data",
@@ -2928,6 +3012,23 @@
                     },
                     "personalMobile": {
                       "type": "string"
+                    },
+                    "unlockCode": {
+                      "type": "object",
+                      "properties": {
+                        "set": {
+                          "type": "boolean"
+                        },
+                        "since": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "set",
+                        "since"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -2939,7 +3040,8 @@
                     "sessions",
                     "notifications",
                     "dailySummary",
-                    "quietHours"
+                    "quietHours",
+                    "unlockCode"
                   ],
                   "additionalProperties": false
                 }
@@ -3168,6 +3270,38 @@
     "/staff/account/two-factor": {
       "delete": {
         "operationId": "AccountController_disable",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/account/unlock-code": {
+      "put": {
+        "operationId": "AccountController_chooseUnlockCode",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      },
+      "delete": {
+        "operationId": "AccountController_removeUnlockCode",
         "parameters": [],
         "responses": {
           "204": {
