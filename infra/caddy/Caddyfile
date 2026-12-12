@@ -100,6 +100,33 @@
 		max_size 1KB
 	}
 	reverse_proxy {args[0]}:8080
+	import unavailable
+}
+
+# While a portal does not answer (a deployment, mode maintenance of 12/12/2026), its maintenance page, with the colours of
+# the brand; never cached.
+(unavailable) {
+	handle_errors {
+		@down expression `{err.status_code} in [502, 503, 504]`
+		handle @down {
+			root * /srv/maintenance
+			handle /legarec-maintenance.css {
+				rewrite * /tokens.css
+				# Without it, the status of the error: the browser would not apply the styles.
+				file_server {
+					status 200
+				}
+			}
+			handle {
+				rewrite * /index.html
+				header Cache-Control "no-store"
+				header Retry-After "60"
+				file_server {
+					status 503
+				}
+			}
+		}
+	}
 }
 
 # Only from the addresses of the firm.

@@ -465,6 +465,29 @@ describe('the settings of the services (07/12/2026)', () => {
   });
 });
 
+describe('the mode maintenance (12/12/2026)', () => {
+  it('closes Legarec to all but the Directors and the Developers, the sign-in and the hooks still open, each change in the journal', async () => {
+    expect((await field('director', 'techniques/maintenance', 'enabled')).checked).toBe(false);
+    expect((await put('manager', 'techniques/maintenance', { enabled: true })).status).toBe(403);
+    expect((await put('developer', 'techniques/maintenance', { enabled: true })).status).toBe(204);
+    const closed = { status: 503, body: { code: 'MAINTENANCE' } };
+    expect(await test.call('GET', '/staff/notifications', { as: 'manager' })).toMatchObject(closed);
+    expect(await test.call('GET', '/staff/notifications', { as: 'officerA' })).toMatchObject(closed);
+    expect(await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).toMatchObject(closed);
+    expect((await test.call('GET', '/staff/notifications', { as: 'director' })).status).toBe(200);
+    expect((await test.call('GET', '/staff/notifications', { as: 'developer' })).status).toBe(200);
+    expect((await test.call('GET', '/health', {})).status).not.toBe(503);
+    // Opened again: everyone is answered at once.
+    expect((await put('director', 'techniques/maintenance', { enabled: false })).status).toBe(204);
+    expect((await test.call('GET', '/staff/notifications', { as: 'manager' })).status).toBe(200);
+    expect((await test.call('GET', '/partner/portal/requests', { as: 'partnerA' })).status).toBe(200);
+    const actions = (await rows<{ action: string }>("SELECT action FROM audit_log WHERE action LIKE 'MAINTENANCE%' ORDER BY occurred_at")).map(
+      (row) => row.action,
+    );
+    expect(actions).toEqual(['MAINTENANCE_STARTED', 'MAINTENANCE_ENDED']);
+  });
+});
+
 describe('what the services run with', () => {
   const stored = (values: Record<string, string | boolean>) => (key: string) => values[key];
 
