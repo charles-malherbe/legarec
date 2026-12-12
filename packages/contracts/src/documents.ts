@@ -123,7 +123,7 @@ export const composeChannel = z.enum(['EMAIL_PDF', 'EMAIL_SIGNATURE', 'REGISTERE
 export type ComposeChannel = z.infer<typeof composeChannel>;
 export const COMPOSE_CHANNELS: Record<ComposeChannel, string> = {
   EMAIL_PDF: 'E-mail avec PDF joint',
-  // The debtor space, where the proposal of a plan is accepted (« Accepter cet échéancier »): no electronic signature.
+  // The debtor space, where the proposal of a plan is signed by a one-time code (« Signer l’échéancier », question 449).
   EMAIL_SIGNATURE: 'E-mail avec lien vers l’espace débiteur',
   REGISTERED_LETTER: 'Lettre recommandée avec AR (MySendingBox)',
   LETTER: 'Courrier simple (MySendingBox)',

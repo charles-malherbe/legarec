@@ -1,8 +1,19 @@
-import { codeBySms, debtorCase, debtorLink, debtorMessages, debtorSession, paymentInfo, REQUEST_BODIES, uploadedFile } from '@legarec/contracts';
+import {
+  codeBySms,
+  debtorCase,
+  debtorLink,
+  debtorMessages,
+  debtorSession,
+  paymentInfo,
+  planSignatureCodeSent,
+  REQUEST_BODIES,
+  uploadedFile,
+} from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, StreamableFile } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiGoneResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import { ActsOnCases, Anonymous, Debtor } from '../../platform/access/access';
+import { ApiError } from '../../platform/errors/api-error';
 import { currentActor, uploadedType } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { LimitedSpace } from './limited';
@@ -131,17 +142,47 @@ export class DebtorController {
     return this.messages.request(id, request);
   }
 
-  /** « Accepter cet échéancier »: the plan proposed on this case, as read (fingerprint of its PDF, total, installments). */
+  /**
+   * The former « Accepter cet échéancier »: gone since the signature by a one-time code (question 449). A screen of before
+   * is told so, and accepts nothing.
+   */
   @Post('cases/:id/plan/acceptance')
+  @Debtor()
+  @Commits()
+  @HttpCode(410)
+  @ApiGoneResponse({ description: 'Remplacé par « Signer l’échéancier » (`POST …/plan/signature`).' })
+  accept(@Body({ schema: bodies['POST /debtor/cases/:id/plan/acceptance'] }) _body: In<'POST /debtor/cases/:id/plan/acceptance'>) {
+    throw new ApiError(410, 'GONE');
+  }
+
+  /** « Recevoir un code de signature »: by SMS or by e-mail, to a contact of the case, masked in the answer. */
+  @Post('cases/:id/plan/signature-code')
+  @Debtor()
+  @Commits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: planSignatureCodeSent })
+  askCode(
+    @Param('id') id: string,
+    @Body({ schema: bodies['POST /debtor/cases/:id/plan/signature-code'] }) { channel }: In<'POST /debtor/cases/:id/plan/signature-code'>,
+  ) {
+    return this.views.askCode(id, channel);
+  }
+
+  /** « Signer l'échéancier »: the code received, the name typed, and the plan as read (fingerprint of its PDF, total, installments). */
+  @Post('cases/:id/plan/signature')
   @Debtor()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()
-  accept(
-    @Param('id') id: string,
-    @Body({ schema: bodies['POST /debtor/cases/:id/plan/acceptance'] }) { fingerprint, total, months }: In<'POST /debtor/cases/:id/plan/acceptance'>,
-  ) {
-    return this.views.accept(id, fingerprint, total, months);
+  sign(@Param('id') id: string, @Body({ schema: bodies['POST /debtor/cases/:id/plan/signature'] }) body: In<'POST /debtor/cases/:id/plan/signature'>) {
+    return this.views.sign(me(), id, body);
+  }
+
+  @Get('cases/:id/plan/signed-file')
+  @Debtor()
+  @ApiOkResponse({ description: 'Le PDF de l’échéancier signé et de son certificat, sous un nom neutre.' })
+  async signedFile(@Param('id') id: string) {
+    return pdfFile(await this.views.signedFile(id), 'echeancier-signe.pdf');
   }
 
   @Get('cases/:id/plan/file')

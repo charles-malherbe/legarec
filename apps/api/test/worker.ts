@@ -33,6 +33,7 @@ import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
 import { reportNoticeJobs } from '../src/modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from '../src/modules/cases/creditor-requests.jobs';
+import { planMailJobs } from '../src/modules/payments/plan-signatures.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { reportPdfJobs } from '../src/modules/reports/report-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
@@ -129,6 +130,8 @@ export function startMailWorker(
   const templateTests: AutomaticMessage[] = [];
   /** The scheduled reports that left for nobody, for want of a key, with their PDF and their CSV. */
   const scheduledReports: { message: AutomaticMessage; attachments: readonly Attachment[] }[] = [];
+  /** The e-mails of the signatures of plans (question 449), with what was joined. */
+  const planMails: { message: AutomaticMessage; attachments: readonly Attachment[] }[] = [];
   /** The pages of the letters, before they became PDF. */
   const letterPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -258,6 +261,18 @@ export function startMailWorker(
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
+      ...planMailJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'plan-signature' }, work),
+        vault,
+        emails,
+        resend,
+        storage: storageFor(test.config),
+        debtorPortal: test.config.DEBTOR_PORTAL_URL,
+        production,
+        real: () => real,
+        devRecipients: DEV_RECIPIENTS,
+        simulate: (message, attachments) => Promise.resolve(void planMails.push({ message, attachments })),
+      }),
       ...creditorRequestJobs({
         asWorker: (work) => database.run({ kind: 'worker', job: 'creditor-request' }, work),
         vault,
@@ -355,6 +370,7 @@ export function startMailWorker(
     simulated,
     templateTests,
     scheduledReports,
+    planMails,
     letterPages,
     /** What the simulated OVH has of the mailboxes. */
     mailboxes,

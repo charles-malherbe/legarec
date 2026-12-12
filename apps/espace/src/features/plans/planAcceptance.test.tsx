@@ -13,7 +13,7 @@ it('validates a plan: it is proposed to the debtor, who accepts it in their spac
   openAs('cl', '/echeanciers');
   await userEvent.click(await screen.findByRole('button', { name: 'Valider l’échéancier de Garage Valmont' }));
   const dialog = within(await screen.findByRole('alertdialog'));
-  expect(dialog.getByText(/qui l’accepte dans son espace de paiement \(« Accepter cet échéancier »\)/u)).toBeVisible();
+  expect(dialog.getByText(/qui le signe dans son espace de paiement \(« Signer l’échéancier »\)/u)).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Valider l’échéancier' }));
   expect(await screen.findByText('Échéancier de Garage Valmont validé et proposé au débiteur.')).toBeVisible();
   expect(await screen.findByText('Validé · plan proposé au débiteur')).toBeVisible();

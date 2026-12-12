@@ -116,7 +116,7 @@ export function HomePage() {
             <>
               <span className={css.hint}>
                 {plan.acceptedOn === null
-                  ? 'Un échéancier vous est proposé : lisez-le et acceptez-le en ligne.'
+                  ? 'Un échéancier vous est proposé : lisez-le et signez-le en ligne.'
                   : `Échéancier : ${paidCount} échéance${paidCount > 1 ? 's' : ''} réglée${paidCount > 1 ? 's' : ''} sur ${plan.installments.length}${late > 0 ? `, ${late} en retard` : ''}.`}
               </span>
               <div>

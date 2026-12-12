@@ -6,6 +6,8 @@ import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
 import { SettingValues } from '../settings/values';
+import { certificateFingerprint } from './plan-seal';
+import { signedAtText } from './plan-signatures.jobs';
 
 const day = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(value);
 const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
@@ -17,6 +19,7 @@ const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
 /** `templates`: the folder `templates/pdf`, next to the sources as to the built programs. */
 export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
   const template = charteTemplate(templates, 'payment-plan.hbs');
+  const signedTemplate = charteTemplate(templates, 'plan-signed.hbs');
   return {
     'plan-pdf': {
       // The team asks for a plan; the creditor's agreement makes a long one come to the debtor; plans already waiting at the
@@ -98,6 +101,124 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
               data: { documentId: document.id, documentSha256: stored.sha256 },
             });
             if (!written) throw new GiveUp('ALREADY_WRITTEN');
+          });
+        } catch (error) {
+          await storage.remove(stored.key);
+          if (error instanceof GiveUp && error.code === 'ALREADY_WRITTEN') return;
+          throw error;
+        }
+      },
+    },
+    // « Signer l'échéancier » (question 449): the plan as proposed, then its « Certificat de signature », written once after
+    // the signature; then the confirmation to the debtor, the PDF joined.
+    'plan-signed': {
+      from: ['DEBTOR'],
+      repeatable: true,
+      run: async ({ payload, authorize }) => {
+        const id = typeof payload.signature === 'string' ? payload.signature : '';
+        const seen = async (tx: Transaction) => (await tx.planSignature.count({ where: { id } })) === 1;
+        const asApplication = await authorize(seen);
+        const facts = await asApplication(async (tx) => {
+          const signature = await tx.planSignature.findUnique({
+            where: { id },
+            select: {
+              id: true,
+              planId: true,
+              caseId: true,
+              creditorId: true,
+              signerName: true,
+              signedAt: true,
+              userAgent: true,
+              codeChannel: true,
+              codeDestinationMasked: true,
+              consentText: true,
+              consentVersion: true,
+              documentSha256: true,
+              seal: true,
+              signedDocumentId: true,
+              plan: {
+                select: {
+                  totalCents: true,
+                  method: true,
+                  installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
+                  case: { select: { reference: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+                },
+              },
+            },
+          });
+          if (!signature) return null;
+          // The address as PostgreSQL writes it, the same text as the seal reads.
+          const [address] = await tx.$queryRaw<{ ip: string | null }[]>`SELECT host(ip) AS ip FROM plan_signatures WHERE id = ${id}::uuid`;
+          return { signature, ip: address?.ip ?? null, values: await SettingValues.read(tx) };
+        });
+        if (!facts) throw new GiveUp('UNKNOWN_SIGNATURE');
+        const { signature, ip, values } = facts;
+        // Already written: nothing more. Not sealed yet: the request that signed is not over.
+        if (signature.signedDocumentId) return;
+        if (!signature.seal) throw new TryLater('NOT_SEALED');
+        const { plan } = signature;
+        const firm = (field: string) => values.text('firm', 'cabinet', field);
+        const count = plan.installments.length;
+        const html = signedTemplate({
+          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          creditor: { name: plan.case.creditor.name },
+          debtor: { name: plan.case.debtor.name },
+          case: { reference: plan.case.reference },
+          plan: { total: euros(plan.totalCents), count, transfer: plan.method === 'TRANSFER' },
+          installments: plan.installments.map((row) => ({ number: `${row.number}/${count}`, dueOn: day(row.dueOn), amount: euros(row.amountCents) })),
+          payment: {
+            holder: firm('holder'),
+            iban: firm('iban'),
+            bic: firm('bic'),
+            chequePayee: firm('chequePayee'),
+            chequeAddress: firm('chequeAddress'),
+          },
+          signature: {
+            signer: signature.signerName,
+            signedAt: signedAtText(signature.signedAt),
+            signedAtUtc: signature.signedAt.toISOString(),
+            channelLabel: signature.codeChannel === 'SMS' ? 'par SMS' : 'par e-mail',
+            destination: signature.codeDestinationMasked,
+            ip: ip ?? 'non relevée',
+            userAgent: signature.userAgent || 'non relevé',
+            consentText: signature.consentText,
+            consentVersion: day(new Date(`${signature.consentVersion}T00:00:00Z`)),
+            documentSha256: signature.documentSha256,
+            certificate: certificateFingerprint({ ...signature, ip }),
+            seal: Buffer.from(signature.seal).toString('hex'),
+          },
+        });
+        let bytes: Buffer;
+        try {
+          bytes = await pdf.render(html);
+        } catch (error) {
+          if (error instanceof FirmIncomplete) throw new TryLater('FIRM_INCOMPLETE');
+          throw error;
+        }
+        const stored = await storage.put(bytes);
+        try {
+          await asApplication(async (tx) => {
+            const document = await tx.document.create({
+              data: {
+                caseId: signature.caseId,
+                creditorId: signature.creditorId,
+                category: 'PAYMENT_PLAN',
+                kind: 'PDF',
+                title: `Échéancier signé ${plan.case.reference}`,
+                originalName: `echeancier-signe-${plan.case.reference}.pdf`,
+                storageKey: stored.key,
+                sizeBytes: stored.size,
+                sha256: stored.sha256,
+                source: 'GENERATED',
+                visibleToDebtor: true,
+                scanStatus: 'CLEAN',
+                scannedAt: new Date(),
+              },
+              select: { id: true },
+            });
+            const { count: written } = await tx.planSignature.updateMany({ where: { id, signedDocumentId: null }, data: { signedDocumentId: document.id } });
+            if (!written) throw new GiveUp('ALREADY_WRITTEN');
+            await tx.$queryRaw`SELECT app.enqueue('email', 'plan-signed-email', ${JSON.stringify({ signature: id })}::jsonb, ${`plan-signed-email:${id}`}, NULL::timestamptz)`;
           });
         } catch (error) {
           await storage.remove(stored.key);

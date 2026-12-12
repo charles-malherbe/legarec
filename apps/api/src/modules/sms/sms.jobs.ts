@@ -12,6 +12,7 @@ import { SettingValues } from '../settings/values';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { renderSms } from '../reminders/sms-reminder';
+import { drawPlanCode, planCodeText } from '../payments/plan-signatures.jobs';
 import { exampleData, servedTemplate, templateOfTask, TESTERS } from '../templates/template-test.jobs';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { internationalOf, nationalOf, SmsRefused, type JsonClient, type SmsApi } from './sms-api';
@@ -165,6 +166,26 @@ export function smsJobs(parts: SmsParts): Record<string, JobDefinition> {
         const api = await accountOf(asApplication, parts);
         try {
           await api.send(internationalOf(found.phone), accessCodeText(found.code));
+        } catch (error) {
+          throw new GiveUp(error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE');
+        }
+      },
+    },
+    // The code of signature of a plan, asked by its debtor (question 449): drawn when it leaves, kept only as its digest.
+    // Asked, so not held by the caps on contacts nor by the hours of the firm. One try: it reaches a person.
+    'plan-code-sms': {
+      from: ['DEBTOR'],
+      repeatable: false,
+      run: async ({ payload, authorize }) => {
+        const codeId = typeof payload.code === 'string' && UUID.test(payload.code) ? payload.code : null;
+        if (!codeId) throw new GiveUp('NO_IDENTIFIER');
+        const asApplication = await authorize(() => Promise.resolve(true));
+        // The account first: without it, the code is not drawn and the task may wait.
+        const api = await accountOf(asApplication, parts);
+        const drawn = await drawPlanCode(asApplication, parts.vault, codeId, 'SMS');
+        if (!drawn) return;
+        try {
+          await api.send(internationalOf(drawn.to), planCodeText(drawn.code));
         } catch (error) {
           throw new GiveUp(error instanceof SmsRefused ? error.code : 'SMS_UNREACHABLE');
         }

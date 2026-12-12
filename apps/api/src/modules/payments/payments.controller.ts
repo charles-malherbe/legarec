@@ -1,4 +1,4 @@
-import { administersOffice, interestRates, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
+import { administersOffice, interestRates, planSignatureProof, planSimulation, plansData, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -11,6 +11,7 @@ import type { StaffActor } from '../cases/cases.service';
 import { CasesService } from '../cases/cases.service';
 import { SendingsService } from '../reminders/sendings.service';
 import { Ledgers } from './ledger';
+import { PlanSignatureProofs } from './plan-signatures';
 import { Plans } from './plans';
 
 const bodies = REQUEST_BODIES.staff;
@@ -59,6 +60,7 @@ export class PlansController {
   constructor(
     @Inject(Plans) private readonly plans: Plans,
     @Inject(SendingsService) private readonly sendings: SendingsService,
+    @Inject(PlanSignatureProofs) private readonly proofs: PlanSignatureProofs,
   ) {}
 
   @Get()
@@ -92,6 +94,14 @@ export class PlansController {
   @ApiNoContentResponse()
   decide(@Param('id') id: string, @Body({ schema: bodies['PUT /payment-plans/requests/:id'] }) body: In<'PUT /payment-plans/requests/:id'>) {
     return this.plans.decide(id, body.decision, body.reason, body.version);
+  }
+
+  /** « Vérifier la signature » (question 449): the proof of a plan signed by its debtor, its seal and fingerprint checked again. */
+  @Get(':id/signature')
+  @WithCases()
+  @ApiOkResponse({ standardSchema: planSignatureProof })
+  signature(@Param('id') id: string) {
+    return this.proofs.proof(id);
   }
 
   /** « Rappeler l’échéance » (question 221): one e-mail for the next installment, on the colleague's request. */

@@ -94,7 +94,7 @@ describe('the other documents at the charte of the cabinet', () => {
       });
     atCharte(page(true));
     expect(text(page(true))).toContain(
-      `${ISSUER} Échéancier de paiement Dossier LGR-2026-00001, pour le compte de Matériaux Delta. Proposé à Boulangerie Rivaud : 600,00 € en 2 mensualités. N° Échéance Montant 1/2 05/01/2027 300,00 € 2/2 05/02/2027 300,00 € Total 600,00 € Moyen de paiement Par virement à l’ordre de LEGAREC – compte dédié IBAN FR76 3000 6000 0112 3456 7890 189 · BIC AGRIFRPP Indiquez la référence LGR-2026-00001 dans le libellé. Cet échéancier prend effet lorsque vous l’acceptez dans votre espace de paiement : la date de votre accord et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.`,
+      `${ISSUER} Échéancier de paiement Dossier LGR-2026-00001, pour le compte de Matériaux Delta. Proposé à Boulangerie Rivaud : 600,00 € en 2 mensualités. N° Échéance Montant 1/2 05/01/2027 300,00 € 2/2 05/02/2027 300,00 € Total 600,00 € Moyen de paiement Par virement à l’ordre de LEGAREC – compte dédié IBAN FR76 3000 6000 0112 3456 7890 189 · BIC AGRIFRPP Indiquez la référence LGR-2026-00001 dans le libellé. Cet échéancier prend effet lorsque vous le signez dans votre espace de paiement, avec un code reçu par SMS ou par e-mail : la date de votre signature et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.`,
     );
     expect(text(page(false))).toContain(
       'Moyen de paiement Par chèque à l’ordre de LEGAREC, envoyé à 10 rue de la Paix, 75002 Paris. Indiquez la référence LGR-2026-00001 au dos du chèque.',

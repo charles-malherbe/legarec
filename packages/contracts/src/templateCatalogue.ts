@@ -129,7 +129,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     37,
     'Rédiger un courrier, échéanciers',
     'Proposition d’échéancier – dossier {dossier.reference}',
-    'Madame, Monsieur,\n\nComme convenu, {creancier.nom} accepte que la somme de {creance.total} soit réglée en {echeancier.mensualites} mensualités de {echeancier.montant}.\n\nPour valider cet échéancier, acceptez-le en ligne sur {paiement.lien} avant le {date.limite}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
+    'Madame, Monsieur,\n\nComme convenu, {creancier.nom} accepte que la somme de {creance.total} soit réglée en {echeancier.mensualites} mensualités de {echeancier.montant}.\n\nPour valider cet échéancier, signez-le en ligne sur {paiement.lien} avant le {date.limite}. Les versements, par virement ou par chèque, commenceront le mois suivant.\n\nUn retard de paiement rendrait l’échéancier caduc et la totalité de la somme immédiatement exigible.',
   ),
   t(
     'attestation',

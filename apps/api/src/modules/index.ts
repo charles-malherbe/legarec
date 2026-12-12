@@ -30,6 +30,7 @@ import { DocumentsService } from './documents/documents.service';
 import { TemplatesController } from './templates/templates.controller';
 import { TemplatesService } from './templates/templates.service';
 import { DebtorSignIn } from './auth/debtor-sign-in';
+import { PlanCodeCheck } from './auth/plan-codes';
 import { DebtorController, StaffPortalController } from './debtor-access/debtor.controller';
 import { LimitedSpace } from './debtor-access/limited';
 import { PortalMessages } from './debtor-access/portal-messages';
@@ -77,6 +78,7 @@ import { LitigationService } from './litigation/litigation.service';
 import { Ledgers } from './payments/ledger';
 import { InterestRatesController, PaymentsController, PlansController } from './payments/payments.controller';
 import { Plans } from './payments/plans';
+import { PlanSignatureProofs } from './payments/plan-signatures';
 import { SettingsController } from './settings/settings.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
@@ -190,6 +192,8 @@ export const providers: Provider[] = [
   DocumentsService,
   TemplatesService,
   DebtorSignIn,
+  PlanSignatureProofs,
+  PlanCodeCheck,
   DebtorViews,
   PortalMessages,
   LimitedSpace,

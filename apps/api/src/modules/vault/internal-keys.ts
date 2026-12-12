@@ -7,7 +7,7 @@ import { conflict } from '../../platform/errors/api-error';
 import { Vault } from './vault';
 
 /** Renewed from the screen: the worker encrypts again what ACCESS_CODE_KEY and MAILBOX_SECRETS_KEY wrote (`reseal-*`). */
-const RENEWABLE: readonly string[] = ['ACCESS_CODE_KEY', 'LOOKUP_KEY', 'MAILBOX_SECRETS_KEY'] satisfies InternalSecret[];
+const RENEWABLE: readonly string[] = ['ACCESS_CODE_KEY', 'LOOKUP_KEY', 'MAILBOX_SECRETS_KEY', 'PLAN_SEAL_KEY'] satisfies InternalSecret[];
 interface Row {
   id: string;
   value_cipher: Uint8Array;

@@ -268,31 +268,59 @@ it('switches between the files of a debtor and shows the plan', async () => {
   expect(await screen.findByText('2/3')).toBeVisible();
   expect(screen.getByText('À payer')).toBeVisible();
 });
-it('accepts the proposed plan once read, with a confirmation, as it was shown', async () => {
+it('signs the proposed plan with a one-time code, its name and a confirmation, as it was shown (question 449)', async () => {
   open('/espace/echeancier', 'meunier');
   expect(await screen.findByRole('heading', { name: 'Échéancier proposé' })).toBeVisible();
   expect(screen.getByText(/régler 840,00 € en 3 mensualités/)).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Accepter cet échéancier' }));
-  const dialog = await inDialog();
-  expect(dialog.getByText('LGR-2026-00220')).toBeVisible();
-  expect(dialog.getByText('Virement')).toBeVisible();
-  // Nothing is accepted before the box is ticked.
-  expect(dialog.getByRole('button', { name: 'Accepter l’échéancier' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Accepter cet échéancier' })).toBeNull();
+  // No code yet: nothing to sign.
+  expect(screen.getByRole('button', { name: 'Signer l’échéancier' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Recevoir un code' }));
+  expect(await screen.findByText('Code envoyé au 06 •• •• •• 42. Il est valable 10 minutes.')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Signer l’échéancier' }));
+  expect(screen.getByText('Saisissez le nom et le prénom du signataire.')).toBeVisible();
+  expect(screen.getByText('Saisissez les 6 chiffres du code reçu.')).toBeVisible();
+  await userEvent.type(screen.getByRole('textbox', { name: /Nom et prénom du signataire/ }), 'Paul Meunier');
+  await userEvent.type(screen.getByRole('textbox', { name: /Code reçu/ }), '654321');
+  await userEvent.click(screen.getByRole('button', { name: 'Signer l’échéancier' }));
+  let dialog = await inDialog();
   await userEvent.click(dialog.getByRole('checkbox', { name: /J’ai lu l’échéancier/ }));
-  await userEvent.click(dialog.getByRole('button', { name: 'Accepter l’échéancier' }));
-  expect(await screen.findByText(/Échéancier accepté le/)).toBeVisible();
+  await userEvent.click(dialog.getByRole('button', { name: 'Signer l’échéancier' }));
+  expect(await screen.findByText('Code incorrect. Il vous reste 4 essais.')).toBeVisible();
+  const field = screen.getByRole('textbox', { name: /Code reçu/ });
+  await userEvent.clear(field);
+  await userEvent.type(field, '123456');
+  await userEvent.click(screen.getByRole('button', { name: 'Signer l’échéancier' }));
+  dialog = await inDialog();
+  expect(dialog.getByText('LGR-2026-00220')).toBeVisible();
+  expect(dialog.getByText('Paul Meunier')).toBeVisible();
+  expect(dialog.getByText('Virement')).toBeVisible();
+  // Nothing is signed before the box is ticked.
+  expect(dialog.getByRole('button', { name: 'Signer l’échéancier' })).toBeDisabled();
+  await userEvent.click(dialog.getByRole('checkbox', { name: /J’ai lu l’échéancier/ }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Signer l’échéancier' }));
+  expect(await screen.findByText(/Échéancier signé le .* par Paul Meunier\./)).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Mes mensualités' })).toBeVisible();
-  // Accepted once.
-  expect((await call('/cases/c3/plan/acceptance', { fingerprint: 'a'.repeat(64), total: 84000, months: 3 })).status).toBe(404);
+  expect(screen.getByRole('button', { name: 'Télécharger l’échéancier signé (PDF)' })).toBeEnabled();
+  // Signed once; the former acceptance is gone.
+  expect(
+    (await call('/cases/c3/plan/signature', { code: '123456', signerName: 'Paul Meunier', fingerprint: 'a'.repeat(64), total: 84000, months: 3 })).status,
+  ).toBe(404);
+  expect((await call('/cases/c3/plan/acceptance', { fingerprint: 'a'.repeat(64), total: 84000, months: 3 })).status).toBe(410);
 });
-it('refuses a plan accepted otherwise than shown, and gives its files to its debtor only', async () => {
+it('refuses a plan signed otherwise than shown, and gives its files to its debtor only', async () => {
   openSession('meunier');
-  expect((await call('/cases/c3/plan/acceptance', { fingerprint: 'a'.repeat(64), total: 84000, months: 3 })).status).toBe(409);
+  expect((await call('/cases/c3/plan/signature-code', { channel: 'EMAIL' })).status).toBe(200);
+  expect(
+    (await call('/cases/c3/plan/signature', { code: '123456', signerName: 'Paul Meunier', fingerprint: 'a'.repeat(64), total: 84000, months: 3 })).status,
+  ).toBe(409);
   expect((await call('/cases/c3/plan/file')).headers.get('content-disposition')).toBe('attachment; filename="echeancier.pdf"');
+  expect((await call('/cases/c3/plan/signed-file')).status).toBe(404);
   expect((await call('/cases/c2/plan/file')).status).toBe(404);
   openSession('durand');
   expect((await call('/cases/c1/receipts/q1/file')).status).toBe(200);
   expect((await call('/cases/c3/plan/file')).status).toBe(404);
+  expect((await call('/cases/c3/plan/signature-code', { channel: 'SMS' })).status).toBe(404);
 });
 it('downloads the PDF of a plan and of a receipt', async () => {
   const saved: string[] = [];
@@ -410,6 +438,6 @@ it('opens on the figures the API gives: the latest payments with their receipt, 
 });
 it('points to the plan proposed from the first page', async () => {
   open('/espace', 'meunier');
-  expect(await screen.findByText('Un échéancier vous est proposé : lisez-le et acceptez-le en ligne.')).toBeVisible();
+  expect(await screen.findByText('Un échéancier vous est proposé : lisez-le et signez-le en ligne.')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Voir l’échéancier proposé' })).toHaveAttribute('href', '/espace/echeancier');
 });

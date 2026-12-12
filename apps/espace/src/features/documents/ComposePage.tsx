@@ -635,8 +635,8 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
           {money(totals.principal)} en <mark>{months} mensualités</mark> selon le calendrier ci-dessous.
         </p>
         <p>
-          Pour l’accepter, cliquez sur « Accepter cet échéancier » dans votre espace de paiement. Tout incident de paiement rendra le solde restant
-          immédiatement exigible.
+          Pour le signer, cliquez sur « Signer l’échéancier » dans votre espace de paiement. Tout incident de paiement rendra le solde restant immédiatement
+          exigible.
         </p>
       </>
     ),

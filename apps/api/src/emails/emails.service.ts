@@ -5,6 +5,8 @@ import {
   type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type EmailConfig,
+  type PlanSignatureCodeEmailData,
+  type PlanSignedEmailData,
   type ReportNoticeEmailData,
   type Role,
   type ScheduledReportEmailData,
@@ -78,6 +80,20 @@ export class EmailsService {
   async composeCreditorRequestContact(to: string, data: CreditorRequestContactEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
     const { subject, html } = this.renderer.renderCreditorRequestContact(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html };
+  }
+
+  /** The code of signature of a plan, asked by its debtor, as it would leave (question 449). */
+  async composePlanSignatureCode(to: string, data: PlanSignatureCodeEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const { subject, html } = this.renderer.renderPlanSignatureCode(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html };
+  }
+
+  /** « Échéancier signé » to the debtor who signed, as it would leave; the signed PDF is joined by the worker (question 449). */
+  async composePlanSigned(to: string, data: PlanSignedEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const { subject, html } = this.renderer.renderPlanSigned(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
