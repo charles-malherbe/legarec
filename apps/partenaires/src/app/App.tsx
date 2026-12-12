@@ -9,6 +9,7 @@ import {
   PageLegale,
   PortailContext,
   ResetPasswordPage,
+  SaufMaintenance,
   ToastProvider,
 } from '@legarec/ui';
 import { signedIn } from '@legarec/platform';
@@ -65,27 +66,29 @@ export function App() {
       <QueryClientProvider client={client}>
         <BarreProgression />
         <PortailContext value="partenaires">
-          <Routes>
-            <Route path="/connexion" element={<LoginPage />} />
-            <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-            <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
-            <Route path="/activation/:token" element={<ActivationPage />} />
-            <Route path="/aide" element={<HelpPage />} />
-            <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />
-            <Route path="/confidentialite" element={<PageLegale page="confidentialite" connexion />} />
-            <Route path="/cookies" element={<PageLegale page="cookies" connexion />} />
-            <Route element={<RequireSession />}>
-              <Route element={<Shell />}>
-                <Route index element={<DashboardPage />} />
-                <Route path="dossiers" element={<CasesPage />} />
-                <Route path="demandes" element={<RequestsPage />} />
-                <Route path="depot" element={<DepositPage />} />
-                <Route path="reversements" element={<PayoutsPage />} />
-                <Route path="releves" element={<DocumentsPage />} />
-                <Route path="*" element={<EtatListe kind="empty" title="Page introuvable" text="Cette page n’existe pas ou a été déplacée." />} />
+          <SaufMaintenance>
+            <Routes>
+              <Route path="/connexion" element={<LoginPage />} />
+              <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+              <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
+              <Route path="/activation/:token" element={<ActivationPage />} />
+              <Route path="/aide" element={<HelpPage />} />
+              <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />
+              <Route path="/confidentialite" element={<PageLegale page="confidentialite" connexion />} />
+              <Route path="/cookies" element={<PageLegale page="cookies" connexion />} />
+              <Route element={<RequireSession />}>
+                <Route element={<Shell />}>
+                  <Route index element={<DashboardPage />} />
+                  <Route path="dossiers" element={<CasesPage />} />
+                  <Route path="demandes" element={<RequestsPage />} />
+                  <Route path="depot" element={<DepositPage />} />
+                  <Route path="reversements" element={<PayoutsPage />} />
+                  <Route path="releves" element={<DocumentsPage />} />
+                  <Route path="*" element={<EtatListe kind="empty" title="Page introuvable" text="Cette page n’existe pas ou a été déplacée." />} />
+                </Route>
               </Route>
-            </Route>
-          </Routes>
+            </Routes>
+          </SaufMaintenance>
         </PortailContext>
       </QueryClientProvider>
     </MantineProvider>

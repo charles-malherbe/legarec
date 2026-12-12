@@ -5,6 +5,7 @@ import {
   isDirectorField,
   isFirmIdentity,
   isLetterMode,
+  isMaintenanceSwitch,
   isServiceMode,
   turnsOn,
   REQUEST_BODIES,
@@ -162,6 +163,9 @@ export class SettingsController {
     // in production, as for the letters of the Director.
     const services = changes.filter(({ field }) => scope === 'technical' && isServiceMode(id, field));
     if (services.some(({ next }) => turnsOn(next))) requireProof(actor);
+    // Mode maintenance (12/12/2026): a proof to close Legarec to the others.
+    const maintenance = changes.find(({ field }) => scope === 'technical' && isMaintenanceSwitch(id, field));
+    if (maintenance?.next === true) requireProof(actor);
     const known = new Set((await tx.setting.findMany({ where: { key: { startsWith: `${scope}.${id}.` } }, select: { key: true } })).map((row) => row.key));
     for (const { field, next, former } of changes) {
       const key = keyOf(scope, id, field);
@@ -175,7 +179,8 @@ export class SettingsController {
     if (identity.length) await this.audit.log({ action: 'FIRM_IDENTITY_CHANGED', params: { count: identity.length } });
     if (mode) await this.audit.log({ action: mode.next === 'Production' ? 'LETTERS_SET_TO_PRODUCTION' : 'LETTERS_SET_TO_TEST' });
     for (const { field, next } of services) await this.audit.log({ action: SERVICE_MODE_ACTIONS[`${id}.${field}`]![turnsOn(next) ? 0 : 1] });
-    const others = changes.length - identity.length - (mode ? 1 : 0) - services.length;
+    if (maintenance) await this.audit.log({ action: maintenance.next === true ? 'MAINTENANCE_STARTED' : 'MAINTENANCE_ENDED' });
+    const others = changes.length - identity.length - (mode ? 1 : 0) - services.length - (maintenance ? 1 : 0);
     if (others) await this.audit.log({ action: 'SETTING_CHANGED', params: { count: others } });
   }
 

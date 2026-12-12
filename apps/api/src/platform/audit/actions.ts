@@ -131,6 +131,8 @@ export const AUDIT_ACTIONS = {
   SMS_SET_TO_SIMULATED: 'SMS Partner repassé en simulé',
   TELEPHONY_SET_TO_PRODUCTION: 'Téléphonie 3CX passée en production',
   TELEPHONY_SET_TO_SIMULATED: 'Téléphonie 3CX repassée en simulé',
+  MAINTENANCE_STARTED: 'Mode maintenance activé',
+  MAINTENANCE_ENDED: 'Mode maintenance désactivé',
   AI_SERVER_ENABLED: 'Assistant IA mis en service sur le serveur',
   AI_SERVER_DISABLED: 'Assistant IA coupé sur le serveur',
   SECRET_SAVED: 'Secret enregistré : {secret}',

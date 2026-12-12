@@ -1,5 +1,5 @@
 import { cssVariablesResolver, publicTheme } from '@legarec/tokens';
-import { BarreProgression, ConfirmProvider, EtatListe, PageLegale, ToastProvider } from '@legarec/ui';
+import { BarreProgression, ConfirmProvider, EtatListe, PageLegale, SaufMaintenance, ToastProvider } from '@legarec/ui';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -40,24 +40,26 @@ export function App() {
         <BarreProgression />
         <ToastProvider>
           <ConfirmProvider>
-            <Routes>
-              <Route path="/mentions-legales" element={<PageLegale page="mentions" />} />
-              <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
-              <Route path="/cookies" element={<PageLegale page="cookies" />} />
-              <Route path="/acces-limite" element={<LimitedPage />} />
-              <Route path="/espace" element={<RequireSession />}>
-                <Route element={<Space />}>
-                  <Route index element={<HomePage />} />
-                  <Route path="messages" element={<MessagesPage />} />
-                  <Route path="demandes" element={<RequestsPage />} />
-                  <Route path="payer" element={<PayPage />} />
-                  <Route path="echeancier" element={<PlanPage />} />
+            <SaufMaintenance>
+              <Routes>
+                <Route path="/mentions-legales" element={<PageLegale page="mentions" />} />
+                <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
+                <Route path="/cookies" element={<PageLegale page="cookies" />} />
+                <Route path="/acces-limite" element={<LimitedPage />} />
+                <Route path="/espace" element={<RequireSession />}>
+                  <Route element={<Space />}>
+                    <Route index element={<HomePage />} />
+                    <Route path="messages" element={<MessagesPage />} />
+                    <Route path="demandes" element={<RequestsPage />} />
+                    <Route path="payer" element={<PayPage />} />
+                    <Route path="echeancier" element={<PlanPage />} />
+                  </Route>
                 </Route>
-              </Route>
-              <Route path="/" element={<AccessPage />} />
-              <Route path="/:token" element={<AccessPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+                <Route path="/" element={<AccessPage />} />
+                <Route path="/:token" element={<AccessPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </SaufMaintenance>
           </ConfirmProvider>
         </ToastProvider>
       </QueryClientProvider>

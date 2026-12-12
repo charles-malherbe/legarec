@@ -1,4 +1,16 @@
-import { isFirmIdentity, isLetterMode, isServiceMode, SERVICE_MODES, settingProblems, turnsOn, settingsSection, type SettingsSection, type SettingTable } from '@legarec/contracts';
+import {
+  isFirmIdentity,
+  isLetterMode,
+  isMaintenanceSwitch,
+  isServiceMode,
+  MAINTENANCE_SWITCH,
+  SERVICE_MODES,
+  settingProblems,
+  turnsOn,
+  settingsSection,
+  type SettingsSection,
+  type SettingTable,
+} from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
 import { Badge, Bouton, Carte, Champ, EtatListe, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { Fragment, useState } from 'react';
@@ -67,6 +79,19 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
     const found = settingProblems(data, changed);
     setProblems(found);
     if (Object.keys(found).length > 0) return;
+    // Mode maintenance (12/12/2026): it closes Legarec to the others, or opens it again.
+    const maintenance = Object.keys(changed).find((key) => scope === 'techniques' && isMaintenanceSwitch(id, key));
+    if (maintenance !== undefined) {
+      const text = changed[maintenance] === true ? MAINTENANCE_SWITCH.on : MAINTENANCE_SWITCH.off;
+      return confirm({
+        tone: changed[maintenance] === true ? 'danger' : 'primary',
+        title: text.title,
+        body: text.body,
+        details: [{ k: 'Mode maintenance', v: changed[maintenance] === true ? 'Activé' : 'Désactivé' }],
+        confirmLabel: changed[maintenance] === true ? 'Activer le mode maintenance' : 'Rouvrir Legarec',
+        onConfirm: save,
+      });
+    }
     if (services.length > 0) {
       const on = services.filter((key) => turnsOn(changed[key]!));
       const one = services.length === 1 ? SERVICE_MODES[`${id}.${services[0]}`] : undefined;
