@@ -9,6 +9,7 @@ import {
   planDates,
   todayInParis,
   plansData,
+  planSignatureProof,
   planSimulation,
   splitPlan,
   type PaymentPlan,
@@ -121,7 +122,7 @@ export function PlansPage() {
       tone: ok ? 'primary' : 'danger',
       title: `${ok ? 'Valider' : 'Refuser'} l’échéancier de ${companyName(request.debtor)} ?`,
       body: ok
-        ? 'Le plan est proposé au débiteur, qui l’accepte dans son espace de paiement (« Accepter cet échéancier ») ; les relances automatiques sont suspendues tant qu’il est respecté.'
+        ? 'Le plan est proposé au débiteur, qui le signe dans son espace de paiement (« Signer l’échéancier ») avec un code reçu par SMS ou par e-mail ; les relances automatiques sont suspendues tant qu’il est respecté.'
         : 'Le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
       confirmLabel: ok ? 'Valider l’échéancier' : 'Refuser la demande',
       reasonLabel: ok ? undefined : 'Motif du refus',
@@ -452,6 +453,7 @@ export function PlansPage() {
                     </li>
                   ))}
                 </ol>
+                {current.signature && <SignatureLine key={current.id} planId={current.id} signature={current.signature} />}
                 {current.canAct && (
                   <div className={layout.inline}>
                     <Bouton variant="secondary" label="Modifier le plan" onPress={() => setSimulate(current.caseId)} />
@@ -489,6 +491,69 @@ export function PlansPage() {
 }
 
 /** Always simulates the case it was opened for, with the balance given by the API. */
+/** « 28/09/2026 à 10:42:17 », at Paris. */
+const signedText = (iso: string) =>
+  `${formatDate(iso.slice(0, 10))} à ${new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso))}`;
+
+/**
+ * Signed by its debtor (question 449): who, when, by which code; « Vérifier la signature » asks the API to compute again
+ * the seal of the facts kept and the fingerprint of the PDF read.
+ */
+function SignatureLine({ planId, signature }: { planId: string; signature: NonNullable<PaymentPlan['signature']> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={layout.stack}>
+      <p className={layout.hint}>
+        Signé le {signedText(signature.signedAt)} par {signature.signer} · code par {signature.channel === 'SMS' ? 'SMS' : 'e-mail'}
+      </p>
+      {open ? (
+        <SignatureProof planId={planId} />
+      ) : (
+        <div className={layout.inline}>
+          <Bouton variant="secondary" size="sm" label="Vérifier la signature" onPress={() => setOpen(true)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SignatureProof({ planId }: { planId: string }) {
+  const { data, error, isPending } = useApi(planSignatureProof, `/payment-plans/${encodeURIComponent(planId)}/signature`);
+  if (isPending) return <p role="status">Vérification en cours…</p>;
+  if (error || !data) return <Alerte tone="danger" compact text="La preuve de signature n’a pas pu être lue. Réessayez dans quelques instants." />;
+  const valid = data.sealValid && data.documentValid;
+  return (
+    <div className={layout.stack}>
+      <Alerte
+        tone={valid ? 'success' : 'danger'}
+        compact
+        text={
+          valid
+            ? 'Signature vérifiée : le sceau correspond aux informations conservées et le PDF signé est intact.'
+            : `Signature à contrôler : ${data.sealValid ? '' : 'le sceau ne correspond plus aux informations conservées. '}${data.documentValid ? '' : 'Le PDF lu ne correspond plus à son empreinte.'}`.trim()
+        }
+      />
+      <dl className={layout.list}>
+        {[
+          ['Signataire', data.signer],
+          ['Date et heure', signedText(data.signedAt)],
+          ['Code reçu', `${data.channel === 'SMS' ? 'Par SMS' : 'Par e-mail'} au ${data.destination}`],
+          ['Adresse IP', data.ip ?? 'Non relevée'],
+          ['Navigateur', data.userAgent || 'Non relevé'],
+          ['Engagement coché', `« ${data.consentText} » (version du ${formatDate(data.consentVersion)})`],
+          ['Empreinte du PDF lu', data.documentSha256],
+          ['Sceau', data.seal],
+        ].map(([label, value]) => (
+          <div key={label} style={{ padding: 'var(--sp-1) 0' }}>
+            <dt className={layout.hint}>{label}</dt>
+            <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function CaseSimulator({ caseId, threshold, onDone }: { caseId: string; threshold: number; onDone: () => void }) {
   const { data, error, refetch } = useApi(planSimulation, `/payment-plans/simulation/${encodeURIComponent(caseId)}`);
   if (!data)

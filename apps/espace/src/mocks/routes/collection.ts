@@ -1,5 +1,6 @@
 import {
   administersOffice,
+  PLAN_CONSENT,
   contactHours,
   LITIGATION_STAGES,
   litigationConsentBody,
@@ -141,6 +142,8 @@ const plans: (Omit<PaymentPlan, 'canAct'> & { officerId: string })[] = [
     method: 'TRANSFER',
     installments: series(3517, monthly('2026-10-05', 4), 2),
     officerId: 'cl',
+    // Signed by its debtor in its space with a code received by SMS (question 449).
+    signature: { signedAt: '2026-09-28T08:42:17.000Z', signer: 'Hélène Martin', channel: 'SMS', signedDocumentId: 'd-p1-signe' },
   },
   {
     id: 'p2',
@@ -572,6 +575,30 @@ export const collectionHandlers = [
             : manager
               ? { caseId: 'demo', debtor: 'Bâtiplus SAS', creditor: 'Matériaux Delta', balance: 2960000, ownedByDirector: false }
               : { caseId: 'helio', debtor: 'Groupe Hélio', creditor: 'Médiatel', balance: 3675000, ownedByDirector: false },
+      });
+    }),
+  ),
+  // « Vérifier la signature » (question 449): the proof kept, its seal and the fingerprint of its PDF checked again.
+  http.get(
+    '/api/payment-plans/:id/signature',
+    guarded<Info>(readsCases, ({ params }, session) => {
+      const plan = plans.find((entry) => entry.id === params.id && reads(session, entry.officerId));
+      if (!plan?.signature) return notFound();
+      return HttpResponse.json({
+        planId: plan.id,
+        signer: plan.signature.signer,
+        signedAt: plan.signature.signedAt,
+        ip: '192.0.2.44',
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)',
+        channel: plan.signature.channel,
+        destination: '06 •• •• •• 42',
+        consentText: PLAN_CONSENT.text,
+        consentVersion: PLAN_CONSENT.version,
+        documentSha256: '3f6c'.repeat(16),
+        seal: '9a1e'.repeat(16),
+        signedDocumentId: plan.signature.signedDocumentId,
+        sealValid: true,
+        documentValid: true,
       });
     }),
   ),

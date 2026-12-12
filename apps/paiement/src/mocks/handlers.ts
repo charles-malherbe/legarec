@@ -4,7 +4,10 @@ import {
   debtorIdentifier,
   debtorRequest,
   isPlaceholder,
-  planAcceptance,
+  PLAN_CODE_MINUTES,
+  PLAN_CODE_TRIES,
+  planSignature,
+  planSignatureCode,
   sirenOf,
   type DebtorCase,
   type DebtorIdentifier,
@@ -48,6 +51,9 @@ const item = (id: string, reference: string, debtor: string, creditor: string, d
   contact: { phone: '01 87 88 02 98', hours: 'Lundi au vendredi, 9 h – 19 h' },
   ...data,
 });
+/** The code of signature the simulation sends (question 449), and the tries made on each case. */
+export const SIMULATED_CODE = '123456';
+const codes = new Map<string, { tries: number }>();
 /** Fingerprint of the simulated PDF of a plan. */
 const FINGERPRINT = '5f1c0e9a3b7d2f8e4a6c1b9d0e3f7a2c5b8d1e4f7a0c3b6d9e2f5a8c1b4d7e0f';
 /** A one-page PDF, as the API gives a plan or a receipt. */
@@ -98,6 +104,10 @@ const seed = (): Stored[] => [
           total: 94000,
           method: 'CHEQUE',
           fingerprint: FINGERPRINT,
+          signedAt: '2026-10-20T08:42:17.000Z',
+          signer: 'Sophie Durand',
+          signedFile: true,
+          destinations: [],
           installments: [
             { number: 1, dueOn: '2026-11-05', amount: 31333, status: 'PAID' },
             { number: 2, dueOn: '2026-12-05', amount: 31333, status: 'DUE' },
@@ -121,12 +131,19 @@ const seed = (): Stored[] => [
         invoices: [{ id: 'i4', number: 'CH-118', dueOn: '2026-08-31', amount: 84000 }],
         statusLabel: 'Échéancier proposé',
         statusTone: 'info',
-        // Proposed by the firm, waiting for « Accepter cet échéancier » (question 76).
+        // Proposed by the firm, waiting for « Signer l'échéancier » (question 449).
         plan: {
           acceptedOn: null,
           total: 84000,
           method: 'TRANSFER',
           fingerprint: FINGERPRINT,
+          signedAt: null,
+          signer: null,
+          signedFile: false,
+          destinations: [
+            { channel: 'SMS', destination: '06 •• •• •• 42' },
+            { channel: 'EMAIL', destination: 'p•••@exemple.fr' },
+          ],
           installments: [
             { number: 1, dueOn: '2026-12-15', amount: 28000, status: 'UPCOMING' },
             { number: 2, dueOn: '2027-01-15', amount: 28000, status: 'UPCOMING' },
@@ -180,6 +197,7 @@ export const resetDebtors = () => {
   messages = seedMessages();
   failures = new Map();
   smsSent = new Map();
+  codes.clear();
   addressFailures = 0;
   unverified = [];
   openSession(null);
@@ -327,16 +345,44 @@ export const handlers = [
       return done();
     }),
   ),
+  // The former « Accepter cet échéancier »: gone since the signature by a code (question 449).
   http.post(
     '/api/debtor/cases/:id/plan/acceptance',
+    onCase(() => HttpResponse.json({ code: 'GONE' }, { status: 410 })),
+  ),
+  // « Recevoir un code de signature »: the simulation always sends 123456, never shown on screen.
+  http.post(
+    '/api/debtor/cases/:id/plan/signature-code',
     onCase(async (entry, { request }) => {
-      const parsed = planAcceptance.safeParse(await request.json());
+      const parsed = planSignatureCode.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const plan = entry.plan;
+      if (!plan || plan.acceptedOn || !plan.fingerprint) return notFound();
+      const destination = plan.destinations.find((row) => row.channel === parsed.data.channel);
+      if (!destination) return HttpResponse.json({ code: 'NO_CONTACT' }, { status: 409 });
+      codes.set(entry.id, { tries: 0 });
+      return HttpResponse.json({ destination: destination.destination, minutes: PLAN_CODE_MINUTES });
+    }),
+  ),
+  http.post(
+    '/api/debtor/cases/:id/plan/signature',
+    onCase(async (entry, { request }) => {
+      const parsed = planSignature.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
       const plan = entry.plan;
       if (!plan || plan.acceptedOn) return notFound();
+      const code = codes.get(entry.id);
+      if (!code || code.tries >= PLAN_CODE_TRIES) return HttpResponse.json({ code: 'NO_CODE' }, { status: 409 });
+      if (parsed.data.code !== SIMULATED_CODE) {
+        code.tries += 1;
+        const left = PLAN_CODE_TRIES - code.tries;
+        return HttpResponse.json(left > 0 ? { code: 'WRONG_CODE', attemptsLeft: left } : { code: 'CODE_CLOSED' }, { status: 422 });
+      }
       if (plan.fingerprint !== parsed.data.fingerprint || plan.total !== parsed.data.total || plan.installments.length !== parsed.data.months)
         return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      codes.delete(entry.id);
       plan.acceptedOn = today();
+      Object.assign(plan, { signedAt: new Date().toISOString(), signer: parsed.data.signerName.trim(), signedFile: true, destinations: [] });
       Object.assign(entry, {
         statusLabel: 'Échéancier',
         statusTone: 'info',
@@ -344,6 +390,10 @@ export const handlers = [
       });
       return done();
     }),
+  ),
+  http.get(
+    '/api/debtor/cases/:id/plan/signed-file',
+    onCase((entry) => (entry.plan?.signedFile ? pdf('echeancier-signe.pdf') : notFound())),
   ),
   http.get(
     '/api/debtor/cases/:id/plan/file',

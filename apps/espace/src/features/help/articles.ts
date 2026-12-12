@@ -1017,7 +1017,7 @@ export const ARTICLES: Article[] = [
               'La page [Échéanciers](/echeanciers) s’ouvre sur « Simuler un échéancier ». Choisissez le nombre de mensualités (de 2 à 24) : la mensualité et la date de la dernière échéance se calculent.',
               'Choisissez le mode de paiement : virement ou chèque.',
               'Envoyez. Dans la durée maximale (6 mois par défaut), le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur.',
-              'Le débiteur reçoit le plan par e-mail avec un lien pour l’accepter dans son espace. Les relances automatiques sont suspendues tant qu’il est respecté.',
+              'Le débiteur reçoit le plan par e-mail avec un lien vers son espace, où il le signe (« Signer l’échéancier ») avec un code à usage unique reçu par SMS ou par e-mail. Les relances automatiques sont suspendues tant qu’il est respecté.',
             ],
           },
           {
@@ -1040,7 +1040,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Valider » propose le plan au débiteur, qui l’accepte dans son espace de paiement (« Accepter cet échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
+            text: '« Valider » propose le plan au débiteur, qui le signe dans son espace de paiement (« Signer l’échéancier »). « Refuser » demande un motif : le gestionnaire est prévenu et les relances reprennent selon le scénario du créancier.',
           },
         ],
       },
@@ -1055,7 +1055,7 @@ export const ARTICLES: Article[] = [
               ['À jour', 'Les échéances sont payées à leur date'],
               ['En défaut', 'Dès une échéance impayée'],
               ['Accord créancier', 'Le plan attend l’accord du créancier'],
-              ['Accord débiteur', 'Le plan est proposé, pas encore accepté par le débiteur'],
+              ['Accord débiteur', 'Le plan est proposé, pas encore signé par le débiteur'],
             ],
           },
           {
@@ -1072,13 +1072,43 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Un plan signé par le débiteur porte, dans son détail, « Signé le … à … par … · code par SMS » (ou par e-mail). « Vérifier la signature » montre la preuve conservée (nom saisi, date et heure, coordonnée masquée où le code est parti, adresse IP, navigateur, engagement coché, empreinte du PDF lu) et la recalcule : « Signature vérifiée » si le sceau correspond toujours aux informations conservées et si le PDF est intact, « Signature à contrôler » sinon.',
+          },
+        ],
+      },
+      {
+        id: 'signature',
+        title: 'La signature par le débiteur',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans son espace de paiement, le débiteur lit l’échéancier proposé et peut télécharger son PDF.',
+              'Il choisit de recevoir un code par SMS (mobile du dossier) ou par e-mail (adresse du dossier) : le code a 6 chiffres, vaut 10 minutes et ne sert qu’une fois. Un nouveau code remplace le précédent ; 5 codes par heure au plus.',
+              'Il saisit son nom et le code, puis confirme en cochant « J’ai lu l’échéancier et j’accepte de le respecter ». Après 5 codes faux, le code est désactivé et il doit en demander un autre.',
+              'L’échéancier passe « À jour » : la date et l’heure, le nom saisi, l’adresse IP, le navigateur et l’empreinte du PDF lu sont conservés et scellés. Le gestionnaire du dossier (à défaut, le Responsable) est prévenu, et l’historique du dossier note « Échéancier signé par le débiteur ».',
+              'Le débiteur reçoit par e-mail, si le dossier a une adresse, l’échéancier signé suivi de son « Certificat de signature » ; il le retrouve aussi dans son espace (« Télécharger l’échéancier signé (PDF) »).',
+            ],
+          },
+          {
+            kind: 'note',
+            text: 'Sans mobile ni adresse e-mail dans le dossier, le débiteur ne peut pas recevoir de code : ajoutez une coordonnée depuis la fiche du dossier. Il s’agit d’une signature électronique simple ; sa valeur juridique est à l’étude (question 449 du registre).',
+          },
+        ],
+      },
+      {
+        id: 'calendrier',
+        title: 'Le calendrier des échéances',
+        blocks: [
+          {
+            kind: 'p',
             text: 'Au-dessus de la liste, « Calendrier » montre les échéances des plans affichés mois par mois : en bleu à venir, en vert payées, en rouge impayées. « Mois précédent », « Mois suivant » et « Aujourd’hui » changent de mois ; un clic sur une échéance ouvre son plan à droite. « Liste » revient au tableau. Les filtres et la recherche valent pour les deux vues.',
           },
         ],
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '12/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
@@ -2548,7 +2578,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Accueil : montant dû et part déjà réglée, prochaine échéance et avancement de l’échéancier (« Voir l’échéancier »), trois derniers paiements reçus avec leur quittance, téléphone et horaires du service tirés de Paramètres du cabinet ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
               'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. Ni carte, ni prélèvement.',
-              'Mon échéancier : lire et accepter le plan, télécharger le PDF et les quittances.',
+              'Mon échéancier : lire le plan, le signer avec un code reçu par SMS ou par e-mail (« Signer l’échéancier »), télécharger le PDF, l’échéancier signé et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
               'Messages : écrire au cabinet et joindre une pièce.',
             ],
@@ -2561,7 +2591,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '11/12/2026',
+    updated: '12/12/2026',
   },
 ];
 

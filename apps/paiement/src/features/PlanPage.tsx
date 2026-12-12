@@ -1,5 +1,7 @@
-import { formatCents, formatDate, type DebtorCase } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { formatCents, formatDate, PLAN_CONSENT, planSignatureCodeSent, type DebtorCase } from '@legarec/contracts';
+import { ApiError } from '@legarec/platform';
+import { useState } from 'react';
+import { Alerte, Badge, Bouton, Champ, EtatListe, Tableau, useConfirm, useToast, type Tone } from '@legarec/ui';
 import { useNavigate } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
@@ -35,7 +37,12 @@ export function PlanPage() {
           />
         ) : item.plan.acceptedOn ? (
           <>
-            <p role="status">Échéancier accepté le {formatDate(item.plan.acceptedOn)}. Les relances sont suspendues tant que les mensualités sont réglées.</p>
+            <p role="status">
+              {item.plan.signedAt
+                ? `Échéancier signé le ${signedText(item.plan.signedAt)} par ${item.plan.signer ?? ''}.`
+                : `Échéancier accepté le ${formatDate(item.plan.acceptedOn)}.`}{' '}
+              Les relances sont suspendues tant que les mensualités sont réglées.
+            </p>
             <Installments plan={item.plan} withStatus />
             <div className={css.inline}>
               <Bouton label="Voir les moyens de paiement" href="/espace/payer" />
@@ -48,6 +55,17 @@ export function PlanPage() {
                   onPress={() => void save(`/debtor/cases/${item.id}/plan/file`)}
                 />
               </Voir>
+              {item.plan.signedAt && (
+                <Voir path={`/debtor/cases/${item.id}/plan/signed-file`} label="l’échéancier signé" disabled={!item.plan.signedFile}>
+                  <Bouton
+                    variant="secondary"
+                    label="Télécharger l’échéancier signé (PDF)"
+                    disabled={!item.plan.signedFile}
+                    title={item.plan.signedFile ? undefined : 'Document en préparation'}
+                    onPress={() => void save(`/debtor/cases/${item.id}/plan/signed-file`)}
+                  />
+                </Voir>
+              )}
             </div>
           </>
         ) : (
@@ -123,47 +141,165 @@ function Installments({ plan, withStatus = false }: { plan: Plan; withStatus?: b
   );
 }
 
-/** « Accepter cet échéancier » (question 76): the debtor accepts the very PDF it can read, as it was shown. */
+/** « 12/12/2026 à 10:42 », at Paris: when the plan was signed. */
+const signedText = (iso: string) => {
+  const at = new Date(iso);
+  const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Paris' }).format(at);
+  return `${formatDate(iso.slice(0, 10))} à ${time}`;
+};
+const ERRORS: Record<string, string> = {
+  CODE_CLOSED: 'Ce code est désactivé après 5 essais. Demandez un nouveau code.',
+  NO_CODE: 'Ce code a expiré ou a déjà servi. Demandez un nouveau code.',
+  NO_CONTACT: 'Aucune coordonnée ne permet de vous envoyer un code par ce moyen.',
+  TOO_MANY: 'Trop de codes demandés : réessayez dans une heure ou appelez le cabinet.',
+};
+const failureOf = (error: unknown) => {
+  if (!(error instanceof ApiError)) return 'Le service est indisponible. Réessayez dans quelques instants.';
+  const body = (error.body ?? {}) as { code?: string; attemptsLeft?: number };
+  if (body.code === 'WRONG_CODE') return `Code incorrect. Il vous reste ${body.attemptsLeft ?? 0} essai${(body.attemptsLeft ?? 0) > 1 ? 's' : ''}.`;
+  if (error.status === 409 && !body.code) return 'L’échéancier a changé depuis votre lecture : rechargez la page.';
+  return ERRORS[body.code ?? ''] ?? 'La signature n’a pas pu être enregistrée. Réessayez dans quelques instants.';
+};
+
+/**
+ * « Signer l'échéancier » (question 449): the debtor receives a one-time code by SMS or e-mail at a contact the case
+ * knows, types it with its name, and signs the very PDF it can read, as it was shown. Before: « Accepter cet échéancier ».
+ */
 function Proposed({ item, plan, onDownload }: { item: DebtorCase; plan: Plan; onDownload: () => void }) {
   const confirm = useConfirm();
   const change = useChange();
   const toast = useToast();
   const first = plan.installments[0];
   const ready = plan.fingerprint !== null;
-  const accept = () =>
+  const [channel, setChannel] = useState(plan.destinations[0]?.channel ?? 'SMS');
+  const [sent, setSent] = useState<{ destination: string; minutes: number } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [errors, setErrors] = useState<{ name?: string; code?: string; ask?: string }>({});
+  const chosen = plan.destinations.find((row) => row.channel === channel) ?? plan.destinations[0];
+  const ask = async () => {
+    if (!chosen) return;
+    setAsking(true);
+    setErrors({});
+    try {
+      setSent(await change(`/debtor/cases/${item.id}/plan/signature-code`, { body: { channel: chosen.channel }, schema: planSignatureCodeSent }));
+      setCode('');
+    } catch (error) {
+      setErrors({ ask: failureOf(error) });
+    } finally {
+      setAsking(false);
+    }
+  };
+  const sign = () => {
+    const found: typeof errors = {};
+    if (name.trim().length < 2) found.name = 'Saisissez le nom et le prénom du signataire.';
+    if (!/^\d{6}$/u.test(code)) found.code = 'Saisissez les 6 chiffres du code reçu.';
+    setErrors(found);
+    if (found.name || found.code) return;
     confirm({
-      title: 'Accepter cet échéancier ?',
-      body: 'Vous vous engagez à régler chaque mensualité à sa date. La date de votre accord et l’empreinte du document sont conservées.',
+      title: 'Signer l’échéancier ?',
+      body: 'Vous vous engagez à régler chaque mensualité à sa date. Votre nom, la date et l’heure de la signature, le code reçu et l’empreinte du document sont conservés.',
       details: [
         { k: 'Dossier', v: item.reference },
+        { k: 'Signataire', v: name.trim() },
         { k: 'Montant total', v: euros(plan.total) },
         { k: 'Mensualités', v: String(plan.installments.length) },
         ...(first ? [{ k: 'Première échéance', v: `${formatDate(first.dueOn)} · ${euros(first.amount)}` }] : []),
         { k: 'Moyen de paiement', v: plan.method === 'TRANSFER' ? 'Virement' : 'Chèque' },
+        { k: 'Code reçu', v: `${sent?.destination ?? ''}` },
+        { k: 'Empreinte du document', v: `${plan.fingerprint?.slice(0, 16) ?? ''}…` },
       ],
-      check: { label: 'J’ai lu l’échéancier et j’accepte de le respecter.', required: true },
-      confirmLabel: 'Accepter l’échéancier',
+      check: { label: PLAN_CONSENT.text, required: true },
+      confirmLabel: 'Signer l’échéancier',
       onConfirm: async () => {
-        await change(`/debtor/cases/${item.id}/plan/acceptance`, {
-          body: { fingerprint: plan.fingerprint, total: plan.total, months: plan.installments.length },
-        });
-        toast({ message: 'Échéancier accepté. Les relances sont suspendues tant que les mensualités sont réglées.' });
+        try {
+          await change(`/debtor/cases/${item.id}/plan/signature`, {
+            body: { code, signerName: name.trim(), fingerprint: plan.fingerprint, total: plan.total, months: plan.installments.length },
+          });
+          toast({ message: 'Échéancier signé. Vous recevrez sa copie signée par e-mail si le cabinet connaît votre adresse.' });
+        } catch (error) {
+          setErrors({ code: failureOf(error) });
+        }
       },
     });
+  };
   return (
     <>
       <Alerte
         tone="info"
-        text={`Legarec vous propose de régler ${euros(plan.total)} en ${plan.installments.length} mensualités. L’échéancier prend effet lorsque vous l’acceptez.`}
+        text={`Legarec vous propose de régler ${euros(plan.total)} en ${plan.installments.length} mensualités. L’échéancier prend effet lorsque vous le signez avec un code reçu par SMS ou par e-mail.`}
       />
       <Installments plan={plan} />
-      {!ready && <p role="status">Le document de l’échéancier est en préparation : revenez dans quelques minutes pour l’accepter.</p>}
+      {!ready && <p role="status">Le document de l’échéancier est en préparation : revenez dans quelques minutes pour le signer.</p>}
       <div className={css.inline}>
-        <Bouton label="Accepter cet échéancier" disabled={!ready} onPress={accept} />
         <Voir path={`/debtor/cases/${item.id}/plan/file`} label="l’échéancier" disabled={!ready}>
           <Bouton variant="secondary" label="Télécharger l’échéancier (PDF)" disabled={!ready} onPress={onDownload} />
         </Voir>
       </div>
+      {ready && (
+        <section aria-labelledby="signature-titre" className={css.stack}>
+          <h3 id="signature-titre">Signer l’échéancier</h3>
+          {plan.destinations.length === 0 ? (
+            <Alerte
+              tone="warning"
+              text="Le cabinet ne connaît ni mobile ni adresse e-mail pour vous envoyer un code de signature. Écrivez-nous depuis l’onglet Messages ou appelez le cabinet."
+            />
+          ) : (
+            <>
+              <p>1. Recevez un code à usage unique, valable 10 minutes.</p>
+              <div className={css.inline}>
+                {plan.destinations.length > 1 ? (
+                  <Champ
+                    label="Recevoir le code"
+                    type="select"
+                    value={channel}
+                    options={plan.destinations.map((row) => ({
+                      value: row.channel,
+                      label: `${row.channel === 'SMS' ? 'Par SMS' : 'Par e-mail'} au ${row.destination}`,
+                    }))}
+                    onChange={(value) => setChannel(value as 'SMS' | 'EMAIL')}
+                  />
+                ) : (
+                  <p>
+                    Code envoyé {chosen?.channel === 'SMS' ? 'par SMS' : 'par e-mail'} au {chosen?.destination}
+                  </p>
+                )}
+                <Bouton
+                  variant={sent ? 'secondary' : 'primary'}
+                  label={sent ? 'Recevoir un nouveau code' : 'Recevoir un code'}
+                  loading={asking}
+                  onPress={() => void ask()}
+                />
+              </div>
+              {errors.ask && <Alerte tone="danger" text={errors.ask} />}
+              {sent && (
+                <p role="status">
+                  Code envoyé au {sent.destination}. Il est valable {sent.minutes} minutes.
+                </p>
+              )}
+              <p>2. Saisissez votre nom et le code reçu, puis signez.</p>
+              <Champ label="Nom et prénom du signataire" value={name} autocomplete="name" maxLength={120} required error={errors.name} onChange={setName} />
+              <Champ
+                label="Code reçu"
+                value={code}
+                inputMode="numeric"
+                autocomplete="one-time-code"
+                maxLength={6}
+                mono
+                required
+                disabled={!sent}
+                help="6 chiffres"
+                error={errors.code}
+                onChange={(value) => setCode(value.replace(/\D/gu, ''))}
+              />
+              <div className={css.inline}>
+                <Bouton label="Signer l’échéancier" disabled={!sent} onPress={sign} />
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </>
   );
 }

@@ -29,6 +29,13 @@ describe('payment plans', () => {
     expect(await screen.findByText('Refusé · le gestionnaire est prévenu')).toBeVisible();
     expect(document.body.textContent).not.toMatch(/SEPA|Carte bancaire/);
   });
+  it('shows who signed a plan, and checks its signature again (question 449)', async () => {
+    openAs('cl', '/echeanciers');
+    expect(await screen.findByText(/Signé le 28\/09\/2026 à 10:42:17 par Hélène Martin · code par SMS/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier la signature' }));
+    expect(await screen.findByText(/Signature vérifiée/)).toBeVisible();
+    expect(screen.getByText('Par SMS au 06 •• •• •• 42')).toBeVisible();
+  });
   it('shows the installments in a calendar, and back to the list', async () => {
     openAs('cl', '/echeanciers');
     await userEvent.click(await screen.findByRole('button', { name: 'Calendrier' }));
