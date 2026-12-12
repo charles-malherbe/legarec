@@ -158,7 +158,7 @@ describe('PostgreSQL itself', () => {
 
   it('gives these two names only, whatever else the vault holds', async () => {
     await type('RESEND_API_KEY', 'autre-valeur-fictive');
-    await type('AI_API_KEY', 'autre-valeur-fictive');
+    await type('IA_API_KEY', 'autre-valeur-fictive');
     await rows("INSERT INTO vault_secrets (name, value_cipher) VALUES ('LOOKUP_KEY', '\\x00'), ('ACCESS_CODE_KEY', '\\x00'), ('MAILBOX_SECRETS_KEY', '\\x00')");
     for (const [database, actor] of [
       [test.pool, staff('director', 'DIRECTOR')],

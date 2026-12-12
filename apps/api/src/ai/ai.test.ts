@@ -60,7 +60,7 @@ beforeAll(async () => {
     'PAYMENT_RECORDED',
   );
   const id = randomUUID();
-  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'AI_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'IA_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
 });
 afterAll(async () => {
   await worker.stop();
@@ -277,10 +277,10 @@ describe('the summary made again when something new happens on a case', () => {
     expect(await queued(quiet)).toBe(0);
     await rows("DELETE FROM settings WHERE key = 'firm.ia.budget'");
     // No valid key.
-    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING' WHERE name = 'AI_API_KEY'");
+    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING' WHERE name = 'IA_API_KEY'");
     await sweep();
     expect(await queued(quiet)).toBe(0);
-    await rows("UPDATE vault_secrets SET status = 'VALID' WHERE name = 'AI_API_KEY'");
+    await rows("UPDATE vault_secrets SET status = 'VALID' WHERE name = 'IA_API_KEY'");
     await rows("UPDATE cases SET closed_on = current_date, status = 'SETTLED' WHERE id = $1", [quiet]);
     await sweep();
     expect(await queued(quiet)).toBe(0);

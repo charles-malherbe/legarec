@@ -97,9 +97,9 @@ const member =
 const secret =
   (then: string, status = 'VALID') =>
   async (test: TestApp) => {
-    await test.database.admin.query("DELETE FROM vault_secrets WHERE name = 'AI_API_KEY'");
+    await test.database.admin.query("DELETE FROM vault_secrets WHERE name = 'IA_API_KEY'");
     const { rows } = await test.database.admin.query<{ id: string }>(
-      "INSERT INTO vault_secrets (name, value_cipher, status) VALUES ('AI_API_KEY', '\\x00', $1::secret_status) RETURNING id",
+      "INSERT INTO vault_secrets (name, value_cipher, status) VALUES ('IA_API_KEY', '\\x00', $1::secret_status) RETURNING id",
       [status],
     );
     return `/staff/secrets/${rows[0]!.id}/${then}`;

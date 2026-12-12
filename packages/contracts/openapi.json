@@ -10881,7 +10881,7 @@
                               "TCX_API_CLIENT_SECRET",
                               "TCX_MCP_SECRET",
                               "RECORDINGS_SFTP_PASSWORD",
-                              "AI_API_KEY",
+                              "IA_API_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
                               "LOOKUP_KEY"

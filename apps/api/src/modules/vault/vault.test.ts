@@ -164,7 +164,7 @@ describe('the technical delegation', () => {
     await rows("UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'TECHNICAL' AND withdrawn_at IS NULL");
     try {
       expect(await list('developer')).toHaveLength(1);
-      expect((await save('developer', 'AI_API_KEY')).status).toBe(403);
+      expect((await save('developer', 'IA_API_KEY')).status).toBe(403);
       for (const then of ['rotate', 'revoke'])
         expect((await call('developer', 'POST', `/${id}/${then}`, then === 'rotate' ? { value: 'x' } : undefined)).status).toBe(403);
     } finally {
@@ -214,7 +214,7 @@ describe('PostgreSQL itself', () => {
   ] as const)('refuses all of it to %s (%s)', async (as, actingFor) => {
     const [id, key] = [await saved(), await internal()];
     const before = await rows('SELECT * FROM vault_secrets ORDER BY id');
-    for (const work of [save('AI_API_KEY'), renew(id), revoke(id), keep(id), renewInternal(key, Buffer.from([0]))])
+    for (const work of [save('IA_API_KEY'), renew(id), revoke(id), keep(id), renewInternal(key, Buffer.from([0]))])
       expect(await answer(as, work, actingFor)).toBe('42501');
     expect(await rows('SELECT * FROM vault_secrets ORDER BY id')).toEqual(before);
   });
@@ -256,9 +256,9 @@ describe('PostgreSQL itself', () => {
 
   it.each([
     ["INSERT INTO vault_secrets (name, value_cipher, status) VALUES ('LOOKUP_KEY', '\\x00', 'REVOKE_PENDING')", 'vault_secrets_internal'],
-    ["INSERT INTO vault_secrets (name, value_cipher, status) VALUES ('AI_API_KEY', '\\x00', 'REVOKED')", 'vault_secrets_revoked'],
-    ["INSERT INTO vault_secrets (name) VALUES ('AI_API_KEY')", 'vault_secrets_revoked'],
-    ["INSERT INTO vault_secrets (name, value_cipher) VALUES ('AI_API_KEY', '\\x00'), ('AI_API_KEY', '\\x01')", 'vault_secrets_live'],
+    ["INSERT INTO vault_secrets (name, value_cipher, status) VALUES ('IA_API_KEY', '\\x00', 'REVOKED')", 'vault_secrets_revoked'],
+    ["INSERT INTO vault_secrets (name) VALUES ('IA_API_KEY')", 'vault_secrets_revoked'],
+    ["INSERT INTO vault_secrets (name, value_cipher) VALUES ('IA_API_KEY', '\\x00'), ('IA_API_KEY', '\\x01')", 'vault_secrets_live'],
   ])('holds no such line: %s', async (statement, constraint) => {
     await expect(rows(statement)).rejects.toThrow(constraint);
   });

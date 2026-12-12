@@ -133,7 +133,7 @@ beforeAll(async () => {
   worker = startMailWorker(test, { ai: setup!, telephony });
   [{ id: creditorId }] = (await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Appels IA') RETURNING id")) as [{ id: string }];
   const id = randomUUID();
-  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'AI_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'IA_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
   await rows("UPDATE users SET extension = '101' WHERE id = $1", [test.s.officerA]);
 });
 afterAll(async () => {

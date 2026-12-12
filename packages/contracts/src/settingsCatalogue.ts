@@ -612,7 +612,7 @@ export const technicalGroups = (): SettingGroup[] => [
         ],
       ),
       // Were AI_ENABLED, AI_PROVIDER, AI_BASE_URL, IA_MODELE_RAPIDE, IA_MODELE_AVANCE, AI_PRICE_INPUT, AI_PRICE_OUTPUT,
-      // AI_TRANSCRIPTION_MODEL and AI_PRICE_TRANSCRIPTION (07/12/2026). The key stays in Secrets et clés (AI_API_KEY).
+      // AI_TRANSCRIPTION_MODEL and AI_PRICE_TRANSCRIPTION (07/12/2026). The key stays in Secrets et clés (IA_API_KEY).
       section(
         'assistant',
         'Assistant IA',
@@ -647,7 +647,7 @@ export const technicalGroups = (): SettingGroup[] => [
           ]),
         ],
         [],
-        ['La clé du fournisseur se saisit dans Paramètres techniques › Secrets et clés (AI_API_KEY).'],
+        ['La clé du fournisseur se saisit dans Paramètres techniques › Secrets et clés (IA_API_KEY).'],
       ),
       // Were S3_DOCUMENTS_BUCKET and S3_REGION (07/12/2026): production only, with the two keys of Secrets et clés.
       section(

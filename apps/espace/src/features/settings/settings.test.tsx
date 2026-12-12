@@ -110,9 +110,9 @@ describe('settings', () => {
   });
   it('never returns a secret value', async () => {
     const value = 'valeur-fictive-de-test';
-    expect((await call('dev', '/secrets', { name: 'AI_API_KEY', value, rotation: '90' })).status).toBe(204);
+    expect((await call('dev', '/secrets', { name: 'IA_API_KEY', value, rotation: '90' })).status).toBe(204);
     const body = await (await call('dev', '/secrets')).text();
-    expect(body).toContain('AI_API_KEY');
+    expect(body).toContain('IA_API_KEY');
     expect(body).not.toContain(value);
     expect(body).not.toMatch(/value|••/);
   });
