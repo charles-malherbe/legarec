@@ -52,6 +52,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
       'commercial.hbs',
       'letter.hbs',
       'payment-plan.hbs',
+      'plan-signed.hbs',
       'receipt.hbs',
       'report.hbs',
       'rib.hbs',
