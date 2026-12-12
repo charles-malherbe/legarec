@@ -9314,6 +9314,10 @@ export interface operations {
                                 name: string;
                                 reference: string;
                             } | null;
+                            creditor?: {
+                                id: string;
+                                name: string;
+                            } | null;
                             updated: string;
                         }[];
                         automatic: {
@@ -9325,7 +9329,7 @@ export interface operations {
                             subject: string;
                             when: string;
                             /** @enum {string} */
-                            status: "DELIVERED" | "OPENED" | "FAILED";
+                            status: "PENDING" | "SENT" | "DELIVERED" | "UNCERTAIN" | "FAILED";
                         }[];
                         templates: {
                             id: string;
@@ -9347,7 +9351,7 @@ export interface operations {
                             sentThisHour: number;
                             hourlyQuota: number;
                         };
-                        syncedMinutesAgo: number;
+                        syncedMinutesAgo: number | null;
                         threads: {
                             id: string;
                             /** @enum {string} */
@@ -9364,6 +9368,7 @@ export interface operations {
                             creditor: string;
                             creditorId: string;
                             reference: string;
+                            siren?: string;
                             due: number;
                             time: string;
                             date: string;

@@ -1447,7 +1447,7 @@ export const ARTICLES: Article[] = [
     category: 'channels',
     title: 'Traiter les e-mails des débiteurs',
     summary: 'La boîte partagée, les réponses depuis votre adresse et les relances automatiques.',
-    audience: 'Gestionnaires et Responsable',
+    audience: 'Gestionnaires, Responsable, Directeur (lecture de tous les messages, réponse sur ses dossiers), Développeur avec la délégation administrative',
     screens: [{ label: 'E-mails', href: '/e-mails' }],
     sections: [
       {
@@ -1459,7 +1459,9 @@ export const ARTICLES: Article[] = [
             items: [
               'Les e-mails des débiteurs et créanciers arrivent dans la boîte partagée recouvrement@legarec.fr, en réception seule.',
               'Vous répondez depuis votre adresse professionnelle (OVH).',
-              'Les relances automatiques, liens de paiement, quittances et codes partent de ne-pas-repondre@mail.legarec.fr (Resend). Elles sont listées dans « Relances automatiques ».',
+              'Les relances automatiques, liens de paiement, quittances et codes partent de ne-pas-repondre@mail.legarec.fr (Resend). Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
+              'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace débiteur » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
+              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Au-delà des 200 conversations les plus récentes, l’en-tête de la liste indique combien il y en a en tout.',
             ],
           },
         ],
@@ -1472,15 +1474,22 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
-              'Écrivez « Votre réponse », avec un modèle si besoin, et cochez « Joindre le relevé de compte » au besoin.',
-              'Cliquez sur « Envoyer ». « + Rédiger » écrit un nouveau message.',
-              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; le message apparaît alors avec « Créancier lié » dans E-mails. Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
+              'Écrivez « Votre réponse », avec un modèle si besoin. « Joindre le relevé de compte » n’est proposé que pour un e-mail rattaché à un dossier.',
+              'Cliquez sur « Envoyer » et confirmez. Dans l’espace débiteur, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « + Rédiger » écrit un nouveau message.',
+              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
+              '« Enregistrer le brouillon » garde le message, son destinataire et son dossier ou son créancier dans « Brouillons », où « Reprendre » le rouvre et « Supprimer » l’efface (« Annuler » dans le message qui suit le rétablit).',
+              'Depuis [Facturation](/facturation), « Envoyer » d’une facture ou d’un avoir ouvre un nouveau message vers un contact du créancier, avec le PDF joint ; ce message ne s’enregistre pas en brouillon.',
+              '« Archiver » retire une conversation de la boîte de réception (« Annuler » la remet) ; elle reste dans « Archivés », d’où « Désarchiver » la remet. Les messages de l’espace débiteur ne s’archivent pas.',
               '« Transférer » fait suivre le message reçu. Dans « Destinataire », choisissez « Un collègue du cabinet » (un collègue qui peut lire le dossier) ou « Une adresse extérieure » (jamais celle du débiteur, ni une adresse en legarec.fr : un collègue se choisit dans la liste). Ajoutez une note si besoin, puis confirmez : le message part de votre boîte, sans la pièce jointe, et une ligne « E-mail transféré » s’ajoute à l’historique du dossier. Vers une adresse extérieure, la confirmation rappelle que le message sort du cabinet, et le transfert est noté au journal d’audit.',
             ],
           },
           {
             kind: 'note',
-            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé.',
+            text: 'Pour écrire, votre boîte doit exister chez OVH : elle se crée dans Paramètres techniques › Boîtes e-mail. Sans elle, l’envoi est refusé, et l’écran le dit sous le message. Chaque boîte envoie 180 e-mails par heure au plus : l’écran prévient à 20 envois restants. Un refus (adresse qui n’est pas un contact du dossier, adresse d’un débiteur dans un transfert, quota atteint…) s’affiche avec son motif ; rien n’est parti.',
+          },
+          {
+            kind: 'note',
+            text: 'Lecture seule : sur un dossier qui n’est pas le sien, le Directeur lit le message sans pouvoir répondre, transférer ni archiver. Au-delà du plafond de contacts d’un débiteur, l’envoi est bloqué ; le Responsable du recouvrement, ou le Directeur sur ses dossiers, peut l’envoyer avec un motif. Une réponse à un message reçu depuis moins de 7 jours part toujours.',
           },
         ],
       },
@@ -1516,7 +1525,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: UPDATED,
+    updated: '12/12/2026',
   },
   {
     slug: 'sms-de-relance',

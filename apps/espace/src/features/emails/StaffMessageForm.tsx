@@ -3,11 +3,13 @@ import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EditeurTexte, useConfir
 import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { api, ApiError } from '../../app/api';
+import { api } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
 import { DOCUMENT_WORDS, type DocumentToSend } from '../billing/billingPdf';
 import layout from '@legarec/ui/layout.module.css';
+import css from './Emails.module.css';
+import { refusalText } from './refusals';
 
 const draftSaved = z.object({ id: z.string() });
 type Sender = z.infer<typeof mailboxData>['sender'];
@@ -53,7 +55,12 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   const [failure, setFailure] = useState<string | null>(null);
   /** Stopped by the cap of contacts of the debtor (question 241): nothing has left. */
   const [capped, setCapped] = useState(false);
-  const [known, setKnown] = useState<Known | null>(null);
+  // A draft written to a creditor's contact keeps its creditor (07/12/2026).
+  const [known, setKnown] = useState<Known | null>(
+    draft?.creditor && !draft.caseId
+      ? { kind: 'CREDITOR', email: draft.to, name: null, label: draft.creditor.name, caseId: null, reference: null, creditorId: draft.creditor.id }
+      : null,
+  );
   /** The known addresses matching what is typed, searched by the API (never in the address bar). */
   const [found, setFound] = useState<{ query: string; items: Known[] }>({ query: '', items: [] });
   const [typed] = useDebouncedValue(to.trim(), 250);
@@ -90,7 +97,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
     ...(recipient ? [{ k: 'Dossier', v: `${companyName(recipient.name)} · ${recipient.reference}` }] : []),
     ...(known?.kind === 'DEBTOR' ? [{ k: 'Dossier', v: `${companyName(known.label)} · ${known.reference ?? ''}` }] : []),
     ...(known?.kind === 'CREDITOR' ? [{ k: 'Créancier', v: companyName(known.label) }] : []),
-    ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
+    ...(caseId && statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
     ...(attachment ? [{ k: 'Pièce jointe', v: attachment.fileName }] : []),
   ];
   const post = async (capOverride?: string) => {
@@ -104,7 +111,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
           paragraphs,
           caseId,
           ...(creditorId ? { creditorId } : {}),
-          statement,
+          statement: !!caseId && statement,
           ...(attachment ? { documentId: attachment.id } : {}),
           ...(capOverride ? { capOverride } : {}),
         },
@@ -114,12 +121,11 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
         setCapped(true);
         return;
       }
-      setFailure(
-        error instanceof ApiError && error.status === 429
-          ? `Quota OVH atteint pour ${sender.address}. Réessayez dans l’heure.`
-          : 'La boîte OVH a refusé l’envoi. Rien n’est parti ; vous pouvez réessayer.',
-      );
-      throw error;
+      // A known refusal is said under the form and the confirmation closes; an unknown failure keeps it open.
+      const reason = refusalText(error);
+      if (reason === null) throw error;
+      setFailure(reason);
+      return;
     }
     // The message has left: a failed clean-up must not suggest sending it again.
     const cleaned = draft
@@ -161,7 +167,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
   };
   const saveDraft = async () => {
     try {
-      await change('/emails/drafts', { body: { id: draft?.id, to, subject, text, caseId }, schema: draftSaved });
+      await change('/emails/drafts', { body: { id: draft?.id, to, subject, text, caseId, creditorId }, schema: draftSaved });
       toast({ message: 'Brouillon enregistré.' });
       onClose();
     } catch {
@@ -240,12 +246,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
           help="Gras, italique et listes avec la barre d’outils (Ctrl+B, Ctrl+I) ; Entrée commence un nouveau paragraphe."
           onChange={setText}
         />
-        <div
-          className={layout.notice}
-          style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}
-          aria-label="Aperçu de la signature"
-          role="group"
-        >
+        <div className={`${layout.notice} ${css.softNotice}`} aria-label="Aperçu de la signature" role="group">
           <strong>{fullName(sender.name)}</strong>
           <span className={layout.muted}>{sender.roleLabel}</span>
           <span className={layout.muted}>
@@ -257,7 +258,7 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
             {sender.firmAddress} · {sender.website}
           </span>
           <span className={layout.hint}>
-            {recipient?.isDebtor
+            {caseId
               ? 'Les mentions du recouvrement amiable (article L111-8) sont ajoutées en bas du message.'
               : 'Vous pouvez répondre directement à ce message.'}
           </span>
@@ -276,7 +277,8 @@ export function StaffMessageForm({ sender, recipient, templates = [], draft, ini
         {capped && <PlafondAtteint what="Cet e-mail" details={details()} onOverride={(reason) => post(reason)} onDismiss={() => setCapped(false)} />}
         {failure && <Alerte tone="danger" title="Échec de l’envoi" text={failure} actionLabel="Nouvelle tentative" onAction={send} />}
         <div className={layout.end}>
-          {recipient && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
+          {/* The account statement of the case the message is filed with (question 240). */}
+          {caseId && !attachment && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
           <Bouton variant="secondary" label="Annuler" onPress={onClose} />
           {/* A draft keeps no attachment: the invoice or the credit note is sent at once, or again from Facturation. */}
           {!attachment && (

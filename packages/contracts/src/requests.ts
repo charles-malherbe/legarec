@@ -229,6 +229,8 @@ export const emailDraftBody = z.object({
   subject: z.string().trim().max(150),
   text: z.string().max(20_000),
   caseId: id.nullable(),
+  /** Outside any case, the creditor whose contact was picked: the message will be filed with it (07/12/2026). */
+  creditorId: id.nullable().optional(),
 });
 export const archiveBody = z.object({ archived: z.boolean() });
 export const emailCategoryBody = z.object({ category: emailCategory });

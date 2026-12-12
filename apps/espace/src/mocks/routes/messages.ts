@@ -406,7 +406,20 @@ let mails = seedMails();
 let sms = seedSms();
 /** A reason to go beyond the cap of contacts is for the manager or the Director (question 214); the API counts the cap. */
 const mayGiveCapReason = (session: Session, reason: string | undefined) => reason === undefined || ['COLLECTION_MANAGER', 'DIRECTOR'].includes(session.role);
-export const mailState = { failNext: false, sentThisHour: 12 };
+/**
+ * `failNext`: the next answer is refused by OVH once queued (shown « non envoyée » on the thread, as the API says it later).
+ * `refuseNext`: the next message, answer or forward is refused by the API with this code (`NO_MAILBOX`, `NOT_A_CONTACT`…).
+ */
+export const mailState: { failNext: boolean; sentThisHour: number; refuseNext: string | null } = { failNext: false, sentThisHour: 12, refuseNext: null };
+/** The status of each code the API refuses a message with. */
+const REFUSAL_STATUS: Record<string, number> = { NO_MAILBOX: 409, QUOTA: 429, CONTACT_CAP: 409 };
+/** The refusal asked by a test, once. */
+const refused = () => {
+  const code = mailState.refuseNext;
+  if (!code) return null;
+  mailState.refuseNext = null;
+  return HttpResponse.json({ code }, { status: REFUSAL_STATUS[code] ?? 422 });
+};
 /** The draft the worker writes for a message whose draft is asked (demonstration and tests). */
 /** The draft of an SMS the simulated assistant writes: short, in the basic alphabet of the phones. */
 const SMS_DRAFT = 'Bonjour, merci pour votre message. Nous notons votre paiement prévu cette semaine. Bonne journée.';
@@ -422,6 +435,7 @@ export const resetMessages = () => {
   sms = seedSms();
   mailState.failNext = false;
   mailState.sentThisHour = 12;
+  mailState.refuseNext = null;
 };
 const ids = (session: Session) => new Set([...readable(session).map((item) => item.id), ...(session.role === 'CLAIMS_OFFICER' ? [] : ['mercier'])]);
 /** The Director reads every message but only answers on their own cases. */
@@ -491,11 +505,11 @@ const TEMPLATES: MessageTemplate[] = [
   },
 ];
 const AUTOMATIC = [
-  ['au1', 'demo', 'Relance n°2 — relance ferme', 'Aujourd’hui 08:00', 'OPENED'],
+  ['au1', 'demo', 'Relance n°2 — relance ferme', 'Aujourd’hui 08:00', 'SENT'],
   ['au2', 'helio', 'Relance n°1 — rappel amiable', 'Aujourd’hui 08:00', 'DELIVERED'],
   ['au3', 'valmont', 'Relance n°1 — rappel amiable', 'Hier 08:00', 'FAILED'],
   ['au4', 'nordis', 'Rappel avant échéance', 'Hier 08:00', 'DELIVERED'],
-  ['au5', 'lagarde', 'Rappel avant échéance', '19 nov. 08:00', 'OPENED'],
+  ['au5', 'lagarde', 'Rappel avant échéance', '19 nov. 08:00', 'PENDING'],
 ] as const;
 /** Drafts belong to their author only. */
 const drafts = new Map<string, EmailDraft[]>();
@@ -505,12 +519,24 @@ export const messageHandlers = [
   http.post(
     '/api/emails/drafts',
     guarded<Info>(readsCases, async ({ request }, session) => {
-      const raw = (await request.json()) as Omit<EmailDraft, 'id' | 'updated'> & { id?: string };
+      const raw = (await request.json()) as Omit<EmailDraft, 'id' | 'updated' | 'creditor'> & { id?: string; creditorId?: string | null };
       const body = { ...raw, caseId: raw.caseId || null };
       if (body.caseId && !actsOn(session, body.caseId)) return forbidden();
+      // Outside a case, the creditor whose contact was picked (07/12/2026); a case is filed with its own.
+      if (body.caseId && body.creditorId) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const named = body.creditorId ? creditorContactList().find((item) => item.creditorId === body.creditorId) : undefined;
+      if (body.creditorId && !named) return notFound();
       const id = body.id && draftsOf(session).some((item) => item.id === body.id) ? body.id : crypto.randomUUID();
       drafts.set(session.userId, [
-        { id, to: body.to, subject: body.subject, text: body.text, caseId: body.caseId, updated: 'à l’instant' },
+        {
+          id,
+          to: body.to,
+          subject: body.subject,
+          text: body.text,
+          caseId: body.caseId,
+          creditor: named ? { id: named.creditorId, name: named.creditor } : null,
+          updated: 'à l’instant',
+        },
         ...draftsOf(session).filter((item) => item.id !== id),
       ]);
       return HttpResponse.json({ id });
@@ -584,10 +610,9 @@ export const messageHandlers = [
       const target = caseId ?? caseOfEmail(to);
       if (target && !actsOn(session, target)) return forbidden();
       if (mailState.sentThisHour >= 180) return HttpResponse.json({ code: 'QUOTA' }, { status: 429 });
-      if (mailState.failNext) {
-        mailState.failNext = false;
-        return HttpResponse.json({ code: 'SMTP_REFUSED' }, { status: 502 });
-      }
+      // As the API: queued at once, never refused by OVH in the request (a refusal of OVH is read later on the thread).
+      const refusal = refused();
+      if (refusal) return refusal;
       mailState.sentThisHour += 1;
       return done();
     }),
@@ -662,6 +687,10 @@ export const messageHandlers = [
       // In the space of the debtor: no e-mail, so neither a statement joined nor a cap of contacts.
       if (item.source === 'DEBTOR_PORTAL' && statement) return HttpResponse.json({ code: 'STATEMENT_UNAVAILABLE' }, { status: 422 });
       if (item.source === 'DEBTOR_PORTAL' && (capOverride || text.length > 5000)) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      // Without the access code, without a case: no statement (as the API).
+      if (statement && !item.caseId) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const refusal = refused();
+      if (refusal) return refusal;
       const failed = mailState.failNext && item.source === 'EMAIL';
       mailState.failNext = false;
       item.replies = [
@@ -699,6 +728,8 @@ export const messageHandlers = [
         if (mails.some((entry) => entry.caseId && entry.email.toLowerCase() === outside)) return HttpResponse.json({ code: 'DEBTOR_ADDRESS' }, { status: 422 });
       } else if (!forwardTargets(item, session).some((target) => target.id === to)) return HttpResponse.json({ code: 'NOT_A_COLLEAGUE' }, { status: 422 });
       if (mailState.sentThisHour >= 180) return HttpResponse.json({ code: 'QUOTA' }, { status: 429 });
+      const refusal = refused();
+      if (refusal) return refusal;
       mailState.sentThisHour += 1;
       return done();
     }, true),
