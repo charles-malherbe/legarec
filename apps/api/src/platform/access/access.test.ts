@@ -8,6 +8,7 @@ import type { Actor } from '../database/actor';
 import { Commits, NoTransaction } from '../http/transaction.interceptor';
 import { ACCESS, allow, Anonymous, AnyStaff, Debtor, Health, Hook, Partner, Public, ServiceAccount, Staff, StaffOrDelegate, type AccessRule } from './access';
 import { AccessGuard } from './access.guard';
+import type { Maintenance } from './maintenance';
 import { checkRoutes, routesOf } from './routes';
 
 type StaffActor = Extract<Actor, { kind: 'staff' }>;
@@ -132,9 +133,11 @@ describe('guard', () => {
     };
   };
   const { prototype } = Routes;
-  const guard = (actor: Actor | null) => {
+  /** Stands for the switch of Paramètres techniques › Maintenance. */
+  const maintenance = (closed: boolean) => ({ on: () => Promise.resolve(closed) }) as unknown as Maintenance;
+  const guard = (actor: Actor | null, closed = false) => {
     const resolve = vi.fn(() => Promise.resolve(actor));
-    return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG) };
+    return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG, maintenance(closed)) };
   };
 
   it('refuses a route without any rule, even to the Director, without looking who calls', async () => {
@@ -184,8 +187,23 @@ describe('guard', () => {
     expect(await target.canActivate(context)).toBe(true);
   });
 
+  it('answers only the Directors and the Developers during a maintenance (12/12/2026), and keeps the sign-in and the hooks open', async () => {
+    for (const role of ['DIRECTOR', 'DEVELOPER'] as const)
+      expect(await guard(staff(role), true).guard.canActivate(request(prototype.staff).context)).toBe(true);
+    for (const role of ['COLLECTION_MANAGER', 'CLAIMS_OFFICER'] as const) {
+      await expect(guard(staff(role), true).guard.canActivate(request(prototype.staff).context)).rejects.toMatchObject({ status: 503, code: 'MAINTENANCE' });
+      expect(await guard(staff(role)).guard.canActivate(request(prototype.staff).context)).toBe(true);
+    }
+    await expect(guard({ kind: 'partner', userId: 'u', creditorId: 'c' }, true).guard.canActivate(request(prototype.partner).context)).rejects.toMatchObject({
+      status: 503,
+    });
+    await expect(guard(null, true).guard.canActivate(request(prototype.public).context)).rejects.toMatchObject({ status: 503 });
+    for (const open of [prototype.anonymous, prototype.hook, prototype.health])
+      expect(await guard(null, true).guard.canActivate(request(open).context)).toBe(true);
+  });
+
   it('lets nobody in until the sessions exist', async () => {
-    const target = new AccessGuard(new Reflector(), { resolve: () => Promise.resolve(null) }, CONFIG);
+    const target = new AccessGuard(new Reflector(), { resolve: () => Promise.resolve(null) }, CONFIG, maintenance(false));
     await expect(target.canActivate(request(prototype.staff).context)).rejects.toMatchObject({ status: 401 });
   });
 });

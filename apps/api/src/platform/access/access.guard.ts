@@ -7,6 +7,7 @@ import { forbidden, unauthorized } from '../errors/api-error';
 import { setCurrentActor } from '../http/context';
 import { acceptsOrigin } from '../http/origin';
 import { ACCESS, ACTOR_RESOLVER, allow, isOpen, type AccessRule, type ActorResolver } from './access';
+import { Maintenance, passesMaintenance, underMaintenance } from './maintenance';
 import { PROOF, requireProof } from './proof';
 
 export interface AppRequest extends Request {
@@ -21,6 +22,7 @@ export class AccessGuard implements CanActivate {
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(ACTOR_RESOLVER) private readonly resolver: ActorResolver,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(Maintenance) private readonly maintenance: Maintenance,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -32,6 +34,8 @@ export class AccessGuard implements CanActivate {
     const actor = allow(access, isOpen(access) ? null : await this.resolver.resolve(access.portal, request as never));
     if (actor === null) throw unauthorized();
     if (actor === false) throw forbidden();
+    // Before the rights of the route: during a maintenance, only the Directors and the Developers are answered.
+    if (!passesMaintenance(access, actor) && (await this.maintenance.on())) throw underMaintenance();
     if (this.reflector.getAllAndOverride<boolean | undefined>(PROOF, [context.getHandler(), context.getClass()])) requireProof(actor);
     request.actor = actor;
     setCurrentActor(actor);

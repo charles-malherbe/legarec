@@ -9,6 +9,7 @@ import {
   PageLegale,
   Reauthentification,
   ResetPasswordPage,
+  SaufMaintenance,
   ToastProvider,
 } from '@legarec/ui';
 import { MantineProvider } from '@mantine/core';
@@ -90,78 +91,80 @@ export function App() {
     <MantineProvider theme={espaceTheme} cssVariablesResolver={cssVariablesResolver}>
       <QueryClientProvider client={client}>
         <BarreProgression />
-        <Routes>
-          <Route path="/connexion" element={<LoginPage />} />
-          <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
-          <Route path="/aide-connexion" element={<SignInHelpPage />} />
-          <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
-          <Route path="/activation/:token" element={<ActivationPage />} />
-          <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />
-          <Route path="/confidentialite" element={<PageLegale page="confidentialite" connexion />} />
-          <Route path="/cookies" element={<PageLegale page="cookies" connexion />} />
-          <Route path="/erreur-demo" element={<ErrorPage code={404} />} />
-          <Route element={<RequireSession />}>
-            <Route element={<Shell />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="creanciers" element={<CreditorsPage />} />
-              <Route path="creanciers/nouveau" element={<CreditorFormPage key="new" />} />
-              <Route path="creanciers/:id" element={<CreditorPage />} />
-              <Route path="creanciers/:id/modifier" element={<CreditorFormPage />} />
-              <Route path="debiteurs" element={<CasesPage />} />
-              <Route path="debiteurs/nouveau" element={<CaseFormPage />} />
-              <Route path="debiteurs/import" element={<ImportPage />} />
-              <Route path="debiteurs/:id" element={<CasePage />} />
-              <Route
-                path="relances"
-                element={
-                  <Suspense fallback={<ChargementDePage />}>
-                    <RemindersPage />
-                  </Suspense>
-                }
-              />
-              <Route path="echeanciers" element={<PlansPage />} />
-              {/* Without their API, « Bientôt disponible », never a screen in error (DECISIONS.md, 28/11/2026). */}
-              <Route path="appels" element={ready('calls') ? <CallsPage /> : <SoonPage feature="calls" />} />
-              <Route path="e-mails" element={ready('emails') ? <EmailsPage /> : <SoonPage feature="emails" />} />
-              <Route path="sms" element={ready('sms') ? <SmsPage /> : <SoonPage feature="sms" />} />
-              <Route path="notifications" element={<NotificationsPage />} />
-              <Route
-                path="rapports"
-                element={
-                  <Suspense fallback={<ChargementDePage />}>
-                    <ReportsPage />
-                  </Suspense>
-                }
-              />
-              <Route path="equipe" element={<TeamPage />} />
-              <Route path="facturation" element={<BillingPage />} />
-              <Route path="facturation/reversements" element={<RemittancesPage />} />
-              <Route path="documents" element={<DocumentsPage />} />
-              <Route path="documents/rediger" element={ready('letters') ? <ComposePage /> : <SoonPage feature="letters" />} />
-              <Route path="contentieux" element={<LitigationPage />} />
-              <Route path="parametres" element={<SettingsPage />} />
-              <Route path="parametres/champs-de-fusion" element={<MergeFieldsPage />} />
-              <Route path="parametres/modeles/:id" element={<TemplatePage />} />
-              <Route path="parametres/techniques" element={<SettingsPage key="techniques" scope="techniques" />} />
-              <Route path="parametres/techniques/:section" element={<SettingsPage key="techniques" scope="techniques" />} />
-              <Route path="parametres/:section" element={<SettingsPage />} />
-              {LibraryPage && (
+        <SaufMaintenance>
+          <Routes>
+            <Route path="/connexion" element={<LoginPage />} />
+            <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+            <Route path="/aide-connexion" element={<SignInHelpPage />} />
+            <Route path="/reinitialisation/:token" element={<ResetPasswordPage />} />
+            <Route path="/activation/:token" element={<ActivationPage />} />
+            <Route path="/mentions-legales" element={<PageLegale page="mentions" connexion />} />
+            <Route path="/confidentialite" element={<PageLegale page="confidentialite" connexion />} />
+            <Route path="/cookies" element={<PageLegale page="cookies" connexion />} />
+            <Route path="/erreur-demo" element={<ErrorPage code={404} />} />
+            <Route element={<RequireSession />}>
+              <Route element={<Shell />}>
+                <Route index element={<DashboardPage />} />
+                <Route path="creanciers" element={<CreditorsPage />} />
+                <Route path="creanciers/nouveau" element={<CreditorFormPage key="new" />} />
+                <Route path="creanciers/:id" element={<CreditorPage />} />
+                <Route path="creanciers/:id/modifier" element={<CreditorFormPage />} />
+                <Route path="debiteurs" element={<CasesPage />} />
+                <Route path="debiteurs/nouveau" element={<CaseFormPage />} />
+                <Route path="debiteurs/import" element={<ImportPage />} />
+                <Route path="debiteurs/:id" element={<CasePage />} />
                 <Route
-                  path="bibliotheque"
+                  path="relances"
                   element={
                     <Suspense fallback={<ChargementDePage />}>
-                      <LibraryPage />
+                      <RemindersPage />
                     </Suspense>
                   }
                 />
-              )}
-              <Route path="compte" element={<AccountPage />} />
-              <Route path="aide" element={<HelpPage />} />
-              <Route path="aide/:slug" element={<ArticlePage />} />
+                <Route path="echeanciers" element={<PlansPage />} />
+                {/* Without their API, « Bientôt disponible », never a screen in error (DECISIONS.md, 28/11/2026). */}
+                <Route path="appels" element={ready('calls') ? <CallsPage /> : <SoonPage feature="calls" />} />
+                <Route path="e-mails" element={ready('emails') ? <EmailsPage /> : <SoonPage feature="emails" />} />
+                <Route path="sms" element={ready('sms') ? <SmsPage /> : <SoonPage feature="sms" />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route
+                  path="rapports"
+                  element={
+                    <Suspense fallback={<ChargementDePage />}>
+                      <ReportsPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="equipe" element={<TeamPage />} />
+                <Route path="facturation" element={<BillingPage />} />
+                <Route path="facturation/reversements" element={<RemittancesPage />} />
+                <Route path="documents" element={<DocumentsPage />} />
+                <Route path="documents/rediger" element={ready('letters') ? <ComposePage /> : <SoonPage feature="letters" />} />
+                <Route path="contentieux" element={<LitigationPage />} />
+                <Route path="parametres" element={<SettingsPage />} />
+                <Route path="parametres/champs-de-fusion" element={<MergeFieldsPage />} />
+                <Route path="parametres/modeles/:id" element={<TemplatePage />} />
+                <Route path="parametres/techniques" element={<SettingsPage key="techniques" scope="techniques" />} />
+                <Route path="parametres/techniques/:section" element={<SettingsPage key="techniques" scope="techniques" />} />
+                <Route path="parametres/:section" element={<SettingsPage />} />
+                {LibraryPage && (
+                  <Route
+                    path="bibliotheque"
+                    element={
+                      <Suspense fallback={<ChargementDePage />}>
+                        <LibraryPage />
+                      </Suspense>
+                    }
+                  />
+                )}
+                <Route path="compte" element={<AccountPage />} />
+                <Route path="aide" element={<HelpPage />} />
+                <Route path="aide/:slug" element={<ArticlePage />} />
+              </Route>
             </Route>
-          </Route>
-          <Route path="*" element={<ErrorPage code={404} />} />
-        </Routes>
+            <Route path="*" element={<ErrorPage code={404} />} />
+          </Routes>
+        </SaufMaintenance>
       </QueryClientProvider>
     </MantineProvider>
   );

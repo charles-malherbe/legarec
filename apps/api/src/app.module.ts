@@ -8,6 +8,7 @@ import { archivePassword, storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { ACTOR_RESOLVER, type ActorResolver } from './platform/access/access';
 import { AccessGuard } from './platform/access/access.guard';
+import { Maintenance } from './platform/access/maintenance';
 import { checkRoutes, routesOf } from './platform/access/routes';
 import { Audit } from './platform/audit/audit';
 import { CONFIG, type Config } from './platform/config/config';
@@ -89,6 +90,7 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
             },
         RateLimits,
         HookAlerts,
+        Maintenance,
         ...providers,
         { provide: APP_FILTER, useClass: ApiErrorFilter },
         { provide: APP_GUARD, useClass: AccessGuard },

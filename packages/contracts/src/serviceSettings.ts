@@ -80,6 +80,20 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     body: 'Les fonctions choisies dans Paramètres › Assistant IA enverront des données minimisées au fournisseur, dans la limite du budget.',
   },
 };
+/**
+ * Mode maintenance (request of the user, 12/12/2026), Paramètres techniques › Maintenance: while it is on, the API answers
+ * only the Directors and the Developers; everyone else sees the maintenance page. Confirmed either way, with a proof of
+ * identity to turn it on, and a line of the audit.
+ */
+export const MAINTENANCE_SWITCH = {
+  on: {
+    title: 'Passer Legarec en maintenance ?',
+    body: 'Seuls les Directeurs et les Développeurs garderont l’accès. Les autres collaborateurs, les créanciers et les débiteurs verront une page de maintenance ; les envois programmés continuent.',
+  },
+  off: { title: 'Rouvrir Legarec ?', body: 'Chacun retrouve l’accès à son espace dès maintenant.' },
+} as const;
+export const isMaintenanceSwitch = (section: string, field: string) => section === 'maintenance' && field === 'enabled';
+
 /** Whether a change of a technical field turns a service on for real. */
 export const isServiceMode = (section: string, field: string) => Object.hasOwn(SERVICE_MODES, `${section}.${field}`);
 export const turnsOn = (value: string | boolean) => value === true || value === 'Production';

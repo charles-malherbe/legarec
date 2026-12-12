@@ -22,6 +22,13 @@ status() { get --output /dev/null --write-out '%{http_code}' "$@"; }
 expect() { [ "$(status "${@:3}" "$2")" = "$1" ] || fail "$2 is not $1 but $(status "${@:3}" "$2")"; ok "$1 $2"; }
 
 # Portals
+# Mode maintenance (12/12/2026): a portal that does not answer gives its maintenance page, styled, never cached.
+docker compose stop paiement
+expect 503 https://paiement.legarec.fr/une/route
+get https://paiement.legarec.fr/ | grep -q 'Legarec est en maintenance' || fail 'paiement: maintenance page'
+get --head https://paiement.legarec.fr/ | tr -d '\r' | grep -qi '^cache-control: no-store' || fail 'paiement: maintenance page cached'
+expect 200 https://paiement.legarec.fr/legarec-maintenance.css
+docker compose up --detach --wait paiement
 for portal in espace partenaires paiement; do
   expect 200 "https://$portal.legarec.fr/"
   expect 200 "https://$portal.legarec.fr/une/route/du/portail"

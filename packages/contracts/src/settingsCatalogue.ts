@@ -682,6 +682,17 @@ export const technicalGroups = (): SettingGroup[] => [
           sw('x3', 'Masquer les IBAN des débiteurs', 'Visibles seulement par le Directeur', true, true),
         ]),
       ]),
+      // Mode maintenance (request of the user, 12/12/2026): read by the API at each request, outside production too.
+      section('maintenance', 'Maintenance', 'Fermer l’application pendant une intervention', 'alert', '', 'neutral', [
+        block('maintenance', 'Mode maintenance', 'Les Directeurs et les Développeurs gardent l’accès pour intervenir.', [
+          sw(
+            'enabled',
+            'Mode maintenance',
+            'Activé : les autres collaborateurs, les créanciers et les débiteurs voient une page de maintenance. Les envois programmés continuent.',
+            false,
+          ),
+        ]),
+      ]),
       section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
         // Not a secret (06/12/2026): the address the keys of the API go with, moved here from Intégrations et API; shown.
         // Typed since 07/12/2026 (was API_PUBLIC_URL): SMS Partner posts the answers of the debtors there.

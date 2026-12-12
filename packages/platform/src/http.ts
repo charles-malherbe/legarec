@@ -30,8 +30,27 @@ export function onProofRequired(asker: ProofAsker): () => void {
 }
 const needsProof = ({ status, body }: ApiError) => status === 403 && (body as { code?: unknown } | undefined)?.code === 'PROOF_REQUIRED';
 
+/**
+ * Mode maintenance (12/12/2026): the API answers 503 `MAINTENANCE` to everyone but the Directors and the Developers. Kept
+ * here for the whole page, which shows its maintenance page while it lasts; an answer that goes through ends it.
+ */
+let closed = false;
+const closings = new Set<() => void>();
+export function onMaintenance(listener: () => void): () => void {
+  closings.add(listener);
+  return () => void closings.delete(listener);
+}
+export const underMaintenance = (): boolean => closed;
+function setClosed(value: boolean): void {
+  if (closed === value) return;
+  closed = value;
+  for (const tell of closings) tell();
+}
+const isMaintenance = (status: number, body: unknown) => status === 503 && (body as { code?: unknown } | undefined)?.code === 'MAINTENANCE';
+
 async function read<T extends z.ZodType>(schema: T, response: Response, path: string): Promise<z.infer<T>> {
   const body: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined);
+  setClosed(isMaintenance(response.status, body));
   if (response.ok) return schema.parse(body);
   // The sign-in itself answers for the proof that it was given.
   if (response.status === 401 && !path.startsWith('/auth/')) for (const tell of lost) tell();
