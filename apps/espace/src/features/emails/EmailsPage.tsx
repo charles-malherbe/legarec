@@ -6,12 +6,14 @@ import {
   formatCents,
   fullName,
   mailboxData,
+  shellData,
   type EmailDraft,
   type EmailThread,
   type MessageTemplate,
 } from '@legarec/contracts';
 import {
   Alerte,
+  Avatar,
   Badge,
   Bouton,
   Case,
@@ -28,20 +30,23 @@ import {
   useToast,
   type Tone,
 } from '@legarec/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
-import { ApiError } from '../../app/api';
+import { api, ApiError } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi, useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
+import { counted } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
 import css from './Emails.module.css';
 import type { DocumentToSend } from '../billing/billingPdf';
 import { ForwardMessage } from './ForwardMessage';
+import { refusalText } from './refusals';
 import { StaffMessageForm } from './StaffMessageForm';
 
 const TONE: Record<EmailThread['category'], Tone> = {
@@ -71,6 +76,12 @@ const FOLDERS = [
 
 /** After this long without a draft, the screen stops reading again: the worker may be stopped. */
 const DRAFT_WAIT_MS = 90_000;
+/** Beyond this, the last reading of the mailbox is said late. */
+const SYNC_LATE_MINUTES = 15;
+/** The answers sent from the mailbox this hour, below which the screen warns, as the new message. */
+const QUOTA_WARNING = 20;
+/** The longest answer the space of the debtor takes (`portalMessageBody`). */
+const PORTAL_TEXT = 5000;
 /** The draft is there, or the assistant will not write one (refused by a guard, budget spent): nothing more to wait for. */
 const settled = (item: EmailThread | undefined) => !item?.ai || item.ai.draft !== null || item.ai.draftable === false;
 
@@ -113,6 +124,15 @@ export function EmailsPage() {
   const [draft, setDraft] = useState<EmailDraft | undefined>();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
+  // Any filter changed, the creditor of the menu included, starts again from the first page.
+  const filters = [folder, filter, label, scope.id, query, size].join('\n');
+  const [applied, setApplied] = useState(filters);
+  if (applied !== filters) {
+    setApplied(filters);
+    setPage(1);
+  }
+  // The creditors of the menu, already read by the shell: the name of the one active.
+  const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
   const threads = data?.threads ?? [];
   const inbox = threads.filter((item) => !item.archived);
   const test = FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
@@ -129,10 +149,11 @@ export function EmailsPage() {
       test(item) &&
       (label === 'all' || item.category === label) &&
       (scope.id === 'all' || item.creditorId === scope.id) &&
-      matches(query, item.from, item.subject, item.debtor, item.reference, item.creditor),
+      matches(query, item.from, item.email, item.subject, item.body, item.debtor, item.reference, item.siren, item.creditor),
   );
-  const current = rows.find((item) => item.id === selected) ?? rows[0];
   const paged = pageOf(rows, page, size);
+  // The message chosen, or the first of the page shown.
+  const current = rows.find((item) => item.id === selected) ?? paged.shown[0];
   const state = listState({
     pending: isPending,
     error,
@@ -145,6 +166,9 @@ export function EmailsPage() {
     onClear: () => setQuery(''),
   });
   const s = data?.stats;
+  // The tabs count what the creditor of the menu leaves in the inbox, as the list.
+  const scoped = inbox.filter((item) => scope.id === 'all' || item.creditorId === scope.id);
+  const synced = data?.syncedMinutesAgo;
   const counts = { inbox: data?.folders.inbox, drafts: data?.folders.drafts, auto: data?.folders.automatic, sent: undefined, archive: undefined };
   return (
     <>
@@ -152,7 +176,12 @@ export function EmailsPage() {
         title="E-mails"
         loading={isPending}
         description="Boîte recouvrement@legarec.fr en réception seule · réponses depuis votre adresse professionnelle (OVH) · envois automatiques par Resend"
-        status={data && { label: `Synchronisée il y a ${data.syncedMinutesAgo} min`, tone: 'success' }}
+        status={
+          data &&
+          (synced === null || synced === undefined
+            ? { label: 'Jamais synchronisée', tone: 'warning' }
+            : { label: `Synchronisée il y a ${synced} min`, tone: synced > SYNC_LATE_MINUTES ? 'warning' : 'success' })
+        }
         statsLabel="Indicateurs e-mails"
         stats={[
           { label: 'Non lus', value: String(s?.unread ?? ''), sub: 'dans la boîte partagée' },
@@ -180,9 +209,9 @@ export function EmailsPage() {
         placeholder="Débiteur, SIRET, objet…"
         query={query}
         onQuery={setQuery}
-        tabs={FILTERS.map(([id, text, check]) => ({ label: text, count: inbox.filter(check).length, selected: id === filter, pick: () => setFilter(id) }))}
+        tabs={FILTERS.map(([id, text, check]) => ({ label: text, count: scoped.filter(check).length, selected: id === filter, pick: () => setFilter(id) }))}
         scope={{
-          name: scope.id === 'all' ? 'Tous les créanciers' : (rows[0]?.creditor ?? 'Créancier'),
+          name: scope.id === 'all' ? 'Tous les créanciers' : companyName(shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
         }}
         filters={[
@@ -230,7 +259,7 @@ export function EmailsPage() {
           {(folder === 'inbox' || folder === 'sent' || folder === 'archive') &&
             LABELS.map((value) => (
               <button key={value} type="button" className={css.label} aria-pressed={label === value} onClick={() => setLabel(label === value ? 'all' : value)}>
-                <span aria-hidden className={css.dot} style={{ background: `var(--${TONE[value]})` }} />
+                <span aria-hidden className={css.dot} data-tone={TONE[value]} />
                 {EMAIL_CATEGORIES[value].tag}
               </button>
             ))}
@@ -259,53 +288,59 @@ export function EmailsPage() {
         {folder !== 'drafts' && folder !== 'auto' && (
           <>
             <section aria-label="Liste des e-mails" className={layout.card}>
-              <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-4)' }}>
+              <div className={`${layout.between} ${css.listHead}`}>
                 <strong>{FOLDERS.find(([id]) => id === folder)?.[1]}</strong>
-                <span className={layout.hint}>{rows.length} messages</span>
+                <span className={layout.hint}>
+                  {counted(rows.length, 'message')}
+                  {/* The API lists the most recent conversations only: said when there are more. */}
+                  {data && data.total > threads.length && ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
+                </span>
               </div>
               {state ? (
                 <EtatListe {...state} />
               ) : (
-                <div className={layout.scroll} tabIndex={0} role="group" aria-label="Messages">
+                <ul className={`${layout.scroll} ${css.messages}`} tabIndex={0} aria-label="Messages">
                   {paged.shown.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={layout.rowButton}
-                      aria-current={item.id === current?.id}
-                      onClick={() => {
-                        setSelected(item.id);
-                        if (item.unread && item.canAct !== false) void change(`/emails/${item.id}/read`);
-                      }}
-                    >
-                      <span className={`${layout.text} ${layout.grow}`}>
-                        <span className={layout.between}>
-                          <strong style={{ fontWeight: item.unread ? 700 : 500 }}>
-                            {item.from}
-                            {item.unread && <span className={layout.hidden}> (non lu)</span>}
-                          </strong>
-                          <span className={layout.hint}>{item.time}</span>
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={layout.rowButton}
+                        aria-current={item.id === current?.id}
+                        onClick={() => {
+                          setSelected(item.id);
+                          if (item.unread && item.canAct !== false) void change(`/emails/${item.id}/read`).catch(() => undefined);
+                        }}
+                      >
+                        <span aria-hidden className={css.unreadDot} data-unread={item.unread || undefined} />
+                        <span className={`${layout.text} ${layout.grow}`}>
+                          <span className={layout.between}>
+                            <strong className={css.from} data-unread={item.unread || undefined}>
+                              {item.from}
+                              {item.unread && <span className={layout.hidden}> (non lu)</span>}
+                            </strong>
+                            <span className={layout.hint}>{item.time}</span>
+                          </span>
+                          <span className={layout.ellipsis} data-excerpt>
+                            {item.subject}
+                          </span>
+                          <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
+                            {item.body.replace(/\s+/g, ' ')}
+                          </span>
+                          <span className={layout.inline}>
+                            <Badge
+                              label={EMAIL_CATEGORIES[item.category].tag}
+                              tone={TONE[item.category]}
+                              icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
+                              title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
+                            />
+                            {item.creditor && <Badge label={companyName(item.creditor)} />}
+                            {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace débiteur" tone="teal" />}
+                          </span>
                         </span>
-                        <span className={layout.ellipsis} data-excerpt>
-                          {item.subject}
-                        </span>
-                        <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-                          {item.body.replace(/\s+/g, ' ')}
-                        </span>
-                        <span className={layout.inline}>
-                          <Badge
-                            label={EMAIL_CATEGORIES[item.category].tag}
-                            tone={TONE[item.category]}
-                            icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
-                            title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
-                          />
-                          {item.creditor && <Badge label={companyName(item.creditor)} />}
-                          {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace débiteur" tone="teal" />}
-                        </span>
-                      </span>
-                    </button>
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
               {!state && data && (
                 <Pagination
@@ -340,7 +375,14 @@ export function EmailsPage() {
   );
 }
 
-const AUTO_STATUS = { DELIVERED: ['Distribué', 'info'], OPENED: ['Ouvert', 'success'], FAILED: ['Rejeté', 'danger'] } as const;
+/** What became of an automatic e-mail: delivered only once Resend says so (neither opening nor clicks are followed). */
+const AUTO_STATUS = {
+  PENDING: ['En attente', 'neutral'],
+  SENT: ['Envoyé', 'info'],
+  DELIVERED: ['Distribué', 'success'],
+  UNCERTAIN: ['Incertain', 'warning'],
+  FAILED: ['Rejeté', 'danger'],
+} as const;
 
 interface ListSearch {
   searching: boolean;
@@ -357,7 +399,10 @@ function Drafts({ drafts, searching, onClear, onOpen }: ListSearch & { drafts: E
       toast({ message: 'Le brouillon n’a pas été supprimé. Réessayez.' });
       return;
     }
-    toast({ message: 'Brouillon supprimé.', undo: () => void change('/emails/drafts', { body: item, schema: z.object({ id: z.string() }) }) });
+    toast({
+      message: 'Brouillon supprimé.',
+      undo: () => void change('/emails/drafts', { body: { ...item, creditorId: item.creditor?.id ?? null }, schema: z.object({ id: z.string() }) }),
+    });
   };
   return (
     <section aria-label="Brouillons">
@@ -441,6 +486,8 @@ function Reader({
   /** The answer the cap of contacts stopped (question 241): a message received more than 7 days ago. Nothing has left. */
   const [capped, setCapped] = useState<string | null>(null);
   const [forwarding, setForwarding] = useState(false);
+  /** Why the API refused the answer, said under it; nothing has left. */
+  const [refusal, setRefusal] = useState<string | null>(null);
   const portal = mail.source === 'DEBTOR_PORTAL';
   /** Answered in the space of the debtor; a message written without the access code is answered by e-mail. */
   const inSpace = portal && mail.verified;
@@ -448,8 +495,18 @@ function Reader({
   const unreachable = portal && !mail.verified && !mail.email;
   const canAct = mail.canAct !== false;
   const quotaLeft = sender.hourlyQuota - sender.sentThisHour;
+  /** The account statement goes with an e-mail of a case only (question 240): never in the space, nor without a case. */
+  const statementOffered = !portal && !!mail.caseId;
   const archive = async (archived: boolean) => {
-    await change(`/emails/${mail.id}/archive`, { method: 'PUT', body: { archived } });
+    try {
+      await change(`/emails/${mail.id}/archive`, { method: 'PUT', body: { archived } });
+    } catch (error) {
+      toast({
+        tone: 'danger',
+        message: refusalText(error) ?? (archived ? 'Le message n’a pas été archivé. Réessayez.' : 'Le message n’a pas été remis dans la boîte. Réessayez.'),
+      });
+      return;
+    }
     toast({
       message: archived ? 'Message archivé.' : 'Message remis dans la boîte.',
       undo: () => void change(`/emails/${mail.id}/archive`, { method: 'PUT', body: { archived: !archived } }),
@@ -460,26 +517,37 @@ function Reader({
       title: inSpace ? 'Répondre dans l’espace débiteur ?' : `Envoyer cette réponse à ${mail.from} ?`,
       body: inSpace
         ? 'La réponse apparaît dans l’espace débiteur ; un e-mail l’avertit sans reprendre le contenu.'
-        : 'Le message part de votre boîte OVH avec votre signature ; une copie est ajoutée à l’historique du dossier.',
+        : mail.caseId
+          ? 'Le message part de votre boîte OVH avec votre signature ; une copie est ajoutée à l’historique du dossier.'
+          : 'Le message part de votre boîte OVH avec votre signature.',
       confirmLabel: 'Envoyer',
       details: [
         { k: 'Destinataire', v: inSpace ? `${companyName(mail.debtor)} (espace débiteur)` : emailText(mail.email) },
         ...(inSpace ? [] : [{ k: 'Expéditeur', v: `${fullName(sender.name)} <${emailText(sender.address)}>` }]),
         ...(mail.caseId ? [{ k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` }] : []),
-        ...(statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
+        ...(statementOffered && statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
       ],
-      onConfirm: async () => {
-        try {
-          await post(text);
-        } catch (error) {
-          if (!isContactCap(error)) throw error;
-          setCapped(text);
-        }
-      },
+      onConfirm: () => post(text),
     });
+  /** Sent, or refused with its reason said under the answer (the confirmation closes); an unknown failure keeps it open. */
   const post = async (text: string, capOverride?: string) => {
-    // Said with the answer: whether it starts from the draft of the assistant (its journal, docs/ia.md).
-    await change(`/emails/${mail.id}/replies`, { body: { text, statement, ...(capOverride ? { capOverride } : {}), ...(drafted ? { aiDraft: true } : {}) } });
+    setRefusal(null);
+    try {
+      // Said with the answer: whether it starts from the draft of the assistant (its journal, docs/ia.md).
+      await change(`/emails/${mail.id}/replies`, {
+        body: { text, statement: statementOffered && statement, ...(capOverride ? { capOverride } : {}), ...(drafted ? { aiDraft: true } : {}) },
+      });
+    } catch (error) {
+      if (isContactCap(error)) {
+        setCapped(text);
+        return;
+      }
+      const reason = refusalText(error);
+      if (reason === null) throw error;
+      setCapped(null);
+      setRefusal(reason);
+      return;
+    }
     setCapped(null);
     setReply('');
     setTemplate('');
@@ -508,12 +576,17 @@ function Reader({
   };
   const recategorize = async (category: string) => {
     const before = mail.category;
-    await change(`/emails/${mail.id}/category`, { method: 'PUT', body: { category } });
+    try {
+      await change(`/emails/${mail.id}/category`, { method: 'PUT', body: { category } });
+    } catch (error) {
+      toast({ tone: 'danger', message: refusalText(error) ?? 'La catégorie n’a pas été corrigée. Réessayez.' });
+      return;
+    }
     toast({ message: 'Catégorie corrigée.', undo: () => void change(`/emails/${mail.id}/category`, { method: 'PUT', body: { category: before } }) });
   };
   return (
     <article aria-labelledby="mail-sujet" className={layout.card}>
-      <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)', borderBottom: '1px solid var(--border)' }}>
+      <div className={`${layout.between} ${css.readerBar}`}>
         <span className={layout.inline}>
           {/* To a colleague only, an e-mail received: the space of the debtor keeps its messages with the case. */}
           {canAct && !portal && <Bouton variant="secondary" size="sm" label="Transférer" disabled={forwarding} onPress={() => setForwarding(true)} />}
@@ -532,36 +605,44 @@ function Reader({
           soon={mail.category === 'BOUNCE' ? undefined : soonAt('/appels')}
         />
       </div>
-      <div className={layout.stack} style={{ padding: 'var(--sp-5)' }}>
+      <div className={`${layout.stack} ${css.readerBody}`}>
         {forwarding && (
           <ForwardMessage key={mail.id} mail={mail} from={`${fullName(sender.name)} <${emailText(sender.address)}>`} onClose={() => setForwarding(false)} />
         )}
         <div className={layout.text}>
-          <h2 id="mail-sujet" style={{ margin: 0, fontSize: 'var(--fs-lg)' }}>
+          <h2 id="mail-sujet" className={css.subject}>
             {mail.subject}
           </h2>
-          <span>
-            <strong>{mail.from}</strong>{' '}
-            <span className={layout.muted}>
-              {mail.email && (
-                <>
-                  &lt;
-                  {emailText(mail.email)}
-                  &gt;
-                </>
-              )}
-              {portal && (mail.email ? ' · via l’espace débiteur' : 'via l’espace débiteur')}
+          <div className={css.sender}>
+            {/* The name follows in text: the initials are only a mark. */}
+            <span aria-hidden>
+              <Avatar title={mail.from} size={40} />
             </span>
-          </span>
-          <span className={layout.hint}>
-            {portal ? 'Espace débiteur' : 'À : recouvrement@legarec.fr'} · {mail.date}
-          </span>
+            <span className={layout.text}>
+              <span>
+                <strong>{mail.from}</strong>{' '}
+                <span className={layout.muted}>
+                  {mail.email && (
+                    <>
+                      &lt;
+                      {emailText(mail.email)}
+                      &gt;
+                    </>
+                  )}
+                  {portal && (mail.email ? ' · via l’espace débiteur' : 'via l’espace débiteur')}
+                </span>
+              </span>
+              <span className={layout.hint}>
+                {portal ? 'Espace débiteur' : 'À : recouvrement@legarec.fr'} · {mail.date}
+              </span>
+            </span>
+          </div>
         </div>
         {portal && !mail.verified && (
           <Alerte tone="warning" compact text="Message envoyé sans code d’accès : « non vérifié ». Confirmez l’identité avant de répondre sur le dossier." />
         )}
         {mail.caseId ? (
-          <div className={layout.notice} style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}>
+          <div className={`${layout.notice} ${css.softNotice}`}>
             <span className={layout.between}>
               <span className={layout.text}>
                 <span className={layout.hint}>Dossier lié</span>
@@ -590,14 +671,11 @@ function Reader({
             </span>
           )
         )}
-        <div style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{mail.body}</div>
+        <div className={css.body}>{mail.body}</div>
         {mail.attachment && (
           <span className={layout.inline}>
             <Icone icon="file" />
-            <span className={layout.text}>
-              <strong>{mail.attachment}</strong>
-              <span className={layout.hint}>PDF · 84 Ko</span>
-            </span>
+            <strong>{mail.attachment}</strong>
           </span>
         )}
         {mail.ai?.summary && (
@@ -715,7 +793,7 @@ function Reader({
             />
             {inSpace ? (
               // The portal of payment shows a plain text: no marks there.
-              <Champ label="Votre réponse" type="textarea" rows={6} value={reply} onChange={setReply} />
+              <Champ label="Votre réponse" type="textarea" rows={6} maxLength={PORTAL_TEXT} value={reply} onChange={setReply} />
             ) : (
               <EditeurTexte label="Votre réponse" value={reply} onChange={setReply} />
             )}
@@ -724,7 +802,7 @@ function Reader({
                 what="Cet e-mail"
                 details={[
                   { k: 'Destinataire', v: emailText(mail.email) },
-                  { k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` },
+                  ...(mail.caseId ? [{ k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` }] : []),
                 ]}
                 onOverride={(reason) => post(capped, reason)}
                 onDismiss={() => setCapped(null)}
@@ -735,15 +813,20 @@ function Reader({
                 Brouillon proposé par l’IA : relisez et complétez avant d’envoyer. Les mentions obligatoires sont ajoutées par le modèle.
               </span>
             )}
-            {!inSpace && quotaLeft <= 0 && (
+            {!inSpace && quotaLeft <= QUOTA_WARNING && (
               <Alerte
-                tone="danger"
+                tone={quotaLeft <= 0 ? 'danger' : 'warning'}
                 compact
-                text={`Quota OVH atteint pour ${emailText(sender.address)} (${sender.hourlyQuota} e-mails par heure). Réessayez dans l’heure ; le message est conservé.`}
+                text={
+                  quotaLeft <= 0
+                    ? `Quota OVH atteint pour ${emailText(sender.address)} (${sender.hourlyQuota} e-mails par heure). Réessayez dans l’heure ; le message est conservé.`
+                    : `Encore ${quotaLeft} envois possibles cette heure depuis votre boîte.`
+                }
               />
             )}
+            {refusal && <Alerte tone="danger" compact title="Réponse non envoyée" text={refusal} />}
             <div className={layout.between}>
-              {inSpace ? <span /> : <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
+              {statementOffered ? <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} /> : <span />}
               <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || (!inSpace && quotaLeft <= 0)} onPress={() => send(reply)} />
             </div>
           </div>

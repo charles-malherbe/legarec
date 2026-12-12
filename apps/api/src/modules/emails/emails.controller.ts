@@ -63,6 +63,17 @@ const automaticSubject = (template: string, level: number | null) => {
   const label = AUTOMATIC_LABELS[template] ?? 'relance';
   return level ? `Relance n°${level} — ${label}` : label.charAt(0).toUpperCase() + label.slice(1);
 };
+/** What became of an automatic e-mail: delivered only once Resend says so. */
+const automaticStatus = (sending: { status: string; deliveredAt: Date | null; undeliveredAt: Date | null }) =>
+  sending.status === 'FAILED' || sending.undeliveredAt
+    ? ('FAILED' as const)
+    : sending.deliveredAt
+      ? ('DELIVERED' as const)
+      : sending.status === 'UNCERTAIN'
+        ? ('UNCERTAIN' as const)
+        : sending.status === 'SENT'
+          ? ('SENT' as const)
+          : ('PENDING' as const);
 /** « 3 h 20 », « 45 min »: the time a received message waits for its first answer. */
 const delayOf = (minutes: number | null) => {
   if (minutes === null) return '—';
@@ -80,6 +91,8 @@ interface CaseRow {
   creditor_id: string;
   can_act: boolean;
   due: bigint;
+  /** The SIREN of the debtor, searched from the list of the page; empty for an individual. */
+  siren: string | null;
 }
 interface ThreadRow {
   id: string;
@@ -218,40 +231,103 @@ export class EmailsController {
     const [counts] = await tx.$queryRaw<{ total: number; unread: number; todo: number; delay: number | null }[]>`
       SELECT count(*)::int AS total,
         count(*) FILTER (WHERE v.unread AND v.archived_at IS NULL)::int AS unread,
-        count(*) FILTER (WHERE v.archived_at IS NULL AND (SELECT e.direction FROM exchanges e WHERE e.conversation_id = v.id ORDER BY e.occurred_at DESC, e.id DESC LIMIT 1) = 'IN')::int AS todo,
+        count(*) FILTER (WHERE v.archived_at IS NULL AND v.category IN ('PAYMENT_PLAN', 'DISPUTE', 'BOUNCE'))::int AS todo,
         (SELECT avg(extract(epoch FROM (o.occurred_at - i.occurred_at)) / 60)::float FROM exchanges i
           JOIN LATERAL (SELECT min(x.occurred_at) AS occurred_at FROM exchanges x WHERE x.conversation_id = i.conversation_id AND x.direction = 'OUT' AND x.occurred_at > i.occurred_at) o ON o.occurred_at IS NOT NULL
-          WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '30 days') AS delay
+          WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '7 days') AS delay
       FROM conversations v
       WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')`;
-    const [portalCounts] = await tx.$queryRaw<{ total: number; unread: number; todo: number }[]>`
-      SELECT count(*)::int AS total, count(*) FILTER (WHERE p.unread)::int AS unread, count(*) FILTER (WHERE p.last_side = 'DEBTOR')::int AS todo
-      FROM (SELECT bool_or(m.side = 'DEBTOR' AND m.read_by_staff_at IS NULL) AS unread, (array_agg(m.side ORDER BY m.created_at DESC, m.id DESC))[1]::text AS last_side
+    const [portalCounts] = await tx.$queryRaw<{ total: number; unread: number }[]>`
+      SELECT count(*)::int AS total, count(*) FILTER (WHERE p.unread)::int AS unread
+      FROM (SELECT bool_or(m.side = 'DEBTOR' AND m.read_by_staff_at IS NULL) AS unread
         FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL
         GROUP BY m.case_id HAVING bool_or(m.side = 'DEBTOR')) p`;
     const portal = await this.portalThreads(portalRows, cases, now);
     // Written in the space without the access code: no case, read by the manager alone (PostgreSQL decides).
     const unverified = await this.unverifiedThreads(now);
     const unverifiedUnread = unverified.filter((item) => item.thread.unread).length;
-    const unverifiedTodo = unverified.filter((item) => item.thread.replies.length === 0).length;
     const unread = (counts?.unread ?? 0) + (portalCounts?.unread ?? 0) + unverifiedUnread;
     const drafts = await tx.emailDraft.findMany({
       orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
       take: DRAFTS,
-      select: { id: true, toAddress: true, subject: true, text: true, caseId: true, updatedAt: true },
+      select: { id: true, toAddress: true, subject: true, text: true, caseId: true, creditorId: true, updatedAt: true },
     });
+    const draftCreditorIds = [...new Set(drafts.flatMap((draft) => (!draft.caseId && draft.creditorId ? [draft.creditorId] : [])))];
+    const draftCreditors = new Map(
+      draftCreditorIds.length
+        ? (await tx.creditor.findMany({ where: { id: { in: draftCreditorIds } }, select: { id: true, name: true } })).map((item) => [item.id, item.name])
+        : [],
+    );
     const draftCases = await this.cases([...new Set(drafts.flatMap((draft) => (draft.caseId ? [draft.caseId] : [])))]);
     const sendings = await tx.sending.findMany({
       where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 30 * 86_400_000) } },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: AUTOMATIC,
-      select: { id: true, caseId: true, template: true, level: true, status: true, createdAt: true, sentAt: true, undeliveredAt: true },
+      select: { id: true, caseId: true, template: true, level: true, status: true, createdAt: true, sentAt: true, deliveredAt: true, undeliveredAt: true },
     });
     const sendingCases = await this.cases([...new Set(sendings.map((sending) => sending.caseId))]);
+    // « Envoyés automatiquement · cette semaine »: every e-mail of the last 7 days, the list above aside.
+    const sentThisWeek = await tx.sending.count({ where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 7 * 86_400_000) } } });
     const templates = await tx.messageTemplate.findMany({
       orderBy: { position: 'asc' },
       select: { id: true, use: true, name: true, subject: true, text: true },
     });
+    // Most recent first, as the page lists them.
+    const listed = [
+      ...threads.map((thread) => {
+        const own = exchanges.filter((item) => item.conversationId === thread.id);
+        const received = own.filter((item) => item.direction === 'IN');
+        const last = received[received.length - 1]!;
+        const found = thread.case_id ? cases.get(thread.case_id) : undefined;
+        const sorted = this.emailAi(aiRows, thread, last.id, found, draftsOn);
+        return {
+          at: thread.last_message_at,
+          thread: {
+            id: thread.id,
+            source: 'EMAIL' as const,
+            verified: true,
+            category: sorted.category,
+            recategorized: thread.recategorized,
+            unread: thread.unread,
+            from: thread.counterpart_name || thread.counterpart,
+            email: thread.counterpart,
+            caseId: thread.case_id ?? '',
+            debtor: found?.debtor ?? '',
+            creditor: found?.creditor ?? (thread.creditor_id ? (creditorNames.get(thread.creditor_id) ?? '') : ''),
+            creditorId: found?.creditor_id ?? (thread.creditor_id && creditorNames.has(thread.creditor_id) ? thread.creditor_id : ''),
+            reference: found?.reference ?? '',
+            siren: found?.siren ?? '',
+            due: found ? Number(found.due) : 0,
+            time: listTime(last.occurredAt, now),
+            date: fullDate.format(last.occurredAt),
+            subject: last.subject || thread.subject,
+            body: last.text,
+            attachment: last.attachmentName,
+            archived: thread.archived,
+            canAct: thread.can_act,
+            replies: own
+              .filter((item) => item.direction === 'OUT' && item.occurredAt >= received[0]!.occurredAt)
+              .map((item) => ({
+                id: item.id,
+                text: item.text,
+                status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
+                when: ago(item.occurredAt, now),
+              })),
+            ai: sorted.ai,
+          },
+        };
+      }),
+      ...portal,
+      ...unverified,
+    ]
+      .sort((a, b) => b.at.getTime() - a.at.getTime())
+      .slice(0, SHOWN)
+      .map((item) => item.thread);
+    // « À traiter » as the tab of the page: a payment plan asked, a dispute or a bounce, still in the inbox; the category
+    // proposed by the assistant counts as the list shows it.
+    const TODO = new Set<EmailThread['category']>(['PAYMENT_PLAN', 'DISPUTE', 'BOUNCE']);
+    const proposedTodo = listed.filter((item) => item.source === 'EMAIL' && !item.archived && item.ai?.categoryProposed && TODO.has(item.category)).length;
+    const portalTodo = listed.filter((item) => item.source === 'DEBTOR_PORTAL' && TODO.has(item.category)).length;
     return {
       sender: {
         name: `${user.firstName} ${user.lastName.toLocaleUpperCase('fr-FR')}`,
@@ -264,56 +340,9 @@ export class EmailsController {
         sentThisHour: box?.sent_this_hour ?? 0,
         hourlyQuota: HOURLY_QUOTA,
       },
-      syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : 0,
-      threads: [
-        ...threads.map((thread) => {
-          const own = exchanges.filter((item) => item.conversationId === thread.id);
-          const received = own.filter((item) => item.direction === 'IN');
-          const last = received[received.length - 1]!;
-          const found = thread.case_id ? cases.get(thread.case_id) : undefined;
-          const sorted = this.emailAi(aiRows, thread, last.id, found, draftsOn);
-          return {
-            at: thread.last_message_at,
-            thread: {
-              id: thread.id,
-              source: 'EMAIL' as const,
-              verified: true,
-              category: sorted.category,
-              recategorized: thread.recategorized,
-              unread: thread.unread,
-              from: thread.counterpart_name || thread.counterpart,
-              email: thread.counterpart,
-              caseId: thread.case_id ?? '',
-              debtor: found?.debtor ?? '',
-              creditor: found?.creditor ?? (thread.creditor_id ? (creditorNames.get(thread.creditor_id) ?? '') : ''),
-              creditorId: found?.creditor_id ?? (thread.creditor_id && creditorNames.has(thread.creditor_id) ? thread.creditor_id : ''),
-              reference: found?.reference ?? '',
-              due: found ? Number(found.due) : 0,
-              time: listTime(last.occurredAt, now),
-              date: fullDate.format(last.occurredAt),
-              subject: last.subject || thread.subject,
-              body: last.text,
-              attachment: last.attachmentName,
-              archived: thread.archived,
-              canAct: thread.can_act,
-              replies: own
-                .filter((item) => item.direction === 'OUT' && item.occurredAt >= received[0]!.occurredAt)
-                .map((item) => ({
-                  id: item.id,
-                  text: item.text,
-                  status: item.state === 'FAILED' ? ('FAILED' as const) : ('SENT' as const),
-                  when: ago(item.occurredAt, now),
-                })),
-              ai: sorted.ai,
-            },
-          };
-        }),
-        ...portal,
-        ...unverified,
-      ]
-        .sort((a, b) => b.at.getTime() - a.at.getTime())
-        .slice(0, SHOWN)
-        .map((item) => item.thread),
+      // Never read yet: said as such, never « 0 min ».
+      syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : null,
+      threads: listed,
       total: (counts?.total ?? 0) + (portalCounts?.total ?? 0) + unverified.length,
       drafts: drafts.map((draft) => {
         const found = draft.caseId ? draftCases.get(draft.caseId) : undefined;
@@ -324,6 +353,11 @@ export class EmailsController {
           text: draft.text,
           caseId: draft.caseId,
           recipient: found?.can_act ? { name: found.debtor, reference: found.reference } : null,
+          // Outside any case, the creditor whose contact was picked (07/12/2026), as long as the author still reads it.
+          creditor:
+            !draft.caseId && draft.creditorId && draftCreditors.has(draft.creditorId)
+              ? { id: draft.creditorId, name: draftCreditors.get(draft.creditorId)! }
+              : null,
           updated: ago(draft.updatedAt, now),
         };
       }),
@@ -340,16 +374,16 @@ export class EmailsController {
             creditor: found.creditor,
             subject: automaticSubject(sending.template, sending.level),
             when: ago(sending.sentAt ?? sending.createdAt, now),
-            status: sending.status === 'FAILED' || sending.undeliveredAt ? ('FAILED' as const) : ('DELIVERED' as const),
+            status: automaticStatus(sending),
           },
         ];
       }),
       folders: { inbox: unread, drafts: drafts.length, automatic: sendings.length },
       stats: {
         unread,
-        todo: (counts?.todo ?? 0) + (portalCounts?.todo ?? 0) + unverifiedTodo,
+        todo: (counts?.todo ?? 0) + proposedTodo + portalTodo,
         delay: delayOf(counts?.delay ?? null),
-        automatic: sendings.length,
+        automatic: sentThisWeek,
       },
     };
   }
@@ -362,7 +396,10 @@ export class EmailsController {
   async saveDraft(@Body({ schema: bodies['POST /emails/drafts'] }) body: In<'POST /emails/drafts'>): Promise<{ id: string }> {
     const { tx } = this.database;
     const caseId = body.caseId || null;
-    const creditorId = caseId ? (await this.actingOn(caseId)).creditorId : null;
+    // A case is filed with its own creditor; outside a case, the creditor whose contact was picked, among those the author reads.
+    if (caseId && body.creditorId) throw invalid({ creditorId: 'Un message de dossier est déjà rattaché au créancier du dossier.' });
+    if (!caseId && body.creditorId && !(await tx.creditor.findFirst({ where: { id: body.creditorId }, select: { id: true } }))) throw notFound();
+    const creditorId = caseId ? (await this.actingOn(caseId)).creditorId : (body.creditorId ?? null);
     const data = { toAddress: body.to, subject: body.subject, text: body.text, caseId, creditorId };
     // Only the author's own drafts are seen: another identifier makes a new one.
     if (body.id) {
@@ -883,6 +920,7 @@ export class EmailsController {
             creditor: found.creditor,
             creditorId: found.creditor_id,
             reference: found.reference,
+            siren: found.siren ?? '',
             due: Number(found.due),
             time: listTime(last.createdAt, now),
             date: fullDate.format(last.createdAt),
@@ -953,7 +991,7 @@ export class EmailsController {
   private async cases(ids: string[]): Promise<Map<string, CaseRow>> {
     if (!ids.length) return new Map();
     const rows = await this.database.tx.$queryRaw<CaseRow[]>`
-      SELECT c.id, c.reference, d.name AS debtor, k.name AS creditor, c.creditor_id, app.can_act_on_case(c.officer_id) AS can_act,
+      SELECT c.id, c.reference, d.name AS debtor, d.siren, k.name AS creditor, c.creditor_id, app.can_act_on_case(c.officer_id) AS can_act,
         coalesce((SELECT sum(i.principal_cents - i.principal_paid_cents) FROM case_invoices i WHERE i.case_id = c.id), 0)::bigint AS due
       FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
       WHERE c.id = ANY(${ids}::uuid[])`;

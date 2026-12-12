@@ -249,6 +249,8 @@ export const emailThread = z.object({
   creditor: z.string(),
   creditorId: z.string(),
   reference: z.string(),
+  /** The SIREN of the debtor of the case, searched from the list; empty without a case or for an individual. */
+  siren: z.string().optional(),
   due: cents,
   time: z.string(),
   date: z.string(),
@@ -282,6 +284,8 @@ export const emailDraft = z.object({
   caseId: z.string().nullable(),
   /** Case of the draft, as long as its author may still act on it. */
   recipient: z.object({ name: z.string(), reference: z.string() }).nullable().optional(),
+  /** Outside any case, the creditor whose contact was picked (07/12/2026). */
+  creditor: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   updated: z.string(),
 });
 export type EmailDraft = z.infer<typeof emailDraft>;
@@ -293,7 +297,8 @@ export const automaticEmail = z.object({
   creditor: z.string(),
   subject: z.string(),
   when: z.string(),
-  status: z.enum(['DELIVERED', 'OPENED', 'FAILED']),
+  /** Delivered only once Resend says so; neither opening nor clicks are followed. */
+  status: z.enum(['PENDING', 'SENT', 'DELIVERED', 'UNCERTAIN', 'FAILED']),
 });
 /** The colleagues a message may be forwarded to: those who may read its case (or all the team, for one without a case). */
 export const forwardRecipients = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), address: z.string() })) });
@@ -315,7 +320,8 @@ export const mailboxData = z.object({
     sentThisHour: z.number().int(),
     hourlyQuota: z.number().int(),
   }),
-  syncedMinutesAgo: z.number().int(),
+  /** Null while the mailbox has never been read. */
+  syncedMinutesAgo: z.number().int().nullable(),
   threads: z.array(emailThread),
   total: z.number().int(),
   folders: z.object({ inbox: z.number().int(), drafts: z.number().int(), automatic: z.number().int() }),
