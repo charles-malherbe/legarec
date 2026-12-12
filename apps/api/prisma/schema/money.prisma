@@ -166,10 +166,63 @@ model PaymentPlan {
   requester    User           @relation("planRequester", fields: [requestedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
   approvals    PlanApproval[]
   installments Installment[]
+  signatureCodes PlanSignatureCode[]
+  signatures   PlanSignature[]
 
   @@unique([id, caseId], map: "payment_plans_id_case_id_key")
   @@index([status], map: "payment_plans_status")
   @@map("payment_plans")
+}
+
+/// A one-time code of signature (question 449): drawn by the worker when it leaves, kept as a keyed digest only.
+model PlanSignatureCode {
+  id                String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  planId            String    @map("plan_id") @db.Uuid
+  caseId            String    @map("case_id") @db.Uuid
+  creditorId        String    @map("creditor_id") @db.Uuid
+  contactId         String    @map("contact_id") @db.Uuid
+  channel           String
+  destinationMasked String    @map("destination_masked")
+  codeHmac          Bytes?    @map("code_hmac")
+  attempts          Int       @default(0)
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(3)
+  verifiedAt        DateTime? @map("verified_at") @db.Timestamptz(3)
+  usedAt            DateTime? @map("used_at") @db.Timestamptz(3)
+  closedAt          DateTime? @map("closed_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  case Case        @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  plan PaymentPlan @relation(fields: [planId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([planId, createdAt(sort: Desc)], map: "plan_signature_codes_plan")
+  @@map("plan_signature_codes")
+}
+
+/// The signature of a plan by its debtor (question 449). Append-only: its seal and its signed PDF are written once each.
+model PlanSignature {
+  id                    String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  planId                String   @unique @map("plan_id") @db.Uuid
+  caseId                String   @map("case_id") @db.Uuid
+  creditorId            String   @map("creditor_id") @db.Uuid
+  signerName            String   @map("signer_name")
+  signedAt              DateTime @default(dbgenerated("clock_timestamp()")) @map("signed_at") @db.Timestamptz(3)
+  ip                    String?  @db.Inet
+  userAgent             String   @map("user_agent")
+  codeChannel           String   @map("code_channel")
+  codeDestinationMasked String   @map("code_destination_masked")
+  consentText           String   @map("consent_text")
+  consentVersion        String   @map("consent_version")
+  documentId            String   @map("document_id") @db.Uuid
+  documentSha256        String   @map("document_sha256")
+  seal                  Bytes?
+  signedDocumentId      String?  @map("signed_document_id") @db.Uuid
+
+  case Case        @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
+  plan PaymentPlan @relation(fields: [planId, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([caseId], map: "plan_signatures_case")
+  @@map("plan_signatures")
 }
 
 model PlanApproval {

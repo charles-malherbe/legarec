@@ -50,6 +50,7 @@ enum SecretName {
   MAILBOX_SECRETS_KEY
   ACCESS_CODE_KEY
   LOOKUP_KEY
+  PLAN_SEAL_KEY
 
   @@map("secret_name")
 }

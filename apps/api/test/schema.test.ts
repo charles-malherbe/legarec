@@ -185,6 +185,8 @@ describe('rights of the roles that face the outside', () => {
       'creditor_requests SELECT (answer, answered_at, case_id, created_at, creditor_id, id, state, text, topic)',
       'creditors SELECT (id, name, siren, status)',
       'debtors SELECT (id, kind, name, siren)',
+      // Who signed the plans of its cases, when, and the signed PDF (question 449).
+      'plan_signatures SELECT (case_id, code_channel, creditor_id, id, plan_id, signed_at, signed_document_id, signer_name)',
       'insolvency_notices SELECT (id, judged_on, kind, nature, published_on)',
       ...IDEMPOTENCY,
       'users SELECT (creditor_id, email, first_name, id, last_name, role, status)',
@@ -222,6 +224,7 @@ describe('rights of the roles that face the outside', () => {
       'documents SELECT (case_id, category, created_at, creditor_id, id, kind, original_name, scan_status, size_bytes, source, title)',
       'portal_message_attachments SELECT (case_id, creditor_id, document_id, id, message_id)',
       'portal_messages SELECT (case_id, created_at, creditor_id, id, read_by_debtor_at, read_by_staff_at, request_kind, side, text)',
+      'plan_signatures SELECT (case_id, code_channel, creditor_id, id, plan_id, signed_at, signed_document_id, signer_name)',
       'receipts SELECT (case_id, creditor_id, document_id, id, issued_at, number, payment_id)',
     ],
   };
@@ -265,6 +268,8 @@ describe('rights of the roles inside', () => {
       'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, title, updated_at)',
       'scheduled_reports UPDATE (active, frequency, recipients, title, updated_at)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
+      // The proof of a signature (question 449), never the digest of a code.
+      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
       'support_tickets SELECT (created_at, id, message, number, status, subject, user_id)',
       'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
@@ -399,6 +404,11 @@ describe('rights of the roles inside', () => {
       'insolvency_notices SELECT (bodacc_id, court, family, id, judged_on, kind, nature, published_on, recorded_at, siren, url)',
     ],
     legarec_worker: [
+      // The code of a signature, drawn when it leaves (question 449); the signed PDF, written once.
+      'plan_signature_codes SELECT (case_id, channel, closed_at, code_hmac, contact_id, creditor_id, expires_at, id, plan_id, sent_at, used_at)',
+      'plan_signature_codes UPDATE (code_hmac, sent_at)',
+      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
+      'plan_signatures UPDATE (signed_document_id)',
       // The links leave with the e-mails that it sends, and are kept nowhere.
       'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
       'auth_tokens SELECT (id, purpose, used_at, user_id)',
@@ -789,7 +799,7 @@ describe('rights of the roles inside', () => {
       'payment_allocations INSERT (amount_cents, case_id, component, creditor_id, invoice_id, payment_id, reverses_id)',
       'payment_allocations SELECT (amount_cents, case_id, component, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans INSERT (case_id, creditor_id, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, requested_by, status, threshold_months, total_cents)',
-      'payment_plans SELECT (case_id, creditor_id, document_sha256, id, months, requested_by, status, total_cents, version)',
+      'payment_plans SELECT (case_id, creditor_id, document_id, document_sha256, id, months, requested_by, status, total_cents, version)',
       'payment_plans UPDATE (accepted_at, accepted_ip, status, version)',
       'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
       'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
@@ -799,7 +809,14 @@ describe('rights of the roles inside', () => {
       'plan_approvals UPDATE (decided_at, decided_by, decision, on_behalf_of_id, reason)',
       'receipts INSERT (case_id, creditor_id, id, number, payment_id)',
       'receipts SELECT (document_id, id, payment_id)',
-      'case_contacts SELECT (case_id, created_at, creditor_id, id, invalidated_at, kind, label, status, value, value_normalized)',
+      'case_contacts SELECT (case_id, created_at, creditor_id, id, invalidated_at, is_primary, kind, label, status, value, value_normalized)',
+      // The signature of a plan (question 449): its codes and its proof, written by the functions of the debtor alone.
+      'plan_signature_codes INSERT (case_id, channel, contact_id, creditor_id, destination_masked, expires_at, plan_id)',
+      'plan_signature_codes SELECT (*)',
+      'plan_signature_codes UPDATE (attempts, closed_at, used_at, verified_at)',
+      'plan_signatures INSERT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, ip, plan_id, signer_name, user_agent)',
+      'plan_signatures SELECT (*)',
+      'plan_signatures UPDATE (seal)',
       'conversations INSERT (case_id, counterpart, counterpart_name, creditor_id, id, kind, mailbox_id, subject, unread)',
       'conversations SELECT (case_id, counterpart, creditor_id, id, kind, mailbox_id, subject)',
       'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
@@ -823,6 +840,10 @@ describe('rights of the roles inside', () => {
     ],
     // What a case and its debtor hold, and the pieces of accounting ten years old: erased by the forget_* functions only.
     legarec_forgetter: [
+      'plan_signature_codes DELETE (*)',
+      'plan_signature_codes SELECT (case_id)',
+      'plan_signatures DELETE (*)',
+      'plan_signatures SELECT (case_id)',
       'billing_pdfs DELETE (*)',
       'billing_pdfs SELECT (document_id)',
       'ai_suggestions DELETE (*)',
@@ -1039,7 +1060,8 @@ describe('rights on the functions', () => {
     ),
     ...['renew_internal_key', 'access_code', 'first_access_code', 'renew_access_code'].map((name) => [name, ['staff']] as [string, string[]]),
     // What they read is encrypted with a key that is not in the database.
-    ...['internal_key', 'first_internal_key'].map((name) => [name, ['staff', 'worker']] as [string, string[]]),
+    // PLAN_SEAL_KEY for the debtor who signs (question 449): the functions refuse it any other key.
+    ...['internal_key', 'first_internal_key'].map((name) => [name, ['debtor', 'staff', 'worker']] as [string, string[]]),
     // The two keys of the bucket of the documents, for whoever handles a file.
     ['storage_keys', ['debtor', 'partner', 'staff', 'worker']],
     // The settings of the services (07/12/2026), for whoever handles a file or the AI: those keys alone, never a secret.
@@ -1221,7 +1243,15 @@ describe('rights on the functions', () => {
     ...['remittance_core', 'remittance_sources', 'remittance_summary', 'note_settlement'].map((name) => [name, []] as [string, string[]]),
     ...['creditor_decide_plan', 'creditor_upload', 'creditor_deposit'].map((name) => [name, ['partner']] as [string, string[]]),
     ['staff_deposit', ['staff']],
-    ...['debtor_accept_plan', 'debtor_file', 'debtor_invoice_file'].map((name) => [name, ['debtor']] as [string, string[]]),
+    ...['debtor_file', 'debtor_invoice_file'].map((name) => [name, ['debtor']] as [string, string[]]),
+    // « Signer l'échéancier » (question 449): the acceptance without a code is closed.
+    ['debtor_accept_plan', []],
+    ...['debtor_plan_destinations', 'debtor_plan_code', 'debtor_check_plan_code', 'debtor_sign_plan', 'seal_plan_signature'].map(
+      (name) => [name, ['debtor']] as [string, string[]],
+    ),
+    ...['debtor_proposed_plan', 'plan_code_contact', 'mask_contact', 'require_plan_seal', 'keep_plan_signature', 'forget_plan_signatures'].map(
+      (name) => [name, []] as [string, string[]],
+    ),
     ['queue_plan_pdf', []],
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
       (name) => [name, []] as [string, string[]],
@@ -1288,6 +1318,8 @@ describe('rights on the functions', () => {
       'tell_email_trouble',
       'ai_journal_export',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
+      // « Signer l'échéancier » (question 449).
+      'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',

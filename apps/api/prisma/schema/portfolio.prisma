@@ -284,6 +284,8 @@ model Case {
   receipts Receipt[]
   plans    PaymentPlan[]
   approvals PlanApproval[]
+  planSignatureCodes PlanSignatureCode[]
+  planSignatures PlanSignature[]
   installments Installment[]
   documents Document[]
   portalMessages PortalMessage[]
