@@ -54,13 +54,18 @@ export async function firmSigner(tx: Transaction) {
  */
 @Injectable()
 export class FirmSignatures {
+  /** On the disk of the server, like the logo, never in the bucket (12/12/2026). */
+  private readonly storage: Storage;
+
   constructor(
     @Inject(Database) private readonly database: Database,
-    @Inject(Storage) private readonly storage: Storage,
+    @Inject(Storage) shared: Storage,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Vault) private readonly vault: Vault,
-  ) {}
+  ) {
+    this.storage = shared.serverOnly();
+  }
 
   async view(): Promise<FirmSignature> {
     const { tx } = this.database;
