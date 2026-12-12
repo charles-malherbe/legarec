@@ -73,8 +73,18 @@ export class PortalService {
           where: { liftedAt: null },
           select: { notice: { select: { kind: true, nature: true, judgedOn: true, publishedOn: true } } },
         },
+        // The plan its debtor signed online (question 450): what the creditor may read of it, never the address nor the browser.
+        planSignatures: { orderBy: { signedAt: 'desc' }, take: 1, select: { signerName: true, signedAt: true, signedDocumentId: true } },
       },
     });
+  }
+
+  /** The signed PDFs this creditor reads: shared with it by app.share_signed_plan, on its own cases (policy `partner_read`). */
+  private async sharedOf(rows: Awaited<ReturnType<PortalService['rows']>>): Promise<Set<string>> {
+    const ids = rows.flatMap((row) => row.planSignatures.flatMap((signature) => (signature.signedDocumentId ? [signature.signedDocumentId] : [])));
+    if (!ids.length) return new Set();
+    const shared = await this.database.tx.document.findMany({ where: { id: { in: ids } }, select: { id: true } });
+    return new Set(shared.map((document) => document.id));
   }
 
   /**
@@ -97,7 +107,7 @@ export class PortalService {
     };
   }
 
-  private caseOf(row: Awaited<ReturnType<PortalService['rows']>>[number]): PortalCase {
+  private caseOf(row: Awaited<ReturnType<PortalService['rows']>>[number], shared: Set<string>): PortalCase {
     const recovered = row.payments.filter((payment) => payment.status !== 'BOUNCED').reduce((sum, payment) => sum + payment.amountCents, 0);
     const [last] = row.events;
     return {
@@ -113,11 +123,21 @@ export class PortalService {
       last: last ? `${last.title} · ${short(dayOf(last.occurredAt))}` : 'Dossier ouvert',
       steps: row.events.map((event) => ({ title: event.title, date: dayOf(event.occurredAt) })),
       insolvency: this.insolvencyOf(row),
+      signedPlan: this.signedPlanOf(row, shared),
     };
   }
 
+  private signedPlanOf(row: Awaited<ReturnType<PortalService['rows']>>[number], shared: Set<string>): PortalCase['signedPlan'] {
+    const [signature] = row.planSignatures;
+    if (!signature || row.anonymizedAt) return null;
+    const document = signature.signedDocumentId && shared.has(signature.signedDocumentId) ? signature.signedDocumentId : null;
+    return { signedAt: signature.signedAt.toISOString(), signer: signature.signerName, document };
+  }
+
   async cases(): Promise<z.infer<typeof portalCases>> {
-    const items = (await this.rows()).map((row) => this.caseOf(row));
+    const rows = await this.rows();
+    const shared = await this.sharedOf(rows);
+    const items = rows.map((row) => this.caseOf(row, shared));
     const counts: Record<string, number> = {};
     for (const item of items) counts[item.status] = (counts[item.status] ?? 0) + 1;
     return { items, counts };
@@ -126,7 +146,7 @@ export class PortalService {
   async detail(id: string): Promise<PortalCase> {
     const row = (await this.rows()).find((item) => item.id === id);
     if (!row) throw notFound();
-    return this.caseOf(row);
+    return this.caseOf(row, await this.sharedOf([row]));
   }
 
   /** The plans that wait for the creditor, and those it decided lately. */

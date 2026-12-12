@@ -218,6 +218,8 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
             });
             const { count: written } = await tx.planSignature.updateMany({ where: { id, signedDocumentId: null }, data: { signedDocumentId: document.id } });
             if (!written) throw new GiveUp('ALREADY_WRITTEN');
+            // Shared with the creditor of the case at once (question 450): it reads it in its portal.
+            await tx.$executeRaw`SELECT app.share_signed_plan(${id}::uuid)`;
             await tx.$queryRaw`SELECT app.enqueue('email', 'plan-signed-email', ${JSON.stringify({ signature: id })}::jsonb, ${`plan-signed-email:${id}`}, NULL::timestamptz)`;
           });
         } catch (error) {

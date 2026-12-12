@@ -161,6 +161,30 @@ it('shows on its case the collective procedure of the debtor, with the day to de
   await userEvent.click(screen.getByRole('button', { name: /^Bâtiplus SAS/ }));
   expect(detail.queryByText('Le débiteur fait l’objet d’une procédure collective')).toBeNull();
 });
+it('shows on its case the plan its debtor signed online, and gives the signed PDF (question 450)', async () => {
+  const saved: string[] = [];
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  };
+  URL.createObjectURL = () => 'blob:demo';
+  URL.revokeObjectURL = () => undefined;
+  try {
+    openAs('cb', '/dossiers');
+    await userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/ }));
+    const detail = within(screen.getByRole('complementary', { name: 'Détail du dossier' }));
+    expect(detail.getByRole('heading', { name: 'Échéancier signé' })).toBeVisible();
+    expect(detail.getByText('Signé en ligne le 03/10/2026 à 14:32 par Hélène Garnier.')).toBeVisible();
+    await userEvent.click(detail.getByRole('button', { name: 'Télécharger l’échéancier signé' }));
+    await waitFor(() => expect(saved).toEqual(['document.pdf']));
+    await userEvent.click(screen.getByRole('button', { name: /^Bâtiplus SAS/ }));
+    expect(detail.queryByRole('heading', { name: 'Échéancier signé' })).toBeNull();
+  } finally {
+    HTMLAnchorElement.prototype.click = click;
+  }
+  // Another creditor never gets it.
+  expect((await call('pr', '/portal/documents/o5/file')).status).toBe(404);
+});
 it('creates nothing before the confirmation of an import', async () => {
   openAs('cb', '/depot');
   await userEvent.click(await screen.findByRole('tab', { name: 'En lot (CSV ou Excel)' }));

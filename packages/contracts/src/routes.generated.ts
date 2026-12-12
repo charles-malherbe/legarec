@@ -13604,6 +13604,12 @@ export interface operations {
                                 /** Format: date */
                                 claimDeadline: string | null;
                             } | null;
+                            signedPlan: {
+                                /** Format: date-time */
+                                signedAt: string;
+                                signer: string;
+                                document: string | null;
+                            } | null;
                         }[];
                         counts: {
                             [key: string]: number;
@@ -13653,6 +13659,12 @@ export interface operations {
                             publishedOn: string;
                             /** Format: date */
                             claimDeadline: string | null;
+                        } | null;
+                        signedPlan: {
+                            /** Format: date-time */
+                            signedAt: string;
+                            signer: string;
+                            document: string | null;
                         } | null;
                     };
                 };

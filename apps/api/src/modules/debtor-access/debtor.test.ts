@@ -1,4 +1,4 @@
-import { debtorCase, debtorSession } from '@legarec/contracts';
+import { debtorCase, debtorSession, portalCase, portalDocuments } from '@legarec/contracts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -30,9 +30,9 @@ const siren = (): string => {
   }
 };
 /** A company with a case announced, held by the manager; its code drawn as a colleague shows it. */
-const debtorWithCode = async (kind: 'COMPANY' | 'INDIVIDUAL' = 'COMPANY', announced = true) => {
+const debtorWithCode = async (kind: 'COMPANY' | 'INDIVIDUAL' = 'COMPANY', announced = true, creditorId?: string) => {
   const number = kind === 'COMPANY' ? siren() : null;
-  const [creditor] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Matériaux Delta') RETURNING id");
+  const [creditor] = creditorId ? [{ id: creditorId }] : await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Matériaux Delta') RETURNING id");
   const [debtor] = await rows<{ id: string }>('INSERT INTO debtors (kind, name, siren) VALUES ($1, $2, $3) RETURNING id', [
     kind,
     `Débiteur ${reference}`,
@@ -522,7 +522,8 @@ describe('the plan proposed to the debtor (question 76)', () => {
 
   it('is written once in PDF, downloaded, then signed by a one-time code as it was read (question 449)', async () => {
     network = `10.${randomBytes(3).join('.')}`;
-    const found = await debtorWithCode();
+    // A case of creditor A, so that its portal can be read (question 450).
+    const found = await debtorWithCode('COMPANY', true, test.s.creditorA);
     const cookie = cookieOf(await access(found.siren!, found.code))!;
     await fillFirm();
     const before = debtorCase.parse((await asDebtor(cookie, `/cases/${found.caseId}`)).body);
@@ -658,6 +659,12 @@ describe('the plan proposed to the debtor (question 76)', () => {
       `SET session_replication_role = replica; UPDATE plan_signatures SET signer_name = 'Marc Lefèvre' WHERE id = '${signature!.id}'; SET session_replication_role = origin`,
     );
 
+    // Its creditor reads when and by whom, never the address, the browser nor where the code went; no PDF yet.
+    const portal = async (as: string) => staff.call('GET', `/partner/portal/cases/${found.caseId}`, { as });
+    const told = portalCase.parse((await portal('partnerA')).body).signedPlan;
+    expect(told).toEqual({ signedAt: expect.any(String), signer: 'Marc Lefèvre', document: null });
+    expect((await portal('partnerB')).status).toBe(404);
+
     // The signed PDF, then its confirmation, the PDF joined, to the address of the case.
     const after = startMailWorker(staff);
     await rows("UPDATE outbox SET done_at = now() WHERE name NOT IN ('plan-signed', 'plan-signed-email') AND done_at IS NULL");
@@ -680,6 +687,29 @@ describe('the plan proposed to the debtor (question 76)', () => {
     expect(after.planMails[0]!.message).toMatchObject({ to: 'compta@exemple.fr', subject: `Échéancier signé : dossier ${found.reference}` });
     expect(after.planMails[0]!.attachments.map((item) => item.filename)).toEqual(['echeancier-signe.pdf']);
     expect((await asDebtor(cookie, `/cases/${found.caseId}/plan/file`)).status).toBe(200);
+
+    // Shared with its creditor at once (question 450): on its case, in « Relevés et rapports », downloaded by it alone.
+    const [written] = await rows<{ id: string }>('SELECT signed_document_id AS id FROM plan_signatures WHERE id = $1', [signature!.id]);
+    expect(portalCase.parse((await portal('partnerA')).body).signedPlan).toMatchObject({ signer: 'Marc Lefèvre', document: written!.id });
+    expect(portalDocuments.parse((await staff.call('GET', '/partner/portal/documents', { as: 'partnerA' })).body).items.map((item) => item.id)).toContain(
+      written!.id,
+    );
+    expect(portalDocuments.parse((await staff.call('GET', '/partner/portal/documents', { as: 'partnerB' })).body).items.map((item) => item.id)).not.toContain(
+      written!.id,
+    );
+    expect((await staff.call('GET', `/partner/portal/documents/${written!.id}/file`, { as: 'partnerA' })).status).toBe(200);
+    expect((await staff.call('GET', `/partner/portal/documents/${written!.id}/file`, { as: 'partnerB' })).status).toBe(404);
+    // For the worker alone.
+    expect(
+      await rows(
+        "SELECT r AS role, has_function_privilege(r, 'app.share_signed_plan(uuid)', 'EXECUTE') AS can FROM unnest(ARRAY['legarec_worker', 'legarec_staff', 'legarec_partner', 'legarec_debtor']) r",
+      ),
+    ).toEqual([
+      { role: 'legarec_worker', can: true },
+      { role: 'legarec_staff', can: false },
+      { role: 'legarec_partner', can: false },
+      { role: 'legarec_debtor', can: false },
+    ]);
   });
 
   it('closes a code at the fifth wrong one, and refuses one expired', async () => {

@@ -1256,6 +1256,8 @@ describe('rights on the functions', () => {
     ...['debtor_plan_destinations', 'debtor_plan_code', 'debtor_check_plan_code', 'debtor_sign_plan', 'seal_plan_signature'].map(
       (name) => [name, ['debtor']] as [string, string[]],
     ),
+    // The signed PDF shared with the creditor, by the worker alone (question 450).
+    ['share_signed_plan', ['worker']],
     ...['debtor_proposed_plan', 'plan_code_contact', 'mask_contact', 'require_plan_seal', 'keep_plan_signature', 'forget_plan_signatures'].map(
       (name) => [name, []] as [string, string[]],
     ),
@@ -1326,7 +1328,7 @@ describe('rights on the functions', () => {
       'ai_journal_export',
       'debtor_accept_plan debtor_file debtor_invoice_file queue_plan_pdf',
       // « Signer l'échéancier » (question 449).
-      'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures',
+      'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures share_signed_plan',
       'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
