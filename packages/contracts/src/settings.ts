@@ -78,6 +78,8 @@ export const INTERNAL_SECRETS = {
   MAILBOX_SECRETS_KEY: 'Boîtes OVH (chiffrement des mots de passe)',
   ACCESS_CODE_KEY: 'Codes d’accès (chiffrement)',
   LOOKUP_KEY: 'Liens et identifiants (empreintes)',
+  /** Seals each signature of a plan and digests its one-time codes (question 449). */
+  PLAN_SEAL_KEY: 'Échéanciers signés (scellement)',
 } as const;
 export type InternalSecret = keyof typeof INTERNAL_SECRETS;
 const names = <T extends object>(of: T) => Object.keys(of) as [keyof T & string, ...(keyof T & string)[]];

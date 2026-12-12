@@ -34,6 +34,8 @@ export const debtorLink = z.object({ identifier: z.object({ kind: z.enum(['SIREN
 export const codeBySms = z.object({ requested: z.literal(true) });
 
 const tone = z.enum(['neutral', 'info', 'success', 'warning', 'danger', 'violet']);
+/** The channel of a code of signature (question 449). */
+export const signatureChannel = z.enum(['SMS', 'EMAIL']);
 export const debtorCaseSummary = z.object({
   id: z.string(),
   reference: z.string(),
@@ -84,8 +86,15 @@ export const debtorCase = debtorCaseSummary.extend({
       acceptedOn: z.string().nullable(),
       total: cents,
       method: z.enum(['TRANSFER', 'CHEQUE']),
-      /** Fingerprint of its PDF, once written: the very file the debtor accepts. */
+      /** Fingerprint of its PDF, once written: the very file the debtor signs. */
       fingerprint: z.string().nullable(),
+      /** « Signer l'échéancier » (question 449): when it was signed, to the second (ISO), and the name typed; null otherwise. */
+      signedAt: z.string().nullable(),
+      signer: z.string().nullable(),
+      /** The signed PDF (the plan and its « Certificat de signature ») is written: it can be downloaded. */
+      signedFile: z.boolean(),
+      /** Where a code of signature may be sent, masked: one per channel, while the plan is proposed. */
+      destinations: z.array(z.object({ channel: signatureChannel, destination: z.string() })),
       installments: z.array(z.object({ number: z.number().int(), dueOn: z.string(), amount: cents, status: installmentStatus })),
     })
     .nullable(),
@@ -94,8 +103,24 @@ export const debtorCase = debtorCaseSummary.extend({
   contact: z.object({ phone: z.string(), hours: z.string() }),
 });
 export type DebtorCase = z.infer<typeof debtorCase>;
-/** « Accepter cet échéancier »: what the debtor was shown. Anything changed since, and nothing is accepted. */
+/** The former « Accepter cet échéancier »: its route answers 410 `GONE` since the signature (question 449). */
 export const planAcceptance = z.object({
+  fingerprint: z.string().regex(/^[0-9a-f]{64}$/u),
+  total: z.number().int().min(1).max(2_000_000_000),
+  months: z.number().int().min(1).max(60),
+});
+/** The text the debtor ticks before signing, and its version, kept with each signature (question 449). */
+export const PLAN_CONSENT = { text: 'J’ai lu l’échéancier et j’accepte de le respecter.', version: '2026-12-12' } as const;
+/** How long a code of signature holds, and how many wrong tries close it. */
+export const PLAN_CODE_MINUTES = 10;
+export const PLAN_CODE_TRIES = 5;
+/** « Recevoir un code de signature »: by SMS or by e-mail, to a contact the case already knows. */
+export const planSignatureCode = z.object({ channel: signatureChannel });
+export const planSignatureCodeSent = z.object({ destination: z.string(), minutes: z.number().int() });
+/** « Signer l'échéancier »: the code received, the name typed, and the plan as it was read (fingerprint, total, installments). */
+export const planSignature = z.object({
+  code: z.string().regex(/^\d{6}$/u, { error: 'Saisissez les 6 chiffres du code reçu.' }),
+  signerName: z.string().trim().min(2, { error: 'Saisissez le nom et le prénom du signataire.' }).max(120, { error: '120 caractères au plus.' }),
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/u),
   total: z.number().int().min(1).max(2_000_000_000),
   months: z.number().int().min(1).max(60),

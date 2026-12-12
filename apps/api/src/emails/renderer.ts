@@ -2,6 +2,8 @@ import {
   creditorRequestContactEmail,
   creditorRequestEmail,
   emailSchemas,
+  planSignatureCodeEmail,
+  planSignedEmail,
   reportNoticeEmail,
   scheduledReportEmail,
   staffMessage,
@@ -9,6 +11,8 @@ import {
   type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type EmailConfig,
+  type PlanSignatureCodeEmailData,
+  type PlanSignedEmailData,
   type ReportNoticeEmailData,
   type ScheduledReportEmailData,
   type StaffMessageData,
@@ -85,6 +89,20 @@ export class EmailRenderer {
     const parsed = creditorRequestContactEmail.parse(data);
     const subject = oneLine(`Une demande du cabinet sur votre dossier ${parsed.request.reference}`);
     return { subject, html: this.body('creditor-request-contact')({ ...parsed, config, subject }) };
+  }
+
+  /** The code of signature of a plan, asked by its debtor (question 449): an addition outside the kit, on its layout. Never the code in the subject. */
+  renderPlanSignatureCode(data: PlanSignatureCodeEmailData, config: EmailConfig): RenderedEmail {
+    const parsed = planSignatureCodeEmail.parse(data);
+    const subject = oneLine(`Votre code de signature : dossier ${parsed.case.reference}`);
+    return { subject, html: this.body('plan-signature-code')({ ...parsed, config, subject }) };
+  }
+
+  /** « Échéancier signé » (question 449): the confirmation of a signature, the signed PDF joined. An addition outside the kit. */
+  renderPlanSigned(data: PlanSignedEmailData, config: EmailConfig): RenderedEmail {
+    const parsed = planSignedEmail.parse(data);
+    const subject = oneLine(`Échéancier signé : dossier ${parsed.case.reference}`);
+    return { subject, html: this.body('plan-signed')({ ...parsed, config, subject }) };
   }
 
   private body(name: string): Handlebars.TemplateDelegate {

@@ -3504,6 +3504,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/payment-plans/{id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlansController_signature"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/payment-plans/{id}/reminder": {
         parameters: {
             query?: never;
@@ -4106,6 +4122,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["DebtorController_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debtor/cases/{id}/plan/signature-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DebtorController_askCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debtor/cases/{id}/plan/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DebtorController_sign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debtor/cases/{id}/plan/signed-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DebtorController_signedFile"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8869,7 +8933,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "TCX_MCP_SECRET" | "RECORDINGS_SFTP_PASSWORD" | "IA_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "TCX_MCP_SECRET" | "RECORDINGS_SFTP_PASSWORD" | "IA_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -11700,6 +11764,13 @@ export interface operations {
                                 state: "PAID" | "MISSED" | "UPCOMING";
                             }[];
                             canAct: boolean;
+                            signature?: {
+                                signedAt: string;
+                                signer: string;
+                                /** @enum {string} */
+                                channel: "SMS" | "EMAIL";
+                                signedDocumentId: string | null;
+                            } | null;
                         }[];
                         requests: {
                             id: string;
@@ -11792,6 +11863,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PlansController_signature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        planId: string;
+                        signer: string;
+                        signedAt: string;
+                        ip: string | null;
+                        userAgent: string;
+                        /** @enum {string} */
+                        channel: "SMS" | "EMAIL";
+                        destination: string;
+                        consentText: string;
+                        consentVersion: string;
+                        documentSha256: string;
+                        seal: string;
+                        signedDocumentId: string | null;
+                        sealValid: boolean;
+                        documentValid: boolean;
+                    };
+                };
             };
         };
     };
@@ -12582,6 +12688,14 @@ export interface operations {
                             /** @enum {string} */
                             method: "TRANSFER" | "CHEQUE";
                             fingerprint: string | null;
+                            signedAt: string | null;
+                            signer: string | null;
+                            signedFile: boolean;
+                            destinations: {
+                                /** @enum {string} */
+                                channel: "SMS" | "EMAIL";
+                                destination: string;
+                            }[];
                             installments: {
                                 number: number;
                                 dueOn: string;
@@ -12807,7 +12921,65 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Remplacé par « Signer l’échéancier » (`POST …/plan/signature`). */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DebtorController_askCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        destination: string;
+                        minutes: number;
+                    };
+                };
+            };
+        };
+    };
+    DebtorController_sign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DebtorController_signedFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Le PDF de l’échéancier signé et de son certificat, sous un nom neutre. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

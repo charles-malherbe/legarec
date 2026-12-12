@@ -1,7 +1,9 @@
-import type { DebtorCase, DebtorSession } from '@legarec/contracts';
+import { PLAN_CODE_MINUTES, PLAN_CONSENT, type DebtorCase, type DebtorSession } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../platform/database/database';
-import { notFound } from '../../platform/errors/api-error';
+import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
+import { userAgent } from '../../platform/http/context';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import { Storage } from '../../platform/storage/storage';
 import { dayOf } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
@@ -10,6 +12,9 @@ import { CONTENT_TYPES, type FileKind } from '../documents/file-type';
 import { balanceOf, Ledgers, owedOf } from '../payments/ledger';
 import { installmentStates } from '../payments/plans';
 import { SettingValues } from '../settings/values';
+import { PlanCodeCheck } from '../auth/plan-codes';
+import { sealOf } from '../payments/plan-seal';
+import { InternalKeys } from '../vault/internal-keys';
 
 type Tone = DebtorCase['statusTone'];
 const STATUS: Record<string, [string, Tone]> = {
@@ -32,6 +37,9 @@ export class DebtorViews {
     @Inject(Database) private readonly database: Database,
     @Inject(Ledgers) private readonly ledgers: Ledgers,
     @Inject(Storage) private readonly storage: Storage,
+    @Inject(InternalKeys) private readonly keys: InternalKeys,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(PlanCodeCheck) private readonly codes: PlanCodeCheck,
   ) {}
 
   async session(debtorId: string): Promise<DebtorSession> {
@@ -90,6 +98,7 @@ export class DebtorViews {
     const plan = await tx.paymentPlan.findFirst({
       where: { caseId: id, status: { in: ['WAITING_DEBTOR', 'ACTIVE', 'DEFAULT'] } },
       select: {
+        id: true,
         status: true,
         acceptedAt: true,
         createdAt: true,
@@ -106,6 +115,14 @@ export class DebtorViews {
           today,
         ).installments
       : [];
+    // Signed (question 449): who and when, and the signed PDF once the worker has written it.
+    const signature = plan
+      ? await tx.planSignature.findFirst({ where: { planId: plan.id }, select: { signerName: true, signedAt: true, signedDocumentId: true } })
+      : null;
+    const destinations =
+      plan?.status === 'WAITING_DEBTOR' && plan.documentSha256
+        ? await tx.$queryRaw<{ channel: 'SMS' | 'EMAIL'; destination: string }[]>`SELECT channel, destination FROM app.debtor_plan_destinations(${id}::uuid)`
+        : [];
     const written = new Set(
       (await tx.receipt.findMany({ where: { caseId: id, documentId: { not: null } }, select: { id: true } })).map((receipt) => receipt.id),
     );
@@ -150,6 +167,10 @@ export class DebtorViews {
               total: plan.totalCents,
               method: plan.method,
               fingerprint: plan.documentSha256,
+              signedAt: signature ? signature.signedAt.toISOString() : null,
+              signer: signature?.signerName ?? null,
+              signedFile: Boolean(signature?.signedDocumentId),
+              destinations: destinations.map((row) => ({ channel: row.channel, destination: row.destination })),
               installments: states.map((row) => ({
                 number: row.number,
                 dueOn: row.date,
@@ -170,9 +191,74 @@ export class DebtorViews {
     };
   }
 
-  /** « Accepter cet échéancier »: the plan proposed on this case, as the debtor read it. Checked again by PostgreSQL. */
-  async accept(id: string, fingerprint: string, total: number, months: number): Promise<void> {
-    await this.database.tx.$executeRaw`SELECT app.debtor_accept_plan(${id}::uuid, ${fingerprint}, ${total}::integer, ${months}::integer)`;
+  /**
+   * « Recevoir un code de signature » (question 449): a code asked by the debtor, exempt from the caps on contacts. Twenty
+   * an hour from one network, five an hour for a plan (PostgreSQL); the worker draws it when it leaves.
+   */
+  async askCode(id: string, channel: 'SMS' | 'EMAIL'): Promise<{ destination: string; minutes: number }> {
+    await this.limits.take({ name: 'plan-code', max: 20, seconds: 3600 });
+    const [row] = await this.database.tx.$queryRaw<{ outcome: string; destination: string | null }[]>`
+      SELECT * FROM app.debtor_plan_code(${id}::uuid, ${channel})`;
+    if (row?.outcome === 'NO_CONTACT') throw conflict('NO_CONTACT');
+    if (row?.outcome === 'TOO_MANY') throw new ApiError(429, 'TOO_MANY');
+    return { destination: row!.destination!, minutes: PLAN_CODE_MINUTES };
+  }
+
+  /**
+   * « Signer l'échéancier » (question 449): the code is checked first, in a transaction of its own (a wrong one stays
+   * counted); then PostgreSQL writes the signature of the plan as it was read, and it is sealed in the same transaction.
+   */
+  async sign(debtorId: string, id: string, body: { code: string; signerName: string; fingerprint: string; total: number; months: number }): Promise<void> {
+    await this.limits.take({ name: 'plan-signature', max: 30, seconds: 3600 });
+    await this.codes.check(debtorId, id, body.code);
+    const { tx } = this.database;
+    const [row] = await tx.$queryRaw<
+      {
+        id: string;
+        plan_id: string;
+        case_id: string;
+        creditor_id: string;
+        signer_name: string;
+        signed_at: Date;
+        ip: string | null;
+        user_agent: string;
+        code_channel: string;
+        code_destination_masked: string;
+        consent_text: string;
+        consent_version: string;
+        document_sha256: string;
+      }[]
+    >`SELECT * FROM app.debtor_sign_plan(${id}::uuid, ${body.fingerprint}, ${body.total}::integer, ${body.months}::integer, ${body.signerName.trim()},
+        ${userAgent().slice(0, 300)}, ${PLAN_CONSENT.text}, ${PLAN_CONSENT.version})`;
+    if (!row) throw notFound();
+    const [key] = await this.keys.keys('PLAN_SEAL_KEY');
+    const seal = sealOf(key!, {
+      id: row.id,
+      planId: row.plan_id,
+      caseId: row.case_id,
+      creditorId: row.creditor_id,
+      signerName: row.signer_name,
+      signedAt: row.signed_at,
+      ip: row.ip,
+      userAgent: row.user_agent,
+      codeChannel: row.code_channel,
+      codeDestinationMasked: row.code_destination_masked,
+      consentText: row.consent_text,
+      consentVersion: row.consent_version,
+      documentSha256: row.document_sha256,
+    });
+    await tx.$executeRaw`SELECT app.seal_plan_signature(${row.id}::uuid, ${seal})`;
+  }
+
+  /** The signed PDF of the plan of this case: the plan and its « Certificat de signature ». */
+  async signedFile(id: string): Promise<Buffer> {
+    const signature = await this.database.tx.planSignature.findFirst({
+      where: { caseId: id, signedDocumentId: { not: null } },
+      orderBy: { signedAt: 'desc' },
+      select: { signedDocumentId: true },
+    });
+    if (!signature?.signedDocumentId) throw notFound();
+    return this.file(signature.signedDocumentId);
   }
 
   /** The PDF of the plan proposed or accepted on this case. */

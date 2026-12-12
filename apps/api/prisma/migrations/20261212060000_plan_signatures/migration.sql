@@ -290,8 +290,9 @@ BEGIN
   SELECT coalesce(c.officer_id, (SELECT m.id FROM public.users m WHERE m.role = 'COLLECTION_MANAGER' AND m.status = 'ACTIVE' LIMIT 1)) INTO told
   FROM public.cases c WHERE c.id = plan.case_id;
   IF told IS NOT NULL THEN
-    INSERT INTO public.notifications (user_id, kind, actor_id, target_id, plan_id, case_id, creditor_id, case_count)
-    VALUES (told, 'PLAN_SIGNED'::text::public.notification_kind, told, told, plan.id, plan.case_id, plan.creditor_id, 1);
+    -- No plan_id: it names only the decisions on a plan (notifications_plan); the case says which one.
+    INSERT INTO public.notifications (user_id, kind, actor_id, target_id, case_id, creditor_id, case_count)
+    VALUES (told, 'PLAN_SIGNED'::text::public.notification_kind, told, told, plan.case_id, plan.creditor_id, 1);
   END IF;
   PERFORM app.log('PLAN_SIGNED', 'case', plan.case_id, jsonb_build_object('months', least(plan.months, 999), 'bySms', code.channel = 'SMS'));
   PERFORM app.enqueue('pdf', 'plan-signed', jsonb_build_object('signature', made), 'plan-signed:' || made::text, NULL);

@@ -71,8 +71,34 @@ export const paymentPlan = z.object({
   method: z.enum(['CHEQUE', 'TRANSFER']),
   installments: z.array(installment),
   canAct: z.boolean(),
+  /** Signed by its debtor (question 449): when, by whom, how the code came, and the signed PDF once written. */
+  signature: z
+    .object({ signedAt: z.string(), signer: z.string(), channel: z.enum(['SMS', 'EMAIL']), signedDocumentId: z.string().nullable() })
+    .nullable()
+    .optional(),
 });
 export type PaymentPlan = z.infer<typeof paymentPlan>;
+/**
+ * « Vérifier la signature » (question 449): the proof kept, and its checks made again now: the seal computed again on the
+ * facts kept, and the fingerprint of the PDF read computed again on the file stored.
+ */
+export const planSignatureProof = z.object({
+  planId: z.string(),
+  signer: z.string(),
+  signedAt: z.string(),
+  ip: z.string().nullable(),
+  userAgent: z.string(),
+  channel: z.enum(['SMS', 'EMAIL']),
+  destination: z.string(),
+  consentText: z.string(),
+  consentVersion: z.string(),
+  documentSha256: z.string(),
+  seal: z.string(),
+  signedDocumentId: z.string().nullable(),
+  sealValid: z.boolean(),
+  documentValid: z.boolean(),
+});
+export type PlanSignatureProof = z.infer<typeof planSignatureProof>;
 export const planRequest = z.object({
   id: z.string(),
   debtor: z.string(),

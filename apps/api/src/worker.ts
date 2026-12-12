@@ -53,6 +53,7 @@ import { queueScheduledReports, scheduledReportJobs } from './modules/reports/sc
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
+import { planMailJobs } from './modules/payments/plan-signatures.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
 import { readWorkerConfig, retiredIn } from './platform/config/config';
@@ -218,6 +219,19 @@ const handlers: JobHandlers = {
       emails,
       resend,
       partnerPortal: config.PARTNER_PORTAL_URL,
+      production: config.NODE_ENV === 'production',
+      real: () => live().resend,
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      simulate: (message) => simulated.send(message),
+    }),
+    // The code of signature of a plan and the confirmation of its signature, the signed PDF joined (question 449).
+    ...planMailJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'plan-signature' }, work),
+      vault,
+      emails,
+      resend,
+      storage,
+      debtorPortal: config.DEBTOR_PORTAL_URL,
       production: config.NODE_ENV === 'production',
       real: () => live().resend,
       devRecipients: config.DEV_RECIPIENTS ?? [],

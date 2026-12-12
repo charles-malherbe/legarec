@@ -205,6 +205,14 @@ export class NotificationsService {
               meta: 'Sécurité de l’accès débiteur',
               ...JOURNAL,
             };
+          // Signed by its debtor in its space (question 449).
+          case 'PLAN_SIGNED':
+            return {
+              text: about ? `${about.debtor.name} a signé l’échéancier proposé` : 'Un débiteur a signé l’échéancier proposé',
+              meta: about ? `Dossier ${about.reference}` : 'Échéanciers',
+              href: '/echeanciers',
+              cta: 'Voir les échéanciers',
+            };
           // The answer of a creditor to a request of the firm (« Demandes », 07/12/2026); what it says is read on the case.
           case 'CREDITOR_ANSWERED':
             return about

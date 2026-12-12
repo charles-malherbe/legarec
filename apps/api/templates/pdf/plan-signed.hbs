@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Échéancier signé {{case.reference}}</title>
+{{> charte}}
+<style>
+  /*
+    Payment plan signed by its debtor (question 449): the plan as it was proposed (payment-plan.hbs), then, on a page of its
+    own, its « Certificat de signature »: who, when, from where, by which code, what was ticked, the fingerprint of the PDF
+    read and the seal of these facts.
+  */
+  @page {
+    size: A4;
+    margin: 16mm 16mm 20mm;
+    @bottom-right { content: counter(page) ' / ' counter(pages); font-family: 'Poppins', Arial, sans-serif; font-weight: 500; font-size: 7.5pt; color: #5D7087; }
+  }
+  @page :first {
+    @bottom-right { content: none; }
+  }
+  .lines { margin: 4mm 0; }
+  .certificate { break-before: page; }
+  .facts td:first-child { width: 42%; color: #5D7087; }
+  .hash { font-family: monospace; font-size: 7.5pt; word-break: break-all; }
+</style>
+</head>
+<body>
+  <header class="doc-head">
+    <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+    <div class="issuer">
+      <strong>{{firm.name}}</strong> · Cabinet de recouvrement amiable<br>
+      {{firm.address}} · {{firm.phone}}<br>
+      SIREN {{sirenOf firm.siren}}
+    </div>
+  </header>
+  <h1 class="title">Échéancier de paiement</h1>
+  <div class="rule"></div>
+  <p>Dossier <span class="ref">{{case.reference}}</span>, pour le compte de <strong>{{creditor.name}}</strong>.</p>
+  <p>Proposé à <strong>{{debtor.name}}</strong> : {{plan.total}} en {{plan.count}} mensualités.</p>
+  <table class="lines">
+    <thead><tr><th>N°</th><th>Échéance</th><th class="num">Montant</th></tr></thead>
+    <tbody>
+      {{#each installments}}<tr><td>{{number}}</td><td>{{dueOn}}</td><td class="num">{{amount}}</td></tr>{{/each}}
+      <tr class="total"><td colspan="3"><div class="sum"><span>Total</span><span>{{plan.total}}</span></div></td></tr>
+    </tbody>
+  </table>
+  <h2>Moyen de paiement</h2>
+  <div class="box">
+    {{#if plan.transfer}}
+    <p>Par virement à l’ordre de {{payment.holder}}<br>IBAN {{payment.iban}} · BIC {{payment.bic}}<br>Indiquez la référence <span class="ref">{{case.reference}}</span> dans le libellé.</p>
+    {{else}}
+    <p>Par chèque à l’ordre de {{payment.chequePayee}}, envoyé à {{payment.chequeAddress}}.<br>Indiquez la référence <span class="ref">{{case.reference}}</span> au dos du chèque.</p>
+    {{/if}}
+  </div>
+  <p class="small foot">Cet échéancier a été signé dans votre espace de paiement le {{signature.signedAt}}, avec un code reçu {{signature.channelLabel}} : le certificat de signature suit. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.</p>
+  <section class="certificate">
+    <h1 class="title">Certificat de signature</h1>
+    <div class="rule"></div>
+    <p>Échéancier du dossier <span class="ref">{{case.reference}}</span>, pour le compte de <strong>{{creditor.name}}</strong>, signé électroniquement par son débiteur dans l’espace de paiement de {{firm.name}}.</p>
+    <table class="lines facts">
+      <tbody>
+        <tr><td>Signataire (nom saisi)</td><td><strong>{{signature.signer}}</strong></td></tr>
+        <tr><td>Date et heure (Paris)</td><td>{{signature.signedAt}}</td></tr>
+        <tr><td>Date et heure (UTC)</td><td>{{signature.signedAtUtc}}</td></tr>
+        <tr><td>Code à usage unique</td><td>reçu {{signature.channelLabel}} au {{signature.destination}}</td></tr>
+        <tr><td>Adresse IP</td><td>{{signature.ip}}</td></tr>
+        <tr><td>Navigateur</td><td class="small">{{signature.userAgent}}</td></tr>
+        <tr><td>Engagement coché</td><td>« {{signature.consentText}} » (version du {{signature.consentVersion}})</td></tr>
+        <tr><td>Empreinte SHA-256 de l’échéancier lu</td><td class="hash">{{signature.documentSha256}}</td></tr>
+        <tr><td>Empreinte du certificat</td><td class="hash">{{signature.certificate}}</td></tr>
+        <tr><td>Sceau du cabinet</td><td class="hash">{{signature.seal}}</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Signature électronique simple (article 1367 du Code civil) : le signataire a été identifié par un code à usage unique envoyé à une coordonnée connue du dossier, puis a saisi son nom et coché l’engagement ci-dessus. L’échéancier lu est celui dont l’empreinte figure ci-dessus ; ces informations sont conservées et scellées par le cabinet, qui peut en vérifier l’intégrité à tout moment.</p>
+  </section>
+</body>
+</html>

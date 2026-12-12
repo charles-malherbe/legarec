@@ -10884,7 +10884,8 @@
                               "IA_API_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
-                              "LOOKUP_KEY"
+                              "LOOKUP_KEY",
+                              "PLAN_SEAL_KEY"
                             ]
                           },
                           "internal": {
@@ -18356,6 +18357,36 @@
                           },
                           "canAct": {
                             "type": "boolean"
+                          },
+                          "signature": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "signedAt": {
+                                "type": "string"
+                              },
+                              "signer": {
+                                "type": "string"
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "SMS",
+                                  "EMAIL"
+                                ]
+                              },
+                              "signedDocumentId": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "signedAt",
+                              "signer",
+                              "channel",
+                              "signedDocumentId"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -18643,6 +18674,105 @@
           "portal": "staff",
           "roles": [
             "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/payment-plans/{id}/signature": {
+      "get": {
+        "operationId": "PlansController_signature",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "planId": {
+                      "type": "string"
+                    },
+                    "signer": {
+                      "type": "string"
+                    },
+                    "signedAt": {
+                      "type": "string"
+                    },
+                    "ip": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "userAgent": {
+                      "type": "string"
+                    },
+                    "channel": {
+                      "type": "string",
+                      "enum": [
+                        "SMS",
+                        "EMAIL"
+                      ]
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "consentText": {
+                      "type": "string"
+                    },
+                    "consentVersion": {
+                      "type": "string"
+                    },
+                    "documentSha256": {
+                      "type": "string"
+                    },
+                    "seal": {
+                      "type": "string"
+                    },
+                    "signedDocumentId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "sealValid": {
+                      "type": "boolean"
+                    },
+                    "documentValid": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "planId",
+                    "signer",
+                    "signedAt",
+                    "ip",
+                    "userAgent",
+                    "channel",
+                    "destination",
+                    "consentText",
+                    "consentVersion",
+                    "documentSha256",
+                    "seal",
+                    "signedDocumentId",
+                    "sealValid",
+                    "documentValid"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payment-plans"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       }
@@ -20414,6 +20544,40 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "signedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "signer": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "signedFile": {
+                          "type": "boolean"
+                        },
+                        "destinations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "SMS",
+                                  "EMAIL"
+                                ]
+                              },
+                              "destination": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "destination"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "installments": {
                           "type": "array",
                           "items": {
@@ -20457,6 +20621,10 @@
                         "total",
                         "method",
                         "fingerprint",
+                        "signedAt",
+                        "signer",
+                        "signedFile",
+                        "destinations",
                         "installments"
                       ],
                       "additionalProperties": false
@@ -20867,8 +21035,81 @@
         "operationId": "DebtorController_accept",
         "parameters": [],
         "responses": {
+          "410": {
+            "description": "Remplacé par « Signer l’échéancier » (`POST …/plan/signature`)."
+          }
+        },
+        "tags": [
+          "debtor"
+        ],
+        "x-access": {
+          "portal": "debtor"
+        }
+      }
+    },
+    "/debtor/cases/{id}/plan/signature-code": {
+      "post": {
+        "operationId": "DebtorController_askCode",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "destination": {
+                      "type": "string"
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "destination",
+                    "minutes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "debtor"
+        ],
+        "x-access": {
+          "portal": "debtor"
+        }
+      }
+    },
+    "/debtor/cases/{id}/plan/signature": {
+      "post": {
+        "operationId": "DebtorController_sign",
+        "parameters": [],
+        "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "debtor"
+        ],
+        "x-access": {
+          "portal": "debtor"
+        }
+      }
+    },
+    "/debtor/cases/{id}/plan/signed-file": {
+      "get": {
+        "operationId": "DebtorController_signedFile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Le PDF de l’échéancier signé et de son certificat, sous un nom neutre."
           }
         },
         "tags": [

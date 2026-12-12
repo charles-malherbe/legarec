@@ -330,3 +330,28 @@ export const creditorRequestContactEmail = z.object({
   }),
 });
 export type CreditorRequestContactEmailData = z.infer<typeof creditorRequestContactEmail>;
+
+/**
+ * The code of signature of a plan, asked by its debtor (question 449): an addition outside the kit, on its layout, by
+ * Resend. The code and how long it holds; the reference of the case; no link.
+ */
+export const planSignatureCodeEmail = z.object({
+  code: z.string().regex(/^\d{6}$/u),
+  minutes: count,
+  case: z.object({ reference: text }),
+});
+export type PlanSignatureCodeEmailData = z.infer<typeof planSignatureCodeEmail>;
+
+/**
+ * « Échéancier signé » (question 449): the confirmation of a signature, to the debtor, with the signed PDF joined. An
+ * addition outside the kit, on its layout, by Resend. No code, no personal link: the button opens the debtor space.
+ */
+export const planSignedEmail = z.object({
+  action_url: url,
+  case: z.object({ reference: text }),
+  creditor: z.object({ name: text }),
+  plan: z.object({ total: text, count, first_due: text }),
+  signature: z.object({ signer: text, signed_at: text, channel_label: text }),
+  attachment_name: text,
+});
+export type PlanSignedEmailData = z.infer<typeof planSignedEmail>;

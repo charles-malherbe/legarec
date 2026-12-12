@@ -140,6 +140,39 @@ describe('a request to the main contact of a creditor without any account (quest
   });
 });
 
+describe('the signature of a payment plan (question 449)', () => {
+  it('sends the code in the body only, never in the subject, and no link', async () => {
+    const { subject, html } = kit.renderPlanSignatureCode({ code: '042917', minutes: 10, case: { reference: 'LGR-2026-00142' } }, config);
+    expect(subject).toBe('Votre code de signature : dossier LGR-2026-00142');
+    expect(subject).not.toContain('042917');
+    expect(html).toContain('042917');
+    expect(html).toContain('valable 10 minutes');
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/plan-signature-code.html');
+  });
+  it('refuses a code that is not six digits', () => {
+    expect(() => kit.renderPlanSignatureCode({ code: '12a', minutes: 10, case: { reference: 'LGR-2026-00142' } }, config)).toThrow();
+  });
+  it('confirms the signature, with the plan, the signer, the time and the name of the file joined', async () => {
+    const { subject, html } = kit.renderPlanSigned(
+      {
+        action_url: 'https://paiement.legarec.fr',
+        case: { reference: 'LGR-2026-00142' },
+        creditor: { name: 'Transports Bernard' },
+        plan: { total: '1 200,00 €', count: 3, first_due: '05/01/2027' },
+        signature: { signer: 'Marc Lefèvre', signed_at: '12/12/2026 à 10:42:17', channel_label: 'par SMS' },
+        attachment_name: 'echeancier-signe.pdf',
+      },
+      config,
+    );
+    expect(subject).toBe('Échéancier signé : dossier LGR-2026-00142');
+    for (const said of ['Marc Lefèvre', '12/12/2026 à 10:42:17', 'par SMS', '1 200,00 €', 'echeancier-signe.pdf', 'href="https://paiement.legarec.fr"'])
+      expect(html).toContain(said);
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/plan-signed.html');
+  });
+});
+
 describe('automatic e-mails', () => {
   const collect = () => {
     const messages: AutomaticMessage[] = [];

@@ -347,6 +347,30 @@ const debtorPlan = async (test: TestApp, then: string) => {
   );
   return `/debtor/cases/${caseId}${then}`;
 };
+/** A mobile of the case of debtor A, where a code of signature may go (question 449). */
+const debtorMobile = async (test: TestApp) => {
+  await test.database.admin.query(
+    `INSERT INTO case_contacts (case_id, creditor_id, kind, label, value, value_normalized, status, source)
+     SELECT c.id, c.creditor_id, 'PHONE', 'Mobile', '06 12 34 56 78', '0612345678', 'VERIFIED', 'IMPORT' FROM cases c WHERE c.id = $1
+       AND NOT EXISTS (SELECT 1 FROM case_contacts k WHERE k.case_id = c.id AND k.value_normalized = '0612345678')`,
+    [test.s.cases.ofA],
+  );
+};
+/** A signature of a plan, sealed and its signed PDF written, as the API and the worker leave it (question 449). */
+const signedPlan = async (test: TestApp, caseId: string) => {
+  const stored = await storageFor(test.config).put(Buffer.from(PDF()));
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `WITH d AS (INSERT INTO documents (case_id, creditor_id, category, kind, title, original_name, storage_key, size_bytes, sha256, source, visible_to_debtor, scan_status, scanned_at)
+       SELECT c.id, c.creditor_id, 'PAYMENT_PLAN', 'PDF', 'Document', 'document.pdf', $2, $3, $4, 'GENERATED', true, 'CLEAN', now() FROM cases c WHERE c.id = $1 RETURNING id, case_id, creditor_id),
+     p AS (INSERT INTO payment_plans (case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by, document_id, document_sha256, accepted_at)
+       SELECT d.case_id, d.creditor_id, 10000, 2, 'TRANSFER', current_date + 30, 'ACTIVE', 6, false, $5, d.id, $4, now() FROM d RETURNING id, case_id, creditor_id, document_id)
+     INSERT INTO plan_signatures (plan_id, case_id, creditor_id, signer_name, ip, user_agent, code_channel, code_destination_masked, consent_text, consent_version, document_id, document_sha256, seal, signed_document_id)
+     SELECT p.id, p.case_id, p.creditor_id, 'Marc Test', '192.0.2.1', 'Test', 'SMS', '06 •• •• •• 78', 'J’ai lu l’échéancier.', '2026-12-12', p.document_id, $4, decode(repeat('00', 32), 'hex'), p.document_id FROM p
+     RETURNING plan_id AS id`,
+    [caseId, stored.key, stored.size, stored.sha256, test.s.manager],
+  );
+  return rows[0]!.id;
+};
 let receipts = 90_000;
 /** A receipt of a cheque cashed on the case of debtor A, its PDF written. */
 const debtorReceipt = async (test: TestApp) => {
@@ -1366,6 +1390,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ number: 1, amount: 5000 }),
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
+  // « Vérifier la signature » (question 449), of a plan on a case held by nobody: whoever reads it.
+  'GET /staff/payment-plans/:id/signature': {
+    path: async (test) => `/staff/payment-plans/${await signedPlan(test, (await owingCase(test)).id)}/signature`,
+    // The Developer under the administrative delegation reads the cases held by nobody, as the manager (question 410).
+    expect: withCases(404, { director: 200, manager: 200, managerAlone: 200, developer: 200 }),
+  },
   // The manager only: the liar is let in by the guard, then refused by PostgreSQL.
   'PUT /staff/payment-plans/requests/:id': {
     path: pendingPlan,
@@ -1516,10 +1546,33 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /debtor/attachments': { file: PDF, expect: only({ debtorA: 200, debtorB: 200 }) },
   // The plan proposed to debtor A, and its files: debtor B sees none of them.
+  // Gone since the signature by a code (question 449): accepts nothing, from anybody.
   'POST /debtor/cases/:id/plan/acceptance': {
     path: (test) => debtorPlan(test, '/plan/acceptance'),
     body: () => ({ fingerprint: PLAN_FINGERPRINT, total: 10000, months: 2 }),
-    expect: only({ debtorA: 204, debtorB: 404 }),
+    expect: only({ debtorA: 410, debtorB: 410 }),
+  },
+  'POST /debtor/cases/:id/plan/signature-code': {
+    path: async (test) => (await debtorMobile(test), debtorPlan(test, '/plan/signature-code')),
+    body: () => ({ channel: 'SMS' }),
+    expect: only({ debtorA: 200, debtorB: 404 }),
+  },
+  // No code asked: debtor A is told so (409), debtor B does not see the plan.
+  'POST /debtor/cases/:id/plan/signature': {
+    path: (test) => debtorPlan(test, '/plan/signature'),
+    body: () => ({ code: '000000', signerName: 'Marc Test', fingerprint: PLAN_FINGERPRINT, total: 10000, months: 2 }),
+    expect: only({ debtorA: 409, debtorB: 404 }),
+  },
+  'GET /debtor/cases/:id/plan/signed-file': {
+    path: async (test) => {
+      await test.database.admin.query(
+        "UPDATE payment_plans SET status = 'CANCELLED' WHERE case_id = $1 AND status IN ('PENDING_MANAGER', 'WAITING_CREDITOR', 'WAITING_DEBTOR', 'ACTIVE')",
+        [test.s.cases.ofA],
+      );
+      await signedPlan(test, test.s.cases.ofA);
+      return `/debtor/cases/${test.s.cases.ofA}/plan/signed-file`;
+    },
+    expect: only({ debtorA: 200, debtorB: 404 }),
   },
   'GET /debtor/cases/:id/plan/file': { path: (test) => debtorPlan(test, '/plan/file'), expect: only({ debtorA: 200, debtorB: 404 }) },
   'GET /debtor/cases/:id/receipts/:receipt/file': { path: debtorReceipt, expect: only({ debtorA: 200, debtorB: 404 }) },

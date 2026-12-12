@@ -127,6 +127,7 @@ export class Plans {
         version: true,
         createdAt: true,
         installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
+        signatures: { select: { signedAt: true, signerName: true, codeChannel: true, signedDocumentId: true } },
         requester: { select: { firstName: true, lastName: true } },
         case: { select: { officerId: true, debtor: { select: { name: true, kind: true, siren: true } }, creditor: { select: { name: true } } } },
       },
@@ -187,6 +188,14 @@ export class Plans {
         method: plan.method,
         installments,
         canAct: acts.has(plan.caseId),
+        signature: plan.signatures[0]
+          ? {
+              signedAt: plan.signatures[0].signedAt.toISOString(),
+              signer: plan.signatures[0].signerName,
+              channel: plan.signatures[0].codeChannel === 'SMS' ? 'SMS' : 'EMAIL',
+              signedDocumentId: plan.signatures[0].signedDocumentId,
+            }
+          : null,
       });
     }
     const manager = actor.role === 'COLLECTION_MANAGER';

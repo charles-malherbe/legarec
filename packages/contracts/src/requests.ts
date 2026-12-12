@@ -32,7 +32,7 @@ import {
   recipientSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
-import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance } from './debtor';
+import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
 import { depositAcceptance, depositRefusal } from './deposits';
 import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate, REMINDER_BATCH_MAX, sendingSettlementBody } from './documents';
@@ -501,6 +501,8 @@ export const REQUEST_BODIES = {
     'POST /debtor/cases/:id/messages': debtorMessage,
     'POST /debtor/cases/:id/requests': debtorRequest,
     'POST /debtor/cases/:id/plan/acceptance': planAcceptance,
+    'POST /debtor/cases/:id/plan/signature-code': planSignatureCode,
+    'POST /debtor/cases/:id/plan/signature': planSignature,
     'POST /debtor/attachments': fileBody,
   },
 } as const satisfies Record<string, Record<string, z.ZodType>>;

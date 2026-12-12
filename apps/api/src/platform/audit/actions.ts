@@ -103,6 +103,10 @@ export const AUDIT_ACTIONS = {
   PLAN_CREDITOR_APPROVED: 'Échéancier de {months} mois accepté par le créancier',
   PLAN_CREDITOR_REFUSED: 'Échéancier de {months} mois refusé par le créancier',
   PLAN_DEBTOR_ACCEPTED: 'Échéancier de {months} mois accepté par le débiteur',
+  // « Signer l'échéancier » (question 449): never the code, the name typed nor the contact.
+  PLAN_SIGNATURE_CODE_SENT: 'Code de signature d’un échéancier demandé par le débiteur',
+  PLAN_SIGNATURE_REFUSED: 'Code de signature d’un échéancier refusé ({left} essais restants)',
+  PLAN_SIGNED: 'Échéancier de {months} mois signé par le débiteur',
   ECB_RATE_SAVED: 'Taux de la BCE saisi pour le semestre du {day}',
   LEGAL_RATE_SAVED: 'Taux légal des particuliers saisi pour le semestre du {day}',
   ECB_RATE_REMOVED: 'Taux de la BCE supprimé pour le semestre du {day}',
