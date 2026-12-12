@@ -978,7 +978,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '11/12/2026',
+    updated: '12/12/2026',
   },
   // Paiements
   {
@@ -1072,7 +1072,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un plan signé par le débiteur porte, dans son détail, « Signé le … à … par … · code par SMS » (ou par e-mail). « Vérifier la signature » montre la preuve conservée (nom saisi, date et heure, coordonnée masquée où le code est parti, adresse IP, navigateur, engagement coché, empreinte du PDF lu) et la recalcule : « Signature vérifiée » si le sceau correspond toujours aux informations conservées et si le PDF est intact, « Signature à contrôler » sinon.',
+            text: 'Un plan signé par le débiteur porte, dans son détail, « Signé le … à … par … · code par SMS » (ou par e-mail). « Vérifier la signature » montre la preuve conservée (nom saisi, date et heure, coordonnée masquée où le code est parti, adresse IP, navigateur, engagement coché, empreinte du PDF lu) et la recalcule : « Signature vérifiée » si le sceau correspond toujours aux informations conservées et si le PDF est intact, « Signature à contrôler » sinon. Le PDF signé est partagé au créancier dès qu’il est prêt : il le voit dans le détail du dossier et dans Relevés et rapports, sans l’adresse IP ni le navigateur à l’écran.',
           },
         ],
       },
@@ -2518,7 +2518,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '11/12/2026',
+    updated: '12/12/2026',
   },
   // Espaces externes
   {
@@ -2561,6 +2561,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les créances déposées arrivent dans l’espace des collaborateurs, onglet [Dépôts à valider](/aide/valider-un-depot).',
+          },
+          {
+            kind: 'p',
+            text: 'Quand le débiteur signe un échéancier en ligne, le détail du dossier, dans Mes dossiers, affiche « Échéancier signé » : « Signé en ligne le … à … par … », et « Télécharger l’échéancier signé ». Le PDF signé, avec sa page « Certificat de signature », est partagé au créancier dès qu’il est prêt et figure aussi dans Relevés et rapports, sous « Documents partagés ».',
           },
           {
             kind: 'p',

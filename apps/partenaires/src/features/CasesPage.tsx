@@ -2,6 +2,7 @@ import {
   companyName,
   formatCents,
   formatDate,
+  formatTime,
   insolvencyHeadline,
   PORTAL_STATUS_LABELS,
   portalCases,
@@ -15,7 +16,7 @@ import { Alerte, Badge, Bouton, EtatListe, Tableau, usePages, type Tone } from '
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
-import { useApi, usePartner } from '../app/data';
+import { useApi, useDownload, usePartner } from '../app/data';
 
 const TONES: Record<PortalStatus, Tone> = { NEW: 'neutral', REMINDING: 'info', PLAN: 'warning', LITIGATION: 'danger', SETTLED: 'success', LOST: 'neutral' };
 const cell = (text: string) => `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
@@ -26,6 +27,27 @@ const toCsv = (items: PortalCase[]) =>
   ]
     .map((row) => row.map(cell).join(';'))
     .join('\r\n');
+
+/**
+ * The payment plan its debtor signed online (question 450): when, to the minute in Paris, and by whom, with the signed PDF
+ * once the firm wrote it and shared it.
+ */
+export function SignedPlan({ signedPlan }: { signedPlan: NonNullable<PortalCase['signedPlan']> }) {
+  const save = useDownload();
+  return (
+    <section aria-labelledby="echeancier-signe-titre">
+      <h2 id="echeancier-signe-titre">Échéancier signé</h2>
+      <p className={css.hint}>
+        Signé en ligne le {formatDate(signedPlan.signedAt)} à {formatTime(signedPlan.signedAt)} par {signedPlan.signer}.
+      </p>
+      {signedPlan.document ? (
+        <Bouton variant="link" size="sm" label="Télécharger l’échéancier signé" onPress={() => void save(`/portal/documents/${signedPlan.document}/file`)} />
+      ) : (
+        <p className={css.hint}>L’échéancier signé sera bientôt disponible dans Relevés et rapports.</p>
+      )}
+    </section>
+  );
+}
 
 /**
  * The collective procedure of the debtor (question 346), in cautious words: what the BODACC published, the two months to
@@ -144,6 +166,7 @@ export function CasesPage() {
                     <dd>{formatCents(current.recovered)}</dd>
                   </div>
                 </dl>
+                {current.signedPlan && <SignedPlan signedPlan={current.signedPlan} />}
                 <h2>Actions menées</h2>
                 <ol className={css.steps}>
                   {current.steps.map((step) => (

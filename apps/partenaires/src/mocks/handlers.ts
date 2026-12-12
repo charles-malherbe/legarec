@@ -82,6 +82,12 @@ const file = (
   last,
   steps: steps.map(([title, date]) => ({ title, date })),
   insolvency: null,
+  signedPlan: null,
+});
+// A plan its debtor signed online (question 450), its signed PDF shared with the creditor (document o5).
+const withSignedPlan = (item: Owned<PortalCase>): Owned<PortalCase> => ({
+  ...item,
+  signedPlan: { signedAt: '2026-10-03T12:32:05.000Z', signer: 'Hélène Garnier', document: 'o5' },
 });
 // A collective procedure of the debtor told to the case (question 346), on one case of the demonstration.
 const withInsolvency = (item: Owned<PortalCase>): Owned<PortalCase> => ({
@@ -99,11 +105,13 @@ const seedCases = () => [
     ['Votre accord pour le contentieux', '05/11'],
     ['Mise en demeure LRAR', '16/11'],
   ]),
-  file('md', 'f3', 'PLAN', 'SCI Les Tilleuls', 'CLI-09120', 'LGR-2026-00175', '2 factures', 14070, 7034, 'Échéance 2/4 payée le 05/11', [
-    ['Échéancier signé (4 mois)', '03/10'],
-    ['Échéance 1/4 payée', '05/10'],
-    ['Échéance 2/4 payée', '05/11'],
-  ]),
+  withSignedPlan(
+    file('md', 'f3', 'PLAN', 'SCI Les Tilleuls', 'CLI-09120', 'LGR-2026-00175', '2 factures', 14070, 7034, 'Échéance 2/4 payée le 05/11', [
+      ['Échéancier signé (4 mois)', '03/10'],
+      ['Échéance 1/4 payée', '05/10'],
+      ['Échéance 2/4 payée', '05/11'],
+    ]),
+  ),
   withInsolvency(
     file('md', 'f4', 'REMINDING', 'Menuiserie Rivoire', 'CLI-09311', 'LGR-2026-00188', '5 factures', 15640, 0, 'Relance n°1 envoyée le 18/11', [
       ['Prise en charge', '14/11'],
@@ -467,6 +475,7 @@ export const handlers = [
                 ['Rapport mensuel – octobre 2026', 'PDF · 340 Ko', 'PDF'],
                 ['Relevé de reversement – 15/10/2026', 'PDF · 196 Ko', 'PDF'],
                 ['Détail des dossiers au 21/11/2026', 'Excel · généré à la demande', 'XLSX'],
+                ['Échéancier signé LGR-2026-00175', 'PDF · 186 Ko · dossier LGR-2026-00175', 'PDF'],
               ].map(([name, meta, extension], index) => ({ id: `o${index}`, name, meta, extension, available: index > 0 }))
             : [],
       }),
@@ -477,7 +486,7 @@ export const handlers = [
     '/api/portal/documents/:id/file',
     owned((creditorId, { params }) => {
       const index = /^o(\d)$/u.exec(String(params.id))?.[1];
-      if (creditorId !== 'md' || !index || Number(index) === 0 || Number(index) > 4) return notFound();
+      if (creditorId !== 'md' || !index || Number(index) === 0 || Number(index) > 5) return notFound();
       return new HttpResponse(new Blob(['%PDF-1.4\n%%EOF\n'], { type: 'application/pdf' }), {
         headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="document.pdf"' },
       });

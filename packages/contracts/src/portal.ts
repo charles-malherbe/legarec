@@ -75,6 +75,18 @@ export const portalCase = z.object({
       claimDeadline: z.iso.date().nullable(),
     })
     .nullable(),
+  /**
+   * The payment plan its debtor signed online (questions 449 and 450): when, by whom, and the signed PDF once the worker
+   * wrote it and shared it with the creditor (null until then). Neither the network address, nor the browser, nor where the
+   * code went: those stay in the PDF and with the team.
+   */
+  signedPlan: z
+    .object({
+      signedAt: z.iso.datetime({ offset: true }),
+      signer: z.string(),
+      document: z.string().nullable(),
+    })
+    .nullable(),
 });
 export type PortalCase = z.infer<typeof portalCase>;
 export const portalCases = z.object({ items: z.array(portalCase), counts: z.record(z.string(), z.number().int()) });
