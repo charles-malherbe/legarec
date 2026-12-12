@@ -11798,6 +11798,23 @@
                             ],
                             "additionalProperties": false
                           },
+                          "creditor": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
                           "updated": {
                             "type": "string"
                           }
@@ -11842,8 +11859,10 @@
                           "status": {
                             "type": "string",
                             "enum": [
+                              "PENDING",
+                              "SENT",
                               "DELIVERED",
-                              "OPENED",
+                              "UNCERTAIN",
                               "FAILED"
                             ]
                           }
@@ -11949,6 +11968,7 @@
                       "additionalProperties": false
                     },
                     "syncedMinutesAgo": {
+                      "nullable": true,
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
@@ -12007,6 +12027,9 @@
                             "type": "string"
                           },
                           "reference": {
+                            "type": "string"
+                          },
+                          "siren": {
                             "type": "string"
                           },
                           "due": {

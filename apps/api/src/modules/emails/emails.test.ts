@@ -323,6 +323,26 @@ describe('the messages of a collaborator', () => {
     expect((await inbox()).drafts).toEqual([]);
   });
 
+  it('keep the creditor whose contact a draft is written to, outside any case (07/12/2026)', async () => {
+    const saved = await call('officerA', 'POST', '/drafts', {
+      to: 'compta@creancier-a.example',
+      subject: 'Facture',
+      text: '',
+      caseId: null,
+      creditorId: test.s.creditorA,
+    });
+    expect(saved.status).toBe(200);
+    const { id } = saved.body as { id: string };
+    expect((await inbox()).drafts).toEqual([expect.objectContaining({ id, caseId: null, creditor: { id: test.s.creditorA, name: expect.any(String) } })]);
+    expect(await rows('SELECT case_id, creditor_id FROM email_drafts WHERE id = $1', [id])).toEqual([{ case_id: null, creditor_id: test.s.creditorA }]);
+    // A case is filed with its own creditor; a creditor the author does not read is not found.
+    expect(
+      (await call('officerA', 'POST', '/drafts', { to: DEBTOR, subject: '', text: '', caseId: test.s.cases.ofA, creditorId: test.s.creditorA })).status,
+    ).toBe(422);
+    expect((await call('officerA', 'POST', '/drafts', { to: '', subject: '', text: '', caseId: null, creditorId: randomUUID() })).status).toBe(404);
+    expect((await call('officerA', 'DELETE', `/drafts/${id}`)).status).toBe(204);
+  });
+
   it('count in the cap of e-mails of the debtor, with the reminders; an answer of less than 7 days always goes', async () => {
     // Two a week by default, all creditors together: beyond, the message is refused and nothing of it is kept.
     let answer = await message('officerA', { caseId: test.s.cases.ofA, subject: 'Plafond 1' });
@@ -518,6 +538,43 @@ describe('the messages of a collaborator', () => {
     ]);
     // Who and which case; neither the address nor the subject.
     expect(await audits()).toEqual([{ entity_type: 'case', entity_id: test.s.cases.ofA, params: {} }]);
+  });
+
+  it('count in the header what its labels say: to handle by category, automatic e-mails of the week (12/12/2026)', async () => {
+    // Never read: said as such, never « 0 min ».
+    expect((await inbox('officerB')).syncedMinutesAgo).toBeNull();
+    const [contact] = await rows<{ id: string }>("SELECT id FROM case_contacts WHERE case_id = $1 AND kind = 'EMAIL' LIMIT 1", [test.s.cases.ofA]);
+    const before = await inbox();
+    await rows(
+      `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
+       VALUES ($1, $2, 'EMAIL', 'FIRM', 2, $3, $4, now() - interval '3 days'), ($1, $2, 'EMAIL', 'FRIENDLY', 1, $3, $4, now() - interval '10 days')`,
+      [test.s.cases.ofA, test.s.creditorA, contact!.id, test.s.manager],
+    );
+    const after = await inbox();
+    expect(after.stats.automatic).toBe(before.stats.automatic + 1);
+    const firm = () => inbox().then((box) => box.automatic.find((item) => item.subject === 'Relance n°2 — relance ferme')?.status);
+    // Delivered only once Resend says so.
+    expect(await firm()).toBe('PENDING');
+    await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE case_id = $1 AND template = 'FIRM'", [test.s.cases.ofA]);
+    expect(await firm()).toBe('UNCERTAIN');
+    await rows(
+      "UPDATE sendings SET status = 'SENT', sent_at = now(), confirmed_at = now(), provider_ref = 're_test' WHERE case_id = $1 AND template = 'FIRM'",
+      [test.s.cases.ofA],
+    );
+    expect(await firm()).toBe('SENT');
+    await rows("UPDATE sendings SET delivered_at = now() WHERE case_id = $1 AND template = 'FIRM'", [test.s.cases.ofA]);
+    expect(await firm()).toBe('DELIVERED');
+    // « À traiter »: a payment plan asked, a dispute or a bounce, in the inbox; as the tab of the page.
+    const thread = await threadFrom(DEBTOR);
+    expect(thread).toMatchObject({ archived: false, category: 'PAYMENT' });
+    const todo = after.stats.todo;
+    expect((await call('officerA', 'PUT', `/${thread.id}/category`, { category: 'DISPUTE' })).status).toBe(204);
+    expect((await inbox()).stats.todo).toBe(todo + 1);
+    expect((await call('officerA', 'PUT', `/${thread.id}/archive`, { archived: true })).status).toBe(204);
+    expect((await inbox()).stats.todo).toBe(todo);
+    expect((await call('officerA', 'PUT', `/${thread.id}/archive`, { archived: false })).status).toBe(204);
+    expect((await call('officerA', 'PUT', `/${thread.id}/category`, { category: 'PAYMENT' })).status).toBe(204);
+    expect((await inbox()).stats.todo).toBe(todo);
   });
 
   it('go with their case when it is anonymized', async () => {

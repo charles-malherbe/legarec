@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
@@ -248,6 +249,67 @@ describe('e-mails', () => {
     // The simulation refuses as the API does: the debtor, an address of the firm, both recipients or none.
     for (const body of [{ address: 'j.ferrand@batiplus.example' }, { address: 'mdu@legarec.fr' }, { to: 'mdu', address: 'a@b.example' }, {}])
       expect((await call('cl', '/emails/m1/forward', body)).status, JSON.stringify(body)).toBe(422);
+  });
+  it('says why the API refused an answer, closes the confirmation and sends nothing else (12/12/2026)', async () => {
+    mailState.refuseNext = 'NO_MAILBOX';
+    openAs('cl', '/e-mails');
+    await userEvent.type(await screen.findByLabelText('Votre réponse'), 'Bonjour');
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
+    expect(await screen.findByText('Réponse non envoyée')).toBeVisible();
+    expect(screen.getByText(/Paramètres techniques › Boîtes e-mail/)).toBeVisible();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByText(/L’action n’a pas abouti/)).toBeNull();
+  });
+  it('says why a new message or a forward was refused, never as a failure of OVH', async () => {
+    mailState.refuseNext = 'NOT_A_CONTACT';
+    openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
+    const form = within((await screen.findByRole('heading', { name: 'Nouveau message' })).closest('section')!);
+    await userEvent.type(form.getByLabelText(/^Destinataire/), 'quelqu.un@exemple.fr');
+    await userEvent.type(form.getByLabelText(/^Objet/), 'Point');
+    await userEvent.type(form.getByLabelText(/^Message/), 'Bonjour');
+    await userEvent.click(form.getByRole('button', { name: 'Envoyer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
+    expect(await form.findByText(/n’est pas un contact enregistré/)).toBeVisible();
+    expect(form.queryByText(/a refusé l’envoi/)).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await userEvent.click(form.getByRole('button', { name: 'Annuler' }));
+    // A forward to the debtor's address: refused with its reason, nothing to try again.
+    await userEvent.click(await screen.findByRole('button', { name: 'Transférer' }));
+    const panel = within(await screen.findByRole('region', { name: 'Transférer le message' }));
+    await userEvent.selectOptions(panel.getByRole('combobox', { name: 'Destinataire' }), 'Une adresse extérieure');
+    await userEvent.type(panel.getByRole('textbox', { name: /Adresse e-mail/ }), 'j.ferrand@batiplus.example');
+    await userEvent.click(panel.getByRole('button', { name: 'Transférer' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Transférer hors du cabinet' }));
+    expect(await panel.findByText('Message non transféré')).toBeVisible();
+    expect(panel.getByText(/celle d’un débiteur/)).toBeVisible();
+  });
+  it('offers the account statement with an e-mail of a case only, and counts its messages in good French', async () => {
+    openAs('cl', '/e-mails');
+    expect(await screen.findByRole('checkbox', { name: 'Joindre le relevé de compte' })).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: /Espace débiteur/ }));
+    expect(await screen.findByText(/^1 message( ·|$)/)).toBeVisible();
+    expect(screen.queryByRole('checkbox', { name: 'Joindre le relevé de compte' })).toBeNull();
+  });
+  it('starts again from the first page when a filter changes', async () => {
+    const base = (await (await call('cl', '/emails')).json()) as { threads: Record<string, unknown>[] };
+    const threads = Array.from({ length: 30 }, (_, index) => ({
+      ...base.threads[0],
+      id: `x${index}`,
+      subject: `Message numéro ${index + 1}`,
+      unread: false,
+      category: index % 2 ? 'DISPUTE' : 'OTHER',
+      ai: null,
+    }));
+    server.use(http.get('/api/emails', () => HttpResponse.json({ ...base, threads, total: threads.length })));
+    openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: 'Page suivante' }));
+    const list = () => within(screen.getByRole('list', { name: 'Messages' }));
+    expect(await list().findByText('Message numéro 26')).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: /À traiter/ }));
+    expect(await list().findByText('Message numéro 2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
   });
   it('scopes messages and answers by role', async () => {
     const { threads } = (await (await call('hb', '/emails')).json()) as { threads: { id: string }[] };

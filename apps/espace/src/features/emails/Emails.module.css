@@ -72,6 +72,76 @@
   flex-shrink: 0;
   border-radius: var(--r-full);
 }
+.dot[data-tone='success'] {
+  background: var(--success);
+}
+.dot[data-tone='warning'] {
+  background: var(--warning);
+}
+.dot[data-tone='violet'] {
+  background: var(--violet);
+}
+.dot[data-tone='danger'] {
+  background: var(--danger);
+}
+.listHead {
+  padding: var(--sp-3) var(--sp-4);
+}
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Before an unread message, as the mock-up: the accent, never the only sign (the name is bold, « non lu » is read). */
+.unreadDot {
+  width: 8px;
+  height: 8px;
+  margin-top: var(--sp-1h);
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+.unreadDot[data-unread] {
+  background: var(--marine);
+}
+.from {
+  font-weight: 400;
+}
+.from[data-unread] {
+  font-weight: 600;
+}
+.readerBar {
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}
+.readerBody {
+  padding: var(--sp-5);
+}
+.subject {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.sender {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.softNotice {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+.body {
+  white-space: pre-line;
+  line-height: 1.7;
+}
+.forward {
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.forward h3 {
+  margin: 0;
+}
 @media (max-width: 1279px) {
   .grid,
   .grid[data-wide] {
