@@ -142,10 +142,21 @@ export class Storage {
   private readonly place: () => Promise<Files | null | undefined>;
   private readonly left: Left;
 
+  private readonly path: string;
+
   constructor(folder: string, options: { bucket?: () => Promise<Files | null | undefined>; left?: Left } = {}) {
+    this.path = folder;
     this.folder = new Folder(folder);
     this.place = options.bucket ?? (() => Promise.resolve(undefined));
     this.left = options.left ?? (() => undefined);
+  }
+
+  /**
+   * The disk of the server alone, never the bucket: for the files kept on the server like the logo, the images of the
+   * signatures (12/12/2026). The API has no way out to the bucket; the worker reads and erases them on the same disk.
+   */
+  serverOnly(): Storage {
+    return new Storage(this.path, { left: this.left });
   }
 
   /** The bucket, if it can be reached, and whether one is named. */

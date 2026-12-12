@@ -54,13 +54,18 @@ export async function firmSigner(tx: Transaction) {
  */
 @Injectable()
 export class FirmSignatures {
+  /** On the disk of the server, like the logo, never in the bucket (12/12/2026). */
+  private readonly files: Storage;
+
   constructor(
     @Inject(Database) private readonly database: Database,
-    @Inject(Storage) private readonly storage: Storage,
+    @Inject(Storage) storage: Storage,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Vault) private readonly vault: Vault,
-  ) {}
+  ) {
+    this.files = storage.serverOnly();
+  }
 
   async view(): Promise<FirmSignature> {
     const { tx } = this.database;
@@ -134,7 +139,7 @@ export class FirmSignatures {
     if (kind !== 'PNG' && kind !== 'JPEG') throw new ApiError(415, 'REFUSED');
     const size = imageSize(bytes, kind);
     if (!size || size.width < 1 || size.height < 1 || size.width > SIDE_MAX || size.height > SIDE_MAX) throw new ApiError(415, 'REFUSED');
-    const stored = await this.storage.put(bytes);
+    const stored = await this.files.put(bytes);
     try {
       const [who] = await tx.$queryRaw<{ user_id: string }[]>`SELECT app.user_id() AS user_id`;
       // The policy refuses anyone but a Director, for their own signature, whatever the guard let through.
@@ -146,7 +151,7 @@ export class FirmSignatures {
       await this.audit.log({ action: 'DIRECTOR_SIGNATURE_UPLOADED' });
     } catch (error) {
       // Nothing written: the file goes too.
-      await this.storage.remove(stored.key);
+      await this.files.remove(stored.key);
       throw error;
     }
   }

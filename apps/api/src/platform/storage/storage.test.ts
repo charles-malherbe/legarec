@@ -91,6 +91,19 @@ describe('the files of the documents', () => {
     await expect(storage.read(stored.key)).rejects.toThrow('file not found');
   });
 
+  it('kept on the server, like the logo, never go to the bucket, even a bucket that answers (signatures, 12/12/2026)', async () => {
+    const [root, bucket] = [await folder(), new Memory()];
+    const storage = new Storage(root, { bucket: () => Promise.resolve(bucket) });
+    const stored = await storage.serverOnly().put(bytes('signature'));
+    expect(bucket.asked).toEqual([]);
+    expect(bucket.objects.size).toBe(0);
+    expect(await filesOf(root)).toEqual([stored.key]);
+    // The worker reads them through its own storage, the bucket first, then the disk.
+    expect((await storage.read(stored.key)).toString()).toBe('signature');
+    expect(await storage.erase(stored.key)).toBe(true);
+    expect(await filesOf(root)).toEqual([]);
+  });
+
   it('written to the disk before the keys were typed are still read there, and erased there', async () => {
     const [root, bucket] = [await folder(), new Memory()];
     let keysTyped = false;
