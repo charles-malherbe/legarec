@@ -1,6 +1,19 @@
 import { generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, mkdirSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ArchiveError, fingerprintOf, isArchivePath, recordingsFor, SftpArchive, type ArchivePlace, type SftpSession } from './recordings';
+import {
+  ARCHIVED_MAX_BYTES,
+  ArchiveError,
+  FolderArchive,
+  fingerprintOf,
+  isArchivePath,
+  recordingsFor,
+  SftpArchive,
+  type ArchivePlace,
+  type SftpSession,
+} from './recordings';
 
 // The SFTP server of the firm where 3CX archives the recordings (12/12/2026): read only, one file at a time, the key of the
 // server checked against the fingerprint typed before anything is sent.
@@ -74,5 +87,44 @@ describe('the server of the archives', () => {
     // In production, only with the server and its password.
     expect(await recordingsFor('production', before, { ...options, password: () => Promise.resolve(null) }).archived('a.wav')).toBeNull();
     expect(await recordingsFor('production', before, options).archived('a.wav')).toEqual(Buffer.from('x'));
+  });
+});
+
+// The SFTP server on this machine (12/12/2026): its folder, given read only to the API, without network nor password.
+describe('the folder of the archives', () => {
+  const base = mkdtempSync(join(tmpdir(), 'legarec-archives-'));
+  const folder = join(base, 'enregistrements');
+  mkdirSync(join(folder, '102'), { recursive: true });
+  writeFileSync(join(folder, '102', 'appel.wav'), 'son');
+  writeFileSync(join(base, 'secret.txt'), 'hors du dossier');
+  symlinkSync(join(base, 'secret.txt'), join(folder, 'lien.wav'));
+  writeFileSync(join(folder, 'gros.wav'), '');
+  truncateSync(join(folder, 'gros.wav'), ARCHIVED_MAX_BYTES + 1);
+
+  it('reads a recording of the folder', async () => {
+    expect(await new FolderArchive(folder).read('102/appel.wav')).toEqual(Buffer.from('son'));
+  });
+
+  it('reads nothing out of it: a link, a parent, a folder, a missing file, one too large', async () => {
+    const archive = new FolderArchive(folder);
+    for (const path of ['lien.wav', '../secret.txt', '102', 'absent.wav', '/etc/passwd']) {
+      await expect(archive.read(path)).rejects.toMatchObject({ code: 'MISSING' });
+    }
+    await expect(archive.read('gros.wav')).rejects.toMatchObject({ code: 'TOO_LARGE' });
+  });
+
+  it('says the folder is out of reach when it is not there', async () => {
+    await expect(new FolderArchive(join(base, 'absent')).read('a.wav')).rejects.toBeInstanceOf(ArchiveError);
+    await expect(new FolderArchive(join(base, 'absent')).read('a.wav')).rejects.toMatchObject({ code: 'UNREACHABLE' });
+  });
+
+  it('is read in production rather than the server set, and never outside production', async () => {
+    const fake = server({ '/archives/102/appel.wav': Buffer.from('serveur') });
+    const before = { read: () => Promise.reject(new Error('before')), erase: () => Promise.resolve(false) };
+    const options = { folder, place: () => Promise.resolve(place), password: () => Promise.resolve('secret'), session: fake.session };
+    expect(await recordingsFor('production', before, options).archived('102/appel.wav')).toEqual(Buffer.from('son'));
+    expect(await recordingsFor('production', before, { folder, password: () => Promise.resolve(null) }).archived('102/appel.wav')).toEqual(Buffer.from('son'));
+    expect(await recordingsFor('test', before, options).archived('102/appel.wav')).toBeNull();
+    expect(fake.asked).toEqual([]);
   });
 });

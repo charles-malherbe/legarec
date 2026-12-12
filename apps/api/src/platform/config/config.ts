@@ -18,6 +18,8 @@ const common = {
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug']).default('info'),
   /** Folder of the documents (a volume in production): all of them without a bucket, those written before it otherwise. Required in production. */
   DOCUMENTS_DIR: z.string().startsWith('/').optional(),
+  /** Folder of the recordings archived by 3CX, given read only when its SFTP server is on this machine (12/12/2026). */
+  ARCHIVES_DIR: z.string().startsWith('/').optional(),
 };
 /** Each program has its own account, and needs no other. One that is there all the same is checked too. */
 const accounts = { DATABASE_URL: database.optional(), JOBS_DATABASE_URL: database.optional(), MIGRATION_DATABASE_URL: database.optional() };
@@ -66,10 +68,7 @@ export class ConfigError extends Error {
 
 type Env = Record<string, string | undefined>;
 /** Reads the startup values. An error names the variables, never their content. */
-function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV'>>>(
-  schema: T,
-  env: Env,
-): Readonly<z.infer<T>> {
+function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV'>>>(schema: T, env: Env): Readonly<z.infer<T>> {
   const parsed = schema.safeParse(env);
   if (!parsed.success) {
     const names = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))].sort();

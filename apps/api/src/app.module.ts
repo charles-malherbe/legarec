@@ -78,10 +78,12 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
           ? { provide: Recordings, useValue: parts.recordings }
           : {
               provide: Recordings,
-              // The SFTP server where 3CX archives the recordings (12/12/2026) and the password of `legarec-lecture`, read in
-              // the transaction of the request; outside production, a short silence.
+              // Where 3CX archives the recordings (12/12/2026): its folder, given read only when the SFTP server is on this
+              // machine; otherwise that server and the password of `legarec-lecture`, read in the transaction of the request.
+              // Outside production, a short silence.
               useFactory: (config: Config, database: Database, vault: Vault, storage: Storage) =>
                 recordingsFor(config.NODE_ENV, storage, {
+                  folder: config.ARCHIVES_DIR,
                   place: async () => (await readServices(database.tx, config.NODE_ENV)).archive,
                   password: archivePassword(vault, (work) => work(database.tx)),
                   simulated: { read: () => Promise.resolve(Buffer.from(silentWav(2))) },
