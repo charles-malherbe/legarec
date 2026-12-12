@@ -617,6 +617,7 @@ describe('an incoming call', () => {
         { id: `unknown-${reference}`, caller: '0999999999', extension: '211' },
       ],
       recording: async () => null,
+      recordingFile: async () => null,
       presence: async () => [],
     };
     const logger = createLogger('silent');
@@ -641,6 +642,7 @@ describe('the presence of the colleagues (question 243)', () => {
     drop: async () => undefined,
     ringing: async () => [],
     recording: async () => null,
+    recordingFile: async () => null,
     presence,
   });
   const setup = (telephony: Telephony) => ({ vault: undefined as never, production: true, real: () => true, telephony });

@@ -338,7 +338,7 @@ describe('rights of the roles inside', () => {
       'calls SELECT (answered_at, case_id, created_at, creditor_id, direction, ended_at, extension, id, interlocutor, notes, on_behalf_of_id, outcome, phone, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, seen_at, started_at, summary_asked_at, taken_by, tcx_code)',
       'calls UPDATE (ended_at, interlocutor, notes, outcome, plan_months, promise_cents, promise_method, promise_on, qualified_at, recall, recall_reminder_id, recording_announced, summary_asked_at, tcx_code)',
       // The recordings of the calls (question 245): read with the case, written by the worker alone.
-      'call_recordings SELECT (call_id, case_id, created_at, creditor_id, expires_on, id, seconds, size_bytes, storage_key)',
+      'call_recordings SELECT (archive_path, call_id, case_id, created_at, creditor_id, expires_on, id, seconds, size_bytes, storage_key)',
       'call_transcripts SELECT (call_id, case_id, created_at, creditor_id, expires_on, id)',
       // What leaves for a debtor (lot Q): started by whoever acts on the case; only the worker says what left. Neither the text typed nor the reference of the provider is read back.
       'sendings INSERT (cap_override_reason, case_id, channel, contact_id, creditor_id, document_id, level, template)',
@@ -480,7 +480,7 @@ describe('rights of the roles inside', () => {
       // What 3CX is told of a call: never its sheet.
       'calls SELECT (case_id, creditor_id, direction, ended_at, id, outcome, taken_by, tcx_call_id, tcx_code)',
       // The recording of a call copied from 3CX, once (question 245).
-      'call_recordings INSERT (call_id, case_id, creditor_id, id, seconds, size_bytes, storage_key)',
+      'call_recordings INSERT (archive_path, call_id, case_id, creditor_id, id, seconds, size_bytes, storage_key)',
       'call_recordings SELECT (call_id, id, size_bytes)',
       'call_transcripts INSERT (call_id, case_id, creditor_id, id, text_cipher)',
       'call_transcripts SELECT (call_id, id)',
@@ -1045,7 +1045,8 @@ describe('rights on the functions', () => {
     // The settings of the services (07/12/2026), for whoever handles a file or the AI: those keys alone, never a secret.
     ['service_settings', ['debtor', 'partner', 'staff', 'worker']],
     // The two keys of the bucket of the recordings of the calls (question 383): to listen and to copy, never a creditor nor a debtor.
-    ['recording_keys', ['staff', 'worker']],
+    // The password of `legarec-lecture` on the SFTP server of the archives (12/12/2026): the team alone, to listen.
+    ['recordings_sftp_password', ['staff']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     ['portal_officer', ['partner']],
@@ -1253,7 +1254,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recording_keys',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recordings_sftp_password',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations require_for_developer plain_name keep_account_history',
@@ -1425,8 +1426,6 @@ describe('files of the storage', () => {
     ]);
     // Nobody writes to the storage by another way.
     expect(calling(/\.put\(|\bnew (Storage|Folder|Bucket)\(|\.write\(key/u)).toEqual([
-      // call_recordings.storage_key, into the bucket of the recordings alone (questions 245 and 383)
-      'modules/calls/recordings.ts',
       'modules/creditors/agreements.ts',
       'modules/debtor-access/portal-messages.ts',
       'modules/documents/documents.service.ts',
@@ -1437,8 +1436,6 @@ describe('files of the storage', () => {
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
       'modules/settings/signature.ts',
-      // The bucket of the recordings of the calls (question 383).
-      'platform/storage/recordings.ts',
       'platform/storage/storage.ts',
     ]);
   });

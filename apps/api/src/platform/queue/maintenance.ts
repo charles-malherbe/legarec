@@ -120,10 +120,11 @@ async function eraseRecordings(database: Database, storage: Pick<Recordings, 'er
   for (;;) {
     const due = await database.run(
       { kind: 'retention' },
-      (tx) => tx.$queryRaw<{ id: string; key: string }[]>`
+      (tx) => tx.$queryRaw<{ id: string; key: string | null }[]>`
         SELECT id, storage_key AS key FROM call_recordings WHERE expires_on <= (now() AT TIME ZONE 'Europe/Paris')::date ORDER BY id LIMIT ${FILES_AT_ONCE}`,
     );
-    for (const { key } of due) await storage.erase(key);
+    // A recording archived by 3CX has no file here: only its row goes; nothing is erased on the server of the firm.
+    for (const { key } of due) if (key) await storage.erase(key);
     const gone = due.length
       ? await database.run({ kind: 'retention' }, (tx) => tx.$executeRaw`DELETE FROM call_recordings WHERE id = ANY (${due.map((row) => row.id)}::uuid[])`)
       : 0;
@@ -228,7 +229,7 @@ export async function checkAntivirus(database: Database, logger: AppLogger, scan
 }
 
 /** Each step stands alone: one that fails neither undoes nor prevents the others. Counts are kept, never what was removed. */
-/** `recordings`: the bucket of the recordings of the calls (question 383); without one, what the storage of the files holds. */
+/** `recordings`: the recordings copied before 12/12/2026, in the storage of the files (3CX archives the others). */
 export async function purge(
   database: Database,
   logger: AppLogger,

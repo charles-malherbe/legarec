@@ -801,8 +801,9 @@ model CallRecording {
   callId     String?   @unique @map("call_id") @db.Uuid
   caseId     String    @map("case_id") @db.Uuid
   creditorId String    @map("creditor_id") @db.Uuid
-  storageKey String    @unique @map("storage_key")
-  sizeBytes  Int       @map("size_bytes")
+  storageKey  String?   @unique @map("storage_key")
+  archivePath String?   @unique @map("archive_path")
+  sizeBytes   Int?      @map("size_bytes")
   seconds    Int
   createdAt  DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
   expiresOn  DateTime  @default(dbgenerated("(((now() AT TIME ZONE 'Europe/Paris'::text))::date + '6 mons'::interval)::date")) @map("expires_on") @db.Date

@@ -26,7 +26,7 @@ import { conflict, forbidden, invalid, notFound } from '../../platform/errors/ap
 import { dayOf, startOfDay, timeOf } from '../../platform/format';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
-import { Recordings } from '../../platform/storage/recordings';
+import { ArchiveError, Recordings } from '../../platform/storage/recordings';
 import type { StaffActor } from '../account/account.service';
 import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
@@ -749,13 +749,29 @@ export class CallsService {
   /**
    * The recording of a call (Équipe › Appels passés, « Écouter »), decrypted for whoever reads its case: the Director and the
    * manager only (the route says who). Each listening goes in the audit (decision of 25/11/2026, question 117). None, or a
-   * case one does not read: 404.
+   * case one does not read: 404. Since 12/12/2026 it is read on the SFTP server of the firm, where 3CX archives it: not
+   * set, or the file no longer there, 404; the server does not answer, 409 `ARCHIVE_UNREACHABLE`. One copied before
+   * comes encrypted from the storage of the files.
    */
   async recording(callId: string): Promise<Buffer> {
     if (!UUID.test(callId)) throw notFound();
-    const row = await this.database.tx.callRecording.findFirst({ where: { callId }, select: { id: true, storageKey: true } });
+    const row = await this.database.tx.callRecording.findFirst({ where: { callId }, select: { id: true, storageKey: true, archivePath: true } });
     if (!row) throw notFound();
-    const sound = this.vault.openBytesFor(recordingBinding(row.id), await this.recordings.read(row.storageKey));
+    let sound: Buffer;
+    if (row.archivePath) {
+      let found: Buffer | null;
+      try {
+        found = await this.recordings.archived(row.archivePath);
+      } catch (error) {
+        if (!(error instanceof ArchiveError)) throw error;
+        if (error.code === 'UNREACHABLE') throw conflict('ARCHIVE_UNREACHABLE');
+        throw notFound();
+      }
+      if (!found) throw notFound();
+      sound = found;
+    } else if (row.storageKey) {
+      sound = this.vault.openBytesFor(recordingBinding(row.id), await this.recordings.read(row.storageKey));
+    } else throw notFound();
     await this.audit.log({ action: 'CALL_RECORDING_PLAYED', entity: { type: 'call', id: callId } });
     return sound;
   }

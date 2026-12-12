@@ -4,7 +4,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, DiscoveryModule, Modu
 import { HealthController } from './health/health.controller';
 import { controllers, providers } from './modules';
 import { SessionResolver } from './modules/auth/sessions';
-import { recordingKeys, storageKeys } from './modules/vault/storage-keys';
+import { archivePassword, storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { ACTOR_RESOLVER, type ActorResolver } from './platform/access/access';
 import { AccessGuard } from './platform/access/access.guard';
@@ -22,6 +22,7 @@ import { LOGGER, type AppLogger } from './platform/logging/logger';
 import { Outbox } from './platform/queue/outbox';
 import { fileLeft, Storage, storageFor } from './platform/storage/storage';
 import { Recordings, recordingsFor } from './platform/storage/recordings';
+import { silentWav } from './modules/calls/telephony';
 import { readServices } from './modules/settings/services';
 import { VALKEY, type Valkey } from './platform/queue/valkey';
 
@@ -76,14 +77,15 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
           ? { provide: Recordings, useValue: parts.recordings }
           : {
               provide: Recordings,
-              // The bucket of the recordings of the calls (question 383) and its own keys, read in the transaction of the request.
-              useFactory: (config: Config, database: Database, vault: Vault, storage: Storage, logger: AppLogger) =>
+              // The SFTP server where 3CX archives the recordings (12/12/2026) and the password of `legarec-lecture`, read in
+              // the transaction of the request; outside production, a short silence.
+              useFactory: (config: Config, database: Database, vault: Vault, storage: Storage) =>
                 recordingsFor(config.NODE_ENV, storage, {
-                  place: async () => (await readServices(database.tx, config.NODE_ENV)).recordings,
-                  keys: recordingKeys(vault, (work) => work(database.tx)),
-                  left: fileLeft(logger),
+                  place: async () => (await readServices(database.tx, config.NODE_ENV)).archive,
+                  password: archivePassword(vault, (work) => work(database.tx)),
+                  simulated: { read: () => Promise.resolve(Buffer.from(silentWav(2))) },
                 }),
-              inject: [CONFIG, Database, Vault, Storage, LOGGER],
+              inject: [CONFIG, Database, Vault, Storage],
             },
         RateLimits,
         HookAlerts,

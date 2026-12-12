@@ -1,79 +1,144 @@
-import { Bucket, BucketError, checkedKey, type BucketKeys, type BucketPlace, type Connect } from './bucket';
-import type { Files, Left, Storage } from './storage';
+import { createHash } from 'node:crypto';
+import { posix } from 'node:path';
+import SftpClient from 'ssh2-sftp-client';
+import { checkedKey } from './bucket';
+import type { Storage } from './storage';
+
+/** The SFTP server of the firm where 3CX archives the recordings (12/12/2026), as Paramètres techniques › Téléphonie says it. */
+export interface ArchivePlace {
+  host: string;
+  port: number;
+  user: string;
+  /** Absolute; the paths noted by the worker are relative to it. */
+  folder: string;
+  /** `SHA256:…`, as `ssh-keygen -l` shows it: any other key of the server is refused. */
+  fingerprint: string;
+}
+
+/** Where a recording read on the server may be: what the column `call_recordings.archive_path` accepts. */
+export const ARCHIVE_PATH = /^[A-Za-z0-9_.()+ -]+(?:\/[A-Za-z0-9_.()+ -]+)*$/u;
+export const isArchivePath = (path: string): boolean =>
+  path.length <= 500 && ARCHIVE_PATH.test(path) && !path.split('/').some((part) => part === '.' || part === '..');
+/** As the recordings read at 3CX before: never more than this in memory. */
+export const ARCHIVED_MAX_BYTES = 25 * 1024 * 1024;
+const TIMEOUT_MS = 10_000;
+
+/** What went wrong on the server, by a name of a closed list: never what it answered. */
+export class ArchiveError extends Error {
+  override readonly name = 'ArchiveError';
+  constructor(readonly code: 'UNREACHABLE' | 'MISSING' | 'TOO_LARGE') {
+    super(code);
+  }
+}
+
+/** The recordings archived by 3CX, read one at a time. */
+export interface Archive {
+  read(path: string): Promise<Buffer>;
+}
+
+/** The fingerprint of a key of a server, as OpenSSH prints it. */
+export const fingerprintOf = (key: Buffer): string => `SHA256:${createHash('sha256').update(key).digest('base64').replace(/=+$/u, '')}`;
+
+/** The part of `ssh2-sftp-client` used here, so that the tests give their own. */
+export interface SftpSession {
+  connect(options: {
+    host: string;
+    port: number;
+    username: string;
+    password: string;
+    readyTimeout: number;
+    hostVerifier: (key: Buffer) => boolean;
+  }): Promise<unknown>;
+  stat(path: string): Promise<{ size: number; isFile: boolean }>;
+  get(path: string): Promise<unknown>;
+  end(): Promise<unknown>;
+}
 
 /**
- * The recordings of the calls (question 383, answer of 07/12/2026): in the bucket `legarec-appels` alone, named in
- * Paramètres techniques › Stockage des fichiers and opened with its own two keys. As long as it is not there, nothing is
- * copied: the recording stays at 3CX, which keeps it a few days. Never on the disk of the server, nor in the bucket of the
- * documents. A recording copied there before (lot T, until 09/12/2026) is still read and erased there.
+ * The server of the firm, with the account `legarec-lecture`: read only, one connection per listening, closed at once. The
+ * key of the server must be the one typed, or nothing is sent, not even the password.
  */
-export class Recordings {
+export class SftpArchive implements Archive {
   constructor(
-    /** The bucket with its keys; `null` while it is not named, or its keys are not typed. */
-    private readonly place: () => Promise<Files | null>,
-    /** The storage of the files, for what was copied there before. */
-    private readonly before: Pick<Storage, 'read' | 'erase'>,
-    private readonly left: Left = () => undefined,
+    private readonly place: ArchivePlace,
+    private readonly password: string,
+    private readonly session: () => SftpSession = () => new SftpClient() as unknown as SftpSession,
   ) {}
 
-  /** Where a new recording goes; `null`: nothing is copied. */
-  async bucket(): Promise<Files | null> {
-    return this.place();
-  }
-
-  /** The bucket first; then the storage of the files, for a recording copied before the bucket. */
-  async read(key: string): Promise<Buffer> {
-    const checked = checkedKey(key);
-    const bucket = await this.place();
-    return (await bucket?.read(checked)) ?? this.before.read(checked);
-  }
-
-  /** Erased by the retention, wherever it is: whether it was still there. */
-  async erase(key: string): Promise<boolean> {
-    const checked = checkedKey(key);
-    const bucket = await this.place();
-    const there = (await bucket?.erase(checked)) ?? false;
-    // A key drawn for the bucket is not on the disk; one of before may be: asked there too.
-    const before = await this.before.erase(checked).catch((error: unknown) => {
-      if (bucket) return false;
-      throw error;
-    });
-    return there || before;
-  }
-
-  /** A file whose row was never written. Never fails: what stays is said by the name of its failure, and swept later. */
-  async remove(files: Files, key: string): Promise<void> {
+  async read(path: string): Promise<Buffer> {
+    if (!isArchivePath(path)) throw new ArchiveError('MISSING');
+    const full = posix.join(this.place.folder, path);
+    const wanted = this.place.fingerprint.replace(/=+$/u, '');
+    const sftp = this.session();
     try {
-      await files.remove(checkedKey(key));
-    } catch (error) {
-      this.left(error instanceof BucketError ? error.code : 'Error');
+      try {
+        await sftp.connect({
+          host: this.place.host,
+          port: this.place.port,
+          username: this.place.user,
+          password: this.password,
+          readyTimeout: TIMEOUT_MS,
+          hostVerifier: (key) => fingerprintOf(key) === wanted,
+        });
+      } catch {
+        throw new ArchiveError('UNREACHABLE');
+      }
+      const info = await sftp.stat(full).catch(() => null);
+      if (!info?.isFile) throw new ArchiveError('MISSING');
+      if (info.size > ARCHIVED_MAX_BYTES) throw new ArchiveError('TOO_LARGE');
+      const data = await sftp.get(full).catch(() => {
+        throw new ArchiveError('UNREACHABLE');
+      });
+      if (!Buffer.isBuffer(data) || data.byteLength > ARCHIVED_MAX_BYTES) throw new ArchiveError('UNREACHABLE');
+      return data;
+    } finally {
+      await sftp.end().catch(() => undefined);
     }
   }
 }
 
 /**
- * The bucket of the recordings in production, as long as it is named and its keys are typed; never outside production,
- * whatever is recorded: with keys in the vault, the real provider would be called.
+ * The recordings of the calls. Since 12/12/2026, 3CX archives them on the SFTP server of the firm and Legarec copies
+ * nothing: a recording is read there to be played. One copied before (lot T, encrypted) is still read and erased in the
+ * storage of the files, until its 6 months are over.
+ */
+export class Recordings {
+  constructor(
+    /** The server with its password; `null` while it is not set, or outside production without a simulation. */
+    private readonly archive: () => Promise<Archive | null>,
+    private readonly before: Pick<Storage, 'read' | 'erase'>,
+  ) {}
+
+  /** A recording archived by 3CX; `null`: no server to read it from. */
+  async archived(path: string): Promise<Buffer | null> {
+    const archive = await this.archive();
+    return archive ? archive.read(path) : null;
+  }
+
+  /** A recording copied before 12/12/2026, encrypted. */
+  async read(key: string): Promise<Buffer> {
+    return this.before.read(checkedKey(key));
+  }
+
+  /** Erased by the retention: whether it was still there. Nothing is ever erased on the server of the firm. */
+  async erase(key: string): Promise<boolean> {
+    return this.before.erase(checkedKey(key));
+  }
+}
+
+/**
+ * The server of the archives in production, as long as it is set and its password typed; outside production, `simulated`
+ * (a short silence), never the real server, whatever is recorded.
  */
 export function recordingsFor(
   nodeEnv: string,
   before: Pick<Storage, 'read' | 'erase'>,
-  options: { place?: () => Promise<BucketPlace | null>; keys?: () => Promise<BucketKeys | null>; connect?: Connect; left?: Left } = {},
+  options: { place?: () => Promise<ArchivePlace | null>; password?: () => Promise<string | null>; simulated?: Archive; session?: () => SftpSession } = {},
 ): Recordings {
-  const { place, keys, connect, left } = options;
-  if (nodeEnv !== 'production' || !place || !keys) return new Recordings(() => Promise.resolve(null), before, left);
-  /** One client per bucket and region, as long as they stay the same. */
-  let known: { name: string; bucket: Bucket } | undefined;
-  return new Recordings(
-    async () => {
-      const named = await place();
-      if (!named) return null;
-      const name = `${named.bucket}@${named.region}`;
-      if (known?.name !== name) known = { name, bucket: new Bucket(named, connect) };
-      const found = await keys();
-      return found ? known.bucket.with(found) : null;
-    },
-    before,
-    left,
-  );
+  const { place, password, simulated, session } = options;
+  if (nodeEnv !== 'production' || !place || !password) return new Recordings(() => Promise.resolve(simulated ?? null), before);
+  return new Recordings(async () => {
+    const [where, secret] = await Promise.all([place(), password()]);
+    return where && secret ? new SftpArchive(where, secret, session) : null;
+  }, before);
 }

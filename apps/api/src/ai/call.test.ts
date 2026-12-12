@@ -76,6 +76,8 @@ const telephony: Telephony = {
   drop: () => Promise.resolve(),
   ringing: () => Promise.resolve([]),
   recording: (query) => (searched.push(query), recording()),
+  // Where 3CX archives it (12/12/2026): one place per call, never read by the summary.
+  recordingFile: () => Promise.resolve({ path: `summary/${randomUUID()}.wav`, seconds: 3 }),
   presence: () => Promise.resolve([]),
 };
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;

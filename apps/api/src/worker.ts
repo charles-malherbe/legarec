@@ -41,7 +41,7 @@ import { BodaccClient } from './insolvency/bodacc';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient, ProofDownloader } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
-import { recordingKeys, storageKeys } from './modules/vault/storage-keys';
+import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { censusMailboxes, mailboxJobs, resealMailboxPasswords, type MailboxParts } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
@@ -55,7 +55,6 @@ import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, storageFor } from './platform/storage/storage';
-import { recordingsFor } from './platform/storage/recordings';
 import { readWorkerConfig, retiredIn } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
@@ -99,12 +98,6 @@ const scanner = clamd ? new ClamavScanner(clamd.hostname, Number(clamd.port)) : 
 const storage = storageFor(config, {
   place: () => Promise.resolve(live().bucket),
   keys: storageKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work)),
-  left: fileLeft(logger),
-});
-// The bucket of the recordings of the calls (question 383), with its own keys: without it, nothing is copied.
-const recordings = recordingsFor(config.NODE_ENV, storage, {
-  place: () => Promise.resolve(live().recordings),
-  keys: recordingKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work)),
   left: fileLeft(logger),
 });
 const pdf = new PdfRenderer(config.CHROMIUM_PATH);
@@ -284,7 +277,7 @@ const handlers: JobHandlers = {
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
     // The recordings of the calls whose announcement is confirmed (question 245), copied from 3CX into their bucket.
-    ...recordingJobs(telephony, recordings),
+    ...recordingJobs(telephony),
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
   },
@@ -333,7 +326,7 @@ async function main() {
   await services.start();
   // Started again by its container, in a clean state.
   const onDead = () => void stop(1);
-  const night = maintenance(database, logger, storage, resealAll, recordings);
+  const night = maintenance(database, logger, storage, resealAll);
   const writeRib = ribWriter(pdf, pdfTemplates);
   const scheduled: ScheduledHandlers = {
     ...night,

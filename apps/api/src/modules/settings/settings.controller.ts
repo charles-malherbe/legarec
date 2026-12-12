@@ -111,7 +111,7 @@ export class SettingsController {
           // Outside production, a service is never put in production, whatever is recorded (07/12/2026): said beside it.
           ...(scope === 'technical' &&
           this.config.NODE_ENV !== 'production' &&
-          (isServiceMode(id, field.id) || (id === 'stockage' && (field.id === 'bucket' || field.id === 'recordings-bucket')))
+          (isServiceMode(id, field.id) || (id === 'stockage' && field.id === 'bucket') || (id === 'telephonie' && field.id.startsWith('archive-')))
             ? { status: 'Sans effet hors production', statusTone: 'neutral' as const }
             : {}),
           locked: field.locked || (actor.role !== 'DIRECTOR' && scope === 'firm' && isDirectorField(id, field.id)),

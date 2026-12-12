@@ -59,8 +59,6 @@ export const SERVICE_SECRETS = {
   LAPOSTE_API_KEY: 'La Poste (suivi des lettres recommandées)',
   S3_ACCESS_KEY: 'OVHcloud Object Storage (fichiers)',
   S3_SECRET_KEY: 'OVHcloud Object Storage (fichiers)',
-  S3_RECORDINGS_ACCESS_KEY: 'OVHcloud Object Storage (enregistrements des appels)',
-  S3_RECORDINGS_SECRET_KEY: 'OVHcloud Object Storage (enregistrements des appels)',
   OVH_API_APP_KEY: 'API OVHcloud (boîtes e-mail)',
   OVH_API_APP_SECRET: 'API OVHcloud (boîtes e-mail)',
   OVH_API_CONSUMER_KEY: 'API OVHcloud (boîtes e-mail)',
@@ -70,6 +68,8 @@ export const SERVICE_SECRETS = {
   TCX_API_CLIENT_SECRET: '3CX (API Call Control)',
   /** Kept only, used by nothing yet (11/12/2026): the secret of the MCP server of 3CX. */
   TCX_MCP_SECRET: '3CX (serveur MCP)',
+  /** The account `legarec-lecture` on the SFTP server of the firm, where 3CX archives the recordings (12/12/2026). */
+  RECORDINGS_SFTP_PASSWORD: '3CX (archives SFTP, lecture)',
   AI_API_KEY: 'IA',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;

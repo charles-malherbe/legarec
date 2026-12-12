@@ -23,8 +23,13 @@ export const SERVICE_SETTINGS = {
   AI_PRICE_TRANSCRIPTION: 'technical.assistant.price-transcription',
   S3_DOCUMENTS_BUCKET: 'technical.stockage.bucket',
   S3_REGION: 'technical.stockage.region',
-  // The bucket `legarec-appels` (question 383): without it, no recording of a call is copied.
-  S3_RECORDINGS_BUCKET: 'technical.stockage.recordings-bucket',
+  // The SFTP server of the firm where 3CX archives the recordings and their transcriptions (12/12/2026, instead of the
+  // bucket `legarec-appels`): Legarec reads a recording there to play it, with its account `legarec-lecture`, never more.
+  RECORDINGS_SFTP_HOST: 'technical.telephonie.archive-host',
+  RECORDINGS_SFTP_PORT: 'technical.telephonie.archive-port',
+  RECORDINGS_SFTP_USER: 'technical.telephonie.archive-user',
+  RECORDINGS_SFTP_FOLDER: 'technical.telephonie.archive-folder',
+  RECORDINGS_SFTP_FINGERPRINT: 'technical.telephonie.archive-fingerprint',
 } as const;
 export type ServiceSettingName = keyof typeof SERVICE_SETTINGS;
 
@@ -86,6 +91,12 @@ const HTTPS = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9
 const ORIGIN = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{2,5})?\/?$/iu;
 const BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u;
 const REGION = /^[a-z0-9-]{2,40}$/u;
+const HOST = /^(?=.{4,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/iu;
+const LOGIN = /^[A-Za-z0-9._-]{1,64}$/u;
+/** An absolute folder, without `..` nor anything but letters, digits, space, dot, dash and underscore. */
+const FOLDER = /^\/(?:[\w. -]+\/?)*$/u;
+/** As `ssh-keyscan host | ssh-keygen -lf -` shows it. */
+export const SFTP_FINGERPRINT = /^SHA256:[A-Za-z0-9+/]{43}=?$/u;
 
 /** « 0,06 » or « 2.5 »: euros, at most `max`; null when it is not a price. */
 export function priceOf(text: string, max: number): number | null {
@@ -118,8 +129,17 @@ export function serviceFieldProblem(section: string, field: string, value: strin
     case 'assistant.price-transcription':
       return !text || priceOf(text, PRICE_MAX[field]!) !== null ? null : `Saisissez un prix en euros, par exemple 0,40 (${PRICE_MAX[field]} € au plus).`;
     case 'stockage.bucket':
-    case 'stockage.recordings-bucket':
       return !text || BUCKET.test(text) ? null : 'Lettres minuscules, chiffres et tirets, de 3 à 63 caractères.';
+    case 'telephonie.archive-host':
+      return !text || HOST.test(text) ? null : 'Saisissez le nom du serveur, par exemple sftp.exemple.fr.';
+    case 'telephonie.archive-port':
+      return !text || (/^\d{1,5}$/u.test(text) && Number(text) >= 1 && Number(text) <= 65535) ? null : 'Saisissez un port entre 1 et 65535, par exemple 22.';
+    case 'telephonie.archive-user':
+      return !text || LOGIN.test(text) ? null : 'Lettres, chiffres, point, tiret ou soulignement, 64 caractères au plus.';
+    case 'telephonie.archive-folder':
+      return !text || (FOLDER.test(text) && text.length <= 200 && !text.includes('..')) ? null : 'Un dossier qui commence par /, par exemple /enregistrements.';
+    case 'telephonie.archive-fingerprint':
+      return !text || SFTP_FINGERPRINT.test(text) ? null : 'L’empreinte SHA256 du serveur, comme ssh-keygen l’affiche : SHA256:…';
     case 'stockage.region':
       return !text || REGION.test(text) ? null : 'Lettres minuscules, chiffres et tirets, par exemple eu-west-par.';
     default:
