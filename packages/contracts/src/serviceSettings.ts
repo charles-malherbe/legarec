@@ -71,7 +71,7 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     label: 'Téléphonie 3CX',
     on: 'Passer la téléphonie 3CX en production ?',
     off: 'Repasser la téléphonie 3CX en simulé ?',
-    body: 'La page Appels lira les appels qui sonnent et l’état des postes chez 3CX, raccrochera par 3CX, et les enregistrements des appels seront copiés depuis 3CX.',
+    body: 'La page Appels lira les appels qui sonnent et l’état des postes chez 3CX, raccrochera par 3CX, et retrouvera les enregistrements que 3CX archive sur le serveur SFTP du cabinet.',
   },
   'assistant.enabled': {
     label: 'Assistant IA',

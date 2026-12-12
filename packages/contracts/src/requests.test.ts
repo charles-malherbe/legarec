@@ -401,7 +401,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /mailboxes/:id/remove': [{ address: 'lp@legarec.fr' }],
     'PUT /members/:id/extension': [{ extension: '104' }, { extension: null }],
     'PUT /settings/:scope/:id': [{ duration: '12 mois' }, { iban: '[IBAN DU COMPTE DÉDIÉ]' }, { dailyCap: true }],
-    'POST /secrets': [{ name: 'AI_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
+    'POST /secrets': [{ name: 'IA_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
     'POST /secrets/:id/rotate': [{ value: 'valeur-fictive-de-test' }, {}],
     'POST /service-accounts': [{ name: 'n8n', scopes: ['STATUS'] }],
     'POST /mailboxes': [

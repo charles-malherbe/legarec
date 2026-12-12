@@ -305,7 +305,7 @@ describe('an internal key', () => {
       await rows("INSERT INTO vault_secrets (name, value_cipher) VALUES ('RESEND_API_KEY', '\\x00')");
       expect(await database.run(director, (tx) => tx.$queryRaw<unknown[]>`SELECT * FROM app.internal_key('RESEND_API_KEY')`)).toEqual([]);
       await expect(
-        database.run(director, (tx) => tx.$queryRaw`SELECT app.first_internal_key(${randomUUID()}::uuid, 'AI_API_KEY', ${Buffer.from('x')})::text`),
+        database.run(director, (tx) => tx.$queryRaw`SELECT app.first_internal_key(${randomUUID()}::uuid, 'IA_API_KEY', ${Buffer.from('x')})::text`),
       ).rejects.toThrow(/42501|refused/u);
     } finally {
       await database.close();

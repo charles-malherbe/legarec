@@ -92,7 +92,7 @@ beforeAll(async () => {
     [caseId, creditorId],
   );
   const id = randomUUID();
-  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'AI_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'IA_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
   ({ code } = (await test.call('GET', `/staff/cases/${caseId}/access-code`, { as: 'officerA' })).body as { code: string });
   expect(code).toMatch(/^[A-Z]{4}$/u);
 });

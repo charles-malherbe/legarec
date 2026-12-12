@@ -58,7 +58,7 @@ beforeAll(async () => {
     [one!.id, creditor],
   );
   const id = randomUUID();
-  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'AI_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'IA_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
   await set('firm.ia.ia8', 'true');
 });
 afterAll(async () => {

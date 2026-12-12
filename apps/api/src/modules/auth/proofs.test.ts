@@ -34,8 +34,8 @@ const colleague = async (role = 'CLAIMS_OFFICER') => {
 };
 const creditor = async () => (await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Nouveau') RETURNING id"))[0]!.id;
 const secret = async () => {
-  await rows("DELETE FROM vault_secrets WHERE name = 'AI_API_KEY'");
-  return (await rows<{ id: string }>("INSERT INTO vault_secrets (name, value_cipher) VALUES ('AI_API_KEY', '\\x00') RETURNING id"))[0]!.id;
+  await rows("DELETE FROM vault_secrets WHERE name = 'IA_API_KEY'");
+  return (await rows<{ id: string }>("INSERT INTO vault_secrets (name, value_cipher) VALUES ('IA_API_KEY', '\\x00') RETURNING id"))[0]!.id;
 };
 const serviceAccount = async () =>
   (
@@ -190,10 +190,10 @@ const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
   'POST /secrets': {
     method: 'post',
     path: async () => {
-      await rows("DELETE FROM vault_secrets WHERE name = 'AI_API_KEY'");
+      await rows("DELETE FROM vault_secrets WHERE name = 'IA_API_KEY'");
       return '/secrets';
     },
-    body: { name: 'AI_API_KEY', value: 'valeur-fictive', rotation: 'MANUAL' },
+    body: { name: 'IA_API_KEY', value: 'valeur-fictive', rotation: 'MANUAL' },
     status: 204,
     changed: audited('SECRET_SAVED'),
   },
@@ -293,7 +293,7 @@ describe('a sensitive action', () => {
   it('is refused for a role before any proof is asked', async () => {
     const { id, browser } = await colleague();
     await age(id, 7200);
-    expect(await browser.post('/secrets', { name: 'AI_API_KEY', value: 'x', rotation: 'MANUAL' })).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    expect(await browser.post('/secrets', { name: 'IA_API_KEY', value: 'x', rotation: 'MANUAL' })).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
   });
 
   it('is refused to whoever has proved nothing that is known', () => {

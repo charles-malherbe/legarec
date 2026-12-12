@@ -119,7 +119,7 @@ beforeAll(async () => {
     [caseId, creditorId, SENDER],
   );
   const id = randomUUID();
-  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'AI_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
+  await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'IA_API_KEY', $2)", [id, new Vault(test.config).seal(id, 'cle-de-test')]);
   // The claims officer A answers from their own mailbox at OVH.
   await rows("UPDATE users SET email = 'alba@legarec.fr' WHERE id = $1", [test.s.officerA]);
   const made = await test.call('POST', '/staff/mailboxes', {
@@ -214,9 +214,9 @@ describe('the sorting of an e-mail received', () => {
     await set('firm.ia.budget', '"0 €"');
     expect(await sweep()).toBe(0);
     await rows("DELETE FROM settings WHERE key = 'firm.ia.budget'");
-    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING' WHERE name = 'AI_API_KEY'");
+    await rows("UPDATE vault_secrets SET status = 'REVOKE_PENDING' WHERE name = 'IA_API_KEY'");
     expect(await sweep()).toBe(0);
-    await rows("UPDATE vault_secrets SET status = 'VALID' WHERE name = 'AI_API_KEY'");
+    await rows("UPDATE vault_secrets SET status = 'VALID' WHERE name = 'IA_API_KEY'");
     expect(await queued(waiting.exchange)).toBe(0);
     // Older than two days: no longer sorted.
     const old = await receive({ minutesAgo: 49 * 60 });
