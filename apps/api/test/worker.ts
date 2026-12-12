@@ -46,7 +46,6 @@ import { PdfRenderer } from '../src/platform/pdf/pdf';
 import { fileURLToPath } from 'node:url';
 import { SimulatedScanner } from '../src/platform/scanner/scanner';
 import { storageFor } from '../src/platform/storage/storage';
-import { Recordings } from '../src/platform/storage/recordings';
 import { SettingValues } from '../src/modules/settings/values';
 import { Vault } from '../src/modules/vault/vault';
 import { mailboxJobs } from '../src/modules/mailboxes/mailboxes.jobs';
@@ -97,7 +96,6 @@ export function startMailWorker(
     companies,
     bodacc,
     telephony,
-    recordings,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -118,8 +116,6 @@ export function startMailWorker(
     bodacc?: { http: BodaccFetch; today?: () => string };
     /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
     telephony?: Telephony;
-    /** Stands for the bucket of the recordings of the calls (question 383): without it, no recording is copied. */
-    recordings?: Recordings;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -325,10 +321,7 @@ export function startMailWorker(
         client: ovh ?? (() => Promise.reject(new Error('a test never reaches a provider'))),
       }),
       ...callJobs({ vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() }),
-      ...recordingJobs(
-        { vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() },
-        recordings ?? new Recordings(() => Promise.resolve(null), storageFor(test.config)),
-      ),
+      ...recordingJobs({ vault, production, real: () => true, telephony: telephony ?? new SimulatedTelephony() }),
       ...bodaccJobs({
         bodacc: new BodaccClient(bodacc?.http ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
         logger,

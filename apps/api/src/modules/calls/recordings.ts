@@ -2,10 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { Binding } from '../../platform/crypto/keyring';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition } from '../../platform/queue/jobs';
-import { BucketError } from '../../platform/storage/bucket';
-import type { Recordings } from '../../platform/storage/recordings';
 import { telephonyOf, type TelephonySetup } from './calls.jobs';
-import { RecordingTooLong, TelephonyError, wavSeconds } from './telephony';
+import { TelephonyError } from './telephony';
 
 /** 3CX writes the recording when the call ends: after this, a recording it does not have is taken as missing. */
 export const RECORDING_WAIT_MS = 60_000;
@@ -22,14 +20,13 @@ export const recordingBinding = (id: string): Binding => ({ table: 'call_recordi
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 /**
- * The recordings of the calls (question 245; decision of 25/11/2026, question 117): once the sheet of a call says that its
- * recording was announced, the worker reads it at 3CX (as the summary of the call does), encrypts it with the vault and
- * puts it in the bucket `legarec-appels`, then writes its row. Without that bucket, named and with its keys,
- * nothing is read nor copied (question 383): the recording stays at 3CX. Never a recording without its announcement;
- * nothing is deleted at 3CX, which keeps its copy only a few days (decision of 26/11/2026). Harmless when run again: one
- * row per call.
+ * The recordings of the calls (question 245; decision of 25/11/2026, question 117). Since 12/12/2026, 3CX archives them
+ * itself on the SFTP server of the firm and Legarec copies nothing (the bucket `legarec-appels` is gone): once the sheet
+ * of a call says that its recording was announced, the worker asks 3CX where it keeps it and notes that path, which
+ * « Écouter » reads on the server. Never a recording without its announcement; nothing is deleted at 3CX nor on the
+ * server. Harmless when run again: one row per call.
  */
-export const recordingJobs = (setup: TelephonySetup, recordings: Pick<Recordings, 'bucket' | 'remove'>): Record<string, JobDefinition> => ({
+export const recordingJobs = (setup: TelephonySetup): Record<string, JobDefinition> => ({
   'call-recording': {
     from: ['STAFF'],
     repeatable: true,
@@ -51,55 +48,33 @@ export const recordingJobs = (setup: TelephonySetup, recordings: Pick<Recordings
         };
       });
       if (!read) throw new GiveUp('UNKNOWN_CALL');
-      // An announcement taken back since: the recording is never copied (question 117).
+      // An announcement taken back since: the recording is never noted (question 117).
       if (!read.recordingAnnounced) throw new GiveUp('NOT_ANNOUNCED');
       if (!read.endedAt) throw new GiveUp('NOT_ENDED');
       const asApplication = await authorize(mayActOn(read.caseId));
       const done = await asApplication((tx) => tx.callRecording.findFirst({ where: { callId }, select: { id: true } }));
       // Without an extension, nothing of 3CX is the caller's.
       if (done || !read.extension) return;
-      // No bucket of the recordings, or not its keys: nothing is read at 3CX, nothing is copied (question 383).
-      const bucket = await recordings.bucket();
-      if (!bucket) throw new GiveUp('NO_RECORDINGS_BUCKET');
       const telephony = await telephonyOf(asApplication, setup);
       if (!telephony) throw new GiveUp('NOT_CONNECTED');
-      let sound;
+      let file;
       try {
-        sound = await telephony.recording({ extension: read.extension, numbers: read.numbers, ...recordingWindow(read.endedAt) });
+        file = await telephony.recordingFile({ extension: read.extension, numbers: read.numbers, ...recordingWindow(read.endedAt) });
       } catch (error) {
-        if (error instanceof RecordingTooLong) throw new GiveUp('TOO_LONG');
         if (error instanceof TelephonyError) throw new TryLater('TELEPHONY');
         throw error;
       }
-      if (!sound) {
+      if (!file) {
         // 3CX writes it once the call has ended: asked again a little later, then taken as missing (voicemail, refusal).
         if (Date.now() - read.endedAt.getTime() < RECORDING_WAIT_MS) throw new TryLater('NO_RECORDING');
         return;
       }
-      const seconds = wavSeconds(sound);
-      if (seconds === null) throw new GiveUp('NOT_WAV');
-      const id = randomUUID();
-      const key = randomUUID();
-      const sealed = setup.vault.sealBytesFor(recordingBinding(id), sound);
-      try {
-        await bucket.write(key, sealed);
-      } catch (error) {
-        // The bucket does not answer, or refuses: asked again later, then given up; the recording stays at 3CX.
-        if (error instanceof BucketError) throw new TryLater('RECORDINGS_BUCKET');
-        throw error;
-      }
-      try {
-        await asApplication((tx) =>
-          tx.callRecording.create({
-            data: { id, callId, caseId: read.caseId, creditorId: read.creditorId, storageKey: key, sizeBytes: sealed.byteLength, seconds },
-            select: { id: true },
-          }),
-        );
-      } catch (error) {
-        // Another run wrote it first, or the case was forgotten meanwhile: this file has no row.
-        await recordings.remove(bucket, key);
-        throw error;
-      }
+      await asApplication((tx) =>
+        tx.callRecording.create({
+          data: { id: randomUUID(), callId, caseId: read.caseId, creditorId: read.creditorId, archivePath: file.path, seconds: file.seconds },
+          select: { id: true },
+        }),
+      );
     },
   },
 });

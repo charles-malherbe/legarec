@@ -2,6 +2,7 @@ import { AI_PROVIDERS, PRICE_MAX, priceOf, SERVICE_SETTINGS, serviceFieldProblem
 import { aiSetup, type AiConfig, type AiSetup } from '../../ai/provider';
 import type { Transaction } from '../../platform/database/database';
 import type { BucketPlace } from '../../platform/storage/bucket';
+import type { ArchivePlace } from '../../platform/storage/recordings';
 import type { Value } from './values';
 
 /**
@@ -27,10 +28,10 @@ export interface ServiceSetup {
   /** Production only, both together, with the two keys of the vault. */
   bucket: BucketPlace | null;
   /**
-   * The bucket `legarec-appels` (question 383), in the region of the documents: production only, with its own two
-   * keys of the vault. Without it, no recording of a call is copied.
+   * The SFTP server of the firm where 3CX archives the recordings (12/12/2026, instead of the bucket `legarec-appels`):
+   * production only, with its fingerprint and the password of the vault. Without it, no recording is played.
    */
-  recordings: BucketPlace | null;
+  archive: ArchivePlace | null;
 }
 
 const API_DEFAULT = 'https://api.legarec.fr';
@@ -55,7 +56,8 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
   const on = (name: ServiceSettingName) => production && raw(name) === 'Production';
   const provider = raw('AI_PROVIDER');
   const bucket = production ? text('S3_DOCUMENTS_BUCKET') : undefined;
-  const recordings = production ? text('S3_RECORDINGS_BUCKET') : undefined;
+  const host = production ? text('RECORDINGS_SFTP_HOST') : undefined;
+  const fingerprint = text('RECORDINGS_SFTP_FINGERPRINT');
   const region = text('S3_REGION') ?? (raw('S3_REGION') === undefined ? REGION_DEFAULT : undefined);
   return {
     resend: on('RESEND_ENV'),
@@ -78,7 +80,16 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
       AI_PRICE_TRANSCRIPTION: price('AI_PRICE_TRANSCRIPTION'),
     },
     bucket: bucket && region ? { bucket, region } : null,
-    recordings: recordings && region ? { bucket: recordings, region } : null,
+    archive:
+      host && fingerprint
+        ? {
+            host,
+            port: Number(text('RECORDINGS_SFTP_PORT') ?? '22'),
+            user: text('RECORDINGS_SFTP_USER') ?? 'legarec-lecture',
+            folder: text('RECORDINGS_SFTP_FOLDER') ?? '/',
+            fingerprint,
+          }
+        : null,
   };
 }
 

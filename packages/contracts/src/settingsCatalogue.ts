@@ -397,7 +397,7 @@ export const technicalGroups = (): SettingGroup[] => [
             select(
               'mode',
               'Mode de la téléphonie',
-              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est copié ; la page Appels montre des données de démonstration. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
+              'Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels et aucun enregistrement n’est cherché ; la page Appels montre des données de démonstration. Production : la page Appels passe par 3CX, avec les clés et l’adresse de Secrets et clés.',
               SERVICE_MODE_OPTIONS.simulated,
             ),
             // Typed in Secrets et clés with the two keys of 3CX (05/12/2026).
@@ -405,9 +405,28 @@ export const technicalGroups = (): SettingGroup[] => [
             value('number', 'Numéro principal', '', '01 87 88 02 98'),
             value('queue', 'File entrante', '', '800 « Recouvrement » · distribution au plus disponible'),
             value('wrap', 'Post-appel', '', '60 s de pause pour qualifier'),
-            value('records', 'Enregistrements', '', 'Récupérés de 3CX et rattachés au dossier · 6 mois'),
+            value('records', 'Enregistrements', '', 'Archivés par 3CX sur le serveur SFTP du cabinet · écoutés depuis Legarec · 6 mois'),
             value('sync', 'Dernière synchronisation', '', '—'),
           ]),
+          // 12/12/2026, instead of the bucket `legarec-appels`: 3CX archives the recordings and their transcriptions on
+          // the SFTP server of the firm; Legarec only reads a recording there to play it.
+          block(
+            'archives',
+            'Archives des enregistrements · SFTP du cabinet',
+            'En production seulement, avec le mot de passe RECORDINGS_SFTP_PASSWORD de Secrets et clés. 3CX y archive les enregistrements et les transcriptions avec son compte legarec-3cx ; Legarec ne fait qu’y lire un enregistrement pour « Écouter », sans rien écrire ni effacer.',
+            [
+              text('archive-host', 'Serveur SFTP', 'Vide : aucun enregistrement ne peut être écouté depuis Legarec', ''),
+              text('archive-port', 'Port', '22 en général', '22'),
+              text('archive-user', 'Identifiant de lecture', 'Compte en lecture seule de Legarec sur ce serveur', 'legarec-lecture'),
+              text('archive-folder', 'Dossier des archives', 'Le dossier où 3CX dépose les enregistrements', '/'),
+              text(
+                'archive-fingerprint',
+                'Empreinte du serveur',
+                'Empreinte SHA256 de sa clé, comme ssh-keygen l’affiche : la connexion est refusée si elle change',
+                '',
+              ),
+            ],
+          ),
           block('calls', 'Téléphonie', 'Numéros, plages d’appel et options du dialer.', [
             select('shown', 'Numéro affiché', 'Vu par le débiteur lors des appels sortants', [
               '01 87 88 02 98 (numéro principal 3CX)',
@@ -643,13 +662,6 @@ export const technicalGroups = (): SettingGroup[] => [
             text('bucket', 'Nom du bucket', 'Vide : les fichiers restent sur le disque du serveur', ''),
             text('region', 'Région', 'Paris : eu-west-par', 'eu-west-par'),
           ]),
-          // Question 383 (07/12/2026): without this bucket and its own two keys, no recording of a call is copied.
-          block(
-            'recordings',
-            'Bucket des enregistrements des appels',
-            'En production seulement, dans la même région, avec les clés S3_RECORDINGS_ACCESS_KEY et S3_RECORDINGS_SECRET_KEY de Secrets et clés.',
-            [text('recordings-bucket', 'Nom du bucket', 'Vide : aucun enregistrement n’est copié, il reste chez 3CX quelques jours', '')],
-          ),
         ],
         [],
         ['Un fichier écrit sur le disque avant le bucket y reste lisible.'],
@@ -830,7 +842,13 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
   // A bucket goes with its region: one without the other leaves the files on the disk, which nobody would notice.
   if (section.id === 'stockage' && !problems.bucket && !problems.region) {
     const now = (id: string) => String(changes[id] ?? fields.get(id)?.value ?? '').trim();
-    if ((now('bucket') || now('recordings-bucket')) && !now('region')) problems.region = 'Saisissez la région du bucket, par exemple eu-west-par.';
+    if (now('bucket') && !now('region')) problems.region = 'Saisissez la région du bucket, par exemple eu-west-par.';
+  }
+  // A server without its fingerprint is never opened: said where it is typed, not found out at the first listening.
+  if (section.id === 'telephonie' && !problems['archive-host'] && !problems['archive-fingerprint']) {
+    const now = (id: string) => String(changes[id] ?? fields.get(id)?.value ?? '').trim();
+    if (now('archive-host') && !now('archive-fingerprint'))
+      problems['archive-fingerprint'] = 'Saisissez l’empreinte du serveur : sans elle, Legarec ne s’y connecte pas.';
   }
   return problems;
 }

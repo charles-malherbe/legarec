@@ -10,7 +10,6 @@ Un utilisateur par clé, chacun limité à son seul bucket. Chez OVHcloud (Publi
 | Utilisateur | Rôle | Bucket | Politique | Droits | Clés |
 |---|---|---|---|---|---|
 | `legarec-documents-app` | ObjectStore operator | `legarec-documents` | `legarec-documents-app.json` | lire, écrire, supprimer un objet, lister le bucket | Paramètres techniques › Secrets et clés : `S3_ACCESS_KEY`, `S3_SECRET_KEY` |
-| `legarec-appels-app` | ObjectStore operator | `legarec-appels` | `legarec-appels-app.json` | lire, écrire, supprimer un objet, lister le bucket | Secrets et clés : `S3_RECORDINGS_ACCESS_KEY`, `S3_RECORDINGS_SECRET_KEY` |
 | `legarec-sauvegardes-ecriture` | ObjectStore operator | `legarec-sauvegardes` | `legarec-sauvegardes-ecriture.json` | lire, écrire, supprimer un objet, lister le bucket | configuration du serveur : `PGBACKREST_REPO1_S3_KEY`, `PGBACKREST_REPO1_S3_KEY_SECRET` |
 | `legarec-sauvegardes-lecture` | ObjectStore operator | `legarec-sauvegardes` | `legarec-sauvegardes-lecture.json` | lire, lister le bucket | configuration du serveur (essai de restauration) |
 

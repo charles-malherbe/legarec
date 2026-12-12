@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isArchivePath } from '../../platform/storage/recordings';
 
 /**
  * The telephony of the firm, behind one interface: the rest of the API knows no provider. 3CX has no test mode
@@ -42,6 +43,11 @@ export interface Telephony {
    * never deleted at 3CX (questions 366 and 384): the summary keeps it in memory, `call-recording` copies it (question 245).
    */
   recording(query: RecordingQuery): Promise<Uint8Array | null>;
+  /**
+   * Where 3CX keeps the recording of a call, relative to the folder it archives on the SFTP server of the firm, and its
+   * length (12/12/2026): nothing is downloaded. Null when 3CX has none, or not yet, or names it in a way that is not a path.
+   */
+  recordingFile(query: RecordingQuery): Promise<{ path: string; seconds: number } | null>;
   /** The state of the extensions whose state is known; the others are left out (« Statut inconnu »). */
   presence(): Promise<Presence[]>;
 }
@@ -89,6 +95,9 @@ export class SimulatedTelephony implements Telephony {
   }
   async recording(): Promise<Uint8Array | null> {
     return this.options.recordings ? silentWav(2) : null;
+  }
+  async recordingFile({ extension, from }: RecordingQuery): Promise<{ path: string; seconds: number } | null> {
+    return this.options.recordings ? { path: `${extension}/simulation-${from.getTime()}.wav`, seconds: 2 } : null;
   }
   /** No extension is known without 3CX: every colleague stays « Statut inconnu ». */
   async presence(): Promise<Presence[]> {
@@ -194,7 +203,31 @@ export class CallControlTelephony implements Telephony {
    * time. Its addresses and fields are not in the public documentation of 3CX: checked with the firm when 3CX is
    * connected (question 366). What 3CX answered is never quoted.
    */
-  async recording({ extension, numbers, from, to }: RecordingQuery): Promise<Uint8Array | null> {
+  async recording(query: RecordingQuery): Promise<Uint8Array | null> {
+    const found = await this.recordingOf(query);
+    if (!found) return null;
+    const authorization = { authorization: `Bearer ${await this.bearer()}` };
+    const sound = await this.request(`/xapi/v1/Recordings/Pbx.DownloadRecording(recId=${found.Id})`, { headers: authorization }, DOWNLOAD_TIMEOUT_MS);
+    return readAtMost(sound, RECORDING_MAX_BYTES);
+  }
+
+  /**
+   * Where 3CX keeps it (`RecordingUrl` of the Configuration API, a path under its folder of recordings, the same under the
+   * folder of its archives on the SFTP server of the firm: checked with the firm when 3CX is connected, question 447),
+   * and its length.
+   */
+  async recordingFile(query: RecordingQuery): Promise<{ path: string; seconds: number } | null> {
+    const found = await this.recordingOf(query);
+    const path = found?.RecordingUrl?.replace(/^\/+/u, '').replace(/^recordings\//u, '');
+    if (!found || !path || !isArchivePath(path)) return null;
+    const start = Date.parse(found.StartTime);
+    const end = found.EndTime ? Date.parse(found.EndTime) : Number.NaN;
+    const seconds = Number.isFinite(end) && end > start ? Math.min(86_400, Math.max(1, Math.round((end - start) / 1000))) : 1;
+    return { path, seconds };
+  }
+
+  /** The latest recording of the instance that matches the extension, a number of the case and the time. */
+  private async recordingOf({ extension, numbers, from, to }: RecordingQuery) {
     const wanted = new Set(numbers.map((number) => digitsOf(number).slice(-9)).filter((number) => number.length === 9));
     if (!EXTENSION.test(extension) || wanted.size === 0) return null;
     const authorization = { authorization: `Bearer ${await this.bearer()}` };
@@ -202,16 +235,18 @@ export class CallControlTelephony implements Telephony {
       await (await this.request(`/xapi/v1/Recordings?$orderby=StartTime%20desc&$top=${RECORDINGS_LISTED}`, { headers: authorization })).json(),
     );
     if (!listed.success) throw new TelephonyError('recordings');
-    const found = listed.data.value.find((item) => {
-      const start = Date.parse(item.StartTime);
-      const parties = [item.FromCallerNumber, item.ToCallerNumber].map((number) => digitsOf(number ?? '').slice(-9));
-      return (
-        (item.FromDn === extension || item.ToDn === extension) && start >= from.getTime() && start <= to.getTime() && parties.some((party) => wanted.has(party))
-      );
-    });
-    if (!found) return null;
-    const sound = await this.request(`/xapi/v1/Recordings/Pbx.DownloadRecording(recId=${found.Id})`, { headers: authorization }, DOWNLOAD_TIMEOUT_MS);
-    return readAtMost(sound, RECORDING_MAX_BYTES);
+    return (
+      listed.data.value.find((item) => {
+        const start = Date.parse(item.StartTime);
+        const parties = [item.FromCallerNumber, item.ToCallerNumber].map((number) => digitsOf(number ?? '').slice(-9));
+        return (
+          (item.FromDn === extension || item.ToDn === extension) &&
+          start >= from.getTime() &&
+          start <= to.getTime() &&
+          parties.some((party) => wanted.has(party))
+        );
+      }) ?? null
+    );
   }
 
   /**
@@ -286,6 +321,8 @@ const recordingList = z.object({
     z.object({
       Id: z.number().int().nonnegative(),
       StartTime: z.string().max(40),
+      EndTime: z.string().max(40).nullish(),
+      RecordingUrl: z.string().max(600).nullish(),
       FromDn: z.string().max(20).nullish(),
       ToDn: z.string().max(20).nullish(),
       FromCallerNumber: z.string().max(40).nullish(),

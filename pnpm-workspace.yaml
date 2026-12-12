@@ -6,13 +6,16 @@ savePrefix: ''
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 # No install script runs: telemetry (@scarf/scarf), an optional native accelerator (msgpackr-extract), the engine
-# downloads of Prisma (the client needs none) and the build of argon2 (its package holds the compiled addon).
+# downloads of Prisma (the client needs none), the build of argon2 (its package holds the compiled addon) and the
+# optional native crypto of ssh2 (SFTP of the archives of 3CX, 12/12/2026: its pure JavaScript does the work).
 allowBuilds:
   '@prisma/engines': false
   '@scarf/scarf': false
   argon2: false
+  cpu-features: false
   msgpackr-extract: false
   prisma: false
+  ssh2: false
 # pdf.js draws the previews in the browser: its canvas for Node, a native addon, is never installed (jsdom would take it).
 ignoredOptionalDependencies:
   - '@napi-rs/canvas'

@@ -1782,7 +1782,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '11/12/2026',
+    updated: '12/12/2026',
   },
   // Rapports
   {
@@ -1906,7 +1906,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur et copié dans Legarec ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Un enregistrement est gardé 6 mois, puis effacé ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu. « Lire la transcription » ouvre, dans une fenêtre, la transcription d’un appel résumé par l’assistant IA, gardée 6 mois elle aussi ; même réservation, chaque lecture au journal d’audit.',
+            text: 'Dans « Appels passés », et dans l’onglet « Échanges » de la fiche d’un dossier, « Écouter » lit l’enregistrement d’un appel dont l’enregistrement a été annoncé au débiteur, sur le serveur SFTP du cabinet où 3CX l’archive (Legarec n’en garde aucune copie) ; « Pause » l’arrête. L’écoute est réservée au Directeur et au Responsable du recouvrement, et chaque écoute est notée au journal d’audit. Legarec le propose à l’écoute 6 mois ; son effacement sur le serveur du cabinet suit la règle de ce serveur ; « Non enregistré (refus ou messagerie) » signale un appel sans enregistrement, « Enregistrement indisponible. » un enregistrement qui ne peut pas être lu. « Lire la transcription » ouvre, dans une fenêtre, la transcription d’un appel résumé par l’assistant IA, gardée 6 mois elle aussi ; même réservation, chaque lecture au journal d’audit.',
           },
         ],
       },
@@ -2287,7 +2287,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '11/12/2026',
+    updated: '12/12/2026',
   },
   {
     slug: 'parametres-techniques',
@@ -2318,7 +2318,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Téléphonie · 3CX',
-                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est copié, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
+                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est cherché, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), « Archives des enregistrements · SFTP du cabinet » (serveur, port, identifiant de lecture legarec-lecture, dossier et empreinte du serveur, avec le mot de passe RECORDINGS_SFTP_PASSWORD de Secrets et clés : 3CX y archive les enregistrements et les transcriptions, Legarec ne fait qu’y lire un enregistrement pour « Écouter »), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
               ],
               [
                 'E-mails',
@@ -2340,7 +2340,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Stockage des fichiers',
-                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Bucket des enregistrements des appels, avec ses clés S3_RECORDINGS_ACCESS_KEY et S3_RECORDINGS_SECRET_KEY ; vide, aucun enregistrement n’est copié',
+                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur le serveur SFTP du cabinet (Paramètres techniques › Téléphonie)',
               ],
               [
                 'Intégrations et API',

@@ -3,10 +3,10 @@ import { readWorkerConfig } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
 import { holdSweep, purge, sweepFiles } from './platform/queue/maintenance';
-import { recordingKeys, storageKeys } from './modules/vault/storage-keys';
+import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { storageFor } from './platform/storage/storage';
-import { recordingsFor } from './platform/storage/recordings';
+import { Recordings } from './platform/storage/recordings';
 import { readServices } from './modules/settings/services';
 
 /**
@@ -25,11 +25,8 @@ try {
   const services = () => database.run({ kind: 'worker', job: 'service-settings' }, (tx) => readServices(tx, config.NODE_ENV));
   const place = async () => (await services()).bucket;
   const storage = storageFor(config, { place, keys });
-  // The bucket of the recordings of the calls (question 383), with its own keys.
-  const recordings = recordingsFor(config.NODE_ENV, storage, {
-    place: async () => (await services()).recordings,
-    keys: recordingKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work)),
-  });
+  // The recordings copied before 12/12/2026, in the storage of the files; nothing is erased on the server of the archives.
+  const recordings = new Recordings(() => Promise.resolve(null), storage);
   await holdSweep(database);
   process.stdout.write('Effacement des fichiers sans ligne suspendu : à lever par « node dist/sweep-files.js --resume » après vérification.\n');
   const counts = await purge(database, logger, storage, recordings);
