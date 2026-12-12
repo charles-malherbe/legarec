@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Actor } from '../../platform/database/actor';
 import { Database, type Transaction } from '../../platform/database/database';
 import { unauthorized } from '../../platform/errors/api-error';
+import { Locks } from './locks';
 
 type Staff = Extract<Actor, { kind: 'staff' }>;
 type Partner = Extract<Actor, { kind: 'partner' }>;
@@ -29,9 +30,14 @@ async function displayIn(tx: Transaction): Promise<{ theme: ThemeChoice; display
 /** What each portal knows of the person in front of it, read with their own rights. */
 @Injectable()
 export class SessionViews {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(Locks) private readonly locks: Locks,
+  ) {}
 
-  staff(actor: Staff): Promise<Session> {
+  async staff(actor: Staff): Promise<Session> {
+    // Read by the sign-in, which alone sees the codes; before the rest, one transaction after the other.
+    const unlockCode = await this.locks.hasCode(actor.userId);
     return this.database.run(actor, async (tx) => {
       const me = await tx.user.findUnique({
         where: { id: actor.userId },
@@ -74,6 +80,7 @@ export class SessionViews {
         directorName: director ? `${director.firstName} ${director.lastName}` : '',
         twoFactorEnabled: actor.session?.secondFactor ?? false,
         preferences: { theme, density, display, displayChosen, menuCollapsed, menuClosedGroups },
+        unlockCode,
       };
     });
   }

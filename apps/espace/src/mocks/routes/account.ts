@@ -4,6 +4,7 @@ import {
   phoneText,
   profileForm,
   ROLE_LABELS,
+  unlockCodeBody,
   type AccountData,
   type Delegation,
   type Session,
@@ -36,6 +37,7 @@ const seed = (session: Session): AccountData => ({
   dailySummary: true,
   quietHours: true,
   personalMobile: '',
+  unlockCode: { set: false, since: null },
 });
 const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE' };
 const accounts = new Map<string, AccountData>();
@@ -105,6 +107,22 @@ export const accountHandlers = [
       const { current } = (await request.json()) as { current: string };
       if (current === 'mauvais') return HttpResponse.json({ code: 'INVALID_CREDENTIALS' }, { status: 422 });
       own(session).passwordChangedOn = '2026-11-24';
+      return done();
+    }),
+  ),
+  // Code of the lock screen (12/12/2026), as the API: the easy ones are refused.
+  http.put(
+    '/api/account/unlock-code',
+    guarded<Info>(staff, async ({ request }, session) => {
+      if (!unlockCodeBody.safeParse(await request.json()).success) return HttpResponse.json({ code: 'INVALID', fields: ['code'] }, { status: 422 });
+      own(session).unlockCode = { set: true, since: '2026-12-12' };
+      return done();
+    }),
+  ),
+  http.delete(
+    '/api/account/unlock-code',
+    guarded(staff, (_info, session) => {
+      own(session).unlockCode = { set: false, since: null };
       return done();
     }),
   ),

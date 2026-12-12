@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
-import { loginRequest, newPassword, PASSWORD_MAX } from './auth';
+import { loginRequest, newPassword, PASSWORD_MAX, unlockBody, unlockCodeBody } from './auth';
 import { callQualification } from './calls';
 import {
   addedInvoices,
@@ -342,6 +342,7 @@ export const REQUEST_BODIES = {
     'POST /auth/invitation/:token/totp': oneTimeCodeBody,
     'POST /auth/setup/totp/verify': oneTimeCodeBody,
     'POST /auth/proof': proofBody,
+    'POST /auth/unlock': unlockBody,
     // The menu and the display may be left out: a page loaded before they were remembered keeps saving the rest.
     'PUT /auth/preferences': preferences.omit({ displayChosen: true }).partial({ display: true, menuCollapsed: true, menuClosedGroups: true }),
     'POST /notifications/read': readBody,
@@ -351,6 +352,7 @@ export const REQUEST_BODIES = {
     'PUT /account/profile': profileForm,
     'PUT /account/absence': absenceForm,
     'PUT /account/password': passwordForm,
+    'PUT /account/unlock-code': unlockCodeBody,
     'PUT /account/notifications': accountPreferencesBody,
     'POST /account/two-factor/totp/verify': oneTimeCodeBody,
     'POST /account/two-factor/webauthn/verify': webauthnAnswer,

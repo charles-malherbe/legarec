@@ -12,7 +12,7 @@ import {
   shellData,
   type Notification,
 } from '@legarec/contracts';
-import { signOut } from '@legarec/platform';
+import { lockSession, signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
   useAffichageProfil,
@@ -270,8 +270,14 @@ export function Shell() {
       }),
     [confirm, logout],
   );
+  // With a code of the lock screen, the espace is locked instead of signed out (12/12/2026); refused without one.
+  const lock = useCallback(async () => {
+    const locked = await lockSession().catch(() => false);
+    if (!locked) return logout();
+    await client.invalidateQueries({ queryKey: SESSION_KEY });
+  }, [client, logout]);
   const idle = useIdle(
-    useCallback(() => void logout(), [logout]),
+    useCallback(() => void (user.unlockCode ? lock() : logout()), [user.unlockCode, lock, logout]),
     // A closed session comes back as nobody: the sign-in page opens.
     useCallback(() => void client.refetchQueries({ queryKey: SESSION_KEY }), [client]),
   );
@@ -503,6 +509,7 @@ export function Shell() {
           keyGroups={keyGroups()}
           onGoTo={goTo}
           onLogout={askLogout}
+          onLock={user.unlockCode ? () => void lock() : undefined}
         />
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
         <main id="contenu" className={css.page} tabIndex={-1}>
@@ -512,7 +519,7 @@ export function Shell() {
       </div>
       {/* Without the calls, no page asks for an incoming call. */}
       {ready('calls') && <IncomingCall />}
-      {idle.warning && <SessionExpiry secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => void logout()} />}
+      {idle.warning && <SessionExpiry secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => void logout()} locks={user.unlockCode === true} />}
     </div>
   );
 }

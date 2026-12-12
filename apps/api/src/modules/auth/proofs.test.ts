@@ -96,6 +96,22 @@ const audited = (action: string) => async () => (await rows(`SELECT count(*)::in
 /** Those of one's own second factor have their own tests, below. */
 type OwnFactor = Extract<SensitiveAction, `${string} /account/two-factor${string}`>;
 const CASES: Record<Exclude<SensitiveAction, OwnFactor>, Case> = {
+  'PUT /account/unlock-code': {
+    method: 'change',
+    path: () => '/account/unlock-code',
+    body: { code: '2580' },
+    status: 204,
+    changed: audited('UNLOCK_CODE_SET'),
+  },
+  'DELETE /account/unlock-code': {
+    method: 'delete',
+    path: async () => {
+      await rows("INSERT INTO staff_unlock_codes (user_id, code_hash) VALUES ($1, 'x') ON CONFLICT DO NOTHING", [test.s.director]);
+      return '/account/unlock-code';
+    },
+    status: 204,
+    changed: audited('UNLOCK_CODE_REMOVED'),
+  },
   'POST /members/:id/reset-2fa': {
     method: 'post',
     path: async () => {

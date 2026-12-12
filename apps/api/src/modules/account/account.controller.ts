@@ -6,6 +6,7 @@ import { AnyStaff } from '../../platform/access/access';
 import { RequiresProof } from '../../platform/access/proof';
 import { currentActor } from '../../platform/http/context';
 import { NoTransaction } from '../../platform/http/transaction.interceptor';
+import { Locks } from '../auth/locks';
 import { AccountService, type StaffActor } from './account.service';
 
 const bodies = REQUEST_BODIES.staff;
@@ -16,7 +17,10 @@ const me = () => currentActor() as StaffActor;
 @Controller('staff/account')
 @AnyStaff()
 export class AccountController {
-  constructor(@Inject(AccountService) private readonly account: AccountService) {}
+  constructor(
+    @Inject(AccountService) private readonly account: AccountService,
+    @Inject(Locks) private readonly locks: Locks,
+  ) {}
 
   @Get()
   @NoTransaction()
@@ -93,6 +97,25 @@ export class AccountController {
   @ApiNoContentResponse()
   disable() {
     return this.account.disable(me());
+  }
+
+  /** Code of the lock screen (12/12/2026): chosen, changed or removed after a proof of identity. */
+  @RequiresProof()
+  @Put('unlock-code')
+  @NoTransaction()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  chooseUnlockCode(@Body({ schema: bodies['PUT /account/unlock-code'] }) { code }: In<'PUT /account/unlock-code'>) {
+    return this.locks.choose(me(), code);
+  }
+
+  @RequiresProof()
+  @Delete('unlock-code')
+  @NoTransaction()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  removeUnlockCode() {
+    return this.locks.remove(me());
   }
 
   @Delete('sessions/:id')

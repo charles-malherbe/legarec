@@ -27,6 +27,39 @@ export type LoginResponse = z.infer<typeof loginResponse>;
 export const backupCodes = z.object({ backupCodes: z.array(z.string()) });
 export const setupDone = backupCodes.extend({ session: session.nullable() });
 
+/**
+ * Code of the lock screen (12/12/2026): four digits that open again a session locked after thirty minutes without activity,
+ * or by « Verrouiller ». Never a proof of identity.
+ */
+export const UNLOCK_CODE_LENGTH = 4;
+/** Too easy to guess: the same digit four times, or four digits that follow each other, up or down (0000, 1234, 9876…). */
+export function weakUnlockCode(code: string): boolean {
+  const digits = [...code].map(Number);
+  const steps = new Set(digits.slice(1).map((digit, index) => digit - digits[index]!));
+  return steps.size === 1 && [0, 1, -1].includes([...steps][0]!);
+}
+const FOUR_DIGITS = { error: 'Saisissez 4 chiffres.' };
+export const unlockCodeBody = z.object({
+  code: z
+    .string()
+    .regex(/^\d{4}$/u, FOUR_DIGITS)
+    .refine((code) => !weakUnlockCode(code), { error: 'Ce code est trop simple : évitez 4 chiffres identiques ou qui se suivent.' }),
+});
+export const unlockCodeForm = unlockCodeBody
+  .extend({ confirmation: z.string() })
+  .refine((value) => value.code === value.confirmation, { path: ['confirmation'], error: 'Les deux codes ne sont pas identiques.' });
+export const unlockBody = z.object({ code: z.string().regex(/^\d{4}$/u, FOUR_DIGITS) });
+/** What the espace is told of a locked session: whom to greet, nothing else. */
+export const lockedSession = z.object({ locked: z.literal(true), firstName: z.string(), initials: z.string() });
+export type LockedSession = z.infer<typeof lockedSession>;
+export const staffSessionAnswer = z.union([session, lockedSession]);
+/** INVALID_CODE: `attemptsLeft`; LOCKED: `closed` when the fifth wrong code has closed the session. */
+export const unlockError = z.object({
+  code: z.enum(['INVALID_CODE', 'LOCKED', 'NOT_LOCKED', 'TOO_MANY', 'UNAUTHORIZED']),
+  attemptsLeft: z.number().int().optional(),
+  closed: z.boolean().optional(),
+});
+
 /** Asked again before what matters most, when the last proof is older than that (questions 122 and 134). */
 export const PROOF_MINUTES = 10;
 export const proofMethod = z.enum(['PASSWORD', 'TOTP', 'WEBAUTHN']);
@@ -43,6 +76,8 @@ export const proofError = z.object({
  */
 export const SENSITIVE_ACTIONS = {
   'DELETE /account/two-factor': 'Retirer la double authentification',
+  'PUT /account/unlock-code': 'Choisir un code de verrouillage',
+  'DELETE /account/unlock-code': 'Retirer le code de verrouillage',
   'POST /account/two-factor/totp': 'Ajouter une application d’authentification',
   'POST /account/two-factor/totp/verify': 'Ajouter une application d’authentification',
   'POST /account/two-factor/webauthn': 'Ajouter une clé de sécurité',

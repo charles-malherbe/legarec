@@ -65,6 +65,7 @@ enum AttemptScope {
   SECOND_FACTOR
   PASSWORD
   DEBTOR
+  UNLOCK
 
   @@map("attempt_scope")
 }
@@ -177,6 +178,7 @@ model User {
   sessions             UserSession[]
   factors              SecondFactor[]
   backupCodes          BackupCode[]
+  unlockCode           StaffUnlockCode?
   tokens               AuthToken[]
   preferences          NotificationPreference[]
   notifications        Notification[]           @relation("recipient")
@@ -231,6 +233,8 @@ model UserSession {
   lastSeenAt         DateTime      @default(dbgenerated("now()")) @map("last_seen_at") @db.Timestamptz(3)
   expiresAt          DateTime      @map("expires_at") @db.Timestamptz(3)
   revokedAt          DateTime?     @map("revoked_at") @db.Timestamptz(3)
+  /// Locked by « Verrouiller » or after thirty minutes: only the code of the account opens it again.
+  lockedAt           DateTime?     @map("locked_at") @db.Timestamptz(3)
 
   user   User        @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tokens AuthToken[]
@@ -239,6 +243,18 @@ model UserSession {
 }
 
 /// Application (encrypted secret) or security key (public key).
+/// Code of four digits of the lock screen, hashed by Argon2id: never a proof of identity.
+model StaffUnlockCode {
+  userId    String   @id @map("user_id") @db.Uuid
+  codeHash  String   @map("code_hash")
+  createdAt DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("staff_unlock_codes")
+}
+
 model SecondFactor {
   id           String     @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   userId       String     @map("user_id") @db.Uuid

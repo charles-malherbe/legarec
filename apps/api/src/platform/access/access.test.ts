@@ -152,7 +152,7 @@ describe('guard', () => {
     const { guard: target, resolve } = guard(ACTORS.partner!);
     const { context, http } = request(prototype.partner);
     expect(await target.canActivate(context)).toBe(true);
-    expect(resolve).toHaveBeenCalledExactlyOnceWith('partner', http);
+    expect(resolve).toHaveBeenCalledExactlyOnceWith('partner', http, expect.objectContaining({ portal: 'partner' }));
     expect(http.actor).toEqual(ACTORS.partner);
   });
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { api } from './http';
+import { api, ApiError } from './http';
 
 /**
  * The tabs of a portal share one cookie. What one of them does to the session, sign-in or sign-out, is told to the others,
@@ -80,6 +80,23 @@ export async function finishSignOut(logout = LOGOUT): Promise<boolean> {
     return false;
   }
   unfinished.set(false);
+  return true;
+}
+
+/**
+ * « Verrouiller », or thirty minutes without activity (12/12/2026): false without a code of the lock screen, when the
+ * session is to be closed instead. The other tabs are told, and show the lock screen too.
+ */
+export async function lockSession(): Promise<boolean> {
+  try {
+    await api(z.undefined(), '/auth/lock', { method: 'POST' });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 423) {
+      if (error instanceof ApiError && error.status === 409) return false;
+      throw error;
+    }
+  }
+  tellSessionChanged();
   return true;
 }
 

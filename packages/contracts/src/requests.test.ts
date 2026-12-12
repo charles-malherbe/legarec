@@ -129,6 +129,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { substituteId: '', from: '', to: '', autoReply: false },
     ],
     'PUT /account/password': [{ current: 'motdepasse12', next: 'Nouveau-mot-2026' }],
+    'PUT /account/unlock-code': [{ code: '2580' }],
+    'POST /auth/unlock': [{ code: '1234' }],
     'PUT /account/notifications': [
       { dailySummary: true },
       { quietHours: false },

@@ -51,6 +51,8 @@ export const session = z.object({
   twoFactorEnabled: z.boolean(),
   extension: z.string().nullable(),
   preferences,
+  /** A code of the lock screen is chosen: thirty minutes without activity lock the espace instead of signing out (12/12/2026). */
+  unlockCode: z.boolean().optional(),
 });
 export type Session = z.infer<typeof session>;
 

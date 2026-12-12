@@ -31,7 +31,7 @@ export class AccessGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AppRequest>();
     // From the rule of the route, however its path was written.
     if (!acceptsOrigin(access.portal, request.method, request.headers.origin, this.config)) throw forbidden();
-    const actor = allow(access, isOpen(access) ? null : await this.resolver.resolve(access.portal, request as never));
+    const actor = allow(access, isOpen(access) ? null : await this.resolver.resolve(access.portal, request as never, access));
     if (actor === null) throw unauthorized();
     if (actor === false) throw forbidden();
     // Before the rights of the route: during a maintenance, only the Directors and the Developers are answered.

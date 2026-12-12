@@ -7,6 +7,8 @@ export interface ActorSession {
   provedAt: Date;
   /** The account has a second factor. */
   secondFactor: boolean;
+  /** Locked behind the code of four digits: only the routes that say so answer it (`whileLocked`). */
+  locked?: boolean;
 }
 
 /** Who is acting. The kind decides the PostgreSQL role of the transaction; the rest feeds the row-level security. */
