@@ -16,8 +16,11 @@ export interface ArchivePlace {
   fingerprint: string;
 }
 
-/** Where a recording read on the server may be: what the column `call_recordings.archive_path` accepts. */
-export const ARCHIVE_PATH = /^[A-Za-z0-9_.()+ -]+(?:\/[A-Za-z0-9_.()+ -]+)*$/u;
+/**
+ * Where a recording read on the server may be: what the column `call_recordings.archive_path` accepts. 3CX names its files
+ * `[Name%20Surname]_104-0612345678_20261113083631(12).mp3` (13/12/2026): brackets and percent signs included.
+ */
+export const ARCHIVE_PATH = /^[A-Za-z0-9_.()+ %,'!~[\]-]+(?:\/[A-Za-z0-9_.()+ %,'!~[\]-]+)*$/u;
 export const isArchivePath = (path: string): boolean =>
   path.length <= 500 && ARCHIVE_PATH.test(path) && !path.split('/').some((part) => part === '.' || part === '..');
 /** As the recordings read at 3CX before: never more than this in memory. */

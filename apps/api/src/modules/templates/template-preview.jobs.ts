@@ -15,7 +15,7 @@ const MODES: Record<string, string> = { LETTER: 'Courrier simple', EMAIL: 'E-mai
  * of the firm, written by Chromium as a letter is (layout `letter.hbs`, signature and charte), an e-mail as it is.
  * Nothing of a real case. The row of the request says when it is written, or why it is not.
  */
-export const templatePreviewJobs = (pdf: PdfRenderer, templates: string, storage: Pick<Storage, 'read'>): Record<string, JobDefinition> => {
+export const templatePreviewJobs = (pdf: PdfRenderer, templates: string, storage: Pick<Storage, 'serverOnly'>): Record<string, JobDefinition> => {
   const letters = letterLayout(templates);
   // An e-mail quotes the blocks without the signature of a letter.
   const emails = letterBlocks(templates);
