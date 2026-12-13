@@ -25,6 +25,7 @@ export * from './documents';
 export * from './letterImports';
 export * from './mergeFields';
 export * from './templates';
+export * from './transactionalEmails';
 export * from './scenarios';
 export * from './settings';
 export * from './settingsCatalogue';

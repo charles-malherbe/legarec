@@ -29,6 +29,10 @@
     "app": "espace",
     "route": "/parametres/champs-de-fusion"
   },
+  "TransactionalEmails": {
+    "app": "espace",
+    "route": "/parametres/modeles?onglet=e-mails-transactionnels"
+  },
   "Gdpr": {
     "app": "espace",
     "route": "/parametres/rgpd"

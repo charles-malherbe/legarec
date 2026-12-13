@@ -30,6 +30,8 @@ import { DocumentsController } from './documents/documents.controller';
 import { DocumentsService } from './documents/documents.service';
 import { TemplatesController } from './templates/templates.controller';
 import { TemplatesService } from './templates/templates.service';
+import { TransactionalEmailsController } from './templates/transactional-emails.controller';
+import { TransactionalEmailsService } from './templates/transactional-emails.service';
 import { DebtorSignIn } from './auth/debtor-sign-in';
 import { PlanCodeCheck } from './auth/plan-codes';
 import { DebtorController, StaffPortalController } from './debtor-access/debtor.controller';
@@ -152,6 +154,7 @@ export const controllers: Type[] = [
   InterestRatesController,
   DocumentsController,
   TemplatesController,
+  TransactionalEmailsController,
   DebtorController,
   StaffPortalController,
   PortalController,
@@ -204,6 +207,7 @@ export const providers: Provider[] = [
   Plans,
   DocumentsService,
   TemplatesService,
+  TransactionalEmailsService,
   DebtorSignIn,
   PlanSignatureProofs,
   PlanCodeCheck,

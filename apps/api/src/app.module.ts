@@ -1,6 +1,7 @@
 import { Module, StandardSchemaValidationPipe, type DynamicModule, type OnApplicationBootstrap, type OnApplicationShutdown, type Type } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, DiscoveryModule, ModuleRef } from '@nestjs/core';
+import { EmailRenderer, TEMPLATES_DIR } from './emails/renderer';
 import { HealthController } from './health/health.controller';
 import { controllers, providers } from './modules';
 import { SessionResolver } from './modules/auth/sessions';
@@ -38,6 +39,11 @@ export interface AppParts {
   controllers?: Type[];
   /** Of the tests: a bucket of the recordings of the calls, which outside production is never there. */
   recordings?: Recordings;
+  /**
+   * The folder of the e-mail templates, beside `dist/` once built (`main.ts`, as the worker); the sources' one for the
+   * tests. Read for « E-mails transactionnels » of Paramètres › Modèles, which the API renders, never sends.
+   */
+  emailTemplates?: string;
 }
 
 @Module({})
@@ -85,6 +91,7 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
                 }),
               inject: [CONFIG, Database, Vault, Storage],
             },
+        { provide: EmailRenderer, useValue: new EmailRenderer(parts.emailTemplates ?? TEMPLATES_DIR) },
         RateLimits,
         HookAlerts,
         Maintenance,

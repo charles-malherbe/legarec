@@ -157,3 +157,66 @@
   flex-basis: 100%;
   min-width: 0;
 }
+/* « E-mails transactionnels » (13/12/2026): a group by recipient, then each e-mail and its preview. */
+.group + .group .groupHead {
+  border-top: 1px solid var(--surface-3);
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2h) var(--sp-5);
+  border-bottom: 1px solid var(--surface-3);
+  background: var(--surface-2);
+}
+.groupIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border-radius: var(--r-sm);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}
+.groupTitle {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.groupCount {
+  margin-inline-start: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* What the header of a mail client says: who, to whom, about what. */
+.headers {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-3);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.headers dt {
+  color: var(--text-3);
+}
+.headers dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+/* The e-mail as a mail client shows it: its own width (600 px at most), scrolled within its frame. */
+.mail {
+  box-sizing: border-box;
+  width: 100%;
+  height: 70vh;
+  min-height: 420px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}

@@ -1571,7 +1571,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Les e-mails des débiteurs et créanciers arrivent dans la boîte partagée recouvrement@legarec.fr, en réception seule.',
               'Vous répondez depuis votre adresse professionnelle (OVH).',
-              'Les relances automatiques, liens de paiement, quittances et codes partent de ne-pas-repondre@mail.legarec.fr (Resend). Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
+              'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace débiteur » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
               'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Sur un écran étroit ou avec un grand texte, dossiers et étiquettes tiennent sur une ligne au-dessus de la liste, qui défile de côté. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout.',
               'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, ou dessous sur un écran étroit : son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
@@ -1871,7 +1871,8 @@ export const ARTICLES: Article[] = [
     slug: 'modeles-de-documents',
     category: 'documents',
     title: 'Modifier un modèle de document',
-    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer. Aucun modèle ne se supprime.',
+    summary:
+      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer. Aucun modèle ne se supprime. Les e-mails transactionnels se consultent en lecture seule.',
     audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider et masquer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
@@ -1930,9 +1931,29 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'e-mails-transactionnels',
+        title: 'Voir les e-mails transactionnels',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'L’onglet [E-mails transactionnels](/parametres/modeles?onglet=e-mails-transactionnels) liste, une fois chacun, les e-mails que Legarec envoie seul, groupés par destinataire : débiteurs, créanciers, collaborateurs, et ceux qui vont à plusieurs. Pour chacun : quand il part, son objet, et dans « Aperçu » son expéditeur, son destinataire, à qui vont les réponses, sa pièce jointe et l’e-mail lui-même.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Ils partent de « Legarec <ne-pas-repondre@mail.legarec.fr> » et n’acceptent pas de réponse. Le message d’un collaborateur part de sa propre boîte, et les réponses lui reviennent.',
+              '« Aperçu » montre l’e-mail tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet, jamais les données d’un vrai dossier. Une valeur du cabinet encore entre crochets y reste entre crochets.',
+              'En lecture seule : leurs textes sont ceux du kit d’e-mails validé, qui ne se modifie pas dans l’application.',
+              '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   // Rapports
   {
