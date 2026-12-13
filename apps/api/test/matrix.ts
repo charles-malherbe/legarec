@@ -1091,8 +1091,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ done: true }),
     expect: withCases(404, { manager: 204, managerAlone: 204 }),
   },
-  // Registry of the RGPD: written by whoever acts on the case, kept by the Director and their administrative delegates, the
-  // Developer as the manager (question 275).
+  // Registry of the RGPD: written by whoever acts on the case, the delegated Developer too (DEVELOPER_ACTS, 13/12/2026), kept
+  // by the Director and their administrative delegates, the Developer as the manager (question 275).
   'POST /staff/gdpr/requests': {
     path: async (test) => {
       gdprCase = (await newCase(test)).id;
@@ -1843,6 +1843,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/emails/drafts': 200,
   'POST /staff/emails/messages': 409,
   'POST /staff/emails/recipients': 200,
+  'POST /staff/gdpr/requests': 204,
   'POST /staff/litigation/:id/consent': 204,
   'POST /staff/litigation/:id/stage': 204,
   'POST /staff/payment-plans/:id/reminder': 409,

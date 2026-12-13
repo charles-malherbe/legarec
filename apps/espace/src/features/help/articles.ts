@@ -2376,6 +2376,10 @@ export const ARTICLES: Article[] = [
               '« Enregistrer la demande » : elle est inscrite au registre, avec un délai de réponse d’un mois.',
             ],
           },
+          {
+            kind: 'p',
+            text: 'La carte s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur titulaire de la délégation administrative sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre la demande pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms.',
+          },
         ],
       },
       {
@@ -2402,7 +2406,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   // Paramètres
   {
