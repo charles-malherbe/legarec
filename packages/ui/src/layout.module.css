@@ -217,6 +217,18 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* What details a figure goes under it, small (13/12/2026): the figure itself stays on one line. */
+.figures dd > .hint {
+  display: block;
+  margin-top: var(--sp-0h);
+  font-weight: 400;
+  line-height: 1.4;
+}
+/* A fact of a sentence that stays whole on its line, unless it is longer than the line itself (13/12/2026). */
+.piece {
+  display: inline-block;
+  max-width: 100%;
+}
 
 .fiche {
   display: flex;
@@ -511,5 +523,6 @@
   .figures dd {
     margin: 0;
     font-size: var(--fs-md);
+    text-align: end;
   }
 }
