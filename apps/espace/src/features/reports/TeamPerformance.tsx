@@ -99,7 +99,7 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
               <span className={layout.inline} style={{ flexWrap: 'nowrap' }}>
                 <Avatar title={fullName(row.name)} size={32} />
                 <span className={layout.text}>
-                  <strong style={{ whiteSpace: 'nowrap' }}>{fullName(row.name)}</strong>
+                  <strong>{fullName(row.name)}</strong>
                   <Link
                     className={layout.link}
                     to={personal ? '/debiteurs' : `/debiteurs?gestionnaire=${row.id}`}
