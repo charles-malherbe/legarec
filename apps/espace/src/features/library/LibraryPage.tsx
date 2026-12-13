@@ -10,6 +10,7 @@ import {
   Embleme,
   EtatListe,
   FilMessages,
+  HistogrammeMensuel,
   Icone,
   Indicateur,
   Interrupteur,
@@ -171,6 +172,21 @@ export function LibraryPage() {
             <strong>107 % de l’objectif</strong>
           </Jauge>
         </div>
+      </Carte>
+      <Carte title="HistogrammeMensuel" description="Un montant par mois, le mois et son chiffre écrits sous chaque barre">
+        <HistogrammeMensuel
+          label="Recouvré par mois"
+          data={[
+            { label: 'Juin', amount: 9_810_000 },
+            { label: 'Juil.', amount: 10_460_000 },
+            { label: 'Août', amount: 8_120_000 },
+            { label: 'Sept.', amount: 11_420_000 },
+            { label: 'Oct.', amount: 12_100_000 },
+            { label: 'Nov.', amount: 12_840_000 },
+          ]}
+          target={12_000_000}
+          valueFormatter={(amount) => `${Math.round(amount / 100_000)} k€`}
+        />
       </Carte>
       <Carte title="ListeBarres" description="Des valeurs nommées, chaque valeur écrite au bout de sa barre">
         <ListeBarres

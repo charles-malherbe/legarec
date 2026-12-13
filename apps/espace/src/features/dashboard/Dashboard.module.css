@@ -196,55 +196,6 @@
   font-weight: 600;
   color: var(--success-fg);
 }
-.chart {
-  position: relative;
-  height: 200px;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--sp-4);
-  align-items: end;
-}
-.month {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-1h);
-}
-.value {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-2);
-}
-.value[data-last] {
-  color: var(--marine-text);
-}
-.bar {
-  width: 100%;
-  max-width: 52px;
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  background: var(--data-1);
-}
-.bar[data-last] {
-  background: var(--marine);
-}
-.targetLine {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1.5px dashed var(--or);
-}
-.targetLine span {
-  position: absolute;
-  left: 0;
-  top: -20px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--warning-fg);
-  background: var(--surface);
-}
 .debtor {
   display: flex;
   align-items: center;

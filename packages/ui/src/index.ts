@@ -60,5 +60,6 @@ export * from './BarreProgression';
 export * from './VisionneuseDocument';
 export * from './Fenetres';
 export * from './Jauge';
+export * from './HistogrammeMensuel';
 export * from './ListeBarres';
 export * from './Repartition';

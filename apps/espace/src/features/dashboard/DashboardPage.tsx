@@ -19,6 +19,7 @@ import {
   Case,
   EtatListe,
   Icone,
+  HistogrammeMensuel,
   Jauge,
   ListeBarres,
   PageHeader,
@@ -362,7 +363,6 @@ export function DashboardPage() {
 }
 
 function MonthlyChart({ data }: { data: Dashboard }) {
-  const max = Math.max(...data.months.map((item) => item.amount), data.monthlyTarget, 1) * 1.075;
   const thousands = (value: number) => `${Math.round(value / 100_000)} k€`;
   const last = data.months.at(-1);
   // Without a goal in the settings, none is drawn (question 97).
@@ -385,26 +385,7 @@ function MonthlyChart({ data }: { data: Dashboard }) {
           </Jauge>
         )}
       </div>
-      <div
-        role="img"
-        aria-label={`Recouvré par mois : ${data.months.map((item) => `${item.label} ${thousands(item.amount)}`).join(', ')} ; objectif ${thousands(data.monthlyTarget)}`}
-        className={css.chart}
-      >
-        {data.monthlyTarget > 0 && (
-          <div className={css.targetLine} style={{ bottom: `${(data.monthlyTarget / max) * 80 + 12}%` }}>
-            <span>Objectif {thousands(data.monthlyTarget)}</span>
-          </div>
-        )}
-        {data.months.map((item, index) => (
-          <div key={item.label} className={css.month}>
-            <span className={css.value} data-last={index === data.months.length - 1 || undefined}>
-              {thousands(item.amount)}
-            </span>
-            <span className={css.bar} data-last={index === data.months.length - 1 || undefined} style={{ height: `${(item.amount / max) * 80}%` }} />
-            <span className={css.hint}>{item.label}</span>
-          </div>
-        ))}
-      </div>
+      <HistogrammeMensuel label="Recouvré par mois" data={data.months} target={data.monthlyTarget} valueFormatter={thousands} />
     </section>
   );
 }

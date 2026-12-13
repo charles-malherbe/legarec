@@ -148,37 +148,6 @@
   padding: var(--sp-4) var(--sp-6);
   border-bottom: 1px solid var(--border);
 }
-.months {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: var(--sp-2);
-  height: 184px;
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-.month {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-2);
-  flex: 1;
-  min-width: 0;
-}
-.month strong {
-  color: var(--text-2);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.column {
-  width: 100%;
-  max-width: 48px;
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  background: var(--data-1);
-}
-.month:last-child .column {
-  background: var(--marine);
-}
 .activity {
   list-style: none;
   margin: 0;
