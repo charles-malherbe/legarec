@@ -728,6 +728,7 @@ describe('rights of the roles inside', () => {
       // Templates: their steps, by their functions.
       'custom_templates INSERT (code, created_by, id, kind, name, on_behalf_of_id)',
       'custom_templates SELECT (*)',
+      'custom_templates UPDATE (removed_at, removed_by)',
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
@@ -1153,7 +1154,7 @@ describe('rights on the functions', () => {
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
-    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'hide_template'].map(
+    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ['template_editor', []],
@@ -1343,7 +1344,7 @@ describe('rights on the functions', () => {
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
-      'import_template cancel_template submit_template review_template add_template hide_template template_editor',
+      'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',

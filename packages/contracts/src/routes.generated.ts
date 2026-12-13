@@ -3962,7 +3962,7 @@ export interface paths {
         get: operations["TemplatesController_detail"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["TemplatesController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12959,6 +12959,23 @@ export interface operations {
                         }[];
                     };
                 };
+            };
+        };
+    };
+    TemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

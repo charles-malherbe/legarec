@@ -1160,6 +1160,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
   { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CHANGED') },
+  // « Supprimer » (13/12/2026): a template the firm added, by whoever validates templates; one of the catalogue is hidden only.
+  { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('TEMPLATE_BUILT_IN') },
+  { as: 'director', request: 'DELETE /templates/perso-0123456789ab', status: 404, answer: code('NOT_FOUND') },
   // « M’envoyer un test » (question 210): whoever imports templates, an e-mail only; texts wait for lot R.
   { as: 'officer', request: 'POST /templates/relance-email-1/test', status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates/inconnu/preview', body: { sample: 'bp' }, status: 404, answer: code('NOT_FOUND') },

@@ -1871,8 +1871,8 @@ export const ARTICLES: Article[] = [
     slug: 'modeles-de-documents',
     category: 'documents',
     title: 'Modifier un modèle de document',
-    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer. Aucun modèle ne se supprime.',
-    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider et masquer',
+    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet.',
+    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
       { label: 'Champs de fusion', href: '/parametres/champs-de-fusion' },
@@ -1900,7 +1900,7 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'actions',
-        title: 'Afficher ou masquer un modèle',
+        title: 'Afficher, masquer ou supprimer un modèle',
         blocks: [
           {
             kind: 'list',
@@ -1908,11 +1908,12 @@ export const ARTICLES: Article[] = [
               '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
               '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
+              '« Supprimer », sur un modèle ajouté par le cabinet (« + Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
             ],
           },
           {
             kind: 'p',
-            text: 'Aucun modèle ne se supprime : tout modèle se masque, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer est réservé au Directeur et au titulaire de la délégation administrative.',
+            text: 'Les modèles livrés avec Legarec ne se suppriment pas : ils se masquent, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },
@@ -1932,7 +1933,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   // Rapports
   {
