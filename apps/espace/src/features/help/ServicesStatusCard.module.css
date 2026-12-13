@@ -1,98 +1,68 @@
-/* « État des services » (13/12/2026): the summary, then the services by family. A row each when the card has room; a sheet
-   each, its state under its name, when it is narrow: the column of the help page, a phone, large text (in rem, the
-   threshold follows the size of the text). Nothing ends with « … »: a long name or reason goes to the line. */
+/* « État des services » (13/12/2026): the summary, then the services by family, one dense list separated by rules, about
+   700 px high in the column of the help page at 1440 px. The state sits at the right of the name when both fit on the
+   line, under the name otherwise (that column, a phone, large text); the reason, for a service not simply in service,
+   under both. Nothing ends with « … »: a long name or reason goes to the line. */
 .body {
-  container: services-status / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
-}
-.family {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 .familyTitle {
   margin: 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   font-weight: 600;
+  line-height: 1.2;
   color: var(--text-2);
 }
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
 }
 .service {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'icon name state'
-    'icon reason state';
-  align-items: center;
-  column-gap: var(--sp-2h);
-  padding: var(--sp-2) 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: calc(var(--sp-1h) / 2) 0;
   border-top: 1px solid var(--surface-3);
 }
 .service:first-child {
   border-top: 0;
 }
 .icon {
-  grid-area: icon;
-  align-self: start;
+  flex: none;
   display: flex;
   margin-top: var(--sp-0h);
   color: var(--text-3);
 }
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-0h) var(--sp-2);
+}
+/* As wide as its text: the state goes under it when both do not fit; then it takes the line, and its words wrap. */
 .name {
-  grid-area: name;
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--fs-sm);
   font-weight: 500;
+  line-height: 1.3;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 .state {
-  grid-area: state;
+  flex: none;
   display: flex;
-  justify-content: flex-end;
+  max-width: 100%;
 }
 .reason {
-  grid-area: reason;
+  flex-basis: 100%;
   min-width: 0;
-  margin-top: var(--sp-0h);
   font-size: var(--fs-xs);
+  line-height: 1.3;
   color: var(--text-3);
   overflow-wrap: anywhere;
-}
-@container services-status (max-width: 26rem) {
-  .list {
-    gap: var(--sp-2);
-  }
-  .service,
-  .service:first-child {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      'icon name'
-      'icon state'
-      'icon reason';
-    align-items: start;
-    padding: var(--sp-2h) var(--sp-3);
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-  }
-  .state {
-    justify-content: flex-start;
-    margin-top: var(--sp-1);
-  }
-}
-/* « Vérifié à 17:42 », then « Actualiser », which goes under it when the card is narrow. */
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2) var(--sp-3);
 }

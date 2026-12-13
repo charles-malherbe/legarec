@@ -94,11 +94,14 @@ describe('« État des services »', () => {
   });
 
   it('sums up in one sentence: all in service, the services simulated, or the incidents counted when there are many', async () => {
-    answer(all('OPERATIONAL'));
+    // A reason said with a service in service is not shown: the reason is for the others only.
+    answer(all('OPERATIONAL', 'TEST_SERVER'));
     const first = openAs('cl', '/aide');
     let place = await card();
     await place.findByText('Vérifié à 17:42');
     expect(summary(place)).toEqual({ tone: 'success', role: 'status', text: 'Tous les services sont en service', icon: true });
+    expect(document.querySelectorAll(`#${SERVICES_STATUS_ANCHOR} .reason`)).toHaveLength(0);
+    expect(place.queryByText('Serveur de test')).toBeNull();
     first.unmount();
 
     answer(SERVICE_STATUS_IDS.map((id): Services[number] => ({ id, state: id === 'EMAILS' || id === 'SMS' ? 'SIMULATED' : 'OPERATIONAL', reason: null })));

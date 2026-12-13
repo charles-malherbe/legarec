@@ -8,7 +8,7 @@ import {
   type ServiceStatus,
   type ServiceStatusId,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, EtatListe, Icone, type AlerteProps, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Carte, EtatListe, Icone, type AlerteProps, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef } from 'react';
@@ -99,26 +99,18 @@ export function ServicesStatusCard() {
   const summary = shown && summaryOf(shown.services);
   return (
     <div id={SERVICES_STATUS_ANCHOR}>
+      {/* « Vérifié à … » under the title, « Actualiser » beside it, turning while the state is read again. */}
       <Carte
         title="État des services"
-        footer={
-          shown && (
-            <div className={css.foot}>
-              <span>Vérifié à {timeOf(shown.checkedAt)}</span>
-              <Bouton
-                label="Actualiser"
-                icon="refresh"
-                variant="secondary"
-                size="sm"
-                loading={isFetching}
-                onPress={() => {
-                  asked.current = true;
-                  void refetch();
-                }}
-              />
-            </div>
-          )
-        }
+        description={shown && `Vérifié à ${timeOf(shown.checkedAt)}`}
+        actionLabel={shown && 'Actualiser'}
+        actionIcon="refresh"
+        actionVariant="link"
+        actionLoading={isFetching}
+        onAction={() => {
+          asked.current = true;
+          void refetch();
+        }}
       >
         {isError ? (
           <EtatListe kind="error" compact title="État indisponible" text="Réessayez dans un instant." onAction={() => void refetch()} />
@@ -134,7 +126,7 @@ export function ServicesStatusCard() {
               if (services.length === 0) return null;
               const heading = `${titles}-${family}`;
               return (
-                <div key={family} className={css.family}>
+                <div key={family}>
                   <h3 id={heading} className={css.familyTitle}>
                     {family}
                   </h3>
@@ -146,19 +138,22 @@ export function ServicesStatusCard() {
                           <span className={css.icon}>
                             <Icone icon={icon} size={16} />
                           </span>
-                          <span className={css.name}>
-                            {settings && section ? (
-                              <Link className={layout.link} to={`/parametres/techniques/${section}`}>
-                                {SERVICE_STATUS_LABELS[id]}
-                              </Link>
-                            ) : (
-                              SERVICE_STATUS_LABELS[id]
-                            )}
+                          <span className={css.main}>
+                            <span className={css.name}>
+                              {settings && section ? (
+                                <Link className={layout.link} to={`/parametres/techniques/${section}`}>
+                                  {SERVICE_STATUS_LABELS[id]}
+                                </Link>
+                              ) : (
+                                SERVICE_STATUS_LABELS[id]
+                              )}
+                            </span>
+                            <span className={css.state}>
+                              <Badge label={SERVICE_STATE_LABELS[state]} tone={STATES[state].tone} icon={STATES[state].icon} />
+                            </span>
+                            {/* A reason only for a service that is not simply in service. */}
+                            {reason && state !== 'OPERATIONAL' && <span className={css.reason}>{SERVICE_STATE_REASONS[reason]}</span>}
                           </span>
-                          <span className={css.state}>
-                            <Badge label={SERVICE_STATE_LABELS[state]} tone={STATES[state].tone} icon={STATES[state].icon} />
-                          </span>
-                          {reason && <span className={css.reason}>{SERVICE_STATE_REASONS[reason]}</span>}
                         </li>
                       );
                     })}
