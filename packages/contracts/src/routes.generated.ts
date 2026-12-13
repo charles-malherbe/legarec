@@ -13379,6 +13379,7 @@ export interface operations {
                             label: string;
                             value: string;
                             hint: string;
+                            percent?: number;
                         }[];
                         statuses: {
                             /** @enum {string} */
