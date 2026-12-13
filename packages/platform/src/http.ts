@@ -52,6 +52,9 @@ export function onMaintenance(listener: () => void): () => void {
   return () => void closings.delete(listener);
 }
 export const underMaintenance = (): boolean => closed;
+/** « Retour prévu » (13/12/2026), an instant in ISO 8601 sent with the 503, or null: the page counts down to it. */
+let endsAt: string | null = null;
+export const maintenanceEndsAt = (): string | null => endsAt;
 function setClosed(value: boolean): void {
   if (closed === value) return;
   closed = value;
@@ -61,7 +64,12 @@ const isMaintenance = (status: number, body: unknown) => status === 503 && (body
 
 async function read<T extends z.ZodType>(schema: T, response: Response, path: string): Promise<z.infer<T>> {
   const body: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined);
-  setClosed(isMaintenance(response.status, body));
+  const maintenance = isMaintenance(response.status, body);
+  if (maintenance) {
+    const sent = (body as { endsAt?: unknown }).endsAt;
+    endsAt = typeof sent === 'string' && !Number.isNaN(Date.parse(sent)) ? sent : null;
+  }
+  setClosed(maintenance);
   if (response.ok) return schema.parse(body);
   // The sign-in itself answers for the proof that it was given.
   if (response.status === 401 && !path.startsWith('/auth/')) for (const tell of lost) tell();

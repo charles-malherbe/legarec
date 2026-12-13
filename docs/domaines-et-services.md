@@ -22,7 +22,7 @@ Seul service exposé sur Internet (ports 80 et 443) : HTTPS automatique, en-têt
 ## E-mails
 | Type | Envoi | Expéditeur | Réponses |
 |---|---|---|---|
-| 25 e-mails automatiques (`kits/emails-handlebars`) | Resend | LEGAREC <ne-pas-repondre@mail.legarec.fr> | Non acceptées, sauf relances 1 à 3 : replyTo recouvrement@legarec.fr |
+| 25 e-mails automatiques (`kits/emails-handlebars`) | Resend | Legarec <ne-pas-repondre@mail.legarec.fr> | Non acceptées, sauf relances 1 à 3 : replyTo recouvrement@legarec.fr |
 | Message rédigé par un collaborateur dans l'espace (`staff-message`) | SMTP OVH de sa boîte | Prénom NOM <sa boîte>@legarec.fr | Dans sa boîte OVH |
 | Réponse depuis la messagerie (hors application) | OVH | Sa boîte professionnelle | Dans sa boîte OVH |
 

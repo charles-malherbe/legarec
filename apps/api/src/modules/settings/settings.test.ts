@@ -477,6 +477,13 @@ describe('the mode maintenance (12/12/2026)', () => {
     expect((await test.call('GET', '/staff/notifications', { as: 'director' })).status).toBe(200);
     expect((await test.call('GET', '/staff/notifications', { as: 'developer' })).status).toBe(200);
     expect((await test.call('GET', '/health', {})).status).not.toBe(503);
+    // « Retour prévu » (13/12/2026): the page counts down to it; refused when it is not a date.
+    expect((await put('developer', 'techniques/maintenance', { endsAt: 'demain' })).status).toBe(422);
+    expect((await put('developer', 'techniques/maintenance', { endsAt: '13/12/2026 14:30' })).status).toBe(204);
+    expect(await test.call('GET', '/staff/notifications', { as: 'manager' })).toMatchObject({
+      status: 503,
+      body: { code: 'MAINTENANCE', endsAt: '2026-12-13T13:30:00.000Z' },
+    });
     // Opened again: everyone is answered at once.
     expect((await put('director', 'techniques/maintenance', { enabled: false })).status).toBe(204);
     expect((await test.call('GET', '/staff/notifications', { as: 'manager' })).status).toBe(200);

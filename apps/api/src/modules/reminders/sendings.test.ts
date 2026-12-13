@@ -188,7 +188,7 @@ describe('a reminder from a case', () => {
     expect(await events(made.id, 'REMINDER_SENT')).toEqual([{ title: 'Relance envoyée', detail: 'E-mail · niveau 2', actor_label: name }]);
     expect(asked).toEqual([]);
     const [message] = worker.simulated.splice(0);
-    expect(message).toMatchObject({ to: made.email, from: 'LEGAREC <ne-pas-repondre@mail.legarec.fr>', replyTo: 'recouvrement@legarec.fr' });
+    expect(message).toMatchObject({ to: made.email, from: 'Legarec <ne-pas-repondre@mail.legarec.fr>', replyTo: 'recouvrement@legarec.fr' });
     expect(message!.subject).toBe('Important : facture F-2026-0712 toujours impayée');
     // The address was confirmed by a colleague: the code leaves with it, in the page only.
     expect(message!.html).toContain(code);

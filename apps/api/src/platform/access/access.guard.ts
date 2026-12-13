@@ -35,7 +35,7 @@ export class AccessGuard implements CanActivate {
     if (actor === null) throw unauthorized();
     if (actor === false) throw forbidden();
     // Before the rights of the route: during a maintenance, only the Directors and the Developers are answered.
-    if (!passesMaintenance(access, actor) && (await this.maintenance.on())) throw underMaintenance();
+    if (!passesMaintenance(access, actor) && (await this.maintenance.on())) throw underMaintenance(await this.maintenance.endsAt());
     if (this.reflector.getAllAndOverride<boolean | undefined>(PROOF, [context.getHandler(), context.getClass()])) requireProof(actor);
     request.actor = actor;
     setCurrentActor(actor);

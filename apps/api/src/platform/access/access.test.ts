@@ -134,7 +134,7 @@ describe('guard', () => {
   };
   const { prototype } = Routes;
   /** Stands for the switch of Paramètres techniques › Maintenance. */
-  const maintenance = (closed: boolean) => ({ on: () => Promise.resolve(closed) }) as unknown as Maintenance;
+  const maintenance = (closed: boolean) => ({ on: () => Promise.resolve(closed), endsAt: () => Promise.resolve(null) }) as unknown as Maintenance;
   const guard = (actor: Actor | null, closed = false) => {
     const resolve = vi.fn(() => Promise.resolve(actor));
     return { resolve, guard: new AccessGuard(new Reflector(), { resolve }, CONFIG, maintenance(closed)) };
