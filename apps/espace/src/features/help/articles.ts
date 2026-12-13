@@ -1884,7 +1884,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. Dans « Montants recouvrés », une jauge dessine la part de l’objectif mensuel atteinte le dernier mois ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dans « Balance âgée », chaque ancienneté a sa barre, à la longueur de son encours, avec son montant et sa part au bout de la ligne.',
+            text: 'Les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. Dans « Montants recouvrés », chaque mois a sa barre, avec le mois et son montant écrits dessous ; sur un écran étroit avec un texte agrandi, chaque mois devient une ligne, le mois avant sa barre et le montant après. Le mois en cours est en marine et le trait pointillé or marque l’objectif mensuel. Une jauge dessine la part de cet objectif atteinte le dernier mois ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dans « Balance âgée », chaque ancienneté a sa barre, à la longueur de son encours, avec son montant et sa part au bout de la ligne.',
           },
         ],
       },

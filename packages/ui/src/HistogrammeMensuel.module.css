@@ -1,0 +1,133 @@
+.histogramme {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+/* A column a month, as wide as the band of its bar; the bars in rem grow with the size of the text, as the figures. */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(var(--histogramme-mois), minmax(0, 1fr));
+  grid-template-rows: 10rem auto;
+  row-gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+/* Sized by their place only: the bars never widen the chart. */
+.colonnes,
+.lignes {
+  min-width: 0;
+  contain: size;
+}
+.colonnes {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.lignes {
+  display: none;
+}
+.mois {
+  grid-row: 2;
+  grid-column: var(--histogramme-rang);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  min-width: 0;
+  padding-inline: var(--sp-0h);
+}
+.month {
+  color: var(--text-3);
+}
+.value {
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.mois[data-last] .value {
+  color: var(--marine-text);
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--warning-fg);
+}
+.goal {
+  flex: none;
+  inline-size: var(--sp-5);
+  border-top: 2px dashed var(--or);
+}
+
+/*
+ * Narrow for its text (16em, or 22em with the airy spacing, whose letters take more room), the months become lines:
+ * the month before its bar, its figure after it. The lines are of one height, as the bands of the bars.
+ */
+@container (max-width: 16em) {
+  .grille {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-rows: repeat(var(--histogramme-mois), minmax(2.25em, 1fr));
+    column-gap: var(--sp-2);
+    row-gap: 0;
+    text-align: start;
+  }
+  .colonnes {
+    display: none;
+  }
+  .lignes {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+  .mois {
+    display: contents;
+  }
+  .month,
+  .value {
+    grid-row: var(--histogramme-rang);
+    align-self: center;
+  }
+  .month {
+    grid-column: 1;
+  }
+  .value {
+    grid-column: 3;
+    text-align: end;
+    white-space: nowrap;
+  }
+}
+@container (max-width: 22em) {
+  :global(:root[data-spacing='airy']) .grille {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-rows: repeat(var(--histogramme-mois), minmax(2.25em, 1fr));
+    column-gap: var(--sp-2);
+    row-gap: 0;
+    text-align: start;
+  }
+  :global(:root[data-spacing='airy']) .colonnes {
+    display: none;
+  }
+  :global(:root[data-spacing='airy']) .lignes {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+  :global(:root[data-spacing='airy']) .mois {
+    display: contents;
+  }
+  :global(:root[data-spacing='airy']) .month,
+  :global(:root[data-spacing='airy']) .value {
+    grid-row: var(--histogramme-rang);
+    align-self: center;
+  }
+  :global(:root[data-spacing='airy']) .month {
+    grid-column: 1;
+  }
+  :global(:root[data-spacing='airy']) .value {
+    grid-column: 3;
+    text-align: end;
+    white-space: nowrap;
+  }
+}

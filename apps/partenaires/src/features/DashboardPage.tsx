@@ -9,7 +9,7 @@ import {
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
-import { Alerte, Bouton, EtatListe, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useChange, usePartner } from '../app/data';
 
@@ -26,7 +26,6 @@ export function DashboardPage() {
   const user = usePartner();
   const { data, error, refetch } = useApi(portalDashboard, '/portal/dashboard');
   const total = data?.statuses.reduce((sum, item) => sum + item.count, 0) ?? 0;
-  const highest = Math.max(1, ...(data?.months.map((item) => item.amount) ?? []));
   return (
     <>
       <div className={css.heading}>
@@ -80,19 +79,12 @@ export function DashboardPage() {
             </section>
             <section aria-labelledby="mois-titre" className={css.panel}>
               <h2 id="mois-titre">Sommes recouvrées par mois</h2>
-              <div
-                role="img"
-                aria-label={`Recouvré par mois : ${data.months.map((item) => `${item.label} ${formatCents(item.amount)}`).join(', ')}`}
-                className={css.months}
-              >
-                {data.months.map((item) => (
-                  <div key={item.label} className={css.month}>
-                    <strong>{Math.round(item.amount / 100_000)} k€</strong>
-                    <div className={css.column} style={{ height: Math.round((item.amount / highest) * 121) }} />
-                    <span>{item.label}</span>
-                  </div>
-                ))}
-              </div>
+              <HistogrammeMensuel
+                label="Recouvré par mois"
+                data={data.months}
+                valueFormatter={(amount) => `${Math.round(amount / 100_000)} k€`}
+                describeValue={(amount) => formatCents(amount)}
+              />
             </section>
           </div>
           <section aria-labelledby="act-titre" className={css.panel} data-flush>
