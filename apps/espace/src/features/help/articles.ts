@@ -208,8 +208,10 @@ export const ARTICLES: Article[] = [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
               'Avant de taper : vos dossiers récents, les actions permises à votre rôle (« Nouveau débiteur », « Nouveau créancier »…) et toutes les pages qui vous sont ouvertes. Une action se trouve aussi en la tapant : « nouveau deb ».',
-              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
-              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles) ; le nom du groupe reste en haut de la liste quand elle défile. Les mots tapés sont en gras dans chaque résultat. Choisissez avec les flèches ↑ ↓ ou la souris, ouvrez avec Entrée ou un clic ; Échap, ou un clic à côté de la fenêtre, la ferme.',
+              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». Tant que la réponse n’est pas arrivée, une roue tourne à la place de la loupe, et « Recherche… » s’affiche si rien n’est encore trouvé.',
+              'Si le serveur ne répond pas, un message le dit au-dessus de ce qui est trouvé sans lui (pages, paramètres, aide), avec « Réessayer » : la recherche ne dit jamais « Aucun résultat » à tort. La croix du champ, ou « Effacer la recherche » sous « Aucun résultat pour … », vide le champ.',
+              'Sur un téléphone, ou avec un texte agrandi sur un petit écran, la recherche occupe tout l’écran : « Fermer », à droite du champ, la referme.',
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
@@ -252,7 +254,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   // Affichage
   {

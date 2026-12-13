@@ -639,6 +639,23 @@ describe('search', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Bâtiplus SAS' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Factures/ })).toHaveAttribute('aria-selected', 'true');
   });
+  it('says when the API did not answer, rather than « Aucun résultat », and asks again (13/12/2026)', async () => {
+    setAccount('cl');
+    // The question and its second try fail; « Réessayer » asks once more, and the simulation answers.
+    let failures = 2;
+    server.use(http.post('/api/search', () => (failures-- > 0 ? HttpResponse.json({ code: 'INTERNAL' }, { status: 500 }) : undefined)));
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'helio');
+    const palette = screen.getByRole('dialog', { name: 'Rechercher dans Legarec' });
+    expect(await within(palette).findByRole('alert')).toHaveTextContent('le serveur n’a pas répondu');
+    expect(within(palette).queryByText(/Aucun résultat/)).toBeNull();
+    await userEvent.click(within(palette).getByRole('button', { name: 'Réessayer' }));
+    expect(await within(palette).findByRole('option', { name: /^Groupe Hélio/ })).toBeVisible();
+    expect(within(palette).queryByRole('alert')).toBeNull();
+    expect(within(palette).getByRole('status')).toHaveTextContent(/^\d+ résultats?$/u);
+  });
 });
 
 it('restricts technical settings and billing by role', () => {
