@@ -45,8 +45,10 @@ export interface TopbarProps {
   keyGroups: { label: string; items: { label: string; keys: string[] }[] }[];
   onGoTo: (letter: string) => boolean;
   onLogout: () => void;
-  /** « Verrouiller », offered once a code of the lock screen is chosen (12/12/2026). */
+  /** « Verrouiller », in the bar beside « Mode malvoyant » (13/12/2026), once a code of the lock screen is chosen. */
   onLock?: () => void;
+  /** Without a code yet, the same button leads where it is chosen (13/12/2026). */
+  lockHref?: string;
 }
 const PRESENCE = {
   dispo: ['Disponible', 'Reçoit les appels de la file'],
@@ -178,6 +180,30 @@ export function Topbar(props: TopbarProps) {
           </ol>
         </nav>
         <BoutonMalvoyant value={display.value} onChange={display.onChange} className={css.iconButton} />
+        {props.onLock ? (
+          <button
+            type="button"
+            className={css.iconButton}
+            aria-label="Verrouiller"
+            title="Verrouiller l’espace : votre code à 4 chiffres le rouvre"
+            onClick={props.onLock}
+          >
+            <Icone icon="lock" size={18} stroke={1.7} />
+            <span data-icon-label>Verrouiller</span>
+          </button>
+        ) : (
+          props.lockHref && (
+            <Link
+              to={props.lockHref}
+              className={css.iconButton}
+              aria-label="Verrouiller : choisir un code de verrouillage"
+              title="Choisissez un code à 4 chiffres pour verrouiller l’espace sans vous déconnecter"
+            >
+              <Icone icon="lock" size={18} stroke={1.7} />
+              <span data-icon-label>Verrouiller</span>
+            </Link>
+          )
+        )}
         <div role="search" className={css.searchBox}>
           <button
             type="button"
@@ -390,19 +416,6 @@ export function Topbar(props: TopbarProps) {
                   </button>
                 </div>
                 <div className={css.section}>
-                  {props.onLock && (
-                    <button
-                      type="button"
-                      className={css.entry}
-                      onClick={() => {
-                        close();
-                        props.onLock?.();
-                      }}
-                    >
-                      <Icone icon="lock" size={16} color="var(--text-3)" />
-                      Verrouiller
-                    </button>
-                  )}
                   <button type="button" className={css.entry} data-danger onClick={props.onLogout}>
                     <Icone icon="logout" size={16} />
                     Se déconnecter

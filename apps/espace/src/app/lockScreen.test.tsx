@@ -39,8 +39,8 @@ describe('the lock screen', () => {
   it('comes with « Verrouiller », leaves nothing of the page behind it, and is told to the other tabs', async () => {
     openAs('ad', '/debiteurs');
     expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: /^Compte de Marie DUBREUIL/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Verrouiller' }));
+    // In the bar, beside « Mode malvoyant » (13/12/2026).
+    await userEvent.click(screen.getByRole('button', { name: 'Verrouiller' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Espace verrouillé' })).toBeVisible();
     expect(screen.queryByText(/LGR-2026-00142/)).toBeNull();
     expect(screen.queryByRole('navigation', { name: /Menu principal/ })).toBeNull();
@@ -64,10 +64,12 @@ describe('the lock screen', () => {
     expect(told).toBeGreaterThan(0);
   });
 
-  it('is offered in the menu of the account once a code is chosen', async () => {
+  it('is offered in the bar once a code is chosen, no longer in the menu of the account (13/12/2026)', async () => {
     openAs('ad', '/');
     await screen.findByRole('heading', { name: 'Bonjour Marie' });
+    expect(screen.getByRole('button', { name: 'Verrouiller' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: /^Compte de Marie DUBREUIL/ }));
-    expect(await screen.findByRole('button', { name: 'Verrouiller' })).toBeVisible();
+    expect(await screen.findByText('Se déconnecter')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Verrouiller' })).toHaveLength(1);
   });
 });

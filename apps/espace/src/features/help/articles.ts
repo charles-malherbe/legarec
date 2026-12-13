@@ -273,7 +273,7 @@ export const ARTICLES: Article[] = [
             items: [
               'En haut de l’écran, le bouton en forme d’œil active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
               'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système, et mène à « Tous les réglages d’affichage ».',
-              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) ; chaque changement s’applique tout de suite.',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
           {
@@ -307,17 +307,19 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Taille du texte.',
+              'Sous « Réglages détaillés » : taille du texte.',
               'Contraste.',
               'Espacement.',
               'Police.',
               'Repères : Liens soulignés, Focus renforcé, Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
               'Messages : combien de temps les messages de confirmation restent à l’écran.',
               'Animations.',
-              'Thème : clair, sombre ou celui de l’appareil.',
             ],
           },
-          { kind: 'p', text: '« Réinitialiser » revient à l’affichage standard.' },
+          {
+            kind: 'p',
+            text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible sous « Mode malvoyant ». « Réinitialiser » revient à l’affichage standard.',
+          },
         ],
       },
       {
@@ -2030,7 +2032,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Pour verrouiller tout de suite : menu de votre compte, en haut à droite, « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble.',
+              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté de l’œil du mode malvoyant. Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Changer d’utilisateur » pour vous déconnecter vraiment. Rien de la page n’est gardé derrière l’écran.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
@@ -2041,7 +2043,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'mon-compte',

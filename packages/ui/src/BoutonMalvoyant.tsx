@@ -21,7 +21,7 @@ export function BoutonMalvoyant({ value, onChange, className }: BoutonMalvoyantP
       className={className}
       aria-pressed={on}
       aria-label="Mode malvoyant"
-      title={on ? 'Mode malvoyant activé : cliquez pour revenir à l’affichage standard' : 'Mode malvoyant : texte à 150 %, contraste renforcé, espacement aéré'}
+      title={on ? 'Mode malvoyant activé : un clic revient à l’affichage standard' : 'Mode malvoyant : texte plus grand, contraste renforcé'}
       data-lowvision={on || undefined}
       onClick={() => onChange({ theme: value.theme, display: on ? STANDARD_DISPLAY : LOW_VISION_PRESET })}
     >

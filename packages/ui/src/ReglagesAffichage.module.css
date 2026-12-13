@@ -83,3 +83,31 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* « Réglages détaillés » (13/12/2026): each setting, folded under a summary that says what it holds. */
+.details {
+  border-top: 1px solid var(--border);
+  padding-top: var(--sp-3);
+}
+.details > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.details > summary::marker {
+  color: var(--text-3);
+}
+.details > summary .hint {
+  display: block;
+  margin-top: var(--sp-0h);
+}
+.detailed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.root[data-layout='page'] .detailed {
+  gap: var(--sp-4);
+}
