@@ -396,7 +396,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans un dossier, la carte « Entreprise (répertoire Sirene) » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET.',
+            text: 'Dans un dossier, la carte « Identité de l’entreprise » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET.',
           },
           {
             kind: 'list',
@@ -438,7 +438,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -958,7 +958,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Entreprise (répertoire Sirene) » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Identité de l’entreprise » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
           },
           {
             kind: 'note',
@@ -1001,7 +1001,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   // Paiements
   {
