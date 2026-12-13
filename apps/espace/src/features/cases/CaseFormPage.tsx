@@ -14,7 +14,6 @@ import {
   newCase,
   parseCents,
   personName,
-  SCENARIO_LABELS,
   sirenText,
   siretText,
   type NewCase,
@@ -29,6 +28,7 @@ import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { AccessDenied } from '../error/ErrorPage';
+import { ScenarioField, type ScenarioValue } from '../creditors/ScenarioField';
 import css from './CaseForm.module.css';
 
 type Kind = NewCase['kind'];
@@ -105,7 +105,8 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
   const [contacts, setContacts] = useState<ContactText[]>([]);
   const [invoices, setInvoices] = useState<InvoiceText[]>([INVOICE]);
   const [officer, setOfficer] = useState('');
-  const [scenario, setScenario] = useState<NewCase['scenario'] | ''>('');
+  // Unchanged, the scenario of the mandate (13/12/2026: one of the firm too).
+  const [scenario, setScenario] = useState<ScenarioValue | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [failed, setFailed] = useState(false);
 
@@ -205,7 +206,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       mandateId: mandate?.id ?? '',
       contacts,
       invoices: parsedInvoices,
-      scenario: scenario || mandate?.scenario,
+      ...(scenario ?? (mandate ? { scenario: mandate.scenario, scenarioId: mandate.scenarioId } : {})),
       toMe: officer === 'me',
       expected,
     });
@@ -566,13 +567,11 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                 ]}
                 onChange={setOfficer}
               />
-              <Champ
-                label="Scénario de relance"
-                type="select"
+              <ScenarioField
                 help="Celui du mandat, modifiable"
-                value={scenario || (mandate?.scenario ?? 'BUSINESS')}
-                options={Object.entries(SCENARIO_LABELS).map(([value, label]) => ({ value, label }))}
-                onChange={(value) => setScenario(value as NewCase['scenario'])}
+                value={scenario ?? { scenario: mandate?.scenario ?? 'BUSINESS', scenarioId: mandate?.scenarioId ?? null }}
+                kept={mandate?.scenarioId ?? null}
+                onChange={setScenario}
               />
             </div>
             <Alerte tone="info" text="Aucun message ne part à l’ouverture : la première relance attend l’envoi du premier courrier (LR-AAAA-NNNN)." />

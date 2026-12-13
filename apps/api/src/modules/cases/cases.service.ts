@@ -4,6 +4,7 @@ import {
   hasDelegation,
   isValidSiret,
   LEGAL_FORMS,
+  SCENARIO_STEPS_MAX,
   sirenOfNumber,
   type CaseCheckResult,
   type CaseDetail,
@@ -33,6 +34,7 @@ import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
 import { brokenPromises, riskOf } from './risk';
 import { scenarioSteps } from './scenario';
+import { ScenariosService, type ScenarioChoice } from '../reminders/scenarios.service';
 import { SettingValues } from '../settings/values';
 import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
 import { Ledgers, owedOf } from '../payments/ledger';
@@ -88,6 +90,7 @@ export class CasesService {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(AccessCodes) private readonly codes: AccessCodes,
     @Inject(Ledgers) private readonly ledgers: Ledgers,
+    @Inject(ScenariosService) private readonly scenarios: ScenariosService,
   ) {}
 
   /** The whole list as the screen filters it, without its limit: written in the audit log. */
@@ -208,9 +211,9 @@ export class CasesService {
   }
 
   /**
-   * The steps of the scenario of a case, as its card shows them (13/12/2026): those switched on in Paramètres › Scénarios
-   * de relance, proven by the story of the case (the e-mails of each level, an SMS, a call, the formal notice), counted
-   * from the oldest due date not paid.
+   * The scenario of a case, as its card shows it (13/12/2026): the one it follows (its own, else its mandate's, else the one
+   * of the catalogue of its code), its active steps proven by the story of the case (the e-mails of each level, the SMS, the
+   * calls, the simple letters, the formal notice), counted from the oldest due date not paid.
    */
   private async scenario(
     id: string,
@@ -220,43 +223,56 @@ export class CasesService {
       closedOn: Date | null;
       formalNoticeOn: Date | null;
       firstLetterOn: Date | null;
+      scenario: ScenarioChoice['scenario'] | null;
+      scenarioId: string | null;
+      mandate: ScenarioChoice | null;
       invoices: readonly { dueOn: Date; principalCents: number; principalPaidCents: number }[];
     },
     today: string,
-  ): Promise<CaseDetail['scenario']> {
+  ): Promise<{ scenarioName: string; scenario: CaseDetail['scenario'] }> {
     const { tx } = this.database;
-    const section = (await SettingValues.read(tx)).section('firm', 'scenarios');
-    const fields = (block: string) => section?.blocks.find((item) => item.id === block)?.fields ?? [];
-    const steps = fields('steps').flatMap((field) => (field.kind === 'switch' ? [{ id: field.id, label: field.label, checked: field.checked }] : []));
-    const suspend = fields('guards').find((field) => field.id === 'suspend');
+    const followed = await this.scenarios.followed([found, found.mandate]);
+    const suspend = (await SettingValues.read(tx))
+      .section('firm', 'scenarios')
+      ?.blocks.flatMap((block) => block.fields)
+      .find((field) => field.id === 'suspend');
+    // A step is proven at most once per channel and rank: twelve of each are more than any scenario has.
     const sent = await tx.sending.findMany({
-      where: { caseId: id, status: 'SENT', OR: [{ channel: 'EMAIL', level: { not: null } }, { template: 'FORMAL_NOTICE' }] },
+      where: { caseId: id, status: 'SENT', OR: [{ channel: 'EMAIL', level: { not: null } }, { template: 'FORMAL_NOTICE' }, { channel: 'LETTER' }] },
       select: { channel: true, level: true, template: true, sentAt: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
+      take: 60,
     });
+    const when = (line: { sentAt: Date | null; createdAt: Date }) => dayOf(line.sentAt ?? line.createdAt);
     const emails = new Map<number, string>();
-    for (const line of sent)
-      if (line.channel === 'EMAIL' && line.level !== null && !emails.has(line.level)) emails.set(line.level, dayOf(line.sentAt ?? line.createdAt));
+    for (const line of sent) if (line.channel === 'EMAIL' && line.level !== null && !emails.has(line.level)) emails.set(line.level, when(line));
     const notice = sent.find((line) => line.template === 'FORMAL_NOTICE');
-    const sms = await tx.exchange.findFirst({
-      where: { caseId: id, channel: 'SMS', direction: 'OUT', state: 'SENT' },
-      orderBy: { occurredAt: 'asc' },
-      select: { occurredAt: true },
-    });
-    const call = await tx.call.findFirst({ where: { caseId: id, direction: 'OUTBOUND' }, orderBy: { startedAt: 'asc' }, select: { startedAt: true } });
+    const [sms, calls] = await Promise.all([
+      tx.exchange.findMany({
+        where: { caseId: id, channel: 'SMS', direction: 'OUT', state: 'SENT' },
+        orderBy: { occurredAt: 'asc' },
+        select: { occurredAt: true },
+        take: SCENARIO_STEPS_MAX,
+      }),
+      tx.call.findMany({ where: { caseId: id, direction: 'OUTBOUND' }, orderBy: { startedAt: 'asc' }, select: { startedAt: true }, take: SCENARIO_STEPS_MAX }),
+    ]);
     const unpaid = found.invoices.find((invoice) => invoice.principalPaidCents < invoice.principalCents);
-    return scenarioSteps(steps, {
-      today,
-      openedOn: dayText(found.openedOn),
-      oldestDue: unpaid ? dayText(unpaid.dueOn) : null,
-      firstLetter: found.firstLetterOn !== null,
-      stopped: found.closedOn !== null || ['SETTLED', 'LOST', 'LITIGATION'].includes(found.status),
-      suspended: suspend?.kind === 'switch' && suspend.checked && ['PROMISE', 'PLAN', 'DISPUTE'].includes(found.status),
-      emails,
-      sms: sms ? dayOf(sms.occurredAt) : null,
-      call: call ? dayOf(call.startedAt) : null,
-      formalNotice: found.formalNoticeOn ? dayText(found.formalNoticeOn) : notice ? dayOf(notice.sentAt ?? notice.createdAt) : null,
-    });
+    return {
+      scenarioName: followed.name,
+      scenario: scenarioSteps(followed.steps, {
+        today,
+        openedOn: dayText(found.openedOn),
+        oldestDue: unpaid ? dayText(unpaid.dueOn) : null,
+        firstLetter: found.firstLetterOn !== null,
+        stopped: found.closedOn !== null || ['SETTLED', 'LOST', 'LITIGATION'].includes(found.status),
+        suspended: suspend?.kind === 'switch' && suspend.checked && ['PROMISE', 'PLAN', 'DISPUTE'].includes(found.status),
+        emails,
+        sms: sms.map((line) => dayOf(line.occurredAt)),
+        calls: calls.map((line) => dayOf(line.startedAt)),
+        letters: sent.filter((line) => line.channel === 'LETTER' && line.template !== 'FORMAL_NOTICE').map(when),
+        formalNotice: found.formalNoticeOn ? dayText(found.formalNoticeOn) : notice ? when(notice) : null,
+      }),
+    };
   }
 
   async detail(actor: StaffActor, id: string): Promise<CaseDetail> {
@@ -279,6 +295,8 @@ export class CasesService {
         status: true,
         openedOn: true,
         formalNoticeOn: true,
+        scenario: true,
+        scenarioId: true,
         anonymizedAt: true,
         debtorId: true,
         debtorSiret: true,
@@ -419,7 +437,7 @@ export class CasesService {
       documentCount: await tx.document.count({ where: { caseId: id } }),
       mandate: { sector: found.creditor.sector ?? '', terms: found.mandate ? termsOf(found.mandate, 'case') : [] },
       otherClaims: others,
-      scenario: await this.scenario(id, found, now),
+      ...(await this.scenario(id, found, now)),
       firstLetter: found.firstLetterReference && found.firstLetterOn ? { reference: found.firstLetterReference, date: dayText(found.firstLetterOn) } : null,
       contactLimit: null,
       insolvency,
@@ -479,6 +497,7 @@ export class CasesService {
             id: current.id,
             since: dayText(current.startsOn),
             scenario: current.scenario,
+            scenarioId: current.scenarioId,
             fixedIndemnity: current.fixedIndemnity,
             hasContract: false,
             terms: termsOf(current, 'opening'),
@@ -504,6 +523,8 @@ export class CasesService {
     if (!mandate) throw conflict('NO_MANDATE');
     // What was shown is what applies.
     if (mandate.id !== body.mandateId) throw conflict('CHANGED');
+    // A scenario of the firm hidden since stays offered to the cases of a mandate that follows it.
+    const scenario = await this.scenarios.choice({ scenario: body.scenario, scenarioId: body.scenarioId }, mandate.scenarioId);
     const individual = body.kind === 'INDIVIDUAL';
     const [debtor] = await tx.$queryRaw<{ id: string | null }[]>`
       SELECT app.open_debtor(${body.kind}::debtor_kind, ${body.name}, ${individual ? null : sirenOfNumber(body.number)}, ${body.legalForm || null}) AS id`;
@@ -529,7 +550,7 @@ export class CasesService {
           debtorCity: body.city,
           contactName: body.contactName || null,
           contactTitle: body.contactTitle || null,
-          scenario: body.scenario,
+          ...scenario,
           createdBy: actor.userId,
         },
         select: { id: true },

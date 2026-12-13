@@ -100,6 +100,10 @@ export const AUDIT_ACTIONS = {
   TEMPLATE_REMOVED: 'Modèle supprimé',
   TEMPLATE_HIDDEN: 'Modèle masqué',
   TEMPLATE_SHOWN: 'Modèle réaffiché',
+  REMINDER_SCENARIO_CREATED: 'Scénario de relance créé',
+  REMINDER_SCENARIO_CHANGED: 'Scénario de relance modifié',
+  REMINDER_SCENARIO_HIDDEN: 'Scénario de relance masqué',
+  REMINDER_SCENARIO_SHOWN: 'Scénario de relance réaffiché',
   // Money
   PAYMENT_RECORDED: 'Paiement enregistré',
   PAYMENT_SETTLED: 'Paiement définitif, quittance émise',

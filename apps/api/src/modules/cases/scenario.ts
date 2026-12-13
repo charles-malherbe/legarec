@@ -1,17 +1,9 @@
-import type { CaseDetail } from '@legarec/contracts';
+import { scenarioDay, sortedSteps, type CaseDetail, type ScenarioChannel, type ScenarioStep } from '@legarec/contracts';
 
-type Step = CaseDetail['scenario'][number];
-
-/** A step of Paramètres › Scénarios de relance, as the firm left it: « J+7 · E-mail · Relance n°1, rappel amiable ». */
-export interface ScenarioSetting {
-  id: string;
-  label: string;
-  checked: boolean;
-}
+type Shown = CaseDetail['scenario'][number];
 
 /**
- * What the story of a case says of its scenario. Days as `2026-11-25`, in the time zone of the firm; null when nothing
- * happened.
+ * What the story of a case says of its scenario. Days as `2026-11-25`, in the time zone of the firm; lists the oldest first.
  */
 export interface ScenarioFacts {
   today: string;
@@ -26,67 +18,85 @@ export interface ScenarioFacts {
   suspended: boolean;
   /** The day each level of e-mail reminder first left: 1 friendly, 2 firm, 3 formal notice. */
   emails: ReadonlyMap<number, string>;
-  sms: string | null;
-  call: string | null;
+  sms: readonly string[];
+  calls: readonly string[];
+  /** Simple letters; the first letter is always a registered one. */
+  letters: readonly string[];
   formalNotice: string | null;
 }
 
-/**
- * What proves each step of the catalogue done, by its identifier (`s1`…`s6`, fixed in the catalogue). The reminder before
- * the due date (`s1`) has no line of its own: it is never shown done.
- */
-const PROOF: Readonly<Record<string, (facts: ScenarioFacts) => string | null>> = {
-  s2: (facts) => facts.emails.get(1) ?? null,
-  s3: (facts) => facts.sms,
-  s4: (facts) => facts.emails.get(2) ?? null,
-  s5: (facts) => facts.call,
-  s6: (facts) => facts.formalNotice ?? facts.emails.get(3) ?? null,
-};
-const CHANNEL_WORDS: Readonly<Record<string, string>> = { 'E-mail': 'e-mail', SMS: 'SMS', LRAR: 'LRAR', Courrier: 'courrier' };
-
-/** « J+7 · E-mail · Relance n°1, rappel amiable » → its day, its channel and its title. */
-const partsOf = (label: string) => {
-  const [day = '', channel = '', ...title] = label.split(' · ');
-  return { day, channel, title: title.join(' · ') || label };
-};
-/** « J−3 » (minus sign) or « J+7 » → −3 or 7; null for anything else. */
-const offsetOf = (day: string) => {
-  const match = /^J([+−-])(\d+)$/u.exec(day);
-  return match ? (match[1] === '+' ? 1 : -1) * Number(match[2]) : null;
+/** Said after the title, unless the title says it already. */
+const CHANNEL_WORDS: Readonly<Record<ScenarioChannel, string | null>> = {
+  EMAIL: 'e-mail',
+  SMS: 'SMS',
+  CALL: null,
+  LETTER: 'courrier',
+  REGISTERED_LETTER: 'LRAR',
 };
 const plus = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const french = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+const labelOf = ({ title, channel }: ScenarioStep) => {
+  const word = CHANNEL_WORDS[channel];
+  return word && !title.toLocaleLowerCase('fr-FR').includes(word.toLocaleLowerCase('fr-FR')) ? `${title} (${word})` : title;
+};
 
 /**
- * The scenario of a case, as its card shows it (13/12/2026, « Scénario de relance » was empty): the steps switched on in
- * Paramètres, in their order, counted from the oldest due date not paid. A step is done when the story of the case proves
- * it (`PROOF`), never because its day has passed. The first step not done is the next one, once the first letter has left,
- * unless the scenario is suspended or the case stopped; a step before the due date (J−3) is left out once the case came to
- * the firm after it.
+ * What proves a step done, channel by channel: the k-th active step of a channel is proven by the k-th sending of that
+ * channel. An e-mail after the due date by the reminder of level k (friendly, firm, formal notice); an e-mail before the due
+ * date has no line of its own, it is never shown done. The first registered letter of the scenario: the formal notice,
+ * whatever its channel; the first letter of the case never proves a step, it comes before them all.
  */
-export function scenarioSteps(settings: readonly ScenarioSetting[], facts: ScenarioFacts): Step[] {
+function proofs(steps: readonly ScenarioStep[], facts: ScenarioFacts): (string | null)[] {
+  const seen: Record<ScenarioChannel, number> = { EMAIL: 0, SMS: 0, CALL: 0, LETTER: 0, REGISTERED_LETTER: 0 };
+  return steps.map((step) => {
+    if (step.channel === 'EMAIL' && step.day < 0) return null;
+    const rank = ++seen[step.channel];
+    switch (step.channel) {
+      case 'EMAIL':
+        return facts.emails.get(rank) ?? null;
+      case 'SMS':
+        return facts.sms[rank - 1] ?? null;
+      case 'CALL':
+        return facts.calls[rank - 1] ?? null;
+      case 'LETTER':
+        return facts.letters[rank - 1] ?? null;
+      case 'REGISTERED_LETTER':
+        return rank === 1 ? facts.formalNotice : null;
+    }
+  });
+}
+
+/**
+ * The scenario of a case, as its card shows it (13/12/2026, « Scénario de relance » was empty): the active steps of the
+ * scenario it follows, in the order of their day, counted from the oldest due date not paid. A step is done when the story
+ * of the case proves it (`proofs`), never because its day has passed. The first step not done is the next one, once the
+ * first letter has left, unless the scenario is suspended or the case stopped; a step before the due date (J−3) is left out
+ * once the case came to the firm after it.
+ */
+export function scenarioSteps(steps: readonly ScenarioStep[], facts: ScenarioFacts): Shown[] {
+  const active = sortedSteps(steps).filter((step) => step.active);
+  const done = proofs(active, facts);
   let next = facts.firstLetter && !facts.stopped && !facts.suspended;
   let suspendedSaid = false;
-  const steps: Step[] = [];
-  for (const setting of settings.filter((item) => item.checked)) {
-    const { day, channel, title } = partsOf(setting.label);
-    const offset = offsetOf(day);
-    const planned = facts.oldestDue !== null && offset !== null ? plus(facts.oldestDue, offset) : null;
-    const done = PROOF[setting.id]?.(facts) ?? null;
-    const label = CHANNEL_WORDS[channel] ? `${title} (${CHANNEL_WORDS[channel]})` : title;
-    if (done) {
-      steps.push({ label, when: `${day} · faite le ${french(done)}`, state: 'DONE' });
-      continue;
+  const shown: Shown[] = [];
+  active.forEach((step, index) => {
+    const day = scenarioDay(step.day);
+    const label = labelOf(step);
+    const proof = done[index];
+    if (proof) {
+      shown.push({ label, when: `${day} · faite le ${french(proof)}`, state: 'DONE' });
+      return;
     }
-    if (facts.stopped || (offset !== null && offset < 0 && (planned === null || planned < facts.openedOn))) continue;
+    const planned = facts.oldestDue === null ? null : plus(facts.oldestDue, step.day);
+    if (facts.stopped || (step.day < 0 && (planned === null || planned < facts.openedOn))) return;
     let date = planned ? `prévue le ${french(planned)}` : '';
     if (next && planned && planned <= facts.today) date = `à faire depuis le ${french(planned)}`;
     if (facts.suspended && !suspendedSaid) {
       date = 'scénario suspendu';
       suspendedSaid = true;
     }
-    steps.push({ label, when: [day, date].filter(Boolean).join(' · '), state: next ? 'NEXT' : 'TODO' });
+    shown.push({ label, when: [day, date].filter(Boolean).join(' · '), state: next ? 'NEXT' : 'TODO' });
     next = false;
-  }
-  return steps;
+  });
+  return shown;
 }

@@ -1,5 +1,6 @@
 import {
   CREDITOR_REQUEST_TOPICS,
+  SCENARIO_LABELS,
   callDisputeRequest,
   type CallDisputeReason,
   creditorRequestBody,
@@ -633,6 +634,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   documentCount: 0,
   mandate: { sector: '', terms: creditorFacts.mandateOf(item.creditorId)?.terms ?? [] },
   otherClaims: [],
+  scenarioName: SCENARIO_LABELS.BUSINESS,
   scenario: [],
   firstLetter: firstLetters.get(item.id) ?? null,
   contactLimit: null,
@@ -993,6 +995,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       ],
     },
     otherClaims: isDemo ? [{ creditor: 'Énergies Rhône', invoices: 1, amount: 324000 }] : [],
+    scenarioName: SCENARIO_LABELS.BUSINESS,
     scenario: [
       { label: 'Rappel amiable (e-mail)', when: 'J+7 · envoyé', state: 'DONE' },
       { label: 'Relance ferme (e-mail)', when: 'J+30 · envoyé', state: 'DONE' },

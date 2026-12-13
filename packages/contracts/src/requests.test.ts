@@ -420,6 +420,33 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { name: 'Relance après appel', kind: 'LETTER' },
       { name: 'Rappel SMS', kind: 'SMS' },
     ],
+    'POST /reminder-scenarios': [
+      {
+        name: 'Grands comptes',
+        audience: 'BUSINESS',
+        steps: [
+          { day: 10, channel: 'EMAIL', title: 'Relance n°1, rappel amiable', active: true },
+          { day: 25, channel: 'CALL', title: 'Appel du gestionnaire', active: true },
+          { day: 40, channel: 'REGISTERED_LETTER', title: 'Mise en demeure', active: false },
+        ],
+      },
+    ],
+    'PUT /reminder-scenarios/:id': [
+      {
+        version: 1,
+        name: 'Grands comptes',
+        audience: 'BUSINESS',
+        steps: [
+          { day: 10, channel: 'EMAIL', title: 'Relance n°1, rappel amiable', active: true },
+          { day: 25, channel: 'CALL', title: 'Appel du gestionnaire', active: true },
+          { day: 40, channel: 'REGISTERED_LETTER', title: 'Mise en demeure', active: false },
+        ],
+      },
+    ],
+    'PUT /reminder-scenarios/:id/visibility': [
+      { version: 2, hidden: true },
+      { version: 3, hidden: false },
+    ],
     'POST /templates/:id/import': [{ fileName: 'mise-en-demeure-v5.html', source: '<p>{{debiteur.raison_sociale}}</p>' }],
     'POST /templates/:id/restore': [{}, { version: 3 }],
     'POST /templates/:id/submit': [{ acknowledged: true }],

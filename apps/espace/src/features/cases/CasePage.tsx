@@ -457,7 +457,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               )}
             </div>
           </Carte>
-          <Carte title="Scénario de relance">
+          <Carte title="Scénario de relance" description={data.scenarioName}>
             <ol className={`${layout.list} ${layout.stack}`}>
               {data.scenario.map((step, index) => (
                 <li key={step.label} style={{ padding: 0, border: 0 }}>

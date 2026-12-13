@@ -26,7 +26,7 @@ import { GdprRegistryCard } from './GdprRegistryCard';
 import { ContactHoursCard } from './ContactHoursCard';
 import { FIRM_BLOCKS, FirmCard } from './FirmCards';
 import { InterestRatesCard } from './InterestRatesCard';
-import { ScenarioStepsCard } from './ScenarioStepsCard';
+import { ScenariosCard } from './ScenariosCard';
 import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
 import { SecretsCard } from './SecretsCard';
@@ -175,6 +175,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
       {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
       {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
+      {scope === 'firm' && id === 'scenarios' && <ScenariosCard />}
       {data.blocks.map((item) => {
         const sends = item.id === 'call-hours' ? data.blocks.find((other) => other.id === 'send-hours') : undefined;
         if (sends)
@@ -185,17 +186,6 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
               sends={sends}
               valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
               problems={problems}
-              disabled={!data.canEdit}
-              onChange={set}
-            />
-          );
-        if (id === 'scenarios' && item.id === 'steps')
-          return (
-            <ScenarioStepsCard
-              key={item.id}
-              block={item}
-              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
-              checkedOf={(fieldId, saved) => Boolean(draft[fieldId] ?? saved)}
               disabled={!data.canEdit}
               onChange={set}
             />

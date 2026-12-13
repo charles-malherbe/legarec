@@ -271,6 +271,15 @@ const hiddenTemplate = (hidden: boolean, action: 'hide' | 'show') => async (test
   return `/staff/templates/fac-forfait/${action}`;
 };
 let named = 0;
+/** A scenario of the firm written for one call, at its first version (13/12/2026). */
+const SCENARIO_STEPS = [{ day: 7, channel: 'EMAIL', title: 'Relance n°1, rappel amiable', active: true }];
+const freshScenario = (then: string) => async (test: TestApp) => {
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    'INSERT INTO reminder_scenarios (audience, name, steps) VALUES ($1, $2, $3::jsonb) RETURNING id',
+    ['BUSINESS', `Scénario de la matrice ${++named}`, JSON.stringify(SCENARIO_STEPS)],
+  );
+  return `/staff/reminder-scenarios/${rows[0]!.id}${then}`;
+};
 const TEMPLATE_SOURCE =
   '<!doctype html>\n<html lang="fr">\n<body>\n  {{> en_tete}}\n  <p>Bonjour {{debiteur.raison_sociale}}</p>\n  {{> mentions_recouvrement}}\n</body>\n</html>\n';
 let sirens = 900_000_000;
@@ -1477,6 +1486,23 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // Templates: read by the team; imported, restored and submitted by the Director and the manager; published by the Director,
   // or the manager on their behalf. The liar is let in by the guard, then refused by PostgreSQL.
   'GET /staff/templates': { expect: staffOf(200) },
+  // Reminder scenarios (13/12/2026): read by the team; created, changed, hidden by the Director or the holder of the
+  // administrative delegation. The liar is let in by the guard, then refused by PostgreSQL.
+  'GET /staff/reminder-scenarios': { expect: staffOf(200) },
+  'POST /staff/reminder-scenarios': {
+    body: () => ({ name: `Scénario ajouté ${++named}`, audience: 'BUSINESS', steps: SCENARIO_STEPS }),
+    expect: only({ director: 200, manager: 200, developer: 200, liar: 403 }),
+  },
+  'PUT /staff/reminder-scenarios/:id': {
+    path: freshScenario(''),
+    body: () => ({ version: 1, name: `Scénario modifié ${++named}`, audience: 'CONSUMER', steps: SCENARIO_STEPS }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
+  },
+  'PUT /staff/reminder-scenarios/:id/visibility': {
+    path: freshScenario('/visibility'),
+    body: () => ({ version: 1, hidden: true }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
+  },
   'GET /staff/templates/:id': { path: () => '/staff/templates/amiable', expect: staffOf(200) },
   'POST /staff/templates': {
     body: () => ({ name: `Relance ajoutée ${++named}`, kind: 'LETTER' }),

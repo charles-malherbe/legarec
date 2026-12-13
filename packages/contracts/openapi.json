@@ -4691,6 +4691,213 @@
         }
       }
     },
+    "/staff/reminder-scenarios": {
+      "get": {
+        "operationId": "ScenariosController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "builtIn": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "audience": {
+                            "type": "string",
+                            "enum": [
+                              "BUSINESS",
+                              "CONSUMER"
+                            ]
+                          },
+                          "steps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "day": {
+                                  "type": "integer",
+                                  "minimum": -30,
+                                  "maximum": 365
+                                },
+                                "channel": {
+                                  "type": "string",
+                                  "enum": [
+                                    "EMAIL",
+                                    "SMS",
+                                    "CALL",
+                                    "LETTER",
+                                    "REGISTERED_LETTER"
+                                  ]
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80,
+                                  "pattern": "^\\P{Cc}*$"
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "day",
+                                "channel",
+                                "title",
+                                "active"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "uses": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "builtIn",
+                          "name",
+                          "audience",
+                          "steps",
+                          "hidden",
+                          "version",
+                          "uses"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canEdit": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "canEdit"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      },
+      "post": {
+        "operationId": "ScenariosController_create",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
+    "/staff/reminder-scenarios/{id}": {
+      "put": {
+        "operationId": "ScenariosController_change",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
+    "/staff/reminder-scenarios/{id}/visibility": {
+      "put": {
+        "operationId": "ScenariosController_visibility",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
     "/staff/sendings/uncertain": {
       "get": {
         "operationId": "UncertainSendingsController_list",
@@ -14584,6 +14791,11 @@
                               "CONSUMER"
                             ]
                           },
+                          "scenarioId": {
+                            "nullable": true,
+                            "type": "string",
+                            "maxLength": 64
+                          },
                           "startsOn": {
                             "type": "string",
                             "format": "date",
@@ -15526,6 +15738,10 @@
                             "CONSUMER"
                           ]
                         },
+                        "scenarioId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "fixedIndemnity": {
                           "type": "boolean"
                         },
@@ -15556,6 +15772,7 @@
                         "id",
                         "since",
                         "scenario",
+                        "scenarioId",
                         "fixedIndemnity",
                         "terms",
                         "hasContract"
@@ -16709,6 +16926,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "scenarioName": {
+                      "type": "string"
+                    },
                     "scenario": {
                       "type": "array",
                       "items": {
@@ -17014,6 +17234,7 @@
                     "documentCount",
                     "mandate",
                     "otherClaims",
+                    "scenarioName",
                     "scenario",
                     "firstLetter",
                     "contactLimit",

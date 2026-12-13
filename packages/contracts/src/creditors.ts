@@ -130,6 +130,8 @@ const terms = z.object({
   fixedIndemnity: z.boolean(),
   reportingDay: z.number().int().min(1, { error: 'Un jour de 1 à 28.' }).max(28, { error: 'Un jour de 1 à 28.' }),
   scenario: scenarioCode,
+  /** A scenario created by the firm (13/12/2026); null for the one of the catalogue that `scenario` names. */
+  scenarioId: z.string().max(ID_MAX).nullish(),
 });
 const dated = terms.extend({
   startsOn: z.iso.date({ error: 'Indiquez la date d’effet.' }),
