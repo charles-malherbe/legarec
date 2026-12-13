@@ -1420,7 +1420,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   // Documents: the cases one reads; a file is read from the disk, which the test does not fill: 500 for whoever gets that far.
   'POST /staff/documents/search': { body: () => ({ query: '' }), expect: withCases(200) },
-  'POST /staff/documents/import': { file: PDF, expect: withCases(200) },
+  // Dropped in « Documents » of a case held by nobody (13/12/2026): the manager acts on it, the Director reads it without
+  // acting on it, an officer does not see it. Without a case, the file is filed by its numbers: documents.test.ts.
+  'POST /staff/documents/import': {
+    path: async (test) => `/staff/documents/import?caseId=${(await newCase(test)).id}`,
+    file: PDF,
+    expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
+  },
   'GET /staff/documents/compose': { expect: withCases(200) },
   // A grouped sending is the manager's; a count nobody confirmed is refused, nothing is written.
   'POST /staff/documents/compose': {
@@ -1737,6 +1743,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/documents/:id/send': 409,
   'POST /staff/documents/:id/share': 204,
   'POST /staff/documents/compose/draft': 404,
+  'POST /staff/documents/import': 200,
   'POST /staff/documents/search': 200,
   'POST /staff/emails/:id/ai-draft': 409,
   'POST /staff/emails/:id/forward': 422,

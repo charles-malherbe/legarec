@@ -3,3 +3,11 @@
   padding: var(--sp-3) var(--sp-5);
   overflow-x: auto;
 }
+/* « Déposez des fichiers dans ce dossier » (13/12/2026): above the documents, apart from them. */
+.drop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}
