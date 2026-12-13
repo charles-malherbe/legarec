@@ -31,7 +31,7 @@ import {
   type Tone,
 } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { api, ApiError } from '../../app/api';
@@ -84,6 +84,20 @@ const QUOTA_WARNING = 20;
 const PORTAL_TEXT = 5000;
 /** The draft is there, or the assistant will not write one (refused by a guard, budget spent): nothing more to wait for. */
 const settled = (item: EmailThread | undefined) => !item?.ai || item.ai.draft !== null || item.ai.draftable === false;
+
+/** An address that breaks after its @ and before its dots, never in the middle of a word (long addresses, narrow screens). */
+function Address({ value }: { value: string }) {
+  return (
+    <>
+      {value.split(/(?<=@)|(?=\.)/u).map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export function EmailsPage() {
   const scope = useCreditorScope();
@@ -170,6 +184,7 @@ export function EmailsPage() {
   const scoped = inbox.filter((item) => scope.id === 'all' || item.creditorId === scope.id);
   const synced = data?.syncedMinutesAgo;
   const counts = { inbox: data?.folders.inbox, drafts: data?.folders.drafts, auto: data?.folders.automatic, sent: undefined, archive: undefined };
+  const folderName = FOLDERS.find(([id]) => id === folder)?.[1] ?? '';
   return (
     <>
       <PageHeader
@@ -183,12 +198,17 @@ export function EmailsPage() {
             : { label: `Synchronisée il y a ${synced} min`, tone: synced > SYNC_LATE_MINUTES ? 'warning' : 'success' })
         }
         statsLabel="Indicateurs e-mails"
-        stats={[
-          { label: 'Non lus', value: String(s?.unread ?? ''), sub: 'dans la boîte partagée' },
-          { label: 'À traiter', value: String(s?.todo ?? ''), sub: 'échéancier, litige, rebond', tone: 'warning' },
-          { label: 'Délai de réponse moyen', value: s?.delay ?? '', sub: 'sur 7 jours' },
-          { label: 'Envoyés automatiquement', value: String(s?.automatic ?? ''), sub: 'cette semaine, via Resend' },
-        ]}
+        // The mailbox could not be read: no figure rather than empty ones; the list says why and offers to try again.
+        stats={
+          error && !data
+            ? undefined
+            : [
+                { label: 'Non lus', value: String(s?.unread ?? ''), sub: 'dans la boîte partagée' },
+                { label: 'À traiter', value: String(s?.todo ?? ''), sub: 'échéancier, litige, rebond', tone: 'warning' },
+                { label: 'Délai de réponse moyen', value: s?.delay ?? '', sub: 'sur 7 jours' },
+                { label: 'Envoyés automatiquement', value: String(s?.automatic ?? ''), sub: 'cette semaine, via Resend' },
+              ]
+        }
         actions={[
           { label: 'Modèles', href: '/parametres/modeles' },
           {
@@ -209,7 +229,13 @@ export function EmailsPage() {
         placeholder="Débiteur, SIRET, objet…"
         query={query}
         onQuery={setQuery}
-        tabs={FILTERS.map(([id, text, check]) => ({ label: text, count: scoped.filter(check).length, selected: id === filter, pick: () => setFilter(id) }))}
+        // Counted once the mailbox is read: never « 0 » while it loads or failed.
+        tabs={FILTERS.map(([id, text, check]) => ({
+          label: text,
+          count: data ? scoped.filter(check).length : undefined,
+          selected: id === filter,
+          pick: () => setFilter(id),
+        }))}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : companyName(shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
@@ -252,7 +278,7 @@ export function EmailsPage() {
           {FOLDERS.map(([id, text]) => (
             <button key={id} type="button" className={css.folder} aria-current={id === folder} onClick={() => setFolder(id)}>
               {text}
-              {counts[id] !== undefined && counts[id] !== 0 && <span className={layout.num}>{counts[id]}</span>}
+              {counts[id] !== undefined && counts[id] !== 0 && <span className={css.count}>{counts[id]}</span>}
             </button>
           ))}
           {(folder === 'inbox' || folder === 'sent' || folder === 'archive') && <span className={css.labels}>Étiquettes</span>}
@@ -264,7 +290,12 @@ export function EmailsPage() {
               </button>
             ))}
         </nav>
-        {(folder === 'drafts' || folder === 'auto') && !data && <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />}
+        {(folder === 'drafts' || folder === 'auto') && !data && (
+          <div>
+            <ListHead title={folderName} />
+            <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+          </div>
+        )}
         {folder === 'drafts' && data && (
           <Drafts
             drafts={data.drafts.filter((item) => matches(query, item.to, item.subject, item.text, item.recipient?.name ?? ''))}
@@ -288,14 +319,12 @@ export function EmailsPage() {
         {folder !== 'drafts' && folder !== 'auto' && (
           <>
             <section aria-label="Liste des e-mails" className={layout.card}>
-              <div className={`${layout.between} ${css.listHead}`}>
-                <strong>{FOLDERS.find(([id]) => id === folder)?.[1]}</strong>
-                <span className={layout.hint}>
-                  {counted(rows.length, 'message')}
-                  {/* The API lists the most recent conversations only: said when there are more. */}
-                  {data && data.total > threads.length && ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
-                </span>
-              </div>
+              <ListHead title={folderName}>
+                {/* Counted once the mailbox is read: never « 0 message » while it loads or failed. */}
+                {data && counted(rows.length, 'message')}
+                {/* The API lists the most recent conversations only: said when there are more. */}
+                {data && data.total > threads.length && ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
+              </ListHead>
               {state ? (
                 <EtatListe {...state} />
               ) : (
@@ -312,21 +341,23 @@ export function EmailsPage() {
                         }}
                       >
                         <span aria-hidden className={css.unreadDot} data-unread={item.unread || undefined} />
-                        <span className={`${layout.text} ${layout.grow}`}>
-                          <span className={layout.between}>
+                        <span className={css.item}>
+                          {/* The name wraps beside the time, which keeps its place on the right. */}
+                          <span className={css.itemHead}>
                             <strong className={css.from} data-unread={item.unread || undefined}>
                               {item.from}
                               {item.unread && <span className={layout.hidden}> (non lu)</span>}
                             </strong>
-                            <span className={layout.hint}>{item.time}</span>
+                            <span className={`${layout.hint} ${css.time}`}>{item.time}</span>
                           </span>
-                          <span className={layout.ellipsis} data-excerpt>
+                          {/* Whole: a subject often carries an amount or a reference, never cut. Only the excerpt is. */}
+                          <span className={css.itemSubject} data-unread={item.unread || undefined}>
                             {item.subject}
                           </span>
                           <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
                             {item.body.replace(/\s+/g, ' ')}
                           </span>
-                          <span className={layout.inline}>
+                          <span className={css.tags}>
                             <Badge
                               label={EMAIL_CATEGORIES[item.category].tag}
                               tone={TONE[item.category]}
@@ -364,9 +395,8 @@ export function EmailsPage() {
                 onDraftAsked={() => setAwaiting(current.id)}
               />
             ) : (
-              <div className={layout.card}>
-                <EtatListe kind="empty" compact title="Aucun message sélectionné" text="Choisissez un message pour le lire." />
-              </div>
+              // Nothing to read (loading, error, empty folder, no result): the list says it; the pane stays blank.
+              <div aria-hidden className={css.blankReader} />
             )}
           </>
         )}
@@ -389,6 +419,16 @@ interface ListSearch {
   onClear: () => void;
 }
 
+/** The folder shown and what it holds, above its list. */
+function ListHead({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className={css.listHead}>
+      <h2 className={css.listTitle}>{title}</h2>
+      <span className={layout.hint}>{children}</span>
+    </div>
+  );
+}
+
 function Drafts({ drafts, searching, onClear, onOpen }: ListSearch & { drafts: EmailDraft[]; onOpen: (item: EmailDraft) => void }) {
   const change = useChange();
   const toast = useToast();
@@ -406,6 +446,7 @@ function Drafts({ drafts, searching, onClear, onOpen }: ListSearch & { drafts: E
   };
   return (
     <section aria-label="Brouillons">
+      <ListHead title="Brouillons">{drafts.length > 0 && counted(drafts.length, 'brouillon')}</ListHead>
       {drafts.length === 0 ? (
         searching ? (
           <EtatListe kind="noresult" onAction={onClear} />
@@ -413,17 +454,31 @@ function Drafts({ drafts, searching, onClear, onOpen }: ListSearch & { drafts: E
           <EtatListe kind="empty" title="Aucun brouillon" text="Les messages enregistrés sans être envoyés apparaissent ici." />
         )
       ) : (
-        <ul className={layout.list}>
+        <ul className={`${layout.list} ${css.rows}`}>
           {drafts.map((item) => (
             <li key={item.id}>
               <span className={`${layout.text} ${layout.grow}`}>
-                <span className={layout.strong}>{item.subject || '(sans objet)'}</span>
+                <span className={`${layout.strong} ${css.wraps}`}>{item.subject || '(sans objet)'}</span>
                 <span className={layout.hint}>
-                  {item.to || 'Sans destinataire'} · {item.updated}
+                  {item.to ? <Address value={item.to} /> : 'Sans destinataire'} · {item.updated}
                 </span>
               </span>
-              <Bouton variant="secondary" size="sm" label="Reprendre" ariaLabel={`Reprendre : ${item.subject || 'sans objet'}`} onPress={() => onOpen(item)} />
-              <Bouton variant="ghost" size="sm" label="Supprimer" ariaLabel={`Supprimer : ${item.subject || 'sans objet'}`} onPress={() => void remove(item)} />
+              <span className={css.rowActions}>
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  label="Reprendre"
+                  ariaLabel={`Reprendre : ${item.subject || 'sans objet'}`}
+                  onPress={() => onOpen(item)}
+                />
+                <Bouton
+                  variant="ghost"
+                  size="sm"
+                  label="Supprimer"
+                  ariaLabel={`Supprimer : ${item.subject || 'sans objet'}`}
+                  onPress={() => void remove(item)}
+                />
+              </span>
             </li>
           ))}
         </ul>
@@ -435,6 +490,7 @@ function Drafts({ drafts, searching, onClear, onOpen }: ListSearch & { drafts: E
 function Automatic({ items, searching, onClear }: ListSearch & { items: z.infer<typeof mailboxData>['automatic'] }) {
   return (
     <section aria-label="Relances automatiques">
+      <ListHead title="Relances auto.">{items.length > 0 && counted(items.length, 'e-mail')}</ListHead>
       {items.length === 0 ? (
         searching ? (
           <EtatListe kind="noresult" onAction={onClear} />
@@ -442,11 +498,11 @@ function Automatic({ items, searching, onClear }: ListSearch & { items: z.infer<
           <EtatListe kind="empty" title="Aucune relance automatique" text="Les envois des scénarios apparaissent ici." />
         )
       ) : (
-        <ul className={layout.list}>
+        <ul className={`${layout.list} ${css.rows}`}>
           {items.map((item) => (
             <li key={item.id}>
               <span className={`${layout.text} ${layout.grow}`}>
-                <Link to={`/debiteurs/${item.caseId}`} className={layout.strong}>
+                <Link to={`/debiteurs/${item.caseId}`} className={`${layout.strong} ${css.wraps}`}>
                   {companyName(item.debtor)}
                 </Link>
                 <span className={layout.hint}>
@@ -609,7 +665,7 @@ function Reader({
         {forwarding && (
           <ForwardMessage key={mail.id} mail={mail} from={`${fullName(sender.name)} <${emailText(sender.address)}>`} onClose={() => setForwarding(false)} />
         )}
-        <div className={layout.text}>
+        <div className={css.heading}>
           <h2 id="mail-sujet" className={css.subject}>
             {mail.subject}
           </h2>
@@ -619,21 +675,29 @@ function Reader({
               <Avatar title={mail.from} size={40} />
             </span>
             <span className={layout.text}>
-              <span>
+              <span className={css.senderName}>
                 <strong>{mail.from}</strong>{' '}
                 <span className={layout.muted}>
                   {mail.email && (
-                    <>
+                    // On its own line rather than begun at the end of the name's, when the line is too short for both.
+                    <span className={layout.piece}>
                       &lt;
-                      {emailText(mail.email)}
+                      <Address value={emailText(mail.email)} />
                       &gt;
-                    </>
+                    </span>
                   )}
                   {portal && (mail.email ? ' · via l’espace débiteur' : 'via l’espace débiteur')}
                 </span>
               </span>
               <span className={layout.hint}>
-                {portal ? 'Espace débiteur' : 'À : recouvrement@legarec.fr'} · {mail.date}
+                {portal ? (
+                  'Espace débiteur'
+                ) : (
+                  <>
+                    À : <Address value="recouvrement@legarec.fr" />
+                  </>
+                )}{' '}
+                · <span className={layout.piece}>{mail.date}</span>
               </span>
             </span>
           </div>
@@ -642,21 +706,20 @@ function Reader({
           <Alerte tone="warning" compact text="Message envoyé sans code d’accès : « non vérifié ». Confirmez l’identité avant de répondre sur le dossier." />
         )}
         {mail.caseId ? (
-          <div className={`${layout.notice} ${css.softNotice}`}>
-            <span className={layout.between}>
-              <span className={layout.text}>
-                <span className={layout.hint}>Dossier lié</span>
-                <Link to={`/debiteurs/${mail.caseId}`} className={layout.strong}>
-                  {companyName(mail.debtor)} · {mail.reference}
-                </Link>
-                <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
-              </span>
-              <span className={layout.text}>
-                <span className={layout.hint}>Montant dû</span>
-                <strong className={layout.num}>{formatCents(mail.due)}</strong>
-              </span>
-              <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
+          <div className={css.caseCard}>
+            <span className={`${layout.text} ${css.caseMain}`}>
+              <span className={layout.hint}>Dossier lié</span>
+              <Link to={`/debiteurs/${mail.caseId}`} className={layout.strong}>
+                {/* The reference stays whole on its line, underlined with the link when links are. */}
+                {companyName(mail.debtor)} · <span className={css.caseRef}>{mail.reference}</span>
+              </Link>
+              <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
             </span>
+            <span className={layout.text}>
+              <span className={layout.hint}>Montant dû</span>
+              <strong className={layout.num}>{formatCents(mail.due)}</strong>
+            </span>
+            <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
           </div>
         ) : mail.creditorId ? (
           // No case, but a creditor's contact picked in « Destinataire » (07/12/2026).
@@ -673,9 +736,11 @@ function Reader({
         )}
         <div className={css.body}>{mail.body}</div>
         {mail.attachment && (
-          <span className={layout.inline}>
+          // The file of the mockup: its icon, then its whole name, which breaks rather than leaves the pane.
+          <span className={css.attachment}>
             <Icone icon="file" />
-            <strong>{mail.attachment}</strong>
+            <span className={layout.hidden}>Pièce jointe : </span>
+            <span className={css.attachmentName}>{mail.attachment}</span>
           </span>
         )}
         {mail.ai?.summary && (
@@ -697,7 +762,7 @@ function Reader({
             }
           >
             <p className={layout.body}>{mail.ai.summary}</p>
-            <div className={layout.chips}>
+            <div className={css.aiActions}>
               <span className={layout.hint}>Actions proposées</span>
               {mail.ai.actions.map((action) =>
                 canAct && /échéancier/i.test(action) ? (
@@ -729,17 +794,24 @@ function Reader({
         {!canAct && <Alerte tone="info" compact icon="lock" text="Lecture seule : ce dossier est suivi par un autre collaborateur." />}
         {unreachable && <Alerte tone="info" compact text="Aucune adresse e-mail laissée : rien ne peut être répondu d’ici." />}
         {canAct && !unreachable && mail.category !== 'BOUNCE' && (
-          <div className={layout.stack}>
-            <div className={layout.between}>
-              <span className={layout.muted}>
+          // The answer, apart from the message read: a line above it and its own title.
+          <section aria-labelledby="reponse-titre" className={css.composer}>
+            <div className={css.composerHead}>
+              <h3 id="reponse-titre" className={css.composerTitle}>
                 Répondre à {mail.from}
+                {/* The space stays out of the span: kept in the name read by a screen reader. */}
                 {!inSpace && (
                   <>
                     {' '}
-                    · de <strong>{emailText(sender.address)}</strong>
+                    <span className={css.composerFrom}>
+                      · de{' '}
+                      <strong>
+                        <Address value={emailText(sender.address)} />
+                      </strong>
+                    </span>
                   </>
                 )}
-              </span>
+              </h3>
               {mail.ai && (
                 <Bouton
                   variant="secondary"
@@ -809,8 +881,10 @@ function Reader({
               />
             )}
             {drafted && (
-              <span role="status" className={layout.muted}>
-                Brouillon proposé par l’IA : relisez et complétez avant d’envoyer. Les mentions obligatoires sont ajoutées par le modèle.
+              // In the violet of the assistant, with its sparkle, as the mockup.
+              <span role="status" className={css.aiNote}>
+                <Icone icon="sparkle" size={14} />
+                <span>Brouillon proposé par l’IA : relisez et complétez avant d’envoyer. Les mentions obligatoires sont ajoutées par le modèle.</span>
               </span>
             )}
             {!inSpace && quotaLeft <= QUOTA_WARNING && (
@@ -825,11 +899,12 @@ function Reader({
               />
             )}
             {refusal && <Alerte tone="danger" compact title="Réponse non envoyée" text={refusal} />}
-            <div className={layout.between}>
-              {statementOffered ? <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} /> : <span />}
+            {/* « Envoyer » stays at the end of the line, even under the box once the line is too short. */}
+            <div className={css.composerFoot}>
+              {statementOffered && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
               <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || (!inSpace && quotaLeft <= 0)} onPress={() => send(reply)} />
             </div>
-          </div>
+          </section>
         )}
       </div>
     </article>
