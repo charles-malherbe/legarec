@@ -25,6 +25,7 @@ import {
   PageHeader,
   Pagination,
   SuggestionIA,
+  TexteIdentifiants,
   Toolbar,
   useConfirm,
   useToast,
@@ -355,7 +356,7 @@ export function EmailsPage() {
                             {item.subject}
                           </span>
                           <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-                            {item.body.replace(/\s+/g, ' ')}
+                            <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
                           </span>
                           <span className={css.tags}>
                             <Badge
@@ -734,7 +735,9 @@ function Reader({
             </span>
           )
         )}
-        <div className={css.body}>{mail.body}</div>
+        <div className={css.body}>
+          <TexteIdentifiants text={mail.body} />
+        </div>
         {mail.attachment && (
           // The file of the mockup: its icon, then its whole name, which breaks rather than leaves the pane.
           <span className={css.attachment}>

@@ -3,6 +3,7 @@ import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import css from './Carte.module.css';
 import type { IconName } from './icons';
+import { TexteIdentifiants } from './Identifiant';
 import type { LayoutProps, Tone } from './types';
 
 export interface CarteProps extends LayoutProps {
@@ -50,7 +51,11 @@ export function Carte({
               <h2 className={css.title}>{title}</h2>
               {badge && <Badge label={badge} tone={badgeTone} />}
             </div>
-            {description && <p className={css.description}>{description}</p>}
+            {description && (
+              <p className={css.description}>
+                <TexteIdentifiants text={description} />
+              </p>
+            )}
           </div>
           {actionLabel && (
             <Bouton label={actionLabel} variant={actionVariant} size="sm" icon={actionIcon} href={actionHref} onPress={onAction} soon={actionSoon} />

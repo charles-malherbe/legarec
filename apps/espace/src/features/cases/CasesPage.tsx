@@ -18,7 +18,7 @@ import {
   type CaseListItem,
   type ReminderPreview,
 } from '@legarec/contracts';
-import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Avatar, Badge, Bouton, Champ, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -345,7 +345,7 @@ export function CasesPage() {
                     {debtorName(row)}
                   </Link>
                   <span className={layout.hint}>
-                    {row.reference} · {row.identifier}
+                    {row.reference} · <TexteIdentifiants text={row.identifier} />
                   </span>
                 </span>
               ),

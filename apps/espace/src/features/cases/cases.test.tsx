@@ -9,6 +9,7 @@ import { addressChecks, changedDetails, emailVerdicts, resetCases } from '../../
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
+import { linkedIdentifiers } from '../../../../../packages/ui/src/testing';
 import { call, openAs, mockApi } from '../../testing';
 
 const server = mockApi();
@@ -902,6 +903,9 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     expect(within(card as HTMLElement).getByText('02/03/2009')).toBeVisible();
     expect(within(card as HTMLElement).queryByText('Julien Ferrand, Président')).toBeNull();
     expect(within(card as HTMLElement).getByText(/Nom au répertoire : Batiplus Renovation/)).toBeVisible();
+    // Neither the SIRET of the header nor the VAT number of the card is a call link of 3CX; the phone numbers stay links.
+    expect(linkedIdentifiers(document.body)).toEqual([]);
+    expect(document.querySelector('a[href^="tel:"]')).not.toBeNull();
     // Only the SIRET left for the register.
     expect(asked).toEqual(['51233487100088']);
     await userEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Modifier le débiteur' }));
@@ -923,6 +927,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     );
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByText('Établissement fermé')).toBeVisible();
+    expect(linkedIdentifiers(document.body)).toEqual([]);
   });
   it('asks the register for a sole trader on a click only', async () => {
     const detail = (await (await call('cl', '/cases/demo')).json()) as { register: { siret: string } };

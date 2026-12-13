@@ -26,7 +26,22 @@ import {
   type LetterRecipient,
   type LetterTemplate,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Case, Champ, ChampChoix, EtatListe, Interrupteur, LienTelephone, Onglets, PageHeader, useConfirm, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  ChampChoix,
+  EtatListe,
+  Identifiant,
+  Interrupteur,
+  LienTelephone,
+  Onglets,
+  PageHeader,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
@@ -743,8 +758,8 @@ function Letter({ firm, recipient, template, delay, months, table, pay, indemnit
         </span>
       </span>
       <div className={css.legal}>
-        {companyName(firm.name)}, {firm.address}, SIREN {sirenText(firm.siren)}, exerce une activité de recouvrement amiable pour le compte d’autrui. Créancier
-        : {companyName(recipient.creditor)}, [ADRESSE DU CRÉANCIER].{' '}
+        {companyName(firm.name)}, {firm.address}, SIREN <Identifiant value={sirenText(firm.siren)} />, exerce une activité de recouvrement amiable pour le
+        compte d’autrui. Créancier : {companyName(recipient.creditor)}, [ADRESSE DU CRÉANCIER].{' '}
         {template !== 'CLEARANCE' && (
           <>
             Fondement : factures {recipient.invoices.map((item) => item.number).join(', ')}. Somme à payer :{' '}

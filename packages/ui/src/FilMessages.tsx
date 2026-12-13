@@ -1,4 +1,5 @@
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import css from './FilMessages.module.css';
 
 export interface FilMessage {
@@ -12,7 +13,7 @@ export interface FilMessage {
   receipt?: string;
 }
 
-/** Thread of a portal. Texts are rendered as plain text. */
+/** Thread of a portal. Texts are rendered as plain text, a SIREN, SIRET or VAT number in them out of reach of click-to-call. */
 export function FilMessages({ messages, label }: { messages: FilMessage[]; label: string }) {
   return (
     <ol aria-label={label} className={css.root}>
@@ -21,7 +22,9 @@ export function FilMessages({ messages, label }: { messages: FilMessage[]; label
           <span className={css.meta}>
             {item.who} · {item.when}
           </span>
-          <div className={css.bubble}>{item.text}</div>
+          <div className={css.bubble}>
+            <TexteIdentifiants text={item.text} />
+          </div>
           {item.attachments?.map((file) => (
             <span key={file.id} className={css.file}>
               <Icone icon="file" size={14} />

@@ -1,6 +1,6 @@
 import { ADDRESS_CHECK_REASONS, addressCheckText, companyName, formatDate, fullName, siretText, vatText, type CaseDetail } from '@legarec/contracts';
 import { findDebtorCompany, sameAddress, type DebtorCompany } from '@legarec/platform';
-import { Alerte, Bouton, Carte, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, TexteIdentifiants, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { queryOptions, useQuery, type QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -159,9 +159,13 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
     return (
       <Carte title={title}>
         <span role="status" className={layout.hint}>
-          {isFetched
-            ? `Aucune entreprise trouvée pour le SIRET ${siretText(register.siret)} dans le répertoire Sirene, ou le répertoire ne répond pas : vérifiez le numéro.`
-            : 'Lecture du répertoire Sirene…'}
+          <TexteIdentifiants
+            text={
+              isFetched
+                ? `Aucune entreprise trouvée pour le SIRET ${siretText(register.siret)} dans le répertoire Sirene, ou le répertoire ne répond pas : vérifiez le numéro.`
+                : 'Lecture du répertoire Sirene…'
+            }
+          />
         </span>
       </Carte>
     );
@@ -221,7 +225,9 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
           {facts.map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                <TexteIdentifiants text={value} />
+              </dd>
             </div>
           ))}
         </dl>

@@ -18,7 +18,22 @@ import {
   type CreditNoteScope,
   type CreditNotesData,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  EtatListe,
+  Identifiant,
+  LienTelephone,
+  Tableau,
+  TexteIdentifiants,
+  useConfirm,
+  usePages,
+  useToast,
+  type Tone,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -479,7 +494,7 @@ function Form({
                   {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
                 <span>
-                  SIREN {sirenText(data.firm.siren)} · TVA {data.firm.vat}
+                  SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
                 </span>
               </span>
               <span className={`${layout.text} ${css.right}`}>
@@ -491,7 +506,9 @@ function Form({
             <div className={css.client}>
               <strong>{softCapitals(invoice.client.legalName)}</strong>
               <span>{invoice.client.address}</span>
-              <span>{sirenLine(invoice.client)}</span>
+              <span>
+                <TexteIdentifiants text={sirenLine(invoice.client)} />
+              </span>
             </div>
             <strong>
               Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture {invoice.number} du{' '}

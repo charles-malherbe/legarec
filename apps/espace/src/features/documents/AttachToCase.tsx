@@ -1,6 +1,6 @@
 import { documentCases, type DocumentCase, type DocumentItem } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Bouton, Champ, EtatListe, useConfirm, useToast } from '@legarec/ui';
+import { Bouton, Champ, EtatListe, TexteIdentifiants, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
@@ -81,7 +81,7 @@ export function AttachToCase({ item }: { item: DocumentItem }) {
                     <span className={layout.text}>
                       <strong className={layout.strong}>{entry.debtor}</strong>
                       <span className={layout.hint}>
-                        {entry.identifier} · {entry.creditor} · {entry.reference}
+                        <TexteIdentifiants text={entry.identifier} /> · {entry.creditor} · {entry.reference}
                       </span>
                     </span>
                     <Bouton variant="secondary" size="sm" label="Rattacher" ariaLabel={`Rattacher à ${entry.debtor}`} onPress={() => attach(entry)} />

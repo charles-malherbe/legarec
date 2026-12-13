@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useReducer, useRef, type ReactNode }
 import { Alerte } from './Alerte';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { Identifiant, identifierRanges } from './Identifiant';
 import type { IconName } from './icons';
 import css from './PaletteRecherche.module.css';
 
@@ -87,21 +88,42 @@ export function matchedParts(text: string, query: string): [number, number][] {
   return merged;
 }
 
-/** The text of a result, the words typed in bold: why it was found. */
+/**
+ * The text of a result, the words typed in bold: why it was found. Its SIREN, SIRET and VAT numbers stay whole in an
+ * `Identifiant`, out of reach of the click-to-call extension, even when the words typed cover part of them (13/12/2026).
+ */
 function Marked({ text, query }: { text: string; query: string }) {
   const parts = matchedParts(text, query);
+  const marked = (from: number, to: number) => {
+    const pieces: ReactNode[] = [];
+    let at = from;
+    for (const [start, end] of parts) {
+      const first = Math.max(start, at);
+      const last = Math.min(end, to);
+      if (first >= last) continue;
+      if (first > at) pieces.push(text.slice(at, first));
+      pieces.push(
+        <mark key={first} className={css.match}>
+          {text.slice(first, last)}
+        </mark>,
+      );
+      at = last;
+    }
+    if (at < to) pieces.push(text.slice(at, to));
+    return pieces;
+  };
   const pieces: ReactNode[] = [];
   let at = 0;
-  for (const [start, end] of parts) {
-    if (start > at) pieces.push(text.slice(at, start));
+  for (const [start, end] of identifierRanges(text)) {
+    pieces.push(...marked(at, start));
     pieces.push(
-      <mark key={start} className={css.match}>
-        {text.slice(start, end)}
-      </mark>,
+      <Identifiant key={`identifier-${start}`} value={text.slice(start, end)}>
+        {marked(start, end)}
+      </Identifiant>,
     );
     at = end;
   }
-  if (at < text.length) pieces.push(text.slice(at));
+  pieces.push(...marked(at, text.length));
   return <>{pieces}</>;
 }
 
