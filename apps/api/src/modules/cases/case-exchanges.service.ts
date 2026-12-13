@@ -1,4 +1,12 @@
-import { caseExchangesBlocks, type Block, type CaseExchangeItem, type CaseExchangeList, type caseExchangesQuery } from '@legarec/contracts';
+import {
+  caseExchangesBlocks,
+  deliveryMatches,
+  deliveryStatus,
+  type Block,
+  type CaseExchangeItem,
+  type CaseExchangeList,
+  type caseExchangesQuery,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
@@ -45,9 +53,9 @@ export class CaseExchangesService {
   ) {}
 
   async list(query: string, filters: Query): Promise<CaseExchangeList> {
-    const { items, total, limited } = await this.read(query, filters);
+    const { items, total, limited, counts } = await this.read(query, filters);
     const start = (filters.page - 1) * filters.size;
-    return { items: items.slice(start, start + filters.size), total, limited };
+    return { items: items.slice(start, start + filters.size), total, limited, counts };
   }
 
   /** The whole list as the screen filters it: the blocks of the file, written in the audit log. */
@@ -64,7 +72,7 @@ export class CaseExchangesService {
   private async read(
     query: string,
     { creditor, channel, direction, state, period }: Filters,
-  ): Promise<{ items: CaseExchangeItem[]; total: number; limited: boolean }> {
+  ): Promise<{ items: CaseExchangeItem[]; total: number; limited: boolean; counts: CaseExchangeList['counts'] }> {
     const { tx } = this.database;
     const text = query.trim();
     // The cases the policies show, and those the search names by their debtor, reference or postal address.
@@ -78,7 +86,9 @@ export class CaseExchangesService {
         } AS found
       FROM cases c JOIN creditors k ON k.id = c.creditor_id JOIN debtors d ON d.id = c.debtor_id
       WHERE true ${creditor === 'all' ? nothing : sql`AND c.creditor_id = ${creditor}::uuid`}`;
-    if (cases.length === 0) return { items: [], total: 0, limited: false };
+    // Each state counted, whatever the filter « Statut »: the key figures of « Suivi des courriers » (13/12/2026).
+    const counts = Object.fromEntries(deliveryStatus.options.map((state) => [state, 0])) as CaseExchangeList['counts'];
+    if (cases.length === 0) return { items: [], total: 0, limited: false, counts };
     const byId = new Map(cases.map((row) => [row.id, row]));
     const scope = { caseId: { in: cases.map((row) => row.id) }, ...(period === 'all' ? {} : { since: new Date(Date.now() - Number(period) * DAY_MS) }) };
     const letters =
@@ -100,14 +110,9 @@ export class CaseExchangesService {
     ];
     const limited = sources.some((lines) => lines.length >= EXCHANGES_READ);
     const sought = folded(text);
-    const lines = sources
-      .flat()
-      .filter(
-        (line) =>
-          (state === 'all' || line.delivery === state) &&
-          (!sought || byId.get(line.caseId)?.found || line.sought.some((value) => folded(value).includes(sought))),
-      )
-      .toSorted((a, b) => b.at.getTime() - a.at.getTime() || a.id.localeCompare(b.id));
+    const found = sources.flat().filter((line) => !sought || byId.get(line.caseId)?.found || line.sought.some((value) => folded(value).includes(sought)));
+    for (const line of found) if (line.delivery) counts[line.delivery] += 1;
+    const lines = found.filter((line) => deliveryMatches(state, line.delivery)).toSorted((a, b) => b.at.getTime() - a.at.getTime() || a.id.localeCompare(b.id));
     // Who asked for a letter or a reminder; nobody for the clock of the scenarios.
     const asked = [...new Set(lines.flatMap((line) => (line.author === undefined && line.authorId ? [line.authorId] : [])))];
     const names = new Map(
@@ -133,6 +138,6 @@ export class CaseExchangesService {
         tracking: line.tracking,
       };
     });
-    return { items, total: items.length, limited };
+    return { items, total: items.length, limited, counts };
   }
 }

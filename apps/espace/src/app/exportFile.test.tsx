@@ -38,6 +38,15 @@ describe('Exporter, on each list', () => {
     ['ad', '/', 'Exporter', 'GET /api/dashboard/export?creditor=all&period=month', 'tableau-de-bord', 'Indicateurs clés', 'Export du tableau de bord'],
     ['hb', '/debiteurs', 'Exporter', 'POST /api/cases/export?creditor=all&status=all&age=all&officer=all', 'debiteurs', 'Référence', 'Export des débiteurs'],
     ['cl', '/rapports', 'Exporter Excel', 'GET /api/reports/export?creditor=all&period=year', 'rapports', 'Évolution', 'Export des rapports'],
+    [
+      'cl',
+      '/documents/courriers',
+      'Exporter',
+      'POST /api/cases/exchanges/export?creditor=all&channel=POSTAL&direction=OUT&state=all&period=90',
+      'courriers',
+      'N° de suivi La Poste',
+      'Export des échanges des débiteurs',
+    ],
     ['cl', '/equipe', 'Exporter le rapport', 'GET /api/team/export?period=day', 'equipe', 'Collaborateur', 'Export de l’équipe'],
     ['ad', '/parametres/ia', 'Exporter le journal', 'GET /api/ai/journal/export', 'journal-ia', 'Fonction', 'Export du journal de l’IA'],
   ])('%s on %s: downloads the Excel file the API builds, under a neutral name (13/12/2026)', async (account, path, label, request, name, start, journal) => {

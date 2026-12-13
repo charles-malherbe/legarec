@@ -9,9 +9,13 @@ import {
   todayInParis,
   type CreditorRequestItem,
   caseExchangesBlocks,
+  caseExchangesQuery,
+  deliveryMatches,
+  deliveryStatus,
   casesBlocks,
   exchangeKindOf,
   type CaseExchangeItem,
+  type CaseExchangeList,
   allocatePayment,
   isValidSiret,
   debtorDetails,
@@ -552,6 +556,8 @@ const log = (
     tone,
   });
 };
+/** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
+const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
 
 /** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
 const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
@@ -1233,11 +1239,11 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
  * those of the demonstration case, and what was sent from the others.
  */
 const LISTED = new Set(['LETTER', 'REGISTERED_LETTER', 'EMAIL_IN', 'EMAIL_OUT', 'SMS_IN', 'SMS_OUT']);
-const exchangesFound = (session: Session, params: URLSearchParams, query: string): CaseExchangeItem[] => {
+const exchangesFound = (session: Session, params: URLSearchParams, query: string, withState = true): CaseExchangeItem[] => {
   const q = normalize(query.trim()).replace(/\s/gu, '');
   const channel = params.get('channel') ?? 'all';
   const direction = params.get('direction') ?? 'all';
-  const state = params.get('state') ?? 'all';
+  const state = caseExchangesQuery.shape.state.parse(params.get('state') ?? undefined);
   const creditor = params.get('creditor') ?? 'all';
   return readable(session)
     .filter((item) => creditor === 'all' || item.creditorId === creditor)
@@ -1263,7 +1269,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
           (line) =>
             (channel === 'all' || exchangeKindOf(line.channel) === channel || (channel === 'POSTAL' && line.channel.includes('LETTER'))) &&
             (direction === 'all' || line.channel.endsWith(`_${direction}`) || (direction === 'OUT' && line.channel.includes('LETTER'))) &&
-            (state === 'all' || line.delivery === state) &&
+            (!withState || deliveryMatches(state, line.delivery)) &&
             (named || normalize(line.tracking ?? '').includes(q)),
         );
     });
@@ -1278,16 +1284,21 @@ export const caseHandlers = [
       const items = exchangesFound(session, params, query);
       const size = Number(params.get('size') ?? 25);
       const page = Number(params.get('page') ?? 1);
-      return HttpResponse.json({ items: items.slice((page - 1) * size, page * size), total: items.length, limited: false });
+      // Each state counted, whatever the filter « Statut » (13/12/2026).
+      const counts = Object.fromEntries(deliveryStatus.options.map((state) => [state, 0])) as CaseExchangeList['counts'];
+      for (const line of exchangesFound(session, params, query, false)) if (line.delivery) counts[line.delivery] += 1;
+      return HttpResponse.json({ items: items.slice((page - 1) * size, page * size), total: items.length, limited: false, counts });
     }),
   ),
   http.post(
     '/api/cases/exchanges/export',
     guarded<Info>(readsCases, async ({ request }, session) => {
       const { query } = (await request.json()) as { query: string };
-      const items = exchangesFound(session, new URL(request.url).searchParams, query);
+      const params = new URL(request.url).searchParams;
+      const items = exchangesFound(session, params, query);
       audit(session, `Export des échanges des débiteurs : ${items.length} échanges`);
-      return exportResponse(caseExchangesBlocks(items), 'echanges', request);
+      const letters = ['POSTAL', 'LETTER', 'REGISTERED_LETTER'].includes(params.get('channel') ?? '');
+      return exportResponse(caseExchangesBlocks(items), letters ? 'courriers' : 'echanges', request);
     }),
   ),
   http.post(
@@ -1924,7 +1935,7 @@ export const caseHandlers = [
           version: 1,
         },
       ];
-      log(item.id, session, 'Paiement enregistré', body.method === 'CHEQUE' ? 'Chèque' : 'Virement', 'success');
+      log(item.id, session, 'Paiement enregistré', body.method === 'CHEQUE' ? 'Chèque' : 'Virement', 'success', forDirector(session));
       return done();
     }),
   ),
@@ -1935,7 +1946,14 @@ export const caseHandlers = [
       payments[item.id] = detailOf(item, session).payments.map((entry) =>
         entry.id === params.paymentId ? { ...entry, status, receiptId: status === 'BOUNCED' ? null : `q-${entry.id}`, version: entry.version + 1 } : entry,
       );
-      log(item.id, session, status === 'BOUNCED' ? 'Chèque impayé' : 'Paiement définitif, quittance générée', '', status === 'BOUNCED' ? 'danger' : 'success');
+      log(
+        item.id,
+        session,
+        status === 'BOUNCED' ? 'Chèque impayé' : 'Paiement définitif, quittance générée',
+        '',
+        status === 'BOUNCED' ? 'danger' : 'success',
+        forDirector(session),
+      );
       return done();
     }),
   ),

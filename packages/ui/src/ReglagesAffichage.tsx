@@ -1,4 +1,4 @@
-import { LOW_VISION_PRESET, presetChanges, STANDARD_DISPLAY, TEXT_SIZES, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
+import { LOW_VISION_PRESET, LOW_VISION_THEME, presetChanges, STANDARD_DISPLAY, TEXT_SIZES, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
 import { useId } from 'react';
 import type { Affichage } from './affichage';
 import { Case } from './Case';
@@ -50,9 +50,9 @@ const isStandard = (display: DisplaySettings) => KEYS.every((key) => display[key
 export function ReglagesAffichage({ value, onChange, layout = 'panel' }: ReglagesAffichageProps) {
   const { display, theme } = value;
   const set = (next: Partial<DisplaySettings>) => onChange({ theme, display: { ...display, ...next } });
-  const changes = presetChanges(display);
+  const changes = presetChanges(display, theme);
   // Opened by itself for a display of one's own; the preset or the standard display need nothing more.
-  const custom = !isStandard(display) && !(display.lowVision && changes === 0);
+  const custom = !isStandard(display) && !(display.lowVision && presetChanges(display) === 0);
   return (
     <div className={css.root} data-layout={layout}>
       <div className={css.preset}>
@@ -60,13 +60,13 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
           checked={display.lowVision}
           label="Mode malvoyant"
           labelPosition="end"
-          onToggle={(on) => onChange({ theme, display: on ? LOW_VISION_PRESET : STANDARD_DISPLAY })}
+          onToggle={(on) => onChange(on ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
         />
         <span className={css.hint} aria-live="polite">
           {display.lowVision
             ? changes > 0
               ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
-              : 'Texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants.'
+              : 'Thème clair, texte à 110 %, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.'
             : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
         </span>
       </div>

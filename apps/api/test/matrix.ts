@@ -1443,7 +1443,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/notifications': { expect: staffOf(200) },
   'PUT /staff/notifications': { body: () => ({ ids: [randomUUID()], unread: false }), expect: staffOf(204) },
   'POST /staff/notifications/read': { body: () => ({ ids: [] }), expect: staffOf(204) },
-  // Money: whoever acts on the case; the Director reads it without acting.
+  // Money: whoever acts on the case, the delegated Developer too (DEVELOPER_ACTS, 13/12/2026); the Director reads it without
+  // acting.
   'POST /staff/cases/:id/payments': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/payments`,
     body: cheque,
@@ -1487,7 +1488,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     // The Developer under the administrative delegation reads the cases held by nobody, as the manager (question 410).
     expect: withCases(404, { director: 200, manager: 200, managerAlone: 200, developer: 200 }),
   },
-  // The manager only: the liar is let in by the guard, then refused by PostgreSQL.
+  // The manager only (question 86), never the delegated Developer who asks for plans: the liar is let in by the guard, then
+  // refused by PostgreSQL.
   'PUT /staff/payment-plans/requests/:id': {
     path: pendingPlan,
     body: () => ({ decision: 'APPROVED', version: 1 }),
@@ -1839,6 +1841,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/dispute/lift': 409,
   'POST /staff/cases/:id/notes': 204,
   'POST /staff/cases/:id/payment-links': 409,
+  'POST /staff/cases/:id/payments': 204,
   'POST /staff/cases/:id/portal-messages': 204,
   'POST /staff/cases/:id/reminders': 409,
   'POST /staff/cases/exchanges': 200,
@@ -1864,6 +1867,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/gdpr/requests': 204,
   'POST /staff/litigation/:id/consent': 204,
   'POST /staff/litigation/:id/stage': 204,
+  'POST /staff/payment-plans': 204,
   'POST /staff/payment-plans/:id/reminder': 409,
   'POST /staff/reminders': 200,
   'POST /staff/sms/:id/ai-draft': 409,
@@ -1872,6 +1876,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/sms/:id/read': 204,
   'PUT /staff/cases/:id/coordinates/:coordinateId': 204,
   'PUT /staff/cases/:id/creditor-requests/:requestId/cancel': 204,
+  'PUT /staff/cases/:id/payments/:paymentId': 204,
   'PUT /staff/emails/:id/archive': 204,
   'PUT /staff/emails/:id/category': 204,
   'PUT /staff/litigation/:id': 204,

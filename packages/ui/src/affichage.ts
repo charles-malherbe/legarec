@@ -1,4 +1,4 @@
-import { displayOf, LOW_VISION_PRESET, STANDARD_DISPLAY, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
+import { displayOf, LOW_VISION_PRESET, LOW_VISION_THEME, STANDARD_DISPLAY, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
 import { applyDisplay, deviceDisplay } from '@legarec/tokens';
 import { useEffect, useRef, useState } from 'react';
 
@@ -23,7 +23,8 @@ export function affichageDeLAppareil(): Affichage {
   const kept = deviceDisplay();
   const former = kept.display && Object.keys(kept.display).length === 1 && kept.display.lowVision === true;
   if (!kept.theme && !kept.display) return { theme: 'system', display: affichageParDefaut() };
-  return { theme: kept.theme ?? 'system', display: former ? LOW_VISION_PRESET : displayOf(kept.display) };
+  if (former) return { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET };
+  return { theme: kept.theme ?? 'system', display: displayOf(kept.display) };
 }
 const standard = (display: DisplaySettings) =>
   (Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[]).every((key) => display[key] === STANDARD_DISPLAY[key]);

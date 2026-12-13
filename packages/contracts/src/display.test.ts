@@ -1,16 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { displayOf, displaySettings, LOW_VISION_PRESET, presetChanges, STANDARD_DISPLAY, TEXT_SIZES, textSizeOf } from './display';
+import { displayOf, displaySettings, LOW_VISION_PRESET, LOW_VISION_THEME, presetChanges, STANDARD_DISPLAY, TEXT_SIZES, textSizeOf } from './display';
 
 describe('display settings', () => {
-  it('holds the standard and the preset of « Mode malvoyant », text at 150 %', () => {
+  it('holds the standard and the preset of « Mode malvoyant », as the user listed it on 13/12/2026', () => {
     expect(displaySettings.parse(STANDARD_DISPLAY)).toEqual(STANDARD_DISPLAY);
-    expect(displaySettings.parse(LOW_VISION_PRESET)).toMatchObject({
+    // « Clair, 110%, Renforcé, Standard, Très lisible, Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »
+    expect(LOW_VISION_THEME).toBe('light');
+    expect(displaySettings.parse(LOW_VISION_PRESET)).toEqual({
+      lowVision: true,
+      textSize: 110,
+      contrast: 'enhanced',
+      spacing: 'standard',
+      font: 'legible',
+      underlineLinks: true,
+      strongFocus: true,
+      iconLabels: true,
+      messages: 'persistent',
+      motion: 'reduced',
+    });
+  });
+  it('reads the former preset, never adjusted since, as the preset of today, and keeps a display adjusted from it', () => {
+    const former = {
       lowVision: true,
       textSize: 150,
       contrast: 'enhanced',
       spacing: 'airy',
+      underlineLinks: true,
+      strongFocus: true,
+      iconLabels: true,
       messages: 'persistent',
-    });
+    };
+    expect(displayOf(former)).toEqual(LOW_VISION_PRESET);
+    expect(displayOf({ ...former, font: 'roboto', motion: 'device' })).toEqual(LOW_VISION_PRESET);
+    expect(displayOf({ ...former, textSize: 200 })).toEqual(LOW_VISION_PRESET);
+    expect(displayOf({ ...former, textSize: 140 })).toEqual({ ...STANDARD_DISPLAY, ...former, textSize: 140 });
+    expect(displayOf({ ...former, motion: 'reduced' })).toEqual({ ...STANDARD_DISPLAY, ...former, motion: 'reduced' });
   });
   it('offers 100 to 150 %, by 10, and refuses a size or a value it does not know', () => {
     expect(TEXT_SIZES).toEqual([100, 110, 120, 130, 140, 150]);
@@ -31,8 +55,12 @@ describe('display settings', () => {
   });
   it('counts the settings changed since the preset, only while it is on', () => {
     expect(presetChanges(LOW_VISION_PRESET)).toBe(0);
-    expect(presetChanges({ ...LOW_VISION_PRESET, textSize: 130, font: 'legible' })).toBe(2);
+    expect(presetChanges({ ...LOW_VISION_PRESET, textSize: 130, spacing: 'airy' })).toBe(2);
     expect(presetChanges({ ...STANDARD_DISPLAY, textSize: 130 })).toBe(0);
+    // The theme counts once given: « Clair » is part of the preset.
+    expect(presetChanges(LOW_VISION_PRESET, 'light')).toBe(0);
+    expect(presetChanges(LOW_VISION_PRESET, 'dark')).toBe(1);
+    expect(presetChanges({ ...STANDARD_DISPLAY, textSize: 130 }, 'dark')).toBe(0);
   });
 });
 

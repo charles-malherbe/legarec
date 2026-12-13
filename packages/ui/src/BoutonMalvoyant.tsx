@@ -1,4 +1,4 @@
-import { LOW_VISION_PRESET, STANDARD_DISPLAY } from '@legarec/contracts';
+import { LOW_VISION_PRESET, LOW_VISION_THEME, STANDARD_DISPLAY } from '@legarec/contracts';
 import type { Affichage } from './affichage';
 import { Icone } from './Icone';
 
@@ -15,8 +15,8 @@ export interface BoutonMalvoyantProps {
 }
 
 /**
- * « Mode malvoyant » in the bar itself (11/12/2026): one click applies the preset of the panel « Affichage », one more
- * comes back to the standard display. The same switch as the first line of the panel, without opening it.
+ * « Mode malvoyant » in the bar itself (11/12/2026): one click applies the preset of the panel « Affichage » and its light
+ * theme (13/12/2026), one more comes back to the standard display, the theme kept. The same switch as the first line of the panel, without opening it.
  */
 export function BoutonMalvoyant({ value, onChange, className, textClassName }: BoutonMalvoyantProps) {
   const on = value.display.lowVision;
@@ -26,9 +26,9 @@ export function BoutonMalvoyant({ value, onChange, className, textClassName }: B
       className={className}
       aria-pressed={on}
       aria-label="Mode malvoyant"
-      title={on ? 'Mode malvoyant activé : un clic revient à l’affichage standard' : 'Mode malvoyant : texte plus grand, contraste renforcé'}
+      title={on ? 'Mode malvoyant activé : un clic revient à l’affichage standard' : 'Mode malvoyant : thème clair, contraste renforcé, police très lisible'}
       data-lowvision={on || undefined}
-      onClick={() => onChange({ theme: value.theme, display: on ? STANDARD_DISPLAY : LOW_VISION_PRESET })}
+      onClick={() => onChange(on ? { theme: value.theme, display: STANDARD_DISPLAY } : { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET })}
     >
       <Icone icon="eye" size={18} stroke={1.7} />
       {textClassName ? <span className={textClassName}>Mode malvoyant</span> : <span data-icon-label>Mode malvoyant</span>}

@@ -1,5 +1,15 @@
-import { caseExchangeList, DELIVERY_LABELS, IMPORTED_LETTER_LABEL, importsLetters, type CaseExchangeItem } from '@legarec/contracts';
-import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar } from '@legarec/ui';
+import {
+  caseExchangeList,
+  DELIVERY_GROUP_LABELS,
+  DELIVERY_GROUPS,
+  DELIVERY_LABELS,
+  IMPORTED_LETTER_LABEL,
+  importsLetters,
+  type CaseExchangeItem,
+  type CaseExchangeList,
+  type DeliveryGroup,
+} from '@legarec/contracts';
+import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -8,12 +18,34 @@ import { Link } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useCurrentUser } from '../../app/session';
+import { useExport } from '../../app/exportFile';
+import css from './Documents.module.css';
 import { listState } from '../../shared/listState';
 import { CHANNEL, DELIVERY } from '../cases/exchangeBadges';
+import { saveProof } from './documentFiles';
 import { followEvery, ImportAsk, PendingImports, useUnmatch } from './LetterImports';
 
-/** The states a paper letter goes through, as the filter « Statut » names them. */
-const STATES = ['all', 'QUEUED', 'SENT', 'DELIVERED', 'ACKNOWLEDGED', 'UNDELIVERED', 'UNCERTAIN', 'FAILED'] as const;
+/**
+ * What the filter « Statut » offers: all, the groups the key figures lead to (13/12/2026), then each state a paper letter
+ * goes through.
+ */
+const GROUPS = ['ON_THE_WAY', 'ARRIVED', 'TO_CHECK'] as const satisfies readonly DeliveryGroup[];
+const STATES = ['all', ...GROUPS, 'QUEUED', 'SENT', 'DELIVERED', 'ACKNOWLEDGED', 'UNDELIVERED', 'UNCERTAIN', 'FAILED'] as const;
+type State = (typeof STATES)[number];
+const stateLabel = (state: State) =>
+  state === 'all'
+    ? 'Tous les statuts'
+    : state in DELIVERY_GROUPS
+      ? DELIVERY_GROUP_LABELS[state as DeliveryGroup]
+      : DELIVERY_LABELS[state as keyof typeof DELIVERY_LABELS];
+/** The letters of a group, out of those counted. */
+const counted = (counts: CaseExchangeList['counts'] | undefined, group: DeliveryGroup | 'all') =>
+  counts
+    ? Object.entries(counts).reduce(
+        (sum, [state, count]) => sum + (group === 'all' || (DELIVERY_GROUPS[group] as readonly string[]).includes(state) ? count : 0),
+        0,
+      )
+    : null;
 const KINDS = [
   ['POSTAL', 'Tous'],
   ['LETTER', 'Courriers simples'],
@@ -37,11 +69,13 @@ export function LettersPage() {
   const scope = useCreditorScope();
   const imports = importsLetters(useCurrentUser());
   const unmatch = useUnmatch();
+  const toast = useToast();
+  const { exporting, exportFile } = useExport();
   const [asking, setAsking] = useState(false);
   // An import asked: the page reads again for a few minutes what the worker found.
   const [askedAt, setAskedAt] = useState<number | null>(null);
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('POSTAL');
-  const [state, setState] = useState<(typeof STATES)[number]>('all');
+  const [state, setState] = useState<State>('all');
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('90');
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);
@@ -62,18 +96,83 @@ export function LettersPage() {
       setPage(1);
     };
   const rows = data?.items ?? [];
+  // The key figures: the letters found on the period, the search and the type, whatever the filter « Statut »; each
+  // leads to what it counts, and back to all of them.
+  const figure = (group: DeliveryGroup | 'all') => (data ? String(counted(data.counts, group)) : '');
+  const pick = (wanted: State) => () => reset(setState)(state === wanted ? 'all' : wanted);
+  const acknowledged = data?.counts.ACKNOWLEDGED ?? 0;
+  const toCheck = counted(data?.counts, 'TO_CHECK') ?? 0;
+  // The whole list as the screen filters it, without any page: an Excel file, the search kept out of the address.
+  const exportParams = new URLSearchParams({ creditor: scope.id, channel: kind, direction: 'OUT', state, period });
+  const saveAcknowledgment = async (id: string) => {
+    try {
+      await saveProof(id);
+    } catch {
+      toast({ message: 'L’accusé de réception n’a pas pu être téléchargé. Réessayez dans un instant.' });
+    }
+  };
   return (
     <>
       <PageHeader
         title="Suivi des courriers"
         description="Courriers simples et LRAR envoyés par MySendingBox · statut de La Poste, numéro de suivi et accusé de réception"
-        actions={
-          imports
-            ? [{ label: 'Importer depuis MySendingBox', icon: 'download', expanded: asking, controls: ASK_PANEL, onPress: () => setAsking((value) => !value) }]
-            : []
-        }
+        statsLabel="Courriers de la période"
+        loading={isPending}
+        stats={[
+          {
+            label: 'Courriers',
+            value: figure('all'),
+            sub: PERIODS.find(([value]) => value === period)?.[1] ?? ' ',
+            onPress: () => reset(setState)('all'),
+            pressed: state === 'all',
+          },
+          {
+            label: 'En cours d’acheminement',
+            value: figure('ON_THE_WAY'),
+            sub: 'en attente ou envoyés',
+            onPress: pick('ON_THE_WAY'),
+            pressed: state === 'ON_THE_WAY',
+          },
+          {
+            label: 'Distribués',
+            value: figure('ARRIVED'),
+            tone: 'success',
+            sub: acknowledged ? `dont ${acknowledged} avec accusé de réception` : 'avec ou sans accusé de réception',
+            onPress: pick('ARRIVED'),
+            pressed: state === 'ARRIVED',
+          },
+          {
+            label: 'À vérifier',
+            value: figure('TO_CHECK'),
+            tone: toCheck ? 'danger' : 'default',
+            sub: 'non distribués, incertains ou en erreur',
+            onPress: pick('TO_CHECK'),
+            pressed: state === 'TO_CHECK',
+          },
+        ]}
+        actions={[
+          {
+            label: 'Exporter',
+            icon: 'download',
+            loading: exporting,
+            onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: search }),
+          },
+          ...(imports
+            ? [
+                {
+                  label: 'Importer depuis MySendingBox',
+                  icon: 'download' as const,
+                  expanded: asking,
+                  controls: ASK_PANEL,
+                  onPress: () => setAsking((value) => !value),
+                },
+              ]
+            : []),
+        ]}
       />
       {imports && asking && <ImportAsk id={ASK_PANEL} onClose={() => setAsking(false)} onAsked={() => setAskedAt(Date.now())} />}
+      {/* Where the import stands and the letters it left to match, above the filters of the list. */}
+      {imports && <PendingImports followedSince={askedAt} />}
       <Toolbar
         label="Filtrer les courriers"
         placeholder="Débiteur, référence, numéro de suivi…"
@@ -85,8 +184,8 @@ export function LettersPage() {
           {
             label: 'Statut',
             value: state,
-            options: STATES.map((value) => ({ value, label: value === 'all' ? 'Tous les statuts' : DELIVERY_LABELS[value] })),
-            onChange: (value) => reset(setState)(value as (typeof STATES)[number]),
+            options: STATES.map((value) => ({ value, label: stateLabel(value) })),
+            onChange: (value) => reset(setState)(value as State),
           },
           {
             label: 'Période',
@@ -96,7 +195,6 @@ export function LettersPage() {
           },
         ]}
       />
-      {imports && <PendingImports followedSince={askedAt} />}
       <Tableau<CaseExchangeItem>
         caption="Courriers envoyés"
         hideCaption
@@ -125,31 +223,22 @@ export function LettersPage() {
                 <Link className={layout.link} to={`/debiteurs/${row.caseId}?onglet=echanges`}>
                   {row.debtor}
                 </Link>
-                <span className={layout.hint}>
-                  {row.reference} · {row.creditor}
-                </span>
-              </span>
-            ),
-          },
-          {
-            key: 'kind',
-            label: 'Type',
-            render: (row) => (
-              <span className={layout.inline}>
-                <Badge label={CHANNEL[row.channel].label} tone={CHANNEL[row.channel].tone} />
-                {row.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}
+                <span className={`${layout.hint} ${css.letterReference}`}>{row.reference}</span>
+                <span className={layout.hint}>{row.creditor}</span>
               </span>
             ),
           },
           {
             key: 'title',
             label: 'Courrier',
-            value: (row) => row.title,
-            render: (row) =>
-              row.importId ? (
-                <span className={layout.text}>
-                  {row.title}
-                  <span>
+            // Its type, and for a letter imported from MySendingBox its badge and « Dissocier » for whoever may.
+            render: (row) => (
+              <span className={layout.text}>
+                <span>{row.title}</span>
+                <span className={layout.inline}>
+                  <Badge label={CHANNEL[row.channel].label} tone={CHANNEL[row.channel].tone} />
+                  {row.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}
+                  {row.importId && (
                     <Bouton
                       variant="secondary"
                       size="xs"
@@ -157,18 +246,39 @@ export function LettersPage() {
                       ariaLabel={`Dissocier du dossier ${row.debtor} : courrier du ${row.date}`}
                       onPress={() => void unmatch(row)}
                     />
-                  </span>
+                  )}
                 </span>
-              ) : (
-                row.title
-              ),
+              </span>
+            ),
           },
           {
             key: 'delivery',
             label: 'Statut',
-            render: (row) => (row.delivery ? <Badge label={DELIVERY_LABELS[row.delivery]} tone={DELIVERY[row.delivery]} /> : '—'),
+            // What MySendingBox and La Poste said, under the state: the number La Poste follows it by, the notice of the
+            // postman, its delivery or its return; and the signed acknowledgment once back and found clean.
+            render: (row) =>
+              row.delivery ? (
+                <span className={layout.text}>
+                  <span>
+                    <Badge label={DELIVERY_LABELS[row.delivery]} tone={DELIVERY[row.delivery]} />
+                  </span>
+                  {row.text && <span className={layout.hint}>{row.text}</span>}
+                  {row.acknowledgmentId && (
+                    <span>
+                      <Bouton
+                        variant="link"
+                        size="sm"
+                        label="Voir l’accusé de réception"
+                        ariaLabel={`Voir l’accusé de réception : courrier à ${row.debtor} du ${row.date}`}
+                        onPress={() => void saveAcknowledgment(row.acknowledgmentId!)}
+                      />
+                    </span>
+                  )}
+                </span>
+              ) : (
+                '—'
+              ),
           },
-          { key: 'tracking', label: 'N° de suivi', value: (row) => row.tracking ?? '—' },
         ]}
       />
       {data && data.total > size && (
