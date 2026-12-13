@@ -4,8 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { signatureImage } from '../../letters/layout';
+import { SimulatedScanner } from '../../platform/scanner/scanner';
+import { documentJobs } from '../documents/documents.jobs';
 import { Database } from '../../platform/database/database';
-import { storageFor } from '../../platform/storage/storage';
+import { storageFor, type Storage } from '../../platform/storage/storage';
 import { imageSize } from './signature';
 
 let test: TestApp;
@@ -109,7 +111,9 @@ describe('the signature of the letters (questions 308 and 378)', () => {
     expect((await view('director')).own).toMatchObject({ shown: { size: expect.any(String) as unknown }, latest: { status: 'INFECTED' } });
     expect(await onLetters()).toBe(`data:image/png;base64,${Buffer.from(png(320, 90)).toString('base64')}`);
     // A newer one found clean takes the place of the former one, whose file goes.
-    const [former] = await rows<{ storage_key: string }>("SELECT storage_key FROM director_signatures WHERE director_id = $1 AND scan_status = 'CLEAN'", [test.s.director]);
+    const [former] = await rows<{ storage_key: string }>("SELECT storage_key FROM director_signatures WHERE director_id = $1 AND scan_status = 'CLEAN'", [
+      test.s.director,
+    ]);
     expect((await put('director', jpeg(400, 120), 'image/jpeg')).status).toBe(204);
     await worker.run();
     expect(await onLetters()).toMatch(/^data:image\/jpeg;base64,/u);
@@ -133,5 +137,25 @@ describe('the signature of the letters (questions 308 and 378)', () => {
     const [last] = await rows<{ storage_key: string }>('SELECT storage_key FROM director_signatures WHERE kind = $1', ['JPEG']);
     await expect(storageFor(test.config).read(last!.storage_key)).rejects.toThrow();
     expect(await audited('DIRECTOR_SIGNATURE_WITHDRAWN')).toBe(1);
+  });
+});
+
+describe('the analysis of an image of signature (13/12/2026)', () => {
+  it('reads it on the disk of the server, whatever the bucket answers', async () => {
+    expect((await put('director', png(200, 60))).status).toBe(204);
+    const [row] = await rows<{ id: string }>("SELECT id FROM director_signatures WHERE director_id = $1 AND scan_status = 'PENDING'", [test.s.director]);
+    // A bucket named but failing: whatever is asked of the storage as a whole fails; only its disk answers.
+    const disk = storageFor(test.config).serverOnly();
+    const bucketDown = { read: () => Promise.reject(new Error('bucket')), erase: () => Promise.reject(new Error('bucket')), serverOnly: () => disk };
+    await documentJobs(bucketDown as unknown as Storage, new SimulatedScanner())['scan-signature']!.run({
+      taskId: randomUUID(),
+      payload: { signature: row!.id },
+      asAuthor: () => Promise.reject(new Error('not used')),
+      authorize: () => Promise.resolve((work) => jobs.run({ kind: 'worker', job: 'documents' }, work)),
+    });
+    expect(await rows('SELECT scan_status FROM director_signatures WHERE id = $1', [row!.id])).toEqual([{ scan_status: 'CLEAN' }]);
+    // The letters read it there too.
+    const letters = await signatureImage((work) => jobs.run({ kind: 'worker', job: 'case-letter' }, work), bucketDown as unknown as Storage);
+    expect(letters).toBe(`data:image/png;base64,${Buffer.from(png(200, 60)).toString('base64')}`);
   });
 });
