@@ -135,7 +135,7 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
   const [asked, setAsked] = useState(register?.kind === 'COMPANY');
   const { data: record, isFetching, isFetched } = useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: !!register && asked });
   if (!register) return null;
-  const title = 'Entreprise (répertoire Sirene)';
+  const title = 'Identité de l’entreprise';
   if (!asked)
     return (
       <Carte title={title}>
