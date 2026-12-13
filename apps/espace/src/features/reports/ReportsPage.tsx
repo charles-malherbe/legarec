@@ -179,8 +179,9 @@ export function ReportsPage() {
                 >
                   {editing === 'new' && <ScheduledForm recipients={data.scheduledRecipients} onDone={() => setEditing(null)} />}
                   {data.scheduled.length === 0 && editing !== 'new' && (
-                    <p className={layout.hint} style={{ padding: 'var(--sp-3) var(--sp-4)', margin: 0 }}>
-                      Aucun rapport programmé. Un rapport part par e-mail aux collaborateurs choisis, avec ses chiffres en CSV.
+                    <p className={layout.text} style={{ padding: 'var(--sp-3) var(--sp-4)', margin: 0 }}>
+                      <span className={layout.strong}>Aucun rapport programmé</span>
+                      <span className={layout.hint}>Un rapport part par e-mail aux collaborateurs choisis, avec ses chiffres en CSV.</span>
                     </p>
                   )}
                   <ul className={layout.list}>

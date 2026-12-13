@@ -42,7 +42,7 @@ export function ErrorPage({ code = 404, reference }: { code?: keyof typeof CONTE
           <Bouton variant="secondary" size="lg" label={content.label} href={content.href} />
         </div>
         <span className={css.reference}>
-          Référence à communiquer au support : <code>{reference ?? `LGR-${code}`}</code> · administratif@legarec.fr
+          Référence à communiquer au support : <code>{reference ?? `LGR-${code}`}</code> · support@legarec.fr
         </span>
         <div className={css.foot}>
           <PiedDePage variant="integre" helpHref="/aide" />

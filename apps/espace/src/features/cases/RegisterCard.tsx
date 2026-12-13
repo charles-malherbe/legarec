@@ -175,7 +175,6 @@ export function RegisterCard({ data, onCorrect }: RegisterCardProps) {
     ['Création', record.createdOn ? formatDate(record.createdOn) : '—'],
     ['Activité', record.activity ? [record.activity, record.sector].filter(Boolean).join(' · ') : '—'],
     ['Effectif', record.workforce || '—'],
-    ['Dirigeants', record.managers.length > 0 ? record.managers.join(' ; ') : '—'],
     ['TVA', vatText(record.vatNumber) || '—'],
     ['Siège', [record.line, [record.postalCode, record.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'],
   ];

@@ -217,6 +217,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
 .fiche {
   display: flex;
   flex-wrap: wrap;
@@ -488,4 +489,27 @@
 }
 .details[open] > summary {
   margin-bottom: var(--sp-2);
+}
+
+/* On a phone, one line per figure, label and value face to face, rather than a grid with a lonely last cell (13/12/2026). */
+@media (max-width: 480px) {
+  .figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .figures > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-5);
+    border-left: 0;
+    border-top: 1px solid var(--surface-3);
+  }
+  .figures > div:first-child {
+    border-top: 0;
+  }
+  .figures dd {
+    margin: 0;
+    font-size: var(--fs-md);
+  }
 }

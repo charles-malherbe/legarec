@@ -4,6 +4,7 @@ export * from './shortcuts';
 export * from './Icone';
 export * from './Badge';
 export * from './Statut';
+export * from './Legende';
 export * from './Avatar';
 export * from './Bouton';
 export * from './Champ';
