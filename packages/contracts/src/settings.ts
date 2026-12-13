@@ -345,12 +345,12 @@ export const formatMicroEuros = (micro: number) =>
 export const FIRM_SIGNATURE_MAX_BYTES = 2 * 1024 * 1024;
 const directorChoice = z.object({ id: z.string(), name: z.string(), image: z.boolean() });
 export const firmSignature = z.object({
-  /** A Director: chooses the Directeur signataire and puts their own image. */
+  /** A Director: chooses the Directeur signataire and puts the firm's image, one for all the Directors (13/12/2026). */
   canChoose: z.boolean(),
   directors: z.array(directorChoice),
   /** `chosen`: chosen in this setting; false when it is the Director in office created first. Null without any Director. */
   signer: directorChoice.extend({ chosen: z.boolean() }).nullable(),
-  /** One's own image, for a Director: the one in use, and a newer one not used (yet). Null for the others. */
+  /** The firm's image, for a Director: the one in use, and a newer one not used (yet), whoever put them. Null for the others. */
   own: z
     .object({
       shown: z.object({ on: z.iso.date(), size: z.string() }).nullable(),

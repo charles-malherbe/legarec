@@ -16,9 +16,9 @@ const LATEST = {
 
 /**
  * « Signature des courriers » (questions 308 and 378, 07/12/2026), in Paramètres › Cabinet. A Director chooses the
- * Directeur signataire among the Directors in office (by default the one created first) and puts the image of their own
- * signature (PNG or JPEG, 2 Mo at most), read by the antivirus; the letters carry that of the Directeur signataire. The
- * others read who signs.
+ * Directeur signataire among the Directors in office (by default the one created first) and puts the image of the
+ * signature (PNG or JPEG, 2 Mo at most), read by the antivirus: one image for all the Directors (13/12/2026), carried by
+ * the letters whoever signs. The others read who signs.
  */
 export function SignatureCard() {
   const { data, error, refetch } = useApi(firmSignature, PATH);
@@ -49,7 +49,7 @@ export function SignatureCard() {
     if (!next || next.id === signer?.id) return;
     confirm({
       title: 'Changer le Directeur signataire ?',
-      body: 'Les devis, les factures et les courriers suivants seront signés au nom de ce Directeur, avec l’image de sa signature s’il en a déposé une.',
+      body: 'Les devis, les factures et les courriers suivants seront signés au nom de ce Directeur, avec l’image de la signature du cabinet si elle est déposée.',
       confirmLabel: 'Changer le signataire',
       details: [
         { k: 'Signataire actuel', v: signer?.name ?? '—' },
@@ -74,8 +74,8 @@ export function SignatureCard() {
     if (!file) return;
     const replaces = data.own?.shown;
     confirm({
-      title: replaces ? 'Remplacer l’image de votre signature ?' : 'Déposer l’image de votre signature ?',
-      body: 'L’image est analysée par l’antivirus, puis posée sur les courriers du cabinet tant que vous êtes le Directeur signataire.',
+      title: replaces ? 'Remplacer la signature du cabinet ?' : 'Déposer la signature du cabinet ?',
+      body: 'L’image est analysée par l’antivirus, puis posée sur les courriers du cabinet, quel que soit le Directeur signataire. Une seule signature vaut pour tous les Directeurs.',
       confirmLabel: replaces ? 'Remplacer' : 'Déposer',
       details: [
         { k: 'Fichier', v: `${file.name} · ${tailleFichier(file.size)}` },
@@ -103,19 +103,19 @@ export function SignatureCard() {
   };
   const withdraw = () =>
     confirm({
-      title: 'Retirer l’image de votre signature ?',
+      title: 'Retirer la signature du cabinet ?',
       tone: 'danger',
-      body: 'Les courriers suivants ne porteront plus cette image. Le fichier est effacé.',
+      body: 'Les courriers suivants ne porteront plus cette image, pour aucun Directeur. Le fichier est effacé.',
       confirmLabel: 'Retirer l’image',
       onConfirm: async () => {
         await change(`${PATH}/image`, { method: 'DELETE' });
-        toast({ message: 'Image de signature retirée.' });
+        toast({ message: 'Signature du cabinet retirée.' });
       },
     });
   return (
     <Carte
       title="Signature des courriers"
-      description="Le Directeur signataire signe les devis, les factures et les courriers. Sans image déposée, les courriers sont signés « Service recouvrement »."
+      description="Le Directeur signataire signe les devis, les factures et les courriers. Une seule image de signature vaut pour tous les Directeurs ; sans elle, les courriers sont signés « Service recouvrement »."
     >
       <div className={layout.stack}>
         {!signer ? (
@@ -140,7 +140,7 @@ export function SignatureCard() {
         )}
         {signer && (
           <span className={layout.hint}>
-            {signer.image ? 'Image de sa signature posée sur les courriers.' : 'Aucune image de sa signature : courriers signés « Service recouvrement ».'}
+            {signer.image ? 'Signature du cabinet posée sur les courriers.' : 'Aucune signature du cabinet : courriers signés « Service recouvrement ».'}
           </span>
         )}
         {data.own && (
@@ -148,20 +148,20 @@ export function SignatureCard() {
             {data.own.shown ? (
               <div className={layout.inline}>
                 <span className={`${layout.text} ${layout.grow}`}>
-                  <strong>Votre signature</strong>
+                  <strong>Signature du cabinet</strong>
                   <span className={layout.hint}>
                     Image · {data.own.shown.size} · déposée le {formatDate(data.own.shown.on)}
                   </span>
                 </span>
-                <Bouton variant="link" size="sm" label="Retirer" ariaLabel="Retirer l’image de votre signature" onPress={withdraw} />
+                <Bouton variant="link" size="sm" label="Retirer" ariaLabel="Retirer la signature du cabinet" onPress={withdraw} />
               </div>
             ) : (
-              <p className={layout.muted}>Vous n’avez déposé aucune image de votre signature.</p>
+              <p className={layout.muted}>Aucune signature du cabinet déposée.</p>
             )}
             {data.own.latest && <Alerte tone={data.own.latest.status === 'PENDING' ? 'info' : 'warning'} compact text={LATEST[data.own.latest.status]} />}
             <DepotFichiers
-              label={data.own.shown ? 'Remplacer par une nouvelle image' : 'Déposez l’image de votre signature'}
-              hint="PNG ou JPEG · 2 Mo max. Signature sur fond blanc, bien cadrée."
+              label={data.own.shown ? 'Remplacer par une nouvelle image' : 'Déposez l’image de la signature du cabinet'}
+              hint="PNG ou JPEG · 2 Mo max. Signature sur fond blanc, bien cadrée. Une seule pour tous les Directeurs."
               accept=".png,.jpg,.jpeg"
               maxMb={2}
               files={files}

@@ -69,7 +69,8 @@ export const documentJobs = (storage: Storage, scanner: Scanner | null): Record<
           const done = await tx.directorSignature.updateMany({ where: { id, scanStatus: 'PENDING' }, data: { scanStatus: verdict, scannedAt: new Date() } });
           if (verdict !== 'CLEAN' || done.count === 0) return [];
           const older = await tx.directorSignature.findMany({
-            where: { directorId: found.directorId, withdrawnAt: null, id: { not: id }, createdAt: { lte: found.createdAt } },
+            // One image for all the Directors (13/12/2026): a new one found clean replaces the firm's, whoever put it.
+            where: { withdrawnAt: null, id: { not: id }, createdAt: { lte: found.createdAt } },
             select: { id: true, storageKey: true },
           });
           await tx.directorSignature.updateMany({ where: { id: { in: older.map((row) => row.id) } }, data: { withdrawnAt: new Date() } });

@@ -1007,11 +1007,11 @@ describe('telephony settings', () => {
 });
 
 describe('signature of the letters', () => {
-  it('lets a Director choose the Directeur signataire and put the image of their signature (questions 308 and 378)', async () => {
+  it('lets a Director choose the Directeur signataire and put the signature of the firm (questions 308 and 378)', async () => {
     openAs('ad', '/parametres/cabinet');
     const card = within((await screen.findByRole('heading', { name: 'Signature des courriers' })).closest('section') ?? document.body);
     expect(await card.findByText('Par défaut : le premier Directeur en fonction.')).toBeVisible();
-    expect(card.getByText('Aucune image de sa signature : courriers signés « Service recouvrement ».')).toBeVisible();
+    expect(card.getByText('Aucune signature du cabinet : courriers signés « Service recouvrement ».')).toBeVisible();
     await userEvent.selectOptions(card.getByLabelText('Directeur signataire'), 'Julien Morel');
     await userEvent.click(card.getByRole('button', { name: 'Enregistrer' }));
     const dialog = await inDialog();
@@ -1020,8 +1020,8 @@ describe('signature of the letters', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Changer le signataire' }));
     expect(await screen.findByText('Julien Morel signe désormais pour le cabinet.')).toBeVisible();
     await waitFor(() => expect(card.queryByText('Par défaut : le premier Directeur en fonction.')).toBeNull());
-    // One's own image, after a confirmation, then the antivirus.
-    await userEvent.upload(card.getByLabelText('Déposez l’image de votre signature'), new File(['png'], 'signature.png', { type: 'image/png' }));
+    // The firm's image, one for all the Directors, after a confirmation, then the antivirus.
+    await userEvent.upload(card.getByLabelText('Déposez l’image de la signature du cabinet'), new File(['png'], 'signature.png', { type: 'image/png' }));
     await userEvent.click(card.getByRole('button', { name: 'Déposer l’image' }));
     const put = await inDialog();
     expect(put.getByText(/^signature\.png/)).toBeVisible();
@@ -1032,7 +1032,7 @@ describe('signature of the letters', () => {
     openAs('cl', '/parametres/cabinet');
     expect(await screen.findByText('Directeur signataire : Marie Dubreuil')).toBeVisible();
     expect(screen.queryByLabelText('Directeur signataire')).toBeNull();
-    expect(screen.queryByText('Déposez l’image de votre signature')).toBeNull();
+    expect(screen.queryByText('Déposez l’image de la signature du cabinet')).toBeNull();
     expect((await call('cl', '/firm-signature/signer', { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000b', current: null }, 'PUT')).status).toBe(403);
   });
   it('searches the hub and never shows online payment', async () => {
