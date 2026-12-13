@@ -148,7 +148,7 @@ export class CreditorsService {
       nextPayout: { date: dayOf(new Date()), net: 0, gross: 0, fee: 0 },
       activity: await this.activity(id),
       mandateTerms: current ? termsOf(current, 'creditor') : [],
-      mandate: current ? versionOf(current) : null,
+      mandate: current ? versionOf(current, await signedOn(this.database.tx, id)) : null,
       nextMandateOn: next ? dayText(next.startsOn) : null,
       contact: {
         name: main?.name ?? '',
