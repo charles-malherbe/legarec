@@ -43,6 +43,7 @@ import {
   sendingOutcome,
   secretsData,
   serviceAccountsData,
+  servicesStatus,
   issuedServiceToken,
   mailboxesData,
   mailboxData,
@@ -1073,6 +1074,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /shell', status: 200, answer: shellData })),
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'POST /search', body: { query: 'a' }, status: 200, answer: searchHits })),
   { as: 'nobody', request: 'GET /shell', status: 401, answer: code('UNAUTHORIZED') },
+  // « État des services » of the help page (13/12/2026): every member of the team, the same closed list.
+  ...each(STAFF, () => ({ request: 'GET /services-status', status: 200, answer: servicesStatus })),
+  { as: 'nobody', request: 'GET /services-status', status: 401, answer: code('UNAUTHORIZED') },
   { as: 'nobody', request: 'POST /search', body: { query: 'a' }, status: 401, answer: code('UNAUTHORIZED') },
   { as: 'officer', request: 'POST /search', body: { query: 'x'.repeat(201) }, status: 422, answer: refused('INVALID') },
   { as: 'director', request: 'POST /cases/assign', body: { ids: [UNKNOWN], officerId: '{officer}' }, status: 403, answer: code('FORBIDDEN') },

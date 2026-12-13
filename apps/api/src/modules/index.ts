@@ -88,6 +88,7 @@ import { SettingsController } from './settings/settings.controller';
 import { EmailChecksController } from './email-checks/email-checks.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
+import { ServicesStatusController } from './support/services-status.controller';
 import { SupportController } from './support/support.controller';
 import { SecretsController } from './vault/secrets.controller';
 import { ServiceAccountsController, ServiceController } from './service-accounts/service-accounts.controller';
@@ -139,6 +140,7 @@ export const controllers: Type[] = [
   SmsController,
   SettingsController,
   EmailChecksController,
+  ServicesStatusController,
   FirmSignatureController,
   CreditorsController,
   CasesController,

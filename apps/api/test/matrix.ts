@@ -711,6 +711,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: only({ director: 204 }),
   },
   'POST /staff/support-tickets': { body: () => ({ subject: 'Question', message: 'Une question du banc de test.' }), expect: staffOf(200) },
+  // « État des services » of the help page (13/12/2026): the whole team, the same closed list.
+  'GET /staff/services-status': { expect: staffOf(200) },
   // The liar sees nothing of it.
   // The Developer too, reading for the Director with the administrative delegation (question 275).
   'POST /staff/cases/search': { body: () => ({ query: '' }), expect: withCases(200, { developer: 200 }) },
