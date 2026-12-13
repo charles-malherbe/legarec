@@ -396,7 +396,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans un dossier, la carte « Entreprise (répertoire Sirene) » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET.',
+            text: 'Dans un dossier, la carte « Identité de l’entreprise » montre ce que le répertoire de l’Insee dit du SIRET du débiteur : raison sociale, état (« Active » ou « Cessée »), forme juridique, date de création, activité, effectif, dirigeants, numéro de TVA, siège et établissement du SIRET.',
           },
           {
             kind: 'list',
@@ -438,7 +438,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -625,9 +625,36 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier » (en haut de la fiche ; la carte « Convention de mandat » n’a plus son propre bouton), puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ».',
+            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier » (en haut de la fiche ; la carte « Convention de mandat » n’a plus son propre bouton), puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ». La carte « 3. Mandat » montre les conditions en vigueur rangées comme dans l’onglet « Convention et contacts », au-dessus des versions du mandat.',
           },
           { kind: 'note', text: 'Sans mandat actif, aucun dossier ne peut être ouvert pour ce créancier.' },
+        ],
+      },
+      {
+        id: 'conditions',
+        title: 'Lire le mandat : l’onglet « Convention et contacts »',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans la fiche du créancier, l’onglet « Convention et contacts » présente le mandat en vigueur dans la carte « Convention de mandat » : le badge « En vigueur », ses dates sous le titre (« Depuis le 12/03/2024 · durée indéterminée », ou « Du … au … » quand le mandat a une fin), puis ses conditions, rangées comme dans le formulaire « 3. Mandat » :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Rémunération, en chiffres clés : honoraires amiable (HT du recouvré), honoraires judiciaire (HT) et frais d’ouverture (HT par dossier, ou « Aucun »).',
+              'Accords du créancier, ses seuils : échéancier sans accord, remise autorisée, passage en contentieux sur accord écrit ou non, report des reversements sous 100 € (« Prévu par la convention » ou « Non : reversé chaque mois »).',
+              'Sommes réclamées au débiteur : intérêts de retard (avec le taux du contrat quand le contrat les fixe) et indemnité forfaitaire de 40 € par facture.',
+              'Suivi : le scénario de relance du mandat, du catalogue ou créé par le cabinet (Paramètres › Scénarios de relance), que suivent ses dossiers qui n’en ont pas d’autre, et le jour du rapport mensuel (« Reporting »).',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Quand un avenant est enregistré, la carte annonce le jour où il prend effet : les dossiers ouverts à partir de ce jour suivent ses conditions, les dossiers en cours gardent les leurs. Sans mandat en vigueur, elle le dit, avec le jour où le prochain prend effet. À côté des conditions (dessous sur un écran étroit) : la convention signée (PDF), les reversements au créancier et l’interlocuteur.',
+          },
+          {
+            kind: 'note',
+            text: 'Chacun de ceux qui lisent le créancier y voit les mêmes conditions ; seuls le Directeur et le Responsable du recouvrement les changent, par un avenant. Le compte de reversement n’y figure pas : il reste dans « Modifier », carte « 4. Compte de reversement », pour le Directeur et, par délégation, le Responsable du recouvrement, jamais pour le Développeur.',
+          },
         ],
       },
       {
@@ -661,11 +688,15 @@ export const ARTICLES: Article[] = [
             kind: 'note',
             text: 'Seuls le Directeur et le Responsable du recouvrement déposent ou remplacent la convention ; le Gestionnaire de créances la consulte et la télécharge. Chaque dépôt et chaque téléchargement est inscrit au journal d’audit.',
           },
+          {
+            kind: 'p',
+            text: 'Tant qu’aucune convention n’a été déposée, puis jugée saine par l’antivirus, depuis l’enregistrement du mandat en vigueur, « Modifier » et l’ouverture d’un dossier affichent « Convention signée à déposer ». Après un avenant, son document signé est attendu de la même façon : la colonne « Document » des versions passe de « À déposer » à « Convention signée (PDF) ».',
+          },
         ],
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'releve-de-reversement',
@@ -872,6 +903,7 @@ export const ARTICLES: Article[] = [
               'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
+              '« Exporter l’agenda » télécharge un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
             ],
           },
           {
@@ -882,7 +914,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -985,7 +1017,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Entreprise (répertoire Sirene) » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Identité de l’entreprise » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
           },
           {
             kind: 'note',
@@ -1541,7 +1573,9 @@ export const ARTICLES: Article[] = [
               'Vous répondez depuis votre adresse professionnelle (OVH).',
               'Les relances automatiques, liens de paiement, quittances et codes partent de ne-pas-repondre@mail.legarec.fr (Resend). Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace débiteur » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
-              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Au-delà des 200 conversations les plus récentes, l’en-tête de la liste indique combien il y en a en tout.',
+              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Sur un écran étroit ou avec un grand texte, dossiers et étiquettes tiennent sur une ligne au-dessus de la liste, qui défile de côté. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout.',
+              'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, ou dessous sur un écran étroit : son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
+              'Si la boîte ne peut pas être lue, la liste affiche « Chargement impossible » avec « Réessayer » ; aucun chiffre ni compteur n’est montré en attendant.',
             ],
           },
         ],
@@ -1605,7 +1639,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -1930,6 +1964,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Dans Rapports aussi, les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. « Créances confiées et montants recouvrés » dessine, pour chaque semaine du mois ou chaque mois du trimestre et de l’année, la barre claire du confié et la barre marine du recouvré côte à côte, et écrit leurs montants dessous, chacun après une marque de sa couleur (« 182 k€ », ou le montant entier sous 10 000 €) ; quand une colonne manque de place pour ses montants (un téléphone, l’année entière sur un écran étroit, un texte agrandi), chaque période devient une ligne : la période, ses deux barres, ses deux montants. « Voir les données » donne les mêmes chiffres en tableau, à l’euro. « Issue des dossiers clos » est un anneau, chaque issue écrite avec sa part dans la légende.',
+          },
+          {
+            kind: 'p',
             text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
           },
         ],
@@ -1951,7 +1989,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli. « Suivi détaillé » ouvre l’onglet [Équipe](/rapports?onglet=equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
+            text: 'Le Directeur voit tous les gestionnaires, le Responsable son équipe, un Gestionnaire ses seuls résultats. Chaque colonne se trie d’un clic sur son titre ; sur un téléphone, chaque gestionnaire a sa carte. Pour « Mois » et tous les créanciers, l’objectif mensuel de [Paramètres › Règles et validations](/parametres/regles) s’affiche s’il est rempli, avec une jauge de la part atteinte ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dès deux gestionnaires, « Recouvré par gestionnaire » dessine le recouvré de chacun sur la période, dans l’ordre des noms comme le tableau, quel que soit son tri, avec « Sans gestionnaire » pour les dossiers de personne : chaque montant est écrit au bout de sa barre. « Suivi détaillé » ouvre l’onglet [Équipe](/rapports?onglet=equipe). Ce suivi sert à organiser le travail et à former, sans classement.',
           },
         ],
       },
@@ -2002,7 +2040,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit.',
+            text: 'L’onglet [Équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro, et les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',
@@ -2473,7 +2511,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Stockage des fichiers',
-                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur ce serveur, par FTPS, et Legarec les lit directement',
+                'Bucket des documents chez OVHcloud et sa région : les fichiers restent sur le disque du serveur, où Legarec les lit, et une copie de chacun est gardée dans ce bucket ; vide, aucune copie hors du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur ce serveur, par FTPS, et Legarec les lit directement',
               ],
               [
                 'Intégrations et API',

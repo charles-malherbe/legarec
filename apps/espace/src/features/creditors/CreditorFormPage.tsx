@@ -26,7 +26,8 @@ import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccountCard } from './AccountCard';
-import { asMandate, asText, EMPTY_MANDATE, MandateFields, MandateTerms, MandateVersions, percentOf, type MandateText } from './MandateFields';
+import { asMandate, asText, EMPTY_MANDATE, MandateFields, MandateVersions, percentOf, type MandateText } from './MandateFields';
+import { MandateTerms } from './MandateTerms';
 import css from './CreditorForm.module.css';
 
 const EMPTY_IDENTITY = {

@@ -1,6 +1,6 @@
 import { addressParts, caseDetail, companyName, emailText, formatCents, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, EtatListe, LienTelephone, Onglets, Pagination, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Chiffre, EtatListe, LienTelephone, Onglets, Pagination, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -251,13 +251,15 @@ function CaseView({ data }: { data: CaseDetail }) {
         <dl className={layout.figures}>
           <div>
             <dt>Montant dû</dt>
-            <dd>{formatCents(data.amount)}</dd>
+            <dd>
+              <Chiffre value={formatCents(data.amount)} />
+            </dd>
           </div>
           <div>
             <dt>Principal · intérêts · frais</dt>
             {/* The principal in large, the interest and the fees under it (13/12/2026): three amounts no longer wrap. */}
             <dd>
-              {formatCents(data.principal)}
+              <Chiffre value={formatCents(data.principal)} />
               <span className={layout.hint}>
                 intérêts {formatCents(data.interest)} · frais {formatCents(data.fees)}
               </span>

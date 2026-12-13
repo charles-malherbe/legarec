@@ -57,7 +57,7 @@ import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { emailCheckJobs, sweepNewEmails, type EmailCheckParts } from './modules/email-checks/email-checks.jobs';
 import { planMailJobs } from './modules/payments/plan-signatures.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
-import { fileLeft, storageFor } from './platform/storage/storage';
+import { fileLeft, fileNotCopied, storageFor } from './platform/storage/storage';
 import { readWorkerConfig, retiredIn } from './platform/config/config';
 import { Database } from './platform/database/database';
 import { createLogger } from './platform/logging/logger';
@@ -97,11 +97,13 @@ const resend = new ResendClient((url, init) => fetch(url, { ...init, redirect: '
 const clamd = config.CLAMAV_URL ? new URL(config.CLAMAV_URL) : null;
 // Without an antivirus in production, received files wait unread; elsewhere, the simulated one.
 const scanner = clamd ? new ClamavScanner(clamd.hostname, Number(clamd.port)) : config.NODE_ENV === 'production' ? null : new SimulatedScanner();
+// The disk of the server, shared with the API, and the copy in the bucket (13/12/2026): the worker alone has a way out.
 // The keys of the bucket, read with the rights of the worker, outside of any task.
 const storage = storageFor(config, {
   place: () => Promise.resolve(live().bucket),
   keys: storageKeys(vault, (work) => database.run({ kind: 'worker', job: 'storage-keys' }, work)),
   left: fileLeft(logger),
+  notCopied: fileNotCopied(logger),
 });
 const pdf = new PdfRenderer(config.CHROMIUM_PATH);
 const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url));

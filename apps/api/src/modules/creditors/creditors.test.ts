@@ -1,4 +1,5 @@
 import {
+  caseCheckResult,
   creditorChoices,
   creditorDetail,
   creditorFigures,
@@ -154,9 +155,12 @@ describe('who sees what', () => {
       [test.s.creditorA],
     );
     try {
-      const lines = async (as: string) => creditorDetail.parse((await call(as, 'GET', `/${test.s.creditorA}`)).body).mandateTerms.map((term) => term.label);
+      const read = async (as: string) => creditorDetail.parse((await call(as, 'GET', `/${test.s.creditorA}`)).body);
+      const lines = async (as: string) => (await read(as)).mandateTerms.map((term) => term.label);
       expect(await lines('officerA')).toEqual(await lines('director'));
       expect(await lines('officerA')).toEqual(expect.arrayContaining(['Frais d’ouverture', 'Intérêts de retard']));
+      // The terms of the tab « Convention et contacts » too (13/12/2026), its scenario of reminders included.
+      expect((await read('officerA')).mandate).toEqual((await read('director')).mandate);
     } finally {
       await rows('DELETE FROM mandates WHERE id = $1', [made!.id]);
     }
@@ -262,6 +266,48 @@ describe('who sees what', () => {
   });
 });
 
+describe('the signed agreement of a version of the mandate (13/12/2026)', () => {
+  it('is on file once an agreement put after the version was recorded is found clean, on its page and at an opening', async () => {
+    const id = await create();
+    const signed = async () => (await file(id)).mandates.map((version) => version.hasContract);
+    const opening = async () =>
+      caseCheckResult.parse(
+        (
+          await test.call('POST', '/staff/cases/check', {
+            as: 'manager',
+            body: { creditorId: id, number: '' },
+            headers: { 'idempotency-key': randomUUID() },
+          })
+        ).body,
+      ).mandate?.hasContract;
+    // As the worker leaves them after ClamAV: the file itself is not needed here.
+    const put = (scan: 'PENDING' | 'CLEAN' | 'INFECTED') =>
+      rows(
+        `INSERT INTO creditor_agreements (creditor_id, storage_key, size_bytes, sha256, scan_status, scanned_at, uploaded_by)
+         VALUES ($1, $2, 10, $3, $4::scan_status, $5, $6)`,
+        [id, randomUUID(), 'a'.repeat(64), scan, scan === 'PENDING' ? null : new Date(), test.s.director],
+      );
+    expect(await signed()).toEqual([false]);
+    expect(await opening()).toBe(false);
+    // Waiting for ClamAV, or refused by it: still to put.
+    await put('PENDING');
+    await put('INFECTED');
+    expect(await signed()).toEqual([false]);
+    expect(await opening()).toBe(false);
+    await put('CLEAN');
+    expect(await signed()).toEqual([true]);
+    expect(await opening()).toBe(true);
+
+    // An amendment recorded after it waits for its own signed document; the first version keeps its agreement.
+    const [first] = (await file(id)).mandates;
+    const year = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4));
+    expect((await call('director', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: `${year + 1}-01-01` }) })).status).toBe(204);
+    expect(await signed()).toEqual([false, true]);
+    await put('CLEAN');
+    expect(await signed()).toEqual([true, true]);
+  });
+});
+
 describe('a mandate', () => {
   it('is amended by another one, which closes it the day before, and keeps its terms', async () => {
     const id = await create();
@@ -279,6 +325,23 @@ describe('a mandate', () => {
     ]);
     // The one that was read is no longer the last one.
     expect((await call('director', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: `${year + 2}-01-01` }) })).status).toBe(409);
+  });
+
+  it('is read on the page of its creditor with its dates, and the day the next one takes effect (13/12/2026)', async () => {
+    const id = await create();
+    const [first] = (await file(id)).mandates;
+    const detail = async (as: string) => creditorDetail.parse((await call(as, 'GET', `/${id}`)).body);
+    expect(await detail('director')).toMatchObject({
+      mandate: { ...mandate(), scenarioId: null, id: first!.id, state: 'CURRENT', hasContract: false },
+      nextMandateOn: null,
+    });
+    const year = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4));
+    await call('director', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: `${year + 1}-01-01`, amicableRateBp: 750 }) });
+    // The one in force until the amendment, which is announced by its day alone.
+    expect(await detail('manager')).toMatchObject({
+      mandate: { id: first!.id, startsOn: '2026-01-01', endsOn: `${year}-12-31`, amicableRateBp: 800 },
+      nextMandateOn: `${year + 1}-01-01`,
+    });
   });
 
   it('that ended before its amendment is not extended by it', async () => {

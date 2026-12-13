@@ -211,6 +211,7 @@
   color: var(--text-3);
 }
 .figures dd {
+  --chiffre-unite: var(--fs-xs);
   margin: var(--sp-1) 0 0;
   overflow-wrap: anywhere;
   font-size: var(--fs-lg);

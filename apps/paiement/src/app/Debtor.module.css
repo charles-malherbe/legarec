@@ -117,6 +117,7 @@
   color: var(--text-3);
 }
 .balance h2 + strong {
+  --chiffre-unite: var(--fs-xl);
   display: block;
   font-size: var(--fs-3xl);
   line-height: 1.2;

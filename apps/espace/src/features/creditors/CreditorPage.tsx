@@ -11,7 +11,7 @@ import {
   type CaseStatus,
   type InvoiceState,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, EtatListe, Icone, LienTelephone, Onglets, Tableau, usePages, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Carte, Chiffre, EtatListe, Icone, LienTelephone, Onglets, Tableau, usePages, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -21,6 +21,7 @@ import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import { useStatementPdf } from '../billing/billingPdf';
 import { AgreementCard } from './AgreementCard';
+import { MandateCard } from './MandateTerms';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import css from './Creditors.module.css';
@@ -72,6 +73,62 @@ export function CreditorPage() {
   const hasPayouts = data.payouts.length > 0 || data.nextPayout.net > 0;
   const { contact } = data;
   const hasContact = !!(contact.name || contact.phone || contact.email);
+  // Beside the debtors (Portefeuille) and beside the terms of the mandate (Convention et contacts).
+  const payoutsCard = (
+    <Carte title="Reversements au créancier">
+      {hasPayouts ? (
+        <div className={layout.stack}>
+          <div className={layout.text}>
+            <span className={layout.muted}>Prochain reversement · {formatDate(data.nextPayout.date)}</span>
+            <strong className={layout.num}>{formatCents(data.nextPayout.net)}</strong>
+            <span className={layout.hint}>
+              {formatCents(data.nextPayout.gross)} encaissés − {formatCents(data.nextPayout.fee)} d&apos;honoraires
+            </span>
+          </div>
+          <dl className={layout.facts}>
+            {data.payouts.slice(0, 3).map((item) => (
+              <div key={item.id}>
+                <dt>{formatDate(item.date)}</dt>
+                <dd>{formatCents(item.net)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : (
+        <p className={layout.muted}>Aucun reversement pour le moment.</p>
+      )}
+    </Carte>
+  );
+  const contactCard = (
+    <Carte
+      title="Interlocuteur créancier"
+      actionLabel={!hasContact && canChange ? 'Ajouter' : undefined}
+      actionHref={!hasContact && canChange ? `/creanciers/${data.id}/modifier` : undefined}
+    >
+      {/* A long address goes to the next line rather than leave the card (390 px, Mode malvoyant). */}
+      <div className={`${layout.stack} ${css.contact}`}>
+        {hasContact ? (
+          <>
+            {(contact.name || contact.title) && (
+              <div className={layout.text}>
+                {contact.name && <strong>{fullName(contact.name)}</strong>}
+                {contact.title && <span className={layout.muted}>{contact.title}</span>}
+              </div>
+            )}
+            {contact.phone && <LienTelephone number={contact.phone} className={layout.link} />}
+            {contact.email && <EmailLink address={contact.email} className={layout.link} />}
+          </>
+        ) : (
+          <p className={layout.muted}>Aucun interlocuteur enregistré.</p>
+        )}
+        <Badge
+          label={`Accès espace créancier : ${contact.portalEnabled ? 'activé' : 'non activé'}`}
+          tone={contact.portalEnabled ? 'success' : 'neutral'}
+          layout={{ alignSelf: 'flex-start' }}
+        />
+      </div>
+    </Carte>
+  );
   return (
     <>
       <section aria-label="Créancier" className={layout.card}>
@@ -121,7 +178,9 @@ export function CreditorPage() {
           ).map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                <Chiffre value={String(value)} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -302,8 +361,8 @@ export function CreditorPage() {
             )}
           </div>
         )}
-        {(tab === 'portfolio' || tab === 'mandate') && (
-          <aside className={tab === 'mandate' ? css.panels : layout.aside} aria-label="Mandat et contact">
+        {tab === 'portfolio' && (
+          <aside className={layout.aside} aria-label="Mandat et contact">
             <Carte title="Convention de mandat">
               {data.mandateTerms.length === 0 ? (
                 <p className={layout.muted}>Aucun mandat en vigueur.</p>
@@ -318,58 +377,23 @@ export function CreditorPage() {
                 </dl>
               )}
             </Carte>
-            {tab === 'mandate' && <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />}
-            <Carte title="Reversements au créancier">
-              {hasPayouts ? (
-                <div className={layout.stack}>
-                  <div className={layout.text}>
-                    <span className={layout.muted}>Prochain reversement · {formatDate(data.nextPayout.date)}</span>
-                    <strong className={layout.num}>{formatCents(data.nextPayout.net)}</strong>
-                    <span className={layout.hint}>
-                      {formatCents(data.nextPayout.gross)} encaissés − {formatCents(data.nextPayout.fee)} d&apos;honoraires
-                    </span>
-                  </div>
-                  <dl className={layout.facts}>
-                    {data.payouts.slice(0, 3).map((item) => (
-                      <div key={item.id}>
-                        <dt>{formatDate(item.date)}</dt>
-                        <dd>{formatCents(item.net)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-              ) : (
-                <p className={layout.muted}>Aucun reversement pour le moment.</p>
-              )}
-            </Carte>
-            <Carte
-              title="Interlocuteur créancier"
-              actionLabel={!hasContact && canChange ? 'Ajouter' : undefined}
-              actionHref={!hasContact && canChange ? `/creanciers/${data.id}/modifier` : undefined}
-            >
-              <div className={layout.stack}>
-                {hasContact ? (
-                  <>
-                    {(contact.name || contact.title) && (
-                      <div className={layout.text}>
-                        {contact.name && <strong>{fullName(contact.name)}</strong>}
-                        {contact.title && <span className={layout.muted}>{contact.title}</span>}
-                      </div>
-                    )}
-                    {contact.phone && <LienTelephone number={contact.phone} className={layout.link} />}
-                    {contact.email && <EmailLink address={contact.email} className={layout.link} />}
-                  </>
-                ) : (
-                  <p className={layout.muted}>Aucun interlocuteur enregistré.</p>
-                )}
-                <Badge
-                  label={`Accès espace créancier : ${contact.portalEnabled ? 'activé' : 'non activé'}`}
-                  tone={contact.portalEnabled ? 'success' : 'neutral'}
-                  layout={{ alignSelf: 'flex-start' }}
-                />
-              </div>
-            </Carte>
+            {payoutsCard}
+            {contactCard}
           </aside>
+        )}
+        {/* « Convention et contacts » (13/12/2026): the terms of the mandate in the wide column, grouped by theme; the
+            signed agreement, the remittances and the contact beside them, or under them when the page is narrow. */}
+        {tab === 'mandate' && (
+          <>
+            <div className={css.mandate}>
+              <MandateCard mandate={data.mandate} nextOn={data.nextMandateOn} />
+            </div>
+            <div className={css.mandateSide}>
+              <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />
+              {payoutsCard}
+              {contactCard}
+            </div>
+          </>
         )}
       </div>
     </>

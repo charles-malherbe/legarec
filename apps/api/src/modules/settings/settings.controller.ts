@@ -264,8 +264,9 @@ export class SettingsController {
       telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
       verification: said(services.emailChecks.real, 'En production', 'Simulée · rien n’est demandé à Hunter.io'),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
+      // The files stay on the disk of the server; with a bucket, the worker keeps a copy of them there (13/12/2026).
       stockage: services.bucket
-        ? { status: 'Bucket OVHcloud', statusTone: 'success' as const }
+        ? { status: 'Disque du serveur · copie chez OVHcloud', statusTone: 'success' as const }
         : { status: 'Disque du serveur', statusTone: 'neutral' as const },
       ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}),
     };

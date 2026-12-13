@@ -1,5 +1,5 @@
 import { companyName, formatCents, formatDate, fullName } from '@legarec/contracts';
-import { Badge, Bouton, LienTelephone, Progression } from '@legarec/ui';
+import { Badge, Bouton, Chiffre, LienTelephone, Progression } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
 import { useDownload } from '../app/download';
@@ -24,7 +24,9 @@ export function HomePage() {
           <div className={css.balance}>
             <div>
               <h2 id="solde-titre">Solde restant à régler</h2>
-              <strong>{euros(item.balance)}</strong>
+              <strong>
+                <Chiffre value={euros(item.balance)} />
+              </strong>
             </div>
             <Badge label={item.statusLabel} tone={item.statusTone} />
           </div>

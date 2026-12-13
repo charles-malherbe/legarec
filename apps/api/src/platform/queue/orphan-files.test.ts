@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +8,7 @@ import { createTestDatabase, seed, type Seed, type TestDatabase } from '../../..
 import { Database } from '../database/database';
 import { createLogger } from '../logging/logger';
 import { pathOf } from '../storage/bucket';
-import { Storage } from '../storage/storage';
+import { Storage, type Files } from '../storage/storage';
 import { ORPHAN_ALARM, ORPHAN_DELAY_MS } from '../storage/sweep';
 import { checkAntivirus, holdSweep, maintenance, nightSweep, purge, resumeSweep, sweepFiles, sweepHeld } from './maintenance';
 
@@ -213,6 +214,72 @@ describe('which keys a row holds', () => {
     } finally {
       await rows('ROLLBACK');
     }
+  });
+});
+
+describe('the copy of the files between the disk and the bucket, every hour (13/12/2026)', () => {
+  /** A bucket of this test, in memory, that lists what it holds under the paths of the disk. */
+  class Bucket implements Files {
+    readonly objects = new Map<string, Buffer>();
+    write(key: string, content: Uint8Array) {
+      this.objects.set(key, Buffer.from(content));
+      return Promise.resolve();
+    }
+    read(key: string) {
+      return Promise.resolve(this.objects.get(key) ?? null);
+    }
+    erase(key: string) {
+      return Promise.resolve(this.objects.delete(key));
+    }
+    remove(key: string) {
+      this.objects.delete(key);
+      return Promise.resolve();
+    }
+    async *list() {
+      yield* [...this.objects.keys()].map((key) => ({ name: pathOf(key), modifiedAt: null }));
+    }
+  }
+  const ask = (actor: Parameters<Database['run']>[0], keys: string[]) =>
+    jobs.run(actor, async (tx) => (await tx.$queryRaw<{ key: string }[]>`SELECT key FROM app.copied_files(${keys}::text[]) AS key`).map((row) => row.key));
+
+  it('copies the files of the documents into the bucket, brings back what the bucket alone holds, and leaves the files without a row', async () => {
+    const bucket = new Bucket();
+    const both = new Storage(root, { bucket: () => Promise.resolve(bucket) });
+    const received = await file(60_000);
+    await document(received);
+    const orphan = await file(60_000);
+    const content = new TextEncoder().encode('%PDF-1.4 Paul Durand');
+    const alone = { key: randomUUID(), size: content.byteLength, sha256: 'a'.repeat(64) };
+    bucket.objects.set(alone.key, Buffer.from(content));
+    await document(alone);
+    written.length = 0;
+    await maintenance(jobs, logger, both).maintenance!['copy-files']!();
+    expect([...bucket.objects.keys()]).toEqual(expect.arrayContaining([received.key, alone.key, ...held]));
+    expect(bucket.objects.has(orphan.key)).toBe(false);
+    expect(await filesOf()).toContain(alone.key);
+    // Read by the API, on the disk alone.
+    expect((await storage.read(alone.key)).toString()).toBe('%PDF-1.4 Paul Durand');
+    const journal = written.join('');
+    expect(journal).toMatch(/"kind":"files-copy","count":\d+,"msg":"files copied to the bucket"/u);
+    expect(journal).toMatch(/"kind":"files-copy","count":1,"msg":"files brought back to the disk"/u);
+    for (const key of [received.key, alone.key, orphan.key]) expect(journal).not.toContain(key);
+    for (const key of [received.key, alone.key, orphan.key]) await both.erase(key);
+  });
+
+  it('is asked by the purge alone, never for more than a batch; never names an image of a signature or a recording', async () => {
+    await expect(ask({ kind: 'worker', job: 'scan-document' }, [])).rejects.toThrow(/permission denied|42501/u);
+    await expect(
+      ask(
+        { kind: 'retention' },
+        Array.from({ length: 1001 }, (_, index) => `k${index}`),
+      ),
+    ).rejects.toThrow();
+    const [kept, none] = [await file(60_000), await file(60_000)];
+    await document(kept);
+    expect(await ask({ kind: 'retention' }, [kept.key, none.key, 'notes.txt'])).toEqual([kept.key]);
+    const [definition] = await rows<{ body: string }>("SELECT prosrc AS body FROM pg_proc WHERE proname = 'copied_files'");
+    expect(definition!.body).not.toMatch(/director_signatures|call_recordings/u);
+    for (const { key } of [kept, none]) await storage.erase(key);
   });
 });
 

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
-import { figureText } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
 import { call, mockApi, openAs, pick } from '../../testing';
 import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
 
@@ -311,6 +311,77 @@ describe('e-mails', () => {
     await userEvent.click(screen.getByRole('tab', { name: /À traiter/ }));
     expect(await list().findByText('Message numéro 2')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
+  });
+  it('shows the whole subject in the list, cuts the excerpt only, and heads the list with its folder (13/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    const list = within(await screen.findByRole('list', { name: 'Messages' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Boîte de réception' })).toBeVisible();
+    expect(screen.getByText(/^7 messages · 7 plus récents sur 128$/)).toBeVisible();
+    // An amount or a reference in a subject stays whole, on several lines if need be.
+    for (const text of ['Re: Relance – factures F-2026-0712, 0745, 0790', 'Avis de virement – 12 500 €']) {
+      const subject = list.getByText(text);
+      expect(subject).not.toHaveAttribute('data-excerpt');
+      expect(subject).not.toHaveClass('ellipsis');
+    }
+    expect(list.getByText(/^Bonjour Madame Laurent, Suite à notre échange/)).toHaveAttribute('data-excerpt');
+    // Unread: said to a screen reader, not by the bold alone.
+    expect(list.getByText('Julien Ferrand')).toHaveTextContent('Julien Ferrand (non lu)');
+  });
+  it('counts nothing while the mailbox cannot be read, and reads it again on « Réessayer » (13/12/2026)', async () => {
+    server.use(http.get('/api/emails', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })));
+    openAs('cl', '/e-mails');
+    expect(await screen.findByRole('button', { name: 'Réessayer' }, { timeout: 5000 })).toBeVisible();
+    // Neither empty figures, nor « 0 » in the tabs or the list, nor a pane that asks to choose a message.
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Tous' })).toBeVisible();
+    expect(screen.queryByText(/^0 message/)).toBeNull();
+    expect(screen.queryByText(/Aucun message sélectionné/)).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Boîte de réception' })).toBeVisible();
+    server.resetHandlers();
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Indicateurs e-mails' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: /^Tous\s*7$/ })).toBeVisible();
+  });
+  it('heads the drafts and the automatic e-mails with their folder and their count (13/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: /^Brouillons/ }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Brouillons' })).toBeVisible();
+    expect(await screen.findByText('Aucun brouillon')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: /^Relances auto/ }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Relances auto.' })).toBeVisible();
+    expect(screen.getByText('4 e-mails')).toBeVisible();
+  });
+  it('names the attachment, and sets the answer apart under its own title (13/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    const answer = await screen.findByRole('region', { name: 'Répondre à Julien Ferrand · de cl@legarec.fr' });
+    expect(within(answer).getByRole('textbox', { name: 'Votre réponse' })).toBeVisible();
+    expect(within(answer).getByRole('button', { name: 'Envoyer' })).toBeVisible();
+    // The address breaks at its dots on a narrow screen, and still reads whole.
+    expect(screen.getByText(/^<j\.ferrand@batiplus\.example>$/)).toBeVisible();
+    await userEvent.click(screen.getByRole('tab', { name: /Espace débiteur/ }));
+    expect((await screen.findByText('justificatif.pdf')).parentElement).toHaveTextContent(/^Pièce jointe : justificatif\.pdf$/);
+    // An unverified message of the debtor portal is answered by e-mail, from the professional address.
+    expect(screen.getByRole('region', { name: 'Répondre à Bâtiplus SAS · de cl@legarec.fr' })).toBeVisible();
+  });
+  it('passes axe with a message open, then with the forward panel and the new message (13/12/2026)', async () => {
+    const { container } = openAs('cl', '/e-mails');
+    await screen.findByRole('region', { name: /^Répondre à Julien Ferrand/ });
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: 'Transférer' }));
+    await screen.findByRole('region', { name: 'Transférer le message' });
+    await userEvent.click(screen.getByRole('button', { name: /Rédiger/ }));
+    await screen.findByRole('heading', { name: 'Nouveau message' });
+    expect(await axeViolations(container)).toEqual([]);
+  });
+  it('passes axe in the drafts and the automatic e-mails (13/12/2026)', async () => {
+    const { container } = openAs('cl', '/e-mails');
+    await userEvent.click(await screen.findByRole('button', { name: /^Brouillons/ }));
+    await screen.findByText('Aucun brouillon');
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.click(screen.getByRole('button', { name: /^Relances auto/ }));
+    await screen.findByText('4 e-mails');
+    expect(await axeViolations(container)).toEqual([]);
   });
   it('scopes messages and answers by role', async () => {
     const { threads } = (await (await call('hb', '/emails')).json()) as { threads: { id: string }[] };
