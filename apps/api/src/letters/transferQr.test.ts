@@ -24,7 +24,7 @@ const mentions = (qr: string) =>
     },
     creancier: { nom: 'Matériaux Delta', adresse: '', siren: '' },
     dossier: { reference: 'LGR-2026-04812' },
-    creance: { factures: [], principal: '18 600,00 €', interets: '0,00 €', indemnites: '40,00 €' },
+    creance: { factures: [], principal: '18 600.00 €', interets: '0.00 €', indemnites: '40.00 €' },
     paiement: { iban: 'FR76 3000 1007 9412 3456 7890 185', lien: 'paiement.legarec.fr', qr },
   });
 

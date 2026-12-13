@@ -233,8 +233,8 @@ describe('the page of the statement', () => {
       ['Virement', 'Impayé'],
     ]);
     // A cheque come back unpaid counts for nothing.
-    expect(view.totals.received.replace(/\s/gu, ' ')).toBe('400,00 €');
-    expect(view.totals.remitted.replace(/\s/gu, ' ')).toBe('361,60 €');
+    expect(view.totals.received.replace(/\s/gu, ' ')).toBe('400.00 €');
+    expect(view.totals.remitted.replace(/\s/gu, ' ')).toBe('361.60 €');
   });
 
   it('prints the lines of a remittance first: each payment with its commission, the opening fees, the credit notes given back', () => {
@@ -279,10 +279,10 @@ describe('the page of the statement', () => {
     expect(view.remittance).toMatchObject({ on: '15/11/2026', state: 'Versé le 15/11/2026', invoice: 'FA-2026-0007' });
     expect(view.remittance!.lines.map((item) => [item.nature, item.debtor, item.amount])).toEqual([
       ['Frais d’ouverture', 'Débiteur anonymisé', ''],
-      ['Encaissement · Chèque', 'Boulangerie Rivaud', expect.stringContaining('400,00')],
+      ['Encaissement · Chèque', 'Boulangerie Rivaud', expect.stringContaining('400.00')],
     ]);
-    expect(view.remittance!.credits.replace(/\s/gu, ' ')).toBe('12,00 €');
-    expect(view.remittance!.clawbacks.replace(/\s/gu, ' ')).toBe('500,00 €');
+    expect(view.remittance!.credits.replace(/\s/gu, ' ')).toBe('12.00 €');
+    expect(view.remittance!.clawbacks.replace(/\s/gu, ' ')).toBe('500.00 €');
     expect(statementView(print, { name: 'L', address: 'P', phone: '0', siren: '732829007' }, '2026-12-05')).toMatchObject({
       remittance: null,
       // November 2026, whole: the monthly report.

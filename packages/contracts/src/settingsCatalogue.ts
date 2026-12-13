@@ -4,6 +4,7 @@ import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 import { EMAIL_CHECKS_MONTHLY_DEFAULT, SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
+import { CREDITOR_NOTE, permissionsTable } from './permissions';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
 
@@ -121,41 +122,8 @@ export const firmGroups = (): SettingGroup[] => [
         ]),
       ]),
       section('users', 'Comptes utilisateurs', 'Équipe Legarec, accès des créanciers et invitations', 'users', '', 'neutral'),
-      section(
-        'roles',
-        'Rôles et permissions',
-        'Qui peut faire quoi',
-        'shield',
-        '5 rôles',
-        'neutral',
-        [],
-        [
-          table(
-            'permissions',
-            'Rôles et permissions',
-            'Directeur, Responsable du recouvrement et Développeur sont des rôles uniques. « Par délégation » : droit du Directeur, actif tant que la délégation n’est pas retirée.',
-            ['Action', 'Développeur', 'Directeur', 'Responsable du recouvrement', 'Gestionnaire de créances'],
-            [
-              ['Configuration technique (API, e-mails, boîtes OVH, journaux)', 'Par délégation', 'Oui', 'Non', 'Non'],
-              ['Paramètres du cabinet et seuil des échéanciers', 'Non', 'Oui', 'Par délégation', 'Non'],
-              ['Inviter, désactiver ou changer le rôle d’un compte', 'Support des comptes', 'Oui', 'Par délégation', 'Non'],
-              ['Voir les tableaux de bord globaux (CA, taux de recouvrement)', 'Non', 'Oui', 'Son équipe', 'Non'],
-              ['Voir les dossiers', 'Par délégation, en lecture seule (jamais ceux d’un Directeur)', 'Tous', 'Équipe et sans gestionnaire', 'Ses dossiers'],
-              ['Gérer les créanciers (clients)', 'Lecture, par délégation', 'Oui', 'Oui', 'Lecture'],
-              ['Affecter les dossiers aux gestionnaires', 'Par délégation', 'Oui', 'Par délégation', 'Non'],
-              ['Valider un échéancier, une remise ou un abandon de créance', 'Non', 'Ses dossiers', 'Oui', 'Non'],
-              ['Traiter un dossier (relances, notes, appels)', 'Non', 'Ses dossiers', 'Ses dossiers et ceux de l’équipe', 'Ses dossiers'],
-              ['Proposer un échéancier', 'Non', 'Ses dossiers', 'Oui', 'Oui'],
-              ['Valider les modèles de documents', 'Non', 'Oui', 'Par délégation', 'Non'],
-              ['Facturation et reversements', 'Par délégation', 'Oui', 'Par délégation', 'Non'],
-              ['Registre des données personnelles (RGPD)', 'Par délégation', 'Oui', 'Par délégation', 'Non'],
-              ['Effacer les données d’un débiteur (RGPD)', 'Non', 'Oui', 'Non', 'Non'],
-              ['Exporter les données', 'Non', 'Oui', 'Oui', 'Non'],
-            ],
-          ),
-        ],
-        ['Les créanciers se connectent sur partenaires.legarec.fr et ne voient que leurs propres dossiers.'],
-      ),
+      // The matrix itself is in permissions.ts (13/12/2026): grouped by theme for the page, flat here.
+      section('roles', 'Rôles et permissions', 'Qui peut faire quoi', 'shield', '5 rôles', 'neutral', [], [permissionsTable()], [CREDITOR_NOTE]),
       section('kit', 'Kit média', 'Logos et couleurs à télécharger ou à partager par URL', 'image', '12 logos, 4 couleurs', 'neutral'),
     ],
   },
@@ -169,21 +137,29 @@ export const firmGroups = (): SettingGroup[] => [
         ]),
       ]),
       section('regles', 'Règles et validations', 'Frais, pénalités, seuils de validation', 'scale', '3 validations obligatoires', 'neutral', [
-        block('fees', 'Frais et pénalités', 'Appliqués automatiquement aux créances entre professionnels, jamais à un particulier.', [
-          value(
-            'indemnity',
-            'Indemnité forfaitaire',
-            '40 € par facture impayée (article L441-10 du Code de commerce)',
-            '40 € par facture',
-            'Active',
-            'success',
-          ),
-          select('interest', 'Intérêts de retard', 'Taux appliqué par défaut si le contrat du créancier n’en prévoit pas', [
-            'Taux BCE majoré de 10 points',
-            'Taux prévu au contrat du créancier',
-            'Aucun',
-          ]),
-        ]),
+        // The 40 € between professionals only, never for an individual, who owes only interest at the legal rate after the formal
+        // notice (13/12/2026, questions 62 and 98; `indemnities` and `interest` of apps/api/src/modules/payments/money.ts).
+        block(
+          'fees',
+          'Frais et pénalités',
+          'Calculés automatiquement sur chaque créance. Un particulier ne doit jamais l’indemnité forfaitaire, et des intérêts seulement après sa mise en demeure.',
+          [
+            value(
+              'indemnity',
+              'Indemnité forfaitaire',
+              'Uniquement sur les créances entre professionnels (entrepreneur individuel compris), jamais pour un particulier : 40 € par facture impayée (article L441-10 du Code de commerce)',
+              '40 € par facture, entre professionnels',
+              'Active',
+              'success',
+            ),
+            select(
+              'interest',
+              'Intérêts de retard',
+              'Entre professionnels, taux appliqué si le contrat du créancier n’en prévoit pas. Un particulier : taux légal, à partir de sa mise en demeure',
+              ['Taux BCE majoré de 10 points', 'Taux prévu au contrat du créancier', 'Aucun'],
+            ),
+          ],
+        ),
         block('approvals', 'Validations', 'Actions qui nécessitent l’accord d’un Responsable du recouvrement ou du Directeur.', [
           sw(
             'r1',
@@ -836,8 +812,8 @@ export const PBX_URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](
 const HOURS_FIELDS = CONTACT_DAYS.flatMap(([key]) => [`call-${key}`, `send-${key}`]);
 
 /**
- * The monthly budget of the assistant (Paramètres › Assistant IA), « 40 € » or « 12,50 € », in millionths of a euro; null when
- * it is not an amount. The same reading for the screen, the simulations and the API.
+ * The monthly budget of the assistant (Paramètres › Assistant IA), « 40 € », « 12.50 € » or « 12,50 € », in millionths of a
+ * euro; null when it is not an amount. The same reading for the screen, the simulations and the API.
  */
 export function aiBudgetMicro(text: string): number | null {
   const found = /^(\d{1,5})(?:[,.](\d{1,2}))?$/u.exec(text.replace(/[\s\u00a0\u202f€]/gu, ''));

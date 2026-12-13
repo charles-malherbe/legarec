@@ -308,7 +308,7 @@ describe('an invoice typed by hand (question 298)', () => {
     { label: 'Frais de greffe', quantity: 2, unitPrice: 1_501 },
     { label: 'Signification', quantity: 1, unitPrice: 8_967 },
   ];
-  // 30,02 + 89,67 = 119,69 € before tax; VAT rounded on the total: 23,94 €.
+  // 30.02 + 89.67 = 119.69 € before tax; VAT rounded on the total: 23.94 €.
   const gross = 11_969 + 2_394;
   const invoice = (clientId: string, change: Record<string, unknown> = {}) => ({
     type: 'INVOICE',
@@ -370,7 +370,7 @@ describe('an invoice typed by hand (question 298)', () => {
     expect(data.documents.find((item) => item.id === id)).toMatchObject({
       number: next,
       client: 'Imprimerie Rivaud',
-      subject: 'Signification · Frais de greffe (2 × 15,01 €)',
+      subject: 'Signification · Frais de greffe (2 × 15.01 €)',
       date: today(),
       dueOn: after(today(), 30),
       amount: gross,
@@ -382,7 +382,7 @@ describe('an invoice typed by hand (question 298)', () => {
     // Each line its VAT, the last one taking what the rounding leaves: the total is that of the screen.
     expect(await rows('SELECT label, net_cents::int AS net, vat_cents::int AS vat FROM billing_lines WHERE document_id = $1 ORDER BY net_cents', [id])).toEqual(
       [
-        { label: 'Frais de greffe (2 × 15,01 €)', net: 3_002, vat: 600 },
+        { label: 'Frais de greffe (2 × 15.01 €)', net: 3_002, vat: 600 },
         { label: 'Signification', net: 8_967, vat: 1_794 },
       ],
     );

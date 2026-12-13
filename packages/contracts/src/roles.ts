@@ -18,8 +18,8 @@ export const UNIQUE_ROLES: readonly Role[] = ['COLLECTION_MANAGER'];
 /**
  * The two delegations of the Director (04/12/2026): technical, to the Developer; administrative, to the Developer and to
  * the manager. Both holders get the same administrative delegation (question 275, 07/12/2026): the team, the settings of
- * the firm, the templates, the interest rates, the creditors, the billing and the GDPR. The Developer reads with it the
- * cases of the manager's scope, never those of a Director, and acts on none; without it, they read no case.
+ * the firm, the templates, the interest rates, the creditors, the billing and the GDPR. The Developer reads and handles
+ * with it the cases of the manager's scope, never those of a Director (question 410, 11/12/2026); without it, no case.
  */
 export const delegation = z.enum(['TECHNICAL', 'ADMINISTRATIVE']);
 export type Delegation = z.infer<typeof delegation>;

@@ -125,12 +125,14 @@ describe('Mon compte', () => {
   it('keeps the display chosen', async () => {
     const browser = await signedIn((await newAccount(test)).email);
     expect((await browser.session()).body).toMatchObject({ preferences: { display: STANDARD_DISPLAY, displayChosen: false } });
-    const display = { ...LOW_VISION_PRESET, textSize: 200 };
+    const display = { ...LOW_VISION_PRESET, textSize: 140 };
     const chosen = { theme: 'dark', density: 'compact', display, menuCollapsed: true, menuClosedGroups: ['rec', 'doc'] };
     expect((await browser.change('/auth/preferences', chosen)).status).toBe(204);
     expect((await browser.session()).body).toMatchObject({ preferences: { ...chosen, displayChosen: true } });
     expect((await browser.change('/auth/preferences', { ...chosen, theme: 'pink' })).status).toBe(422);
     expect((await browser.change('/auth/preferences', { ...chosen, display: { ...display, textSize: 300 } })).status).toBe(422);
+    // 125, 175 and 200 % until 13/12/2026: refused now, as the database would refuse them.
+    expect((await browser.change('/auth/preferences', { ...chosen, display: { ...display, textSize: 175 } })).status).toBe(422);
     expect((await browser.change('/auth/preferences', { ...chosen, display: { ...display, other: true } })).status).toBe(422);
     // Groups by their key only, never a text of the page.
     expect((await browser.change('/auth/preferences', { ...chosen, menuClosedGroups: ['Dossier Bâtiplus'] })).status).toBe(422);

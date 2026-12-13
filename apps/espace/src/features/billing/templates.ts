@@ -22,8 +22,8 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
         hint: 'Commission sur les sommes recouvrées, déduite du reversement',
         lines: [
           // An example (the commission invoice is issued by the remittance, never here), of the month before.
-          line(`Commission de recouvrement · 8 % de 62 180,00 € encaissés en ${monthText(todayInParis(), -1)}`, '1', '4974,40'),
-          line('Frais d’ouverture de dossier · nouveaux débiteurs', '3', '15,00'),
+          line(`Commission de recouvrement · 8 % de 62 180.00 € encaissés en ${monthText(todayInParis(), -1)}`, '1', '4974.40'),
+          line('Frais d’ouverture de dossier · nouveaux débiteurs', '3', '15.00'),
         ],
       },
       {
@@ -31,15 +31,15 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
         label: 'Refacturation de frais de procédure',
         hint: 'Frais de commissaire de justice et de greffe avancés',
         lines: [
-          line('Frais de commissaire de justice · signification (Charpentes Bellet)', '1', '89,67'),
-          line('Frais de greffe · requête en injonction de payer', '1', '35,21'),
+          line('Frais de commissaire de justice · signification (Charpentes Bellet)', '1', '89.67'),
+          line('Frais de greffe · requête en injonction de payer', '1', '35.21'),
         ],
       },
       {
         id: 'forfait',
         label: 'Facture forfaitaire',
         hint: 'Mise en place ou traitement spécifique',
-        lines: [line('Mise en place du portefeuille et import des factures depuis l’ERP', '1', '450,00')],
+        lines: [line('Mise en place du portefeuille et import des factures depuis l’ERP', '1', '450.00')],
       },
     ],
   },
@@ -54,19 +54,19 @@ export const TYPES: Record<BillingType, { label: string; hint: string; issue: st
         id: 'amiable',
         label: 'Devis recouvrement amiable',
         hint: 'Commission et frais de dossier',
-        lines: [line('Frais d’ouverture de dossier', '40', '15,00'), line('Commission de 8 % sur encaissements (estimation sur 120 000 €)', '1', '9600,00')],
+        lines: [line('Frais d’ouverture de dossier', '40', '15.00'), line('Commission de 8 % sur encaissements (estimation sur 120 000 €)', '1', '9600.00')],
       },
       {
         id: 'judiciaire',
         label: 'Devis recouvrement judiciaire',
         hint: 'Honoraires et frais de procédure estimés',
-        lines: [line('Honoraires · procédure d’injonction de payer', '1', '350,00'), line('Frais de commissaire de justice (estimation)', '1', '180,00')],
+        lines: [line('Honoraires · procédure d’injonction de payer', '1', '350.00'), line('Frais de commissaire de justice (estimation)', '1', '180.00')],
       },
       {
         id: 'audit',
         label: 'Devis audit de portefeuille',
         hint: 'Analyse des créances avant mandat',
-        lines: [line('Audit de portefeuille · jusqu’à 500 factures', '1', '1200,00')],
+        lines: [line('Audit de portefeuille · jusqu’à 500 factures', '1', '1200.00')],
       },
     ],
   },

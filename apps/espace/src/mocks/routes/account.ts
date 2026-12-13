@@ -37,7 +37,7 @@ const seed = (session: Session): AccountData => ({
   dailySummary: true,
   quietHours: true,
   personalMobile: '',
-  unlockCode: { set: false, since: null },
+  unlockCode: state.unlockCodes.has(session.userId) ? { set: true, since: '2026-12-12' } : { set: false, since: null },
 });
 const KINDS: Record<string, Delegation> = { technical: 'TECHNICAL', administrative: 'ADMINISTRATIVE' };
 const accounts = new Map<string, AccountData>();
@@ -114,8 +114,10 @@ export const accountHandlers = [
   http.put(
     '/api/account/unlock-code',
     guarded<Info>(staff, async ({ request }, session) => {
-      if (!unlockCodeBody.safeParse(await request.json()).success) return HttpResponse.json({ code: 'INVALID', fields: ['code'] }, { status: 422 });
+      const given = unlockCodeBody.safeParse(await request.json());
+      if (!given.success) return HttpResponse.json({ code: 'INVALID', fields: ['code'] }, { status: 422 });
       own(session).unlockCode = { set: true, since: '2026-12-12' };
+      state.unlockCodes.set(session.userId, given.data.code);
       return done();
     }),
   ),
@@ -123,6 +125,7 @@ export const accountHandlers = [
     '/api/account/unlock-code',
     guarded(staff, (_info, session) => {
       own(session).unlockCode = { set: false, since: null };
+      state.unlockCodes.delete(session.userId);
       return done();
     }),
   ),

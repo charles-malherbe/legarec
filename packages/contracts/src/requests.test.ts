@@ -465,7 +465,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ...auth,
     'PUT /auth/preferences': [
       { theme: 'dark', display: STANDARD_DISPLAY },
-      { theme: 'system', display: { ...LOW_VISION_PRESET, textSize: 200 } },
+      { theme: 'system', display: { ...LOW_VISION_PRESET, textSize: 140 } },
     ],
     'POST /portal/plans/:id/decision': [
       { accepted: true, reason: '' },

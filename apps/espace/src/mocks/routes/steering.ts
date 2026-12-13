@@ -16,6 +16,7 @@ import {
   billingTotals,
   COMMERCIAL_SUBJECTS,
   commercialStatus,
+  formatCents,
   type CommercialRead,
   CONTRACT_TEMPLATES,
   MANUAL_INVOICE_TEMPLATES,
@@ -40,11 +41,11 @@ import {
   reportCommentQuery,
   reportPdfBody,
   type reportComment,
-  reportsCsv,
+  reportsBlocks,
   reportsExportQuery,
   scheduledReportBody,
   scheduledReportMeta,
-  teamCsv,
+  teamBlocks,
   type reportsData,
   type TeamFigures,
   type teamData,
@@ -56,7 +57,7 @@ import { personalMobileOf } from './account';
 import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
 import { audit } from '../audit';
-import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { exportResponse, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { addMailboxRequest, closeMailboxRequestOf } from '../mailboxRequests';
 import { state } from '../state';
 import { mayRead } from '../visibility';
@@ -212,7 +213,8 @@ const PERIODS = {
     text: 'Année 2026 (au 21/11)',
     kpis: [
       k('Recouvré', '1 578 000 €', '▲ 18 % vs 2025'),
-      k('Nouvelles créances confiées', '2,18 M€', '1 108 factures', 'neutral'),
+      // « 2,18 M€ » in the mock-up: written as the API writes it, by the shared formatter (decimal point, 13/12/2026).
+      k('Nouvelles créances confiées', formatCents(218_000_000, { decimals: 'never' }), '1 108 factures', 'neutral'),
       k('Taux de recouvrement', '55 %', '▲ 4 pts'),
       k('Irrécouvrable', '38 200 €', '▲ 2 dossiers', 'bad'),
     ],
@@ -993,8 +995,8 @@ export const steeringHandlers = [
     '/api/reports/export',
     guarded<Info>(staffWithCases, ({ request }, session) => {
       const { period } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
-      audit(session, 'Export CSV des rapports');
-      return csvFile(reportsCsv(reportsOf(session), period), 'rapports');
+      audit(session, 'Export des rapports');
+      return exportResponse(reportsBlocks(reportsOf(session), period), 'rapports', request);
     }),
   ),
   // « Générer le PDF » (question 272): written at once here; the API has the worker write it, read once.
@@ -1181,8 +1183,8 @@ export const steeringHandlers = [
     '/api/team/export',
     guarded<Info>(steers, ({ request }, session) => {
       const data = teamOf(new URL(request.url).searchParams.get('period') ?? 'day');
-      audit(session, `Export CSV de l’équipe : ${data.agents.length} collaborateurs`);
-      return csvFile(teamCsv(data), 'equipe');
+      audit(session, `Export de l’équipe : ${data.agents.length} collaborateurs`);
+      return exportResponse(teamBlocks(data), 'equipe', request);
     }),
   ),
   http.get(

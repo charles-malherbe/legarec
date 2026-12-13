@@ -16,7 +16,7 @@ const ON = {
   AI_PRICE_INPUT: '1',
   AI_PRICE_OUTPUT: '2',
 };
-const DRAFT = "Bonjour, merci pour votre message. Nous étudions votre demande et revenons vers vous rapidement.";
+const DRAFT = 'Bonjour, merci pour votre message. Nous étudions votre demande et revenons vers vous rapidement.';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -124,7 +124,14 @@ describe('the draft of an answer to an SMS (question 376)', () => {
     // Read by the Director, who does not act on the case: the draft is shown, none may be asked.
     expect((await thread(conversation, 'director'))?.ai).toEqual({ draft: DRAFT, draftable: false });
     expect(await journal(exchange)).toEqual([
-      { feature: 'SMS_DRAFT', outcome: 'SUGGESTED', decision: 'PENDING', model: 'modele-avance', prompt_version: 'brouillon-sms-v1', asked_by: test.s.officerA },
+      {
+        feature: 'SMS_DRAFT',
+        outcome: 'SUGGESTED',
+        decision: 'PENDING',
+        model: 'modele-avance',
+        prompt_version: 'brouillon-sms-v2',
+        asked_by: test.s.officerA,
+      },
     ]);
     // Already written for this SMS: no second call.
     expect(await ask(conversation)).toBe(204);
@@ -143,7 +150,11 @@ describe('the draft of an answer to an SMS (question 376)', () => {
   });
 
   it('shows nothing of a proposal that holds an access code or breaks a guard, and asks no other one for that SMS', async () => {
-    for (const text of [`Bonjour, votre code d'acces est ${code}.`, 'Bonjour, votre code est KXPM.', 'Bonjour, sans paiement nous previendrons votre employeur.']) {
+    for (const text of [
+      `Bonjour, votre code d'acces est ${code}.`,
+      'Bonjour, votre code est KXPM.',
+      'Bonjour, sans paiement nous previendrons votre employeur.',
+    ]) {
       drafting = () => JSON.stringify({ text });
       const { conversation, exchange } = await receive('Je ne retrouve plus mon code.');
       expect(await ask(conversation)).toBe(204);

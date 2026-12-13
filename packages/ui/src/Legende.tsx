@@ -4,8 +4,8 @@ import css from './Legende.module.css';
 export interface LegendeProps {
   /** A short heading, such as « Comment lire ces chiffres ». */
   title?: string;
-  /** One line per notion: the term in bold, then what it means. */
-  items: { term: string; text: ReactNode }[];
+  /** One line per notion: the term in bold, then what it means; `mark`, the term as the page draws it (a `Droit`…). */
+  items: { term: string; text: ReactNode; mark?: ReactNode }[];
   /** A closing sentence under the list. */
   note?: ReactNode;
 }
@@ -21,7 +21,7 @@ export function Legende({ title, items, note }: LegendeProps) {
       <dl className={css.list}>
         {items.map((item) => (
           <div key={item.term} className={css.row}>
-            <dt>{item.term}</dt>
+            <dt>{item.mark ?? item.term}</dt>
             <dd>{item.text}</dd>
           </div>
         ))}

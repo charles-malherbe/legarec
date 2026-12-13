@@ -280,8 +280,8 @@ describe('a batch of remittances', () => {
     expect(message.html).toContain('Avis Delta');
     expect(message.html).toContain(`${test.config.PARTNER_PORTAL_URL}/reversements`);
     // 1 000 € collected, 80 € and 50 € of opening before tax, 20 % of tax.
-    expect(message.html).toMatch(/1\s000,00\s€/u);
-    expect(message.html).toMatch(/156,00\s€/u);
+    expect(message.html).toMatch(/1\s000\.00\s€/u);
+    expect(message.html).toMatch(/156\.00\s€/u);
     expect(message.html).not.toContain(ref);
     expect(message.html).not.toContain('Débiteur');
   });

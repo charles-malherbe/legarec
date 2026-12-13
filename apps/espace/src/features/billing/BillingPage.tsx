@@ -110,7 +110,7 @@ const ANSWERS: Record<Answer, { label: string; day: string; status: string }> = 
 };
 /** « brouillon de facture », « de devis », « de contrat ». */
 const draftOf = (type: BillingType) => `de ${TYPES[type].label.toLowerCase()}`;
-/** Typed amount, as the field shows it: « 1 200,50 ». */
+/** Typed amount, as the field shows it: « 1 200.50 » (decimal point, 13/12/2026). */
 const typedAmount = (cents: number) => formatCents(cents, { decimals: 'always' }).replace(/\s?€$/u, '');
 
 type Copy = { client: string; subject: string; amount: number | null };
@@ -599,7 +599,7 @@ function DocumentCreator({
       ? resume.lines.map((line) => ({ label: line.label, quantity: String(line.quantity).replace('.', ','), unitPrice: typedAmount(line.unitPrice) }))
       : // The list only holds the total with VAT: the copy starts from the amount before VAT.
         copy?.amount
-        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', ',') }]
+        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2) }]
         : template.lines,
   );
   const [draftId, setDraftId] = useState<string | null>(resume?.id ?? null);
@@ -810,7 +810,7 @@ function DocumentCreator({
                     suffix="€"
                     value={line.unitPrice}
                     onChange={(unitPrice) => update(index, { unitPrice: unitPrice.replace(/[^\d,.\s]/gu, '') })}
-                    // « 1200,5 » is written as an amount: « 1 200,50 ».
+                    // « 1200,5 » or « 1200.5 » is written as an amount: « 1 200.50 ».
                     onBlur={() => {
                       const cents = parseCents(line.unitPrice);
                       if (cents !== null) update(index, { unitPrice: formatCents(cents, { decimals: 'always' }).replace(/\s?€$/u, '') });

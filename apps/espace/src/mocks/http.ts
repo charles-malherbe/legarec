@@ -1,4 +1,4 @@
-import { CSV_TYPE, exportFileName, holdsDelegation, type Session } from '@legarec/contracts';
+import { exportFormat, exportOf, holdsDelegation, type Block, type ExportList, type Session } from '@legarec/contracts';
 import { HttpResponse } from 'msw';
 import { currentSession } from './state';
 
@@ -6,14 +6,12 @@ export const unauthorized = () => HttpResponse.json({ code: 'UNAUTHORIZED' }, { 
 export const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN' }, { status: 403 });
 export const notFound = () => HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 });
 export const done = () => new HttpResponse(null, { status: 204 });
-/** An export, as the API gives it: a CSV under a neutral name (`packages/contracts`, `toCsv`). */
-export const csvFile = (text: string, list: Parameters<typeof exportFileName>[0]) =>
-  new HttpResponse(text, {
-    headers: {
-      'content-type': CSV_TYPE,
-      'content-disposition': `attachment; filename="${exportFileName(list, new Date().toISOString().slice(0, 10))}"`,
-    },
-  });
+/** An export in the format the request asks for, Excel by default (13/12/2026), as the API gives it. */
+export function exportResponse(blocks: Block[], list: ExportList, request: Request) {
+  const format = exportFormat.parse(new URL(request.url).searchParams.get('format') ?? undefined);
+  const { bytes, type, name } = exportOf(blocks, list, new Date().toISOString().slice(0, 10), format);
+  return new HttpResponse(bytes, { headers: { 'content-type': type, 'content-disposition': `attachment; filename="${name}"` } });
+}
 
 /** Wraps a handler so that it only runs for a signed-in user allowed by `allow`. */
 export function guarded<Info extends { request: Request }>(

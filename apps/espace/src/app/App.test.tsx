@@ -535,8 +535,13 @@ describe('tabs in the address', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Mon compte' })).getByRole('link', { name: /^Sécurité et connexion/ }));
-    expect(await screen.findByRole('tab', { name: 'Sécurité et connexion' })).toHaveAttribute('aria-selected', 'true');
+    // Only « Mon profil » in the menu since 13/12/2026: Sécurité et connexion, Notifications and Préférences are tabs.
+    const links = within(screen.getByRole('navigation', { name: 'Mon compte' })).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Mon profil']);
+    expect(screen.queryByRole('link', { name: /Tous les réglages d’affichage/ })).toBeNull();
+    await userEvent.click(links[0]!);
+    expect(await screen.findByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Sécurité et connexion' }));
     expect(await screen.findByText('Sessions actives')).toBeVisible();
     // Already on the page: the link still moves to its tab.
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
@@ -631,13 +636,30 @@ describe('search', () => {
   it('opens the case of an invoice found on its invoices', async () => {
     setAccount('cl');
     // As the API answers: the simulation finds no invoice.
-    const found = { id: 'f:1', kind: 'INVOICE', title: 'F-2026-0712', sub: 'Bâtiplus SAS · Matériaux Delta · 18 600,00 €', initials: 'BS' };
+    const found = { id: 'f:1', kind: 'INVOICE', title: 'F-2026-0712', sub: 'Bâtiplus SAS · Matériaux Delta · 18 600.00 €', initials: 'BS' };
     server.use(http.post('/api/search', () => HttpResponse.json([{ ...found, href: '/debiteurs/demo?onglet=factures' }])));
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await openFromSearch('F-2026-0712', /^F-2026-0712/);
     expect(await screen.findByRole('heading', { level: 1, name: 'Bâtiplus SAS' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Factures/ })).toHaveAttribute('aria-selected', 'true');
+  });
+  it('says when the API did not answer, rather than « Aucun résultat », and asks again (13/12/2026)', async () => {
+    setAccount('cl');
+    // The question and its second try fail; « Réessayer » asks once more, and the simulation answers.
+    let failures = 2;
+    server.use(http.post('/api/search', () => (failures-- > 0 ? HttpResponse.json({ code: 'INTERNAL' }, { status: 500 }) : undefined)));
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'helio');
+    const palette = screen.getByRole('dialog', { name: 'Rechercher dans Legarec' });
+    expect(await within(palette).findByRole('alert')).toHaveTextContent('le serveur n’a pas répondu');
+    expect(within(palette).queryByText(/Aucun résultat/)).toBeNull();
+    await userEvent.click(within(palette).getByRole('button', { name: 'Réessayer' }));
+    expect(await within(palette).findByRole('option', { name: /^Groupe Hélio/ })).toBeVisible();
+    expect(within(palette).queryByRole('alert')).toBeNull();
+    expect(within(palette).getByRole('status')).toHaveTextContent(/^\d+ résultats?$/u);
   });
 });
 

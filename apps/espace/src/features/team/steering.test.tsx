@@ -468,7 +468,7 @@ describe('what the API answers before the telephony', () => {
       name: 'Hugo Benali',
       roleLabel: 'Gestionnaire de créances',
       scope: 'Médiatel',
-      book: '2 débiteurs · 1 500,00 €',
+      book: '2 débiteurs · 1 500.00 €',
       cashed: 123400,
       presence: 'AWAY',
       status: '—',
@@ -487,7 +487,7 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json({ agents: [agent], calls: [], callsTotal: 0, alerts: [], telephony: false })));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts, appels et promesses s’afficheront avec 3CX/)).toBeVisible();
-    expect(screen.getAllByText('2 débiteurs · 1 500,00 €')).not.toHaveLength(0);
+    expect(screen.getAllByText('2 débiteurs · 1 500.00 €')).not.toHaveLength(0);
     expect(screen.getAllByText(/^1\s234\s€$/u).length).toBeGreaterThan(0);
     // Nothing the telephony alone knows: no presence, no goal, no promise kept, no duration, no call.
     for (const text of [
@@ -523,7 +523,7 @@ describe('what the API answers before the telephony', () => {
       name: 'Hugo Benali',
       roleLabel: 'Gestionnaire de créances',
       scope: 'Médiatel',
-      book: '2 débiteurs · 1 500,00 €',
+      book: '2 débiteurs · 1 500.00 €',
       cashed: 1_000_000,
       presence: 'AWAY',
       status: '—',
@@ -681,7 +681,7 @@ describe('what the API answers before the telephony', () => {
     server.events.removeAllListeners();
   });
   it('shows no scheduled report nor what it does not know', async () => {
-    const report = { text: 'Année 2026 (au 26/11)', kpis: [{ label: 'Recouvré', value: '600,00 €', delta: '2 paiements', tone: 'neutral' }], bars: [] };
+    const report = { text: 'Année 2026 (au 26/11)', kpis: [{ label: 'Recouvré', value: '600.00 €', delta: '2 paiements', tone: 'neutral' }], bars: [] };
     server.use(
       http.get('/api/reports', () =>
         HttpResponse.json({

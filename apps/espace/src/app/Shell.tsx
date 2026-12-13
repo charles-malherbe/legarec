@@ -153,6 +153,8 @@ const PAGES: [string, string][] = [
   ['/compte', 'Mon compte'],
 ];
 const GROUP_LABEL = { DEBTOR: 'Débiteurs', CREDITOR: 'Créanciers', INVOICE: 'Factures' } as const;
+/** The mark of each result in the search: its colour, or its icon (13/12/2026). */
+const HIT_KIND = { DEBTOR: 'debtor', CREDITOR: 'creditor', INVOICE: 'invoice' } as const;
 const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/rapports', [{ label: 'Pilotage' }, { label: 'Rapports' }]],
   ['/notifications', [{ label: 'Compte' }, { label: 'Notifications' }]],
@@ -244,7 +246,12 @@ export function Shell() {
     queryFn: () => api(shellData, '/shell', { background: client.getQueryData(['shell']) !== undefined }),
     refetchInterval: SHELL_EVERY,
   });
-  const { data: hits = [], isFetching: searchingApi } = useQuery({
+  const {
+    data: hits = [],
+    isFetching: searchingApi,
+    isError: searchFailed,
+    refetch: searchAgain,
+  } = useQuery({
     queryKey: ['search', debounced],
     queryFn: () => api(z.array(searchHit), '/search', { method: 'POST', body: { query: debounced } }),
     enabled: debounced.length > 0,
@@ -419,9 +426,9 @@ export function Shell() {
   // Before anything is typed, the last cases opened; then what the API finds.
   const caseHits = typed
     ? debounced
-      ? hits.map((hit) => ({ ...hit, group: GROUP_LABEL[hit.kind] }))
+      ? hits.map((hit) => ({ ...hit, group: GROUP_LABEL[hit.kind], kind: HIT_KIND[hit.kind] }))
       : []
-    : (shell?.recentCases ?? []).map((hit) => ({ ...hit, id: `recent:${hit.id}`, group: 'Dossiers récents' }));
+    : (shell?.recentCases ?? []).map((hit) => ({ ...hit, id: `recent:${hit.id}`, group: 'Dossiers récents', kind: HIT_KIND[hit.kind] }));
 
   return (
     <div className={css.root} data-density={user.preferences.density}>
@@ -453,6 +460,9 @@ export function Shell() {
             onOpen: (hit) => void navigate(hit.href),
             // While the API is asked, « Recherche… » rather than « Aucun résultat ».
             loading: typed.length > 0 && (debounced !== typed || searchingApi),
+            // It did not answer: said, with « Réessayer », rather than « Aucun résultat » (13/12/2026).
+            error: typed.length > 0 && debounced === typed && searchFailed,
+            onRetry: () => void searchAgain(),
             hits: [
               ...caseHits,
               ...actionHits.map((item) => ({
@@ -462,6 +472,7 @@ export function Shell() {
                 sub: pending(item.href) ? 'Action · bientôt disponible' : 'Action',
                 href: item.href,
                 initials: '+',
+                kind: 'action' as const,
               })),
               ...pageHits.map(([href, label]) => ({
                 id: `page:${href}`,
@@ -470,6 +481,7 @@ export function Shell() {
                 sub: pending(href) ? 'Page · bientôt disponible' : 'Page',
                 href,
                 initials: '→',
+                kind: 'page' as const,
               })),
               ...sectionHits.map((item) => ({
                 id: `section:${item.href}`,
@@ -478,6 +490,7 @@ export function Shell() {
                 sub: item.sub,
                 href: item.href,
                 initials: '⚙',
+                kind: 'setting' as const,
               })),
               ...helpHits.map((item) => ({
                 id: `help:${item.slug}`,
@@ -486,6 +499,7 @@ export function Shell() {
                 sub: item.summary,
                 href: `/aide/${item.slug}`,
                 initials: '?',
+                kind: 'help' as const,
               })),
             ],
           }}
@@ -497,15 +511,10 @@ export function Shell() {
             onRead: (id) => void read([id]),
             onReadAll: () => void read((shell?.notifications ?? []).map((item) => item.id)),
           }}
-          accountLinks={[
-            { label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' },
-            { label: 'Sécurité et connexion', href: '/compte?onglet=securite', icon: 'shield', hint: '2FA' },
-            { label: 'Préférences de notification', href: '/compte?onglet=notifications', icon: 'bell' },
-          ]}
+          accountLinks={[{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }]}
           display={{
             value: { theme: user.preferences.theme, display: user.preferences.display },
             onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
-            href: '/compte?onglet=preferences',
           }}
           delegation={
             acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))

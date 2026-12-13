@@ -97,13 +97,13 @@ export function useUnlock() {
       return { ok: false, ...(body?.attemptsLeft === undefined ? {} : { attemptsLeft: body.attemptsLeft }) };
     }
   };
-  // « Changer d'utilisateur »: a real sign-out.
-  const switchUser = async () => {
+  // « Se déconnecter » and « Code oublié ? »: a real sign-out.
+  const leave = async () => {
     await signOut();
     client.clear();
     client.setQueryData(SESSION_KEY, null);
   };
-  return { unlock, switchUser: () => void switchUser() };
+  return { unlock, signOut: () => void leave() };
 }
 
 /** Whoever the screen was opened for, until it is closed: never the gap between two sessions. */

@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { XLSX_TYPE } from '@legarec/contracts';
+import { unzipSync } from 'fflate';
 import { startApp, type TestApp } from '../../../test/app';
 
 /** Exports of the lists (tableau de bord, Débiteurs, Rapports, Équipe): what the list shows to whoever asks, nothing more. */
@@ -16,7 +18,7 @@ beforeAll(async () => {
 afterAll(() => test.stop());
 
 const decode = (body: unknown) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(body as Uint8Array);
-const exportCases = (as: string, body: unknown = { query: '' }, filters = 'creditor=all&status=all&officer=all') =>
+const exportCases = (as: string, body: unknown = { query: '' }, filters = 'creditor=all&status=all&officer=all&format=csv') =>
   test.call('POST', `/staff/cases/export?${filters}`, { as, body });
 const lastAudit = async (action: string) =>
   (
@@ -72,7 +74,7 @@ describe('tableau de bord, Rapports, Équipe, journal de l’IA', () => {
     ['/staff/reports/export?creditor=all&period=quarter', 'rapports', 'REPORTS_EXPORTED', ['director', 'manager', 'officerA']],
     ['/staff/team/export?period=week', 'equipe', 'TEAM_EXPORTED', ['director', 'manager']],
     ['/staff/ai/journal/export', 'journal-ia', 'AI_JOURNAL_EXPORTED', ['director', 'developer']],
-  ] as const)('%s: a CSV for whoever reads the list, written in the audit log', async (path, name, action, allowed) => {
+  ] as const)('%s: an Excel file for whoever reads the list, written in the audit log', async (path, name, action, allowed) => {
     for (const as of ['director', 'manager', 'officerA', 'developer', 'partnerA']) {
       const answer = await test.call('GET', path, { as });
       if (!(allowed as readonly string[]).includes(as)) {
@@ -80,8 +82,9 @@ describe('tableau de bord, Rapports, Équipe, journal de l’IA', () => {
         continue;
       }
       expect(answer.status, as).toBe(200);
-      expect(answer.headers.get('content-disposition')).toMatch(new RegExp(`^attachment; filename="${name}-\\d{4}-\\d{2}-\\d{2}\\.csv"$`, 'u'));
-      expect(decode(answer.body).startsWith('﻿')).toBe(true);
+      expect(answer.headers.get('content-disposition')).toMatch(new RegExp(`^attachment; filename="${name}-\\d{4}-\\d{2}-\\d{2}\\.xlsx"$`, 'u'));
+      expect(answer.headers.get('content-type')).toBe(XLSX_TYPE);
+      expect(Object.keys(unzipSync(answer.body as Uint8Array))).toContain('xl/worksheets/sheet1.xml');
       expect((await lastAudit(action))?.actor_id).toBe(test.s[as as 'director']);
     }
   });
@@ -90,10 +93,16 @@ describe('tableau de bord, Rapports, Équipe, journal de l’IA', () => {
     const names = await rows<{ id: string; name: string }>('SELECT id, name FROM creditors WHERE id = ANY ($1::uuid[])', [
       [test.s.creditorA, test.s.creditorB],
     ]);
-    const text = decode((await test.call('GET', '/staff/dashboard/export?creditor=all&period=month', { as: 'officerA' })).body);
+    const text = decode((await test.call('GET', '/staff/dashboard/export?creditor=all&period=month&format=csv', { as: 'officerA' })).body);
     const block = text.slice(text.indexOf('Créanciers'), text.indexOf('Débiteurs à suivre'));
     expect(block).toContain(names.find((row) => row.id === test.s.creditorA)!.name);
     expect(block).not.toContain(names.find((row) => row.id === test.s.creditorB)!.name);
+  });
+
+  it('gives the CSV with format=csv: UTF-8 with a BOM, under a neutral name', async () => {
+    const answer = await test.call('GET', '/staff/team/export?period=week&format=csv', { as: 'director' });
+    expect(answer.headers.get('content-disposition')).toMatch(/^attachment; filename="equipe-\d{4}-\d{2}-\d{2}\.csv"$/u);
+    expect(decode(answer.body).startsWith('\ufeff')).toBe(true);
   });
 
   it('refuses a period the screen does not have', async () => {

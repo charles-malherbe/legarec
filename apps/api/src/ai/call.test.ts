@@ -195,7 +195,7 @@ describe('the summary of a call', () => {
       outcome: 'SUGGESTED',
       decision: 'PENDING',
       model: 'transcription-test + modele-avance',
-      prompt_version: 'resume-appel-v1',
+      prompt_version: 'resume-appel-v2',
       asked_by: test.s.officerA,
     });
     expect(line?.call_id).toBeTruthy();

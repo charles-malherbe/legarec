@@ -152,18 +152,19 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
             </div>
           ) : (
             <>
-              {!data.canEdit && section !== 'users' && (
+              {/* Nothing to change on Comptes utilisateurs, which says its own rights, nor on Rôles et permissions. */}
+              {!data.canEdit && section !== 'users' && !(scope === 'firm' && section === 'roles') && (
                 <Alerte
                   tone="neutral"
                   icon="lock"
                   title="Lecture seule"
                   text={
                     scope === 'firm'
-                      ? 'Ces paramètres sont modifiés par le Directeur ou, par délégation, par le Responsable du recouvrement.'
+                      ? 'Ces paramètres sont modifiés par le Directeur ou, par délégation, par le Responsable du recouvrement ou le Développeur.'
                       : 'La configuration technique est modifiée par le Directeur ou, par délégation, par le Développeur.'
                   }
                   actionLabel="En savoir plus sur les rôles"
-                  actionHref="/aide"
+                  actionHref="/parametres/roles"
                 />
               )}
               <SectionBody key={`${scope}/${section}`} scope={scope} id={section} label={current.title} />

@@ -253,13 +253,13 @@ function Delegations() {
       />
       <Reglage
         label="Administrative (Développeur)"
-        description={`Développeur : ${fullName(data.developer.name)}. Comme celle du Responsable : équipe, paramètres du cabinet (hors identité et coordonnées bancaires), modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation, registre RGPD ; lecture des dossiers, sans aucune action, jamais ceux d’un Directeur.`}
+        description={`Développeur : ${fullName(data.developer.name)}. Comme celle du Responsable : équipe, paramètres du cabinet (hors identité et coordonnées bancaires), modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation, registre RGPD, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, traités comme le Responsable, jamais ceux d’un Directeur.`}
         checked={data.developer.administrative}
         onToggle={(next) => void set('developer/administrative', next)}
       />
       <Reglage
         label="Administrative (Responsable du recouvrement)"
-        description={`Responsable du recouvrement : ${fullName(data.manager.name)}. Facturation, reversements, modèles, invitations, paramètres du cabinet.`}
+        description={`Responsable du recouvrement : ${fullName(data.manager.name)}. Équipe, paramètres du cabinet (hors identité et coordonnées bancaires), modèles, taux d’intérêt, comptes bancaires des créanciers, facturation et reversements, registre RGPD, attribution des dossiers, rapport mensuel au créancier.`}
         checked={data.manager.administrative}
         onToggle={(next) => void set('manager/administrative', next)}
       />

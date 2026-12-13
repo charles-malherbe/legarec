@@ -68,7 +68,7 @@ describe('the mandate of a creditor, on its page', () => {
     ).toEqual({
       'Honoraires amiable': '8 % HT du recouvré',
       'Honoraires judiciaire': '12 % HT',
-      'Frais d’ouverture': '15,00 € HT par dossier',
+      'Frais d’ouverture': '15.00 € HT par dossier',
       'Échéancier sans accord': '≤ 6 mois',
       'Remise autorisée': '≤ 5 %',
       'Passage en contentieux': 'Sur accord écrit',

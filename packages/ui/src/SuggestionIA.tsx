@@ -8,6 +8,8 @@ export interface SuggestionIAProps extends LayoutProps {
   title: string;
   status?: 'proposed' | 'applied' | 'ignored';
   facts?: { k: string; v: string }[];
+  /** `regular` for facts written as sentences (Synthèse du dossier); `bold` for short values (amount, date, result). */
+  factWeight?: 'bold' | 'regular';
   applyLabel?: string;
   appliedText?: string;
   ignoredText?: string;
@@ -26,6 +28,7 @@ export function SuggestionIA({
   title,
   status = 'proposed',
   facts = [],
+  factWeight = 'bold',
   applyLabel = 'Appliquer',
   appliedText = 'Suggestion appliquée.',
   ignoredText = 'Suggestion ignorée.',
@@ -41,20 +44,24 @@ export function SuggestionIA({
   return (
     <section aria-label={title} className={css.root} style={layout}>
       <div className={css.head}>
-        <span className={css.icon}>
-          <Icone icon="sparkle" size={16} />
-        </span>
-        <strong className={css.title}>{title}</strong>
+        <div className={css.lead}>
+          <span className={css.icon}>
+            <Icone icon="sparkle" size={16} />
+          </span>
+          <div className={css.heading}>
+            <strong className={css.title}>{title}</strong>
+            {subtitle && <p className={css.subtitle}>{subtitle}</p>}
+          </div>
+        </div>
         {headerExtra}
       </div>
-      {subtitle && <p className={css.subtitle}>{subtitle}</p>}
       {status === 'ignored' ? (
         <p className={css.muted}>{ignoredText}</p>
       ) : (
         <>
           {children}
           {facts.length > 0 && (
-            <dl className={css.facts}>
+            <dl className={css.facts} data-weight={factWeight}>
               {facts.map((fact) => (
                 <div key={fact.k} className={css.fact}>
                   <dt>{fact.k}</dt>
@@ -77,7 +84,10 @@ export function SuggestionIA({
           )}
         </>
       )}
-      <span className={css.note}>{note}</span>
+      <p className={css.note}>
+        <Icone icon="info" size={14} />
+        <span>{note}</span>
+      </p>
     </section>
   );
 }

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 
 /**
  * « Voir » a file of the case on the spot (11/12/2026), beside the button that downloads it (`children`). `label` says in
- * full what is read: « l’échéancier », « la quittance de 500,00 € ».
+ * full what is read: « l’échéancier », « la quittance de 500.00 € ».
  */
 export function Voir({ path, label, disabled, children }: { path: string; label: string; disabled?: boolean; children?: ReactNode }) {
   const toast = useToast();

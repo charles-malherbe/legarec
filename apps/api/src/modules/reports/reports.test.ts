@@ -215,7 +215,7 @@ describe('the reports', () => {
     // The lines and what nobody holds add up to the « Recouvré » of the period.
     const sum = manager.team.reduce((total, item) => total + item.periods.year.recovered, manager.unassigned.year);
     expect(sum).toBe(manager.periods.year.bars.reduce((total, bar) => total + bar.recovered, 0));
-    const file = await test.call('GET', `/staff/reports/export?creditor=${of}&period=month`, { as: 'manager' });
+    const file = await test.call('GET', `/staff/reports/export?creditor=${of}&period=month&format=csv`, { as: 'manager' });
     expect(new TextDecoder().decode(file.body as Uint8Array)).toContain('Relances;Relances en retard;Recouvré (€);Taux (%)');
   });
 
@@ -280,7 +280,7 @@ describe('the reports', () => {
       expect(kpi(await read(as, 'all'), 'month', 'Honoraires')?.value).toBe(formatCents(640_000, { decimals: 'never' }));
     }
     // The export says what the screen says.
-    const file = await test.call('GET', `/staff/reports/export?creditor=${creditor}&period=month`, { as: 'director' });
+    const file = await test.call('GET', `/staff/reports/export?creditor=${creditor}&period=month&format=csv`, { as: 'director' });
     expect(file.status).toBe(200);
     expect(new TextDecoder().decode(file.body as Uint8Array)).toContain(`Honoraires;${formatCents(140_000, { decimals: 'never' })};2 factures, 1 avoir`);
 

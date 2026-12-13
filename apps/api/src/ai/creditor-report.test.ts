@@ -19,7 +19,7 @@ const ON = {
   AI_PRICE_OUTPUT: '2',
 };
 const PROPOSAL = {
-  synthesis: 'Ce mois, les créances confiées atteignent 2 345,67 €.',
+  synthesis: 'Ce mois, les créances confiées atteignent 2 345.67 €.',
   actions: 'Le cabinet a relancé les débiteurs par écrit.',
   attention: '',
   recommendations: 'Nous poursuivrons les relances amiables le mois prochain.',
@@ -98,7 +98,7 @@ describe('the written report to a creditor', () => {
     const request = asked.at(-1)!;
     expect(request.system).toBe(CREDITOR_REPORT_SYSTEM);
     expect(request.model).toBe('modele-avance');
-    expect(request.user).toMatch(/2\s345,67\s€/u);
+    expect(request.user).toMatch(/2\s345\.67\s€/u);
     expect(request.user).toContain('Dossier 1');
     for (const name of ['Mandant Très Discret', 'Débiteur Confidentiel', 'LGR-2026-77001', 'F-7']) expect(request.user).not.toContain(name);
     const shown = await read();
@@ -109,7 +109,7 @@ describe('the written report to a creditor', () => {
       'SELECT prompt_version, input_summary, cost_micro::text FROM ai_report_comments WHERE id = $1',
       [shown.last!.id],
     );
-    expect(line).toMatchObject({ prompt_version: 'rapport-creancier-v1' });
+    expect(line).toMatchObject({ prompt_version: 'rapport-creancier-v2' });
     expect(line!.input_summary).toMatch(/^1 dossiers, 0 encaissements, \d+ types d’actions, \d+ caractères$/u);
     expect(Number(line!.cost_micro)).toBeGreaterThan(0);
     const journal = aiJournal.parse((await send('director', 'GET', '/ai/journal')).body);

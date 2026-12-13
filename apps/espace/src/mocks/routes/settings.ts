@@ -1,6 +1,6 @@
 import {
   AI_JOURNAL_PAGE,
-  aiJournalCsv,
+  aiJournalBlocks,
   newMailbox,
   removeMailboxBody,
   canAccessTechnicalSettings,
@@ -28,7 +28,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit, auditEntries, resetAudit } from '../audit';
-import { csvFile, done, forbidden, guarded, notFound } from '../http';
+import { exportResponse, done, forbidden, guarded, notFound } from '../http';
 import { closeMailboxRequest, mailboxRequests, resetMailboxRequests } from '../mailboxRequests';
 import { asInMockup } from '../settingsDemo';
 import { administers, administersTeam } from './steering';
@@ -733,11 +733,11 @@ export const settingsHandlers = [
   ),
   http.get(
     '/api/ai/journal/export',
-    guarded(canAccessTechnicalSettings, (_info, session) => {
+    guarded(canAccessTechnicalSettings, ({ request }, session) => {
       // Every line, as the screen shows it to this person: the Developer reads no case.
       const items = AI_JOURNAL.map((item) => (session.role === 'DIRECTOR' ? item : { ...item, caseReference: null }));
-      audit(session, `Export CSV du journal de l’IA : ${items.length} lignes`);
-      return csvFile(aiJournalCsv(items), 'journal-ia');
+      audit(session, `Export du journal de l’IA : ${items.length} lignes`);
+      return exportResponse(aiJournalBlocks(items), 'journal-ia', request);
     }),
   ),
   http.get(

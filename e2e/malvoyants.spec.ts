@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 
 /**
  * Low vision plan, verification (docs/propositions/malvoyants.md, section 5; DECISIONS.md, 04/12/2026). For each
- * screen of scripts/ecrans.json: three conditions (standard, « Mode malvoyant », text at 200 %), two widths (1440 and
+ * screen of scripts/ecrans.json: three conditions (standard, « Mode malvoyant », text at 150 %, the largest size since
+ * 13/12/2026), two widths (1440 and
  * 320 px), four checks (axe WCAG 2.2 AA, and AAA for the contrast in enhanced contrast; no horizontal scroll; no amount
  * nor date cut; the text spacing of WCAG 1.4.12 cutting no amount nor date). Captures in forced colours and with
  * prefers-contrast: more are attached for review. Run with `pnpm malvoyants` (the dev servers of the three portals).
@@ -43,7 +44,7 @@ const CONDITIONS = {
     iconLabels: 'true',
     messages: 'persistent',
   },
-  'texte-200': { ...STANDARD, textSize: '200' },
+  'texte-150': { ...STANDARD, textSize: '150' },
 } as const;
 
 async function apply(page: Page, attributes: Record<string, string>) {
@@ -56,10 +57,10 @@ async function apply(page: Page, attributes: Record<string, string>) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
-/** An amount (« 1 284 560 € ») or a date (« 05/12/2026 ») that its box cuts: lost information (audit, point 4). */
+/** An amount (« 1 284 560 € », « 13 547.25 € ») or a date (« 05/12/2026 ») that its box cuts: lost information (audit, point 4). */
 async function cutEssentials(page: Page) {
   return page.evaluate(() => {
-    const ESSENTIAL = /\d[\d\s  ]*(,\d{1,2})?\s?€|\b\d{2}\/\d{2}\/\d{4}\b/u;
+    const ESSENTIAL = /\d[\d\s  ]*([.,]\d{1,2})?\s?€|\b\d{2}\/\d{2}\/\d{4}\b/u;
     const cut: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>('main *, header *')) {
       if (element.children.length > 0 || !ESSENTIAL.test(element.textContent ?? '')) continue;

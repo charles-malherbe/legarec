@@ -1,4 +1,4 @@
-import { CALL_OUTCOMES, type CallOutcome, type Exchange } from '@legarec/contracts';
+import { CALL_OUTCOMES, formatCents, type CallOutcome, type Exchange } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf, longDay } from '../../platform/format';
 
@@ -7,7 +7,8 @@ const LABELS = Object.fromEntries(CALL_OUTCOMES.map((item) => [item.code, item.l
 const UNREACHED: ReadonlySet<CallOutcome> = new Set(['ABSENT', 'NO_ANSWER', 'WRONG_NUMBER']);
 const METHODS: Record<string, string> = { TRANSFER: 'par virement', CHEQUE: 'par chèque' };
 const short = (date: Date) => `${dayOf(date).slice(8, 10)}/${dayOf(date).slice(5, 7)}`;
-const euros = (cents: bigint) => `${(Number(cents) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+/** « 18 600 € », « 1 250.50 € »: written as every amount (decimal point since 13/12/2026). */
+const euros = (cents: bigint) => formatCents(Number(cents));
 
 /** « 4 min 32 », « 45 s »: from the start of the call to its end, or nothing while it lasts. */
 export function durationOf(startedAt: Date, endedAt: Date | null): string | null {

@@ -216,7 +216,7 @@ describe('the recap of a call by e-mail (07/12/2026)', () => {
     const sent = worker.mailServer.sent.at(-1)!;
     expect(sent.address).toBe('alba@legarec.fr');
     expect(sent.mail).toMatchObject({ to: mine.email, subject: `Dossier ${mine.reference} : confirmation de votre promesse de paiement` });
-    expect(sent.mail.html).toMatch(/vous vous êtes engagé à régler 1\s250,50\s€ le 31\/12\/2026, par chèque/u);
+    expect(sent.mail.html).toMatch(/vous vous êtes engagé à régler 1\s250\.50\s€ le 31\/12\/2026, par chèque/u);
     expect(sent.mail.html).not.toContain('Notes internes');
     expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'CALL_RECAP_SENT'", [mine.id])).toEqual([
       { title: 'Récapitulatif d’appel envoyé', detail: 'E-mail' },
@@ -272,7 +272,7 @@ describe('a reminder by SMS from the case (07/12/2026)', () => {
     await worker.run();
     const sms = worker.smsApi.sent.at(-1)!;
     expect(sms.text).toMatch(
-      new RegExp(`18\\s600,00\\s€ dus \\(dossier ${mine.reference}\\), courrier LR-2026-0001 du 15/09/2026\\. Infos : localhost:5175`, 'u'),
+      new RegExp(`18\\s600\\.00\\s€ dus \\(dossier ${mine.reference}\\), courrier LR-2026-0001 du 15/09/2026\\. Infos : localhost:5175`, 'u'),
     );
     expect(sms.text.endsWith('STOP : répondez STOP')).toBe(true);
     expect(sms.text).not.toMatch(/\{\{|\[/u);

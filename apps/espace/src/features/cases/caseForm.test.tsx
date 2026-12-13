@@ -76,7 +76,7 @@ describe('a case', () => {
     await press('Ouvrir le dossier');
     const box = await dialog();
     for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007 00002', '2', 'Marie DUBREUIL, Directeur']) expect(box.getByText(text)).toBeVisible();
-    expect(box.getByText(/^1.350,50.€$/u)).toBeVisible();
+    expect(box.getByText(/^1.350\.50.€$/u)).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Ouvrir le dossier' }));
     expect(await screen.findByText(/^Dossier LGR-2026-\d+ ouvert\.$/u)).toBeVisible();
     const made = await call('hb', '/cases/search?creditor=all&status=all&age=all&officer=all&page=1&size=25', { query: '' });

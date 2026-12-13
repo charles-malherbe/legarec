@@ -33,7 +33,7 @@ const report = z.object({
       value: z.string(),
       delta: z.string(),
       tone: z.enum(['good', 'bad', 'neutral']),
-      /** The exact amount when the figure is one, for the PDF (« 1 250,00 € »); the screen shows `value`, without cents. */
+      /** The exact amount when the figure is one, for the PDF (« 1 250.00 € »); the screen shows `value`, without cents. */
       cents: cents.optional(),
     }),
   ),
@@ -407,7 +407,7 @@ export function readContractTerms(terms: readonly { id: string; value: string }[
   const start = /^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(value('start'));
   const term = /^(\d{1,3}) mois, (reconductible|non reconductible)$/u.exec(value('term'));
   const notice = /^(\d{1,2}) mois$/u.exec(value('notice'));
-  if (!start || !term || !notice || !/^\d+(?:,\d+)? % HT$/u.test(value('rate')) || !/^\d+(?:,\d+)? € HT$/u.test(value('fee'))) return null;
+  if (!start || !term || !notice || !/^\d+(?:,\d+)? % HT$/u.test(value('rate')) || !/^\d+(?:[,.]\d+)? € HT$/u.test(value('fee'))) return null;
   const startsOn = `${start[3]}-${start[2]}-${start[1]}`;
   const day = new Date(`${startsOn}T12:00:00Z`);
   if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== startsOn) return null;
