@@ -160,6 +160,23 @@ describe('link of reset', () => {
     expect((await staff().post(`/auth/reset/${third}`, { password: PASSWORD })).status).toBe(410);
   });
 
+  it('tells why it no longer works, and nothing of a link unknown, of the other portal or of an account closed (13/12/2026)', async () => {
+    const { id, email } = await newAccount(test);
+    const first = await resetLink(email);
+    const second = await resetLink(email);
+    expect((await staff().get(`/auth/reset/${first}`)).body).toEqual({ code: 'EXPIRED', reason: 'REPLACED' });
+    expect((await staff().post(`/auth/reset/${second}`, { password: NEXT })).status).toBe(204);
+    expect((await staff().get(`/auth/reset/${second}`)).body).toEqual({ code: 'EXPIRED', reason: 'USED' });
+    const third = await resetLink(email);
+    await rows("UPDATE auth_tokens SET expires_at = now() - interval '1 minute' WHERE user_id = $1 AND used_at IS NULL", [id]);
+    expect((await staff().post(`/auth/reset/${third}`, { password: PASSWORD })).body).toEqual({ code: 'EXPIRED', reason: 'EXPIRED' });
+    expect((await staff().get(`/auth/reset/${newToken()}`)).body).toEqual({ code: 'EXPIRED' });
+    expect((await partner().get(`/auth/reset/${third}`)).body).toEqual({ code: 'EXPIRED' });
+    expect((await staff().get(`/auth/invitation/${third}`)).body).toEqual({ code: 'EXPIRED' });
+    await rows("UPDATE users SET status = 'DISABLED', disabled_at = now() WHERE id = $1", [id]);
+    for (const token of [first, second, third]) expect((await staff().get(`/auth/reset/${token}`)).body).toEqual({ code: 'EXPIRED' });
+  });
+
   it('works for one of those who use it at the same time', async () => {
     const { email } = await newAccount(test);
     const token = await resetLink(email);
@@ -604,6 +621,30 @@ describe('invitation', () => {
     }
     expect(await rows('SELECT 1 FROM auth_tokens WHERE user_id = $1', [id])).toEqual([]);
     expect(await actionsOf(id)).toEqual([]);
+  });
+
+  it('tells why it no longer works: replaced, used, or past the quarter of an hour of its second factor (13/12/2026)', async () => {
+    // Replaced by a link drawn on the server, as « Lien à remettre » replaces the link of the e-mail.
+    const replaced = await ofCreditor();
+    const jobs = new Database(test.database.url('jobs'), { poolSize: 1 });
+    try {
+      await accountCommand({ database: jobs, keys: new AuthKeys(test.config), portals: test.config }, ['lien', replaced.email]);
+    } finally {
+      await jobs.close();
+    }
+    expect((await partner().get(`/auth/invitation/${replaced.token}`)).body).toEqual({ code: 'EXPIRED', reason: 'REPLACED' });
+    // The password chosen, but not the second factor within the quarter of an hour: the account is open.
+    const opened = await ofCreditor();
+    await partner().post(`/auth/invitation/${opened.token}/password`, { password: NEXT });
+    await rows("UPDATE auth_tokens SET expires_at = now() - interval '1 minute' WHERE opened_at IS NOT NULL AND used_at IS NULL");
+    expect((await partner().post(`/auth/invitation/${opened.token}/totp`, { code: '000000' })).body).toEqual({ code: 'EXPIRED', reason: 'SETUP_EXPIRED' });
+    // Used to the end.
+    const used = await ofCreditor();
+    const { totpKey: key } = totpKey.parse((await partner().post(`/auth/invitation/${used.token}/password`, { password: NEXT })).body);
+    expect((await partner().post(`/auth/invitation/${used.token}/totp`, { code: codeOf(key) })).status).toBe(200);
+    expect((await partner().get(`/auth/invitation/${used.token}`)).body).toEqual({ code: 'EXPIRED', reason: 'USED' });
+    // On the other portal, nothing.
+    expect((await staff().get(`/auth/invitation/${used.token}`)).body).toEqual({ code: 'EXPIRED' });
   });
 
   it('is refused once cancelled, on the other portal, and to a second person at the same time', async () => {

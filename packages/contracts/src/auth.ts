@@ -119,6 +119,15 @@ export const linkInfo = z.object({
   twoFactorRequired: z.boolean(),
 });
 export type LinkInfo = z.infer<typeof linkInfo>;
+/**
+ * Why a link of reset or of invitation no longer works (13/12/2026): replaced by a later one (the last one drawn is the only
+ * one that works), already used, an invitation whose password is chosen but whose second factor was not set within the
+ * quarter of an hour, or past its time. Absent when the API tells nothing: a link unknown (never drawn, cancelled with its
+ * invitation, purged two days after its end), an account disabled, a portal closed, the other portal.
+ */
+export const LINK_GONE_REASONS = ['REPLACED', 'USED', 'SETUP_EXPIRED', 'EXPIRED'] as const;
+export type LinkGoneReason = (typeof LINK_GONE_REASONS)[number];
+export const linkGone = z.object({ code: z.literal('EXPIRED'), reason: z.enum(LINK_GONE_REASONS).optional() });
 export const totpKey = z.object({ totpKey: z.string() });
 
 const TOO_SHORT = { error: 'Le mot de passe doit comporter au moins 12 caractères.' };

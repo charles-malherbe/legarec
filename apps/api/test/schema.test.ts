@@ -1076,9 +1076,18 @@ describe('rights on the functions', () => {
     ['forget_imported_letter', ['forgetter']],
     ['forget_letter_imports', []],
     // The sign-in.
-    ...['account_of', 'account_of_link', 'inviter_name', 'resume_session', 'take_attempt', 'clear_attempts', 'subject', 'proved_subject', 'tell_reset'].map(
-      (name) => [name, ['auth']] as [string, string[]],
-    ),
+    ...[
+      'account_of',
+      'account_of_link',
+      'dead_link',
+      'inviter_name',
+      'resume_session',
+      'take_attempt',
+      'clear_attempts',
+      'subject',
+      'proved_subject',
+      'tell_reset',
+    ].map((name) => [name, ['auth']] as [string, string[]]),
     // The accounts of the others: each function checks who is acting.
     ...[
       ...[
@@ -1332,7 +1341,7 @@ describe('rights on the functions', () => {
     const listed = [
       'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate secure secure_case_table append_only refuse_change',
       'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
-      'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
+      'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings recordings_sftp_password maintenance maintenance_end',
