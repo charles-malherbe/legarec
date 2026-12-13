@@ -379,6 +379,18 @@ enum ContactStatus {
   @@map("contact_status")
 }
 
+/// What Hunter.io said of an e-mail address: RISKY for an address nothing confirms (accept_all, webmail), UNKNOWN when it
+/// could not tell or may not (claimed address).
+enum EmailCheck {
+  VALID
+  INVALID
+  RISKY
+  DISPOSABLE
+  UNKNOWN
+
+  @@map("email_check")
+}
+
 enum ContactSource {
   CALL
   IMPORT
@@ -404,6 +416,10 @@ model CaseContact {
   createdBy       String?       @map("created_by") @db.Uuid
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   invalidatedAt   DateTime?     @map("invalidated_at") @db.Timestamptz(3)
+  /// What Hunter.io said of an e-mail address, written by the worker alone (13/12/2026).
+  emailCheck      EmailCheck?   @map("email_check")
+  emailCheckedAt  DateTime?     @map("email_checked_at") @db.Timestamptz(3)
+  emailCheckScore Int?          @map("email_check_score")
 
   case       Case               @relation(fields: [caseId, creditorId], references: [id, creditorId], onDelete: NoAction, onUpdate: NoAction)
   replacedBy CaseContact?       @relation("Replacement", fields: [replacedById, caseId], references: [id, caseId], onDelete: NoAction, onUpdate: NoAction)

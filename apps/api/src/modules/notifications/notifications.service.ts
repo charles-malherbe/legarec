@@ -169,6 +169,31 @@ export class NotificationsService {
                   cta: 'Voir les dossiers',
                 };
           }
+          // Set aside after Hunter.io said that it does not exist (13/12/2026), as after a bounce.
+          case 'EMAIL_CHECK_INVALID':
+            if (about)
+              return {
+                text: `L’adresse e-mail de ${about.debtor.name} n’existe pas selon Hunter.io : elle est écartée des envois automatiques`,
+                meta: `Dossier ${about.reference}`,
+                href: `/debiteurs/${about.id}`,
+                cta: 'Ouvrir le dossier',
+              };
+            return caseCount
+              ? { text: 'Une adresse e-mail a été écartée des envois automatiques après sa vérification', meta: 'Vérification des e-mails', ...HERE }
+              : // Beyond five in an hour, the cases are no longer named one by one.
+                {
+                  text: 'D’autres adresses e-mail ont été écartées après leur vérification par Hunter.io : l’historique de chaque dossier le dit',
+                  meta: 'Vérification des e-mails',
+                  href: '/debiteurs',
+                  cta: 'Voir les dossiers',
+                };
+          case 'EMAIL_CHECKS_EXHAUSTED':
+            return {
+              text: 'Vérification des e-mails : Hunter.io dit que les crédits du mois sont épuisés. Plus aucune adresse ne lui est envoyée avant le mois prochain.',
+              meta: 'Exploitation',
+              href: '/parametres/techniques/verification',
+              cta: 'Ouvrir les réglages',
+            };
           case 'FILES_SWEEP':
             return {
               text: 'Stockage des documents : le balayage de la nuit a trouvé des fichiers sans ligne en base, ou s’est arrêté. Le journal du worker (« orphan-files ») donne les nombres.',

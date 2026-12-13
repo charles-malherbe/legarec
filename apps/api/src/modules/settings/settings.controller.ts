@@ -45,6 +45,7 @@ const SERVICE_MODE_ACTIONS: Record<string, readonly [AuditAction, AuditAction]> 
   'courriers.mode': ['LETTER_SERVER_SET_TO_PRODUCTION', 'LETTER_SERVER_SET_TO_TEST'],
   'smspartner.mode': ['SMS_SET_TO_PRODUCTION', 'SMS_SET_TO_SIMULATED'],
   'telephonie.mode': ['TELEPHONY_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_SIMULATED'],
+  'verification.mode': ['EMAIL_CHECKS_SET_TO_PRODUCTION', 'EMAIL_CHECKS_SET_TO_SIMULATED'],
   'assistant.enabled': ['AI_SERVER_ENABLED', 'AI_SERVER_DISABLED'],
 };
 const body = REQUEST_BODIES.staff['PUT /settings/:scope/:id'];
@@ -99,7 +100,8 @@ export class SettingsController {
     if (!item) throw notFound();
     const chosen = values.text('firm', 'cabinet', 'letters') === 'Production';
     const keys = id === 'integrations' ? await this.serviceKeys() : null;
-    const letters = keys ? await this.letterServer() : 'test';
+    const services = keys ? await readServices(this.database.tx, this.config.NODE_ENV) : null;
+    const letters = services?.letters ? 'production' : 'test';
     return {
       id,
       version,
@@ -119,7 +121,9 @@ export class SettingsController {
         })),
       })),
       tables: await Promise.all(
-        (item.tables ?? []).map((table) => (keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen) : this.table(table))),
+        (item.tables ?? []).map((table) =>
+          keys && table.id === 'tools' ? withIntegrationStates(table, keys, letters, chosen, services?.emailChecks.real) : this.table(table),
+        ),
       ),
       notes: item.notes ?? [],
     };
@@ -238,14 +242,19 @@ export class SettingsController {
         ...(missing ? { cabinet: { status: missing === 1 ? '1 valeur à compléter' : `${missing} valeurs à compléter`, statusTone: 'warning' as const } } : {}),
       };
     }
-    const { active } = integrationStates(await this.serviceKeys(), await this.letterServer(), values.text('firm', 'cabinet', 'letters') === 'Production');
+    // What each service runs with (07/12/2026), as the worker reads it: never more than production allows.
+    const services = await readServices(tx, this.config.NODE_ENV);
+    const { active } = integrationStates(
+      await this.serviceKeys(),
+      services.letters ? 'production' : 'test',
+      values.text('firm', 'cabinet', 'letters') === 'Production',
+      services.emailChecks.real,
+    );
     const integrations = {
       status: active ? `${active} intégration${active > 1 ? 's' : ''} active${active > 1 ? 's' : ''}` : 'Aucune intégration active',
       statusTone: active ? ('success' as const) : ('warning' as const),
     };
     const last = await tx.auditEntry.findFirst({ select: { occurredAt: true }, orderBy: { occurredAt: 'desc' } });
-    // What each service runs with (07/12/2026), as the worker reads it: never more than production allows.
-    const services = await readServices(tx, this.config.NODE_ENV);
     const said = (on: boolean, yes: string, no: string) =>
       on ? { status: yes, statusTone: 'success' as const } : { status: no, statusTone: 'warning' as const };
     return {
@@ -253,17 +262,13 @@ export class SettingsController {
       courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
       telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
+      verification: said(services.emailChecks.real, 'En production', 'Simulée · rien n’est demandé à Hunter.io'),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
       stockage: services.bucket
         ? { status: 'Bucket OVHcloud', statusTone: 'success' as const }
         : { status: 'Disque du serveur', statusTone: 'neutral' as const },
       ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}),
     };
-  }
-
-  /** The mode of the server for the letters (Paramètres techniques › Courriers): `test` outside production, whatever is set. */
-  private async letterServer(): Promise<'test' | 'production'> {
-    return (await readServices(this.database.tx, this.config.NODE_ENV)).letters ? 'production' : 'test';
   }
 
   /** The names of the service keys typed in Secrets and not revoked: never a value (the technical scope is the Director's and the Developer's). */

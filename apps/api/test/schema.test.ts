@@ -314,7 +314,9 @@ describe('rights of the roles inside', () => {
       'mandates UPDATE (ends_on)',
       'case_contact_events SELECT (actor_id, actor_label, case_id, contact_id, creditor_id, id, occurred_at, what)',
       'case_contacts INSERT (case_id, created_at, created_by, creditor_id, id, is_primary, kind, label, source, status, value, value_normalized)',
-      'case_contacts SELECT (case_id, created_at, created_by, creditor_id, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
+      'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
+      // What Hunter.io said of each month (13/12/2026): a number, read by the team.
+      'email_check_months SELECT (exhausted_at, month, used)',
       'case_contacts UPDATE (invalidated_at, is_primary, replaced_by_id, status)',
       'case_invoices INSERT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
@@ -512,7 +514,12 @@ describe('rights of the roles inside', () => {
       // The PDF of a receipt (lot N).
       'receipts SELECT (case_id, creditor_id, document_id, id, issued_at, number, payment_id)',
       'receipts UPDATE (document_id)',
-      'case_contacts SELECT (case_id, creditor_id, id, invalidated_at, is_primary, kind, label, status, value, value_normalized)',
+      'case_contacts SELECT (case_id, created_at, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, status, value, value_normalized)',
+      // What Hunter.io said of an address (13/12/2026): written by the worker alone, with the verifications of the month.
+      'case_contacts UPDATE (email_check, email_check_score, email_checked_at)',
+      'email_check_months INSERT (exhausted_at, month, used)',
+      'email_check_months SELECT (exhausted_at, month, used)',
+      'email_check_months UPDATE (exhausted_at, used)',
       'conversations INSERT (case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, subject, unread)',
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, read_at, subject, unread)',
       'conversations UPDATE (archived_at, last_message_at, unread)',
@@ -687,7 +694,7 @@ describe('rights of the roles inside', () => {
       'director_signatures SELECT (created_at, director_id, id, kind, scan_status, storage_key, withdrawn_at)',
       'creditor_bank_accounts SELECT (confirmed_at, creditor_id, iban_cipher, iban_masked, id, valid_until)',
       'case_contact_events INSERT (actor_id, actor_label, case_id, contact_id, creditor_id, what)',
-      'case_contact_events SELECT (contact_id, occurred_at)',
+      'case_contact_events SELECT (actor_id, contact_id, occurred_at, what)',
       'case_contacts UPDATE (invalidated_at, is_primary, status)',
       'debtors INSERT (id, kind, legal_form_checked_at, legal_form_code, legal_form_source, name, name_confirmed, siren)',
       'cases SELECT (address_check_sending, address_check_since, anonymized_at, closed_on, contact_name, creditor_id, debtor_address, debtor_city, debtor_id, debtor_postal_code, deposited_name, external_reference, first_letter_on, id, mandate_id, officer_id, opened_on, reference, status, version)',
@@ -820,7 +827,7 @@ describe('rights of the roles inside', () => {
       'plan_approvals UPDATE (decided_at, decided_by, decision, on_behalf_of_id, reason)',
       'receipts INSERT (case_id, creditor_id, id, number, payment_id)',
       'receipts SELECT (document_id, id, payment_id)',
-      'case_contacts SELECT (case_id, created_at, creditor_id, id, invalidated_at, is_primary, kind, label, status, value, value_normalized)',
+      'case_contacts SELECT (case_id, created_at, creditor_id, email_check, id, invalidated_at, is_primary, kind, label, status, value, value_normalized)',
       // The signature of a plan (question 449): its codes and its proof, written by the functions of the debtor alone.
       'plan_signature_codes INSERT (case_id, channel, contact_id, creditor_id, destination_masked, expires_at, plan_id)',
       'plan_signature_codes SELECT (*)',
@@ -1240,6 +1247,9 @@ describe('rights on the functions', () => {
     ['letter_named', ['hook']],
     ['hook_alert', ['hook']],
     ['invalidate_unreachable_contact', ['worker']],
+    // Hunter.io (13/12/2026): its key and what it says, for the worker; the addresses never checked, counted for the team.
+    ...['hunter_key', 'invalidate_checked_contact', 'tell_email_check'].map((name) => [name, ['worker']] as [string, string[]]),
+    ['unchecked_emails', ['staff']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1355,6 +1365,8 @@ describe('rights on the functions', () => {
       'ask_creditor_address withdraw_address_request',
       // The written report to a creditor (question 313).
       'note_creditor_report',
+      // The e-mail addresses checked by Hunter.io (13/12/2026).
+      'hunter_key unchecked_emails invalidate_checked_contact tell_email_check',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

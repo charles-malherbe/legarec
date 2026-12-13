@@ -58,6 +58,9 @@ import { smsJobs } from '../src/modules/sms/sms.jobs';
 import { Database, type Transaction } from '../src/platform/database/database';
 import { createLogger } from '../src/platform/logging/logger';
 import { BodaccClient, type BodaccFetch } from '../src/insolvency/bodacc';
+import { HunterClient, SimulatedVerifier, type HunterFetch } from '../src/emails/hunter';
+import { emailCheckJobs } from '../src/modules/email-checks/email-checks.jobs';
+import type { EmailChecksSetup } from '../src/modules/settings/services';
 import { bodaccJobs } from '../src/modules/insolvency/bodacc.jobs';
 import { startWorkers } from '../src/platform/queue/jobs';
 import { operationsAlert } from '../src/platform/queue/maintenance';
@@ -97,6 +100,7 @@ export function startMailWorker(
     companies,
     bodacc,
     telephony,
+    hunter,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -117,6 +121,8 @@ export function startMailWorker(
     bodacc?: { http: BodaccFetch; today?: () => string };
     /** Stands for 3CX: without it, the simulated telephony answers, with a short silence for every recording. */
     telephony?: Telephony;
+    /** Stands for Hunter.io, the verification « Production »: without it, the answer is drawn from the address itself. */
+    hunter?: HunterFetch;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -175,6 +181,11 @@ export function startMailWorker(
   const mailServer = new SimulatedMailServer();
   /** The SMS account of SMS Partner, as the worker sees it outside « Production » of the SMS. */
   const smsApi = new SimulatedSmsApi();
+  /**
+   * Paramètres techniques › Vérification des e-mails as the worker reads it (13/12/2026), changed by a test: outside
+   * production, the answer drawn from the address itself; Hunter.io when the test stands for it.
+   */
+  const checks = { setup: { real: Boolean(hunter), active: true, monthly: 100, automatic: true } as EmailChecksSetup, simulated: new SimulatedVerifier() };
   const handlers = {
     sms: smsJobs({
       vault,
@@ -344,6 +355,14 @@ export function startMailWorker(
       }),
     },
     documents: documentJobs(storageFor(test.config), new SimulatedScanner()),
+    checks: emailCheckJobs({
+      vault,
+      setup: () => checks.setup,
+      // No wait between two calls: the tests ask a few at a time.
+      hunter: new HunterClient(hunter ?? (() => Promise.reject(new Error('a test never reaches a provider'))), 1_000, 0),
+      simulated: checks.simulated,
+      logger,
+    }),
     pdf: {
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
@@ -377,6 +396,8 @@ export function startMailWorker(
     /** What left by SMTP and arrives by IMAP. */
     mailServer,
     smsApi,
+    /** The verification of the e-mails (Hunter.io): its settings, changed by a test, and the simulated answers. */
+    checks,
     /** For what the clock runs on the letters (`sweepLetters`). */
     letterTracking,
     /** With the rights of the worker, for what the clock runs (`sweepSendings`) and what a test asks as the worker. */

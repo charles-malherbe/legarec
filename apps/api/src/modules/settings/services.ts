@@ -1,4 +1,12 @@
-import { AI_PROVIDERS, PRICE_MAX, priceOf, SERVICE_SETTINGS, serviceFieldProblem, type ServiceSettingName } from '@legarec/contracts';
+import {
+  AI_PROVIDERS,
+  EMAIL_CHECKS_MONTHLY_DEFAULT,
+  PRICE_MAX,
+  priceOf,
+  SERVICE_SETTINGS,
+  serviceFieldProblem,
+  type ServiceSettingName,
+} from '@legarec/contracts';
 import { aiSetup, type AiConfig, type AiSetup } from '../../ai/provider';
 import type { Transaction } from '../../platform/database/database';
 import type { BucketPlace } from '../../platform/storage/bucket';
@@ -21,6 +29,8 @@ export interface ServiceSetup {
   sms: boolean;
   /** 3CX, with its two keys and its address (Paramètres techniques › Téléphonie, 11/12/2026): simulated otherwise. */
   telephony: boolean;
+  /** The e-mail addresses of the debtors checked (Paramètres techniques › Vérification des e-mails, 13/12/2026). */
+  emailChecks: EmailChecksSetup;
   /** Where SMS Partner posts the answers (was API_PUBLIC_URL). */
   api: string;
   /** What `aiSetup` reads: off unless everything is there. */
@@ -32,6 +42,21 @@ export interface ServiceSetup {
    * production only, with its fingerprint and the password of the vault. Without it, no recording is played.
    */
   archive: ArchivePlace | null;
+}
+
+/**
+ * Hunter.io is asked in production only, once « Mode de la vérification » says « Production », with the key of the vault.
+ * Outside production the answer comes from the address itself (`SimulatedVerifier`); in production while the mode says
+ * « Simulée », nothing is checked at all: a made-up answer never lands on a real address.
+ */
+export interface EmailChecksSetup {
+  real: boolean;
+  /** Something may be checked: outside production (simulated), or Hunter.io in production. */
+  active: boolean;
+  /** « Vérifications par mois »: beyond it, nothing more until the next month. */
+  monthly: number;
+  /** « Vérifier les adresses nouvelles »: each address added to a case, within the minute. */
+  automatic: boolean;
 }
 
 const API_DEFAULT = 'https://api.legarec.fr';
@@ -65,6 +90,13 @@ export function serviceSetup(stored: (key: string) => Value | undefined, nodeEnv
     letters: on('MYSENDINGBOX_ENV'),
     sms: on('SMSPARTNER_ENV'),
     telephony: on('TCX_ENV'),
+    emailChecks: {
+      real: on('HUNTER_ENV'),
+      active: !production || on('HUNTER_ENV'),
+      // A number the screen would have refused is no number: none at all is checked rather than too many.
+      monthly: raw('EMAIL_CHECKS_MONTHLY') === undefined ? EMAIL_CHECKS_MONTHLY_DEFAULT : Number(text('EMAIL_CHECKS_MONTHLY') ?? 0),
+      automatic: raw('EMAIL_CHECKS_NEW') !== false,
+    },
     api: (text('API_PUBLIC_URL') ?? API_DEFAULT).replace(/\/$/u, ''),
     ai: {
       NODE_ENV: nodeEnv,

@@ -47,6 +47,7 @@ enum SecretName {
   TCX_MCP_SECRET
   RECORDINGS_SFTP_PASSWORD
   IA_API_KEY
+  HUNTER_API_KEY
   MAILBOX_SECRETS_KEY
   ACCESS_CODE_KEY
   LOOKUP_KEY
@@ -108,6 +109,16 @@ model OutboxTask {
   failure     String?
 
   @@map("outbox")
+}
+
+/// The verifications of the e-mail addresses by Hunter.io, one row a month (Paris): a number, never an address nor a case.
+/// Written by the worker; `exhaustedAt`: Hunter.io said that the credits of the month were spent (HTTP 429).
+model EmailCheckMonth {
+  month       DateTime  @id @db.Date
+  used        Int       @default(0)
+  exhaustedAt DateTime? @map("exhausted_at") @db.Timestamptz(3)
+
+  @@map("email_check_months")
 }
 
 /// A key is used once, even after its task is purged.

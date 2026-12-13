@@ -2,6 +2,7 @@ import type { CaseDetail, Exchange, SendingProof } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf, longDay, sizeText } from '../../platform/format';
 import { condemnation, condemnationNote, letterState, reminderState, type LetterState, type ReminderState } from '../reminders/delivery-facts';
+import { checkCondemnation } from '../email-checks/verdicts';
 import { detailOf } from '../reminders/sendings.jobs';
 
 /** Whose exchanges are read: one case, or the cases of a list (10/12/2026), since a day when given. */
@@ -37,13 +38,16 @@ export const shownExchange = (line: Exchange): Exchange => ({
  * it, and where each e-mail reminder stands. Read with the rights of the person who opens the case.
  */
 
-/** The e-mail addresses marked as wrong by the application after Resend (question 224), and not touched since. */
+/**
+ * The e-mail addresses marked as wrong by the application, and not touched since: after Resend (question 224), or after
+ * Hunter.io (13/12/2026).
+ */
 export async function invalidEmailsOf(tx: Transaction, caseId: string): Promise<CaseDetail['invalidEmails']> {
   const contacts = await tx.caseContact.findMany({
     where: { caseId, kind: 'EMAIL', status: 'INVALID' },
     orderBy: { createdAt: 'asc' },
     take: 50,
-    select: { id: true, value: true, invalidatedAt: true },
+    select: { id: true, value: true, invalidatedAt: true, emailCheck: true, emailCheckedAt: true },
   });
   if (contacts.length === 0) return [];
   const ids = contacts.map((contact) => contact.id);
@@ -69,11 +73,13 @@ export async function invalidEmailsOf(tx: Transaction, caseId: string): Promise<
     // The last thing done to it: the application marked it (no author), nobody since.
     const last = events.find((row) => row.contactId === contact.id);
     if (last?.what !== 'INVALIDATED' || last.actorId !== null) return [];
-    const marked = condemnation(
+    // A bounce or a complaint first: what Resend saw happened; then what Hunter.io said.
+    const bounced = condemnation(
       facts.filter((fact) => fact.contactId === contact.id),
       contact.invalidatedAt,
     );
-    return marked ? [{ id: contact.id, value: contact.value, note: condemnationNote(marked) }] : [];
+    const marked = bounced ?? checkCondemnation(contact);
+    return marked ? [{ id: contact.id, value: contact.value, note: condemnationNote(marked), cause: bounced ? ('BOUNCE' as const) : ('CHECK' as const) }] : [];
   });
 }
 

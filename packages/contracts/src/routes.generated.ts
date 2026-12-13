@@ -2720,6 +2720,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/coordinates/{coordinateId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailChecksController_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/email-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailChecksController_state"];
+        put?: never;
+        post: operations["EmailChecksController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/firm-signature": {
         parameters: {
             query?: never;
@@ -9206,7 +9238,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "TCX_MCP_SECRET" | "RECORDINGS_SFTP_PASSWORD" | "IA_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "TCX_MCP_SECRET" | "RECORDINGS_SFTP_PASSWORD" | "IA_API_KEY" | "HUNTER_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -10214,6 +10246,67 @@ export interface operations {
             };
         };
     };
+    EmailChecksController_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailChecksController_state: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        mode: "REAL" | "SIMULATED" | "OFF";
+                        monthly: number;
+                        used: number;
+                        exhausted: boolean;
+                        unchecked: number;
+                        canRun: boolean;
+                    };
+                };
+            };
+        };
+    };
+    EmailChecksController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     FirmSignatureController_view: {
         parameters: {
             query?: never;
@@ -11121,12 +11214,21 @@ export interface operations {
                             kind: "PHONE" | "EMAIL";
                             value: string;
                             verified: boolean;
+                            check: {
+                                /** @enum {string} */
+                                verdict: "VALID" | "INVALID" | "RISKY" | "DISPOSABLE" | "UNKNOWN";
+                                /** Format: date */
+                                on: string;
+                            } | null;
                         }[];
                         invalidEmails: {
                             id: string;
                             value: string;
                             note: string;
+                            /** @enum {string} */
+                            cause: "BOUNCE" | "CHECK";
                         }[];
+                        canCheckEmails: boolean;
                         mainContact: {
                             name: string;
                             title: string;
