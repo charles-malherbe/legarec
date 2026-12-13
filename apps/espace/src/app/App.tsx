@@ -20,7 +20,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { BillingPage } from '../features/billing/BillingPage';
 import { RemittancesPage } from '../features/billing/RemittancesPage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
-import { TeamPage } from '../features/team/TeamPage';
+import { TeamRoute } from '../features/team/TeamPage';
 import { AccountPage } from '../features/account/AccountPage';
 import { ArticlePage } from '../features/help/ArticlePage';
 import { HelpPage } from '../features/help/HelpPage';
@@ -140,7 +140,7 @@ export function App() {
                     </Suspense>
                   }
                 />
-                <Route path="equipe" element={<TeamPage />} />
+                <Route path="equipe" element={<TeamRoute />} />
                 <Route path="facturation" element={<BillingPage />} />
                 <Route path="facturation/reversements" element={<RemittancesPage />} />
                 <Route path="documents" element={<DocumentsPage />} />

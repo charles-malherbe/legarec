@@ -14,8 +14,8 @@ import {
   type AvatarProps,
   type Tone,
 } from '@legarec/ui';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, Navigate } from 'react-router';
 import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
@@ -42,7 +42,17 @@ const PERIODS = [
 
 const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 'Encaissé', 'Durée moyenne'];
 
-export function TeamPage() {
+/**
+ * `/equipe`: the accounts for the Developer, who reads no report; for the others, the section « Équipe » of « Rapports »
+ * (13/12/2026), where old links and the shortcut T lead. The Gestionnaire is refused before (`canOpen`).
+ */
+export function TeamRoute() {
+  const user = useCurrentUser();
+  return user.role === 'DEVELOPER' ? <TeamPage /> : <Navigate to="/rapports?onglet=equipe" replace />;
+}
+
+/** `sections`: the tabs of « Rapports », shown under its header when the page is one of its sections. */
+export function TeamPage({ sections }: { sections?: ReactNode }) {
   const user = useCurrentUser();
   // The Developer supports accounts but sees neither activity nor calls.
   if (user.role === 'DEVELOPER')
@@ -52,10 +62,10 @@ export function TeamPage() {
         <MembersCard />
       </>
     );
-  return <Activity />;
+  return <Activity sections={sections} />;
 }
 
-function Activity() {
+function Activity({ sections }: { sections?: ReactNode }) {
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('day');
   const { data, isPending, error, refetch } = useApi(teamData, `/team?period=${period}`);
   const { exporting, exportFile } = useExport();
@@ -118,7 +128,7 @@ function Activity() {
   return (
     <>
       <PageHeader
-        title="Équipe"
+        title={sections ? 'Rapports' : 'Équipe'}
         loading={isPending}
         description="Activité des gestionnaires et appels passés · réservé aux responsables et à la direction"
         status={data && telephony ? { label: `${online} gestionnaires en ligne sur ${agents.length}`, tone: 'success' } : undefined}
@@ -160,6 +170,7 @@ function Activity() {
           { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
         ]}
       />
+      {sections}
       <Toolbar
         label="Période et filtres"
         tabsLabel="Période"

@@ -28,7 +28,6 @@ const WAITING = ['/appels', '/e-mails', '/sms', '/documents/rediger'];
 const MENU = [
   '/',
   '/rapports',
-  '/equipe',
   '/facturation',
   '/creanciers',
   '/debiteurs',
