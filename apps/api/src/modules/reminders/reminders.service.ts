@@ -1,4 +1,13 @@
-import { contactHours, type agenda, type newReminder, type Reminder, type reminderBody, type reminderPlanned, type reminderTargets } from '@legarec/contracts';
+import {
+  contactHours,
+  type agenda,
+  type CalendarEvent,
+  type newReminder,
+  type Reminder,
+  type reminderBody,
+  type reminderPlanned,
+  type reminderTargets,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Database } from '../../platform/database/database';
@@ -23,6 +32,50 @@ export class RemindersService {
   constructor(@Inject(Database) private readonly database: Database) {}
 
   private canAct = (actor: StaffActor, officerId: string | null) => actor.role !== 'DIRECTOR' || officerId === actor.userId;
+
+  /**
+   * « Exporter l'agenda » (13/12/2026): the reminders still to do and the installments to come, from today and for the
+   * weeks the agenda shows, on the cases assigned to this person. The reference of the case only: never a name.
+   */
+  async calendar(actor: StaffActor): Promise<CalendarEvent[]> {
+    const { tx } = this.database;
+    const today = dayOf(new Date());
+    const range = { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${shift(today, WINDOW.ahead)}T00:00:00Z`) };
+    const mine = { officerId: actor.userId };
+    const caseOf = { select: { id: true, reference: true } };
+    const [planned, installments] = await Promise.all([
+      tx.plannedReminder.findMany({
+        where: { dueOn: range, doneAt: null, case: mine },
+        orderBy: [{ dueOn: 'asc' }, { dueTime: 'asc' }],
+        take: 1000,
+        select: { id: true, kind: true, dueOn: true, dueTime: true, case: caseOf },
+      }),
+      tx.installment.findMany({
+        where: { dueOn: range, plan: { status: 'ACTIVE' }, case: mine },
+        orderBy: { dueOn: 'asc' },
+        take: 1000,
+        select: { id: true, dueOn: true, case: caseOf },
+      }),
+    ]);
+    return [
+      ...planned.map((row) => ({
+        id: row.id,
+        day: dayOf(row.dueOn),
+        time: row.dueTime,
+        type: row.kind,
+        reference: row.case.reference,
+        caseId: row.case.id,
+      })),
+      ...installments.map((row) => ({
+        id: `installment:${row.id}`,
+        day: dayOf(row.dueOn),
+        time: null,
+        type: 'INSTALLMENT' as const,
+        reference: row.case.reference,
+        caseId: row.case.id,
+      })),
+    ].sort((a, b) => a.day.localeCompare(b.day) || (a.time ?? '').localeCompare(b.time ?? ''));
+  }
 
   async agenda(actor: StaffActor): Promise<z.infer<typeof agenda>> {
     const { tx } = this.database;

@@ -1,5 +1,8 @@
 import {
   administersOffice,
+  agendaCalendar,
+  CALENDAR_TYPE,
+  calendarFileName,
   PLAN_CONSENT,
   contactHours,
   LITIGATION_STAGES,
@@ -495,6 +498,27 @@ export const collectionHandlers = [
           .map(({ id, name, creditor, reference }) => ({ id, name, creditor, reference })),
       }),
     ),
+  ),
+  // « Exporter l'agenda » (13/12/2026): the reminders still to do on one's own cases, as the API writes them.
+  http.get(
+    '/api/reminders/calendar',
+    guarded(readsCases, (_info, session) => {
+      const references = new Map(readable(session).map((item) => [item.id, item.reference]));
+      const events = reminders
+        .filter((item) => item.officerId === session.userId && !item.done && item.caseId !== null && item.date >= TODAY)
+        .map((item) => ({
+          id: item.id,
+          day: item.date,
+          time: item.time,
+          type: item.type,
+          reference: references.get(item.caseId!) ?? item.caseId!,
+          caseId: item.caseId!,
+        }));
+      audit(session, `Export de l’agenda des relances : ${events.length} relances`);
+      return new HttpResponse(agendaCalendar(events, { origin: 'https://espace.legarec.fr' }), {
+        headers: { 'content-type': CALENDAR_TYPE, 'content-disposition': `attachment; filename="${calendarFileName(TODAY)}"` },
+      });
+    }),
   ),
   http.post(
     '/api/reminders',

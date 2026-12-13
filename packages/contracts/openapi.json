@@ -4579,6 +4579,31 @@
         }
       }
     },
+    "/staff/reminders/calendar": {
+      "get": {
+        "operationId": "RemindersController_calendar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier iCalendar (.ics), sous un nom neutre."
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/reminders/targets": {
       "get": {
         "operationId": "RemindersController_targets",

@@ -845,6 +845,7 @@ export const ARTICLES: Article[] = [
               'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »).',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
+              '« Exporter l’agenda » télécharge un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
             ],
           },
           {
@@ -855,7 +856,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
