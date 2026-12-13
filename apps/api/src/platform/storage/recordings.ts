@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { posix } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { posix, sep } from 'node:path';
 import SftpClient from 'ssh2-sftp-client';
 import { checkedKey } from './bucket';
 import type { Storage } from './storage';
@@ -98,6 +99,35 @@ export class SftpArchive implements Archive {
 }
 
 /**
+ * The SFTP server on this machine (12/12/2026): its folder of the recordings, given read only to the container of the API
+ * (`ARCHIVES_DIR`), read without any network, account or password. A path that leads out of it, by a link or otherwise,
+ * reads nothing.
+ */
+export class FolderArchive implements Archive {
+  constructor(private readonly folder: string) {}
+
+  async read(path: string): Promise<Buffer> {
+    if (!isArchivePath(path)) throw new ArchiveError('MISSING');
+    let root: string;
+    try {
+      root = await realpath(this.folder);
+    } catch {
+      throw new ArchiveError('UNREACHABLE');
+    }
+    const full = await realpath(posix.join(root, path)).catch(() => null);
+    if (!full?.startsWith(root + sep)) throw new ArchiveError('MISSING');
+    const info = await stat(full).catch(() => null);
+    if (!info?.isFile()) throw new ArchiveError('MISSING');
+    if (info.size > ARCHIVED_MAX_BYTES) throw new ArchiveError('TOO_LARGE');
+    const data = await readFile(full).catch(() => {
+      throw new ArchiveError('UNREACHABLE');
+    });
+    if (data.byteLength > ARCHIVED_MAX_BYTES) throw new ArchiveError('TOO_LARGE');
+    return data;
+  }
+}
+
+/**
  * The recordings of the calls. Since 12/12/2026, 3CX archives them on the SFTP server of the firm and Legarec copies
  * nothing: a recording is read there to be played. One copied before (lot T, encrypted) is still read and erased in the
  * storage of the files, until its 6 months are over.
@@ -127,16 +157,28 @@ export class Recordings {
 }
 
 /**
- * The server of the archives in production, as long as it is set and its password typed; outside production, `simulated`
- * (a short silence), never the real server, whatever is recorded.
+ * The archives in production: the folder given to the container when the SFTP server is on this machine (12/12/2026),
+ * whatever Paramètres techniques says; otherwise the server set there, as long as its password is typed. Outside
+ * production, `simulated` (a short silence), never the real archives, whatever is recorded.
  */
 export function recordingsFor(
   nodeEnv: string,
   before: Pick<Storage, 'read' | 'erase'>,
-  options: { place?: () => Promise<ArchivePlace | null>; password?: () => Promise<string | null>; simulated?: Archive; session?: () => SftpSession } = {},
+  options: {
+    folder?: string | undefined;
+    place?: () => Promise<ArchivePlace | null>;
+    password?: () => Promise<string | null>;
+    simulated?: Archive;
+    session?: () => SftpSession;
+  } = {},
 ): Recordings {
-  const { place, password, simulated, session } = options;
-  if (nodeEnv !== 'production' || !place || !password) return new Recordings(() => Promise.resolve(simulated ?? null), before);
+  const { folder, place, password, simulated, session } = options;
+  if (nodeEnv !== 'production') return new Recordings(() => Promise.resolve(simulated ?? null), before);
+  if (folder) {
+    const archive = new FolderArchive(folder);
+    return new Recordings(() => Promise.resolve(archive), before);
+  }
+  if (!place || !password) return new Recordings(() => Promise.resolve(null), before);
   return new Recordings(async () => {
     const [where, secret] = await Promise.all([place(), password()]);
     return where && secret ? new SftpArchive(where, secret, session) : null;
