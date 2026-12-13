@@ -1,5 +1,19 @@
 import { companyName, firstNameCase, formatCents, fullName, siretText, teamData, type Agent } from '@legarec/contracts';
-import { Avatar, Badge, Bouton, Carte, EtatListe, PageHeader, Pagination, Progression, Tableau, Toolbar, type AvatarProps, type Tone } from '@legarec/ui';
+import {
+  Avatar,
+  Badge,
+  Bouton,
+  Carte,
+  EtatListe,
+  Legende,
+  PageHeader,
+  Pagination,
+  Progression,
+  Tableau,
+  Toolbar,
+  type AvatarProps,
+  type Tone,
+} from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../../app/data';
@@ -180,7 +194,27 @@ function Activity() {
               title="Gestionnaires"
               description={`${span} · cliquez sur une ligne pour le détail`}
               padding="none"
-              footer={`${telephony ? 'Statuts et appels synchronisés avec 3CX.' : promised ? 'Téléphonie non connectée : statuts et appels s’afficheront avec 3CX.' : 'Téléphonie non connectée : statuts, appels et promesses s’afficheront avec 3CX.'} Les gestionnaires sont informés de ce suivi (article L1222-4 du Code du travail) : il sert à organiser le travail et à former, sans classement ; le CSE est informé et consulté s’il existe. Chiffres individuels réservés au Directeur et au Responsable. Enregistrements d’appels : accès réservé aux responsables, conservation 6 mois. Droits d’accès et d’opposition : dpo@legarec.fr.`}
+              footer={
+                <Legende
+                  items={[
+                    {
+                      term: 'Téléphonie',
+                      text: telephony
+                        ? 'statuts et appels synchronisés avec 3CX'
+                        : promised
+                          ? 'non connectée : statuts et appels s’afficheront avec 3CX'
+                          : 'non connectée : statuts, appels et promesses s’afficheront avec 3CX',
+                    },
+                    {
+                      term: 'Usage',
+                      text: 'organiser le travail et former, sans classement ; gestionnaires informés (article L1222-4 du Code du travail), CSE informé et consulté s’il existe',
+                    },
+                    { term: 'Chiffres individuels', text: 'réservés au Directeur et au Responsable' },
+                    { term: 'Enregistrements d’appels', text: 'accès réservé aux responsables, conservés 6 mois' },
+                    { term: 'Droits d’accès et d’opposition', text: 'dpo@legarec.fr' },
+                  ]}
+                />
+              }
             >
               <Tableau
                 caption="Gestionnaires"

@@ -24,7 +24,7 @@ describe('the icons of the portals (07/12/2026)', () => {
     const served = new Set<string>([...ICONS, 'site.webmanifest']);
     expect(linked).toHaveLength(3);
     for (const href of [...linked, ...listed]) {
-      expect(href).toMatch(/^\/[a-z0-9.-]+\?v=3$/u);
+      expect(href).toMatch(/^\/[a-z0-9.-]+\?v=4$/u);
       expect(served.has(href.slice(1, href.indexOf('?')))).toBe(true);
     }
   });

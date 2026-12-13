@@ -863,7 +863,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     expect(await within(card as HTMLElement).findByText('10 à 19 salariés')).toBeVisible();
     expect(within(card as HTMLElement).getByText('Active')).toBeVisible();
     expect(within(card as HTMLElement).getByText('02/03/2009')).toBeVisible();
-    expect(within(card as HTMLElement).getByText('Julien Ferrand, Président')).toBeVisible();
+    expect(within(card as HTMLElement).queryByText('Julien Ferrand, Président')).toBeNull();
     expect(within(card as HTMLElement).getByText(/Nom au répertoire : Batiplus Renovation/)).toBeVisible();
     // Only the SIRET left for the register.
     expect(asked).toEqual(['51233487100088']);

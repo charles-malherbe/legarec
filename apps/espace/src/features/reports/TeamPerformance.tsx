@@ -1,5 +1,5 @@
 import { formatCents, fullName, type reportsData, type TeamFigures } from '@legarec/contracts';
-import { Avatar, Carte, Progression, Tableau } from '@legarec/ui';
+import { Avatar, Carte, Legende, Progression, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { Link } from 'react-router';
 import type { z } from 'zod';
@@ -32,12 +32,18 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
       actionVariant="link"
       actionHref={personal ? undefined : '/equipe'}
       footer={
-        <>
-          {unassigned > 0 && <>Recouvré sur les dossiers sans gestionnaire : {euros(unassigned)}. </>}
-          Appels : fiches d’appel enregistrées. Relances et recouvré : sur les dossiers suivis aujourd’hui. Promesses tenues : échues depuis 30 jours. Relances
-          en retard : prévues à l’agenda depuis 30 jours et non faites. Dossiers en cours et taux : à ce jour, toutes périodes. Ce suivi sert à organiser le
-          travail et à former, sans classement.
-        </>
+        <Legende
+          title="Comment lire ces chiffres"
+          items={[
+            ...(unassigned > 0 ? [{ term: 'Sans gestionnaire', text: `${euros(unassigned)} recouvrés sur les dossiers sans gestionnaire` }] : []),
+            { term: 'Appels', text: 'fiches d’appel enregistrées' },
+            { term: 'Relances et recouvré', text: 'sur les dossiers suivis aujourd’hui' },
+            { term: 'Promesses tenues', text: 'échues depuis 30 jours' },
+            { term: 'Relances en retard', text: 'prévues à l’agenda depuis 30 jours, non faites' },
+            { term: 'Dossiers en cours et taux', text: 'à ce jour, toutes périodes' },
+          ]}
+          note="Ce suivi sert à organiser le travail et à former, sans classement."
+        />
       }
     >
       {data.team.length > 1 && (
@@ -87,7 +93,7 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
           {
             key: 'name',
             label: 'Gestionnaire',
-            width: '12rem',
+            width: '15rem',
             sortValue: (row) => fullName(row.name),
             render: (row) => (
               <span className={layout.inline} style={{ flexWrap: 'nowrap' }}>

@@ -7,8 +7,8 @@ const NAVY = '#002B74';
 const NIGHT = '#001B4D';
 export const ICONS = ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'] as const;
 const TYPES: Record<string, string> = { ico: 'image/x-icon', png: 'image/png', webmanifest: 'application/manifest+json' };
-/** Browsers keep a favicon long: the links of the emblem (07/12/2026) say so, so that the monogram of before goes. */
-const VERSION = '?v=3';
+/** Browsers keep a favicon long: the links say so (07/12/2026 the emblem, 13/12/2026 the adaptive icon), so that the one of before goes. */
+const VERSION = '?v=4';
 
 export const manifest = (name: string, short: string) =>
   JSON.stringify({

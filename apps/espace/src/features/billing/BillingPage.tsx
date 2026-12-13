@@ -259,10 +259,8 @@ export function BillingPage() {
         loading={isPending}
         description="Factures, devis et contrats du cabinet envers ses créanciers et prospects · créés à partir de modèles"
         statsLabel="Facturation du cabinet"
-        stats={[
-          ...(statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : []),
-          ...(data?.stats ?? []),
-        ]}
+        // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
+        stats={statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : []}
         actions={[
           { label: 'Modèles', href: '/parametres/modeles' },
           { label: 'Reversements', href: '/facturation/reversements' },

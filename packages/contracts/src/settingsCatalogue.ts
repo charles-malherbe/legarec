@@ -405,28 +405,10 @@ export const technicalGroups = (): SettingGroup[] => [
             value('number', 'Numéro principal', '', '01 87 88 02 98'),
             value('queue', 'File entrante', '', '800 « Recouvrement » · distribution au plus disponible'),
             value('wrap', 'Post-appel', '', '60 s de pause pour qualifier'),
-            value('records', 'Enregistrements', '', 'Archivés par 3CX sur le serveur SFTP du cabinet · écoutés depuis Legarec · 6 mois'),
+            // 13/12/2026: on this server, dropped by 3CX over FTPS and read in a folder; the block « Archives des enregistrements » went.
+            value('records', 'Enregistrements', '', 'Archivés par 3CX sur ce serveur (FTPS, ftp.legarec.fr) · écoutés depuis Legarec · 6 mois'),
             value('sync', 'Dernière synchronisation', '', '—'),
           ]),
-          // 12/12/2026, instead of the bucket `legarec-appels`: 3CX archives the recordings and their transcriptions on
-          // the SFTP server of the firm; Legarec only reads a recording there to play it.
-          block(
-            'archives',
-            'Archives des enregistrements · SFTP du cabinet',
-            'En production seulement, avec le mot de passe RECORDINGS_SFTP_PASSWORD de Secrets et clés. 3CX y archive les enregistrements et les transcriptions avec son compte legarec-3cx ; Legarec ne fait qu’y lire un enregistrement pour « Écouter », sans rien écrire ni effacer.',
-            [
-              text('archive-host', 'Serveur SFTP', 'Vide : aucun enregistrement ne peut être écouté depuis Legarec', ''),
-              text('archive-port', 'Port', '22 en général', '22'),
-              text('archive-user', 'Identifiant de lecture', 'Compte en lecture seule de Legarec sur ce serveur', 'legarec-lecture'),
-              text('archive-folder', 'Dossier des archives', 'Le dossier où 3CX dépose les enregistrements', '/'),
-              text(
-                'archive-fingerprint',
-                'Empreinte du serveur',
-                'Empreinte SHA256 de sa clé, comme ssh-keygen l’affiche : la connexion est refusée si elle change',
-                '',
-              ),
-            ],
-          ),
           block('calls', 'Téléphonie', 'Numéros, plages d’appel et options du dialer.', [
             select('shown', 'Numéro affiché', 'Vu par le débiteur lors des appels sortants', [
               '01 87 88 02 98 (numéro principal 3CX)',
@@ -568,7 +550,7 @@ export const technicalGroups = (): SettingGroup[] => [
         'neutral',
         [
           block('api', 'Accès API', 'Pour connecter le logiciel comptable d’un créancier ou un outil interne.', [
-            value('hooks', 'Webhooks', 'Paiement reçu, statut de dossier modifié', '—'),
+            value('hooks', 'Webhooks', 'Événements reçus des services connectés', '—'),
           ]),
         ],
         [
@@ -585,7 +567,7 @@ export const technicalGroups = (): SettingGroup[] => [
               // Added to the mockup (06/12/2026): La Poste tells what became of a registered letter posted for real.
               ['La Poste', 'Suivi des lettres recommandées (API Suivi v2)', off],
               ['OVHcloud Object Storage', 'Stockage S3 des documents, pièces et courriers', off],
-              ['Signature électronique', 'Signature des échéanciers par le débiteur', off],
+              ['Signature électronique', 'Signature des échéanciers par le débiteur, par code à usage unique', off],
               ['Données entreprises', 'Vérification SIREN, procédures collectives', off],
             ],
           ),
@@ -680,7 +662,7 @@ export const technicalGroups = (): SettingGroup[] => [
           sw(
             'x7',
             'Verrouillage automatique après 30 minutes d’inactivité (déconnexion sans code de verrouillage)',
-            'S’applique à tous les comptes, créanciers compris ; code à 4 chiffres choisi dans Mon compte',
+            'Collaborateurs de l’espace, avec un code à 4 chiffres choisi dans Mon compte ; les créanciers sont déconnectés',
             true,
             true,
           ),
@@ -784,8 +766,8 @@ export function integrationStates(
     'La Poste': laPoste,
     // Without both keys, the files stay on the disk of the server (storage-keys.ts).
     'OVHcloud Object Storage': all('S3_ACCESS_KEY', 'S3_SECRET_KEY') ? CONNECTED : { text: 'Fichiers sur le serveur', tone: 'warning' },
-    // Replaced by « Accepter cet échéancier » in the debtor's space (DECISIONS.md, 25/11/2026).
-    'Signature électronique': { text: 'Remplacée par l’acceptation en ligne', tone: 'neutral' },
+    // Made by Legarec itself since 12/12/2026: code sent by SMS or e-mail, time-stamped and sealed (DECISIONS.md).
+    'Signature électronique': { text: 'Intégrée · code à usage unique', tone: 'success' },
     // Read from the browser, from the public registers of the State: no key (DECISIONS.md, 28/11/2026).
     'Données entreprises': { text: 'Registres publics · sans clé', tone: 'success' },
   };
@@ -861,12 +843,6 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
   if (section.id === 'stockage' && !problems.bucket && !problems.region) {
     const now = (id: string) => String(changes[id] ?? fields.get(id)?.value ?? '').trim();
     if (now('bucket') && !now('region')) problems.region = 'Saisissez la région du bucket, par exemple eu-west-par.';
-  }
-  // A server without its fingerprint is never opened: said where it is typed, not found out at the first listening.
-  if (section.id === 'telephonie' && !problems['archive-host'] && !problems['archive-fingerprint']) {
-    const now = (id: string) => String(changes[id] ?? fields.get(id)?.value ?? '').trim();
-    if (now('archive-host') && !now('archive-fingerprint'))
-      problems['archive-fingerprint'] = 'Saisissez l’empreinte du serveur : sans elle, Legarec ne s’y connecte pas.';
   }
   return problems;
 }

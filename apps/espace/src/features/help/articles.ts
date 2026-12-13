@@ -2385,7 +2385,7 @@ export const ARTICLES: Article[] = [
             rows: [
               [
                 'Téléphonie · 3CX',
-                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est cherché, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), « Archives des enregistrements · SFTP du cabinet » (serveur, port, identifiant de lecture legarec-lecture, dossier et empreinte du serveur, avec le mot de passe RECORDINGS_SFTP_PASSWORD de Secrets et clés : 3CX y archive les enregistrements et les transcriptions, Legarec ne fait qu’y lire un enregistrement pour « Écouter » ; tant que ce serveur est celui de Legarec, ses archives sont lues directement et ces réglages ne servent pas), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
+                '« Mode de la téléphonie » (Simulé : rien n’est demandé à 3CX, aucun appel ne sonne dans la page Appels, aucun enregistrement n’est cherché, et la page Appels montre des débiteurs d’exemple sous un bandeau « Démonstration », sans rien composer ni enregistrer dans un dossier ; Production : la page Appels passe par 3CX, avec ses clés et son adresse), adresse du standard, postes des utilisateurs, codes de qualification, options d’appel',
               ],
               [
                 'E-mails',
@@ -2407,7 +2407,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Stockage des fichiers',
-                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur le serveur SFTP du cabinet (Paramètres techniques › Téléphonie)',
+                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur ce serveur, par FTPS, et Legarec les lit directement',
               ],
               [
                 'Intégrations et API',
@@ -2443,7 +2443,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter ; « Boîtes à surveiller » liste celles qui attendent un mot de passe, ne se connectent pas ou sont pleines à 90 % ou plus, chacune avec « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
+            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter; chaque boîte de la liste montre son état et son bouton « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
           },
           {
             kind: 'p',
@@ -2465,7 +2465,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '10/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'assistant-ia',

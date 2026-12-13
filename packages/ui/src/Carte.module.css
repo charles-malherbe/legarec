@@ -34,6 +34,11 @@
 .head[data-action='link'] .text {
   flex-basis: auto;
 }
+/* « Suivi détaillé → » keeps its arrow on its line (13/12/2026). */
+.head[data-action='link'] > :last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .head[data-open] {
   border-bottom: 1px solid var(--surface-3);
 }

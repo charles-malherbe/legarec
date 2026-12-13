@@ -444,7 +444,7 @@ describe('what the API answers before the telephony', () => {
     };
     server.use(http.get('/api/team', () => HttpResponse.json({ agents: [agent], calls: [], callsTotal: 0, alerts: [], telephony: false })));
     const { container } = openAs('cl', '/equipe');
-    expect(await screen.findByText(/Téléphonie non connectée : statuts, appels et promesses s’afficheront avec 3CX\./)).toBeVisible();
+    expect(await screen.findByText(/non connectée : statuts, appels et promesses s’afficheront avec 3CX/)).toBeVisible();
     expect(screen.getAllByText('2 débiteurs · 1 500,00 €')).not.toHaveLength(0);
     expect(screen.getAllByText(/^1\s234\s€$/u).length).toBeGreaterThan(0);
     // Nothing the telephony alone knows: no presence, no goal, no promise kept, no duration, no call.
@@ -500,7 +500,7 @@ describe('what the API answers before the telephony', () => {
     const answer = { agents: [agent], calls: [], callsTotal: 0, alerts: [], telephony: false, promises: true, promisesKept: 67, cashGoal: 4_000_000 };
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
-    expect(await screen.findByText(/Téléphonie non connectée : statuts et appels s’afficheront avec 3CX\./)).toBeVisible();
+    expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
     expect(screen.getAllByText(/^3 · 1\s500(,00)?\s€$/u).length).toBeGreaterThan(1);
     expect(screen.getByText('67 % tenues sur 30 jours')).toBeVisible();
     expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
@@ -560,7 +560,7 @@ describe('what the API answers before the telephony', () => {
     // An answer of before the field: not said connected, so not shown as connected.
     server.use(http.get('/api/team', () => HttpResponse.json({ agents: [], calls: [], callsTotal: 0, alerts: [] })));
     openAs('cl', '/equipe');
-    expect(await screen.findByText(/Téléphonie non connectée/)).toBeVisible();
+    expect(await screen.findByText(/non connectée : statuts/)).toBeVisible();
     shown();
   }, 30_000);
   it('gives each manager their figures of the period, what is late, their cases and the goal of the month', async () => {
@@ -605,7 +605,7 @@ describe('what the API answers before the telephony', () => {
     expect(row.getByRole('link', { name: 'Voir les dossiers de Hugo BENALI' })).toHaveAttribute('href', '/debiteurs?gestionnaire=hb');
     // 6 000 + 13 000 + 1 000 on the cases of nobody, against the goal.
     expect(screen.getByText(/^20\s000\s€ sur 40\s000\s€ · 50 %$/u)).toBeVisible();
-    expect(screen.getByText(/Recouvré sur les dossiers sans gestionnaire : 1\s000\s€/u)).toBeVisible();
+    expect(screen.getByText(/1\s000\s€ recouvrés sur les dossiers sans gestionnaire/u)).toBeVisible();
     await userEvent.click(table.getByRole('button', { name: 'Appels' }));
     expect(names()).toEqual(['Sarah MOREL', 'Hugo BENALI']);
     expect(await axeViolations(container)).toEqual([]);
