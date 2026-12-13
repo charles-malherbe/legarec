@@ -166,7 +166,7 @@ export function ImportStatus({ run }: { run: LetterImportRun }) {
             'rattaché seul à son dossier',
             'rattachés seuls à leur dossier',
           )}, ${waiting} à rattacher ci-dessous.`;
-  return <Alerte tone="success" title="Dernier import" text={`Le ${run.finishedAt ?? run.askedAt} : ${text}`} />;
+  return <Alerte compact tone="success" title="Dernier import" text={`Le ${run.finishedAt ?? run.askedAt} : ${text}`} />;
 }
 
 function PendingList({ data }: { data: { items: LetterImportItem[]; total: number } }) {

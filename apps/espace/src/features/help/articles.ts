@@ -1841,7 +1841,16 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Un chiffre filtre la liste sur ce qu’il compte ; cliqué de nouveau, il la rend entière. Le filtre « Statut » propose les mêmes groupes, puis chaque statut.',
+              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » le télécharge. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
+              '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
+              'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
+            ],
           },
           {
             kind: 'p',

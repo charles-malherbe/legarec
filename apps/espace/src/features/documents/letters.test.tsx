@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetLetterImports, setLetterImportRun } from '../../mocks/routes/letterImports';
@@ -88,6 +88,43 @@ it('finds another case one acts on, and dissociates a letter until « Annuler »
   await waitFor(() => expect(screen.queryByRole('button', { name: /Dissocier du dossier Nordis Logistique/ })).toBeNull());
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   expect(await screen.findByRole('button', { name: /Dissocier du dossier Nordis Logistique/ })).toBeVisible();
+});
+
+it('sums up the letters of the period in key figures that filter the list, and back (13/12/2026)', async () => {
+  openAs('cl', '/documents/courriers');
+  const figures = within(await screen.findByRole('region', { name: 'Courriers de la période' }));
+  const table = () => within(screen.getByRole('table', { name: 'Courriers envoyés' }));
+  expect(await figures.findByRole('button', { name: /^Courriers\s*2\s*90 derniers jours$/u })).toHaveAttribute('aria-pressed', 'true');
+  expect(figures.getByRole('button', { name: /^En cours d’acheminement\s*1/u })).toHaveAttribute('aria-pressed', 'false');
+  expect(figures.getByRole('button', { name: /^Distribués\s*1\s*dont 1 avec accusé de réception$/u })).toBeVisible();
+  expect(figures.getByRole('button', { name: /^À vérifier\s*0\s*non distribués, incertains ou en erreur$/u })).toBeVisible();
+  // « En cours d'acheminement »: the letter sent, without the one whose acknowledgment came back.
+  await userEvent.click(figures.getByRole('button', { name: /^En cours d’acheminement/u }));
+  await waitFor(() => expect(table().queryByText('Accusé de réception reçu')).toBeNull());
+  expect(table().getByText('Envoyé')).toBeVisible();
+  expect(figures.getByRole('button', { name: /^En cours d’acheminement/u })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('combobox', { name: 'Statut' })).toHaveValue('ON_THE_WAY');
+  // The same figures whatever the filter; pressed again, back to all of them.
+  expect(figures.getByRole('button', { name: /^Courriers\s*2/u })).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(figures.getByRole('button', { name: /^En cours d’acheminement/u }));
+  expect(await table().findByText('Accusé de réception reçu')).toBeVisible();
+  expect(await axeViolations(document.body)).toEqual([]);
+});
+
+it('downloads the signed acknowledgment of a registered letter from its line', async () => {
+  const saved: string[] = [];
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:acknowledgment');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  });
+  try {
+    openAs('cl', '/documents/courriers');
+    await userEvent.click(await screen.findByRole('button', { name: /^Voir l’accusé de réception : courrier à Bâtiplus SAS du 15\/09\/2026$/u }));
+    await waitFor(() => expect(saved).toEqual(['preuve-envoi.pdf']));
+  } finally {
+    vi.restoreAllMocks();
+  }
 });
 
 const RUN = { since: '13/12/2025', askedAt: '13/12/2026 à 23:05', finishedAt: null, read: 0, added: 0, matched: 0, failure: null };

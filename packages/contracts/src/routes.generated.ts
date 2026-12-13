@@ -11178,6 +11178,9 @@ export interface operations {
                             tracking: string | null;
                         }[];
                         total: number;
+                        counts: {
+                            [key: string]: number;
+                        };
                         limited: boolean;
                     };
                 };

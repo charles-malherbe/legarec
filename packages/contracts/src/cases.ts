@@ -111,6 +111,26 @@ export const DELIVERY_LABELS: Record<z.infer<typeof deliveryStatus>, string> = {
   ACKNOWLEDGED: 'Accusé de réception reçu',
   FAILED: 'Erreur',
 };
+type DeliveryStatus = z.infer<typeof deliveryStatus>;
+/**
+ * The groups of states the key figures of « Suivi des courriers » lead to (13/12/2026): on their way, arrived (with or
+ * without a signed acknowledgment), and to check (not delivered, uncertain, in error).
+ */
+export const DELIVERY_GROUPS = {
+  ON_THE_WAY: ['QUEUED', 'SENT'],
+  ARRIVED: ['DELIVERED', 'ACKNOWLEDGED'],
+  TO_CHECK: ['UNDELIVERED', 'UNCERTAIN', 'FAILED', 'COMPLAINED'],
+} as const satisfies Record<string, readonly DeliveryStatus[]>;
+export type DeliveryGroup = keyof typeof DELIVERY_GROUPS;
+export const DELIVERY_GROUP_LABELS: Record<DeliveryGroup, string> = {
+  ON_THE_WAY: 'En cours d’acheminement',
+  ARRIVED: 'Distribués, avec ou sans accusé de réception',
+  TO_CHECK: 'À vérifier : non distribués, incertains ou en erreur',
+};
+/** Whether a line in that state is shown by the filter « Statut »: all of them, those of a group, or those of one state. */
+export const deliveryMatches = (wanted: 'all' | DeliveryGroup | DeliveryStatus, delivery: DeliveryStatus | null): boolean =>
+  wanted === 'all' ||
+  (Object.hasOwn(DELIVERY_GROUPS, wanted) ? (DELIVERY_GROUPS[wanted as DeliveryGroup] as readonly string[]).includes(delivery ?? '') : delivery === wanted);
 export const exchangeChannel = z.enum(['EMAIL_IN', 'EMAIL_OUT', 'CALL', 'SMS_IN', 'SMS_OUT', 'LETTER', 'REGISTERED_LETTER', 'PORTAL_IN', 'PORTAL_OUT']);
 /** The service a sending leaves by (11/12/2026); a message of a colleague leaves by their own mailbox, without any. */
 export const sendingProvider = z.enum(['RESEND', 'SMSPARTNER', 'MYSENDINGBOX']);
@@ -201,8 +221,9 @@ export const caseExchangesQuery = z.object({
     .catch('all')
     .default('all'),
   direction: z.enum(['all', 'OUT', 'IN']).catch('all').default('all'),
+  /** A state, or a group of states (`DELIVERY_GROUPS`, 13/12/2026). */
   state: z
-    .enum(['all', ...deliveryStatus.options])
+    .enum(['all', 'ON_THE_WAY', 'ARRIVED', 'TO_CHECK', ...deliveryStatus.options])
     .catch('all')
     .default('all'),
   period: caseExchangePeriod.catch('90').default('90'),
@@ -224,6 +245,11 @@ export type CaseExchangeItem = z.infer<typeof caseExchangeItem>;
 export const caseExchangeList = z.object({
   items: z.array(caseExchangeItem),
   total: z.number().int(),
+  /**
+   * The lines found in each state, whatever the filter « Statut » (13/12/2026): the key figures of « Suivi des courriers ».
+   * Out of the lines read, as `limited` says.
+   */
+  counts: z.record(deliveryStatus, z.number().int().nonnegative()),
   /** More lines than are read at once: a shorter period or a filter shows the others. */
   limited: z.boolean(),
 });

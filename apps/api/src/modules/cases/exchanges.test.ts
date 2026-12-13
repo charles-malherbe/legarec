@@ -183,11 +183,42 @@ describe('« Échanges » of Débiteurs (10/12/2026)', () => {
       body: { query: '' },
     });
     expect(answer.status).toBe(200);
-    expect(answer.headers.get('content-disposition')).toMatch(/filename="echanges-\d{4}-\d{2}-\d{2}\.csv"/u);
+    // The letters of « Suivi des courriers » are named as such (13/12/2026), the rest stays « echanges ».
+    expect(answer.headers.get('content-disposition')).toMatch(/filename="courriers-\d{4}-\d{2}-\d{2}\.csv"/u);
     const text = new TextDecoder().decode(answer.body as Uint8Array);
     expect(text).toContain('LRAR;Envoyé');
     expect(text).toContain('1A01234567890');
     const [audit] = await rows<{ params: unknown }>("SELECT params FROM audit_log WHERE action = 'CASE_EXCHANGES_EXPORTED' ORDER BY occurred_at DESC LIMIT 1");
     expect(audit!.params).toEqual({ count: 1 });
+    const messages = await test.call('POST', '/staff/cases/exchanges/export?period=all&channel=SMS&format=csv', { as: 'officerA', body: { query: '' } });
+    expect(messages.headers.get('content-disposition')).toMatch(/filename="echanges-\d{4}-\d{2}-\d{2}\.csv"/u);
+  });
+
+  it('counts each state whatever the filter « Statut », and narrows to a group of states (13/12/2026)', async () => {
+    const all = await list('manager', '&channel=POSTAL');
+    if (typeof all === 'number') throw new Error(`status ${all}`);
+    // Every letter has a state: the counts add up to the list.
+    expect(Object.values(all.counts).reduce((sum, count) => sum + count, 0)).toBe(all.total);
+    expect(all.counts.SENT).toBeGreaterThan(0);
+    for (const [group, states] of [
+      ['ON_THE_WAY', ['QUEUED', 'SENT']],
+      ['ARRIVED', ['DELIVERED', 'ACKNOWLEDGED']],
+      ['TO_CHECK', ['UNDELIVERED', 'UNCERTAIN', 'FAILED', 'COMPLAINED']],
+    ] as const) {
+      const narrowed = await list('manager', `&channel=POSTAL&state=${group}`);
+      if (typeof narrowed === 'number') throw new Error(`status ${narrowed}`);
+      // The same counts, whatever the filter; the lines of the group only.
+      expect(narrowed.counts).toEqual(all.counts);
+      expect(narrowed.total).toBe(states.reduce((sum, state) => sum + all.counts[state], 0));
+      expect(narrowed.items.every((line) => (states as readonly string[]).includes(line.delivery ?? ''))).toBe(true);
+    }
+    // A search narrows the counts too; nothing found, nothing counted.
+    const none = await list('manager', '&channel=POSTAL', 'Personne de ce nom');
+    if (typeof none === 'number') throw new Error(`status ${none}`);
+    expect(Object.values(none.counts).every((count) => count === 0)).toBe(true);
+    // An unknown state reads as all of them.
+    const unknown = await list('manager', '&channel=POSTAL&state=SOMEWHERE');
+    if (typeof unknown === 'number') throw new Error(`status ${unknown}`);
+    expect(unknown.total).toBe(all.total);
   });
 });
