@@ -4579,6 +4579,31 @@
         }
       }
     },
+    "/staff/reminders/calendar": {
+      "get": {
+        "operationId": "RemindersController_calendar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Fichier iCalendar (.ics), sous un nom neutre."
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/reminders/targets": {
       "get": {
         "operationId": "RemindersController_targets",
@@ -14703,6 +14728,145 @@
                         "additionalProperties": false
                       }
                     },
+                    "mandate": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "amicableRateBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "litigationRateBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "openingFeeCents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2000000000
+                        },
+                        "planMonthsWithoutConsent": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "enum": [
+                                3
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                6
+                              ]
+                            },
+                            {
+                              "type": "number",
+                              "enum": [
+                                12
+                              ]
+                            }
+                          ]
+                        },
+                        "discountMaxBp": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "litigationNeedsConsent": {
+                          "type": "boolean"
+                        },
+                        "deferSmallRemittances": {
+                          "type": "boolean"
+                        },
+                        "interestMode": {
+                          "type": "string",
+                          "enum": [
+                            "ECB_PLUS_TEN",
+                            "CONTRACT",
+                            "NONE"
+                          ]
+                        },
+                        "contractRateBp": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10000
+                        },
+                        "fixedIndemnity": {
+                          "type": "boolean"
+                        },
+                        "reportingDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 28
+                        },
+                        "scenario": {
+                          "type": "string",
+                          "enum": [
+                            "BUSINESS",
+                            "CONSUMER"
+                          ]
+                        },
+                        "scenarioId": {
+                          "nullable": true,
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "startsOn": {
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "endsOn": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "CURRENT",
+                            "TO_COME",
+                            "ENDED"
+                          ]
+                        },
+                        "hasContract": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "amicableRateBp",
+                        "litigationRateBp",
+                        "openingFeeCents",
+                        "planMonthsWithoutConsent",
+                        "discountMaxBp",
+                        "litigationNeedsConsent",
+                        "deferSmallRemittances",
+                        "interestMode",
+                        "contractRateBp",
+                        "fixedIndemnity",
+                        "reportingDay",
+                        "scenario",
+                        "startsOn",
+                        "endsOn",
+                        "id",
+                        "state",
+                        "hasContract"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "nextMandateOn": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
                     "contact": {
                       "type": "object",
                       "properties": {
@@ -14767,6 +14931,8 @@
                     "nextPayout",
                     "activity",
                     "mandateTerms",
+                    "mandate",
+                    "nextMandateOn",
                     "contact"
                   ],
                   "additionalProperties": false

@@ -254,8 +254,9 @@ export class SettingsController {
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
       telephonie: said(services.telephony, 'En production', 'Simulée · rien n’est demandé à 3CX'),
       assistant: said(aiSetup(services.ai) !== null, 'En service', 'Coupé'),
+      // The files stay on the disk of the server; with a bucket, the worker keeps a copy of them there (13/12/2026).
       stockage: services.bucket
-        ? { status: 'Bucket OVHcloud', statusTone: 'success' as const }
+        ? { status: 'Disque du serveur · copie chez OVHcloud', statusTone: 'success' as const }
         : { status: 'Disque du serveur', statusTone: 'neutral' as const },
       ...(last ? { audit: { status: `Dernière action ${ago(last.occurredAt)}`, statusTone: 'neutral' as const } } : {}),
     };

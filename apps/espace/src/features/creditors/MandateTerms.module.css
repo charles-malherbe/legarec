@@ -1,0 +1,143 @@
+/* Terms of a mandate by theme (13/12/2026). Widths in rem: they follow the text size, so that at 150 % fewer themes
+   share a row and a term goes under its label rather than squeeze beside it. Nothing is cut with « … ». */
+.terms {
+  container: mandate-terms / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+/* One theme a row; two side by side from 36rem, three from 56rem (the wide card of the form). On two, the agreements of
+   the creditor, the longest theme, take two rows: the two short themes go one under the other beside it, rather than
+   one of them alone under it. */
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5) var(--sp-6);
+  align-items: start;
+}
+@container mandate-terms (min-width: 36rem) {
+  .groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .groups > :first-child {
+    grid-row: span 2;
+  }
+}
+@container mandate-terms (min-width: 56rem) {
+  .groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .groups > :first-child {
+    grid-row: auto;
+  }
+}
+.group {
+  container: mandate-group / inline-size;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2h);
+}
+.heading {
+  margin: 0;
+  padding-bottom: var(--sp-1h);
+  border-bottom: 1px solid var(--surface-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* The commissions, as key figures: the rate large, what it applies to under it. Three side by side; when they are narrow
+   (phone, 150 %), one line each, the label facing its rate, rather than a lonely last one (as the key figures of a page). */
+.rates {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.rates > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--surface-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.rates dt {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.rates dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+.rate {
+  --chiffre-unite: var(--fs-sm);
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.note {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+@container mandate-group (max-width: 28rem) {
+  .rates {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-2);
+  }
+  .rates > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--sp-1) var(--sp-3);
+    padding: var(--sp-2h) var(--sp-3h);
+  }
+  /* On the right of its label, and still on the right when it has to go under it. */
+  .rates dd {
+    margin-inline-start: auto;
+    align-items: flex-end;
+    text-align: end;
+  }
+}
+
+/* The other terms: the label, then its value beside it, in two even columns; under it when the theme is narrow. */
+.facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2h);
+  font-size: var(--fs-sm);
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-0h) var(--sp-3);
+  align-items: baseline;
+}
+.facts dt {
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+@container mandate-group (max-width: 20rem) {
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

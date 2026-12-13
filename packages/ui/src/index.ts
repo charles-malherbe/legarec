@@ -62,5 +62,6 @@ export * from './Fenetres';
 export * from './Jauge';
 export * from './Chiffre';
 export * from './HistogrammeMensuel';
+export * from './HistogrammeGroupe';
 export * from './ListeBarres';
 export * from './Repartition';

@@ -76,12 +76,15 @@ describe('the file of a creditor', () => {
     expect(await screen.findByRole('button', { name: 'Revenir à tous les créanciers' })).toBeVisible();
   });
 
-  it('shows the terms and the contacts side by side, and says when a list is empty', async () => {
+  it('shows the terms beside the agreement and the contacts, and says when a list is empty', async () => {
     openAs('cl', '/creanciers/md?onglet=convention');
     expect(await screen.findByRole('heading', { name: 'Interlocuteur créancier' })).toBeVisible();
-    expect(screen.getByRole('complementary', { name: 'Mandat et contact' }).className).toMatch(/panels/u);
+    // The terms in the wide column, the rest beside them (13/12/2026): no longer a column aside the tab.
+    expect(screen.getByRole('heading', { name: 'Convention de mandat' }).closest('section')?.parentElement?.className).toMatch(/mandate/u);
+    expect(screen.getByRole('heading', { name: 'Convention signée' }).closest('section')?.parentElement?.className).toMatch(/mandateSide/u);
+    expect(screen.queryByRole('complementary', { name: 'Mandat et contact' })).toBeNull();
     // « Modifier » stays in the page header alone, not on the card of the mandate (06/12/2026).
-    expect(within(screen.getByRole('complementary', { name: 'Mandat et contact' })).queryByRole('link', { name: 'Modifier' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(1);
     openAs('hb', '/creanciers/md?onglet=reversements');
     expect(await screen.findByText('Aucun reversement pour le moment')).toBeVisible();
   });

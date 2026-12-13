@@ -1212,6 +1212,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /staff/team/export': { path: () => '/staff/team/export?period=day', expect: only({ director: 200, manager: 200, managerAlone: 200, liar: 403 }) },
   // Agenda of the reminders: read with the cases; planned on a case one acts on (here held by nobody: the managers).
   'GET /staff/reminders': { expect: withCases(200) },
+  // « Exporter l'agenda »: the reminders of one's own cases, read with the cases (13/12/2026). The Developer under the
+  // administrative delegation is let in, and gets an empty calendar: no case is assigned to him.
+  'GET /staff/reminders/calendar': { expect: withCases(200, { developer: 200 }) },
   // The manager and the Director; the liar is let in by the guard, then shown nothing.
   'GET /staff/sendings/uncertain': { expect: opens(200) },
   // An e-mail taken three days ago on a case held by nobody: the manager decides; the Director acts on none but theirs.

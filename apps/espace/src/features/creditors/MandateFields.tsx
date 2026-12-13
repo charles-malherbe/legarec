@@ -1,4 +1,4 @@
-import { formatCents, formatDate, MANDATE_INTEREST_LABELS, parseCents, PLAN_MONTHS, type MandateForm, type MandateVersion } from '@legarec/contracts';
+import { formatDate, MANDATE_INTEREST_LABELS, parseCents, PLAN_MONTHS, type MandateForm, type MandateVersion } from '@legarec/contracts';
 import { Badge, Case, Champ, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -214,29 +214,6 @@ export function MandateFields({
         />
       </div>
     </div>
-  );
-}
-
-export function MandateTerms({ mandate }: { mandate: MandateVersion }) {
-  const terms: [string, string][] = [
-    ['Honoraires amiable', `${percentOf(mandate.amicableRateBp)} % HT du recouvré`],
-    ['Honoraires judiciaire', `${percentOf(mandate.litigationRateBp)} % HT`],
-    ['Frais d’ouverture', mandate.openingFeeCents ? `${formatCents(mandate.openingFeeCents, { decimals: 'always' })} HT par dossier` : 'Aucun'],
-    ['Indemnité forfaitaire', mandate.fixedIndemnity ? '40 € / facture (professionnels)' : 'Non réclamée'],
-    ['Échéancier sans accord', `≤ ${mandate.planMonthsWithoutConsent} mois`],
-    ['Remise autorisée', `≤ ${percentOf(mandate.discountMaxBp)} %`],
-    ['Passage en contentieux', mandate.litigationNeedsConsent ? 'Sur accord écrit' : 'Sans accord écrit'],
-    ['Reporting', `Mensuel, le ${mandate.reportingDay}`],
-  ];
-  return (
-    <dl className={layout.facts}>
-      {terms.map(([label, text]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{text}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 

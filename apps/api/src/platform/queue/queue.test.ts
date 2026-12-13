@@ -755,8 +755,8 @@ describe('purge', () => {
   it('is scheduled once, whatever the number of workers, and runs from the queue', async () => {
     work(async () => undefined, { scheduled: maintenance(jobs, logger, storage) });
     await Promise.all([scheduleMaintenance(valkey, prefix), scheduleMaintenance(valkey, prefix)]);
-    // The purge, and the sweep of the files without a row.
-    expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(2);
+    // The purge, the sweep of the files without a row, and the copy of the files of the hour (13/12/2026).
+    expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(3);
     await queue().add('purge', {});
     await until(() => logged('purge done') === 34);
   });

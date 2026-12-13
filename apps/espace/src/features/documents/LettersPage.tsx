@@ -109,7 +109,7 @@ export function LettersPage() {
           count: rows.length,
           query: search,
           empty: 'Aucun courrier sur la période',
-          emptyText: 'Les courriers et LRAR envoyés depuis les dossiers apparaissent ici, avec leur suivi.',
+          emptyText: 'Les courriers envoyés depuis les dossiers apparaissent ici, avec leur suivi.',
           noResultText: 'Essayez un autre nom, une référence ou un numéro de suivi.',
           errorTitle: 'Les courriers n’ont pas pu être chargés',
           onRetry: () => void refetch(),

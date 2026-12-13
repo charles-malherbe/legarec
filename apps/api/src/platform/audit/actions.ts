@@ -222,6 +222,8 @@ export const AUDIT_ACTIONS = {
   CASES_EXPORTED: 'Export CSV des débiteurs : {count} dossiers',
   CASE_EXCHANGES_EXPORTED: 'Export CSV des échanges des débiteurs : {count} échanges',
   REPORTS_EXPORTED: 'Export CSV des rapports',
+  // « Exporter l'agenda » (13/12/2026): the reminders of one's own cases, for a calendar
+  AGENDA_EXPORTED: 'Export de l’agenda des relances : {count} relances',
   REPORT_PDF_DOWNLOADED: 'PDF des rapports téléchargé',
   SCHEDULED_REPORT_ADDED: 'Rapport programmé créé : {count} destinataires',
   SCHEDULED_REPORT_CHANGED: 'Rapport programmé modifié : {count} destinataires',

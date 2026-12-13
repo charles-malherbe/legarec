@@ -1,5 +1,5 @@
 import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText } from '@legarec/contracts';
-import { Badge, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
+import { Badge, Chiffre, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -140,7 +140,9 @@ export function CreditorsPage() {
                 ).map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>
-                    <dd>{value}</dd>
+                    <dd>
+                      <Chiffre value={String(value)} />
+                    </dd>
                   </div>
                 ))}
               </dl>
