@@ -169,21 +169,29 @@ export const firmGroups = (): SettingGroup[] => [
         ]),
       ]),
       section('regles', 'Règles et validations', 'Frais, pénalités, seuils de validation', 'scale', '3 validations obligatoires', 'neutral', [
-        block('fees', 'Frais et pénalités', 'Appliqués automatiquement aux créances entre professionnels, jamais à un particulier.', [
-          value(
-            'indemnity',
-            'Indemnité forfaitaire',
-            '40 € par facture impayée (article L441-10 du Code de commerce)',
-            '40 € par facture',
-            'Active',
-            'success',
-          ),
-          select('interest', 'Intérêts de retard', 'Taux appliqué par défaut si le contrat du créancier n’en prévoit pas', [
-            'Taux BCE majoré de 10 points',
-            'Taux prévu au contrat du créancier',
-            'Aucun',
-          ]),
-        ]),
+        // The 40 € between professionals only, never for an individual, who owes only interest at the legal rate after the formal
+        // notice (13/12/2026, questions 62 and 98; `indemnities` and `interest` of apps/api/src/modules/payments/money.ts).
+        block(
+          'fees',
+          'Frais et pénalités',
+          'Calculés automatiquement sur chaque créance. Un particulier ne doit jamais l’indemnité forfaitaire, et des intérêts seulement après sa mise en demeure.',
+          [
+            value(
+              'indemnity',
+              'Indemnité forfaitaire',
+              'Uniquement sur les créances entre professionnels (entrepreneur individuel compris), jamais pour un particulier : 40 € par facture impayée (article L441-10 du Code de commerce)',
+              '40 € par facture, entre professionnels',
+              'Active',
+              'success',
+            ),
+            select(
+              'interest',
+              'Intérêts de retard',
+              'Entre professionnels, taux appliqué si le contrat du créancier n’en prévoit pas. Un particulier : taux légal, à partir de sa mise en demeure',
+              ['Taux BCE majoré de 10 points', 'Taux prévu au contrat du créancier', 'Aucun'],
+            ),
+          ],
+        ),
         block('approvals', 'Validations', 'Actions qui nécessitent l’accord d’un Responsable du recouvrement ou du Directeur.', [
           sw(
             'r1',
