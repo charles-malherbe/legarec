@@ -238,6 +238,9 @@ const detail = (item: CreditorListItem): CreditorDetail => ({
     ['Passage en contentieux', 'Sur accord écrit'],
     ['Reporting', 'Mensuel, le 5'],
   ].map(([label, value]) => ({ label: label ?? '', value: value ?? '' })),
+  // As the API (13/12/2026): the mandate in force as recorded, amendments included, and the day of the next one.
+  mandate: fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'CURRENT') ?? null,
+  nextMandateOn: fileOf(item.id)?.mandates.find((mandate) => mandate.state === 'TO_COME')?.startsOn ?? null,
   contact: { name: 'Claire Besson', title: 'Credit manager', phone: '04 72 00 00 00', email: 'c.besson@materiauxdelta.example', portalEnabled: true },
 });
 

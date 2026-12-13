@@ -10502,6 +10502,33 @@ export interface operations {
                             label: string;
                             value: string;
                         }[];
+                        mandate: {
+                            amicableRateBp: number;
+                            litigationRateBp: number;
+                            openingFeeCents: number;
+                            planMonthsWithoutConsent: 3 | 6 | 12;
+                            discountMaxBp: number;
+                            litigationNeedsConsent: boolean;
+                            deferSmallRemittances: boolean;
+                            /** @enum {string} */
+                            interestMode: "ECB_PLUS_TEN" | "CONTRACT" | "NONE";
+                            contractRateBp: number | null;
+                            fixedIndemnity: boolean;
+                            reportingDay: number;
+                            /** @enum {string} */
+                            scenario: "BUSINESS" | "CONSUMER";
+                            scenarioId?: string | null;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string | null;
+                            id: string;
+                            /** @enum {string} */
+                            state: "CURRENT" | "TO_COME" | "ENDED";
+                            hasContract: boolean;
+                        } | null;
+                        /** Format: date */
+                        nextMandateOn: string | null;
                         contact: {
                             name: string;
                             title: string;

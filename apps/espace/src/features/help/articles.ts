@@ -598,9 +598,36 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier » (en haut de la fiche ; la carte « Convention de mandat » n’a plus son propre bouton), puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ».',
+            text: 'Les conditions d’un mandat ne se corrigent que par un avenant daté. Dans la fiche du créancier, « Modifier » (en haut de la fiche ; la carte « Convention de mandat » n’a plus son propre bouton), puis « Préparer un avenant ». Saisissez les nouvelles conditions et « Enregistrer l’avenant », ou « Abandonner l’avenant ». La carte « 3. Mandat » montre les conditions en vigueur rangées comme dans l’onglet « Convention et contacts », au-dessus des versions du mandat.',
           },
           { kind: 'note', text: 'Sans mandat actif, aucun dossier ne peut être ouvert pour ce créancier.' },
+        ],
+      },
+      {
+        id: 'conditions',
+        title: 'Lire le mandat : l’onglet « Convention et contacts »',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans la fiche du créancier, l’onglet « Convention et contacts » présente le mandat en vigueur dans la carte « Convention de mandat » : le badge « En vigueur », ses dates sous le titre (« Depuis le 12/03/2024 · durée indéterminée », ou « Du … au … » quand le mandat a une fin), puis ses conditions, rangées comme dans le formulaire « 3. Mandat » :',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Rémunération, en chiffres clés : honoraires amiable (HT du recouvré), honoraires judiciaire (HT) et frais d’ouverture (HT par dossier, ou « Aucun »).',
+              'Accords du créancier, ses seuils : échéancier sans accord, remise autorisée, passage en contentieux sur accord écrit ou non, report des reversements sous 100 € (« Prévu par la convention » ou « Non : reversé chaque mois »).',
+              'Sommes réclamées au débiteur : intérêts de retard (avec le taux du contrat quand le contrat les fixe) et indemnité forfaitaire de 40 € par facture.',
+              'Suivi : le scénario de relance du mandat, du catalogue ou créé par le cabinet (Paramètres › Scénarios de relance), que suivent ses dossiers qui n’en ont pas d’autre, et le jour du rapport mensuel (« Reporting »).',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Quand un avenant est enregistré, la carte annonce le jour où il prend effet : les dossiers ouverts à partir de ce jour suivent ses conditions, les dossiers en cours gardent les leurs. Sans mandat en vigueur, elle le dit, avec le jour où le prochain prend effet. À côté des conditions (dessous sur un écran étroit) : la convention signée (PDF), les reversements au créancier et l’interlocuteur.',
+          },
+          {
+            kind: 'note',
+            text: 'Chacun de ceux qui lisent le créancier y voit les mêmes conditions ; seuls le Directeur et le Responsable du recouvrement les changent, par un avenant. Le compte de reversement n’y figure pas : il reste dans « Modifier », carte « 4. Compte de reversement », pour le Directeur et, par délégation, le Responsable du recouvrement, jamais pour le Développeur.',
+          },
         ],
       },
       {
@@ -638,7 +665,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'releve-de-reversement',

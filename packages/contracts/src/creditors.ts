@@ -50,18 +50,6 @@ const portfolioDebtor = z.object({
   statusLabel: z.string(),
   invoices: z.array(z.object({ number: z.string(), externalRef: z.string(), due: z.iso.date(), total: cents, left: cents, state: invoiceState })),
 });
-export const creditorDetail = creditorListItem.extend({
-  mandateSince: z.iso.date(),
-  ownerName: z.string(),
-  totalDebtors: z.number().int(),
-  portfolio: z.array(portfolioDebtor),
-  payouts: z.array(z.object({ id: z.string(), date: z.iso.date(), collections: z.number().int(), gross: cents, fee: cents, net: cents })),
-  nextPayout: z.object({ date: z.iso.date(), net: cents, gross: cents, fee: cents }),
-  activity: z.array(z.object({ id: z.string(), who: z.string(), what: z.string(), when: z.string(), status: caseStatus.nullable() })),
-  mandateTerms: z.array(z.object({ label: z.string(), value: z.string() })),
-  contact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.union([z.email(), z.literal('')]), portalEnabled: z.boolean() }),
-});
-export type CreditorDetail = z.infer<typeof creditorDetail>;
 
 // ---------------------------------------------------------------- Creditor and mandate (validated proposal 1)
 
@@ -184,6 +172,25 @@ export const bankAccountConfirmation = z.object({ confirmedWith: line(120, 'Indi
 
 const mandateVersion = dated.extend({ id: z.string(), state: z.enum(['CURRENT', 'TO_COME', 'ENDED']), hasContract: z.boolean() });
 export type MandateVersion = z.infer<typeof mandateVersion>;
+export const creditorDetail = creditorListItem.extend({
+  mandateSince: z.iso.date(),
+  ownerName: z.string(),
+  totalDebtors: z.number().int(),
+  portfolio: z.array(portfolioDebtor),
+  payouts: z.array(z.object({ id: z.string(), date: z.iso.date(), collections: z.number().int(), gross: cents, fee: cents, net: cents })),
+  nextPayout: z.object({ date: z.iso.date(), net: cents, gross: cents, fee: cents }),
+  activity: z.array(z.object({ id: z.string(), who: z.string(), what: z.string(), when: z.string(), status: caseStatus.nullable() })),
+  mandateTerms: z.array(z.object({ label: z.string(), value: z.string() })),
+  /**
+   * The mandate in force, as recorded (13/12/2026): the tab « Convention et contacts » groups its dates and terms, its
+   * scenario of reminders included. The same for whoever reads the creditor; null without a mandate in force.
+   */
+  mandate: mandateVersion.nullable(),
+  /** The day the next version of the mandate takes effect (an amendment, or a first mandate); null without one. */
+  nextMandateOn: z.iso.date().nullable(),
+  contact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.union([z.email(), z.literal('')]), portalEnabled: z.boolean() }),
+});
+export type CreditorDetail = z.infer<typeof creditorDetail>;
 /**
  * Signed mandate agreement of a creditor (question 198), on its page: `shown` is what the creditor reads in its portal
  * (the latest file found clean); `latest` is a newer file not shown yet, waiting for the antivirus or refused by it.
