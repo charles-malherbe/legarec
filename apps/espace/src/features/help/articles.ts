@@ -2442,7 +2442,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Stockage des fichiers',
-                'Bucket des documents chez OVHcloud et sa région ; vide, les fichiers restent sur le disque du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur ce serveur, par FTPS, et Legarec les lit directement',
+                'Bucket des documents chez OVHcloud et sa région : les fichiers restent sur le disque du serveur, où Legarec les lit, et une copie de chacun est gardée dans ce bucket ; vide, aucune copie hors du serveur. Les enregistrements des appels ne passent plus par un bucket : 3CX les archive sur ce serveur, par FTPS, et Legarec les lit directement',
               ],
               [
                 'Intégrations et API',
