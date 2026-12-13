@@ -3,7 +3,7 @@ import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
-import { SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
+import { EMAIL_CHECKS_MONTHLY_DEFAULT, SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
 
@@ -521,6 +521,34 @@ export const technicalGroups = (): SettingGroup[] => [
           ),
         ]),
       ]),
+      // Hunter.io (request of the user, 13/12/2026): the e-mail addresses of the debtors checked before they are written to.
+      // A mode like the others, « Simulée » until it is changed; the key in Secrets et clés (HUNTER_API_KEY).
+      section('verification', 'Vérification des e-mails · Hunter.io', 'Hunter.io : adresses e-mail des débiteurs vérifiées', 'check-circle', '', 'neutral', [
+        block(
+          'hunter',
+          'Vérification des e-mails · Hunter.io',
+          'Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette. Une adresse invalide est écartée des envois automatiques, comme après un rebond.',
+          [
+            select(
+              'mode',
+              'Mode de la vérification',
+              'Simulée : aucune adresse ne part chez Hunter.io ; hors production, le résultat est tiré de l’adresse elle-même, pour les essais, et sur le serveur de production rien n’est vérifié. Production : chaque adresse est vérifiée par Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés.',
+              SERVICE_MODE_OPTIONS.checks,
+            ),
+            text(
+              'monthly',
+              'Vérifications par mois',
+              'Au-delà, plus aucune adresse ne part chez Hunter.io jusqu’au mois suivant. Le forfait gratuit en permet environ 100 (50 crédits, une vérification en coûte 0,5).',
+              String(EMAIL_CHECKS_MONTHLY_DEFAULT),
+            ),
+            sw(
+              'new',
+              'Vérifier les adresses nouvelles',
+              'Chaque adresse e-mail ajoutée à un dossier (saisie, import, dépôt d’un créancier, appel) est vérifiée dans la minute, dans la limite du mois.',
+            ),
+          ],
+        ),
+      ]),
       section('boites', 'Boîtes e-mail', 'Boîtes OVH MX Plan : création, mots de passe, redirections, départs', 'send', '', 'neutral'),
     ],
   },
@@ -555,6 +583,8 @@ export const technicalGroups = (): SettingGroup[] => [
               ['OVHcloud Object Storage', 'Stockage S3 des documents, pièces et courriers', off],
               ['Signature électronique', 'Signature des échéanciers par le débiteur, par code à usage unique', off],
               ['Données entreprises', 'Vérification SIREN, procédures collectives', off],
+              // 13/12/2026: the e-mail addresses of the debtors checked before they are written to.
+              ['Hunter.io', 'Vérification des adresses e-mail des débiteurs', off],
             ],
           ),
           table(
@@ -730,11 +760,13 @@ const CONNECTED = { text: 'Connecté', tone: 'success' as Tone };
  * from the mockup. `keys` holds the names of the service secrets that are not revoked; no value is read. `letters` is the
  * mode of the server (Paramètres techniques › Courriers): real letters need it in production and the production key; in test, the test
  * key alone is used, whatever else is typed. `chosen` is « Production » chosen in Paramètres › Cabinet: both are required.
+ * `checks`: Hunter.io is asked (Paramètres techniques › Vérification des e-mails in « Production », in production).
  */
 export function integrationStates(
   keys: ReadonlySet<string>,
   letters: 'test' | 'production' = 'test',
   chosen = true,
+  checks = false,
 ): { states: Record<string, Cell>; active: number; hooks: string } {
   const all = (...names: string[]) => names.every((name) => keys.has(name));
   const mySendingBox: Cell =
@@ -767,6 +799,8 @@ export function integrationStates(
     'Signature électronique': { text: 'Intégrée · code à usage unique', tone: 'success' },
     // Read from the browser, from the public registers of the State: no key (DECISIONS.md, 28/11/2026).
     'Données entreprises': { text: 'Registres publics · sans clé', tone: 'success' },
+    // Asked only once « Mode de la vérification » says « Production » (Paramètres techniques › Vérification des e-mails).
+    'Hunter.io': !all('HUNTER_API_KEY') ? KEY_MISSING : checks ? CONNECTED : { text: 'Inactif tant que la vérification est simulée', tone: 'neutral' },
   };
   const active = Object.values(states).filter((cell) => typeof cell === 'object' && cell?.tone === 'success').length;
   return {
@@ -776,8 +810,14 @@ export function integrationStates(
   };
 }
 /** The table « Intégrations » with the state of each tool. */
-export const withIntegrationStates = (table: SettingTable, keys: ReadonlySet<string>, letters: 'test' | 'production' = 'test', chosen = true): SettingTable => {
-  const { states } = integrationStates(keys, letters, chosen);
+export const withIntegrationStates = (
+  table: SettingTable,
+  keys: ReadonlySet<string>,
+  letters: 'test' | 'production' = 'test',
+  chosen = true,
+  checks = false,
+): SettingTable => {
+  const { states } = integrationStates(keys, letters, chosen, checks);
   return { ...table, rows: table.rows.map((row) => [...row.slice(0, -1), states[String(row[0])] ?? row.at(-1) ?? '']) };
 };
 

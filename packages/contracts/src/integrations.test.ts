@@ -45,4 +45,11 @@ describe('the state of the integrations (05/12/2026)', () => {
       expect(inactive.states['La Poste']).toEqual({ text: 'Inactif tant que les courriers sont en test', tone: 'neutral' });
     expect(integrationStates(new Set(['MYSENDINGBOX_API_KEY']), 'production').states['La Poste']).toEqual({ text: 'Clé à saisir', tone: 'warning' });
   });
+  it('asks Hunter.io only once the verification of the e-mails is in production (13/12/2026)', () => {
+    const keys = new Set(['HUNTER_API_KEY']);
+    expect(integrationStates(new Set()).states['Hunter.io']).toEqual({ text: 'Clé à saisir', tone: 'warning' });
+    expect(integrationStates(keys).states['Hunter.io']).toEqual({ text: 'Inactif tant que la vérification est simulée', tone: 'neutral' });
+    expect(integrationStates(keys, 'test', true, true).states['Hunter.io']).toEqual({ text: 'Connecté', tone: 'success' });
+    expect(integrationStates(keys, 'test', true, true).active).toBe(3);
+  });
 });

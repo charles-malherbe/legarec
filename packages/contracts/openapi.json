@@ -11455,6 +11455,7 @@
                               "TCX_MCP_SECRET",
                               "RECORDINGS_SFTP_PASSWORD",
                               "IA_API_KEY",
+                              "HUNTER_API_KEY",
                               "MAILBOX_SECRETS_KEY",
                               "ACCESS_CODE_KEY",
                               "LOOKUP_KEY",
@@ -13917,6 +13918,122 @@
           ],
           "delegations": [
             "ADMINISTRATIVE",
+            "TECHNICAL"
+          ],
+          "office": true
+        }
+      }
+    },
+    "/staff/cases/{id}/coordinates/{coordinateId}/check": {
+      "post": {
+        "operationId": "EmailChecksController_check",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "email-checks"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/email-checks": {
+      "get": {
+        "operationId": "EmailChecksController_state",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "REAL",
+                        "SIMULATED",
+                        "OFF",
+                        "NO_KEY"
+                      ]
+                    },
+                    "monthly": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "used": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "exhausted": {
+                      "type": "boolean"
+                    },
+                    "unchecked": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "canRun": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "monthly",
+                    "used",
+                    "exhausted",
+                    "unchecked",
+                    "canRun"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "email-checks"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "EmailChecksController_run",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "email-checks"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
             "TECHNICAL"
           ],
           "office": true
@@ -16673,13 +16790,40 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "check": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "verdict": {
+                                "type": "string",
+                                "enum": [
+                                  "VALID",
+                                  "INVALID",
+                                  "RISKY",
+                                  "DISPOSABLE",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "verdict",
+                              "on"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
                           "id",
                           "kind",
                           "value",
-                          "verified"
+                          "verified",
+                          "check"
                         ],
                         "additionalProperties": false
                       }
@@ -16697,15 +16841,26 @@
                           },
                           "note": {
                             "type": "string"
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "BOUNCE",
+                              "CHECK"
+                            ]
                           }
                         },
                         "required": [
                           "id",
                           "value",
-                          "note"
+                          "note",
+                          "cause"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "canCheckEmails": {
+                      "type": "boolean"
                     },
                     "mainContact": {
                       "type": "object",
@@ -17606,6 +17761,7 @@
                     "risk",
                     "contacts",
                     "invalidEmails",
+                    "canCheckEmails",
                     "mainContact",
                     "aiSummary",
                     "invoices",

@@ -165,7 +165,7 @@ export async function startApp(controllers: Type[] = [], { env = {}, services, n
 export async function setServices(database: TestDatabase, by: string, values: Partial<Record<ServiceSettingName, string>>): Promise<void> {
   const labels = Object.fromEntries(Object.entries(AI_PROVIDERS).map(([label, name]) => [name, label]));
   for (const [name, value] of Object.entries(values) as [ServiceSettingName, string][]) {
-    const stored = name === 'AI_ENABLED' ? value === 'true' : name === 'AI_PROVIDER' ? (labels[value] ?? value) : value;
+    const stored = name === 'AI_ENABLED' || name === 'EMAIL_CHECKS_NEW' ? value === 'true' : name === 'AI_PROVIDER' ? (labels[value] ?? value) : value;
     await database.admin.query(
       `INSERT INTO settings (key, value, updated_by) VALUES ($1, $2::jsonb, $3)
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, version = settings.version + 1`,

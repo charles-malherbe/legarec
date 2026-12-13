@@ -129,6 +129,9 @@ export const AUDIT_ACTIONS = {
   LEGAL_RATE_REMOVED: 'Taux légal des particuliers supprimé pour le semestre du {day}',
   CONTACT_ADDED: 'Coordonnée d’un débiteur ajoutée',
   CONTACT_CHANGED: 'Coordonnée d’un débiteur modifiée',
+  // Hunter.io (13/12/2026): the address is never written, the case is the entity.
+  EMAIL_CHECK_ASKED: 'Vérification d’une adresse e-mail demandée à Hunter.io',
+  EMAIL_CHECKS_BATCH: 'Vérification des adresses e-mail existantes demandée : {count} adresses',
   // Platform
   ACCESS_CODE_RENEWED: 'Code d’accès régénéré',
   DEBTOR_CORRECTED: 'Nom ou type d’un débiteur corrigé',
@@ -151,6 +154,8 @@ export const AUDIT_ACTIONS = {
   SMS_SET_TO_SIMULATED: 'SMS Partner repassé en simulé',
   TELEPHONY_SET_TO_PRODUCTION: 'Téléphonie 3CX passée en production',
   TELEPHONY_SET_TO_SIMULATED: 'Téléphonie 3CX repassée en simulé',
+  EMAIL_CHECKS_SET_TO_PRODUCTION: 'Vérification des e-mails (Hunter.io) passée en production',
+  EMAIL_CHECKS_SET_TO_SIMULATED: 'Vérification des e-mails (Hunter.io) repassée en simulée',
   MAINTENANCE_STARTED: 'Mode maintenance activé',
   MAINTENANCE_ENDED: 'Mode maintenance désactivé',
   AI_SERVER_ENABLED: 'Assistant IA mis en service sur le serveur',

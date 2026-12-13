@@ -34,6 +34,7 @@ import { lateDays } from '../creditors/late';
 import { insolventCases } from '../insolvency/insolvency';
 import { capOf, capPeriod } from '../reminders/contact-rules';
 import { condemnation, condemnationNote, lastFact, type Fact } from '../reminders/delivery-facts';
+import { checkCondemnation } from '../email-checks/verdicts';
 import { readAiSetup, readServices } from '../settings/services';
 import { SettingValues } from '../settings/values';
 import { Vault } from '../vault/vault';
@@ -391,12 +392,12 @@ export class CallsService {
       const contactsById = new Map(found.contacts.map((contact) => [contact.id, contact]));
       const events = history.filter((row) => row.caseId === found.id);
       const factsOf = (contactId: string) => facts.filter((fact) => fact.contactId === contactId);
-      /** Marked as wrong by the application, after Resend (question 224), and not touched since. */
+      /** Marked as wrong by the application, after Resend (question 224) or Hunter.io (13/12/2026), and not touched since. */
       const condemned = (contactId: string) => {
         const contact = contactsById.get(contactId);
         const last = events.find((row) => row.contactId === contactId);
         if (!contact || contact.status !== 'INVALID' || last?.what !== 'INVALIDATED' || last.actorId !== null) return null;
-        return condemnation(factsOf(contactId), contact.invalidatedAt);
+        return condemnation(factsOf(contactId), contact.invalidatedAt) ?? checkCondemnation(contact);
       };
       const coordinates: Coordinate[] = found.contacts.map((contact) => {
         const marked = contact.kind === 'EMAIL' ? condemned(contact.id) : null;

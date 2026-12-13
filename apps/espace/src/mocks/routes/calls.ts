@@ -15,7 +15,18 @@ import {
 import { http, HttpResponse } from 'msw';
 import { done, forbidden, guarded, notFound, readsCases, unauthorized } from '../http';
 import { currentSession } from '../state';
-import { askByCall, creditorRefusal, disputeByCall, insolventCase, promiseByCall, readable, recapByCall, undoCallDispute, undoCallPromise } from './cases';
+import {
+  askByCall,
+  creditorRefusal,
+  disputeByCall,
+  insolventCase,
+  promiseByCall,
+  readable,
+  recapByCall,
+  restoreCheckedEmail,
+  undoCallDispute,
+  undoCallPromise,
+} from './cases';
 import { creditorFacts } from './creditorFacts';
 import { DEMO_COLLEAGUES, DEMO_STATS, demoTargets } from '../../features/calls/demo';
 import { pbxUrl } from './settings';
@@ -314,6 +325,15 @@ export const callHandlers = [
       return done();
     }),
   ),
+  // « Utiliser quand même » (13/12/2026): an address set aside after Hunter.io, back in service from the page of the case.
+  http.put('/api/cases/:id/coordinates/:coordinateId', async ({ request, params }) => {
+    const session = currentSession();
+    const body = (await request.clone().json()) as Partial<Coordinate>;
+    const restored =
+      session && readsCases(session) && body.status === 'UNVERIFIED' ? restoreCheckedEmail(String(params.id), String(params.coordinateId), session) : null;
+    // Any other coordinate, or nobody signed in: the next handler answers, that of the page Appels.
+    return restored ?? undefined;
+  }),
   http.put(
     '/api/cases/:id/coordinates/:coordinateId',
     onTarget(async (item, { request, params }) => {

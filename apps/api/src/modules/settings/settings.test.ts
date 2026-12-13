@@ -440,10 +440,31 @@ describe('the settings of the services (07/12/2026)', () => {
     expect((await put('director', 'techniques/telephonie', { mode: 'Production' })).status).toBe(204);
     expect((await put('director', 'techniques/assistant', { enabled: true, fast: 'modele-rapide' })).status).toBe(204);
     expect((await put('director', 'techniques/emails', { mode: 'Test' })).status).toBe(204);
+    // Hunter.io (13/12/2026): « Simulée » until it is changed, 100 verifications a month, the new addresses checked.
+    expect((await field('director', 'techniques/verification', 'mode')).value).toBe('Simulée');
+    expect((await field('director', 'techniques/verification', 'monthly')).value).toBe('100');
+    expect((await field('director', 'techniques/verification', 'new')).checked).toBe(true);
+    expect((await put('developer', 'techniques/verification', { mode: 'Production', monthly: '250' })).status).toBe(204);
+    expect((await put('director', 'techniques/verification', { mode: 'Simulée', new: false })).status).toBe(204);
     const actions = (await rows<{ action: string }>('SELECT action FROM audit_log ORDER BY occurred_at')).map((row) => row.action);
     expect(actions).toEqual(
-      expect.arrayContaining(['EMAILS_SET_TO_PRODUCTION', 'SMS_SET_TO_PRODUCTION', 'TELEPHONY_SET_TO_PRODUCTION', 'AI_SERVER_ENABLED', 'EMAILS_SET_TO_TEST']),
+      expect.arrayContaining([
+        'EMAILS_SET_TO_PRODUCTION',
+        'SMS_SET_TO_PRODUCTION',
+        'TELEPHONY_SET_TO_PRODUCTION',
+        'AI_SERVER_ENABLED',
+        'EMAILS_SET_TO_TEST',
+        'EMAIL_CHECKS_SET_TO_PRODUCTION',
+        'EMAIL_CHECKS_SET_TO_SIMULATED',
+      ]),
     );
+    // Read as production reads it: « Simulée » there checks nothing.
+    expect((await read({ kind: 'staff', userId: test.s.director, role: 'DIRECTOR', delegations: [] })).emailChecks).toEqual({
+      real: false,
+      active: false,
+      monthly: 250,
+      automatic: false,
+    });
   });
 
   it.each([
@@ -456,6 +477,10 @@ describe('the settings of the services (07/12/2026)', () => {
     ['stockage', { bucket: 'legarec-documents', region: '' }],
     ['secrets', { url: 'http://api.legarec.fr' }],
     ['emails', { mode: 'production' }],
+    ['verification', { mode: 'production' }],
+    ['verification', { monthly: 'cent' }],
+    ['verification', { monthly: '' }],
+    ['verification', { monthly: '1000000' }],
   ])('refuse what the screen refuses: %s %j', async (id, body) => {
     expect((await put('director', `techniques/${id}`, body)).status).toBe(422);
   });
@@ -541,6 +566,22 @@ describe('what the services run with', () => {
     });
     for (const nodeEnv of ['development', 'test'])
       expect(serviceSetup(all, nodeEnv)).toMatchObject({ resend: false, ovh: false, letters: false, sms: false, telephony: false, bucket: null });
+  });
+
+  it('asks Hunter.io in production only, and checks nothing there while the mode says « Simulée » (13/12/2026)', () => {
+    const production = stored({ [SERVICE_SETTINGS.HUNTER_ENV]: 'Production' });
+    expect(serviceSetup(() => undefined, 'production').emailChecks).toEqual({ real: false, active: false, monthly: 100, automatic: true });
+    expect(serviceSetup(production, 'production').emailChecks).toEqual({ real: true, active: true, monthly: 100, automatic: true });
+    // Outside production, the answer is drawn from the address itself, whatever is recorded.
+    for (const nodeEnv of ['development', 'test']) expect(serviceSetup(production, nodeEnv).emailChecks).toMatchObject({ real: false, active: true });
+    expect(
+      serviceSetup(stored({ [SERVICE_SETTINGS.EMAIL_CHECKS_MONTHLY]: '0', [SERVICE_SETTINGS.EMAIL_CHECKS_NEW]: false }), 'test').emailChecks,
+    ).toMatchObject({
+      monthly: 0,
+      automatic: false,
+    });
+    // A number the screen would have refused: none at all is checked rather than too many.
+    expect(serviceSetup(stored({ [SERVICE_SETTINGS.EMAIL_CHECKS_MONTHLY]: 'cent' }), 'test').emailChecks.monthly).toBe(0);
   });
 
   it('turns the AI on only with everything, and never with the simulated provider in production', () => {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { checkCoordinate, coordinateKind } from './communication';
+import { emailCheckVerdict } from './emailChecks';
 import { creditorRequestItem } from './creditorRequests';
 import { scenarioCode } from './creditors';
 import { caseStatus } from './dashboard';
@@ -268,12 +269,27 @@ export const caseDetail = caseListItem.extend({
    * its level; never for an individual nor a sole trader.
    */
   risk: z.object({ level: z.enum(['HIGH', 'MEDIUM', 'LOW']), label: z.string(), reason: z.string() }).nullable(),
-  contacts: z.array(z.object({ id: z.string(), kind: z.enum(['PHONE', 'EMAIL']), value: z.string(), verified: z.boolean() })),
   /**
-   * The e-mail addresses that the application marked as wrong after Resend (question 224) and that nobody touched since,
-   * with why and when (« rebond Resend le 12/11 »). Never written to: a collaborator may restore one.
+   * `check`: what Hunter.io said of an e-mail address (13/12/2026) and the day it said it; null while it has not been
+   * checked, and for a number.
    */
-  invalidEmails: z.array(z.object({ id: z.string(), value: z.string(), note: z.string() })),
+  contacts: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['PHONE', 'EMAIL']),
+      value: z.string(),
+      verified: z.boolean(),
+      check: z.object({ verdict: emailCheckVerdict, on: z.iso.date() }).nullable(),
+    }),
+  ),
+  /**
+   * The e-mail addresses that the application marked as wrong and that nobody touched since, with why and when: after
+   * Resend (question 224, « rebond Resend le 12/11 », `cause` BOUNCE) or after Hunter.io (13/12/2026, `cause` CHECK).
+   * Never written to: a collaborator may restore one.
+   */
+  invalidEmails: z.array(z.object({ id: z.string(), value: z.string(), note: z.string(), cause: z.enum(['BOUNCE', 'CHECK']) })),
+  /** « Vérifier l'adresse » is offered (13/12/2026): to whoever acts on the case, while the verification is in service. */
+  canCheckEmails: z.boolean(),
   mainContact: z.object({ name: z.string(), title: z.string(), phone: z.string(), email: z.string(), address: z.string() }),
   aiSummary: z.object({ events: z.number().int(), updated: z.string(), lines: z.array(z.object({ k: z.string(), v: z.string() })) }).nullable(),
   invoices: z.array(z.object({ number: z.string(), issued: z.iso.date(), due: z.iso.date(), amount: cents, daysLate: z.number().int() })),

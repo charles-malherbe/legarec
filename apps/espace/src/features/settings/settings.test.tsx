@@ -1095,6 +1095,44 @@ describe('telephony settings', () => {
   });
 });
 
+describe('verification of the e-mail addresses (Hunter.io, 13/12/2026)', () => {
+  it('shows the month, then checks the addresses never checked once the number is confirmed', async () => {
+    openAs('dev', '/parametres/techniques/verification');
+    expect(await screen.findByLabelText('Mode de la vérification')).toHaveValue('Simulée');
+    expect(screen.getByLabelText('Vérifications par mois')).toHaveValue('100');
+    const card = within((await screen.findByRole('heading', { name: 'Vérifications du mois' })).closest('section') ?? document.body);
+    const before = (await (await call('dev', '/email-checks')).json()) as { unchecked: number };
+    expect(before.unchecked).toBeGreaterThan(0);
+    expect(await card.findByText(/0 vérification sur 100 ce mois-ci/)).toBeVisible();
+    await userEvent.click(card.getByRole('button', { name: 'Vérifier les adresses existantes' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(`${Math.min(before.unchecked, 100)} adresse${Math.min(before.unchecked, 100) > 1 ? 's' : ''}`)).toBeVisible();
+    expect(dialog.getByText('Simulée')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Vérifier les adresses' }));
+    expect(await screen.findByText(/en cours de vérification : chaque dossier affiche le résultat\.$/)).toBeVisible();
+    expect(await card.findByText('Toutes les adresses des dossiers ouverts ont été vérifiées.')).toBeVisible();
+    expect(card.getByRole('button', { name: 'Vérifier les adresses existantes' })).toBeDisabled();
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+  it('refuses a number that has changed, and leaves the run to those who change the technical settings', async () => {
+    const { unchecked } = (await (await call('ad', '/email-checks')).json()) as { unchecked: number };
+    expect((await call('ad', '/email-checks', { count: unchecked + 1 })).status).toBe(409);
+    expect((await call('ad', '/email-checks', { count: 0 })).status).toBe(422);
+    expect((await call('cl', '/email-checks')).status).toBe(403);
+    expect((await call('cl', '/email-checks', { count: 1 })).status).toBe(403);
+  });
+  it('asks a confirmation to put the verification in production', async () => {
+    openAs('ad', '/parametres/techniques/verification');
+    await userEvent.selectOptions(await screen.findByLabelText('Mode de la vérification'), 'Production');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('Passer la vérification des e-mails en production ?')).toBeVisible();
+    expect(dialog.getByText('Vérification des e-mails (Hunter.io)')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Confirmer la mise en production' }));
+    expect(await screen.findByText('« Vérification des e-mails · Hunter.io » enregistré.')).toBeVisible();
+  });
+});
+
 describe('signature of the letters', () => {
   it('lets a Director choose the Directeur signataire and put the signature of the firm (questions 308 and 378)', async () => {
     openAs('ad', '/parametres/cabinet');

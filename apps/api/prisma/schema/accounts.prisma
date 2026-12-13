@@ -108,6 +108,8 @@ enum NotificationKind {
   DEBTOR_INSOLVENT
   CREDITOR_ANSWERED
   PLAN_SIGNED
+  EMAIL_CHECK_INVALID
+  EMAIL_CHECKS_EXHAUSTED
 
   @@map("notification_kind")
 }
