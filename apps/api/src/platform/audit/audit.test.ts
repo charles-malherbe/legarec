@@ -79,8 +79,16 @@ describe('details of a line of the audit log', () => {
 describe('sentence shown', () => {
   it('comes from the catalogue, filled with the details', () => {
     expect(auditSentence('PLAN_APPROVED', { months: 8 })).toBe('Échéancier de 8 mois validé');
-    expect(auditSentence('SECRET_SAVED', { secret: 'RESEND_API_KEY' })).toBe('Secret enregistré : RESEND_API_KEY');
     expect(auditSentence('UNKNOWN_ACTION', {})).toBe('UNKNOWN_ACTION');
+  });
+  it('writes a day and the name of a key as the screens do (13/12/2026)', () => {
+    expect(auditSentence('ECB_RATE_SAVED', { day: '2026-07-01' })).toBe('Taux de la BCE saisi pour le semestre du 01/07/2026');
+    expect(auditSentence('LETTERS_IMPORT_ASKED', { since: '2026-01-15' })).toBe('Import des courriers de MySendingBox demandé depuis le 15/01/2026');
+    expect(auditSentence('SECRET_SAVED', { secret: 'RESEND_API_KEY' })).toBe('Secret enregistré : Resend');
+    expect(auditSentence('SECRET_RENEWED', { secret: 'LOOKUP_KEY' })).toBe('Secret renouvelé : Liens et identifiants (empreintes)');
+    // A key no longer known (removed since) keeps its name.
+    expect(auditSentence('SECRET_REVOKED', { secret: 'ANCIENNE_CLE' })).toBe('Secret révoqué : ANCIENNE_CLE');
+    expect(auditSentence('MEMBER_ROLE_CHANGED', { from: 'CLAIMS_OFFICER', to: 'COLLECTION_MANAGER' })).toMatch(/^Rôle modifié : Gestionnaire de créances → R/u);
   });
   it('exists for every action, under a name PostgreSQL accepts', () => {
     for (const [action, sentence] of Object.entries(AUDIT_ACTIONS)) {

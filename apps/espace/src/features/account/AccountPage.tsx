@@ -17,7 +17,6 @@ import {
 } from '@legarec/contracts';
 import {
   Alerte,
-  Avatar,
   Badge,
   Bouton,
   Carte,
@@ -151,7 +150,6 @@ function Profile({ data }: { data: AccountData }) {
               void saveProfile();
             }}
           >
-            <Avatar title={personName(user.firstName, user.lastName)} size={48} />
             <div className={layout.form}>
               <Champ label="Prénom" value={user.firstName} readOnly />
               <Champ label="Nom" value={user.lastName} readOnly help={user.role === 'DIRECTOR' ? DIRECTOR_NAME : STAFF_NAME} />
