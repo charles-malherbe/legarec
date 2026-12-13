@@ -31,18 +31,19 @@ const STANDARD = {
   messages: 'normal',
   motion: 'device',
 };
-/** LOW_VISION_PRESET of packages/contracts, as attributes of <html>. */
+/** LOW_VISION_PRESET of packages/contracts (13/12/2026), as attributes of <html>; its theme, « Clair », is the default here. */
 const CONDITIONS = {
   standard: STANDARD,
   malvoyant: {
     ...STANDARD,
-    textSize: '150',
+    textSize: '110',
     contrast: 'enhanced',
-    spacing: 'airy',
+    font: 'legible',
     underlineLinks: 'true',
     strongFocus: 'true',
     iconLabels: 'true',
     messages: 'persistent',
+    motion: 'reduced',
   },
   'texte-150': { ...STANDARD, textSize: '150' },
 } as const;

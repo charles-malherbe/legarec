@@ -297,11 +297,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés.',
+            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 110 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
           },
           {
             kind: 'p',
-            text: 'À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'Pour un texte plus grand, choisissez jusqu’à 150 % dans « Taille du texte ». À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
           },
         ],
       },
@@ -2294,7 +2294,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte (mode malvoyant), chaque action devient une fiche qui nomme chaque rôle avant son droit.',
+            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte, chaque action devient une fiche qui nomme chaque rôle avant son droit.',
           },
         ],
       },

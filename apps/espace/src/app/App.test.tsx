@@ -486,11 +486,13 @@ describe('dashboard', () => {
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
     const button = screen.getByRole('button', { name: 'Mode malvoyant' });
     await userEvent.click(button);
-    // The preset, text at 150 %, kept in the profile and on the device for the next load.
-    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('150'));
+    // The preset of 13/12/2026 (light theme, text at 110 %, very legible font…), kept in the profile and on the device.
+    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('110'));
     expect(document.documentElement.dataset.contrast).toBe('enhanced');
-    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true });
-    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ display: LOW_VISION_PRESET });
+    expect(document.documentElement.dataset.font).toBe('legible');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET, displayChosen: true });
+    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET });
     await userEvent.click(button);
     await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('100'));
   });
@@ -500,7 +502,7 @@ describe('dashboard', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
-    expect(document.documentElement.dataset.textSize).toBe('150');
+    expect(document.documentElement.dataset.textSize).toBe('110');
   });
   it('has no « Aa » button, and no low-vision switch in the account menu', async () => {
     setAccount('cl');

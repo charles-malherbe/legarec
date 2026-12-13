@@ -4,6 +4,21 @@
 /* global document, localStorage, window */
 (function () {
   var root = document.documentElement;
+  // LOW_VISION_PRESET of packages/contracts (13/12/2026).
+  var preset = function () {
+    return {
+      lowVision: true,
+      textSize: 110,
+      contrast: 'enhanced',
+      spacing: 'standard',
+      font: 'legible',
+      underlineLinks: true,
+      strongFocus: true,
+      iconLabels: true,
+      messages: 'persistent',
+      motion: 'reduced',
+    };
+  };
   var theme;
   var display = {};
   var kept;
@@ -16,19 +31,45 @@
     } else {
       // The keys of the sign-in pages before the display settings.
       if (localStorage.getItem('lg-login-dark') === 'true') theme = 'dark';
-      // The former « Aa » becomes the preset of « Mode malvoyant » (LOW_VISION_PRESET in packages/contracts).
-      if (localStorage.getItem('lg-login-a11y') === 'true')
-        display = {
-          lowVision: true,
-          textSize: 150,
-          contrast: 'enhanced',
-          spacing: 'airy',
-          underlineLinks: true,
-          strongFocus: true,
-          iconLabels: true,
-          messages: 'persistent',
-        };
+      // The former « Aa » becomes « Mode malvoyant » (LOW_VISION_PRESET and LOW_VISION_THEME in packages/contracts).
+      if (localStorage.getItem('lg-login-a11y') === 'true') {
+        theme = 'light';
+        display = preset();
+      }
     }
+    // The preset until 13/12/2026, never adjusted since, is the preset of today (displayOf in packages/contracts): a
+    // setting missing is the standard one, a size the nearest one offered.
+    var standard = {
+      lowVision: false,
+      textSize: 100,
+      contrast: 'standard',
+      spacing: 'standard',
+      font: 'roboto',
+      underlineLinks: false,
+      strongFocus: false,
+      iconLabels: false,
+      messages: 'normal',
+      motion: 'device',
+    };
+    var former = {
+      lowVision: true,
+      textSize: 150,
+      contrast: 'enhanced',
+      spacing: 'airy',
+      font: 'roboto',
+      underlineLinks: true,
+      strongFocus: true,
+      iconLabels: true,
+      messages: 'persistent',
+      motion: 'device',
+    };
+    var unchanged = true;
+    for (var setting in former) {
+      var held = setting in display ? display[setting] : standard[setting];
+      if (setting === 'textSize' && typeof held === 'number') held = Math.min(150, Math.round(held / 10) * 10);
+      if (held !== former[setting]) unchanged = false;
+    }
+    if (unchanged) display = preset();
   } catch {
     return;
   }
