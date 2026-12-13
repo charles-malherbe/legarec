@@ -2490,12 +2490,22 @@ export const ARTICLES: Article[] = [
     screens: [{ label: 'Assistant IA', href: '/parametres/ia' }],
     sections: [
       {
+        id: 'etat',
+        title: 'L’état de l’assistant',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'En tête de [Paramètres › Assistant IA](/parametres/ia), « État de l’assistant » dit où en est l’assistant. Le Directeur et le Développeur y lisent « Service » (« En service », ou « Coupé » : aucune donnée n’est envoyée), comme la tuile de Paramètres techniques ; « Fournisseur » (« Réglé », ou « À régler » avec ce qui manque : adresse, modèles ou prix) ; « Fonctions activées » ; et « Budget du mois », la part du budget consommée ce mois avec sa jauge. « Régler le fournisseur » ouvre [Paramètres techniques › Assistant IA](/parametres/techniques/assistant). Les autres collaborateurs y lisent « Fonctions activées » et « Budget mensuel ».',
+          },
+        ],
+      },
+      {
         id: 'fonctions',
         title: 'Les fonctions',
         blocks: [
           {
             kind: 'p',
-            text: 'Désactivé en production jusqu’au contrat de sous-traitance et à l’hébergement dans l’UE. Chaque fonction s’active séparément dans [Paramètres › Assistant IA](/parametres/ia) :',
+            text: 'Désactivé en production jusqu’au contrat de sous-traitance et à l’hébergement dans l’UE. Chaque fonction s’active séparément sous « Fonctions », dans son groupe : « Appels, e-mails et SMS », « Dossiers », « Imports et recherche » et « Rapports », chacun avec le nombre de fonctions activées (par exemple « 1 activée sur 2 ») :',
           },
           {
             kind: 'list',
@@ -2503,9 +2513,10 @@ export const ARTICLES: Article[] = [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
               'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
-              'Synthèse des dossiers en tête de la fiche débiteur.',
+              'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
+              'Commentaire des rapports et rapport rédigé au créancier, proposés dans [Rapports](/rapports) et relus avant d’entrer dans le PDF ou avant l’envoi (voir [Tableau de bord et rapports](/aide/tableau-de-bord-et-rapports)).',
             ],
           },
         ],
@@ -2514,6 +2525,10 @@ export const ARTICLES: Article[] = [
         id: 'garde-fous',
         title: 'Les garde-fous',
         blocks: [
+          {
+            kind: 'p',
+            text: 'Listés sous « Garde-fous » et marqués « Toujours actifs », ils ne se désactivent pas :',
+          },
           {
             kind: 'list',
             items: [
@@ -2526,13 +2541,13 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 %. Le « Journal de l’IA » garde chaque suggestion avec la décision prise, pendant un an. Réservé au Directeur et au Développeur, il s’exporte en CSV par « Exporter le journal », dans [Paramètres › Assistant IA](/parametres/ia) : toutes les lignes gardées, avec les colonnes de l’écran, jamais la suggestion ni le texte envoyé ; la référence d’un dossier seulement pour qui peut le lire. Chaque export est inscrit au journal d’audit.',
+            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 % ; sous « Fournisseur et budget », une jauge montre la part consommée ce mois. Le « Journal de l’IA » garde chaque suggestion avec la décision prise, pendant un an ; en tête, « 30 derniers jours » donne la part des suggestions acceptées telles quelles, modifiées et ignorées, et le nombre de signalements. Réservé au Directeur et au Développeur, il s’exporte en CSV par « Exporter le journal », dans [Paramètres › Assistant IA](/parametres/ia) : toutes les lignes gardées, avec les colonnes de l’écran, jamais la suggestion ni le texte envoyé ; la référence d’un dossier seulement pour qui peut le lire. Chaque export est inscrit au journal d’audit.',
           },
         ],
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   // Espaces externes
   {

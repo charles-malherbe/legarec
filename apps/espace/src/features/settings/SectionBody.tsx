@@ -19,8 +19,8 @@ import { toCsv } from '../../shared/csv';
 import layout from '@legarec/ui/layout.module.css';
 import { MembersCard } from '../team/MembersCard';
 import { TemplatesCard } from '../templates/TemplatesCard';
-import { AiBudgetCard } from './AiBudgetCard';
 import { AiJournalCard } from './AiJournalCard';
+import { AI_BLOCKS, AiSection } from './AiSection';
 import { ExtensionsCard } from './ExtensionsCard';
 import { GdprRegistryCard } from './GdprRegistryCard';
 import { ContactHoursCard } from './ContactHoursCard';
@@ -75,6 +75,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   const mode = modeKey === undefined ? null : String(changed[modeKey]);
   // The modes of the services, in Paramètres techniques (07/12/2026): each one confirmed with its summary.
   const services = Object.keys(changed).filter((key) => scope === 'techniques' && isServiceMode(id, key));
+  const aiPage = scope === 'firm' && id === 'ia';
   const askSave = () => {
     const found = settingProblems(data, changed);
     setProblems(found);
@@ -175,7 +176,19 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
       {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
       {id === 'boites' && <MailboxesCard canEdit={data.canEdit} />}
+      {/* Paramètres › Assistant IA (13/12/2026): its state, then its features beside the guards and the budget. */}
+      {aiPage && (
+        <AiSection
+          blocks={data.blocks}
+          valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
+          checkedOf={(fieldId, saved) => Boolean(draft[fieldId] ?? saved)}
+          problems={problems}
+          disabled={!data.canEdit}
+          onChange={set}
+        />
+      )}
       {data.blocks.map((item) => {
+        if (aiPage && AI_BLOCKS.includes(item.id)) return null;
         const sends = item.id === 'call-hours' ? data.blocks.find((other) => other.id === 'send-hours') : undefined;
         if (sends)
           return (
@@ -206,17 +219,6 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
               key={item.id}
               block={item}
               fields={data.blocks.flatMap((other) => other.fields)}
-              valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
-              problems={problems}
-              disabled={!data.canEdit}
-              onChange={set}
-            />
-          );
-        if (scope === 'firm' && id === 'ia' && item.id === 'budget')
-          return (
-            <AiBudgetCard
-              key={item.id}
-              block={item}
               valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)}
               problems={problems}
               disabled={!data.canEdit}

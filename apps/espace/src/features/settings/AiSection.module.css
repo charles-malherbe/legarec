@@ -1,0 +1,141 @@
+/* Paramètres › Assistant IA (13/12/2026): the state of the assistant, then the features beside their guards and the budget,
+   side by side while the page is wide enough (container « ai-settings », in rem: it follows the text size). */
+.page {
+  container: ai-settings / inline-size;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+@container ai-settings (max-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* « État de l’assistant »: violet and the sparkle, as everything of the AI (rules of the screens). */
+.overview {
+  border-color: var(--violet-border);
+}
+.overviewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--violet-border);
+  background: var(--violet-bg);
+}
+.overviewTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--violet-fg);
+}
+/* The figures, as those of a page header: in rem, they stack rather than overflow. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10.625rem, 100%), 1fr));
+  gap: 1px;
+  background: var(--surface-3);
+}
+.figures > * {
+  min-width: 0;
+  background: var(--surface);
+}
+
+/* « Fonctions », by group. */
+.group + .group .groupHead {
+  border-top: 1px solid var(--surface-3);
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2h) var(--sp-5);
+  border-bottom: 1px solid var(--surface-3);
+  background: var(--surface-2);
+}
+.groupIcon,
+.guardIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border-radius: var(--r-sm);
+  background: var(--violet-bg);
+  color: var(--violet-fg);
+}
+.groupTitle {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.groupCount {
+  margin-inline-start: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* « Garde-fous »: rules that always apply, not switches. */
+.guards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.guards > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--surface-3);
+}
+.guards > li:first-child {
+  border-top: 0;
+}
+.guardIcon {
+  border-radius: var(--r-full);
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.guardLabel {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--text);
+}
+.guardText {
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+/* « Journal de l’IA »: the last 30 days, one badge each, in the colours of the decisions of the table. */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--surface-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.summaryList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1h);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
