@@ -1,9 +1,12 @@
+/* As the mockup (Dossier, Telephonie après l'appel): a violet frame with a thicker left edge, which sets a suggestion
+   of the AI apart from the cards around it at a glance (13/12/2026). */
 .root {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding: var(--sp-3h) var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
   border: 1px solid var(--violet-border);
+  border-left: var(--sp-1) solid var(--violet);
   border-radius: var(--r-lg);
   background: var(--violet-bg);
   color: var(--text);
@@ -11,15 +14,32 @@
 .head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-2);
+}
+/* The sparkle, the title and, under it, when it was written and from what: one block, which the actions of the header
+   follow on its line or go under, never splitting the sparkle from its title. */
+.lead {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: var(--sp-2);
+}
+.heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
 }
 .icon {
   display: flex;
+  align-items: center;
+  height: 1lh;
+  font-size: var(--fs-md);
   color: var(--violet-fg);
 }
 .title {
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--violet-fg);
 }
@@ -27,8 +47,22 @@
   margin: 0;
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: var(--sp-1) var(--sp-3);
+  gap: var(--sp-1) var(--sp-4);
   font-size: var(--fs-sm);
+  line-height: 1.5;
+  align-items: baseline;
+}
+/* Sentences (Synthèse du dossier): read as text, at the size of the body, each line clear of the next. */
+.facts[data-weight='regular'] {
+  row-gap: var(--sp-2);
+  font-size: var(--fs-base);
+}
+.facts[data-weight='regular'] dt {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.facts[data-weight='regular'] dd {
+  font-weight: 400;
 }
 .fact {
   display: contents;
@@ -47,7 +81,11 @@
 /* On a narrow page, each fact over two lines, its name above its value, rather than a value squeezed letter by letter
    beside a long name (E-mails at 390 px in « Mode malvoyant », 13/12/2026). */
 @media (max-width: 639px) {
-  .facts {
+  .root {
+    padding: var(--sp-3h) var(--sp-4);
+  }
+  .facts,
+  .facts[data-weight='regular'] {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0;
   }
@@ -70,7 +108,7 @@
   flex: 1 1 200px;
 }
 .subtitle {
-  margin: calc(-1 * var(--sp-2)) 0 0 calc(var(--sp-4) + var(--sp-2));
+  margin: 0;
   font-size: var(--fs-xs);
   color: var(--text-3);
 }
@@ -79,7 +117,20 @@
   font-size: var(--fs-sm);
   color: var(--text-2);
 }
+/* « Proposé par l’IA, à vérifier »: the last line of the block, set apart by a rule, so that it reads as the label of
+   the whole suggestion rather than one more fact. */
 .note {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-1h);
+  padding-top: var(--sp-2h);
+  border-top: 1px solid var(--violet-border);
   font-size: var(--fs-xs);
   color: var(--text-2);
+}
+.note > svg {
+  flex-shrink: 0;
+  margin-top: var(--sp-0h);
+  color: var(--violet-fg);
 }
