@@ -506,3 +506,77 @@ describe('« Rattacher à un dossier » (06/12/2026)', () => {
     expect(await rows('SELECT case_id FROM documents WHERE id = $1', [id])).toEqual([{ case_id: null }]);
   });
 });
+
+describe('a file dropped in « Documents » of a case (13/12/2026)', () => {
+  /** As the tab of the case sends it: the file alone, the case in the URL. */
+  const drop = (as: string, caseId: string, file: Uint8Array, type = 'application/pdf') =>
+    test.call('POST', `/staff/documents/import?caseId=${caseId}`, { as, file, headers: { 'content-type': type, 'idempotency-key': randomUUID() } });
+  const dropped = async (as: string, caseId: string, file: Uint8Array, type?: string) => {
+    const answer = await drop(as, caseId, file, type);
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    return importedDocument.parse(answer.body);
+  };
+  const filed = async (id: string) => (await rows('SELECT case_id, invoice_id, category FROM documents WHERE id = $1', [id]))[0];
+  const count = async () => (await rows<{ count: number }>('SELECT count(*)::int AS count FROM documents'))[0]!.count;
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52]);
+
+  it('goes to that case alone, even when its text names the invoice of another one', async () => {
+    const theirs = await makeCase(test.s.officerA, 'DD-2026-0001');
+    const other = await makeCase(test.s.officerA, 'DD-2026-0002');
+    // Without the case, its number would have sent it to the other one.
+    const { id, status } = await dropped('officerA', theirs, PDF('(Facture DD-2026-0002) '));
+    expect(status).toBe('ATTACHED');
+    expect(await rows('SELECT case_id, creditor_id, invoice_id, category, source, author_id, scan_status FROM documents WHERE id = $1', [id])).toEqual([
+      { case_id: theirs, creditor_id: creditor, invoice_id: null, category: 'EVIDENCE', source: 'UPLOAD', author_id: test.s.officerA, scan_status: 'PENDING' },
+    ]);
+    expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'DOCUMENT_ADDED'", [theirs])).toEqual([
+      { title: 'Document ajouté', detail: expect.stringMatching(/^Document importé le \d{2}\/\d{2}\/\d{4}\.pdf$/u) },
+    ]);
+    expect(await rows("SELECT id FROM case_events WHERE case_id = $1 AND kind = 'DOCUMENT_ADDED'", [other])).toEqual([]);
+    expect(await rows("SELECT actor_id FROM audit_log WHERE action = 'DOCUMENT_ATTACHED' AND entity_id = $1", [id])).toEqual([{ actor_id: test.s.officerA }]);
+    // In the list of the case, waiting for the antivirus; the manager drops in the cases of the officers too.
+    expect((await search('officerA', '', `case=${theirs}`)).items.map((item) => [item.id, item.state])).toEqual([[id, 'SCANNING']]);
+    expect((await filed((await dropped('manager', theirs, PNG, 'image/png')).id))?.case_id).toBe(theirs);
+  });
+
+  it('is an invoice of the case when its text names exactly one of its invoices, evidence otherwise', async () => {
+    const id = await makeCase(test.s.officerA, 'DD-2026-0101');
+    await rows(
+      "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'DD-2026-0102', '2026-09-01', '2026-10-01', 1000, 1000)",
+      [id, creditor],
+    );
+    const [first] = await rows<{ id: string }>("SELECT id FROM case_invoices WHERE number = 'DD-2026-0101'");
+    // One invoice: its copy, which the debtor of the case downloads (question 271).
+    expect(await filed((await dropped('officerA', id, PDF('(Facture DD-2026-0101) '))).id)).toEqual({
+      case_id: id,
+      invoice_id: first!.id,
+      category: 'INVOICE',
+    });
+    for (const [file, type] of [
+      [PDF('(Factures DD-2026-0101 et DD-2026-0102) '), 'application/pdf'],
+      [PDF('(Bon de livraison signé) '), 'application/pdf'],
+      [PNG, 'image/png'],
+    ] as const)
+      expect(await filed((await dropped('officerA', id, file, type)).id)).toEqual({ case_id: id, invoice_id: null, category: 'EVIDENCE' });
+  });
+
+  it('only in an open case one acts on, checked before anything is kept', async () => {
+    const officers = await makeCase(test.s.officerA, 'DD-2026-0201');
+    const closed = await makeCase(test.s.officerA, 'DD-2026-0202');
+    await rows("UPDATE cases SET status = 'SETTLED', closed_on = current_date WHERE id = $1", [closed]);
+    const before = await count();
+    // The Director reads the case of an officer without acting on it; another officer does not even see it.
+    expect(await drop('director', officers, PDF())).toMatchObject({ status: 403, body: { code: 'FORBIDDEN' } });
+    expect(await drop('officerB', officers, PDF())).toMatchObject({ status: 404, body: { code: 'NOT_FOUND' } });
+    expect((await drop('officerA', randomUUID(), PDF())).status).toBe(404);
+    expect((await drop('officerA', 'dossier', PDF())).status).toBe(404);
+    // A closed case takes nothing more, whatever the file.
+    expect(await drop('officerA', closed, PDF())).toMatchObject({ status: 409, body: { code: 'CASE_CLOSED' } });
+    expect((await drop('officerA', closed, text('texte'), 'text/plain')).status).toBe(409);
+    expect((await drop('officerA', officers, text('texte'), 'text/plain')).status).toBe(415);
+    expect(await count()).toBe(before);
+    // The delegated Developer drops in the cases he acts on for the Director (question 410), and leaves nothing to be filed.
+    expect((await drop('developer', officers, PDF())).status).toBe(200);
+    expect((await send('developer', PDF())).status).toBe(403);
+  });
+});

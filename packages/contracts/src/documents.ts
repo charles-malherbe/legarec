@@ -356,6 +356,12 @@ export type LetterRecipient = z.infer<typeof letterRecipient>;
 /** The API reads the file, then attaches it to a case its author may act on, or leaves it to be filed. */
 export const importedDocument = z.object({ id: z.string(), status: z.enum(['ATTACHED', 'TO_FILE']) });
 /**
+ * « Documents » of a case (13/12/2026): a file dropped there goes to that case only, never to another one its text names;
+ * an open case one acts on, which the API checks again. Without it, the case is found by the numbers of its invoices.
+ */
+export const documentImportQuery = z.object({ caseId: z.string().min(1).max(ID_MAX).optional() });
+export type DocumentImportQuery = z.infer<typeof documentImportQuery>;
+/**
  * A case where a document to file may go (« Rattacher à un dossier », 06/12/2026): open, and one acts on it. What tells it
  * apart from the cases of the same name comes with it.
  */

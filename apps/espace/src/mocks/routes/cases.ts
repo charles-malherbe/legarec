@@ -44,6 +44,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, readsCases } from '../http';
 import { creditorFacts } from './creditorFacts';
+import { documentCountOf } from './documents';
 import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
@@ -630,7 +631,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   exchanges: [],
   payments: payments[item.id] ?? [],
   proofs: [],
-  documentCount: 0,
+  documentCount: documentCountOf(item.id),
   mandate: { sector: '', terms: creditorFacts.mandateOf(item.creditorId)?.terms ?? [] },
   otherClaims: [],
   scenario: [],
@@ -981,8 +982,8 @@ function detailOf(item: Stored, session: Session): CaseDetail {
           },
         ]
       : [],
-    // As « Documents » lists them.
-    documentCount: isDemo ? 3 : 0,
+    // As « Documents » lists them, files dropped there included (13/12/2026).
+    documentCount: documentCountOf(item.id),
     mandate: {
       sector: 'Négoce de matériaux BTP',
       terms: [

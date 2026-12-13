@@ -1,7 +1,9 @@
 import {
   DOCUMENT_CATEGORIES,
   DOCUMENT_STATES,
+  documentImportQuery,
   documentSearchQuery,
+  FILE_MAX_BYTES,
   LETTER_TEMPLATES,
   linkBody,
   needsFirstLetter,
@@ -13,6 +15,7 @@ import {
   type LetterRecipient,
   type LetterTemplate,
   type Session,
+  todayInParis,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -228,6 +231,8 @@ export const resetDocuments = () => {
   ITEMS = seed();
   filed.clear();
 };
+/** « Documents » of a case counts them as the API (`documentCount`): those filed in it, dropped ones included. */
+export const documentCountOf = (caseId: string) => ITEMS.filter((item) => item.caseId === caseId).length;
 /** A case that took the last document it will take (settled or lost), as the API checks `closed_on`. */
 const CLOSED = new Set(['SETTLED', 'LOST']);
 const r = (
@@ -359,7 +364,21 @@ const batchOf = (creditor: string, age: string) => {
   const scale = (value: number) => Math.round(value * part * share);
   return { debtors: scale(38), invoices: scale(162), amount: scale(214380) * 100, withoutFirstLetter: scale(3) };
 };
-const MIME = new Set(['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/png', 'image/jpeg']);
+/** The types a file may be announced with, as the API accepts them. */
+const KINDS: Partial<Record<string, DocumentItem['kind']>> = {
+  'application/pdf': 'PDF',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+  'image/png': 'PNG',
+  'image/jpeg': 'JPEG',
+};
+const EXTENSIONS: Record<DocumentItem['kind'], string> = { PDF: 'pdf', DOCX: 'docx', PNG: 'png', JPEG: 'jpg' };
+/** As the API: the text of a PDF as words, where an invoice number counts with one digit and 6 letters or digits at least. */
+const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/gu, ' ')} `;
+const writes = (content: string, number: string) =>
+  /\d/u.test(number) && number.replace(/[^A-Za-z0-9]/gu, '').length >= 6 && content.includes(` ${words(number).trim()} `);
+/** « 74 Ko », « 1,2 Mo »: the size of a document as the API writes it. */
+const sizeOf = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / 1024 ** 2).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo` : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 export const documentHandlers = [
   // « Tous les documents », as the API (06/12/2026): filters in the URL, the search in the body, one page at a time.
   http.post(
@@ -409,11 +428,50 @@ export const documentHandlers = [
   ),
   http.post(
     '/api/documents/import',
-    guarded<Info>(readsCases, ({ request }, session) => {
-      if (!MIME.has((request.headers.get('content-type') ?? '').toLowerCase())) return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
-      const status = actsOn(session, 'demo') ? 'ATTACHED' : 'TO_FILE';
-      audit(session, status === 'ATTACHED' ? 'Document importé et rattaché à un dossier' : 'Document importé, à classer');
-      return HttpResponse.json({ id: crypto.randomUUID(), status });
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const query = documentImportQuery.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (!query.success || bytes.byteLength === 0 || bytes.byteLength > FILE_MAX_BYTES) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { caseId } = query.data;
+      // Dropped in « Documents » of a case (13/12/2026), as the API: the case is checked before the file is read.
+      const target = caseId === undefined ? undefined : readable(session).find((entry) => entry.id === caseId);
+      if (caseId !== undefined) {
+        if (!target) return notFound();
+        if (!actsOn(session, target.id)) return forbidden();
+        if (CLOSED.has(target.status)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      }
+      const kind = KINDS[(request.headers.get('content-type') ?? '').toLowerCase()];
+      if (!kind) return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
+      if (!target) {
+        const status = actsOn(session, 'demo') ? 'ATTACHED' : 'TO_FILE';
+        audit(session, status === 'ATTACHED' ? 'Document importé et rattaché à un dossier' : 'Document importé, à classer');
+        return HttpResponse.json({ id: crypto.randomUUID(), status });
+      }
+      // In that case alone: an invoice of the case when its text names exactly one of them (question 271), evidence otherwise.
+      const content = kind === 'PDF' ? words(new TextDecoder('latin1').decode(bytes.subarray(0, 2 * 1024 * 1024))) : ' ';
+      const named = (RECIPIENTS.find((entry) => entry.caseId === target.id)?.invoices ?? []).filter((invoice) => writes(content, invoice.number));
+      const today = todayInParis();
+      const id = crypto.randomUUID();
+      ITEMS.push(
+        d(
+          id,
+          named.length === 1 ? 'INVOICE' : 'EVIDENCE',
+          `Document importé le ${today.split('-').reverse().join('/')}.${EXTENSIONS[kind]}`,
+          'Document importé',
+          target.name,
+          target.id,
+          target.creditorId,
+          target.creditor,
+          today,
+          sizeOf(bytes.byteLength),
+          'SCANNING',
+          '—',
+          `${session.firstName} ${session.lastName}`,
+          kind,
+        ),
+      );
+      audit(session, 'Document importé et rattaché à un dossier');
+      return HttpResponse.json({ id, status: 'ATTACHED' });
     }),
   ),
   http.post('/api/documents/:id/share', onDocument),
