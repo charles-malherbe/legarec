@@ -686,6 +686,32 @@ model LetterImport {
   @@map("letter_imports")
 }
 
+/// Where each « Importer depuis MySendingBox » stands (13/12/2026): counts and codes only.
+model LetterImportRun {
+  id           String                @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  since        DateTime              @db.Date
+  status       LetterImportRunStatus @default(ASKED)
+  failure      String?
+  readCount    Int                   @default(0) @map("read_count")
+  addedCount   Int                   @default(0) @map("added_count")
+  matchedCount Int                   @default(0) @map("matched_count")
+  askedBy      String                @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
+  askedAt      DateTime              @default(dbgenerated("now()")) @map("asked_at") @db.Timestamptz(3)
+  finishedAt   DateTime?             @map("finished_at") @db.Timestamptz(3)
+
+  @@index([askedAt(sort: Desc)], map: "letter_import_runs_asked")
+  @@map("letter_import_runs")
+}
+
+enum LetterImportRunStatus {
+  ASKED
+  RUNNING
+  DONE
+  FAILED
+
+  @@map("letter_import_run_status")
+}
+
 enum LetterImportStatus {
   PENDING
   MATCHED

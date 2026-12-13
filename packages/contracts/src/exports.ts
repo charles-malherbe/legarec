@@ -51,7 +51,7 @@ export function toCsv(blocks: Block[]): string {
 }
 
 /** Neutral names: the list and the day, never a name, a number or a code. */
-export type ExportList = 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'rapports' | 'equipe' | 'journal-ia';
+export type ExportList = 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'courriers' | 'rapports' | 'equipe' | 'journal-ia';
 /** The format of an export (13/12/2026): Excel by default, the CSV for whoever asks for it. */
 export const exportFormat = z.enum(['xlsx', 'csv']).catch('xlsx').default('xlsx');
 export type ExportFormat = z.infer<typeof exportFormat>;
@@ -62,6 +62,7 @@ const SHEETS: Record<ExportList, string> = {
   'tableau-de-bord': 'Tableau de bord',
   debiteurs: 'Débiteurs',
   echanges: 'Échanges',
+  courriers: 'Suivi des courriers',
   rapports: 'Rapports',
   equipe: 'Équipe',
   'journal-ia': 'Journal de l’IA',

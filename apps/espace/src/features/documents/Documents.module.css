@@ -475,3 +475,11 @@
   padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--surface-3);
 }
+
+/*
+ * Suivi des courriers (13/12/2026): the reference of a case stays whole on its line, so the column of the debtor is never
+ * squeezed into words cut in the middle by the status and the actions beside it.
+ */
+.letterReference {
+  white-space: nowrap;
+}

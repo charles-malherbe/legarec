@@ -332,6 +332,9 @@ describe('rights of the roles inside', () => {
       'letter_imports INSERT (delivered_at, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sent_at, simulated, tracking_number)',
       'letter_imports SELECT (automatic, case_id, created_at, creditor_id, delivered_at, expires_on, id, imported_by, matched_at, matched_by, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (status)',
+      'letter_import_runs INSERT (since)',
+      'letter_import_runs SELECT (added_count, asked_at, asked_by, failure, finished_at, id, matched_count, read_count, since, status)',
+      'letter_import_runs UPDATE (added_count, failure, finished_at, matched_count, read_count, status)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
@@ -571,6 +574,8 @@ describe('rights of the roles inside', () => {
       // Letters read from MySendingBox that nobody matched, after 6 months (13/12/2026).
       'letter_imports DELETE (*)',
       'letter_imports SELECT (expires_on, status)',
+      'letter_import_runs DELETE (*)',
+      'letter_import_runs SELECT (asked_at)',
       // Drafts of credit notes left aside, after 30 days.
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
