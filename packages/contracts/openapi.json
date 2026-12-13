@@ -4367,7 +4367,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -9679,7 +9679,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -10312,7 +10312,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -11400,7 +11400,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -15894,7 +15894,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -16107,7 +16107,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [

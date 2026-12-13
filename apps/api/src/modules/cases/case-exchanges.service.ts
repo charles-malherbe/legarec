@@ -1,4 +1,4 @@
-import { caseExchangesCsv, type CaseExchangeItem, type CaseExchangeList, type caseExchangesQuery } from '@legarec/contracts';
+import { caseExchangesBlocks, type Block, type CaseExchangeItem, type CaseExchangeList, type caseExchangesQuery } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { Audit } from '../../platform/audit/audit';
@@ -50,15 +50,15 @@ export class CaseExchangesService {
     return { items: items.slice(start, start + filters.size), total, limited };
   }
 
-  /** The whole list as the screen filters it: a CSV, written in the audit log. */
-  async export(query: string, filters: Filters): Promise<string> {
+  /** The whole list as the screen filters it: the blocks of the file, written in the audit log. */
+  async export(query: string, filters: Filters): Promise<Block[]> {
     const { items } = await this.read(query, filters);
     await this.audit.log({
       action: 'CASE_EXCHANGES_EXPORTED',
       params: { count: items.length },
       ...(filters.creditor === 'all' ? {} : { entity: { type: 'creditor', id: filters.creditor } }),
     });
-    return caseExchangesCsv(items);
+    return caseExchangesBlocks(items);
   }
 
   private async read(

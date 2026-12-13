@@ -40,11 +40,11 @@ import {
   reportCommentQuery,
   reportPdfBody,
   type reportComment,
-  reportsCsv,
+  reportsBlocks,
   reportsExportQuery,
   scheduledReportBody,
   scheduledReportMeta,
-  teamCsv,
+  teamBlocks,
   type reportsData,
   type TeamFigures,
   type teamData,
@@ -56,7 +56,7 @@ import { personalMobileOf } from './account';
 import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
 import { audit } from '../audit';
-import { csvFile, done, forbidden, guarded, notFound, staffWithCases } from '../http';
+import { exportResponse, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { addMailboxRequest, closeMailboxRequestOf } from '../mailboxRequests';
 import { state } from '../state';
 import { mayRead } from '../visibility';
@@ -993,8 +993,8 @@ export const steeringHandlers = [
     '/api/reports/export',
     guarded<Info>(staffWithCases, ({ request }, session) => {
       const { period } = reportsExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
-      audit(session, 'Export CSV des rapports');
-      return csvFile(reportsCsv(reportsOf(session), period), 'rapports');
+      audit(session, 'Export des rapports');
+      return exportResponse(reportsBlocks(reportsOf(session), period), 'rapports', request);
     }),
   ),
   // « Générer le PDF » (question 272): written at once here; the API has the worker write it, read once.
@@ -1181,8 +1181,8 @@ export const steeringHandlers = [
     '/api/team/export',
     guarded<Info>(steers, ({ request }, session) => {
       const data = teamOf(new URL(request.url).searchParams.get('period') ?? 'day');
-      audit(session, `Export CSV de l’équipe : ${data.agents.length} collaborateurs`);
-      return csvFile(teamCsv(data), 'equipe');
+      audit(session, `Export de l’équipe : ${data.agents.length} collaborateurs`);
+      return exportResponse(teamBlocks(data), 'equipe', request);
     }),
   ),
   http.get(
