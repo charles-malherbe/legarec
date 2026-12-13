@@ -2465,7 +2465,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Indemnité forfaitaire de 40 € par facture et intérêts de retard : appliqués aux créances entre professionnels, jamais à un particulier.',
+              'Indemnité forfaitaire de 40 € par facture : uniquement sur les créances entre professionnels (entrepreneur individuel compris), jamais pour un particulier.',
+              'Intérêts de retard : entre professionnels, au taux du contrat du créancier, sinon au taux choisi ici, dès le lendemain de l’échéance ; pour un particulier, au taux légal et seulement à partir de sa mise en demeure.',
               'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
               'Durée maximale sans validation (3, 6 ou 12 mois) et délai minimum avant mise en demeure.',
             ],
