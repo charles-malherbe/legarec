@@ -1,0 +1,5 @@
+# vsftpd for the 3CX archives (13/12/2026): only the accounts of /etc/vsftpd.userlist, whose shell is nologin (no pam_shells).
+auth	required	pam_listfile.so item=user sense=allow file=/etc/vsftpd.userlist onerr=fail
+@include common-account
+@include common-session
+@include common-auth
