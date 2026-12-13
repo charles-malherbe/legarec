@@ -5,8 +5,8 @@ import css from './Identifiant.module.css';
  * A SIREN, a SIRET or a VAT number shown as text, never as a call link (13/12/2026). The click-to-call extension of the
  * firm's browsers (3CX Click2Call) reads each text node of the page on its own and turns 7 to 15 digits into a link that
  * dials them, but never reads inside `<code>` (nor `<a>`, `<pre>`, `<input>`…). The number is therefore a `<code>` drawn
- * as the text around it (`font: inherit`) and without the role of computer code (`role="none"`): the same on screen, in a
- * copy and for a screen reader. Its text is its only content: an element inside it would be read by the extension.
+ * as the text around it (`font: inherit`, family of the text token) and without the role of computer code
+ * (`role="none"`): the same on screen, in a copy and for a screen reader.
  */
 export function Identifiant({ value }: { value: string }) {
   if (!value) return null;

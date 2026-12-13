@@ -1,5 +1,8 @@
-/* A SIREN, a SIRET or a VAT number in a <code>, which the click-to-call extension leaves alone: drawn exactly as the text
-   around it, the monospace font of the browser undone (family, size, weight, line height and figures inherited). */
+/* A SIREN, a SIRET or a VAT number in a <code>, which the click-to-call extension leaves alone, drawn exactly as the text
+   around it: the monospace font of the browser undone (size, weight, line height and figures inherited). The family is
+   the text token rather than `inherit`: a rich copy (Word, Outlook, Gmail) then carries the font itself, as it does for
+   the words around the number; an identifier is never written in a monospace context. */
 .root {
   font: inherit;
+  font-family: var(--font-text);
 }
