@@ -370,7 +370,7 @@ describe('the journal of the assistant', () => {
     for (const as of ['manager', 'officerA']) expect((await call(as, 'GET', '/ai/journal/export')).status).toBe(403);
     const { total, pageSize } = aiJournal.parse((await journal('director')).body);
     expect(total).toBeGreaterThan(pageSize);
-    const answer = await call('director', 'GET', '/ai/journal/export');
+    const answer = await call('director', 'GET', '/ai/journal/export?format=csv');
     expect(answer.status).toBe(200);
     expect(answer.headers.get('content-type')).toMatch(/^text\/csv; charset=utf-8/u);
     expect(answer.headers.get('content-disposition')).toMatch(/^attachment; filename="journal-ia-\d{4}-\d{2}-\d{2}\.csv"$/u);
@@ -392,7 +392,7 @@ describe('the journal of the assistant', () => {
       )[0],
     ).toEqual({ actor_id: test.s.director, params: { count: total } });
     // The Developer reads no case.
-    const developer = decode((await call('developer', 'GET', '/ai/journal/export')).body);
+    const developer = decode((await call('developer', 'GET', '/ai/journal/export?format=csv')).body);
     expect(developer.split('\r\n').filter(Boolean)).toHaveLength(total + 1);
     expect(developer).not.toContain('LGR-2026');
   });

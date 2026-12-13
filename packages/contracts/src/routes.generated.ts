@@ -6733,7 +6733,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8712,7 +8712,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8877,7 +8877,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9384,7 +9384,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11111,7 +11111,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11182,7 +11182,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;

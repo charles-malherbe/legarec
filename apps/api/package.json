@@ -25,6 +25,7 @@
     "@simplewebauthn/server": "14.1.0",
     "argon2": "0.45.2",
     "bullmq": "6.7.9",
+    "fflate": "0.8.3",
     "handlebars": "4.7.10",
     "imapflow": "2.12.2",
     "ioredis": "6.1.0",

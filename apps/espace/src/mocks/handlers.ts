@@ -1,6 +1,6 @@
 import {
   acceptsBody,
-  dashboardCsv,
+  dashboardBlocks,
   dashboardExportQuery,
   hasDelegation,
   isDirectorField,
@@ -34,7 +34,7 @@ import { collectionHandlers } from './routes/collection';
 import { canSeeCreditor, creditorHandlers } from './routes/creditors';
 import { mayRead } from './visibility';
 import { audit } from './audit';
-import { csvFile, done, forbidden, unauthorized } from './http';
+import { exportResponse, done, forbidden, unauthorized } from './http';
 import { currentSession, setAccount, state } from './state';
 
 const MAX_FAILURES = 5;
@@ -392,8 +392,8 @@ export const handlers: HttpHandler[] = [
     if (!session) return unauthorized();
     if (session.role === 'DEVELOPER') return forbidden();
     const { period } = dashboardExportQuery.parse(Object.fromEntries(new URL(request.url).searchParams));
-    audit(session, 'Export CSV du tableau de bord');
-    return csvFile(dashboardCsv(dashboardOf(session), period), 'tableau-de-bord');
+    audit(session, 'Export du tableau de bord');
+    return exportResponse(dashboardBlocks(dashboardOf(session), period), 'tableau-de-bord', request);
   }),
   http.put('/api/dashboard/priorities/:id', async ({ params, request }) => {
     if (!currentSession()) return unauthorized();

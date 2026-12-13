@@ -293,6 +293,9 @@ importers:
       bullmq:
         specifier: 6.7.9
         version: 6.7.9(ioredis@6.1.0(supports-color@10.2.2))(pg@8.23.1)
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       handlebars:
         specifier: 4.7.10
         version: 4.7.10
@@ -427,6 +430,9 @@ importers:
       '@types/qrcode':
         specifier: 1.5.6
         version: 1.5.6
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       msw:
         specifier: 3.0.7
         version: 3.0.7(@types/node@26.6.6)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(sugarss@5.0.2(postcss@8.5.33)))
@@ -519,6 +525,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       handlebars:
         specifier: 4.7.10
         version: 4.7.10

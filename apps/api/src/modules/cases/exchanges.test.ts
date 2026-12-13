@@ -178,7 +178,10 @@ describe('« Échanges » of Débiteurs (10/12/2026)', () => {
     if (typeof first === 'number') throw new Error('status');
     expect(first.items).toHaveLength(2);
     expect(first.total).toBeGreaterThanOrEqual(7);
-    const answer = await test.call('POST', '/staff/cases/exchanges/export?period=all&channel=REGISTERED_LETTER', { as: 'officerA', body: { query: '' } });
+    const answer = await test.call('POST', '/staff/cases/exchanges/export?period=all&channel=REGISTERED_LETTER&format=csv', {
+      as: 'officerA',
+      body: { query: '' },
+    });
     expect(answer.status).toBe(200);
     expect(answer.headers.get('content-disposition')).toMatch(/filename="echanges-\d{4}-\d{2}-\d{2}\.csv"/u);
     const text = new TextDecoder().decode(answer.body as Uint8Array);

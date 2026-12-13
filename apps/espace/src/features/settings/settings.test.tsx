@@ -601,7 +601,7 @@ describe('journal of the assistant', () => {
     const table = await screen.findByRole('table', { name: 'Journal de l’IA' });
     expect(within(table).queryByText(/DOS-2026/)).toBeNull();
     // Nor in the file.
-    const file = await (await call('dev', '/ai/journal/export')).text();
+    const file = await (await call('dev', '/ai/journal/export?format=csv')).text();
     expect(file).toContain('Synthèse du dossier');
     expect(file).not.toMatch(/DOS-2026/u);
   });

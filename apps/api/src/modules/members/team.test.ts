@@ -127,7 +127,7 @@ describe('the activity of the team', () => {
     // Nobody else's line moved.
     expect(month.agents.find((agent) => agent.id === test.s.officerB)).toMatchObject({ promises: 0, kept: null });
     // The file says the promises, and still no call.
-    const file = await test.call('GET', '/staff/team/export?period=month', { as: 'director' });
+    const file = await test.call('GET', '/staff/team/export?period=month&format=csv', { as: 'director' });
     const csv = new TextDecoder().decode(file.body as Uint8Array);
     const header = csv.replace(/^\uFEFF/u, '').split(/\r?\n/u)[0]!;
     expect(header).toContain('Promesses;Montant promis (€)');

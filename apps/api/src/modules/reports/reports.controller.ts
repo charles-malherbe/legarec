@@ -1,8 +1,7 @@
 import {
-  exportFileName,
   reportComment,
   reportCommentQuery,
-  reportsCsv,
+  reportsBlocks,
   reportsData,
   reportsExportQuery,
   reportsQuery,
@@ -17,7 +16,7 @@ import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { ApiError, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { dayOf, moment, startOfDay } from '../../platform/format';
-import { csvFile } from '../../platform/http/csv';
+import { exportFile } from '../../platform/http/csv';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits } from '../../platform/limits/rate-limits';
@@ -59,11 +58,11 @@ export class ReportsController {
   /** The figures of the screen for one period, as the same person reads them: a CSV, written in the audit log. */
   @Get('export')
   @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
-  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
-  async export(@Query({ schema: reportsExportQuery }) { creditor, period }: z.infer<typeof reportsExportQuery>) {
+  @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
+  async export(@Query({ schema: reportsExportQuery }) { creditor, period, format }: z.infer<typeof reportsExportQuery>) {
     const data = await this.reports.read(creditor);
     await this.audit.log({ action: 'REPORTS_EXPORTED', ...(creditor === 'all' ? {} : { entity: { type: 'creditor', id: creditor } }) });
-    return csvFile(reportsCsv(data, period), exportFileName('rapports', dayOf(new Date())));
+    return exportFile(reportsBlocks(data, period), 'rapports', dayOf(new Date()), format);
   }
 
   /** « Générer le PDF » (question 272): the figures of the screen for one period, written by the worker for whoever asked. */

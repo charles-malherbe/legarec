@@ -40,5 +40,6 @@ export * from './legal';
 export * from './requests';
 export * from './limits';
 export * from './exports';
+export * from './xlsx';
 export * from './people';
 export * from './transferQr';

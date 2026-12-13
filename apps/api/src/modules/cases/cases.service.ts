@@ -1,5 +1,6 @@
 import {
-  casesCsv,
+  casesBlocks,
+  type Block,
   formatPhone,
   hasDelegation,
   isValidSiret,
@@ -98,14 +99,14 @@ export class CasesService {
   ) {}
 
   /** The whole list as the screen filters it, without its limit: written in the audit log. */
-  async export(query: string, filters: Query): Promise<string> {
+  async export(query: string, filters: Query): Promise<Block[]> {
     const { items } = await this.search(query, filters, Number.POSITIVE_INFINITY);
     await this.audit.log({
       action: 'CASES_EXPORTED',
       params: { count: items.length },
       ...(filters.creditor === 'all' ? {} : { entity: { type: 'creditor', id: filters.creditor } }),
     });
-    return casesCsv(items);
+    return casesBlocks(items);
   }
 
   async search(query: string, { creditor, status, officer, age }: Query, shown = SHOWN): Promise<z.infer<typeof caseList>> {
