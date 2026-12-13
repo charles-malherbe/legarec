@@ -93,7 +93,7 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
         <div className={css.center}>
           <div className={css.form}>{children}</div>
         </div>
-        <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" helpHref={portal.help.href} />
+        <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />
       </main>
     </div>
   );

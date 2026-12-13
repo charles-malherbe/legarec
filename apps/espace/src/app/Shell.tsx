@@ -491,12 +491,11 @@ export function Shell() {
             { label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' },
             { label: 'Sécurité et connexion', href: '/compte?onglet=securite', icon: 'shield', hint: '2FA' },
             { label: 'Préférences de notification', href: '/compte?onglet=notifications', icon: 'bell' },
-            { label: 'Préférences d’affichage', href: '/compte?onglet=preferences', icon: 'palette' },
-            { label: 'Paramètres du cabinet', href: '/parametres', icon: 'settings' },
           ]}
           display={{
             value: { theme: user.preferences.theme, display: user.preferences.display },
             onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
+            href: '/compte?onglet=preferences',
           }}
           delegation={
             acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
