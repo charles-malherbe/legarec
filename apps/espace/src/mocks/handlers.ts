@@ -143,6 +143,14 @@ const wrongCode = () => {
 };
 
 /** What the API would refuse is refused here too: every body matches its contract. */
+/** Locked (12/12/2026): the API answers the session, « unlock » and « logout » only; 423 to all the rest. */
+const OPEN_WHEN_LOCKED = new Set(['/auth/session', '/auth/unlock', '/auth/logout']);
+const checkLock = http.all('/api/*', ({ request }) =>
+  state.locked && !OPEN_WHEN_LOCKED.has(new URL(request.url).pathname.replace('/api', ''))
+    ? HttpResponse.json({ code: 'LOCKED', session: 'LOCKED' }, { status: 423 })
+    : undefined,
+);
+
 const checkBody = http.all('/api/*', async ({ request }) => {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return undefined;
   const path = new URL(request.url).pathname.replace('/api', '');
@@ -178,6 +186,7 @@ const checkProof = http.all('/api/*', async ({ request }) => {
 });
 
 export const handlers: HttpHandler[] = [
+  checkLock,
   checkBody,
   checkProof,
   http.get('/api/auth/proof', () => {
@@ -224,7 +233,32 @@ export const handlers: HttpHandler[] = [
   ...creditorHandlers,
   http.get('/api/auth/session', () => {
     const session = currentSession();
+    if (session && state.locked)
+      return HttpResponse.json({ locked: true, firstName: session.firstName, initials: `${session.firstName[0]}${session.lastName[0]}`.toUpperCase() });
     return session ? HttpResponse.json(session) : unauthorized();
+  }),
+  // Lock screen (12/12/2026), as the API: without a code, 409 and the espace signs out instead.
+  http.post('/api/auth/lock', () => {
+    const session = currentSession();
+    if (!session) return unauthorized();
+    if (!state.unlockCodes.has(session.userId)) return HttpResponse.json({ code: 'NO_UNLOCK_CODE' }, { status: 409 });
+    state.locked = true;
+    return done();
+  }),
+  http.post('/api/auth/unlock', async ({ request }) => {
+    const session = currentSession();
+    if (!session) return unauthorized();
+    if (!state.locked) return HttpResponse.json({ code: 'NOT_LOCKED' }, { status: 409 });
+    const { code } = (await request.json()) as { code: string };
+    if (code === state.unlockCodes.get(session.userId)) {
+      state.locked = false;
+      state.wrongUnlocks = 0;
+      return done();
+    }
+    state.wrongUnlocks += 1;
+    if (state.wrongUnlocks < MAX_FAILURES) return HttpResponse.json({ code: 'INVALID_CODE', attemptsLeft: MAX_FAILURES - state.wrongUnlocks }, { status: 422 });
+    setAccount('none');
+    return HttpResponse.json({ code: 'LOCKED', closed: true }, { status: 423 });
   }),
   http.put('/api/auth/preferences', async ({ request }) => {
     const session = currentSession();
