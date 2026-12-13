@@ -19,6 +19,8 @@ import {
   Case,
   EtatListe,
   Icone,
+  Jauge,
+  ListeBarres,
   PageHeader,
   Progression,
   Statut,
@@ -243,21 +245,14 @@ export function DashboardPage() {
                 <h2 id="balance-titre">Balance âgée</h2>
                 <span className={css.sub}>Encours de {formatCents(data.outstanding, { decimals: 'never' })} par ancienneté</span>
               </div>
-              <div role="img" aria-label={data.aging.map((item) => `${item.label} ${item.percent} %`).join(', ')} className={css.stack}>
-                {data.aging.map((item, index) => (
-                  <span key={item.label} data-rank={index} style={{ width: `${item.percent}%` }} />
-                ))}
-              </div>
-              <ul className={css.aging}>
-                {data.aging.map((item, index) => (
-                  <li key={item.label}>
-                    <span aria-hidden className={css.swatch} data-rank={index} />
-                    <span className={css.agingLabel}>{item.label}</span>
-                    <span className={css.percent}>{item.percent} %</span>
-                    <strong>{formatCents(item.amount, { decimals: 'never' })}</strong>
-                  </li>
-                ))}
-              </ul>
+              <ListeBarres
+                label="Encours par ancienneté"
+                data={data.aging.map((item) => ({ name: item.label, value: item.amount }))}
+                // Two buckets of the same amount have the same share: the share of a value is that of its bucket.
+                valueFormatter={(value) =>
+                  `${formatCents(value, { decimals: 'never' })} (${data.aging.find((item) => item.amount === value)?.percent ?? 0}\u00a0%)`
+                }
+              />
             </section>
           </div>
           <div className={css.row} data-top>
@@ -382,9 +377,12 @@ function MonthlyChart({ data }: { data: Dashboard }) {
           </span>
         </div>
         {ratio !== null && (
-          <span className={css.target}>
-            {last?.label} : {ratio} % de l&apos;objectif
-          </span>
+          // Beyond the goal, the arc goes on and a gold line marks where it was reached.
+          <Jauge value={ratio} max={Math.max(100, ratio)} target={ratio > 100 ? 100 : undefined} label={`Objectif mensuel atteint à ${ratio} %`}>
+            <span className={css.target}>
+              {last?.label} : {ratio} % de l&apos;objectif
+            </span>
+          </Jauge>
         )}
       </div>
       <div
