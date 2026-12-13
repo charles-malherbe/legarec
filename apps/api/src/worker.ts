@@ -4,6 +4,7 @@ import { emailConfigOf } from './emails/config';
 import { EmailsService } from './emails/emails.service';
 import { EmailRenderer } from './emails/renderer';
 import { ResendClient } from './emails/resend';
+import { HunterClient, SimulatedVerifier } from './emails/hunter';
 import { environmentOf } from './emails/resend-webhook';
 import { SimulatedTransport } from './emails/transport';
 import { accountMail } from './modules/auth/account-mail';
@@ -34,12 +35,13 @@ import { receiptJobs } from './modules/payments/receipts.jobs';
 import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
 import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
+import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter-imports.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
 import { BodaccClient } from './insolvency/bodacc';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
-import { MySendingBoxClient, ProofDownloader } from './letters/mysendingbox';
+import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
@@ -53,6 +55,7 @@ import { queueScheduledReports, scheduledReportJobs } from './modules/reports/sc
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
+import { emailCheckJobs, sweepNewEmails, type EmailCheckParts } from './modules/email-checks/email-checks.jobs';
 import { planMailJobs } from './modules/payments/plan-signatures.jobs';
 import { ClamavScanner, SimulatedScanner } from './platform/scanner/scanner';
 import { fileLeft, fileNotCopied, storageFor } from './platform/storage/storage';
@@ -144,7 +147,20 @@ const mailboxes: MailboxParts = {
   simulated: new SimulatedMailApi(),
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
 };
+// Hunter.io (13/12/2026): the address alone, in production once « Mode de la vérification » says « Production », 5 a
+// second at most; outside production the answer is drawn from the address itself; in production while the mode says
+// « Simulée », nothing is checked. It never redirects either.
+const emailChecks: EmailCheckParts = {
+  vault,
+  setup: () => live().emailChecks,
+  hunter: new HunterClient((url, init) => fetch(url, { ...init, redirect: 'error' })),
+  simulated: new SimulatedVerifier(),
+  logger,
+};
 const handlers: JobHandlers = {
+  // « Importer depuis MySendingBox » (13/12/2026): the letters sent outside Legarec, read in the name of who asked, with the
+  // `live_` key only in « Production »; made up otherwise. Once each: a person asks again.
+  letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(), real: () => live().letters, logger }),
   // The answers of the collaborators by SMS: one try, never twice.
   sms: smsJobs(sms),
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
@@ -290,6 +306,8 @@ const handlers: JobHandlers = {
     ...accessCodeJobs(vault),
     ...resendEventJobs({ logger }),
     ...letterEventJobs(letterTracking),
+    // A letter imported and matched with a case: its proofs and its file, asked of MySendingBox (13/12/2026).
+    ...importedLetterJobs(letterTracking),
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
     // The recordings of the calls whose announcement is confirmed (question 245), copied from 3CX into their bucket.
@@ -297,6 +315,8 @@ const handlers: JobHandlers = {
     // The watch of the BODACC (07/12/2026): the reading queued by the clock, tried again an hour later if it fails.
     ...bodaccJobs({ bodacc, logger }),
   },
+  // The verifications of the addresses, one after the other: a slow answer of Hunter.io holds back nothing else.
+  checks: emailCheckJobs(emailChecks),
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
@@ -404,6 +424,13 @@ async function main() {
         if (await writeRib((work) => database.run({ kind: 'worker', job: 'rib-pdf' }, work))) logger.info('rib written');
       },
     },
+    // The e-mail addresses added to a case in the last day, checked once (« Vérifier les adresses nouvelles »).
+    checks: {
+      'email-checks-sweep': async () => {
+        const queued = await sweepNewEmails((work) => database.run({ kind: 'worker', job: 'email-checks-sweep' }, work), emailChecks.setup);
+        if (queued) logger.info({ count: queued }, 'email checks queued');
+      },
+    },
     ai: {
       // The summaries of the cases where something has happened, and the sorting of the e-mails received (docs/ia.md).
       'case-events': async () => {
@@ -460,6 +487,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('case events of the assistant not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'checks', name: 'email-checks-sweep', pattern: '* * * * *', attempts: 1 }).catch(() =>
+        logger.warn('checks of the new addresses not scheduled'),
       ),
     ]);
   // Again every hour: the schedule lives in Valkey, and would be lost with it.

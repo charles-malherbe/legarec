@@ -1,0 +1,195 @@
+import {
+  importsLetters,
+  LETTER_IMPORT_FIRST_DAY,
+  LETTER_IMPORT_SUGGESTIONS,
+  letterImportAsk,
+  letterImportDecision,
+  todayInParis,
+  type LetterImportItem,
+  type Session,
+} from '@legarec/contracts';
+import { http, HttpResponse } from 'msw';
+import { audit } from '../audit';
+import { done, forbidden, guarded, notFound } from '../http';
+import { actsOn, casesForLetters, importedLetterMatched, importedLetterUnmatched, readable } from './cases';
+
+type Info = { request: Request; params: Record<string, unknown> };
+type Stored = Omit<LetterImportItem, 'suggestions'> & { ref: string; sent: string; status: 'PENDING' | 'MATCHED' | 'IGNORED'; caseId: string | null };
+
+/**
+ * MySendingBox as the simulated worker reads it (as `SimulatedLetterList` of the API): three letters sent outside Legarec,
+ * the first to Bâtiplus SAS, the only case of that name at that postal code.
+ */
+const MADE_UP: Omit<Stored, 'id' | 'status' | 'caseId'>[] = [
+  {
+    ref: 'sim_import_batiplus',
+    sent: '2026-11-18',
+    date: '18/11/2026',
+    channel: 'REGISTERED_LETTER',
+    recipient: 'BATIPLUS SAS',
+    line: '12 rue des Artisans',
+    postalCode: '69007',
+    city: 'Lyon',
+    tracking: '1A01234567890',
+    delivered: '21/11/2026',
+    simulated: true,
+  },
+  {
+    ref: 'sim_import_valmont',
+    sent: '2026-11-04',
+    date: '04/11/2026',
+    channel: 'LETTER',
+    recipient: 'Ets Valmont',
+    line: '8 avenue Jean Jaurès',
+    postalCode: '69007',
+    city: 'Lyon',
+    tracking: null,
+    delivered: null,
+    simulated: true,
+  },
+  {
+    ref: 'sim_import_transports',
+    sent: '2026-09-22',
+    date: '22/09/2026',
+    channel: 'REGISTERED_LETTER',
+    recipient: 'Société Nouvelle de Transports',
+    line: '27 quai de la Loire',
+    postalCode: '75019',
+    city: 'Paris',
+    tracking: '1A09876543210',
+    delivered: '25/09/2026',
+    simulated: true,
+  },
+];
+let imports: Stored[] = [];
+let counter = 0;
+/** Back to an account that imported nothing. */
+export const resetLetterImports = () => {
+  imports = [];
+  counter = 0;
+};
+
+/** As `app.plain_name`, after the civility: the name without accents, legal form, punctuation nor spaces. */
+const plainName = (name: string) =>
+  name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/^\s*(monsieur|madame|mademoiselle|mme|mlle|mr|m)\.?\s+/u, '')
+    .replaceAll('.', '')
+    .replaceAll('&', ' et ')
+    .replace(/\b(sasu?|sarl|eurl|sa|snc|scs|sca|sci|scop|selarl|selas|ei|eirl|gie|ste|societe)\b/gu, '')
+    .replace(/[^a-z0-9]/gu, '');
+/** As `similarity()` of pg_trgm: the share of the groups of three letters both names have. */
+const trigrams = (text: string) => {
+  const padded = `  ${text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')} `;
+  return new Set(Array.from({ length: Math.max(0, padded.length - 2) }, (_, index) => padded.slice(index, index + 3)));
+};
+const similarity = (a: string, b: string) => {
+  const [left, right] = [trigrams(a), trigrams(b)];
+  const shared = [...left].filter((gram) => right.has(gram)).length;
+  return shared / (left.size + right.size - shared || 1);
+};
+const spaceless = (code: string | null) => (code ?? '').replace(/\s/gu, '');
+
+/** As `app.match_letter_import(id, NULL)`: one case only that the author acts on, of the same name and postal code. */
+const automatic = (session: Session, letter: Stored) => {
+  if (!letter.recipient || !letter.postalCode) return;
+  const wanted = plainName(letter.recipient);
+  const found = casesForLetters(session).filter((item) => plainName(item.debtor) === wanted && spaceless(item.postalCode) === spaceless(letter.postalCode));
+  if (found.length === 1 && found[0]!.canAct) match(session, letter, found[0]!.id, true);
+};
+const match = (session: Session, letter: Stored, caseId: string, by: boolean) => {
+  letter.status = 'MATCHED';
+  letter.caseId = caseId;
+  importedLetterMatched(
+    caseId,
+    session,
+    { importId: letter.id, channel: letter.channel, date: letter.date, tracking: letter.tracking, delivered: letter.delivered },
+    by,
+  );
+};
+const itemOf = (session: Session, letter: Stored): LetterImportItem => {
+  const { ref: _ref, sent: _sent, status: _status, caseId: _caseId, ...item } = letter;
+  return {
+    ...item,
+    suggestions: letter.postalCode
+      ? casesForLetters(session)
+          .filter((one) => one.canAct && spaceless(one.postalCode) === spaceless(letter.postalCode))
+          .sort((a, b) => similarity(b.debtor, letter.recipient ?? '') - similarity(a.debtor, letter.recipient ?? ''))
+          .slice(0, LETTER_IMPORT_SUGGESTIONS)
+          .map(({ id, reference, debtor, creditor }) => ({ id, reference, debtor, creditor }))
+      : [],
+  };
+};
+
+/** « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026), as the API and its worker, at once. */
+export const letterImportHandlers = [
+  http.get(
+    '/api/letters/imports',
+    guarded<Info>(importsLetters, (_info, session) => {
+      const pending = imports.filter((letter) => letter.status === 'PENDING').sort((a, b) => b.sent.localeCompare(a.sent));
+      return HttpResponse.json({ items: pending.map((letter) => itemOf(session, letter)), total: pending.length });
+    }),
+  ),
+  http.post(
+    '/api/letters/imports',
+    guarded<Info>(importsLetters, async ({ request }, session) => {
+      const parsed = letterImportAsk.safeParse(await request.json().catch(() => null));
+      if (!parsed.success || parsed.data.since < LETTER_IMPORT_FIRST_DAY || parsed.data.since > todayInParis())
+        return HttpResponse.json({ code: 'INVALID', fields: ['since'] }, { status: 422 });
+      for (const letter of MADE_UP) {
+        if (letter.sent < parsed.data.since || imports.some((known) => known.ref === letter.ref)) continue;
+        counter += 1;
+        const added: Stored = { ...letter, id: `import-${counter}`, status: 'PENDING', caseId: null };
+        imports.push(added);
+        automatic(session, added);
+      }
+      audit(session, `Import des courriers de MySendingBox demandé depuis le ${parsed.data.since}`, 'ADMINISTRATIVE');
+      return done();
+    }),
+  ),
+  http.put(
+    '/api/letters/imports/:id',
+    guarded<Info>(importsLetters, async ({ request, params }, session) => {
+      const parsed = letterImportDecision.safeParse(await request.json().catch(() => null));
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID', fields: ['caseId'] }, { status: 422 });
+      const letter = imports.find((known) => known.id === params.id);
+      if (!letter) return notFound();
+      const { caseId, ignored } = parsed.data;
+      if (caseId !== undefined) {
+        if (letter.status !== 'PENDING') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+        if (!readable(session).some((item) => item.id === caseId)) return notFound();
+        if (!actsOn(session, caseId)) return forbidden();
+        match(session, letter, caseId, false);
+        audit(session, 'Courrier importé de MySendingBox rattaché au dossier', 'ADMINISTRATIVE');
+        return done();
+      }
+      if (letter.status !== (ignored ? 'PENDING' : 'IGNORED')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      letter.status = ignored ? 'IGNORED' : 'PENDING';
+      audit(session, ignored ? 'Courrier importé de MySendingBox ignoré' : 'Courrier importé de MySendingBox remis parmi ceux à rattacher', 'ADMINISTRATIVE');
+      return done();
+    }),
+  ),
+  http.delete(
+    '/api/letters/imports/:id/case',
+    guarded<Info>(importsLetters, ({ params }, session) => {
+      const letter = imports.find((known) => known.id === params.id);
+      if (!letter) return notFound();
+      if (letter.status !== 'MATCHED' || !letter.caseId) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      if (!readable(session).some((item) => item.id === letter.caseId)) return notFound();
+      if (!actsOn(session, letter.caseId)) return forbidden();
+      importedLetterUnmatched(letter.caseId, session, {
+        importId: letter.id,
+        channel: letter.channel,
+        date: letter.date,
+        tracking: letter.tracking,
+        delivered: letter.delivered,
+      });
+      letter.status = 'PENDING';
+      letter.caseId = null;
+      audit(session, 'Courrier importé de MySendingBox dissocié du dossier', 'ADMINISTRATIVE');
+      return done();
+    }),
+  ),
+];

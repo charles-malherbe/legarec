@@ -464,3 +464,14 @@
     margin-right: 0;
   }
 }
+
+/* « Courriers importés à rattacher » (13/12/2026): a letter and its buttons, then the cases offered under it. */
+.imported {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.importsMore {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--surface-3);
+}

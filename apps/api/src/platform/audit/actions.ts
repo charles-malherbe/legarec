@@ -67,6 +67,12 @@ export const AUDIT_ACTIONS = {
   LETTERS_GROUPED: 'Courriers groupés mis en file (Rédiger un courrier) : {count}',
   SENDING_NOTED_SENT: 'Envoi incertain noté parti',
   SENDING_NOTED_NOT_SENT: 'Envoi incertain noté non parti',
+  // Letters sent through MySendingBox outside Legarec (13/12/2026)
+  LETTERS_IMPORT_ASKED: 'Import des courriers de MySendingBox demandé depuis le {since}',
+  LETTER_IMPORT_MATCHED: 'Courrier importé de MySendingBox rattaché au dossier',
+  LETTER_IMPORT_UNMATCHED: 'Courrier importé de MySendingBox dissocié du dossier',
+  LETTER_IMPORT_IGNORED: 'Courrier importé de MySendingBox ignoré',
+  LETTER_IMPORT_RESTORED: 'Courrier importé de MySendingBox remis parmi ceux à rattacher',
   CONTACT_CAP_OVERRIDDEN: 'Relance par e-mail au-delà du plafond de contacts, motif sur l’envoi',
   EMAIL_FORWARDED_OUTSIDE: 'E-mail reçu transféré à une adresse hors du cabinet',
   SMS_STOP_LIFTED: 'STOP d’un numéro levé à la demande du débiteur',
@@ -123,6 +129,9 @@ export const AUDIT_ACTIONS = {
   LEGAL_RATE_REMOVED: 'Taux légal des particuliers supprimé pour le semestre du {day}',
   CONTACT_ADDED: 'Coordonnée d’un débiteur ajoutée',
   CONTACT_CHANGED: 'Coordonnée d’un débiteur modifiée',
+  // Hunter.io (13/12/2026): the address is never written, the case is the entity.
+  EMAIL_CHECK_ASKED: 'Vérification d’une adresse e-mail demandée à Hunter.io',
+  EMAIL_CHECKS_BATCH: 'Vérification des adresses e-mail existantes demandée : {count} adresses',
   // Platform
   ACCESS_CODE_RENEWED: 'Code d’accès régénéré',
   DEBTOR_CORRECTED: 'Nom ou type d’un débiteur corrigé',
@@ -145,6 +154,8 @@ export const AUDIT_ACTIONS = {
   SMS_SET_TO_SIMULATED: 'SMS Partner repassé en simulé',
   TELEPHONY_SET_TO_PRODUCTION: 'Téléphonie 3CX passée en production',
   TELEPHONY_SET_TO_SIMULATED: 'Téléphonie 3CX repassée en simulé',
+  EMAIL_CHECKS_SET_TO_PRODUCTION: 'Vérification des e-mails (Hunter.io) passée en production',
+  EMAIL_CHECKS_SET_TO_SIMULATED: 'Vérification des e-mails (Hunter.io) repassée en simulée',
   MAINTENANCE_STARTED: 'Mode maintenance activé',
   MAINTENANCE_ENDED: 'Mode maintenance désactivé',
   AI_SERVER_ENABLED: 'Assistant IA mis en service sur le serveur',

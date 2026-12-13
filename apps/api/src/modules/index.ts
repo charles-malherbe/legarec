@@ -67,6 +67,8 @@ import { ComposeService } from './reminders/compose.service';
 import { MessageCaps } from './reminders/message-caps';
 import { SendingsService } from './reminders/sendings.service';
 import { UncertainSendingsController } from './reminders/uncertain.controller';
+import { LetterImportsController } from './reminders/letter-imports.controller';
+import { LetterImportsService } from './reminders/letter-imports.service';
 import { UncertainSendingsService } from './reminders/uncertain.service';
 import { Clock } from '../platform/clock';
 import { AiController } from '../ai/ai.controller';
@@ -83,6 +85,7 @@ import { InterestRatesController, PaymentsController, PlansController } from './
 import { Plans } from './payments/plans';
 import { PlanSignatureProofs } from './payments/plan-signatures';
 import { SettingsController } from './settings/settings.controller';
+import { EmailChecksController } from './email-checks/email-checks.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
 import { SupportController } from './support/support.controller';
@@ -113,6 +116,7 @@ export const controllers: Type[] = [
   RemindersController,
   ScenariosController,
   UncertainSendingsController,
+  LetterImportsController,
   ComposeController,
   HooksController,
   LitigationController,
@@ -134,6 +138,7 @@ export const controllers: Type[] = [
   EmailsController,
   SmsController,
   SettingsController,
+  EmailChecksController,
   FirmSignatureController,
   CreditorsController,
   CasesController,
@@ -186,6 +191,7 @@ export const providers: Provider[] = [
   MessageCaps,
   ComposeService,
   UncertainSendingsService,
+  LetterImportsService,
   ResendEventsService,
   LetterEventsService,
   SmsRepliesService,

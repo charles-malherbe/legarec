@@ -314,6 +314,8 @@ const LETTER_NAMES: Record<string, string> = {
   // « Envoyer » of Documents: the document posted as it is.
   DOCUMENT: 'document',
 };
+/** A letter sent through MySendingBox outside Legarec, matched with the case (13/12/2026). */
+const IMPORTED = 'importé de MySendingBox';
 /** What the history says of a line: its channel, then its level; level null by e-mail, the reminder of an installment (question 221). */
 export const detailOf = (line: { channel: string; template: string; level: number | null }) =>
   line.channel === 'EMAIL'
@@ -326,7 +328,9 @@ export const detailOf = (line: { channel: string; template: string; level: numbe
             ? 'E-mail · avis de nouveau message'
             : 'E-mail · rappel d’échéance'
       : `E-mail · niveau ${line.level}`
-    : `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} · ${LETTER_NAMES[line.template] ?? 'courrier'}`;
+    : line.template === 'IMPORTED'
+      ? `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} ${IMPORTED}`
+      : `${line.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} · ${LETTER_NAMES[line.template] ?? 'courrier'}`;
 /** The title of the history when a line has left: a reminder, unless it is a document or a certificate. */
 const SENT_TITLES: Record<string, string> = {
   DOCUMENT: 'Document envoyé',
@@ -404,12 +408,14 @@ export async function sweepSendings(asApplication: Run, now: Date = new Date()):
     if ((await markFailed(asApplication, line.id, line.case_id, code, 'QUEUED')).failed) failed += 1;
   }
   await settleUnanswered(asApplication);
-  // Sent a moment ago at least, and no « Relance envoyée » on the case since: the task was cut between its two writes.
+  // Sent a moment ago at least, and no « Relance envoyée » on the case since: the task was cut between its two writes. Never a
+  // letter imported from MySendingBox: its history says « Courrier importé de MySendingBox » (13/12/2026).
   const before = new Date(now.getTime() - UNSAID_MS);
   await asApplication(async (tx) => {
     const unsaid = await tx.$queryRaw<{ case_id: string; channel: string; template: string; level: number | null }[]>`
       SELECT s.case_id, s.channel::text, s.template, s.level FROM sendings s
-      WHERE s.status = 'SENT' AND s.sent_at < ${before} AND s.sent_at > ${before}::timestamptz - interval '7 days' AND app.case_writable(s.case_id)
+      WHERE s.status = 'SENT' AND s.template <> 'IMPORTED' AND s.sent_at < ${before} AND s.sent_at > ${before}::timestamptz - interval '7 days'
+        AND app.case_writable(s.case_id)
         AND NOT EXISTS (SELECT 1 FROM case_events e WHERE e.case_id = s.case_id AND e.kind = 'REMINDER_SENT' AND e.occurred_at >= s.sent_at - interval '1 minute')
       ORDER BY s.sent_at LIMIT 200`;
     for (const line of unsaid) await sentNote(line.case_id, line)(tx);

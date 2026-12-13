@@ -25,12 +25,20 @@ import {
   claimDeadline,
   contactHours,
   hasDelegation,
+  importsLetters,
   insolvencyLiftBody,
   newPayment,
   paymentLinkBody,
   REMINDER_GAP_DAYS,
   type BatchTemplate,
   type CaseDetail,
+  type EmailCheckVerdict,
+  type EmailChecksState,
+  canAccessTechnicalSettings,
+  emailChecksBatch,
+  emailChecksToRun,
+  simulatedHunterAnswer,
+  type SimulatedHunterAnswer,
   type CaseInsolvency,
   type CaseFilter,
   type CaseListItem,
@@ -46,7 +54,7 @@ import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, readsCases } from '../http';
 import { creditorFacts } from './creditorFacts';
 import { documentCountOf } from './documents';
-import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
+import { addGdprRequest, contactCap, editsTechnical, emailChecksMonthly, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
 
@@ -290,6 +298,9 @@ export const resetCases = () => {
   creditorRequests.clear();
   for (const key of Object.keys(changedDetails)) delete changedDetails[key];
   addressChecks.clear();
+  emailVerdicts.clear();
+  checkMonth.used = 0;
+  checkMonth.exhausted = false;
 };
 /** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
 const creditorRequests = new Map<string, (CreditorRequestItem & { cancelled: boolean })[]>();
@@ -462,6 +473,52 @@ const ownership = (item: Stored) => ({ officerId: item.officerId, officerRole: i
 export const readable = (session: Session) => cases.filter((item) => canReadCase(session, ownership(item)));
 export const allNames = () => cases.map((item) => item.name);
 export const actsOn = (session: Session, caseId: string) => cases.some((item) => item.id === caseId && canActOnCase(session, ownership(item)));
+/** A case as « Rattacher à… » of Suivi des courriers proposes it (13/12/2026): every case has the address of the demonstration. */
+export const casesForLetters = (session: Session) =>
+  readable(session).map((item) => ({
+    id: item.id,
+    reference: item.reference,
+    debtor: item.name,
+    creditor: item.creditor,
+    postalCode: detailsOf(item).postalCode,
+    canAct: canActOnCase(session, ownership(item)),
+  }));
+/** The imported letter is dissociated by who imports the letters, from a case they act on (13/12/2026): the others see the line only. */
+const shownImports = (session: Session, caseId: string, lines: CaseDetail['exchanges']): CaseDetail['exchanges'] =>
+  importsLetters(session) && actsOn(session, caseId) ? lines : lines.map(({ importId: _importId, ...line }) => line);
+type ImportedLetter = { importId: string; channel: 'LETTER' | 'REGISTERED_LETTER'; date: string; tracking: string | null; delivered: string | null };
+const importedKind = (letter: ImportedLetter) => (letter.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier simple');
+/**
+ * A letter read from MySendingBox matched with a case (13/12/2026), as `app.match_letter_import` writes it: a line of its
+ * exchanges, on the day it was sent, and its history.
+ */
+export const importedLetterMatched = (caseId: string, session: Session, letter: ImportedLetter, automatic: boolean) => {
+  log(
+    caseId,
+    session,
+    'Courrier importé de MySendingBox',
+    `${importedKind(letter)} · envoyé le ${letter.date}${automatic ? ' · rattaché automatiquement' : ''}`,
+  );
+  extra[caseId]!.exchanges.unshift({
+    id: `sending-${letter.importId}`,
+    channel: letter.channel,
+    provider: 'MYSENDINGBOX',
+    title: `${letter.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} importé de MySendingBox`,
+    text: [letter.tracking ? `N° ${letter.tracking}` : null, letter.delivered ? `Distribué le ${letter.delivered}` : 'Envoyé'].filter(Boolean).join(' · '),
+    when: letter.date.slice(0, 5),
+    delivery: letter.delivered ? 'DELIVERED' : 'SENT',
+    acknowledgmentId: null,
+    verified: true,
+    imported: true,
+    importId: letter.importId,
+  });
+};
+/** « Dissocier »: the line leaves the case, with its files, and the history says it (`app.unmatch_letter_import`). */
+export const importedLetterUnmatched = (caseId: string, session: Session, letter: ImportedLetter) => {
+  const entry = extra[caseId];
+  if (entry) entry.exchanges = entry.exchanges.filter((line) => line.importId !== letter.importId);
+  log(caseId, session, 'Courrier importé dissocié', `${importedKind(letter)} · envoyé le ${letter.date} · retiré du dossier avec ses pièces`, 'warning');
+};
 /** Addresses recorded on a case: the only ones a message of that case may go to. */
 export const contactsOf = (caseId: string) => (caseId === 'demo' ? ['compta@batiplus.example', 'j.ferrand@batiplus.example'] : [`contact@${caseId}.example`]);
 /** Case behind a debtor's address, as the API would find it. */
@@ -598,6 +655,100 @@ const numbered = (reference: string, creditorId: string, invoices: CaseInvoice[]
   });
 };
 const labelOf = (count: number) => `${count} facture${count > 1 ? 's' : ''}`;
+/** What Hunter.io said of each address, by case (`case/contact`), as the worker of the API writes it (13/12/2026). */
+export const emailVerdicts = new Map<string, { verdict: EmailCheckVerdict; on: string; restored: boolean }>();
+/** The verifications of the month, as `email_check_months` counts them; « quota » in an address finds the credits spent. */
+const checkMonth = { used: 0, exhausted: false };
+const VERDICTS: Record<Exclude<SimulatedHunterAnswer, 'pending' | 'quota'>, EmailCheckVerdict> = {
+  valid: 'VALID',
+  invalid: 'INVALID',
+  disposable: 'DISPOSABLE',
+  webmail: 'RISKY',
+  accept_all: 'RISKY',
+  unknown: 'UNKNOWN',
+  claimed: 'UNKNOWN',
+};
+type Email = { id: string; value: string; verified: boolean };
+/** The e-mail addresses of a case of the mockup, or typed when it was opened here. */
+const addressesOf = (item: Stored): Email[] =>
+  opened[item.id]
+    ? opened[item.id]!.body.contacts.flatMap((contact, index) => (contact.kind === 'EMAIL' ? [{ id: `n${index}`, value: contact.value, verified: false }] : []))
+    : contactsOf(item.id).map((value, index) => ({ id: `e${index + 1}`, value, verified: index === 0 }));
+/** Set aside after Hunter.io, until a colleague uses it anyway (« Utiliser quand même »). */
+const setAside = (caseId: string, id: string) => {
+  const said = emailVerdicts.get(`${caseId}/${id}`);
+  return said?.verdict === 'INVALID' && !said.restored;
+};
+/** The addresses in service, with what Hunter.io said of them. */
+const emailContacts = (item: Stored): CaseDetail['contacts'] =>
+  addressesOf(item)
+    .filter((email) => !setAside(item.id, email.id))
+    .map((email) => {
+      const said = emailVerdicts.get(`${item.id}/${email.id}`);
+      return { ...email, kind: 'EMAIL' as const, check: said ? { verdict: said.verdict, on: said.on } : null };
+    });
+/** Those Hunter.io found missing, as a bounce is shown: « vérification Hunter.io le 13/12 ». */
+const checkedAside = (item: Stored): CaseDetail['invalidEmails'] =>
+  addressesOf(item)
+    .filter((email) => setAside(item.id, email.id))
+    .map((email) => {
+      const on = emailVerdicts.get(`${item.id}/${email.id}`)!.on;
+      return { id: email.id, value: email.value, note: `vérification Hunter.io le ${on.slice(8, 10)}/${on.slice(5, 7)}`, cause: 'CHECK' as const };
+    });
+/**
+ * « Utiliser quand même » (13/12/2026), from the page of a case: an address set aside after Hunter.io, back in service. As
+ * the API, through the change of a coordinate; null when the address is not one of those.
+ */
+export const restoreCheckedEmail = (caseId: string, contactId: string, session: Session): Response | null => {
+  const item = find(caseId);
+  if (!item || !setAside(caseId, contactId)) return null;
+  if (!canReadCase(session, ownership(item))) return notFound();
+  if (!canActOnCase(session, ownership(item))) return forbidden();
+  emailVerdicts.get(`${caseId}/${contactId}`)!.restored = true;
+  log(item.id, session, 'Adresse e-mail rétablie', '');
+  return done();
+};
+/** What the worker of the API does with the answer of Hunter.io, at once: recorded, counted, set aside when missing. */
+const verify = (item: Stored, email: Email) => {
+  const said = simulatedHunterAnswer(email.value);
+  // Credits spent: the tasks still queued end without a call.
+  if (said === 'pending' || checkMonth.exhausted) return;
+  if (said === 'quota') {
+    checkMonth.exhausted = true;
+    return;
+  }
+  const key = `${item.id}/${email.id}`;
+  const restored = emailVerdicts.get(key)?.restored ?? false;
+  emailVerdicts.set(key, { verdict: VERDICTS[said], on: todayInParis(), restored });
+  checkMonth.used += 1;
+  if (VERDICTS[said] !== 'INVALID' || restored) return;
+  // Set aside as after a bounce, by the application: said in the history, never with the address.
+  const entry = (extra[item.id] ??= { history: [], exchanges: [] });
+  entry.history.unshift({
+    id: `${item.id}-${entry.history.length}`,
+    title: 'Adresse e-mail marquée invalide',
+    detail: 'Vérification Hunter.io',
+    date: new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' }).format(new Date()),
+    actor: 'automatique',
+    onBehalfOf: null,
+    tone: 'warning',
+  });
+};
+/** The addresses never checked of the open cases, the most recent case first. */
+const neverChecked = () =>
+  [...cases]
+    .reverse()
+    .filter((item) => !closed(item))
+    .flatMap((item) => addressesOf(item).flatMap((email) => (emailVerdicts.has(`${item.id}/${email.id}`) ? [] : [[item, email] as const])));
+/** As `GET /email-checks` of the API outside production: the answers drawn from the addresses, « Simulée ». */
+const emailChecksNow = (session: Session): EmailChecksState => ({
+  mode: 'SIMULATED',
+  monthly: emailChecksMonthly(),
+  used: checkMonth.used,
+  exhausted: checkMonth.exhausted,
+  unchecked: neverChecked().length,
+  canRun: editsTechnical(session),
+});
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
   creditorRef: body.externalReference || '—',
@@ -611,8 +762,14 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   remindersSent: 0,
   remindersTotal: 0,
   risk: null,
-  contacts: body.contacts.map((contact, index) => ({ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false })),
-  invalidEmails: [],
+  contacts: [
+    ...body.contacts.flatMap((contact, index) =>
+      contact.kind === 'PHONE' ? [{ id: `n${index}`, kind: contact.kind, value: contact.value, verified: false, check: null }] : [],
+    ),
+    ...emailContacts(item),
+  ],
+  invalidEmails: checkedAside(item),
+  canCheckEmails: canActOnCase(session, ownership(item)) && !closed(item),
   mainContact: {
     name: body.contactName || 'Aucun interlocuteur',
     title: body.contactTitle,
@@ -723,12 +880,17 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     remindersTotal: 4,
     risk: item.identifier === 'Particulier' ? null : { level: 'HIGH', label: 'Élevé', reason: '2 promesses non tenues' },
     contacts: [
-      { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true },
-      { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false },
-      ...contactsOf(item.id).map((value, index) => ({ id: `e${index + 1}`, kind: 'EMAIL' as const, value, verified: index === 0 })),
+      { id: 'p1', kind: 'PHONE', value: '04 72 18 45 90', verified: true, check: null },
+      { id: 'p2', kind: 'PHONE', value: '06 12 48 77 03', verified: false, check: null },
+      ...emailContacts(item),
     ],
-    // Marked as wrong by the application after Resend (question 224): the address and the note of the mockup.
-    invalidEmails: isDemo ? [{ id: 'e0', value: 'j.ferrand@batiplus.fr', note: 'rebond Resend le 12/11' }] : [],
+    // Marked as wrong by the application after Resend (question 224): the address and the note of the mockup; then those
+    // Hunter.io found missing (13/12/2026).
+    invalidEmails: [
+      ...(isDemo ? [{ id: 'e0', value: 'j.ferrand@batiplus.fr', note: 'rebond Resend le 12/11', cause: 'BOUNCE' as const }] : []),
+      ...checkedAside(item),
+    ],
+    canCheckEmails: canActOnCase(session, ownership(item)) && !closed(item),
     mainContact: {
       name: detailsOf(item).contactName || 'Aucun interlocuteur',
       title: detailsOf(item).contactTitle,
@@ -813,7 +975,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
     ],
     exchanges: [
-      ...changes.exchanges,
+      ...shownImports(session, item.id, changes.exchanges),
       {
         id: 'x1',
         channel: 'EMAIL_IN',
@@ -1081,7 +1243,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
     .filter((item) => creditor === 'all' || item.creditorId === creditor)
     .flatMap((item) => {
       const named = !q || normalize(`${item.name} ${item.reference}`).replace(/\s/gu, '').includes(q);
-      const lines = item.id === 'demo' ? detailOf(item, session).exchanges : (extra[item.id]?.exchanges ?? []);
+      const lines = item.id === 'demo' ? detailOf(item, session).exchanges : shownImports(session, item.id, extra[item.id]?.exchanges ?? []);
       return lines
         .filter((line) => LISTED.has(line.channel))
         .map((line) => ({
@@ -1549,6 +1711,40 @@ export const caseHandlers = [
   http.post(
     '/api/cases/:id/ai-summary/report',
     acting(() => done()),
+  ),
+  // « Vérifier l'adresse » (13/12/2026), as the API and its worker at once: the answer drawn from the address itself
+  // (`simulatedHunterAnswer`); « attente » is still under way, « quota » finds the credits spent, nothing is said of either.
+  http.post(
+    '/api/cases/:id/coordinates/:coordinateId/check',
+    acting((item, _session, { params }) => {
+      if (item.id === 'demo' && params.coordinateId === 'e0') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const email = addressesOf(item).find((entry) => entry.id === params.coordinateId);
+      if (!email) return notFound();
+      if (setAside(item.id, email.id)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (checkMonth.exhausted || checkMonth.used >= emailChecksMonthly()) return HttpResponse.json({ code: 'EMAIL_CHECKS_SPENT' }, { status: 409 });
+      verify(item, email);
+      return done();
+    }),
+  ),
+  // Paramètres techniques › Vérification des e-mails: the month, and the addresses never checked of the open cases.
+  http.get(
+    '/api/email-checks',
+    guarded(canAccessTechnicalSettings, (_info, session) => HttpResponse.json(emailChecksNow(session))),
+  ),
+  // « Vérifier les adresses existantes », once: the number confirmed, or 409 CHANGED; each address answered at once.
+  http.post(
+    '/api/email-checks',
+    guarded<Info>(editsTechnical, async ({ request }, session) => {
+      const parsed = emailChecksBatch.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      if (emailChecksToRun(emailChecksNow(session)) !== parsed.data.count) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      neverChecked()
+        .slice(0, parsed.data.count)
+        .forEach(([item, email]) => verify(item, email));
+      audit(session, `Vérification des adresses e-mail existantes demandée : ${parsed.data.count} adresses`, 'TECHNICAL');
+      return done();
+    }),
   ),
   http.get(
     '/api/cases/:id/access-code',

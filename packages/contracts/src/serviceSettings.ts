@@ -11,6 +11,11 @@ export const SERVICE_SETTINGS = {
   // Never a variable of the server: 3CX was real in production as soon as its keys were typed. Asked by the user on
   // 11/12/2026, a mode like the others; « Simulé » until it is changed.
   TCX_ENV: 'technical.telephonie.mode',
+  // Hunter.io, the e-mail addresses of the debtors checked (request of the user, 13/12/2026): never variables of the server.
+  // « Simulée » until it is changed; 100 verifications a month; the new addresses checked.
+  HUNTER_ENV: 'technical.verification.mode',
+  EMAIL_CHECKS_MONTHLY: 'technical.verification.monthly',
+  EMAIL_CHECKS_NEW: 'technical.verification.new',
   API_PUBLIC_URL: 'technical.secrets.url',
   AI_ENABLED: 'technical.assistant.enabled',
   AI_PROVIDER: 'technical.assistant.provider',
@@ -34,7 +39,11 @@ export const SERVICE_SETTINGS = {
 export type ServiceSettingName = keyof typeof SERVICE_SETTINGS;
 
 /** The choices of a mode: the safe one first, which is the value until it is changed. */
-export const SERVICE_MODE_OPTIONS = { test: ['Test', 'Production'], simulated: ['Simulé', 'Production'] };
+export const SERVICE_MODE_OPTIONS = { test: ['Test', 'Production'], simulated: ['Simulé', 'Production'], checks: ['Simulée', 'Production'] };
+/** « Vérifications par mois » until the firm changes it: what the free plan of Hunter.io allows (50 credits, 0.5 each). */
+export const EMAIL_CHECKS_MONTHLY_DEFAULT = 100;
+/** The most « Vérifications par mois » accepts: a typing error never opens the budget wide. */
+export const EMAIL_CHECKS_MONTHLY_MAX = 100_000;
 /** The provider of the AI, as the screen says it, and as the API knows it. */
 export const AI_PROVIDERS = { 'Compatible OpenAI': 'openai-compatible', Anthropic: 'anthropic', 'Simulé (hors production)': 'simulated' } as const;
 
@@ -72,6 +81,12 @@ export const SERVICE_MODES: Record<string, { label: string; on: string; off: str
     on: 'Passer la téléphonie 3CX en production ?',
     off: 'Repasser la téléphonie 3CX en simulé ?',
     body: 'La page Appels lira les appels qui sonnent et l’état des postes chez 3CX, raccrochera par 3CX, et retrouvera les enregistrements que 3CX archive sur ce serveur.',
+  },
+  'verification.mode': {
+    label: 'Vérification des e-mails (Hunter.io)',
+    on: 'Passer la vérification des e-mails en production ?',
+    off: 'Repasser la vérification des e-mails en simulée ?',
+    body: 'Les adresses e-mail des débiteurs partiront chez Hunter.io pour être vérifiées, l’adresse seule, dans la limite des vérifications du mois ; chaque vérification consomme des crédits du compte Hunter.io du cabinet.',
   },
   'assistant.enabled': {
     label: 'Assistant IA',
@@ -154,6 +169,8 @@ export function serviceFieldProblem(section: string, field: string, value: strin
       return !text || (FOLDER.test(text) && text.length <= 200 && !text.includes('..')) ? null : 'Un dossier qui commence par /, par exemple /enregistrements.';
     case 'telephonie.archive-fingerprint':
       return !text || SFTP_FINGERPRINT.test(text) ? null : 'L’empreinte SHA256 du serveur, comme ssh-keygen l’affiche : SHA256:…';
+    case 'verification.monthly':
+      return /^\d{1,6}$/u.test(text) && Number(text) <= EMAIL_CHECKS_MONTHLY_MAX ? null : 'Saisissez un nombre entier de vérifications, par exemple 100.';
     case 'stockage.region':
       return !text || REGION.test(text) ? null : 'Lettres minuscules, chiffres et tirets, par exemple eu-west-par.';
     default:

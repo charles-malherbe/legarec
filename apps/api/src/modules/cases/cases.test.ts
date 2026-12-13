@@ -1277,7 +1277,7 @@ describe('what Resend said of a case (question 226)', () => {
       );
     }
     const seen = await detail('manager', id);
-    expect(seen.invalidEmails).toEqual([{ id: bounced, value: 'dirigeant@rebonds.test', note: 'rebond Resend le 11/11' }]);
+    expect(seen.invalidEmails).toEqual([{ id: bounced, value: 'dirigeant@rebonds.test', note: 'rebond Resend le 11/11', cause: 'BOUNCE' }]);
     expect(seen.contacts.map((contact) => contact.id)).not.toContain(bounced);
     const reminders = seen.exchanges.filter((item) => item.id.startsWith('sending-'));
     expect(reminders.map(({ title, text, delivery }) => ({ title, text, delivery }))).toEqual([

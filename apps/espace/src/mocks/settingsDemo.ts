@@ -31,6 +31,8 @@ const STATUS: Record<string, [string, Tone]> = {
   courriers: ['Serveur en production', 'success'],
   smspartner: ['En production', 'success'],
   assistant: ['Coupé', 'warning'],
+  // Hunter.io (13/12/2026): its key not typed in the demonstration, the answers drawn from the addresses.
+  verification: ['Simulée · rien n’est demandé à Hunter.io', 'warning'],
   stockage: ['Disque du serveur', 'neutral'],
   integrations: ['5 intégrations actives', 'success'],
   secrets: ['2 secrets à renouveler', 'warning'],

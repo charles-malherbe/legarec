@@ -33,6 +33,7 @@ import {
   recipientSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
+import { letterImportAsk, letterImportDecision } from './letterImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
 import { depositAcceptance, depositRefusal } from './deposits';
@@ -42,7 +43,7 @@ import { EMAIL_MAX, ID_MAX } from './limits';
 import { AMOUNT_MAX, enteredAmount } from './money';
 import { importColumns, importOpening, newClaim, partnerPreferences, portalStatementPdfBody, staffStatementBody } from './portal';
 import { preferences } from './roles';
-import { firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
+import { emailChecksBatch, firmSignerBody, newMailbox, newSecret, newServiceAccount, redirectionTarget, renewedSecret, signatureImageBody } from './settings';
 import {
   billingType,
   creditorReportDraft,
@@ -428,6 +429,9 @@ export const REQUEST_BODIES = {
     'PUT /payment-plans/requests/:id': planDecisionBody,
     'POST /payment-plans/:id/reminder': installmentReminderBody,
     'PUT /sendings/:id/settlement': sendingSettlementBody,
+    // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): from which day; then each letter matched or ignored.
+    'POST /letters/imports': letterImportAsk,
+    'PUT /letters/imports/:id': letterImportDecision,
     'PUT /interest-rates': interestRateBody,
     'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,
@@ -470,6 +474,7 @@ export const REQUEST_BODIES = {
     'PUT /settings/:scope/:id': settingsBody,
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
+    'POST /email-checks': emailChecksBatch,
     'POST /service-accounts': newServiceAccount,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
