@@ -336,7 +336,7 @@ export function DashboardPage() {
                 <section aria-labelledby="team-titre" className={css.card}>
                   <div className={css.head}>
                     <h2 id="team-titre">Équipe aujourd&apos;hui</h2>
-                    <Link to="/equipe">Suivi détaillé →</Link>
+                    <Link to="/rapports?onglet=equipe">Suivi détaillé →</Link>
                   </div>
                   <ul className={css.team}>
                     {data.team.map((item) => (
