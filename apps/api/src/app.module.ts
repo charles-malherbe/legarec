@@ -4,7 +4,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, DiscoveryModule, Modu
 import { HealthController } from './health/health.controller';
 import { controllers, providers } from './modules';
 import { SessionResolver } from './modules/auth/sessions';
-import { archivePassword, storageKeys } from './modules/vault/storage-keys';
+import { archivePassword } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
 import { ACTOR_RESOLVER, type ActorResolver } from './platform/access/access';
 import { AccessGuard } from './platform/access/access.guard';
@@ -64,15 +64,10 @@ export class AppModule implements OnApplicationBootstrap, OnApplicationShutdown 
         Outbox,
         {
           provide: Storage,
-          // The bucket (Paramètres techniques › Stockage des fichiers) and its keys are read in the transaction of the
-          // request that handles a file, with its rights.
-          useFactory: (config: Config, database: Database, vault: Vault, logger: AppLogger) =>
-            storageFor(config, {
-              place: async () => (await readServices(database.tx, config.NODE_ENV)).bucket,
-              keys: storageKeys(vault, (work) => work(database.tx)),
-              left: fileLeft(logger),
-            }),
-          inject: [CONFIG, Database, Vault, LOGGER],
+          // The disk of the server alone (13/12/2026): the API has no way out, and never calls the bucket during a request.
+          // The worker keeps the copies of the files in the bucket (Paramètres techniques › Stockage des fichiers).
+          useFactory: (config: Config, logger: AppLogger) => storageFor(config, { left: fileLeft(logger) }),
+          inject: [CONFIG, LOGGER],
         },
         parts.recordings
           ? { provide: Recordings, useValue: parts.recordings }

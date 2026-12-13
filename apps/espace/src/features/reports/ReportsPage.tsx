@@ -9,9 +9,22 @@ import {
   shellData,
   writesCreditorReports,
 } from '@legarec/contracts';
-import { Bouton, Carte, Case, Champ, EtatListe, Interrupteur, Onglets, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
-import { BarChart } from '@mantine/charts';
-import '@mantine/charts/styles.css';
+import {
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  EtatListe,
+  HistogrammeGroupe,
+  Interrupteur,
+  Onglets,
+  PageHeader,
+  Repartition,
+  Tableau,
+  Toolbar,
+  useConfirm,
+  useToast,
+} from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -35,7 +48,22 @@ const PERIODS = [
 ] as const;
 /** The period in the address (`?periode=`, since `?onglet=` names the section): a reload or a shared link keeps it. */
 const PERIOD_SLUGS = { month: 'mois', quarter: 'trimestre', year: 'annee' } as const;
-const OUTCOME = { success: 'success', teal: 'teal', warning: 'warning', neutral: 'neutral', danger: 'danger' } as const;
+/** The colour of each issue in the ring, as their bars had: won, won in part, in progress, returned, lost. */
+const OUTCOME = {
+  success: 'var(--success)',
+  teal: 'var(--teal)',
+  warning: 'var(--warning)',
+  neutral: 'var(--text-3)',
+  danger: 'var(--danger)',
+} as const;
+/** Entrusted then recovered, as the mock-up and the PDF draw them: the pale bar, then the dark one. */
+const AMOUNTS = [
+  { name: 'Confié', color: 'var(--data-1)' },
+  { name: 'Recouvré', color: 'var(--marine)' },
+];
+/** An amount under its bar: in thousands from 10 000 € (« 182 k€ »), whole below (« 1 250 € », never « 1 k€ »). */
+const short = (cents: number) =>
+  Math.abs(cents) >= 1_000_000 ? `${Math.round(cents / 100_000).toLocaleString('fr-FR')}\u00a0k€` : formatCents(cents, { decimals: 'never' });
 
 /** The two sections of « Rapports » (13/12/2026: the page « Équipe » merged into it), in `?onglet=`. */
 const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe' } as const;
@@ -79,11 +107,10 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
   const report = useReportPdf();
   /** The scheduled report being written: `new`, one of the list, or none. */
   const [editing, setEditing] = useState<string | null>(null);
-  const bars = current?.bars.filter((item) => item.entrusted > 0) ?? [];
+  const bars = current?.bars ?? [];
   const creditorName = companyName(shell?.creditors.find((item) => item.id === scope.id)?.name) || 'Créancier';
   // Whose figures: the creditor that is picked, rather than « tous créanciers » whatever the choice.
   const portfolio = data?.scope === 'PERSONAL' ? 'vos dossiers' : scope.id === 'all' ? 'tous créanciers' : creditorName;
-  const thousands = (value: number) => `${Math.round(value / 100_000)} k€`;
   const toggle = async (id: string, active: boolean) => {
     await change(`/reports/scheduled/${id}`, { method: 'PUT', body: { active } });
     toast({
@@ -129,28 +156,15 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
           <div className={layout.columns}>
             <div className={layout.wide}>
               <Carte title="Créances confiées et montants recouvrés">
-                <div
-                  role="img"
-                  aria-label={`Confié et recouvré en milliers d’euros : ${bars.map((item) => `${item.label} ${thousands(item.entrusted)} et ${thousands(item.recovered)}`).join(', ')}`}
-                >
-                  <BarChart
-                    h={240}
-                    data={(current?.bars ?? []).map((item) => ({ label: item.label, Confié: item.entrusted / 100, Recouvré: item.recovered / 100 }))}
-                    dataKey="label"
-                    series={[
-                      { name: 'Confié', color: 'var(--data-1)' },
-                      { name: 'Recouvré', color: 'var(--marine)' },
-                    ]}
-                    withLegend
-                    legendProps={{ verticalAlign: 'top' }}
-                    gridAxis="y"
-                    tickLine="none"
-                    valueFormatter={(value) => `${Math.round(value / 1000)} k€`}
-                    barProps={{ radius: [4, 4, 0, 0], isAnimationActive: false }}
-                    textColor="var(--text-2)"
-                    gridColor="var(--border)"
-                  />
-                </div>
+                {/* Each amount written under its bar (13/12/2026); a line a period when the columns lack room for them. */}
+                <HistogrammeGroupe
+                  label="Créances confiées et montants recouvrés"
+                  series={AMOUNTS}
+                  data={bars.map((item) => ({ label: item.label, values: [item.entrusted, item.recovered] }))}
+                  valueFormatter={short}
+                  // The main chart of the page: bars about as tall as in the mock-up (220 px with their months).
+                  height={12}
+                />
                 {/* The same figures as a table, which can be enlarged and read without the colours (DECISIONS.md, 04/12/2026). */}
                 <details className={layout.details}>
                   <summary>Voir les données</summary>
@@ -164,7 +178,7 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
                       { key: 'entrusted', label: 'Confié', align: 'right', value: (row) => formatCents(row.entrusted, { decimals: 'never' }) },
                       { key: 'recovered', label: 'Recouvré', align: 'right', value: (row) => formatCents(row.recovered, { decimals: 'never' }) },
                     ]}
-                    rows={current?.bars ?? []}
+                    rows={bars}
                     rowId={(row) => row.label}
                   />
                 </details>
@@ -173,15 +187,12 @@ function RecoveryReports({ sections }: { sections?: ReactNode }) {
             <aside className={layout.aside} aria-label="Issue des dossiers">
               <Carte title="Issue des dossiers clos">
                 <div className={layout.stack}>
-                  {data.outcomes.map((item) => (
-                    <div key={item.label} className={layout.tightStack}>
-                      <span className={layout.between}>
-                        <span>{item.label}</span>
-                        <strong className={layout.num}>{item.percent} %</strong>
-                      </span>
-                      <Progression value={item.percent} tone={OUTCOME[item.tone]} size="md" label={item.label} />
-                    </div>
-                  ))}
+                  {/* Shares of the closed cases (13/12/2026): a ring, each share written in its legend. */}
+                  <Repartition
+                    label="Issue des dossiers clos"
+                    data={data.outcomes.map((item) => ({ name: item.label, value: item.percent, color: OUTCOME[item.tone] }))}
+                    valueFormatter={(value) => `${value.toLocaleString('fr-FR')}\u00a0%`}
+                  />
                   {data.promisesKept !== null && (
                     <p className={layout.body}>
                       Promesses de paiement tenues (30 derniers jours) : <strong>{data.promisesKept} %</strong>

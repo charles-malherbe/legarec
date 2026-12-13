@@ -44,6 +44,17 @@
   margin: 0;
   font-weight: 600;
 }
+/* On a narrow page, each fact over two lines, its name above its value, rather than a value squeezed letter by letter
+   beside a long name (E-mails at 390 px in « Mode malvoyant », 13/12/2026). */
+@media (max-width: 639px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .fact + .fact dt {
+    margin-top: var(--sp-2);
+  }
+}
 .actions,
 .applied {
   display: flex;

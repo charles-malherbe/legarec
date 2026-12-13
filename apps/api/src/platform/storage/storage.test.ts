@@ -3,8 +3,8 @@ import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BucketError, type BucketKeys } from './bucket';
-import { fileLeft, Storage, storageFor, type Files } from './storage';
+import { BucketError, pathOf, type BucketKeys } from './bucket';
+import { fileLeft, fileNotCopied, Storage, storageFor, type Entry, type Files } from './storage';
 
 const KEYS: BucketKeys = { accessKeyId: 'identifiant-fictif-QZKX', secretAccessKey: 'valeur-fictive-zz-KXPM' };
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -56,8 +56,16 @@ class Memory implements Files {
     });
   }
   // Listed by the tests of the sweep (sweep.test.ts).
-  async *list() {
+  async *list(): AsyncGenerator<Entry> {
     yield* [];
+  }
+}
+
+/** The same bucket, that lists what it holds under the paths of the disk, and can fail while doing so. */
+class Listed extends Memory {
+  override async *list() {
+    if (this.down) throw new BucketError('list', 'TimeoutError');
+    yield* [...this.objects.keys()].map((key) => ({ name: pathOf(key), modifiedAt: null }));
   }
 }
 
@@ -78,14 +86,20 @@ describe('the files of the documents', () => {
     await storage.remove(stored.key);
   });
 
-  it('go to the bucket when there is one, and nothing is left on the disk', async () => {
+  it('are written to the disk and copied into the bucket when there is one, and read from the disk first (13/12/2026)', async () => {
     const [root, bucket] = [await folder(), new Memory()];
     const storage = new Storage(root, { bucket: () => Promise.resolve(bucket) });
     const stored = await storage.put(bytes('essai'));
     expect([...bucket.objects.keys()]).toEqual([stored.key]);
-    expect(await filesOf(root)).toEqual([]);
+    expect(await filesOf(root)).toEqual([stored.key]);
+    bucket.asked.length = 0;
     expect((await storage.read(stored.key)).toString()).toBe('essai');
+    // The disk holds it: the bucket is not asked.
+    expect(bucket.asked).toEqual([]);
+    // The API, on the disk alone, reads it all the same.
+    expect((await new Storage(root).read(stored.key)).toString()).toBe('essai');
     expect(await storage.erase(stored.key)).toBe(true);
+    expect(await filesOf(root)).toEqual([]);
     expect(bucket.objects.size).toBe(0);
     expect(await storage.erase(stored.key)).toBe(false);
     await expect(storage.read(stored.key)).rejects.toThrow('file not found');
@@ -98,26 +112,37 @@ describe('the files of the documents', () => {
     expect(bucket.asked).toEqual([]);
     expect(bucket.objects.size).toBe(0);
     expect(await filesOf(root)).toEqual([stored.key]);
-    // The worker reads them through its own storage, the bucket first, then the disk.
+    // The worker reads them through its own storage, on the disk.
     expect((await storage.read(stored.key)).toString()).toBe('signature');
     expect(await storage.erase(stored.key)).toBe(true);
     expect(await filesOf(root)).toEqual([]);
   });
 
-  it('written to the disk before the keys were typed are still read there, and erased there', async () => {
+  it('written before the keys were typed stay on the disk alone, until the copy of the hour; later ones are copied at once', async () => {
     const [root, bucket] = [await folder(), new Memory()];
     let keysTyped = false;
     const storage = new Storage(root, { bucket: () => Promise.resolve(keysTyped ? bucket : null) });
     const before = await storage.put(bytes('avant'));
     keysTyped = true;
     const after = await storage.put(bytes('après'));
-    expect(await filesOf(root)).toEqual([before.key]);
+    expect((await filesOf(root)).sort()).toEqual([before.key, after.key].sort());
     expect([...bucket.objects.keys()]).toEqual([after.key]);
     expect((await storage.read(before.key)).toString()).toBe('avant');
     expect((await storage.read(after.key)).toString()).toBe('après');
     expect(await storage.erase(before.key)).toBe(true);
-    expect(await filesOf(root)).toEqual([]);
+    expect(await filesOf(root)).toEqual([after.key]);
     expect(bucket.objects.size).toBe(1);
+  });
+
+  it('bring back to the disk a file that the bucket alone holds, on its reading (13/12/2026)', async () => {
+    const [root, bucket] = [await folder(), new Memory()];
+    const storage = new Storage(root, { bucket: () => Promise.resolve(bucket) });
+    const key = randomUUID();
+    bucket.objects.set(key, Buffer.from('dans le bucket seul'));
+    expect((await storage.read(key)).toString()).toBe('dans le bucket seul');
+    expect(await filesOf(root)).toEqual([key]);
+    // From now on, the API reads it on the disk.
+    expect((await new Storage(root).read(key)).toString()).toBe('dans le bucket seul');
   });
 
   it('erases a file from both places when it is in both (a disk restored after the switch)', async () => {
@@ -130,36 +155,42 @@ describe('the files of the documents', () => {
     expect([await filesOf(root), bucket.objects.size]).toEqual([[], 0]);
   });
 
-  it('fail when the bucket fails: the disk is never asked instead, nor written to', async () => {
+  it('with a bucket that fails: read and written on the disk all the same, the copy told by its failure alone; an erasure fails', async () => {
     const [root, bucket] = [await folder(), new Memory()];
-    const onDisk = await new Storage(root).put(bytes('sur le disque'));
-    const storage = new Storage(root, { bucket: () => Promise.resolve(bucket) });
+    const said: string[] = [];
+    const storage = new Storage(root, { bucket: () => Promise.resolve(bucket), notCopied: (code) => said.push(code) });
     const stored = await storage.put(bytes('essai'));
+    const alone = randomUUID();
+    bucket.objects.set(alone, Buffer.from('dans le bucket seul'));
     bucket.down = true;
-    // Even for a file that the disk holds: nobody knows where the newest one is.
-    for (const key of [stored.key, onDisk.key]) await expect(storage.read(key)).rejects.toBeInstanceOf(BucketError);
-    await expect(storage.put(bytes('autre'))).rejects.toBeInstanceOf(BucketError);
-    await expect(storage.erase(onDisk.key)).rejects.toBeInstanceOf(BucketError);
-    expect(await filesOf(root)).toEqual([onDisk.key]);
+    expect((await storage.read(stored.key)).toString()).toBe('essai');
+    // The bucket alone holds it, and does not answer: out of reach, not absent.
+    await expect(storage.read(alone)).rejects.toBeInstanceOf(BucketError);
+    const other = await storage.put(bytes('autre'));
+    expect((await filesOf(root)).sort()).toEqual([stored.key, other.key].sort());
+    expect(said).toEqual(['TimeoutError']);
+    expect(said.join()).not.toContain(other.key);
+    await expect(storage.erase(stored.key)).rejects.toBeInstanceOf(BucketError);
     bucket.down = false;
-    expect((await storage.read(onDisk.key)).toString()).toBe('sur le disque');
+    expect((await storage.read(alone)).toString()).toBe('dans le bucket seul');
   });
 
   it('with a bucket whose keys are missing: read from the disk, and out of reach, not absent, for what the disk does not hold', async () => {
     const [root, bucket] = [await folder(), new Memory()];
-    let keysTyped = true;
-    const storage = new Storage(root, { bucket: () => Promise.resolve(keysTyped ? bucket : null) });
-    const inBucket = await storage.put(bytes('dans le bucket'));
-    keysTyped = false;
-    // Revoked, or waiting for the Director: a new file goes to the disk, and is read there.
+    const said: string[] = [];
+    const storage = new Storage(root, { bucket: () => Promise.resolve(null), notCopied: (code) => said.push(code) });
+    const inBucket = randomUUID();
+    bucket.objects.set(inBucket, Buffer.from('dans le bucket'));
+    // Revoked, or waiting for the Director: a new file is written to the disk, read there, and its copy waits.
     const onDisk = await storage.put(bytes('sur le disque'));
+    expect(said).toEqual(['NoKeys']);
     expect((await storage.read(onDisk.key)).toString()).toBe('sur le disque');
-    const error = await storage.read(inBucket.key).catch((thrown: unknown) => thrown);
+    const error = await storage.read(inBucket).catch((thrown: unknown) => thrown);
     expect(error).toBeInstanceOf(BucketError);
     expect(error).toMatchObject({ operation: 'read', code: 'NoKeys' });
     await expect(storage.read(randomUUID())).rejects.toMatchObject({ code: 'NoKeys' });
     // Without any bucket in the configuration, a file that is nowhere is absent.
-    await expect(new Storage(root).read(inBucket.key)).rejects.toThrow('file not found');
+    await expect(new Storage(root).read(inBucket)).rejects.toThrow('file not found');
   });
 
   it('with a bucket whose keys are missing: an erasure fails, after the disk, instead of answering that nothing was there', async () => {
@@ -209,10 +240,42 @@ describe('the files of the documents', () => {
     expect(written).toEqual([[{ kind: 'storage', errorType: 'AccessDenied' }, 'file left in the storage']]);
   });
 
-  it('fail when the keys cannot be read', async () => {
-    const storage = new Storage(await folder(), { bucket: () => Promise.reject(new Error('vault')) });
-    await expect(storage.put(bytes('essai'))).rejects.toThrow('vault');
+  it('write to the disk when the keys cannot be read, the copy told as not made; a reading the disk cannot answer fails', async () => {
+    const root = await folder();
+    const said: string[] = [];
+    const storage = new Storage(root, { bucket: () => Promise.reject(new Error('vault')), notCopied: (code) => said.push(code) });
+    const stored = await storage.put(bytes('essai'));
+    expect([await filesOf(root), said]).toEqual([[stored.key], ['Error']]);
+    expect((await storage.read(stored.key)).toString()).toBe('essai');
     await expect(storage.read(randomUUID())).rejects.toThrow('vault');
+  });
+
+  it('say a copy not made in the journal by the name of the failure, and nothing of the file', () => {
+    const written: unknown[] = [];
+    fileNotCopied({ warn: (fields, message) => written.push([fields, message]) })('NoSuchBucket');
+    expect(written).toEqual([[{ kind: 'storage', errorType: 'NoSuchBucket' }, 'file not copied to the bucket']]);
+  });
+
+  it('copy what one place holds and the other does not, for the files that are copied alone (13/12/2026)', async () => {
+    const [root, bucket] = [await folder(), new Listed()];
+    const received = await new Storage(root).put(bytes('reçu par l’API'));
+    const signature = await new Storage(root).put(bytes('signature'));
+    const alone = randomUUID();
+    bucket.objects.set(alone, Buffer.from('dans le bucket seul'));
+    const orphan = randomUUID();
+    bucket.objects.set(orphan, Buffer.from('sans ligne'));
+    const storage = new Storage(root, { bucket: () => Promise.resolve(bucket) });
+    // Which keys name a file of a document or of an agreement: never the signature, nor a file without a row.
+    const copied = (keys: string[]) => Promise.resolve(keys.filter((key) => key === received.key || key === alone));
+    expect(await storage.copy(copied)).toEqual({ toBucket: 1, toDisk: 1 });
+    expect([...bucket.objects.keys()].sort()).toEqual([received.key, alone, orphan].sort());
+    expect((await filesOf(root)).sort()).toEqual([received.key, signature.key, alone].sort());
+    expect(await storage.copy(copied)).toEqual({ toBucket: 0, toDisk: 0 });
+    // Without a bucket named, nothing; a bucket without its keys, or that fails, is a failure.
+    expect(await new Storage(root).copy(copied)).toEqual({ toBucket: 0, toDisk: 0 });
+    await expect(new Storage(root, { bucket: () => Promise.resolve(null) }).copy(copied)).rejects.toMatchObject({ code: 'NoKeys' });
+    bucket.down = true;
+    await expect(storage.copy(copied)).rejects.toBeInstanceOf(BucketError);
   });
 
   it.each(['', '..', '../../etc/passwd', '/etc/passwd', 'ab/../../x', `${randomUUID()}/../x`, randomUUID().toUpperCase(), `${randomUUID()}.part`])(
@@ -257,7 +320,7 @@ describe('the storage of the configuration', () => {
     await rm(join(own, stored.key.slice(0, 2), stored.key));
   });
 
-  it('uses the bucket with its name, its region and the two keys of the vault, and the disk as long as one is missing', async () => {
+  it('copies into the bucket with its name, its region and the two keys of the vault, as soon as both are there; the disk holds all', async () => {
     const root = await folder();
     let keys: BucketKeys | null = null;
     let asked = 0;
@@ -269,7 +332,7 @@ describe('the storage of the configuration', () => {
     const inBucket = await storage.put(bytes('après'));
     expect(connected).toEqual([{ bucket: 'legarec-essai', region: 'eu-west-par', keys: KEYS }]);
     expect([...memory.objects.keys()]).toEqual([inBucket.key]);
-    expect(await filesOf(root)).toEqual([onDisk.key]);
+    expect((await filesOf(root)).sort()).toEqual([onDisk.key, inBucket.key].sort());
     // The same keys: the same client.
     await storage.put(bytes('encore'));
     expect(connected).toHaveLength(1);
@@ -287,7 +350,7 @@ describe('the storage of the configuration', () => {
     expect([await filesOf(root), asked, connected]).toEqual([[stored.key], 0, []]);
   });
 
-  it('stays on the disk, and reads it alone, while no bucket is set; takes the bucket once it is, without a restart', async () => {
+  it('stays on the disk alone while no bucket is set; copies into the bucket once it is, without a restart', async () => {
     connected.length = 0;
     const root = await folder();
     let place: { bucket: string; region: string } | null = null;
@@ -301,6 +364,6 @@ describe('the storage of the configuration', () => {
     const after = await storage.put(bytes('après'));
     expect(connected).toEqual([{ ...PLACE, keys: KEYS }]);
     expect([...memory.objects.keys()]).toContain(after.key);
-    expect(await filesOf(root)).toEqual([before.key]);
+    expect((await filesOf(root)).sort()).toEqual([before.key, after.key].sort());
   });
 });

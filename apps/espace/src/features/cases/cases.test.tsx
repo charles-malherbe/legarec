@@ -859,7 +859,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     const asked: string[] = [];
     register(company(), asked);
     openAs('cl', '/debiteurs/demo');
-    const card = (await screen.findByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).closest('section') ?? document.body;
+    const card = (await screen.findByRole('heading', { name: 'Identité de l’entreprise' })).closest('section') ?? document.body;
     expect(await within(card as HTMLElement).findByText('10 à 19 salariés')).toBeVisible();
     expect(within(card as HTMLElement).getByText('Active')).toBeVisible();
     expect(within(card as HTMLElement).getByText('02/03/2009')).toBeVisible();
@@ -904,7 +904,7 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, register: null })));
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByRole('heading', { name: 'Contact principal' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Entreprise (répertoire Sirene)' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Identité de l’entreprise' })).toBeNull();
   });
 
   describe('address to check after a letter came back (lot 7)', () => {

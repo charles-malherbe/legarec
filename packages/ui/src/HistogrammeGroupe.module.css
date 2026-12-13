@@ -1,0 +1,107 @@
+.histogramme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+/* The names of the series, above the bars, each after a mark of their colour. */
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.cle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1h);
+}
+.pastille {
+  flex: none;
+  width: 0.625em;
+  height: 0.625em;
+  border-radius: var(--r-xs);
+  /* A pale colour keeps its edge on the card; drawn in forced colours, where the background is not. */
+  border: 1px solid var(--border-strong);
+  box-sizing: border-box;
+}
+/* A column a period, as wide as the band of its bars; the bars in rem grow with the size of the text, as the figures. */
+.grille {
+  display: grid;
+  grid-template-columns: repeat(var(--groupe-periodes), minmax(0, 1fr));
+  grid-template-rows: var(--groupe-hauteur) auto;
+  row-gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+/* Sized by its place only: the bars never widen the chart. */
+.barres {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-width: 0;
+  contain: size;
+}
+.periode {
+  grid-row: 2;
+  grid-column: var(--groupe-rang);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-0h);
+  min-width: 0;
+}
+/* Each text on one line: its width is the one measured to choose between columns and lines. */
+.nom > span {
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+.valeurs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-0h);
+}
+.valeur {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A column narrower than its text: each period becomes a line, the period before its bars, its figures after them. The
+ * lines are of one height, as the bands of the bars, and hold a figure of each series.
+ */
+.histogramme[data-lignes] .grille {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-rows: repeat(var(--groupe-periodes), minmax(calc(var(--groupe-series) * 1.25em + 1em), 1fr));
+  column-gap: var(--sp-2);
+  row-gap: 0;
+  text-align: start;
+}
+.histogramme[data-lignes] .barres {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+.histogramme[data-lignes] .periode {
+  display: contents;
+}
+.histogramme[data-lignes] .nom,
+.histogramme[data-lignes] .valeurs {
+  grid-row: var(--groupe-rang);
+  align-self: center;
+}
+.histogramme[data-lignes] .nom {
+  grid-column: 1;
+}
+.histogramme[data-lignes] .valeurs {
+  grid-column: 3;
+  align-items: flex-end;
+}

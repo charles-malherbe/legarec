@@ -29,7 +29,7 @@ import { conversationExchanges } from './conversation-exchanges';
 import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
 import { invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
-import { currentOf, dayText, termsOf } from '../creditors/mandates';
+import { currentOf, dayText, hasContract, signedOn, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
 import { brokenPromises, riskOf } from './risk';
@@ -499,7 +499,7 @@ export class CasesService {
             scenario: current.scenario,
             scenarioId: current.scenarioId,
             fixedIndemnity: current.fixedIndemnity,
-            hasContract: false,
+            hasContract: hasContract(current, await signedOn(tx, creditorId)),
             terms: termsOf(current, 'opening'),
           }
         : null,

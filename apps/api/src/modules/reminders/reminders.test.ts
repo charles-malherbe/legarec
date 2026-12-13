@@ -93,6 +93,25 @@ describe('the agenda of the reminders', () => {
     ]);
   });
 
+  it('exports for a calendar the reminders still to do on one’s own cases, by their reference, never a name (13/12/2026)', async () => {
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('COMPANY', 'Boulangerie Calendrier') RETURNING id");
+    const own = await caseOf(debtor!.id, test.s.officerA, 'Créancier du calendrier');
+    const other = await caseOf(debtor!.id, test.s.officerB, 'Autre créancier du calendrier');
+    expect((await plan('officerA', own, 'CALL', '10:00')).status).toBe(200);
+    expect((await plan('officerB', other, 'LETTER', '')).status).toBe(200);
+    const [{ reference } = { reference: '' }] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [own]);
+    const [{ reference: theirs } = { reference: '' }] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [other]);
+    const answer = await test.call('GET', '/staff/reminders/calendar', { as: 'officerA' });
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('content-type')).toMatch(/^text\/calendar/u);
+    expect(answer.headers.get('content-disposition')).toMatch(/^attachment; filename="agenda-relances-\d{4}-\d{2}-\d{2}\.ics"$/u);
+    const file = new TextDecoder().decode(answer.body as Uint8Array);
+    expect(file).toContain(`SUMMARY:Appel · ${reference}`);
+    expect(file).not.toContain(theirs);
+    expect(file).not.toMatch(/Boulangerie|Créancier du calendrier|Relance\r?\n/u);
+    expect(await rows("SELECT action FROM audit_log WHERE action = 'AGENDA_EXPORTED' AND actor_id = $1", [test.s.officerA])).toHaveLength(1);
+  });
+
   it('offers only the open cases one acts on', async () => {
     const director = (await call('director', 'GET', '/reminders/targets')).body as { items: { id: string }[] };
     const held = await rows<{ id: string }>('SELECT id FROM cases WHERE officer_id = $1 AND closed_on IS NULL', [test.s.director]);
