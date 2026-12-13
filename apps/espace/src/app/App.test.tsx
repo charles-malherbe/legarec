@@ -346,18 +346,19 @@ describe('links received by e-mail', () => {
     open('/activation/jeton');
     await choose('Un-mot-de-passe-9', ['Mot de passe', 'Confirmer']);
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    server.use(http.post('/api/auth/invitation/:token/totp', () => HttpResponse.json({ code: 'EXPIRED' }, { status: 410 })));
+    server.use(http.post('/api/auth/invitation/:token/totp', () => HttpResponse.json({ code: 'EXPIRED', reason: 'SETUP_EXPIRED' }, { status: 410 })));
     await userEvent.type(await screen.findByLabelText(/Code à 6 chiffres/), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
-    expect(await screen.findByText(/Cette invitation a expiré/)).toBeVisible();
+    expect(await screen.findByText(/Votre mot de passe est enregistré, mais le quart d’heure prévu pour la double authentification est passé/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/connexion');
     expect(screen.queryByLabelText(/Code à 6 chiffres/)).toBeNull();
   });
   it('changes a password, unless the link was used meanwhile', async () => {
-    server.use(http.post('/api/auth/reset/:token', () => HttpResponse.json({ code: 'EXPIRED' }, { status: 410 }), { once: true }));
+    server.use(http.post('/api/auth/reset/:token', () => HttpResponse.json({ code: 'EXPIRED', reason: 'USED' }, { status: 410 }), { once: true }));
     const { unmount } = open('/reinitialisation/jeton');
     await choose();
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
-    expect(await screen.findByText(/Ce lien a expiré/)).toBeVisible();
+    expect(await screen.findByText(/Ce lien a déjà servi : votre mot de passe a été changé/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Enregistrer le mot de passe' })).toBeNull();
     unmount();
     open('/reinitialisation/jeton');
@@ -384,6 +385,16 @@ describe('links received by e-mail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier le code' }));
     expect(await screen.findByRole('heading', { name: 'Codes de secours' })).toBeVisible();
     expect(screen.getAllByText(/^\d{4}-\d{4}$/)).toHaveLength(8);
+  });
+  it.each([
+    ['/activation/remplace', /remplacé par un plus récent : seul le dernier lien envoyé ou remis fonctionne/],
+    ['/activation/utilise', /Ce lien a déjà servi : votre compte est activé/],
+    ['/reinitialisation/remplace', /remplacé par un plus récent : utilisez le dernier e-mail reçu/],
+    ['/reinitialisation/utilise', /votre mot de passe a été changé/],
+  ])('tells why %s no longer works (13/12/2026)', async (path, text) => {
+    open(path);
+    expect(await screen.findByText(text)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Se connecter' }) !== null).toBe(path.endsWith('utilise'));
   });
   it.each(['/reinitialisation/expire', '/activation/expire'])('tells that %s has expired', async (path) => {
     open(path);
@@ -436,7 +447,7 @@ describe('accessibility of the sign-in', () => {
     await clean('Mot de passe oublié');
     page.unmount();
     page = open('/reinitialisation/expire');
-    expect(await screen.findByText(/Ce lien a expiré/)).toBeVisible();
+    expect(await screen.findByText(/Ce lien ne fonctionne plus : il a expiré/)).toBeVisible();
     await clean('Nouveau mot de passe');
     page.unmount();
     page = open('/reinitialisation/jeton');
@@ -486,11 +497,13 @@ describe('dashboard', () => {
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
     const button = screen.getByRole('button', { name: 'Mode malvoyant' });
     await userEvent.click(button);
-    // The preset, text at 150 %, kept in the profile and on the device for the next load.
-    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('150'));
+    // The preset of 13/12/2026 (light theme, text at 110 %, very legible font…), kept in the profile and on the device.
+    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('110'));
     expect(document.documentElement.dataset.contrast).toBe('enhanced');
-    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true });
-    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ display: LOW_VISION_PRESET });
+    expect(document.documentElement.dataset.font).toBe('legible');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET, displayChosen: true });
+    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET });
     await userEvent.click(button);
     await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('100'));
   });
@@ -500,7 +513,7 @@ describe('dashboard', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
-    expect(document.documentElement.dataset.textSize).toBe('150');
+    expect(document.documentElement.dataset.textSize).toBe('110');
   });
   it('has no « Aa » button, and no low-vision switch in the account menu', async () => {
     setAccount('cl');

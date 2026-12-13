@@ -29,9 +29,30 @@ for (const [name, screen] of Object.entries(screens)) {
           await page.evaluate((value) => {
             const root = document.documentElement;
             root.dataset.theme = value === 'sombre' ? 'dark' : 'light';
-            // The preset of « Mode malvoyant » (LOW_VISION_PRESET), one attribute per setting of the panel « Affichage ».
-            const preset = { textSize: '150', contrast: 'enhanced', spacing: 'airy', underlineLinks: 'true', strongFocus: 'true', iconLabels: 'true', messages: 'persistent' };
-            for (const [key, standard] of Object.entries({ textSize: '100', contrast: 'standard', spacing: 'standard', underlineLinks: 'false', strongFocus: 'false', iconLabels: 'false', messages: 'normal' }))
+            // The preset of « Mode malvoyant » (LOW_VISION_PRESET, 13/12/2026), one attribute per setting of the panel
+            // « Affichage »; its theme, « Clair », is the one set above.
+            const preset = {
+              textSize: '110',
+              contrast: 'enhanced',
+              spacing: 'standard',
+              font: 'legible',
+              underlineLinks: 'true',
+              strongFocus: 'true',
+              iconLabels: 'true',
+              messages: 'persistent',
+              motion: 'reduced',
+            };
+            for (const [key, standard] of Object.entries({
+              textSize: '100',
+              contrast: 'standard',
+              spacing: 'standard',
+              font: 'roboto',
+              underlineLinks: 'false',
+              strongFocus: 'false',
+              iconLabels: 'false',
+              messages: 'normal',
+              motion: 'device',
+            }))
               root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
           }, mode);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${mode}: horizontal scroll`).toBeLessThanOrEqual(0);

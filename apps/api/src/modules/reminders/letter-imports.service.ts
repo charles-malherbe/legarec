@@ -1,11 +1,18 @@
-import { LETTER_IMPORT_FIRST_DAY, LETTER_IMPORT_SUGGESTIONS, LETTER_IMPORTS_SHOWN, type LetterImportCase, type LetterImports } from '@legarec/contracts';
+import {
+  LETTER_IMPORT_FIRST_DAY,
+  LETTER_IMPORT_SUGGESTIONS,
+  LETTER_IMPORTS_SHOWN,
+  type LetterImportCase,
+  type LetterImportRun,
+  type LetterImports,
+} from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
 import { Clock } from '../../platform/clock';
 import { Database } from '../../platform/database/database';
 import { currentActor } from '../../platform/http/context';
 import { conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
-import { dayOf } from '../../platform/format';
+import { dayOf, timeOf } from '../../platform/format';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
@@ -17,6 +24,10 @@ const dayText = (at: Date) => {
   const day = dayOf(at);
   return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
 };
+/** `05/12/2026 à 23:05`, in Paris. */
+const momentText = (at: Date) => `${dayText(at)} à ${timeOf(at)}`;
+/** An import asked or running for longer has stopped on the way: the worker went down meanwhile. */
+const STALLED_MS = 3_600_000;
 
 interface Row {
   id: string;
@@ -60,8 +71,33 @@ export class LetterImportsService {
     if (since < LETTER_IMPORT_FIRST_DAY || since > dayOf(this.clock.now())) throw invalid({ fields: ['since'] });
     await this.mayImport();
     await this.limits.take(IMPORTS, (currentActor() as StaffActor).userId);
-    await this.outbox.add({ queue: 'letter', name: 'import-letters', payload: { since } });
+    // Its row says where it stands, from now on: asked, then followed by the worker in the name of the caller. The day
+    // alone is written: the rest is the default of the table (Prisma would write its own defaults, never granted).
+    const [run] = await this.database.tx.$queryRaw<{ id: string }[]>`INSERT INTO letter_import_runs (since) VALUES (${since}::date) RETURNING id`;
+    await this.outbox.add({ queue: 'letter', name: 'import-letters', payload: { since, run: run!.id } });
     await this.audit.log({ action: 'LETTERS_IMPORT_ASKED', params: { since } });
+  }
+
+  /** The last import asked by anyone who may import, as Suivi des courriers says it. */
+  private async lastRun(): Promise<LetterImportRun | null> {
+    const last = await this.database.tx.letterImportRun.findFirst({
+      orderBy: [{ askedAt: 'desc' }, { id: 'desc' }],
+      select: { since: true, status: true, failure: true, readCount: true, addedCount: true, matchedCount: true, askedAt: true, finishedAt: true },
+    });
+    if (!last) return null;
+    const going = last.status === 'ASKED' || last.status === 'RUNNING';
+    // A day of the database, read as written.
+    const since = last.since.toISOString().slice(0, 10);
+    return {
+      state: going && this.clock.now().getTime() - last.askedAt.getTime() > STALLED_MS ? 'STALLED' : last.status,
+      since: `${since.slice(8, 10)}/${since.slice(5, 7)}/${since.slice(0, 4)}`,
+      askedAt: momentText(last.askedAt),
+      finishedAt: last.finishedAt ? momentText(last.finishedAt) : null,
+      read: last.readCount,
+      added: last.addedCount,
+      matched: last.matchedCount,
+      failure: last.failure,
+    };
   }
 
   /**
@@ -94,6 +130,7 @@ export class LetterImportsService {
         suggested.set(letter, [...(suggested.get(letter) ?? []), item]);
       }
     return {
+      run: await this.lastRun(),
       items: rows.map((row) => ({
         id: row.id,
         date: dayText(row.sent_at),

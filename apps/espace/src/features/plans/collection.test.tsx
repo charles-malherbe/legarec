@@ -6,6 +6,7 @@ import { resetCases } from '../../mocks/routes/cases';
 import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
 import { call, mockApi, openAs } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
 beforeEach(resetCollection);
@@ -162,7 +163,7 @@ describe('litigation', () => {
     openAs('cl', '/contentieux');
     await userEvent.click(await screen.findByRole('button', { name: 'Passer à : Injonction de payer' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('Charpentes Bellet · SIRET 607 529 179 00006')).toBeVisible();
+    expect(dialog.getByText(wholeText('Charpentes Bellet · SIRET 607 529 179 00006'))).toBeVisible();
     expect(dialog.getByText('Injonction de payer')).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Confirmer l’étape' }));
     expect(await screen.findByText('Étape enregistrée : Injonction de payer.')).toBeVisible();

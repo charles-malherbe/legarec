@@ -189,8 +189,46 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'Au plus 10 demandes par heure et par personne ; au-delà, écrivez à support@legarec.fr.' },
         ],
       },
+      {
+        id: 'etat-des-services',
+        title: 'État des services',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'La carte « État des services » de [Aide](/aide#etat-des-services) dit à tous les collaborateurs ce que l’application sait de chaque service : Application, E-mails automatiques (Resend), Messagerie (OVH), Envoi des SMS (SMS Partner), Téléphonie 3CX, Courriers et LRAR (MySendingBox), Vérification des adresses (Hunter.io), Assistant IA et Antivirus (ClamAV). Elle est relue chaque minute et à chaque retour sur la page ; « Vérifié à » donne l’heure de la dernière lecture.',
+          },
+          {
+            kind: 'table',
+            head: ['État', 'Ce qu’il veut dire'],
+            rows: [
+              ['En service', 'Le service fonctionne pour de vrai, et rien de ce que l’application a enregistré ne dit le contraire.'],
+              [
+                'Simulé',
+                'Rien ne part vraiment : serveur de test, ou mode autre que « Production » dans Paramètres techniques. Les courriers attendent aussi que le Directeur choisisse « Production » dans Paramètres › Cabinet.',
+              ],
+              ['Non configuré', '« Production » est choisi, mais il manque une clé, l’adresse du standard 3CX ou un réglage de l’assistant.'],
+              [
+                'Incident',
+                'Ce qui a été enregistré montre une panne : clé refusée ou demandes en échec chez le prestataire dans l’heure, tâches en attente depuis plus de 5 minutes, boîte e-mail en erreur ou plus relevée depuis 30 minutes, 3CX qui ne répond plus, fichiers reçus en attente de l’antivirus, antivirus sans réponse dans les dernières 24 heures.',
+              ],
+              ['Coupé', 'Assistant IA coupé dans Paramètres techniques, ou limite du mois atteinte (budget de l’assistant, vérifications Hunter.io).'],
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Sous un service qui n’est pas simplement en service, une courte phrase dit pourquoi. Aucune clé, aucun réglage, aucune adresse ni aucune réponse d’un prestataire n’y figure.',
+              'Rien n’est demandé aux prestataires pour remplir la carte : elle repose sur ce que l’application et ses tâches de fond ont déjà enregistré. Une tâche en attente depuis plus de 5 minutes signale ainsi un arrêt des envois.',
+              'Pour le Directeur et le Développeur, le nom d’un service mène à sa section de Paramètres techniques ([Les Paramètres techniques](/aide/parametres-techniques)).',
+              'Si l’état ne peut pas être lu, la carte affiche « État indisponible » et « Réessayer », jamais un état inventé.',
+              'Sur la page « Un incident technique est en cours », le bouton « État des services » mène à cette carte.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
+    // « État des services » (13/12/2026).
     updated: '13/12/2026',
   },
   {
@@ -297,11 +335,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés.',
+            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 110 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
           },
           {
             kind: 'p',
-            text: 'À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'Pour un texte plus grand, choisissez jusqu’à 150 % dans « Taille du texte ». À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
           },
         ],
       },
@@ -1588,7 +1626,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Les e-mails des débiteurs et créanciers arrivent dans la boîte partagée recouvrement@legarec.fr, en réception seule.',
               'Vous répondez depuis votre adresse professionnelle (OVH).',
-              'Les relances automatiques, liens de paiement, quittances et codes partent de ne-pas-repondre@mail.legarec.fr (Resend). Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
+              'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace débiteur » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
               'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Sur un écran étroit ou avec un grand texte, dossiers et étiquettes tiennent sur une ligne au-dessus de la liste, qui défile de côté. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout.',
               'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, ou dessous sur un écran étroit : son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
@@ -1852,7 +1890,16 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Un chiffre filtre la liste sur ce qu’il compte ; cliqué de nouveau, il la rend entière. Le filtre « Statut » propose les mêmes groupes, puis chaque statut.',
+              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » le télécharge. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
+              '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
+              'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
+            ],
           },
           {
             kind: 'p',
@@ -1871,7 +1918,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. Les courriers apparaissent dans les minutes qui suivent. Tant que les courriers sont en test (Paramètres techniques › Courriers), l’import lit des courriers simulés.',
+              '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. L’import lit votre vrai compte MySendingBox avec sa clé de production (Paramètres techniques › Secrets), même si les envois de Legarec sont encore en test : lire n’envoie rien. Les courriers apparaissent au fur et à mesure ; un seul import à la fois.',
+              'Le cadre « Dernier import », au-dessus de la liste, dit où il en est : « Import en cours » avec le nombre de courriers déjà lus, puis combien ont été lus, combien étaient nouveaux et combien ont rejoint seuls leur dossier. S’il n’aboutit pas, il dit pourquoi : clé de production absente ou refusée (le Directeur ou le Développeur la corrige dans Paramètres techniques › Secrets), MySendingBox trop sollicité ou qui ne répond pas ; relancez alors l’import, les courriers déjà lus restent. Un import qui tourne depuis plus d’une heure s’est arrêté en route : relancez-le.',
               'Un courrier rejoint seul son dossier quand un seul des dossiers que vous lisez porte le même nom de débiteur (accents, ponctuation, forme juridique et civilité mis à part) et le même code postal, et que vous agissez sur ce dossier. L’historique du dossier note « Courrier importé de MySendingBox » (« rattaché automatiquement »).',
               'Les autres attendent dans « Courriers importés à rattacher (N) » : destinataire, adresse, date d’envoi, distribution, type et numéro de suivi. « Rattacher à… » propose jusqu’à trois de vos dossiers du même code postal, les noms les plus proches d’abord ; « Autre dossier » cherche par débiteur, SIRET ou référence. « Rattacher » demande une confirmation. « Ignorer » retire le courrier de la liste ; « Annuler », dans le message, l’y remet. Un courrier en attente ou ignoré est effacé six mois après sa lecture.',
               'Rattaché, le courrier s’affiche dans la liste avec le badge « Importé », à sa date d’envoi, et dans les échanges du dossier. Legarec demande ensuite à MySendingBox sa copie PDF, sa preuve de dépôt et, pour une LRAR distribuée, l’accusé de réception signé : ils rejoignent les documents du dossier après l’analyse antivirus. Il ne vaut jamais premier courrier du dossier. Revenu à l’expéditeur, il ne bloque pas l’adresse du dossier : l’historique le dit, à vous de vérifier.',
@@ -1888,8 +1936,9 @@ export const ARTICLES: Article[] = [
     slug: 'modeles-de-documents',
     category: 'documents',
     title: 'Modifier un modèle de document',
-    summary: 'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer. Aucun modèle ne se supprime.',
-    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider et masquer',
+    summary:
+      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se consultent en lecture seule.',
+    audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
       { label: 'Champs de fusion', href: '/parametres/champs-de-fusion' },
@@ -1917,7 +1966,7 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'actions',
-        title: 'Afficher ou masquer un modèle',
+        title: 'Afficher, masquer ou supprimer un modèle',
         blocks: [
           {
             kind: 'list',
@@ -1925,11 +1974,12 @@ export const ARTICLES: Article[] = [
               '« Afficher » déplie sous la ligne le modèle en lecture seule, rempli avec des valeurs d’exemple.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
               '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
+              '« Supprimer », sur un modèle ajouté par le cabinet (« + Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
             ],
           },
           {
             kind: 'p',
-            text: 'Aucun modèle ne se supprime : tout modèle se masque, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer est réservé au Directeur et au titulaire de la délégation administrative.',
+            text: 'Les modèles livrés avec Legarec ne se suppriment pas : ils se masquent, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },
@@ -1947,9 +1997,29 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'e-mails-transactionnels',
+        title: 'Voir les e-mails transactionnels',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'L’onglet [E-mails transactionnels](/parametres/modeles?onglet=e-mails-transactionnels) liste, une fois chacun, les e-mails que Legarec envoie seul, groupés par destinataire : débiteurs, créanciers, collaborateurs, et ceux qui vont à plusieurs. Pour chacun : quand il part, son objet, et dans « Aperçu » son expéditeur, son destinataire, à qui vont les réponses, sa pièce jointe et l’e-mail lui-même.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Ils partent de « Legarec <ne-pas-repondre@mail.legarec.fr> » et n’acceptent pas de réponse. Le message d’un collaborateur part de sa propre boîte, et les réponses lui reviennent.',
+              '« Aperçu » montre l’e-mail tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet, jamais les données d’un vrai dossier. Une valeur du cabinet encore entre crochets y reste entre crochets.',
+              'En lecture seule : leurs textes sont ceux du kit d’e-mails validé, qui ne se modifie pas dans l’application.',
+              '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   // Rapports
   {
@@ -2305,7 +2375,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte (mode malvoyant), chaque action devient une fiche qui nomme chaque rôle avant son droit.',
+            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte, chaque action devient une fiche qui nomme chaque rôle avant son droit.',
           },
         ],
       },
@@ -2386,7 +2456,7 @@ export const ARTICLES: Article[] = [
               '« Désactiver » : le compte est désactivé ; ses dossiers sont remis au Responsable et l’historique est conservé. Il peut être réactivé.',
               '« Supprimer » (colonne Actions, depuis le 10/12/2026) : un compte qui ne s’est jamais connecté et n’a rien fait est supprimé pour de bon ; sinon il est désactivé (dossiers remis comme pour « Désactiver »), puis anonymisé en « Ancien collaborateur » (« Ancien interlocuteur » pour un créancier) : adresse, téléphone, poste, double authentification et sessions sont effacés, et il disparaît de la liste. La confirmation dit lequel des deux cas s’applique, puis votre identité est vérifiée de nouveau. Irréversible. Mêmes droits que « Désactiver » : jamais un Directeur, jamais votre propre compte.',
               'Une invitation en attente (même expirée) se supprime avec « Supprimer » : le lien envoyé ne fonctionnera plus.',
-              'Si l’e-mail d’invitation n’arrive pas : onglet « Invitations », « Lien à remettre ». Après confirmation (et une nouvelle vérification de votre identité), le lien d’activation s’affiche une seule fois ; copiez-le et remettez-le en main propre. Valable 72 heures, il remplace tout lien envoyé avant ; la personne y choisit son mot de passe. Directeur, ou Responsable et Développeur avec la délégation administrative ; le Directeur est prévenu quand un autre le tire.',
+              'Si l’e-mail d’invitation n’arrive pas : onglet « Invitations », « Lien à remettre ». Après confirmation (et une nouvelle vérification de votre identité), le lien d’activation s’affiche une seule fois ; copiez-le et remettez-le en main propre. Valable 72 heures, il remplace tout lien envoyé avant ; la personne y choisit son mot de passe. Directeur, ou Responsable et Développeur avec la délégation administrative ; le Directeur est prévenu quand un autre le tire. Seul le dernier lien tiré fonctionne : « Lien à remettre » remplace celui de l’e-mail, et la page d’activation le dit à qui ouvre l’ancien. Elle dit aussi quand un lien a déjà servi (le compte est activé : il suffit de se connecter).',
             ],
           },
         ],
@@ -2416,6 +2486,10 @@ export const ARTICLES: Article[] = [
               '« Enregistrer la demande » : elle est inscrite au registre, avec un délai de réponse d’un mois.',
             ],
           },
+          {
+            kind: 'p',
+            text: 'La carte s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur titulaire de la délégation administrative sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre la demande pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms.',
+          },
         ],
       },
       {
@@ -2442,7 +2516,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   // Paramètres
   {
@@ -2587,7 +2661,10 @@ export const ARTICLES: Article[] = [
                 'Secrets et clés',
                 'Clés d’API, rotation et révocation ; adresse de l’API Legarec (https://api.legarec.fr par défaut, à laquelle SMS Partner envoie les réponses des débiteurs) et adresse du standard 3CX, à côté de leurs clés',
               ],
-              ['Journal d’audit', 'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui'],
+              [
+                'Journal d’audit',
+                'Connexions et actions sensibles : qui, quoi, quand, pour le compte de qui. Les 500 dernières actions, par pages de 25 (50 ou 100 au choix) ; un tiret quand personne n’a agi pour le compte d’un autre. Filtres par utilisateur et par type (« Validations » trouve aussi ce qui a été validé) ; « Exporter (CSV) » reprend toutes les lignes du filtre, sur toutes les pages. Dates en jj/mm/aaaa et secrets sous le nom de Secrets et clés (« Resend » plutôt que RESEND_API_KEY)',
+              ],
             ],
           },
           {
@@ -2597,6 +2674,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Vérification des e-mails : Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette ; ses serveurs sont en Belgique et il garde l’historique des vérifications 3 mois. Une vérification compte une fois, quel que soit le résultat, et une adresse dite invalide est écartée des envois automatiques comme après un rebond ([Vérifier une adresse e-mail](/aide/statuts-dossier#adresse-e-mail)). Quand Hunter.io dit que les crédits du mois sont épuisés, plus rien ne lui est demandé avant le mois suivant, et le Développeur en est notifié. La clé se crée dans le compte Hunter.io (API), puis se saisit dans Secrets et clés.',
+          },
+          {
+            kind: 'note',
+            text: 'La carte « État des services » de [Aide](/aide#etat-des-services) montre à toute l’équipe ce que donnent ces réglages : un mode autre que « Production » s’y lit « Simulé », une clé absente « Non configuré », et une clé refusée ou des envois en échec dans l’heure « Incident ». Pour le Directeur et le Développeur, le nom de chaque service y mène à sa section.',
           },
           {
             kind: 'note',

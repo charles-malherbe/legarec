@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditEntries, resetAudit } from '../../mocks/audit';
 import { resetCreditors } from '../../mocks/routes/creditors';
 import { mockApi, openAs } from '../../testing';
+import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
 let saved: string[] = [];
@@ -39,6 +40,7 @@ describe('the report of a creditor, from its page', () => {
 
 it('names each company of the portfolio by its SIRET, never by our reference (06/12/2026)', async () => {
   openAs('ad', '/creanciers/md');
-  expect(await screen.findByText('SIRET 512 334 871 00088')).toBeVisible();
+  expect(await screen.findByText(wholeText('SIRET 512 334 871 00088'))).toBeVisible();
+  expect(linkedIdentifiers(document.body)).toEqual([]);
   expect(screen.queryByText('LGR-2026-00142')).toBeNull();
 });

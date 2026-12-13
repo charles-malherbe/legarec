@@ -41,24 +41,44 @@ export const STANDARD_DISPLAY: DisplaySettings = {
   messages: 'normal',
   motion: 'device',
 };
-/** One click on « Mode malvoyant »: text at 150 %, enhanced contrast, airy spacing, every marker, persistent messages. */
+/**
+ * One click on « Mode malvoyant », as the user listed it on 13/12/2026 (« Clair, 110%, Renforcé, Standard, Très lisible,
+ * Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »): the light theme (`LOW_VISION_THEME`),
+ * text at 110 %, enhanced contrast, standard spacing, the very legible font, every marker, persistent messages, reduced
+ * animations.
+ */
 export const LOW_VISION_PRESET: DisplaySettings = {
   lowVision: true,
-  textSize: 150,
+  textSize: 110,
   contrast: 'enhanced',
-  spacing: 'airy',
-  font: 'roboto',
+  spacing: 'standard',
+  font: 'legible',
   underlineLinks: true,
   strongFocus: true,
   iconLabels: true,
   messages: 'persistent',
+  motion: 'reduced',
+};
+/** The theme « Mode malvoyant » sets: « Clair ». Turning the mode off keeps the theme as it is. */
+export const LOW_VISION_THEME: ThemeChoice = 'light';
+/** The preset until 13/12/2026 (150 %, airy spacing, standard font): a display still equal to it is the preset now. */
+const FORMER_LOW_VISION_PRESET: DisplaySettings = {
+  ...LOW_VISION_PRESET,
+  textSize: 150,
+  spacing: 'airy',
+  font: 'roboto',
   motion: 'device',
 };
 const KEYS = Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[];
+const same = (one: DisplaySettings, other: DisplaySettings) => KEYS.every((key) => one[key] === other[key]);
 
-/** The settings changed since the preset was applied, for « Mode malvoyant · 2 réglages modifiés ». */
-export function presetChanges(display: DisplaySettings): number {
-  return display.lowVision ? KEYS.filter((key) => display[key] !== LOW_VISION_PRESET[key]).length : 0;
+/**
+ * The settings changed since the preset was applied, for « Mode malvoyant · 2 réglages modifiés »; the theme counts too
+ * when it is given.
+ */
+export function presetChanges(display: DisplaySettings, theme?: ThemeChoice): number {
+  if (!display.lowVision) return 0;
+  return KEYS.filter((key) => display[key] !== LOW_VISION_PRESET[key]).length + (theme !== undefined && theme !== LOW_VISION_THEME ? 1 : 0);
 }
 
 /** What was kept, completed: a setting missing, or no longer known, is the standard one. */
@@ -70,10 +90,12 @@ export function textSizeOf(value: unknown): DisplaySettings['textSize'] | undefi
 
 export function displayOf(saved: unknown): DisplaySettings {
   const kept = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
-  return Object.fromEntries(
+  const display = Object.fromEntries(
     KEYS.map((key) => {
       const value = displaySettings.shape[key].safeParse(key === 'textSize' ? (textSizeOf(kept[key]) ?? kept[key]) : kept[key]);
       return [key, value.success ? value.data : STANDARD_DISPLAY[key]];
     }),
   ) as DisplaySettings;
+  // The former preset, never adjusted since, is the preset of today (13/12/2026).
+  return same(display, FORMER_LOW_VISION_PRESET) ? LOW_VISION_PRESET : display;
 }

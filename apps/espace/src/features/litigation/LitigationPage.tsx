@@ -1,5 +1,5 @@
 import { companyName, formatCents, formatDate, fullName, LITIGATION_STAGES, litigationData, type LitigationCase } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Pagination, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
 import { ApiError } from '../../app/api';
@@ -262,7 +262,7 @@ export function LitigationPage() {
                   <button type="button" aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => setSelected(row.id)}>
                     <span className={layout.strong}>{debtorName(row)}</span>
                     <span className={layout.hint}>
-                      {companyName(row.creditor)} · {row.identifier}
+                      {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
                     </span>
                   </button>
                 ),

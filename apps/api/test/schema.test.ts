@@ -332,6 +332,9 @@ describe('rights of the roles inside', () => {
       'letter_imports INSERT (delivered_at, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sent_at, simulated, tracking_number)',
       'letter_imports SELECT (automatic, case_id, created_at, creditor_id, delivered_at, expires_on, id, imported_by, matched_at, matched_by, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (status)',
+      'letter_import_runs INSERT (since)',
+      'letter_import_runs SELECT (added_count, asked_at, asked_by, failure, finished_at, id, matched_count, read_count, since, status)',
+      'letter_import_runs UPDATE (added_count, failure, finished_at, matched_count, read_count, status)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
@@ -571,6 +574,8 @@ describe('rights of the roles inside', () => {
       // Letters read from MySendingBox that nobody matched, after 6 months (13/12/2026).
       'letter_imports DELETE (*)',
       'letter_imports SELECT (expires_on, status)',
+      'letter_import_runs DELETE (*)',
+      'letter_import_runs SELECT (asked_at)',
       // Drafts of credit notes left aside, after 30 days.
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
@@ -669,6 +674,8 @@ describe('rights of the roles inside', () => {
       'number_sequences SELECT (*)',
       'number_sequences UPDATE (*)',
       'outbox INSERT (*)',
+      // « État des services » (13/12/2026): when the tasks were settled and how they failed, never their payload nor author.
+      'outbox SELECT (created_at, done_at, failed_at, failure, name, published_at, queue, run_at)',
       // Closes, never gives: no secret, no key of a security key, no code is read by a function.
       'sealed_letters SELECT (document_id, id, pdf_cipher)',
       'second_factors DELETE (*)',
@@ -728,6 +735,7 @@ describe('rights of the roles inside', () => {
       // Templates: their steps, by their functions.
       'custom_templates INSERT (code, created_by, id, kind, name, on_behalf_of_id)',
       'custom_templates SELECT (*)',
+      'custom_templates UPDATE (removed_at, removed_by)',
       'hidden_templates DELETE (*)',
       'hidden_templates INSERT (code, hidden_by, on_behalf_of_id)',
       'hidden_templates SELECT (*)',
@@ -1077,9 +1085,18 @@ describe('rights on the functions', () => {
     ['forget_imported_letter', ['forgetter']],
     ['forget_letter_imports', []],
     // The sign-in.
-    ...['account_of', 'account_of_link', 'inviter_name', 'resume_session', 'take_attempt', 'clear_attempts', 'subject', 'proved_subject', 'tell_reset'].map(
-      (name) => [name, ['auth']] as [string, string[]],
-    ),
+    ...[
+      'account_of',
+      'account_of_link',
+      'dead_link',
+      'inviter_name',
+      'resume_session',
+      'take_attempt',
+      'clear_attempts',
+      'subject',
+      'proved_subject',
+      'tell_reset',
+    ].map((name) => [name, ['auth']] as [string, string[]]),
     // The accounts of the others: each function checks who is acting.
     ...[
       ...[
@@ -1152,7 +1169,7 @@ describe('rights on the functions', () => {
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
-    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'hide_template'].map(
+    ...['import_template', 'cancel_template', 'submit_template', 'review_template', 'add_template', 'remove_template', 'hide_template'].map(
       (name) => [name, ['staff']] as [string, string[]],
     ),
     ['template_editor', []],
@@ -1272,6 +1289,8 @@ describe('rights on the functions', () => {
     // Hunter.io (13/12/2026): its key and what it says, for the worker; the addresses never checked, counted for the team.
     ...['hunter_key', 'invalidate_checked_contact', 'tell_email_check'].map((name) => [name, ['worker']] as [string, string[]]),
     ...['hunter_ready', 'unchecked_emails'].map((name) => [name, ['staff']] as [string, string[]]),
+    // « État des services » of the help page (13/12/2026): booleans and closed codes, for the whole team.
+    ['services_status', ['staff']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1331,7 +1350,7 @@ describe('rights on the functions', () => {
     const listed = [
       'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate secure secure_case_table append_only refuse_change',
       'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
-      'purge_sign_ins anonymize_accounts account_of account_of_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
+      'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end',
@@ -1342,7 +1361,7 @@ describe('rights on the functions', () => {
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
       'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter',
-      'import_template cancel_template submit_template review_template add_template hide_template template_editor',
+      'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
       'debtor_link ask_code_by_sms firm_payment_settings limited_message firm_rib',
@@ -1391,6 +1410,8 @@ describe('rights on the functions', () => {
       'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports',
       // The e-mail addresses checked by Hunter.io (13/12/2026).
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
+      // « État des services » of the help page (13/12/2026).
+      'services_status',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

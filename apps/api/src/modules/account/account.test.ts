@@ -1,5 +1,6 @@
 import { accountData, backupCodes, LOW_VISION_PRESET, NOTIFICATION_KINDS, STANDARD_DISPLAY, totpSetup } from '@legarec/contracts';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ORIGINS, startApp, type TestApp } from '../../../test/app';
 import { Authenticator } from '../../../test/authenticator';
@@ -147,6 +148,31 @@ describe('Mon compte', () => {
     const browser = await signedIn(account.email);
     expect((await browser.session()).body).toMatchObject({
       preferences: { display: { ...STANDARD_DISPLAY, lowVision: true, textSize: 150 }, displayChosen: true },
+    });
+  });
+
+  it('moves a display still on the former preset of « Mode malvoyant » to the preset of 13/12/2026, and leaves one adjusted since', async () => {
+    const former = {
+      lowVision: true,
+      textSize: 150,
+      contrast: 'enhanced',
+      spacing: 'airy',
+      underlineLinks: true,
+      strongFocus: true,
+      iconLabels: true,
+      messages: 'persistent',
+    };
+    const kept = await newAccount(test);
+    const adjusted = await newAccount(test);
+    await rows('UPDATE users SET display = $2 WHERE id = $1', [kept.id, former]);
+    await rows('UPDATE users SET display = $2 WHERE id = $1', [adjusted.id, { ...former, textSize: 140 }]);
+    // Read as the preset of today before the migration has run (displayOf), then written so by it.
+    expect((await (await signedIn(kept.email)).session()).body).toMatchObject({ preferences: { display: LOW_VISION_PRESET } });
+    await rows(readFileSync(new URL('../../../prisma/migrations/20261213235500_low_vision_preset/migration.sql', import.meta.url), 'utf8'));
+    const displays = await rows<{ id: string; display: object }>('SELECT id, display FROM users WHERE id = ANY($1)', [[kept.id, adjusted.id]]);
+    expect(Object.fromEntries(displays.map((row) => [row.id, row.display]))).toEqual({
+      [kept.id]: LOW_VISION_PRESET,
+      [adjusted.id]: { ...former, textSize: 140 },
     });
   });
 

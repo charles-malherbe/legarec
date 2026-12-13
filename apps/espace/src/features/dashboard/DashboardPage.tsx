@@ -20,6 +20,7 @@ import {
   EtatListe,
   Icone,
   HistogrammeMensuel,
+  Identifiant,
   Jauge,
   ListeBarres,
   PageHeader,
@@ -279,7 +280,7 @@ export function DashboardPage() {
                           {companyName(row.name)}
                         </Link>
                         <span className={css.hint}>
-                          SIREN {sirenText(row.siren)} · {row.sector}
+                          SIREN <Identifiant value={sirenText(row.siren)} /> · {row.sector}
                         </span>
                       </span>
                     ),
@@ -316,7 +317,7 @@ export function DashboardPage() {
                         <span className={css.text}>
                           <span className={css.strong}>{companyName(item.name)}</span>
                           <span className={css.meta}>
-                            {companyName(item.creditor)} · SIRET {siretText(item.siret)}
+                            {companyName(item.creditor)} · SIRET <Identifiant value={siretText(item.siret)} />
                           </span>
                         </span>
                         <span className={css.amount}>

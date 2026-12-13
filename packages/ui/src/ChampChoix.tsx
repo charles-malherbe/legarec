@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import champ from './Champ.module.css';
 import css from './ChampChoix.module.css';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import type { LayoutProps } from './types';
 
 export interface Choix {
@@ -167,7 +168,11 @@ export function ChampChoix(props: ChampChoixProps) {
                   className={champ.option}
                 >
                   <span>{option.label}</span>
-                  {option.hint && <span className={champ.optionHint}>{option.hint}</span>}
+                  {option.hint && (
+                    <span className={champ.optionHint}>
+                      <TexteIdentifiants text={option.hint} />
+                    </span>
+                  )}
                 </Combobox.Option>
               ))}
             </Combobox.Options>
@@ -188,7 +193,7 @@ export function ChampChoix(props: ChampChoixProps) {
       </span>
       {help && !error && (
         <span id={`${id}-help`} className={champ.help}>
-          {help}
+          <TexteIdentifiants text={help} />
         </span>
       )}
       {error && (

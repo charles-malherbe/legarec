@@ -1,5 +1,6 @@
 import { caseExchangeList, caseDetail, letterImports } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
@@ -161,10 +162,10 @@ describe('the list of the letters of MySendingBox', () => {
     );
     const read = await mysendingbox.list('live_abcdefghij', page);
     expect(seen).toEqual([
-      `https://api.mysendingbox.fr/letters?offset=100&limit=100&mode=live&created_at%5Bgte%5D=2026-01-01T00%3A00%3A00.000Z Basic ${Buffer.from('live_abcdefghij:').toString('base64')}`,
+      `https://api.mysendingbox.fr/letters?offset=100&limit=100&mode=live&channel=paper&created_at%5Bgte%5D=2026-01-01T00%3A00%3A00.000Z Basic ${Buffer.from('live_abcdefghij:').toString('base64')}`,
     ]);
-    // Six read, fewer than a page: the last one.
-    expect(read.more).toBe(false);
+    // Six held by the page: the next one is asked from there, whatever MySendingBox gives at most.
+    expect([read.read, read.first]).toEqual([6, 'ltr_1']);
     expect(read.letters).toEqual([
       {
         ref: 'ltr_1',
@@ -191,7 +192,7 @@ describe('the list of the letters of MySendingBox', () => {
     expect(read.letters[0]!.recipient.name).toHaveLength(45);
   });
 
-  it('says a full page may have a next one, and reads `data` or a bare list as well', async () => {
+  it('says how many a page held and which came first, and reads `data` or a bare list as well', async () => {
     const full = Array.from({ length: LETTERS_PAGE }, (_, index) => ({
       _id: `ltr_${index}`,
       mode: 'test',
@@ -201,7 +202,7 @@ describe('the list of the letters of MySendingBox', () => {
     for (const body of [{ data: full }, full]) {
       const { client: mysendingbox } = client(() => Promise.resolve({ status: 200, json: () => Promise.resolve(body) }));
       const read = await mysendingbox.list('k', { ...page, offset: 0 });
-      expect(read.more).toBe(true);
+      expect([read.read, read.first]).toEqual([LETTERS_PAGE, 'ltr_0']);
       expect(read.letters).toHaveLength(LETTERS_PAGE);
       expect(read.letters[0]!.live).toBe(false);
     }
@@ -247,7 +248,19 @@ describe('outside « Production » (Paramètres techniques › Courriers)', () =
     expect(await rows("SELECT entity_type, params FROM audit_log WHERE action = 'LETTERS_IMPORT_ASKED'")).toEqual([
       { entity_type: null, params: { since: SINCE } },
     ]);
+    // Asked: the page says so before the worker reads anything.
+    const runOf = async (as = 'manager') => letterImports.parse((await call(as, 'GET', '/letters/imports')).body).run;
+    expect(await runOf()).toMatchObject({ state: 'ASKED', since: shown(startOfDay(SINCE)), finishedAt: null, read: 0, added: 0, matched: 0, failure: null });
     await worker.run();
+    // Done: three read, three new, one matched by the import itself; the Director reads it too.
+    expect(await runOf('director')).toMatchObject({
+      state: 'DONE',
+      read: 3,
+      added: 3,
+      matched: 1,
+      failure: null,
+      finishedAt: expect.stringMatching(/^\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}$/u),
+    });
     // Nothing asked of MySendingBox.
     expect(asked).toEqual([]);
     const [matched] = await imported('sim_import_batiplus');
@@ -270,10 +283,11 @@ describe('outside « Production » (Paramètres techniques › Courriers)', () =
       { first_letter_reference: null, first_letter_on: null },
     ]);
     expect(await tasks('imported-letter')).toBe(0);
-    // Asked again: nothing new.
+    // Asked again: nothing new, and the page says so.
     expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
     await worker.run();
     expect(await rows<{ n: number }>('SELECT count(*)::int AS n FROM letter_imports')).toEqual([{ n: 3 }]);
+    expect(await runOf()).toMatchObject({ state: 'DONE', read: 3, added: 0, matched: 0 });
     expect(await sendingsOf(batiplus)).toHaveLength(1);
     // Counts only in the journal: neither a name nor an address.
     for (const entry of test.logs) expect(entry).not.toMatch(/BATIPLUS|Valmont|Transports|Artisans|Jaurès/u);
@@ -296,7 +310,7 @@ describe('outside « Production » (Paramètres techniques › Courriers)', () =
     expect(letterImports.parse((await call('director', 'GET', '/letters/imports')).body).items[0]!.suggestions).toEqual([]);
     expect((await call('officerA', 'GET', '/letters/imports')).status).toBe(403);
     expect((await call('developerAlone', 'GET', '/letters/imports')).status).toBe(403);
-    expect((await call('liar', 'GET', '/letters/imports')).body).toEqual({ items: [], total: 0 });
+    expect((await call('liar', 'GET', '/letters/imports')).body).toEqual({ items: [], total: 0, run: null });
     expect((await call('liar', 'POST', '/letters/imports', { since: SINCE })).status).toBe(403);
     // Never a day to come, nor before MySendingBox.
     for (const since of [dayOf(new Date(Date.now() + 2 * 86_400_000)), '2014-12-31', '13/12/2026'])
@@ -397,9 +411,11 @@ describe('in « Production »', () => {
     expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
     await worker.run();
     const pages = asked.filter((entry) => new URL(entry.url).pathname === '/letters').map((entry) => new URL(entry.url).searchParams);
-    expect(pages.map((query) => [query.get('offset'), query.get('limit'), query.get('mode'), query.get('created_at[gte]')])).toEqual([
-      ['0', '100', 'live', startOfDay(SINCE).toISOString()],
-      ['100', '100', 'live', startOfDay(SINCE).toISOString()],
+    // Until a page holds nothing.
+    expect(pages.map((query) => [query.get('offset'), query.get('limit'), query.get('mode'), query.get('channel'), query.get('created_at[gte]')])).toEqual([
+      ['0', '100', 'live', 'paper', startOfDay(SINCE).toISOString()],
+      ['100', '100', 'live', 'paper', startOfDay(SINCE).toISOString()],
+      ['103', '100', 'live', 'paper', startOfDay(SINCE).toISOString()],
     ]);
     expect(asked[0]!.headers.authorization).toBe(`Basic ${Buffer.from('live_abcdefghij:').toString('base64')}`);
     expect(await rows<{ ref: string }>('SELECT provider_ref AS ref FROM letter_imports WHERE NOT simulated ORDER BY provider_ref')).toEqual([
@@ -534,5 +550,111 @@ describe('in « Production »', () => {
     expect(
       (await rows<{ action: string }>('SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY occurred_at', [waiting!.id])).map((row) => row.action),
     ).toEqual(['LETTER_IMPORT_IGNORED', 'LETTER_IMPORT_RESTORED']);
+  });
+});
+
+describe('in production, the letters of Legarec still in test mode (13/12/2026)', () => {
+  let laporte = '';
+  const runOf = async () => letterImports.parse((await call('manager', 'GET', '/letters/imports')).body).run;
+  /** MySendingBox that gives ten letters a page at most, whatever is asked, and refuses one key. */
+  const capped: FormClient = (url, init) => {
+    const link = new URL(url);
+    if (link.pathname !== '/letters') return letters(url, init);
+    asked.push({ url, headers: init.headers });
+    if (init.headers.authorization === `Basic ${Buffer.from('live_refused:').toString('base64')}`)
+      return Promise.resolve({ status: 401, json: () => Promise.resolve({ error: 'Imprimerie Laporte' }) });
+    const offset = Number(link.searchParams.get('offset'));
+    return Promise.resolve({ status: 200, json: () => Promise.resolve({ info: { count: 10 }, letters: account.slice(offset, offset + 10) }) });
+  };
+
+  beforeAll(async () => {
+    await worker.stop();
+    // Production, the letters of Legarec still in test mode: reading the account sends nothing, the import reads it all the same.
+    worker = startMailWorker(test, { letters: capped, proofs, production: true });
+    laporte = await made('Imprimerie Laporte', '33000');
+    account = [
+      ...Array.from({ length: 25 }, (_, index) => ({
+        _id: `ltr_own_late_${index}`,
+        mode: 'live',
+        postage_type: 'lrar',
+        created_at: ago(5).toISOString(),
+        metadata: { sending_id: randomUUID() },
+      })),
+      {
+        _id: 'ltr_laporte',
+        mode: 'live',
+        postage_type: 'prioritaire',
+        created_at: ago(4).toISOString(),
+        to: { name: 'Imprimerie Laporte', address_line1: '2 cours Victor Hugo', address_postalcode: '33000', address_city: 'Bordeaux' },
+        events: [{ name: 'letter.sent', created_at: ago(4).toISOString() }],
+      },
+    ];
+    details.set('ltr_laporte', { _id: 'ltr_laporte', file: { url: signed('laporte') } });
+  });
+
+  it('reads the account itself with the live key, until a page holds nothing, and files the letter', async () => {
+    asked.splice(0);
+    proofsAsked.splice(0);
+    expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    // Ten a page, as MySendingBox gives them: asked again from what each page held.
+    const pages = asked.filter((entry) => new URL(entry.url).pathname === '/letters').map((entry) => new URL(entry.url).searchParams.get('offset'));
+    expect(pages).toEqual(['0', '10', '20', '26']);
+    expect(asked.every((entry) => entry.headers.authorization === `Basic ${Buffer.from('live_abcdefghij:').toString('base64')}`)).toBe(true);
+    expect(await imported('ltr_laporte')).toMatchObject([{ status: 'MATCHED', case_id: laporte, automatic: true, simulated: false }]);
+    expect(await runOf()).toMatchObject({ state: 'DONE', read: 1, added: 1, matched: 1, failure: null });
+    // The letter itself, read with the live key too.
+    await worker.run();
+    await worker.run();
+    expect(proofsAsked).toEqual([signed('laporte')]);
+    expect(await sendingsOf(laporte)).toMatchObject([{ template: 'IMPORTED', simulated: false, document: true }]);
+  });
+
+  it('says why it failed: no live key, or a key MySendingBox refuses, never what it answered', async () => {
+    await rows('DELETE FROM vault_secrets WHERE name = $1', ['MYSENDINGBOX_API_KEY']);
+    expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await runOf()).toMatchObject({ state: 'FAILED', failure: 'NO_PROVIDER_KEY', finishedAt: expect.any(String) });
+    await storeKey('MYSENDINGBOX_API_KEY', 'live_refused');
+    expect((await call('manager', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await runOf()).toMatchObject({ state: 'FAILED', failure: 'PROVIDER_KEY_REFUSED', read: 0 });
+    await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
+    for (const entry of test.logs) expect(entry).not.toMatch(/Laporte|Victor Hugo/u);
+  });
+
+  it('says an import stalled once asked or running for over an hour, and one ended stays as it ended', async () => {
+    await rows('DELETE FROM letter_import_runs');
+    await rows("INSERT INTO letter_import_runs (since, status, asked_by, asked_at) VALUES ($1, 'RUNNING', $2, now() - interval '2 hours')", [
+      SINCE,
+      test.s.manager,
+    ]);
+    expect(await runOf()).toMatchObject({ state: 'STALLED', finishedAt: null });
+    await rows("UPDATE letter_import_runs SET status = 'DONE', finished_at = now()");
+    expect(await runOf()).toMatchObject({ state: 'DONE' });
+    // Written by the worker in the name of who asked, forward only: an import ended is never taken back.
+    const [run] = await rows<{ id: string }>('SELECT id FROM letter_import_runs');
+    await rows("INSERT INTO outbox (queue, name, payload, actor_kind, actor_id) VALUES ('letter', 'import-letters', $1, 'STAFF', $2)", [
+      { since: SINCE, run: run!.id },
+      test.s.manager,
+    ]);
+    await worker.run();
+    expect(await rows('SELECT status::text FROM letter_import_runs')).toEqual([{ status: 'DONE' }]);
+  });
+
+  it('drops the letters made up that nobody matched, as its migration does, and keeps one matched with its case', async () => {
+    await rows(
+      "INSERT INTO letter_imports (provider_ref, sent_at, postage, recipient_name, simulated, imported_by) VALUES ('sim_left', now(), 'LETTER', 'Inventé', true, $1)",
+      [test.s.manager],
+    );
+    const cleanup = readFileSync(new URL('../../../prisma/migrations/20261213235600_letter_import_runs/migration.sql', import.meta.url), 'utf8')
+      .split('\n')
+      .filter((line) => line.startsWith('DELETE FROM letter_imports'));
+    expect(cleanup).toHaveLength(1);
+    const matched = await rows("SELECT provider_ref FROM letter_imports WHERE simulated AND status = 'MATCHED'");
+    expect(matched.length).toBeGreaterThan(0);
+    await rows(cleanup[0]!);
+    expect(await imported('sim_left')).toEqual([]);
+    expect(await rows('SELECT provider_ref FROM letter_imports WHERE simulated')).toEqual(matched);
   });
 });
