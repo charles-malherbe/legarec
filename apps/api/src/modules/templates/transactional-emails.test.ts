@@ -28,7 +28,7 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     expect(items.map((item) => item.id)).toEqual(TRANSACTIONAL_EMAILS.map((item) => item.id));
     expect(items.find((item) => item.id === 'case-closed')).toMatchObject({ subject: 'Dossier LGR-2026-04812 soldé', from: AUTOMATIC_SENDER, group: 'DEBTOR' });
     expect(items.find((item) => item.id === 'installment-reminder')?.subject.replace(/[\u00a0\u202f]/gu, ' ')).toBe(
-      'Rappel : échéance de 12 362,10 € le 05/01/2027',
+      'Rappel : échéance de 12 362.10 € le 05/01/2027',
     );
     // The reminders by e-mail are templates of « Recouvrement »: neither listed nor shown here.
     for (const id of [...REMINDER_EMAILS, 'inconnu', 'layout']) expect((await get('officerA', `/${id}/preview`)).status).toBe(404);

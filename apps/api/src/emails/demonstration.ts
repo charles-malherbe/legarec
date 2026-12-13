@@ -34,7 +34,7 @@ const DEBTOR = 'Bâtiplus SAS';
 const MOMENT = new Date('2026-12-07T08:42:17Z');
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 const whole = (cents: number) => formatCents(cents, { decimals: 'never' });
-/** 4 monthly installments of 12 362,10 €, the first on 05/01/2027: 49 448,40 €, the total of the case. */
+/** 4 monthly installments of 12 362.10 €, the first on 05/01/2027: 49 448.40 €, the total of the case. */
 const INSTALLMENT = 1_236_210;
 const TOTAL = 4 * INSTALLMENT;
 const installments = (count: number, cents: number) =>
