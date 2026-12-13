@@ -16,6 +16,26 @@ export function currentOf<T extends { startsOn: Date; endsOn: Date | null }>(man
   return mandates.find((mandate) => stateOf(mandate) === 'CURRENT');
 }
 
+/**
+ * When the signed agreement of a creditor was last put and found clean by ClamAV (question 198), or null. Read with the
+ * rights of the person: whoever reads the creditor reads its agreements (policy `staff_read`).
+ */
+export async function signedOn(tx: Transaction, creditorId: string): Promise<Date | null> {
+  const found = await tx.creditorAgreement.findFirst({
+    where: { creditorId, scanStatus: 'CLEAN' },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: { createdAt: true },
+  });
+  return found?.createdAt ?? null;
+}
+
+/**
+ * A version of the mandate has its signed agreement once one was put, and found clean, after the version was recorded
+ * (13/12/2026): the agreement of the creditor for its first version, the signed amendment for the next ones, whose
+ * confirmation says « Document : À déposer ». Until then, « Convention signée à déposer » stays shown.
+ */
+export const hasContract = (mandate: { createdAt: Date }, signed: Date | null): boolean => signed !== null && signed >= mandate.createdAt;
+
 /** By their name: the card « Convention » of a creditor, the four lines of a case (mockup « Dossier »), the two of an opening (proposal 2). */
 export function termsOf(mandate: Mandate, view: 'creditor' | 'case' | 'opening'): { label: string; value: string }[] {
   const amicable = `${percent(mandate.amicableRateBp)} HT du recouvré`;
