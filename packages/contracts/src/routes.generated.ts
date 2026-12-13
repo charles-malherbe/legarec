@@ -10313,7 +10313,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        mode: "REAL" | "SIMULATED" | "OFF";
+                        mode: "REAL" | "SIMULATED" | "OFF" | "NO_KEY";
                         monthly: number;
                         used: number;
                         exhausted: boolean;

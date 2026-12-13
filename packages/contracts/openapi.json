@@ -13759,7 +13759,8 @@
                       "enum": [
                         "REAL",
                         "SIMULATED",
-                        "OFF"
+                        "OFF",
+                        "NO_KEY"
                       ]
                     },
                     "monthly": {
