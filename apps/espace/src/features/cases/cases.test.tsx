@@ -616,6 +616,26 @@ describe('case file', () => {
     await confirmWith('Enregistrer la demande');
     expect(await screen.findByText(/registre des données personnelles/)).toBeVisible();
   });
+  it('lets the delegated Developer record a GDPR request on a case he acts on, for the Director (13/12/2026)', async () => {
+    const first = openAs('dev', '/debiteurs/demo');
+    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer une demande RGPD' }));
+    await userEvent.type(within(await screen.findByRole('alertdialog')).getByLabelText(/reçue/), 'Par téléphone');
+    await confirmWith('Enregistrer la demande');
+    expect(await screen.findByText(/registre des données personnelles/)).toBeVisible();
+    first.unmount();
+    // Never on a case of a Director: refused, without the card.
+    openAs('dev', '/debiteurs/lagarde');
+    expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Enregistrer une demande RGPD' })).toBeNull();
+    // Without the administrative delegation, nothing.
+    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    try {
+      expect((await call('dev', '/gdpr/requests', { caseId: 'demo', kind: 'ACCESS', origin: 'Courrier' })).status).toBe(403);
+    } finally {
+      state.delegations = [...ALL_DELEGATIONS];
+    }
+  });
 });
 
 describe('the refusals of a reminder, as the API', () => {
