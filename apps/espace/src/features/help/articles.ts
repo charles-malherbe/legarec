@@ -661,6 +661,10 @@ export const ARTICLES: Article[] = [
             kind: 'note',
             text: 'Seuls le Directeur et le Responsable du recouvrement déposent ou remplacent la convention ; le Gestionnaire de créances la consulte et la télécharge. Chaque dépôt et chaque téléchargement est inscrit au journal d’audit.',
           },
+          {
+            kind: 'p',
+            text: 'Tant qu’aucune convention n’a été déposée, puis jugée saine par l’antivirus, depuis l’enregistrement du mandat en vigueur, « Modifier » et l’ouverture d’un dossier affichent « Convention signée à déposer ». Après un avenant, son document signé est attendu de la même façon : la colonne « Document » des versions passe de « À déposer » à « Convention signée (PDF) ».',
+          },
         ],
       },
     ],

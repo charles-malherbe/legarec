@@ -20,7 +20,7 @@ import { conflict, invalid, notFound } from '../../platform/errors/api-error';
 import { capitalized, ago, dayOf, moment } from '../../platform/format';
 import { STATUS_LABELS } from '../cases/labels';
 import { lateDays } from './late';
-import { currentOf, dayText, percent, stateOf, termsOf } from './mandates';
+import { currentOf, dayText, hasContract, percent, signedOn, stateOf, termsOf } from './mandates';
 import { SettingValues } from '../settings/values';
 import { Vault } from '../vault/vault';
 import { ScenariosService } from '../reminders/scenarios.service';
@@ -211,6 +211,7 @@ export class CreditorsService {
             select: { id: true, holder: true, ibanMasked: true, bic: true, validFrom: true, confirmedAt: true, confirmedWith: true, createdBy: true },
           })
         : null;
+    const signed = await signedOn(tx, id);
     const typist = account ? await tx.user.findUnique({ where: { id: account.createdBy }, select: { firstName: true, lastName: true } }) : null;
     return {
       id,
@@ -228,7 +229,7 @@ export class CreditorsService {
         portalEnabled: item.portalEnabled,
       },
       contacts: item.contacts.map(({ name, title, email, phone, isMain }) => ({ name, title: title ?? '', email, phone: phone ?? '', isMain })),
-      mandates: item.mandates.map(versionOf),
+      mandates: item.mandates.map((mandate) => versionOf(mandate, signed)),
       openCases: await tx.case.count({ where: { creditorId: id, closedOn: null } }),
       updatedBy: author ? fullName(author) : null,
       updatedAt: capitalized(ago(item.updatedAt)),
@@ -528,7 +529,7 @@ function columns(identity: Identity) {
 function mandateColumns({ startsOn, endsOn, ...terms }: MandateForm) {
   return { ...terms, startsOn: date(startsOn), endsOn: endsOn ? date(endsOn) : null };
 }
-function versionOf(mandate: MandateRow): MandateVersion {
+function versionOf(mandate: MandateRow, signed: Date | null): MandateVersion {
   return {
     id: mandate.id,
     startsOn: dayText(mandate.startsOn),
@@ -547,6 +548,6 @@ function versionOf(mandate: MandateRow): MandateVersion {
     scenario: mandate.scenario,
     scenarioId: mandate.scenarioId,
     state: stateOf(mandate),
-    hasContract: false,
+    hasContract: hasContract(mandate, signed),
   };
 }

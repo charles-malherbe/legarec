@@ -1,4 +1,5 @@
 import {
+  caseCheckResult,
   creditorChoices,
   creditorDetail,
   creditorFigures,
@@ -262,6 +263,48 @@ describe('who sees what', () => {
     expect(choices.bankAccess).toBe('EDIT');
     expect(choices.managers.map((manager) => manager.name)).not.toContain('Devon Test');
     expect(creditorChoices.parse((await call('managerAlone', 'GET', '/choices')).body).bankAccess).toBe('NONE');
+  });
+});
+
+describe('the signed agreement of a version of the mandate (13/12/2026)', () => {
+  it('is on file once an agreement put after the version was recorded is found clean, on its page and at an opening', async () => {
+    const id = await create();
+    const signed = async () => (await file(id)).mandates.map((version) => version.hasContract);
+    const opening = async () =>
+      caseCheckResult.parse(
+        (
+          await test.call('POST', '/staff/cases/check', {
+            as: 'manager',
+            body: { creditorId: id, number: '' },
+            headers: { 'idempotency-key': randomUUID() },
+          })
+        ).body,
+      ).mandate?.hasContract;
+    // As the worker leaves them after ClamAV: the file itself is not needed here.
+    const put = (scan: 'PENDING' | 'CLEAN' | 'INFECTED') =>
+      rows(
+        `INSERT INTO creditor_agreements (creditor_id, storage_key, size_bytes, sha256, scan_status, scanned_at, uploaded_by)
+         VALUES ($1, $2, 10, $3, $4::scan_status, $5, $6)`,
+        [id, randomUUID(), 'a'.repeat(64), scan, scan === 'PENDING' ? null : new Date(), test.s.director],
+      );
+    expect(await signed()).toEqual([false]);
+    expect(await opening()).toBe(false);
+    // Waiting for ClamAV, or refused by it: still to put.
+    await put('PENDING');
+    await put('INFECTED');
+    expect(await signed()).toEqual([false]);
+    expect(await opening()).toBe(false);
+    await put('CLEAN');
+    expect(await signed()).toEqual([true]);
+    expect(await opening()).toBe(true);
+
+    // An amendment recorded after it waits for its own signed document; the first version keeps its agreement.
+    const [first] = (await file(id)).mandates;
+    const year = Number(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4));
+    expect((await call('director', 'POST', `/${id}/amendments`, { amends: first!.id, mandate: mandate({ startsOn: `${year + 1}-01-01` }) })).status).toBe(204);
+    expect(await signed()).toEqual([false, true]);
+    await put('CLEAN');
+    expect(await signed()).toEqual([true, true]);
   });
 });
 
