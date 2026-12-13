@@ -221,14 +221,15 @@ export class SettingsController {
           .section('firm', section)!
           .blocks.find((item) => item.id === block)!
           .fields.filter((item) => item.kind === 'switch' && !item.locked);
-      const steps = switches('scenarios', 'steps');
-      const on = steps.filter((item) => item.checked).length;
+      // The scenarios offered to new mandates and cases (13/12/2026): one without any active step is said.
+      const offered = await tx.reminderScenario.findMany({ where: { hidden: false }, select: { steps: true } });
+      const empty = offered.filter((row) => !Array.isArray(row.steps) || !row.steps.some((step) => (step as { active?: unknown }).active === true)).length;
       const features = switches('ia', 'features').filter((item) => item.checked).length;
       return {
         users: { status: active === 1 ? '1 compte actif' : `${active} comptes actifs`, statusTone: 'neutral' },
-        scenarios: on
-          ? { status: `${on} étape${on > 1 ? 's' : ''} active${on > 1 ? 's' : ''} sur ${steps.length}`, statusTone: 'success' }
-          : { status: 'Aucune étape active', statusTone: 'warning' },
+        scenarios: empty
+          ? { status: empty === 1 ? '1 scénario sans étape active' : `${empty} scénarios sans étape active`, statusTone: 'warning' }
+          : { status: `${offered.length} scénario${offered.length > 1 ? 's' : ''} proposé${offered.length > 1 ? 's' : ''}`, statusTone: 'success' },
         reversements: { status: `Fréquence : ${values.text('firm', 'reversements', 'frequency').toLowerCase()}`, statusTone: 'neutral' },
         ia: {
           status: features ? `${features} fonction${features > 1 ? 's' : ''} choisie${features > 1 ? 's' : ''}` : 'Aucune fonction choisie',

@@ -113,6 +113,25 @@ enum ScenarioCode {
   @@map("scenario_code")
 }
 
+/// Reminder scenarios of the firm (13/12/2026): the two of the catalogue (`code`) and those the firm creates. Steps checked
+/// by the contracts (`scenarioSteps`) and again by PostgreSQL; none removed, the firm's own hidden.
+model ReminderScenario {
+  id           String        @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  code         ScenarioCode? @unique(map: "reminder_scenarios_code_key")
+  audience     ScenarioCode
+  name         String
+  steps        Json
+  hidden       Boolean       @default(dbgenerated("false"))
+  version      Int           @default(dbgenerated("1"))
+  createdBy    String?       @map("created_by") @db.Uuid
+  updatedBy    String?       @map("updated_by") @db.Uuid
+  onBehalfOfId String?       @map("on_behalf_of_id") @db.Uuid
+  createdAt    DateTime      @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+
+  @@map("reminder_scenarios")
+}
+
 /// One line per version; never two at the same time (exclusion in SQL).
 model Mandate {
   id                       String          @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
@@ -132,6 +151,7 @@ model Mandate {
   fixedIndemnity           Boolean         @map("fixed_indemnity")
   reportingDay             Int             @map("reporting_day")
   scenario                 ScenarioCode
+  scenarioId               String?         @map("scenario_id") @db.Uuid
   createdBy                String?         @map("created_by") @db.Uuid
   createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
@@ -255,6 +275,7 @@ model Case {
   contactName          String?    @map("contact_name")
   contactTitle         String?    @map("contact_title")
   scenario             ScenarioCode?
+  scenarioId           String?    @map("scenario_id") @db.Uuid
   createdBy            String?    @map("created_by") @db.Uuid
   /// Delivery of the formal notice of an individual, failing that its sending: interest runs from it (question 98).
   formalNoticeOn       DateTime?  @map("formal_notice_on") @db.Date

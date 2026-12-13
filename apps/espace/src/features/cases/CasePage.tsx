@@ -474,7 +474,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               )}
             </div>
           </Carte>
-          <Carte title="Scénario de relance">
+          <Carte title="Scénario de relance" description={data.scenarioName}>
             <ol className={`${layout.list} ${layout.stack}`}>
               {data.scenario.map((step, index) => (
                 <li key={step.label} style={{ padding: 0, border: 0 }}>
@@ -488,10 +488,15 @@ function CaseView({ data }: { data: CaseDetail }) {
                 </li>
               ))}
             </ol>
-            {data.firstLetter && (
+            {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
+            {data.firstLetter ? (
               <p className={layout.hint}>
                 Premier courrier : {data.firstLetter.reference} du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
               </p>
+            ) : (
+              data.scenario.length > 0 && (
+                <p className={layout.hint}>Aucune relance ne part avant le premier courrier du dossier, toujours une lettre recommandée.</p>
+              )
             )}
           </Carte>
           {data.canAct && <AccessCodeCard caseId={data.id} />}

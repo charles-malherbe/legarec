@@ -19,7 +19,7 @@ const STATUS: Record<string, [string, Tone]> = {
   cabinet: ['RC professionnelle à renouveler dans 40 jours', 'warning'],
   users: ['8 comptes actifs', 'neutral'],
   // As the API says it from the recorded values (03/12/2026).
-  scenarios: ['5 étapes actives sur 6', 'success'],
+  scenarios: ['2 scénarios proposés', 'success'],
   modeles: ['12 modèles', 'neutral'],
   sms: ['SMS Partner connecté · 1 196 SMS ce mois', 'success'],
   reversements: ['Fréquence : mensuelle, le 15', 'neutral'],

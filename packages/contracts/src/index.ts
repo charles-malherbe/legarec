@@ -22,6 +22,7 @@ export * from './creditNotes';
 export * from './documents';
 export * from './mergeFields';
 export * from './templates';
+export * from './scenarios';
 export * from './settings';
 export * from './settingsCatalogue';
 export * from './serviceSettings';

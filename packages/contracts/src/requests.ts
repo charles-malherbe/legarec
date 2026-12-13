@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { changedReminderScenario, newReminderScenario, reminderScenarioVisibility } from './scenarios';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
 import { loginRequest, newPassword, PASSWORD_MAX, unlockBody, unlockCodeBody } from './auth';
 import { callQualification } from './calls';
@@ -476,6 +477,9 @@ export const REQUEST_BODIES = {
     'PUT /mailboxes/:id/auto-reply': autoReplyBody,
     'POST /mailboxes/:id/remove': removeMailboxBody,
     'POST /templates': templateCreateBody,
+    'POST /reminder-scenarios': newReminderScenario,
+    'PUT /reminder-scenarios/:id': changedReminderScenario,
+    'PUT /reminder-scenarios/:id/visibility': reminderScenarioVisibility,
     'POST /templates/:id/import': templateImportBody,
     'POST /templates/:id/restore': templateRestoreBody,
     'POST /templates/:id/preview': templatePreviewBody,

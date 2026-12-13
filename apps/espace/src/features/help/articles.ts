@@ -759,7 +759,7 @@ export const ARTICLES: Article[] = [
     slug: 'parametrer-un-scenario',
     category: 'reminders',
     title: 'Paramétrer un scénario de relance',
-    summary: 'Les étapes automatiques après l’échéance, les suspensions et les plafonds de contacts.',
+    summary: 'Créer les scénarios du cabinet, leurs étapes, les suspensions et les plafonds de contacts.',
     audience: 'Directeur et Responsable par délégation',
     role: 'Responsable',
     screens: [
@@ -773,7 +773,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), choisissez le scénario (Professionnels (B2B), standard, ou Particuliers (B2C)). Chaque étape s’active séparément et se déclenche après l’échéance de chaque facture :',
+            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), la carte « Scénarios de relance » liste les scénarios du cabinet, chacun avec sa clientèle, ses étapes actives et le nombre de mandats en cours et de dossiers ouverts qui le suivent ; « Voir les étapes » les déplie. Les deux du catalogue, « Professionnels (B2B), standard » et « Particuliers (B2C) », gardent leur nom et leur clientèle, et leurs étapes se modifient. Le cabinet ajoute les siens avec « Nouveau scénario », ou part d’un autre avec « Dupliquer » : un nom (60 caractères au plus, jamais deux fois le même), une clientèle (Professionnels ou Particuliers) et de 1 à 12 étapes.',
+          },
+          {
+            kind: 'p',
+            text: 'Chaque étape a un jour compté depuis l’échéance de la plus ancienne facture impayée (« 7 » pour J+7, « -3 » pour trois jours avant, de J−30 à J+365), un canal (E-mail, SMS, Appel, Courrier ou LRAR), un intitulé et un interrupteur : une étape désactivée reste dans le scénario sans apparaître sur les dossiers. Les étapes sont rangées par jour à l’enregistrement. Aucune étape ne part toute seule. Les étapes de « Professionnels (B2B), standard » à la mise en service :',
           },
           {
             kind: 'list',
@@ -788,7 +792,19 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: '« Masquer » retire un scénario du cabinet des choix d’un nouveau mandat et d’un nouveau dossier, avec « Annuler » ; ceux qui le suivent le gardent, et « Réafficher » le propose de nouveau. Les deux du catalogue ne se masquent pas, et aucun scénario ne se supprime. Si quelqu’un l’a modifié entre-temps, l’enregistrement est refusé : la liste est à jour, rouvrez-le. Créer, modifier et masquer : le Directeur, ou le Responsable et le Développeur avec la délégation administrative ; toute l’équipe les lit.',
+          },
+          {
+            kind: 'p',
+            text: 'Le scénario se choisit dans le mandat d’un créancier (« Scénario de relance », section Suivi), puis à l’ouverture d’un dossier (« Scénario de relance » : celui du mandat, modifiable). Un dossier suit le sien, sinon celui de son mandat.',
+          },
+          {
+            kind: 'p',
             text: 'Aucune étape ne part avant le premier courrier du dossier, toujours une lettre recommandée : ni e-mail ni SMS avant lui.',
+          },
+          {
+            kind: 'p',
+            text: 'Dans la fiche d’un dossier, la carte « Scénario de relance » donne le nom du scénario suivi et ses étapes actives, comptées depuis l’échéance de la plus ancienne facture impayée : « faite le … » quand le dossier le prouve (e-mail de relance de ce niveau envoyé, SMS envoyé, appel passé, mise en demeure), jamais parce que la date est passée ; la première étape non faite est la suivante (« à faire depuis le … » si sa date est passée), une fois le premier courrier parti, sauf pendant une suspension (« scénario suspendu ») ; un dossier clos ou au contentieux ne montre que les étapes faites. Le rappel J−3 n’apparaît que pour un dossier ouvert avant lui.',
           },
           {
             kind: 'p',
@@ -808,7 +824,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'agenda-des-relances',

@@ -1,15 +1,8 @@
-import {
-  formatCents,
-  formatDate,
-  MANDATE_INTEREST_LABELS,
-  parseCents,
-  PLAN_MONTHS,
-  SCENARIO_LABELS,
-  type MandateForm,
-  type MandateVersion,
-} from '@legarec/contracts';
+import { formatCents, formatDate, MANDATE_INTEREST_LABELS, parseCents, PLAN_MONTHS, type MandateForm, type MandateVersion } from '@legarec/contracts';
 import { Badge, Case, Champ, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { useState } from 'react';
+import { ScenarioField } from './ScenarioField';
 
 /** Terms as they are typed. */
 export interface MandateText {
@@ -27,6 +20,8 @@ export interface MandateText {
   fixedIndemnity: boolean;
   reportingDay: string;
   scenario: MandateForm['scenario'];
+  /** A scenario of the firm (13/12/2026); null for the one of the catalogue of `scenario`. */
+  scenarioId: string | null;
 }
 export const EMPTY_MANDATE: MandateText = {
   startsOn: '',
@@ -43,6 +38,7 @@ export const EMPTY_MANDATE: MandateText = {
   fixedIndemnity: true,
   reportingDay: '5',
   scenario: 'BUSINESS',
+  scenarioId: null,
 };
 /** 750 → « 7,5 » */
 export const percentOf = (bp: number) => (bp / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
@@ -66,6 +62,7 @@ export const asMandate = (text: MandateText) => ({
   fixedIndemnity: text.fixedIndemnity,
   reportingDay: Number(text.reportingDay),
   scenario: text.scenario,
+  scenarioId: text.scenarioId,
 });
 export const asText = (mandate: MandateForm): MandateText => ({
   startsOn: mandate.startsOn,
@@ -82,6 +79,7 @@ export const asText = (mandate: MandateForm): MandateText => ({
   fixedIndemnity: mandate.fixedIndemnity,
   reportingDay: String(mandate.reportingDay),
   scenario: mandate.scenario,
+  scenarioId: mandate.scenarioId ?? null,
 });
 const optionsOf = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 
@@ -98,6 +96,8 @@ export function MandateFields({
   former?: MandateVersion;
 }) {
   const set = (key: keyof MandateText) => (next: string | boolean) => onChange({ ...value, [key]: next });
+  // A scenario of the firm hidden since stays offered to the mandate that followed it.
+  const [kept] = useState(value.scenarioId);
   const was = (key: 'amicableRateBp' | 'litigationRateBp') => (former ? `Aujourd’hui : ${percentOf(former[key])} %` : undefined);
   const error = (key: string) => errors[`mandate.${key}`];
   return (
@@ -202,13 +202,7 @@ export function MandateFields({
       />
       <h3 className={layout.strong}>Suivi</h3>
       <div className={layout.form}>
-        <Champ
-          label="Scénario de relance"
-          type="select"
-          value={value.scenario}
-          options={optionsOf(SCENARIO_LABELS)}
-          onChange={(next) => onChange({ ...value, scenario: next as MandateText['scenario'] })}
-        />
+        <ScenarioField value={{ scenario: value.scenario, scenarioId: value.scenarioId }} kept={kept} onChange={(next) => onChange({ ...value, ...next })} />
         <Champ
           label="Rapport mensuel"
           type="number"

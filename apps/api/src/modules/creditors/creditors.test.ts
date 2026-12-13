@@ -83,7 +83,7 @@ describe('a creditor', () => {
     const id = await create();
     const seen = await file(id);
     expect(seen).toMatchObject({ version: 1, identity, contacts, openCases: 0, bankAccess: 'EDIT', bankAccount: null });
-    expect(seen.mandates).toEqual([{ ...mandate(), id: seen.mandates[0]!.id, state: 'CURRENT', hasContract: false }]);
+    expect(seen.mandates).toEqual([{ ...mandate(), scenarioId: null, id: seen.mandates[0]!.id, state: 'CURRENT', hasContract: false }]);
     // Without any delegation.
     expect((await call('managerAlone', 'POST', '', body())).status).toBe(200);
     expect(await actions(id)).toEqual(['CREDITOR_CREATED']);
