@@ -471,10 +471,15 @@ function CaseView({ data }: { data: CaseDetail }) {
                 </li>
               ))}
             </ol>
-            {data.firstLetter && (
+            {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
+            {data.firstLetter ? (
               <p className={layout.hint}>
                 Premier courrier : {data.firstLetter.reference} du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
               </p>
+            ) : (
+              data.scenario.length > 0 && (
+                <p className={layout.hint}>Aucune relance ne part avant le premier courrier du dossier, toujours une lettre recommandée.</p>
+              )
             )}
           </Carte>
           {data.canAct && <AccessCodeCard caseId={data.id} />}

@@ -32,6 +32,8 @@ import { currentOf, dayText, termsOf } from '../creditors/mandates';
 import { lateDays } from '../creditors/late';
 import { STATUS_LABELS } from './labels';
 import { brokenPromises, riskOf } from './risk';
+import { scenarioSteps } from './scenario';
+import { SettingValues } from '../settings/values';
 import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
 import { Ledgers, owedOf } from '../payments/ledger';
 
@@ -205,6 +207,58 @@ export class CasesService {
     return { since: dayOf(since), reason: line?.undeliveredReason === 'WRONG_ADDRESS' ? 'WRONG_ADDRESS' : 'RETURNED', sending };
   }
 
+  /**
+   * The steps of the scenario of a case, as its card shows them (13/12/2026): those switched on in Paramètres › Scénarios
+   * de relance, proven by the story of the case (the e-mails of each level, an SMS, a call, the formal notice), counted
+   * from the oldest due date not paid.
+   */
+  private async scenario(
+    id: string,
+    found: {
+      status: string;
+      openedOn: Date;
+      closedOn: Date | null;
+      formalNoticeOn: Date | null;
+      firstLetterOn: Date | null;
+      invoices: readonly { dueOn: Date; principalCents: number; principalPaidCents: number }[];
+    },
+    today: string,
+  ): Promise<CaseDetail['scenario']> {
+    const { tx } = this.database;
+    const section = (await SettingValues.read(tx)).section('firm', 'scenarios');
+    const fields = (block: string) => section?.blocks.find((item) => item.id === block)?.fields ?? [];
+    const steps = fields('steps').flatMap((field) => (field.kind === 'switch' ? [{ id: field.id, label: field.label, checked: field.checked }] : []));
+    const suspend = fields('guards').find((field) => field.id === 'suspend');
+    const sent = await tx.sending.findMany({
+      where: { caseId: id, status: 'SENT', OR: [{ channel: 'EMAIL', level: { not: null } }, { template: 'FORMAL_NOTICE' }] },
+      select: { channel: true, level: true, template: true, sentAt: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    const emails = new Map<number, string>();
+    for (const line of sent)
+      if (line.channel === 'EMAIL' && line.level !== null && !emails.has(line.level)) emails.set(line.level, dayOf(line.sentAt ?? line.createdAt));
+    const notice = sent.find((line) => line.template === 'FORMAL_NOTICE');
+    const sms = await tx.exchange.findFirst({
+      where: { caseId: id, channel: 'SMS', direction: 'OUT', state: 'SENT' },
+      orderBy: { occurredAt: 'asc' },
+      select: { occurredAt: true },
+    });
+    const call = await tx.call.findFirst({ where: { caseId: id, direction: 'OUTBOUND' }, orderBy: { startedAt: 'asc' }, select: { startedAt: true } });
+    const unpaid = found.invoices.find((invoice) => invoice.principalPaidCents < invoice.principalCents);
+    return scenarioSteps(steps, {
+      today,
+      openedOn: dayText(found.openedOn),
+      oldestDue: unpaid ? dayText(unpaid.dueOn) : null,
+      firstLetter: found.firstLetterOn !== null,
+      stopped: found.closedOn !== null || ['SETTLED', 'LOST', 'LITIGATION'].includes(found.status),
+      suspended: suspend?.kind === 'switch' && suspend.checked && ['PROMISE', 'PLAN', 'DISPUTE'].includes(found.status),
+      emails,
+      sms: sms ? dayOf(sms.occurredAt) : null,
+      call: call ? dayOf(call.startedAt) : null,
+      formalNotice: found.formalNoticeOn ? dayText(found.formalNoticeOn) : notice ? dayOf(notice.sentAt ?? notice.createdAt) : null,
+    });
+  }
+
   async detail(actor: StaffActor, id: string): Promise<CaseDetail> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
@@ -222,6 +276,9 @@ export class CasesService {
       select: {
         externalReference: true,
         closedOn: true,
+        status: true,
+        openedOn: true,
+        formalNoticeOn: true,
         anonymizedAt: true,
         debtorId: true,
         debtorSiret: true,
@@ -362,7 +419,7 @@ export class CasesService {
       documentCount: await tx.document.count({ where: { caseId: id } }),
       mandate: { sector: found.creditor.sector ?? '', terms: found.mandate ? termsOf(found.mandate, 'case') : [] },
       otherClaims: others,
-      scenario: [],
+      scenario: await this.scenario(id, found, now),
       firstLetter: found.firstLetterReference && found.firstLetterOn ? { reference: found.firstLetterReference, date: dayText(found.firstLetterOn) } : null,
       contactLimit: null,
       insolvency,

@@ -785,6 +785,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Dans la fiche d’un dossier, la carte « Scénario de relance » montre les étapes actives, comptées depuis l’échéance de la plus ancienne facture impayée : « faite le … » quand le dossier le prouve (e-mail de relance de ce niveau envoyé, SMS envoyé, appel passé, mise en demeure), jamais parce que la date est passée ; la première étape non faite est la suivante (« à faire depuis le … » si sa date est passée), une fois le premier courrier parti, sauf pendant une suspension (« scénario suspendu ») ; un dossier clos ou au contentieux ne montre que les étapes faites. Le rappel J−3 n’apparaît que pour un dossier ouvert avant lui.',
+          },
+          {
+            kind: 'p',
             text: 'Suspensions : aucune étape ne part pendant un litige ou un contentieux, tant qu’un échéancier est respecté (pas en défaut), ni jusqu’à la date d’une promesse de paiement notée dans la fiche d’un appel, ce jour compris ; le scénario n’envoie rien non plus le week-end et les jours fériés.',
           },
         ],
@@ -801,7 +805,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'agenda-des-relances',
