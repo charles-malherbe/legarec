@@ -1,0 +1,35 @@
+.root {
+  display: grid;
+  gap: var(--sp-2);
+}
+.title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.list {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-1);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.row dt {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.row dd {
+  margin: 0;
+}
+.note {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

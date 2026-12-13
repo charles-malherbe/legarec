@@ -151,12 +151,23 @@
     border-left: 0;
     border-top: 1px solid var(--border);
   }
+  /* One row that scrolls inside the card (13/12/2026): neither folders over two lines nor labels cut in the middle. */
   .folders {
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: center;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .folder,
+  .label {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
   .labels {
-    flex-basis: 100%;
-    margin-top: var(--sp-2);
+    flex-shrink: 0;
+    margin: 0 0 0 var(--sp-2);
+    padding: 0 var(--sp-3);
+    border-left: 1px solid var(--border);
+    white-space: nowrap;
   }
 }
