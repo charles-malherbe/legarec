@@ -557,10 +557,17 @@ describe('what the API answers before the telephony', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
-    openAs('cl', '/equipe');
+    const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText('78 % tenues sur 30 jours')).toBeVisible();
     expect(screen.getByText('4 min 05')).toBeVisible();
     expect(screen.getByText(/synchronisés avec 3CX/)).toBeVisible();
+    // The calls of each hour as Mantine bars (13/12/2026): said to screen readers, each hour and its calls written.
+    const hours = screen.getByRole('img', {
+      name: 'Appels par heure de Camille LAURENT, de 8 h à 18 h : 8 h 2, 9 h 3, 10 h 2, 11 h 1, 12 h 0, 13 h 2, 14 h 3, 15 h 3, 16 h 2, 17 h 0, 18 h 0',
+    });
+    expect(within(hours).getByText('18')).toBeVisible();
+    expect(within(hours).getAllByText('3')).toHaveLength(3);
+    expect(await axeViolations(container)).toEqual([]);
   });
   it('shows no figure of the telephony while the answer is awaited, nor after a refusal or a failure', async () => {
     let answer = () => {};
@@ -645,15 +652,21 @@ describe('what the API answers before the telephony', () => {
     expect(row.getByText(/^2 · 1\s500\s€$/u)).toBeVisible();
     expect(row.getByText(/^6\s000\s€$/u)).toBeVisible();
     expect(row.getByRole('link', { name: 'Voir les dossiers de Hugo BENALI' })).toHaveAttribute('href', '/debiteurs?gestionnaire=hb');
-    // 6 000 + 13 000 + 1 000 on the cases of nobody, against the goal.
+    // 6 000 + 13 000 + 1 000 on the cases of nobody, against the goal: its gauge says it (13/12/2026).
     expect(screen.getByText(/^20\s000\s€ sur 40\s000\s€ · 50 %$/u)).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Objectif du mois atteint à 50 %' })).toBeInTheDocument();
     expect(screen.getByText(/1\s000\s€ recouvrés sur les dossiers sans gestionnaire/u)).toBeVisible();
+    // The recovered of each one as bars, by name, with the cases of nobody: never ranked, whatever the table sorts.
+    const shares = /^Recouvré par gestionnaire : Hugo BENALI 6\s000\s€, Sarah MOREL 13\s000\s€, Sans gestionnaire 1\s000\s€$/u;
+    expect(screen.getByRole('img', { name: shares })).toBeInTheDocument();
     await userEvent.click(table.getByRole('button', { name: 'Appels' }));
     expect(names()).toEqual(['Sarah MOREL', 'Hugo BENALI']);
+    expect(screen.getByRole('img', { name: shares })).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
     // Another period: its own figures, and no goal of a month.
     await userEvent.click(screen.getByRole('tab', { name: 'Année' }));
     expect(screen.queryByText('Objectif du mois')).toBeNull();
+    expect(screen.queryByRole('img', { name: /^Objectif du mois/u })).toBeNull();
     expect(row.queryByText(/^6\s000\s€$/u)).toBeNull();
   });
   it('opens the cases of the manager picked in the reports', async () => {
@@ -701,6 +714,11 @@ describe('what the API answers before the telephony', () => {
     expect(row.queryByText(/tenues|en retard/u)).toBeNull();
     expect(screen.queryByText(/Promesses de paiement tenues/)).toBeNull();
     expect(screen.queryByText('Rapports programmés')).toBeNull();
+    // The issues as a ring, each share written in its legend (13/12/2026); a single manager: nothing to compare.
+    const issues = within(screen.getByRole('complementary', { name: 'Issue des dossiers' }));
+    expect(issues.getByRole('img', { name: /^Issue des dossiers clos : Recouvré intégralement 100\s%$/u })).toBeInTheDocument();
+    expect(issues.getByText(/^100\s%$/u)).toBeVisible();
+    expect(screen.queryByRole('img', { name: /^Recouvré par gestionnaire/u })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
   it('schedules a report for members of the team, confirmed with its summary, then changes it', async () => {
@@ -755,8 +773,16 @@ describe('what the API answers before the telephony', () => {
       ),
     );
     const { container } = openAs('cl', '/rapports');
+    // Mantine bars, each amount written under its bar (13/12/2026): in thousands from 10 000 €, whole below.
+    const chart = await screen.findByRole('img', {
+      name: /^Créances confiées et montants recouvrés : Oct\. Confié 48\sk€ et Recouvré 13\sk€, Nov\. Confié 30\sk€ et Recouvré 9\s000\s€$/u,
+    });
+    expect(within(chart).getByText('Confié')).toBeVisible();
+    expect(within(chart).getByText('Oct.')).toBeVisible();
+    expect(within(chart).getByText(/^9\s000\s€$/u)).toBeVisible();
     await userEvent.click(await screen.findByText('Voir les données'));
-    const row = within(screen.getByText('Oct.').closest('tr')!);
+    const table = within(screen.getByRole('table', { name: 'Créances confiées et montants recouvrés' }));
+    const row = within(table.getByText('Oct.').closest('tr')!);
     expect(row.getByText(/^48\s200\s€$/u)).toBeVisible();
     expect(row.getByText(/^12\s846\s€$/u)).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);

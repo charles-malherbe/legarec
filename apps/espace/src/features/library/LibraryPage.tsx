@@ -11,6 +11,7 @@ import {
   Embleme,
   EtatListe,
   FilMessages,
+  HistogrammeGroupe,
   HistogrammeMensuel,
   Icone,
   Indicateur,
@@ -193,6 +194,35 @@ export function LibraryPage() {
           target={12_000_000}
           valueFormatter={(amount) => `${Math.round(amount / 100_000)} k€`}
         />
+      </Carte>
+      <Carte
+        title="HistogrammeGroupe"
+        description="Des valeurs par période côte à côte, chaque chiffre écrit sous sa barre ; une ligne par période quand une colonne manque de place pour son texte"
+      >
+        <div className={layout.stack}>
+          <HistogrammeGroupe
+            label="Créances confiées et montants recouvrés"
+            series={[
+              { name: 'Confié', color: 'var(--data-1)' },
+              { name: 'Recouvré', color: 'var(--marine)' },
+            ]}
+            data={[
+              { label: 'Août', values: [15_400_000, 12_800_000] },
+              { label: 'Sept.', values: [23_000_000, 16_700_000] },
+              { label: 'Oct.', values: [22_800_000, 16_600_000] },
+              { label: 'Nov.', values: [21_400_000, 18_600_000] },
+            ]}
+            valueFormatter={(amount) => `${Math.round(amount / 100_000)}\u00a0k€`}
+          />
+          <HistogrammeGroupe
+            label="Appels par heure, de 8 h à 18 h"
+            series={[{ name: 'Appels', color: 'var(--data-2)' }]}
+            data={[2, 3, 2, 1, 0, 2, 3, 3, 2, 1, 0].map((calls, index) => ({ label: String(8 + index), values: [calls] }))}
+            valueFormatter={(calls) => calls.toLocaleString('fr-FR')}
+            describePeriod={(hour) => `${hour} h`}
+            height={5}
+          />
+        </div>
       </Carte>
       <Carte title="ListeBarres" description="Des valeurs nommées, chaque valeur écrite au bout de sa barre">
         <ListeBarres
