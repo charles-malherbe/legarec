@@ -63,13 +63,13 @@ const LibraryPage = import.meta.env.DEV ? lazy(() => import('../features/library
 function RequireSession() {
   const { data, isPending } = useSession();
   const client = useQueryClient();
-  const { unlock, switchUser } = useUnlock();
+  const { unlock, signOut } = useUnlock();
   useSessionEnd();
   if (isPending) return null;
   // A single answer that fails changes nothing: what is on screen stays.
   if (data === undefined) return <ErrorPage code={500} />;
   // Locked (12/12/2026): the page is unmounted, and the lock screen alone is left.
-  if (isLocked(data)) return <EcranVerrouillage firstName={data.firstName} initials={data.initials} onUnlock={unlock} onSwitchUser={switchUser} />;
+  if (isLocked(data)) return <EcranVerrouillage firstName={data.firstName} initials={data.initials} onUnlock={unlock} onSignOut={signOut} />;
   return data ? (
     // Another person, another screen: nothing typed, asked nor about to be confirmed by the former one is left.
     <CurrentUser key={data.userId} value={data}>
