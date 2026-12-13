@@ -639,6 +639,45 @@ enum SendingStatus {
   @@map("sending_status")
 }
 
+/// A letter sent through MySendingBox outside the application (13/12/2026), read by an import, kept until it is matched
+/// with a case (then a line of `sendings`, template IMPORTED). Matched and dissociated by SQL functions only.
+model LetterImport {
+  id                  String             @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  providerRef         String             @unique @map("provider_ref")
+  sentAt              DateTime           @map("sent_at") @db.Timestamptz(3)
+  postage             SendingChannel
+  trackingNumber      String?            @map("tracking_number")
+  deliveredAt         DateTime?          @map("delivered_at") @db.Timestamptz(3)
+  recipientName       String?            @map("recipient_name")
+  recipientLine       String?            @map("recipient_line")
+  recipientPostalCode String?            @map("recipient_postal_code")
+  recipientCity       String?            @map("recipient_city")
+  simulated           Boolean            @default(false)
+  status              LetterImportStatus @default(PENDING)
+  caseId              String?            @map("case_id") @db.Uuid
+  creditorId          String?            @map("creditor_id") @db.Uuid
+  sendingId           String?            @map("sending_id") @db.Uuid
+  automatic           Boolean            @default(false)
+  matchedBy           String?            @map("matched_by") @db.Uuid
+  matchedAt           DateTime?          @map("matched_at") @db.Timestamptz(3)
+  importedBy          String             @default(dbgenerated("app.user_id()")) @map("imported_by") @db.Uuid
+  createdAt           DateTime           @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  expiresOn           DateTime           @default(dbgenerated("(((now() AT TIME ZONE 'Europe/Paris'::text))::date + '6 mons'::interval)::date")) @map("expires_on") @db.Date
+
+  @@index([sentAt(sort: Desc)], map: "letter_imports_pending")
+  @@index([caseId], map: "letter_imports_case")
+  @@index([expiresOn], map: "letter_imports_expires")
+  @@map("letter_imports")
+}
+
+enum LetterImportStatus {
+  PENDING
+  MATCHED
+  IGNORED
+
+  @@map("letter_import_status")
+}
+
 enum LitigationStage {
   FORMAL_NOTICE
   PAYMENT_ORDER

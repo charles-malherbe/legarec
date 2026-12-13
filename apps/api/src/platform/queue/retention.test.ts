@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
@@ -280,6 +280,22 @@ describe('what tonight’s lots keep', () => {
         `INSERT INTO invoice_drafts (template_id, creditor_id, lines, created_by, updated_at) VALUES ('frais', $1, '[]', $2, now() - interval '${age}')`,
         [creditor!.id, s.director],
       );
+    // Letters read from MySendingBox (13/12/2026): nobody matched them, waiting or ignored, for 6 months; a matched one stays.
+    for (const [ref, status, expires] of [
+      ['ltr_old_pending', 'PENDING', 'yesterday'],
+      ['ltr_old_ignored', 'IGNORED', 'today'],
+      ['ltr_young', 'PENDING', 'tomorrow'],
+    ])
+      await rows(
+        `INSERT INTO letter_imports (provider_ref, sent_at, postage, status, imported_by, expires_on)
+         VALUES ($1, now() - interval '7 months', 'LETTER', $2, $3, (now() AT TIME ZONE 'Europe/Paris')::date + CASE $4 WHEN 'yesterday' THEN -1 WHEN 'today' THEN 0 ELSE 1 END)`,
+        [ref, status, s.manager, expires],
+      );
+    await rows(
+      `INSERT INTO letter_imports (provider_ref, sent_at, postage, status, case_id, creditor_id, sending_id, matched_by, matched_at, imported_by, expires_on)
+       VALUES ('ltr_matched', now() - interval '7 months', 'LETTER', 'MATCHED', $1, $2, $3, $4, now(), $4, (now() AT TIME ZONE 'Europe/Paris')::date - 1)`,
+      [made!.id, creditor!.id, randomUUID(), s.manager],
+    );
     expect(await purge(jobs, logger, storage)).toMatchObject({
       'limited-messages': 1,
       'gdpr-requests': 1,
@@ -287,7 +303,12 @@ describe('what tonight’s lots keep', () => {
       'claim-imports': 0,
       'credit-note-drafts': 1,
       'invoice-drafts': 1,
+      'letter-imports': 2,
     });
+    expect(await rows('SELECT provider_ref FROM letter_imports ORDER BY provider_ref')).toEqual([
+      { provider_ref: 'ltr_matched' },
+      { provider_ref: 'ltr_young' },
+    ]);
     expect(await rows('SELECT count(*)::int AS n FROM credit_note_drafts')).toEqual([{ n: 1 }]);
     expect(await rows('SELECT count(*)::int AS n FROM invoice_drafts')).toEqual([{ n: 1 }]);
     expect(await rows('SELECT status::text FROM gdpr_requests WHERE case_id = $1 ORDER BY status', [made!.id])).toEqual([
@@ -347,6 +368,12 @@ describe('cases closed for more than five years', () => {
     await rows(
       "INSERT INTO litigation_files (case_id, creditor_id, consent, court, partner_name, created_by) VALUES ($1, $2, 'NOT_NEEDED', 'Tribunal de commerce de Lyon', 'Me Durieux', $3)",
       [id, creditor, s.manager],
+    );
+    // A letter read from MySendingBox and matched with the case (13/12/2026): to whom it went.
+    await rows(
+      `INSERT INTO letter_imports (provider_ref, sent_at, postage, recipient_name, recipient_postal_code, status, case_id, creditor_id, sending_id, matched_by, matched_at, imported_by)
+       VALUES ($1, now() - interval '6 years', 'LETTER', 'Jeanne Martin', '75011', 'MATCHED', $2, $3, $4, $5, now(), $5)`,
+      [`ltr_${reference}`, id, creditor, randomUUID(), s.manager],
     );
     return id;
   };
@@ -436,6 +463,7 @@ describe('cases closed for more than five years', () => {
       'calls',
       'debtor_links',
       'litigation_files',
+      'letter_imports',
     ])
       expect(await count(table, old), table).toBe(0);
     // The history stays without names (question 169): what was typed goes, a title naming the person to reach is replaced,

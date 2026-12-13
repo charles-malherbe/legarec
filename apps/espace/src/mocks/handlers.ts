@@ -19,6 +19,7 @@ import { ACCOUNTS, DEMO_PASSWORD } from './accounts';
 import dashboardData from './dashboard.json';
 import { depositHandlers, depositsWaiting } from './routes/deposits';
 import { documentHandlers } from './routes/documents';
+import { letterImportHandlers } from './routes/letterImports';
 import { memberOf, steeringHandlers } from './routes/steering';
 import { remittanceHandlers } from './routes/remittances';
 import { creditNoteHandlers } from './routes/creditNotes';
@@ -207,6 +208,7 @@ export const handlers: HttpHandler[] = [
     return HttpResponse.json({ code: 'LOCKED', closed: true }, { status: 423 });
   }),
   ...documentHandlers,
+  ...letterImportHandlers,
   ...depositHandlers,
   ...settingsHandlers,
   ...templateHandlers,

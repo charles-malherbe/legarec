@@ -40,9 +40,10 @@ import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
 import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/letter-events.jobs';
 import type { CompanyRegister } from '../src/letters/companies';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
+import { importedLetterJobs, letterImportJobs } from '../src/modules/reminders/letter-imports.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
 import { LaPosteClient, type TrackingClient } from '../src/letters/laposte';
-import { MySendingBoxClient, ProofDownloader, type FormClient, type ProofClient } from '../src/letters/mysendingbox';
+import { MySendingBoxClient, ProofDownloader, SimulatedLetterList, type FormClient, type ProofClient } from '../src/letters/mysendingbox';
 import { PdfRenderer } from '../src/platform/pdf/pdf';
 import { fileURLToPath } from 'node:url';
 import { SimulatedScanner } from '../src/platform/scanner/scanner';
@@ -176,6 +177,8 @@ export function startMailWorker(
   /** The SMS account of SMS Partner, as the worker sees it outside « Production » of the SMS. */
   const smsApi = new SimulatedSmsApi();
   const handlers = {
+    // « Importer depuis MySendingBox »: `letters` stands for MySendingBox with the letters in « Production » (`realLetters`).
+    letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(now), real: () => realLetters, logger }),
     sms: smsJobs({
       vault,
       real: () => false,
@@ -329,6 +332,7 @@ export function startMailWorker(
       ...accessCodeJobs(vault),
       ...resendEventJobs({ logger }),
       ...letterEventJobs(letterTracking),
+      ...importedLetterJobs(letterTracking),
       ...mailboxJobs({
         vault,
         real: () => Boolean(ovh),

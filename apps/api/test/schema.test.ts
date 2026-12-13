@@ -105,7 +105,7 @@ describe('functions that see more than their caller', () => {
   it('belong to a role without login, with a fixed search path', async () => {
     const wrong = await rows(`
       SELECT p.proname, r.rolname, p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace JOIN pg_roles r ON r.oid = p.proowner
-      WHERE n.nspname IN ('app', 'public') AND p.prosecdef AND ((r.rolname <> 'legarec_definer' AND NOT (r.rolname = 'legarec_forgetter' AND p.proname IN ('forget_case', 'forget_debtor', 'forget_remittances', 'forget_lone_invoices', 'forget_bounced_payments', 'forget_accounting_documents', 'forget_waiting_files', 'forget_case_story', 'forget_old_history'))) OR r.rolcanlogin OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp'])`);
+      WHERE n.nspname IN ('app', 'public') AND p.prosecdef AND ((r.rolname <> 'legarec_definer' AND NOT (r.rolname = 'legarec_forgetter' AND p.proname IN ('forget_case', 'forget_debtor', 'forget_remittances', 'forget_lone_invoices', 'forget_bounced_payments', 'forget_accounting_documents', 'forget_waiting_files', 'forget_case_story', 'forget_old_history', 'forget_imported_letter'))) OR r.rolcanlogin OR p.proconfig IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp'])`);
     expect(wrong).toEqual([]);
   });
 });
@@ -325,6 +325,11 @@ describe('rights of the roles inside', () => {
       'documents INSERT (author_id, case_id, category, contains_access_code, creditor_id, id, invoice_id, kind, original_name, scan_status, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
       'documents SELECT (author_id, case_id, category, contains_access_code, created_at, creditor_id, filed_at, filed_by, id, invoice_id, kind, original_name, purged_at, retention_class, scan_status, scanned_at, sha256, shared_by, shared_with_creditor_at, size_bytes, source, storage_key, title, uploaded_by_creditor, uploaded_by_debtor, visible_to_debtor)',
       'documents UPDATE (category, title)',
+      // Letters sent through MySendingBox outside the application (13/12/2026): read by an import in one's own name, ignored or
+      // taken back by hand; matched by app.match_letter_import only.
+      'letter_imports INSERT (delivered_at, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sent_at, simulated, tracking_number)',
+      'letter_imports SELECT (automatic, case_id, created_at, creditor_id, delivered_at, expires_on, id, imported_by, matched_at, matched_by, postage, provider_ref, recipient_city, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
+      'letter_imports UPDATE (status)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
@@ -556,6 +561,9 @@ describe('rights of the roles inside', () => {
       'claim_deposits SELECT (decided_at, id, status)',
       'claim_imports DELETE (*)',
       'claim_imports SELECT (expires_at, id, status)',
+      // Letters read from MySendingBox that nobody matched, after 6 months (13/12/2026).
+      'letter_imports DELETE (*)',
+      'letter_imports SELECT (expires_on, status)',
       // Drafts of credit notes left aside, after 30 days.
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
@@ -741,6 +749,10 @@ describe('rights of the roles inside', () => {
       // an uncertain e-mail decided by a person (app.settle_sending).
       'sendings SELECT (case_id, channel, complained_at, confirmed_at, contact_id, created_at, created_by, creditor_id, delivered_at, id, level, provider_ref, sent_at, simulated, status, template, undelivered_at, undelivered_reason)',
       'sendings UPDATE (failure, sent_at, status)',
+      // A letter sent through MySendingBox outside the application, matched with a case (app.match_letter_import, 13/12/2026).
+      'sendings INSERT (case_id, channel, confirmed_at, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
+      'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
+      'letter_imports UPDATE (automatic, case_id, creditor_id, matched_at, matched_by, sending_id, status)',
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
       'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
@@ -921,7 +933,10 @@ describe('rights of the roles inside', () => {
       'sealed_letters DELETE (*)',
       'sealed_letters SELECT (case_id)',
       'sendings DELETE (*)',
-      'sendings SELECT (case_id)',
+      // An imported letter dissociated: its line and its files (app.forget_imported_letter, 13/12/2026).
+      'sendings SELECT (acknowledgment_id, case_id, document_id, filing_proof_id, id, template)',
+      'letter_imports DELETE (*)',
+      'letter_imports SELECT (case_id)',
       'portal_message_attachments DELETE (*)',
       'portal_message_attachments SELECT (case_id)',
       'portal_messages DELETE (*)',
@@ -1047,6 +1062,12 @@ describe('rights on the functions', () => {
     ['withdraw_address_request', []],
     ['answer_creditor_request', ['partner']],
     ['forget_creditor_requests', []],
+    // Letters sent through MySendingBox outside the application (13/12/2026): matched and dissociated by the team, each function
+    // checking who acts; their files erased by the forgetter, its owner, for the definer; the trigger of the anonymization, nobody.
+    ['match_letter_import', ['staff']],
+    ['unmatch_letter_import', ['staff']],
+    ['forget_imported_letter', ['forgetter']],
+    ['forget_letter_imports', []],
     // The sign-in.
     ...['account_of', 'account_of_link', 'inviter_name', 'resume_session', 'take_attempt', 'clear_attempts', 'subject', 'proved_subject', 'tell_reset'].map(
       (name) => [name, ['auth']] as [string, string[]],
@@ -1355,6 +1376,8 @@ describe('rights on the functions', () => {
       'ask_creditor_address withdraw_address_request',
       // The written report to a creditor (question 313).
       'note_creditor_report',
+      // Letters sent through MySendingBox outside the application (13/12/2026).
+      'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",
@@ -1467,6 +1490,8 @@ describe('files of the storage', () => {
       'modules/payments/receipts.jobs.ts',
       // documents.storage_key, the signed acknowledgment of a registered letter (question 316)
       'modules/reminders/letter-events.jobs.ts',
+      // documents.storage_key, the letter imported from MySendingBox (13/12/2026)
+      'modules/reminders/letter-imports.jobs.ts',
       // documents.storage_key, the registered letters (question 210)
       'modules/reminders/letters.jobs.ts',
       // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
@@ -1483,6 +1508,7 @@ describe('files of the storage', () => {
       'modules/payments/plans.jobs.ts',
       'modules/payments/receipts.jobs.ts',
       'modules/reminders/letter-events.jobs.ts',
+      'modules/reminders/letter-imports.jobs.ts',
       'modules/reminders/letters.jobs.ts',
       'modules/reminders/sendings.jobs.ts',
       'modules/settings/signature.ts',

@@ -27,6 +27,9 @@ export const shownExchange = (line: Exchange): Exchange => ({
   ...(line.author === undefined ? {} : { author: line.author }),
   ...(line.thread === undefined ? {} : { thread: line.thread }),
   ...(line.provider === undefined ? {} : { provider: line.provider }),
+  // A letter imported from MySendingBox (13/12/2026), and its import for whoever may dissociate it.
+  ...(line.imported === undefined ? {} : { imported: line.imported }),
+  ...(line.importId === undefined ? {} : { importId: line.importId }),
   // A call whose recording is kept, for whoever may listen (question 385).
   ...(line.recording === undefined ? {} : { recording: line.recording }),
   ...(line.transcript === undefined ? {} : { transcript: line.transcript }),
@@ -178,6 +181,17 @@ export async function letterExchanges(
       acknowledgmentId: true,
     },
   });
+  // A letter imported from MySendingBox (13/12/2026): its import, for whoever may dissociate it (PostgreSQL shows it to them alone).
+  const imported = lines.flatMap((line) => (line.template === 'IMPORTED' ? [line.id] : []));
+  const imports = new Map(
+    imported.length === 0
+      ? []
+      : (
+          await tx.$queryRaw<{ id: string; sending_id: string }[]>`
+            SELECT i.id, i.sending_id FROM letter_imports i JOIN cases c ON c.id = i.case_id
+            WHERE i.sending_id = ANY (${imported}::uuid[]) AND app.can_act_on_case(c.officer_id)`
+        ).map((row) => [row.sending_id, row.id]),
+  );
   // An acknowledgment is shown once it may be opened: neither waiting for ClamAV, nor refused, nor erased.
   const waiting = lines.flatMap((line) => (line.acknowledgmentId ? [line.acknowledgmentId] : []));
   const readable = new Set(
@@ -214,6 +228,7 @@ export async function letterExchanges(
       authorId: line.createdBy,
       tracking: line.trackingNumber,
       sought: line.trackingNumber ? [line.trackingNumber] : [],
+      ...(line.template === 'IMPORTED' ? { imported: true, ...(imports.has(line.id) ? { importId: imports.get(line.id)! } : {}) } : {}),
     };
   });
 }

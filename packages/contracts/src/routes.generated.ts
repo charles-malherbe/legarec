@@ -1168,6 +1168,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/letters/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LetterImportsController_list"];
+        put?: never;
+        post: operations["LetterImportsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/letters/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["LetterImportsController_decide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/letters/imports/{id}/case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["LetterImportsController_unmatch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/compose": {
         parameters: {
             query?: never;
@@ -6916,6 +6964,97 @@ export interface operations {
             };
         };
     };
+    LetterImportsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            date: string;
+                            /** @enum {string} */
+                            channel: "LETTER" | "REGISTERED_LETTER";
+                            recipient: string | null;
+                            line: string | null;
+                            postalCode: string | null;
+                            city: string | null;
+                            tracking: string | null;
+                            delivered: string | null;
+                            simulated: boolean;
+                            suggestions: {
+                                id: string;
+                                reference: string;
+                                debtor: string;
+                                creditor: string;
+                            }[];
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+        };
+    };
+    LetterImportsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LetterImportsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LetterImportsController_unmatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ComposeController_data: {
         parameters: {
             query?: never;
@@ -10863,6 +11002,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             provider?: "RESEND" | "SMSPARTNER" | "MYSENDINGBOX";
+                            imported?: boolean;
+                            importId?: string;
                             caseId: string;
                             reference: string;
                             debtor: string;
@@ -11208,6 +11349,8 @@ export interface operations {
                             } | null;
                             /** @enum {string} */
                             provider?: "RESEND" | "SMSPARTNER" | "MYSENDINGBOX";
+                            imported?: boolean;
+                            importId?: string;
                         }[];
                         payments: {
                             id: string;

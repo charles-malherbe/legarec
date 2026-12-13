@@ -1,5 +1,5 @@
-import { caseExchangeList, DELIVERY_LABELS, type CaseExchangeItem } from '@legarec/contracts';
-import { Badge, PageHeader, Pagination, Tableau, Toolbar } from '@legarec/ui';
+import { caseExchangeList, DELIVERY_LABELS, IMPORTED_LETTER_LABEL, importsLetters, type CaseExchangeItem } from '@legarec/contracts';
+import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -7,8 +7,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
+import { useCurrentUser } from '../../app/session';
 import { listState } from '../../shared/listState';
 import { CHANNEL, DELIVERY } from '../cases/exchangeBadges';
+import { followEvery, ImportAsk, PendingImports, useUnmatch } from './LetterImports';
 
 /** The states a paper letter goes through, as the filter « Statut » names them. */
 const STATES = ['all', 'QUEUED', 'SENT', 'DELIVERED', 'ACKNOWLEDGED', 'UNDELIVERED', 'UNCERTAIN', 'FAILED'] as const;
@@ -24,12 +26,20 @@ const PERIODS = [
   ['all', 'Depuis le début'],
 ] as const;
 
+const ASK_PANEL = 'importer-mysendingbox';
+
 /**
  * « Suivi des courriers » (13/12/2026): the paper letters, simple and registered, sent through MySendingBox for all the
- * cases the account reads, with what MySendingBox and La Poste said of each. The API decides which cases.
+ * cases the account reads, with what MySendingBox and La Poste said of each. The API decides which cases. The Director, the
+ * manager and the Developer for the Director also import those sent outside Legarec, and match them with their cases.
  */
 export function LettersPage() {
   const scope = useCreditorScope();
+  const imports = importsLetters(useCurrentUser());
+  const unmatch = useUnmatch();
+  const [asking, setAsking] = useState(false);
+  // An import asked: the page reads again for a few minutes what the worker found.
+  const [askedAt, setAskedAt] = useState<number | null>(null);
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('POSTAL');
   const [state, setState] = useState<(typeof STATES)[number]>('all');
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('90');
@@ -43,6 +53,7 @@ export function LettersPage() {
     queryKey: [path, search],
     queryFn: () => api(caseExchangeList, path, { method: 'POST', body: { query: search } }),
     placeholderData: keepPreviousData,
+    refetchInterval: followEvery(askedAt),
   });
   const reset =
     <T,>(set: (value: T) => void) =>
@@ -56,7 +67,13 @@ export function LettersPage() {
       <PageHeader
         title="Suivi des courriers"
         description="Courriers simples et LRAR envoyés par MySendingBox · statut de La Poste, numéro de suivi et accusé de réception"
+        actions={
+          imports
+            ? [{ label: 'Importer depuis MySendingBox', icon: 'download', expanded: asking, controls: ASK_PANEL, onPress: () => setAsking((value) => !value) }]
+            : []
+        }
       />
+      {imports && asking && <ImportAsk id={ASK_PANEL} onClose={() => setAsking(false)} onAsked={() => setAskedAt(Date.now())} />}
       <Toolbar
         label="Filtrer les courriers"
         placeholder="Débiteur, référence, numéro de suivi…"
@@ -79,6 +96,7 @@ export function LettersPage() {
           },
         ]}
       />
+      {imports && <PendingImports followedSince={askedAt} />}
       <Tableau<CaseExchangeItem>
         caption="Courriers envoyés"
         hideCaption
@@ -113,8 +131,38 @@ export function LettersPage() {
               </span>
             ),
           },
-          { key: 'kind', label: 'Type', render: (row) => <Badge label={CHANNEL[row.channel].label} tone={CHANNEL[row.channel].tone} /> },
-          { key: 'title', label: 'Courrier', value: (row) => row.title },
+          {
+            key: 'kind',
+            label: 'Type',
+            render: (row) => (
+              <span className={layout.inline}>
+                <Badge label={CHANNEL[row.channel].label} tone={CHANNEL[row.channel].tone} />
+                {row.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}
+              </span>
+            ),
+          },
+          {
+            key: 'title',
+            label: 'Courrier',
+            value: (row) => row.title,
+            render: (row) =>
+              row.importId ? (
+                <span className={layout.text}>
+                  {row.title}
+                  <span>
+                    <Bouton
+                      variant="secondary"
+                      size="xs"
+                      label="Dissocier"
+                      ariaLabel={`Dissocier du dossier ${row.debtor} : courrier du ${row.date}`}
+                      onPress={() => void unmatch(row)}
+                    />
+                  </span>
+                </span>
+              ) : (
+                row.title
+              ),
+          },
           {
             key: 'delivery',
             label: 'Statut',

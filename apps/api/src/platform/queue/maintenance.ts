@@ -31,6 +31,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['support-tickets', (tx) => tx.$executeRaw`DELETE FROM support_tickets WHERE created_at < now() - interval '2 years'`],
   // Imports never confirmed, 30 days after they were read.
   ['claim-imports', (tx) => tx.$executeRaw`DELETE FROM claim_imports WHERE status = 'PENDING' AND expires_at < now()`],
+  // Letters read from MySendingBox that nobody matched (waiting, or ignored), 6 months after they were read (13/12/2026).
+  ['letter-imports', (tx) => tx.$executeRaw`DELETE FROM letter_imports WHERE status <> 'MATCHED' AND expires_on <= (now() AT TIME ZONE 'Europe/Paris')::date`],
   // A deposit decided goes 30 days later (question 155); one waiting for the team stays.
   ['claim-deposits', (tx) => tx.$executeRaw`DELETE FROM claim_deposits WHERE status <> 'PENDING' AND decided_at < now() - interval '30 days'`],
   // A file of a creditor that no case took within 30 days (never deposited, or its deposit refused); one waiting stays.

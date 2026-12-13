@@ -33,6 +33,7 @@ import {
   recipientSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
+import { letterImportAsk, letterImportDecision } from './letterImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
 import { depositAcceptance, depositRefusal } from './deposits';
@@ -428,6 +429,9 @@ export const REQUEST_BODIES = {
     'PUT /payment-plans/requests/:id': planDecisionBody,
     'POST /payment-plans/:id/reminder': installmentReminderBody,
     'PUT /sendings/:id/settlement': sendingSettlementBody,
+    // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): from which day; then each letter matched or ignored.
+    'POST /letters/imports': letterImportAsk,
+    'PUT /letters/imports/:id': letterImportDecision,
     'PUT /interest-rates': interestRateBody,
     'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,
