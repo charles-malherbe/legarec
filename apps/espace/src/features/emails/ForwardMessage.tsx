@@ -74,7 +74,7 @@ export function ForwardMessage({ mail, from, onClose }: { mail: EmailThread; fro
   };
   return (
     <section aria-labelledby="transfert-titre" className={`${layout.stack} ${css.forward}`}>
-      <h3 id="transfert-titre" className={layout.ficheTitle}>
+      <h3 id="transfert-titre" className={css.panelTitle}>
         Transférer le message
       </h3>
       <Champ

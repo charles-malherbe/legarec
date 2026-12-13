@@ -626,13 +626,17 @@ export const technicalGroups = (): SettingGroup[] => [
         '',
         'neutral',
         [
-          block('bucket', 'Bucket des documents', 'En production seulement, avec les clés S3_ACCESS_KEY et S3_SECRET_KEY de Secrets et clés.', [
-            text('bucket', 'Nom du bucket', 'Vide : les fichiers restent sur le disque du serveur', ''),
-            text('region', 'Région', 'Paris : eu-west-par', 'eu-west-par'),
-          ]),
+          block(
+            'bucket',
+            'Bucket des documents',
+            'En production seulement, avec les clés S3_ACCESS_KEY et S3_SECRET_KEY de Secrets et clés. Les fichiers restent sur le disque du serveur ; le worker en garde une copie dans ce bucket.',
+            [text('bucket', 'Nom du bucket', 'Vide : aucune copie hors du serveur', ''), text('region', 'Région', 'Paris : eu-west-par', 'eu-west-par')],
+          ),
         ],
         [],
-        ['Un fichier écrit sur le disque avant le bucket y reste lisible.'],
+        [
+          'Les documents se lisent sur le disque du serveur ; chaque heure, la copie envoie dans le bucket ce qui lui manque, et remet sur le disque un fichier que le bucket est seul à avoir.',
+        ],
       ),
       section('securite', 'Sécurité', 'Connexion et accès', 'lock', 'Double authentification obligatoire pour le Développeur', 'success', [
         block('facts', 'Connexion', '', [

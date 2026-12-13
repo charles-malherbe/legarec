@@ -15,6 +15,7 @@ export * from './cases';
 export * from './insolvency';
 export * from './creditorRequests';
 export * from './collection';
+export * from './calendar';
 export * from './communication';
 export * from './steering';
 export * from './remittances';

@@ -45,8 +45,22 @@
   text-align: left;
   cursor: pointer;
 }
+.folder:hover,
+.label:hover {
+  background: var(--surface-3);
+}
 .folder[aria-current='true'] {
   background: var(--bleu-200);
+  color: var(--marine-text);
+}
+/* The count of a folder, smaller than its name, as the mockup. */
+.count {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.folder[aria-current='true'] .count {
   color: var(--marine-text);
 }
 .labels {
@@ -84,8 +98,22 @@
 .dot[data-tone='danger'] {
   background: var(--danger);
 }
+
+/* The head of a list: the folder shown and what it holds. */
 .listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-4);
   padding: var(--sp-3) var(--sp-4);
+}
+.listTitle {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--marine-text);
+  letter-spacing: normal;
 }
 .messages {
   list-style: none;
@@ -103,11 +131,72 @@
 .unreadDot[data-unread] {
   background: var(--marine);
 }
+.item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+/* The name wraps on its side; the time keeps its place on the right of the first line. */
+.itemHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
 .from {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-base);
   font-weight: 400;
+  overflow-wrap: anywhere;
 }
 .from[data-unread] {
   font-weight: 600;
+}
+.time {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* The subject whole, over several lines if need be: an amount or a reference it carries is never cut. */
+.itemSubject {
+  font-size: var(--fs-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.itemSubject[data-unread] {
+  font-weight: 600;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1h);
+  margin-top: var(--sp-0h);
+}
+/* A long creditor name wraps inside its badge rather than leave the list. */
+.tags > span {
+  max-width: 100%;
+  white-space: normal;
+}
+.tags > span > span {
+  min-width: 0;
+}
+/* Drafts and automatic e-mails: rows aligned on the head of their list. */
+ul.rows > li {
+  padding: var(--sp-3) var(--sp-4);
+}
+.wraps {
+  overflow-wrap: anywhere;
+}
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* The reading pane. */
+.blankReader {
+  min-height: 100%;
 }
 .readerBar {
   padding: var(--sp-3) var(--sp-5);
@@ -116,15 +205,46 @@
 .readerBody {
   padding: var(--sp-5);
 }
+.heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
 .subject {
   margin: 0;
-  font-size: var(--fs-lg);
+  font-size: var(--fs-xl);
+  line-height: 1.3;
 }
 .sender {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-3);
   min-width: 0;
+}
+.senderName {
+  font-size: var(--fs-base);
+  overflow-wrap: anywhere;
+}
+/* The case of the message, as the mockup: on a light ground, the amount due and the category beside it. */
+.caseCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.caseMain {
+  flex: 1 1 12rem;
+}
+/* An inline block takes no underline from its link by itself. */
+.caseRef {
+  display: inline-block;
+  max-width: 100%;
+  text-decoration: inherit;
 }
 .softNotice {
   background: var(--surface-2);
@@ -133,14 +253,102 @@
 .body {
   white-space: pre-line;
   line-height: 1.7;
+  /* A long link or reference of the message breaks rather than leave the pane. */
+  overflow-wrap: anywhere;
+}
+.attachment {
+  position: relative;
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sp-2h);
+  padding: var(--sp-2h) var(--sp-3h);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+.attachment > svg {
+  flex-shrink: 0;
+}
+.attachmentName {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.aiActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.aiNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-1h);
+  padding: var(--sp-1h) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--violet-bg);
+  color: var(--violet-fg);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.aiNote > svg {
+  flex-shrink: 0;
+  margin-top: var(--sp-0h);
+}
+/* The answer, apart from the message: a line above it and its title. */
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+}
+.composerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+.composerTitle {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text);
+}
+.composerFrom {
+  font-weight: 400;
+  color: var(--text-3);
+}
+.composerFrom strong {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.composerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.composerFoot > :last-child {
+  margin-left: auto;
 }
 .forward {
   padding: var(--sp-4);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
 }
-.forward h3 {
+/* A panel of the pane: under the subject of the message in the order of the titles, never above it in size. */
+.panelTitle {
   margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--marine-text);
 }
 @media (max-width: 1279px) {
   .grid,
@@ -151,12 +359,25 @@
     border-left: 0;
     border-top: 1px solid var(--border);
   }
-  /* One row that scrolls inside the card (13/12/2026): neither folders over two lines nor labels cut in the middle. */
+  /* One column: nothing to read, nothing shown under the list. */
+  .blankReader {
+    display: none;
+  }
+  /* One row that scrolls inside the card (13/12/2026): neither folders over two lines nor labels cut in the middle. A
+     shade marks an edge that still hides folders or labels, none an edge reached: the covers move with the row. */
   .folders {
     flex-direction: row;
     align-items: center;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: thin;
+    --edge: color-mix(in srgb, var(--border-strong) 45%, transparent);
+    background:
+      linear-gradient(to right, var(--surface-2) 40%, transparent) left / var(--sp-8) 100% no-repeat local,
+      linear-gradient(to left, var(--surface-2) 40%, transparent) right / var(--sp-8) 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--edge), transparent) left / var(--sp-2h) 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--edge), transparent) right / var(--sp-2h) 100% no-repeat scroll,
+      var(--surface-2);
   }
   .folder,
   .label {
@@ -169,5 +390,16 @@
     padding: 0 var(--sp-3);
     border-left: 1px solid var(--border);
     white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  .readerBar {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .readerBody {
+    padding: var(--sp-4);
+  }
+  .subject {
+    font-size: var(--fs-lg);
   }
 }

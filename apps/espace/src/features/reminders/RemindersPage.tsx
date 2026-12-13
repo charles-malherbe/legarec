@@ -13,6 +13,7 @@ import '@fullcalendar/react/themes/classic/theme.css';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
+import { useExport } from '../../app/exportFile';
 import { useApi, useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
@@ -93,6 +94,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const validates = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
   const choices = useApi(caseChoices, '/cases/choices', { enabled: validates });
   const [planning, setPlanning] = useState(false);
+  const { exporting, exportFile } = useExport();
   const month = selected.slice(0, 7);
   const inScope = useMemo(
     () =>
@@ -188,7 +190,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           { label: 'Cette semaine', value: String(items.filter((item) => item.date >= from && item.date <= to).length), sub: 'relances planifiées' },
         ]}
         actions={[
-          { label: 'Synchroniser l’agenda', disabled: true },
+          // « Exporter l'agenda » (13/12/2026): a file for Outlook, Google Agenda or Calendrier, the reminders of one's own cases.
+          { label: 'Exporter l’agenda', loading: exporting, onPress: () => void exportFile('/reminders/calendar') },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
           { label: '+ Planifier une relance', primary: true, kbd: 'N', expanded: planning, onPress: () => setPlanning(!planning) },
         ]}

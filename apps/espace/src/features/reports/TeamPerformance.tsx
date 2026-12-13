@@ -1,8 +1,9 @@
 import { formatCents, fullName, type reportsData, type TeamFigures } from '@legarec/contracts';
-import { Avatar, Carte, Legende, Progression, Tableau } from '@legarec/ui';
+import { Avatar, Carte, Chiffre, Jauge, Legende, ListeBarres, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { Link } from 'react-router';
 import type { z } from 'zod';
+import css from './Reports.module.css';
 
 type Data = z.infer<typeof reportsData>;
 type Row = Data['team'][number];
@@ -23,6 +24,15 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
   // Of the whole firm for one month: against nothing else.
   const goal = !personal && period === 'month' ? data.monthlyGoal : undefined;
   const recovered = total('recovered') + unassigned;
+  const ratio = goal ? Math.round((recovered / goal) * 100) : 0;
+  // The recovered of each one, in the order of the table (by name), never ranked; with the cases of nobody, the total.
+  const shares =
+    data.team.length > 1
+      ? [
+          ...data.team.map((row) => ({ name: fullName(row.name), value: of(row).recovered })),
+          ...(unassigned > 0 ? [{ name: 'Sans gestionnaire', value: unassigned }] : []),
+        ]
+      : [];
   return (
     <Carte
       title={title}
@@ -57,20 +67,32 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
           ].map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                <Chiffre value={String(value)} />
+              </dd>
             </div>
           ))}
         </dl>
       )}
-      {goal !== undefined && (
-        <div className={layout.tightStack} style={{ padding: 'var(--sp-3h) var(--sp-6)', borderBottom: '1px solid var(--border)' }}>
-          <span className={layout.between}>
-            <span>Objectif du mois</span>
-            <strong className={layout.num}>
-              {euros(recovered)} sur {euros(goal)} · {Math.round((recovered / goal) * 100)} %
-            </strong>
-          </span>
-          <Progression value={(recovered / goal) * 100} tone="success" size="md" label="Objectif du mois" />
+      {(goal !== undefined || shares.length > 0) && (
+        <div className={css.charts}>
+          {goal !== undefined && (
+            // As on the dashboard: beyond the goal, the arc goes on and a gold line marks where it was reached.
+            <Jauge value={ratio} max={Math.max(100, ratio)} target={ratio > 100 ? 100 : undefined} label={`Objectif du mois atteint à ${ratio} %`}>
+              <span className={layout.text}>
+                <span>Objectif du mois</span>
+                <strong className={layout.num}>
+                  {euros(recovered)} sur {euros(goal)} · {ratio} %
+                </strong>
+              </span>
+            </Jauge>
+          )}
+          {shares.length > 0 && (
+            <div className={css.share}>
+              <h3>Recouvré par gestionnaire</h3>
+              <ListeBarres label="Recouvré par gestionnaire" data={shares} valueFormatter={euros} />
+            </div>
+          )}
         </div>
       )}
       <Tableau

@@ -1056,6 +1056,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/reminders/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RemindersController_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/reminders/targets": {
         parameters: {
             query?: never;
@@ -6713,6 +6729,24 @@ export interface operations {
             };
         };
     };
+    RemindersController_calendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier iCalendar (.ics), sous un nom neutre. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     RemindersController_targets: {
         parameters: {
             query?: never;
@@ -10502,6 +10536,33 @@ export interface operations {
                             label: string;
                             value: string;
                         }[];
+                        mandate: {
+                            amicableRateBp: number;
+                            litigationRateBp: number;
+                            openingFeeCents: number;
+                            planMonthsWithoutConsent: 3 | 6 | 12;
+                            discountMaxBp: number;
+                            litigationNeedsConsent: boolean;
+                            deferSmallRemittances: boolean;
+                            /** @enum {string} */
+                            interestMode: "ECB_PLUS_TEN" | "CONTRACT" | "NONE";
+                            contractRateBp: number | null;
+                            fixedIndemnity: boolean;
+                            reportingDay: number;
+                            /** @enum {string} */
+                            scenario: "BUSINESS" | "CONSUMER";
+                            scenarioId?: string | null;
+                            /** Format: date */
+                            startsOn: string;
+                            /** Format: date */
+                            endsOn: string | null;
+                            id: string;
+                            /** @enum {string} */
+                            state: "CURRENT" | "TO_COME" | "ENDED";
+                            hasContract: boolean;
+                        } | null;
+                        /** Format: date */
+                        nextMandateOn: string | null;
                         contact: {
                             name: string;
                             title: string;

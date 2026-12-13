@@ -1086,6 +1086,8 @@ describe('rights on the functions', () => {
     ['maintenance_end', ['public']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
+    // Which of them the worker copies into the bucket, and back to the disk (13/12/2026): documents and agreements only.
+    ['copied_files', ['retention']],
     ['portal_officer', ['partner']],
     ['create_director', ['worker']],
     ['ticket_reader', ['worker']],
@@ -1326,7 +1328,7 @@ describe('rights on the functions', () => {
       'purge_remittances purge_invoices purge_payments purge_accounting_documents forget_remittances forget_lone_invoices forget_bounced_payments forget_accounting_documents',
       'purge_waiting_files forget_waiting_files purge_old_history forget_case_story forget_old_history',
       'forget_payments forget_invoices invoice_batches accounting_cutoff',
-      'referenced_files',
+      'referenced_files copied_files',
       'recent_cases note_recent_case',
       // The news of the cases of a colleague away, told to their substitute (question 91).
       'tell_substitute',

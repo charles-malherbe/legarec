@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditEntries, resetAudit } from '../mocks/audit';
 import { resetCases } from '../mocks/routes/cases';
 import { resetSteering } from '../mocks/routes/steering';
-import { mockApi, openAs } from '../testing';
+import { call, mockApi, openAs } from '../testing';
 
 const server = mockApi();
 let saved: { name: string; text: Promise<string> }[] = [];
@@ -72,6 +72,21 @@ describe('Exporter, on each list', () => {
     expect(saved[0]!.name).toMatch(new RegExp(`^${name}-\\d{4}-\\d{2}-\\d{2}\\.csv$`, 'u'));
     expect(await saved[0]!.text).toContain(start);
     expect(auditEntries()[0]?.what).toMatch(journal);
+  });
+
+  it('« Exporter l’agenda » on Relances: a calendar of one’s own reminders to do, by reference, never a name (13/12/2026)', async () => {
+    const { items } = (await (await call('hb', '/reminders')).json()) as { items: { debtor: string; title: string; done: boolean }[] };
+    openAs('hb', '/relances');
+    const button = await screen.findByRole('button', { name: 'Exporter l’agenda' }, { timeout: 5000 });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.name).toBe('agenda-relances-2026-11-21.ics');
+    const text = await saved[0]!.text;
+    expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/u);
+    expect(text).toContain('BEGIN:VEVENT');
+    for (const item of items) expect(text).not.toContain(item.debtor);
+    expect(auditEntries()[0]?.what).toMatch(/^Export de l’agenda des relances : \d+ relances$/u);
   });
 
   it('keeps the search of Débiteurs in the body, never in the URL', async () => {

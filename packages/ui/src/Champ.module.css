@@ -132,6 +132,10 @@ textarea.input {
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
+/* Nothing to propose: no empty box over the label or the help of the field (`hidden` of Mantine, unstyled here). */
+.dropdown[data-hidden] {
+  display: none;
+}
 .option {
   display: flex;
   flex-direction: column;
