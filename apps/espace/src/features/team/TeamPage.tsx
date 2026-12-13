@@ -5,6 +5,7 @@ import {
   Bouton,
   Carte,
   EtatListe,
+  HistogrammeGroupe,
   Legende,
   PageHeader,
   Pagination,
@@ -41,6 +42,8 @@ const PERIODS = [
 ] as const;
 
 const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 'Encaissé', 'Durée moyenne'];
+/** The calls of an hour, in the colour the hand-drawn bars had. */
+const HOURS = [{ name: 'Appels', color: 'var(--data-2)' }];
 
 /**
  * `/equipe`: the accounts for the Developer, who reads no report; for the others, the section « Équipe » of « Rapports »
@@ -124,7 +127,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const unknown = { value: '—', sub: 'avec la téléphonie (3CX)' };
   const span = period === 'day' ? `Aujourd’hui, ${today()}` : PERIODS.find(([id]) => id === period)?.[2];
   const online = agents.filter((item) => item.presence !== 'AWAY').length;
-  const peak = Math.max(1, ...(current?.hours ?? [1]));
   return (
     <>
       <PageHeader
@@ -338,19 +340,17 @@ function Activity({ sections }: { sections?: ReactNode }) {
                         </span>
                         <Progression value={current.goal ? (current.calls / current.goal) * 100 : 0} tone="marine" size="md" label="Objectif d'appels" />
                       </div>
-                      <div
-                        role="img"
-                        aria-label={`Appels par heure de ${fullName(current.name)}, de 8 h à 18 h : ${current.hours.map((value, index) => `${8 + index} h ${value}`).join(', ')}`}
-                      >
+                      <div className={layout.tightStack}>
                         <span className={layout.muted}>Appels par heure</span>
-                        <div className={css.hours}>
-                          {current.hours.map((value, index) => (
-                            <span key={index}>
-                              <i style={{ height: `${(value / peak) * 100}%` }} />
-                              <small>{8 + index}</small>
-                            </span>
-                          ))}
-                        </div>
+                        {/* Mantine bars, each hour and its calls written under its bar (13/12/2026). */}
+                        <HistogrammeGroupe
+                          label={`Appels par heure de ${fullName(current.name)}, de 8 h à 18 h`}
+                          series={HOURS}
+                          data={current.hours.map((calls, index) => ({ label: String(8 + index), values: [calls] }))}
+                          valueFormatter={(calls) => calls.toLocaleString('fr-FR')}
+                          describePeriod={(hour) => `${hour} h`}
+                          height={5}
+                        />
                       </div>
                     </>
                   )}
