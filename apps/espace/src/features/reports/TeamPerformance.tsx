@@ -1,5 +1,5 @@
 import { formatCents, fullName, type reportsData, type TeamFigures } from '@legarec/contracts';
-import { Avatar, Carte, Legende, Progression, Tableau } from '@legarec/ui';
+import { Avatar, Carte, Chiffre, Legende, Progression, Tableau } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { Link } from 'react-router';
 import type { z } from 'zod';
@@ -57,7 +57,9 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
           ].map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                <Chiffre value={String(value)} />
+              </dd>
             </div>
           ))}
         </dl>

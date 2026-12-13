@@ -11,7 +11,7 @@ import {
   type CaseStatus,
   type InvoiceState,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, EtatListe, Icone, LienTelephone, Onglets, Tableau, usePages, type Tone } from '@legarec/ui';
+import { Badge, Bouton, Carte, Chiffre, EtatListe, Icone, LienTelephone, Onglets, Tableau, usePages, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -121,7 +121,9 @@ export function CreditorPage() {
           ).map(([label, value]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{value}</dd>
+              <dd>
+                <Chiffre value={String(value)} />
+              </dd>
             </div>
           ))}
         </dl>

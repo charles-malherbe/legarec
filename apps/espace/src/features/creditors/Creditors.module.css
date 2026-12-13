@@ -26,6 +26,7 @@
   color: var(--text-3);
 }
 .figures dd {
+  --chiffre-unite: var(--fs-xs);
   margin: var(--sp-0h) 0 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
