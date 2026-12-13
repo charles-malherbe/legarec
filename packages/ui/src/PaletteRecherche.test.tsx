@@ -2,16 +2,25 @@ import { createSpotlight } from '@mantine/spotlight';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it, vi } from 'vitest';
-import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
+import { afterEach, expect, it, vi } from 'vitest';
+import { matchedParts, PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { axeViolations, renderUi } from './testing';
 
 Element.prototype.scrollIntoView = vi.fn();
-const hit = (id: string, group: string): SearchHit => ({ id, group, title: `Titre ${id}`, sub: 'Page', href: `/${id}`, initials: '→' });
-const HITS = [hit('a', 'Débiteurs'), hit('p', 'Pages'), hit('b', 'Débiteurs')];
+const hit = (id: string, group: string, kind: SearchHit['kind']): SearchHit => ({
+  id,
+  group,
+  title: `Titre ${id}`,
+  sub: 'Page',
+  href: `/${id}`,
+  initials: '→',
+  kind,
+});
+const HITS = [hit('a', 'Débiteurs', 'debtor'), hit('p', 'Pages', 'page'), hit('b', 'Débiteurs', 'debtor')];
 const opened = vi.fn();
 const [store, { open, close }] = createSpotlight();
-function Palette() {
+afterEach(() => act(() => close()));
+function Palette({ error, onRetry }: { error?: boolean; onRetry?: () => void }) {
   const [query, setQuery] = useState('');
   return (
     <PaletteRecherche
@@ -21,6 +30,8 @@ function Palette() {
       onQuery={setQuery}
       hits={query === 'rien' ? [] : query ? HITS : HITS.slice(0, 1)}
       onOpen={(item) => opened(item.id)}
+      error={error}
+      onRetry={onRetry}
     />
   );
 }
@@ -58,4 +69,78 @@ it('opens the first answer with Entrée, and says when there is none', async () 
   await waitFor(() => expect(active()).toContain('Titre a'));
   await userEvent.keyboard('{Enter}');
   expect(opened).toHaveBeenCalledWith('a');
+});
+
+it('says how many results there are, and shows the words typed in each of them (13/12/2026)', async () => {
+  renderUi(<Palette />);
+  act(() => open());
+  await userEvent.type(await input(), 'TITRE b');
+  expect(screen.getByRole('status')).toHaveTextContent('3 résultats');
+  const marked = (name: RegExp) => [...screen.getByRole('option', { name }).querySelectorAll('mark')].map((mark) => mark.textContent);
+  expect(marked(/Titre b/)).toEqual(['Titre', 'b']);
+  expect(marked(/Titre a/)).toEqual(['Titre']);
+  // A page shows what it is: its mark is an icon, not a letter.
+  expect(screen.getByRole('option', { name: /Titre p/ }).querySelector('[data-kind="page"] svg')).not.toBeNull();
+});
+
+it('says that the search failed, never « Aucun résultat », and tries again (13/12/2026)', async () => {
+  const retry = vi.fn();
+  renderUi(<Palette error onRetry={retry} />);
+  act(() => open());
+  const field = await input();
+  await userEvent.type(field, 'rien');
+  expect(screen.getByRole('alert')).toHaveTextContent('Les débiteurs, créanciers et factures n’ont pas pu être cherchés : le serveur n’a pas répondu.');
+  expect(screen.queryByText(/Aucun résultat/)).toBeNull();
+  expect(await axeViolations(document.body)).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+  expect(retry).toHaveBeenCalledOnce();
+  expect(field).toHaveFocus();
+});
+
+it('empties the field, from the field itself or when nothing is found', async () => {
+  renderUi(<Palette />);
+  act(() => open());
+  const field = await input();
+  await userEvent.type(field, 'rien');
+  const [beside, below] = screen.getAllByRole('button', { name: 'Effacer la recherche' });
+  await userEvent.click(below!);
+  expect(field).toHaveValue('');
+  expect(field).toHaveFocus();
+  expect(screen.getByRole('option', { name: /Titre a/ })).toBeVisible();
+  expect(beside).not.toBeInTheDocument();
+  await userEvent.type(field, 'titre');
+  await userEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
+  expect(field).toHaveValue('');
+});
+
+it('lets the mouse choose as the arrows do, one result at a time', async () => {
+  renderUi(<Palette />);
+  act(() => open());
+  await userEvent.type(await input(), 'titre');
+  await userEvent.hover(screen.getByRole('option', { name: /Titre b/ }));
+  await waitFor(() => expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Titre b'));
+  expect(active()).toContain('Titre b');
+  expect(document.querySelectorAll('[data-selected]')).toHaveLength(1);
+});
+
+it('closes with « Fermer », shown when the window takes the whole screen', async () => {
+  renderUi(<Palette />);
+  act(() => open());
+  await input();
+  await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('finds the words typed without their accents nor capitals, and a number without its spaces', () => {
+  expect(matchedParts('Bâtiplus SAS', 'BATI sas')).toEqual([
+    [0, 4],
+    [9, 12],
+  ]);
+  expect(matchedParts('SIRET 512 334 871 00088', '512334')).toEqual([[6, 13]]);
+  expect(matchedParts('Échéanciers', 'echeanc')).toEqual([[0, 7]]);
+  expect(matchedParts('Relances · relance 2', 'rel')).toEqual([
+    [0, 3],
+    [11, 14],
+  ]);
+  expect(matchedParts('Relances', '  ')).toEqual([]);
 });

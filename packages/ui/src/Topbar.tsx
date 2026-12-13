@@ -28,8 +28,19 @@ export interface TopbarProps {
   trail: { label: string; href?: string }[];
   account: { name: string; email: string; roleLabel: string; extension: string | null; twoFactorHint?: string };
   presence: { value: 'dispo' | 'pause' | 'absent'; onChange: (value: 'dispo' | 'pause' | 'absent') => void };
-  /** `loading`: the API is still asked; « Recherche… » is said instead of « Aucun résultat ». */
-  search: { hits: SearchHit[]; query: string; onQuery: (value: string) => void; onOpen: (hit: SearchHit) => void; loading?: boolean };
+  /**
+   * `loading`: the API is still asked; « Recherche… » is said instead of « Aucun résultat ». `error`: it did not answer,
+   * which is said with « Réessayer » (`onRetry`) above what was found without it (13/12/2026).
+   */
+  search: {
+    hits: SearchHit[];
+    query: string;
+    onQuery: (value: string) => void;
+    onOpen: (hit: SearchHit) => void;
+    loading?: boolean;
+    error?: boolean;
+    onRetry?: () => void;
+  };
   /** `soon`: a page not finished yet, greyed with « Bientôt », still offered (DECISIONS.md, 28/11/2026). */
   createItems: { label: string; href: string; icon: IconName; key: string; soon?: boolean }[];
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
