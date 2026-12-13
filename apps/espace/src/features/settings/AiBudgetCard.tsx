@@ -1,4 +1,4 @@
-import { AI_JOURNAL_PAGE, aiBudgetMicro, aiJournal, canAccessTechnicalSettings, type SettingsSection } from '@legarec/contracts';
+import { AI_JOURNAL_PAGE, aiBudgetMicro, aiJournal, canAccessTechnicalSettings, formatEuros, type SettingsSection } from '@legarec/contracts';
 import { Bouton, Carte, Champ, Progression, Reglage } from '@legarec/ui';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -13,9 +13,8 @@ export interface AiBudgetCardProps {
   onChange: (fieldId: string, value: string) => void;
 }
 
-/** « 40 € », « 12,50 € »: an amount in millionths of a euro, as the budget is said. */
-export const budgetEuros = (micro: number) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: micro % 1_000_000 ? 2 : 0 }).format(micro / 1_000_000);
+/** « 40 € », « 12.50 € »: an amount in millionths of a euro, as the budget is said (decimal point since 13/12/2026). */
+export const budgetEuros = (micro: number) => formatEuros(micro / 1_000_000, { minimumFractionDigits: micro % 1_000_000 ? 2 : 0 });
 
 /**
  * What the month has cost against a budget that is not zero (03/12/2026): its share, warned from 80 % as the Director is,

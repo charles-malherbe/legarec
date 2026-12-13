@@ -157,7 +157,7 @@ describe('the sorting of an e-mail received', () => {
     expect(sent.user.startsWith('<message>')).toBe(true);
     expect(sent.user).toContain('LGR-2026-78001');
     expect(await journal(last.exchange)).toEqual([
-      { feature: 'EMAIL_TRIAGE', outcome: 'SUGGESTED', decision: 'PENDING', model: 'modele-rapide', prompt_version: 'tri-email-v1', asked_by: null },
+      { feature: 'EMAIL_TRIAGE', outcome: 'SUGGESTED', decision: 'PENDING', model: 'modele-rapide', prompt_version: 'tri-email-v2', asked_by: null },
     ]);
     // Sorted: never asked again.
     await sweep();

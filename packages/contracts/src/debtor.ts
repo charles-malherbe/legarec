@@ -171,7 +171,7 @@ export const debtorRequest = z.discriminatedUnion('kind', [
     kind: z.literal('ALREADY_PAID'),
     paidOn: z.iso.date({ error: 'Saisissez la date du paiement.' }),
     amount: z
-      .int({ error: 'Saisissez un montant, par exemple 1 250,00.' })
+      .int({ error: 'Saisissez un montant, par exemple 1 250.00.' })
       .positive({ error: 'Saisissez un montant supérieur à zéro.' })
       .max(AMOUNT_MAX, { error: 'Ce montant dépasse 20 000 000 €.' }),
     method: z.enum(['TRANSFER', 'CHEQUE']),

@@ -149,7 +149,7 @@ describe('a credit note', () => {
       'SELECT net_cents, vat_cents, gross_cents, corrected_id, scope, number FROM billing_documents WHERE id = $1',
       [(first.body as { id: string }).id],
     );
-    // The tax of the line, in proportion: 20 % of 20,88 €.
+    // The tax of the line, in proportion: 20 % of 20.88 €.
     expect(made).toMatchObject({ net_cents: '2088', vat_cents: '418', gross_cents: '2506', corrected_id: invoice.id, scope: 'PARTIAL' });
     // What it prints, as it was at its issuance.
     const [{ snapshot }] = (await rows<{ snapshot: Record<string, Record<string, string>> }>('SELECT snapshot FROM billing_documents WHERE id = $1', [

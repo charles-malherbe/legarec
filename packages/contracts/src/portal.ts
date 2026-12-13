@@ -101,7 +101,7 @@ const claimInvoice = z
     issuedOn: z.iso.date({ error: 'Saisissez une date.' }),
     dueOn: z.iso.date({ error: 'Saisissez une date.' }),
     amount: z
-      .int({ error: 'Saisissez un montant, par exemple 1 250,00.' })
+      .int({ error: 'Saisissez un montant, par exemple 1 250.00.' })
       .positive({ error: 'Saisissez un montant supérieur à zéro.' })
       .max(AMOUNT_MAX, { error: 'Ce montant dépasse 20 000 000 €.' }),
   })

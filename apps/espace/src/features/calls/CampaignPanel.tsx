@@ -126,7 +126,7 @@ function NewCampaign({ creditors, onCancel, onCreated }: { creditors: { id: stri
     const typed = amount.trim() === '' ? null : parseCents(amount);
     const found: Record<string, string> = {};
     if (typed !== null && typed <= 0) found.minAmount = 'Indiquez un montant positif.';
-    if (amount.trim() !== '' && typed === null) found.minAmount = 'Montant incorrect : écrivez par exemple 5 000 ou 1 250,50.';
+    if (amount.trim() !== '' && typed === null) found.minAmount = 'Montant incorrect : écrivez par exemple 5 000 ou 1 250.50.';
     const parsed = newCallCampaign.safeParse({
       name,
       minDaysLate: /^\d+$/u.test(days.trim()) ? Number(days.trim()) : Number.NaN,

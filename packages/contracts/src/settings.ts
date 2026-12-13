@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { atMost, EMAIL_MAX, ID_MAX } from './limits';
+import { formatEuros } from './money';
 
 const tone = z.enum(['neutral', 'info', 'success', 'warning', 'danger', 'teal', 'violet', 'marine', 'or']);
 export const settingField = z.object({
@@ -66,10 +67,6 @@ export const SERVICE_SECRETS = {
   COLLECTION_MAILBOX_PASSWORD: 'Boîte recouvrement@ (lecture)',
   TCX_API_CLIENT_ID: '3CX (API Call Control)',
   TCX_API_CLIENT_SECRET: '3CX (API Call Control)',
-  /** Kept only, used by nothing yet (11/12/2026): the secret of the MCP server of 3CX. */
-  TCX_MCP_SECRET: '3CX (serveur MCP)',
-  /** The account `legarec-lecture` on the SFTP server of the firm, where 3CX archives the recordings (12/12/2026). */
-  RECORDINGS_SFTP_PASSWORD: '3CX (SFTP externe, inutile tant que les archives sont sur ce serveur)',
   IA_API_KEY: 'IA',
   /** The verification of the e-mail addresses of the debtors (13/12/2026), sent in the header `X-API-KEY`, never in an address. */
   HUNTER_API_KEY: 'Hunter.io (vérification des e-mails)',
@@ -366,9 +363,8 @@ export const aiJournal = z.object({
 });
 export type AiJournal = z.infer<typeof aiJournal>;
 export type AiJournalEntry = AiJournal['items'][number];
-/** `0,0042 €`: the cost of a call, in euros. */
-export const formatMicroEuros = (micro: number) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(micro / 1_000_000);
+/** `0.0042 €`: the cost of a call, in euros (decimal point, 13/12/2026). */
+export const formatMicroEuros = (micro: number) => formatEuros(micro / 1_000_000, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 /**
  * « Signature des courriers » (questions 308 and 378, 07/12/2026), in Paramètres › Cabinet: the « Directeur signataire »,

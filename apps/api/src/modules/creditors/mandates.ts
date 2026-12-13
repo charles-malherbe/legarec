@@ -1,4 +1,4 @@
-import { MANDATE_INTEREST_LABELS } from '@legarec/contracts';
+import { formatCents, MANDATE_INTEREST_LABELS } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
 
@@ -60,10 +60,7 @@ export function termsOf(mandate: Mandate, view: 'creditor' | 'case' | 'opening')
             ['Honoraires amiable', amicable],
             ['Honoraires judiciaire', `${percent(mandate.litigationRateBp)} HT`],
             ...(mandate.openingFeeCents
-              ? ([['Frais d’ouverture', `${(mandate.openingFeeCents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} € HT par dossier`]] as [
-                  string,
-                  string,
-                ][])
+              ? ([['Frais d’ouverture', `${formatCents(mandate.openingFeeCents, { decimals: 'always' })} HT par dossier`]] as [string, string][])
               : []),
             ['Indemnité forfaitaire', indemnity],
             ['Échéancier sans accord', plan],

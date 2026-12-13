@@ -78,7 +78,7 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(printed).toMatch(/Émetteur LEGAREC Cabinet de recouvrement amiable 10 rue de la Paix, 75002 Paris/u);
     expect(printed).toMatch(/Client Imprimerie SAS 3 quai Rambaud 69002 Lyon SIREN 401 999 001/u);
     expect(printed).toContain('Commission sur les sommes encaissées pour votre compte jusqu’au 14/11/2026.');
-    expect(printed).toMatch(/Net à payer TTC 204,00/u);
+    expect(printed).toMatch(/Net à payer TTC 204\.00/u);
     expect(printed).toMatch(/Règlement Paiement à 30 jours, ou par déduction du reversement\./u);
     expect(printed).toContain('LEGAREC, SAS au capital de 10 000 €. RCS Paris 732 829 007');
     expect(printed).not.toMatch(/IBAN|BIC|Facture corrigée/u);
@@ -100,7 +100,7 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     );
     const printed = text(render.invoice(credit));
     expect(printed).toMatch(/Avoir N° d’avoir AV-2026-0003 Date d’émission 15\/11\/2026 Facture corrigée n° FA-2026-0012 du 15\/11\/2026/u);
-    expect(printed).toMatch(/Total de l’avoir TTC 204,00/u);
+    expect(printed).toMatch(/Total de l’avoir TTC 204\.00/u);
     expect(printed).toContain('Motif : Erreur de taux Montant déduit de la facture FA-2026-0012.');
     expect(printed).not.toMatch(/Règlement|Paiement à 30 jours|Net à payer/u);
   });
@@ -109,7 +109,7 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     const printed = text(render.offer(commercialView(offer, FIRM)));
     expect(printed).toMatch(/Devis N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u);
     expect(printed).toContain('Objet : Recouvrement amiable');
-    expect(printed).toMatch(/Détail de la prestation .* Total TTC 600,00/u);
+    expect(printed).toMatch(/Détail de la prestation .* Total TTC 600\.00/u);
     expect(printed).toMatch(/Conditions Devis valable 30 jours, jusqu’au 31\/12\/2026\. Bon pour accord : retour du devis daté et signé\./u);
     expect(printed).toMatch(/Pour LEGAREC Date et signature Bon pour accord, pour le client Jeanne Martin Date et signature/u);
     expect(printed).not.toMatch(/IBAN|Article/u);

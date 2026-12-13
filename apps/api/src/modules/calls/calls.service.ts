@@ -5,6 +5,7 @@ import {
   callRecapTexts,
   contactHours,
   RECAP_OUTCOMES,
+  formatCents,
   formatPhone,
   TCX_CODES,
   type CallQualification,
@@ -46,7 +47,8 @@ const DAY_MS = 86_400_000;
 const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 const short = (date: Date) => `${dayOf(date).slice(8, 10)}/${dayOf(date).slice(5, 7)}`;
-const euros = (cents: number) => `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} €`;
+/** « 1 000 € », « 1 250.50 € »: written as every amount (decimal point since 13/12/2026). */
+const euros = (cents: number) => formatCents(cents);
 const LABELS = Object.fromEntries(CALL_OUTCOMES.map((item) => [item.code, item.label])) as Record<CallQualification['outcome'], string>;
 /** What a sheet answers when nobody was reached. */
 const UNREACHED: ReadonlySet<string> = new Set(['ABSENT', 'NO_ANSWER', 'WRONG_NUMBER']);

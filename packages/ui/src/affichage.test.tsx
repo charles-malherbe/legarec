@@ -35,7 +35,7 @@ describe('ReglagesAffichage', () => {
     expect(screen.getByRole('radio', { name: '150 %' })).toBeChecked();
     expect(within(screen.getByRole('group', { name: 'Contraste' })).getByRole('radio', { name: 'Renforcé' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Icônes avec libellé' })).toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: '175 %' }));
+    await userEvent.click(screen.getByRole('radio', { name: '130 %' }));
     await userEvent.click(within(screen.getByRole('group', { name: 'Police' })).getByRole('radio', { name: 'Très lisible' }));
     expect(screen.getByText('Mode malvoyant · 2 réglages modifiés')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }));
@@ -47,7 +47,7 @@ describe('ReglagesAffichage', () => {
     const changes: Affichage[] = [];
     renderUi(<ReglagesAffichage value={{ theme: 'light', display: STANDARD_DISPLAY }} onChange={(next) => changes.push(next)} />);
     const pick = (group: string, name: string) => userEvent.click(within(screen.getByRole('group', { name: group })).getByRole('radio', { name }));
-    await pick('Taille du texte', '125 %');
+    await pick('Taille du texte', '120 %');
     await pick('Contraste', 'Renforcé');
     await pick('Espacement', 'Aéré');
     await pick('Police', 'Très lisible');
@@ -62,7 +62,7 @@ describe('ReglagesAffichage', () => {
       ...(theme === 'light' ? [] : [['theme', theme]]),
     ]);
     expect(changed).toEqual([
-      [['textSize', 125]],
+      [['textSize', 120]],
       [['contrast', 'enhanced']],
       [['spacing', 'airy']],
       [['font', 'legible']],

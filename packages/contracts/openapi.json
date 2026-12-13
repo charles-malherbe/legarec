@@ -123,10 +123,11 @@
                                   "type": "number",
                                   "enum": [
                                     100,
-                                    125,
-                                    150,
-                                    175,
-                                    200
+                                    110,
+                                    120,
+                                    130,
+                                    140,
+                                    150
                                   ]
                                 },
                                 "contrast": {
@@ -366,10 +367,11 @@
                                       "type": "number",
                                       "enum": [
                                         100,
-                                        125,
-                                        150,
-                                        175,
-                                        200
+                                        110,
+                                        120,
+                                        130,
+                                        140,
+                                        150
                                       ]
                                     },
                                     "contrast": {
@@ -661,10 +663,11 @@
                                       "type": "number",
                                       "enum": [
                                         100,
-                                        125,
-                                        150,
-                                        175,
-                                        200
+                                        110,
+                                        120,
+                                        130,
+                                        140,
+                                        150
                                       ]
                                     },
                                     "contrast": {
@@ -1026,10 +1029,11 @@
                                   "type": "number",
                                   "enum": [
                                     100,
-                                    125,
-                                    150,
-                                    175,
-                                    200
+                                    110,
+                                    120,
+                                    130,
+                                    140,
+                                    150
                                   ]
                                 },
                                 "contrast": {
@@ -1466,10 +1470,11 @@
                               "type": "number",
                               "enum": [
                                 100,
-                                125,
-                                150,
-                                175,
-                                200
+                                110,
+                                120,
+                                130,
+                                140,
+                                150
                               ]
                             },
                             "contrast": {
@@ -1663,10 +1668,11 @@
                                       "type": "number",
                                       "enum": [
                                         100,
-                                        125,
-                                        150,
-                                        175,
-                                        200
+                                        110,
+                                        120,
+                                        130,
+                                        140,
+                                        150
                                       ]
                                     },
                                     "contrast": {
@@ -1958,10 +1964,11 @@
                                       "type": "number",
                                       "enum": [
                                         100,
-                                        125,
-                                        150,
-                                        175,
-                                        200
+                                        110,
+                                        120,
+                                        130,
+                                        140,
+                                        150
                                       ]
                                     },
                                     "contrast": {
@@ -2323,10 +2330,11 @@
                                   "type": "number",
                                   "enum": [
                                     100,
-                                    125,
-                                    150,
-                                    175,
-                                    200
+                                    110,
+                                    120,
+                                    130,
+                                    140,
+                                    150
                                   ]
                                 },
                                 "contrast": {
@@ -4367,7 +4375,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -9679,7 +9687,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -10312,7 +10320,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -11400,7 +11408,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -11452,8 +11460,6 @@
                               "COLLECTION_MAILBOX_PASSWORD",
                               "TCX_API_CLIENT_ID",
                               "TCX_API_CLIENT_SECRET",
-                              "TCX_MCP_SECRET",
-                              "RECORDINGS_SFTP_PASSWORD",
                               "IA_API_KEY",
                               "HUNTER_API_KEY",
                               "MAILBOX_SECRETS_KEY",
@@ -15993,7 +15999,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [
@@ -16206,7 +16212,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Fichier CSV, sous un nom neutre."
+            "description": "Fichier Excel (ou CSV avec format=csv), sous un nom neutre."
           }
         },
         "tags": [

@@ -43,6 +43,11 @@ export const state = {
   delegations: [...ALL_DELEGATIONS] as DelegationSlot[],
   /** The last cases opened by each account, the latest first (as `users.recent_case_ids`). */
   recentCases: new Map<string, string[]>(),
+  /** Codes of the lock screen (12/12/2026), by account; the API keeps an Argon2id hash only. */
+  unlockCodes: new Map<string, string>(),
+  /** The session is locked, and the wrong codes typed since. */
+  locked: false,
+  wrongUnlocks: 0,
 };
 
 /** As `app.note_recent_case`: the case opened goes first, and the sixth falls off. */
@@ -54,6 +59,8 @@ export function setAccount(id: string | null) {
   state.accountId = id === 'none' ? null : id;
   state.provedAt = Date.now();
   state.wrongProofs = 0;
+  state.locked = false;
+  state.wrongUnlocks = 0;
   try {
     sessionStorage.setItem(STORAGE, id ?? 'none');
   } catch {
@@ -69,6 +76,7 @@ export function currentSession(): Session | null {
         ...account,
         activeDelegations: delegationsOf(account.role, state.delegations),
         preferences: state.preferences.get(account.userId) ?? account.preferences,
+        ...(state.unlockCodes.has(account.userId) ? { unlockCode: true } : {}),
       }
     : null;
 }

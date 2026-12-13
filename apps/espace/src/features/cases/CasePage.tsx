@@ -308,10 +308,11 @@ function CaseView({ data }: { data: CaseDetail }) {
               title="Synthèse du dossier"
               note="Rédigé par l’IA à partir de l’historique, des appels et des e-mails du dossier. À vérifier avant de s’y fier."
               facts={data.aiSummary.lines}
+              factWeight="regular"
               subtitle={`Mise à jour ${data.aiSummary.updated} · d’après ${data.aiSummary.events} événements (appels, e-mails, relances)`}
               headerExtra={
                 data.canAct && (
-                  <span className={layout.inline} style={{ marginLeft: 'auto' }}>
+                  <span className={layout.inline}>
                     <Bouton variant="ghost" size="sm" icon="refresh" label="Régénérer" onPress={() => void regenerate()} />
                     <Bouton variant="ghost" size="sm" label="Signaler une erreur" onPress={() => void report()} />
                   </span>

@@ -137,8 +137,8 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications ; le bouton en forme d’œil active le [mode malvoyant](/aide/regler-l-affichage).',
-              'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet. « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
+              'La cloche affiche les notifications ; le bouton « Mode malvoyant » (un œil, avec son nom sur un écran large) active le [mode malvoyant](/aide/regler-l-affichage).',
+              'Le menu de votre compte mène à Mon profil ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
         ],
@@ -154,7 +154,10 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Tableau de bord (priorités du jour), puis Relances et Appels'],
               ['Responsable du recouvrement', 'Débiteurs (dossiers à attribuer), Échéanciers (demandes à valider)'],
               ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
-              ['Développeur', 'Paramètres techniques et support des comptes ; aucun dossier, sauf en lecture avec la délégation administrative'],
+              [
+                'Développeur',
+                'Paramètres techniques et support des comptes ; aucun dossier, sauf avec la délégation administrative, qui lui ouvre ceux du Responsable (jamais ceux d’un Directeur)',
+              ],
             ],
           },
           { kind: 'p', text: 'Le détail des droits est dans [Rôles et permissions : qui peut faire quoi ?](/aide/roles-et-permissions).' },
@@ -254,8 +257,10 @@ export const ARTICLES: Article[] = [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
               'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
               'Avant de taper : vos dossiers récents, les actions permises à votre rôle (« Nouveau débiteur », « Nouveau créancier »…) et toutes les pages qui vous sont ouvertes. Une action se trouve aussi en la tapant : « nouveau deb ».',
-              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles). Choisissez avec les flèches et Entrée.',
-              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». « Recherche… » s’affiche tant que la réponse n’est pas arrivée.',
+              'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles) ; le nom du groupe reste en haut de la liste quand elle défile. Les mots tapés sont en gras dans chaque résultat. Choisissez avec les flèches ↑ ↓ ou la souris, ouvrez avec Entrée ou un clic ; Échap, ou un clic à côté de la fenêtre, la ferme.',
+              'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché : « param tech » trouve « Paramètres techniques ». Tant que la réponse n’est pas arrivée, une roue tourne à la place de la loupe, et « Recherche… » s’affiche si rien n’est encore trouvé.',
+              'Si le serveur ne répond pas, un message le dit au-dessus de ce qui est trouvé sans lui (pages, paramètres, aide), avec « Réessayer » : la recherche ne dit jamais « Aucun résultat » à tort. La croix du champ, ou « Effacer la recherche » sous « Aucun résultat pour … », vide le champ.',
+              'Sur un téléphone, ou avec un texte agrandi sur un petit écran, la recherche occupe tout l’écran : « Fermer », à droite du champ, la referme.',
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
@@ -298,7 +303,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   // Affichage
   {
@@ -317,8 +322,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'En haut de l’écran, le bouton en forme d’œil active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
-              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système, et mène à « Tous les réglages d’affichage ».',
+              'En haut de l’écran, le bouton « Mode malvoyant » (un œil, suivi de son nom quand la barre a la place) active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
+              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
               'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
@@ -334,7 +339,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le bouton en forme d’œil, en haut de l’écran, l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
+            text: 'Le bouton « Mode malvoyant », en haut de l’écran (un œil, avec son nom écrit à côté sur un écran large), l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
           },
           {
             kind: 'p',
@@ -342,7 +347,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dès 150 %, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
           },
         ],
       },
@@ -353,7 +358,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Sous « Réglages détaillés » : taille du texte.',
+              'Sous « Réglages détaillés » : taille du texte, de 100 à 150 % par pas de 10 (100, 110, 120, 130, 140, 150 %).',
               'Contraste.',
               'Espacement.',
               'Police.',
@@ -391,6 +396,7 @@ export const ARTICLES: Article[] = [
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+              'Un montant s’écrit avec une espace fine entre les milliers et un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
               'Dans les listes (débiteurs, plans de paiement, contentieux, appels, fiche d’un créancier, tableau de bord, rapports), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs et reversements gardent leurs centimes.',
             ],
           },
@@ -505,7 +511,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée.',
+            text: 'En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté et Gestionnaire affinent la liste ; « Exporter » télécharge la liste filtrée, en classeur Excel (.xlsx).',
           },
         ],
       },
@@ -2002,7 +2008,7 @@ export const ARTICLES: Article[] = [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
               'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
-              'Développeur : administration technique et support des collaborateurs, sans dossier (avec la délégation administrative, il lit les dossiers depuis Débiteurs).',
+              'Développeur : administration technique et support des collaborateurs, sans dossier (avec la délégation administrative, il ouvre depuis Débiteurs les dossiers du Responsable et les traite comme lui, jamais ceux d’un Directeur).',
             ],
           },
           {
@@ -2024,7 +2030,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a deux onglets : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille, et « Équipe », avec l’activité des gestionnaires, les appels passés et les comptes (pas pour un Gestionnaire). La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Lisez « Créances confiées et montants recouvrés » et « Issue des dossiers clos ». « Performance des gestionnaires » (« Vos résultats » pour un Gestionnaire) donne les chiffres de la période choisie : voir plus bas.',
-              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez, dans un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
+              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos et le total de l’équipe ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit.',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -2034,7 +2040,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250,00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
+            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
           },
         ],
       },
@@ -2135,7 +2141,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) (menu de votre compte, en haut à droite).',
+              'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) : votre nom, dans le menu de votre compte en haut à droite, puis l’onglet « Sécurité et connexion ».',
               'Dans « Double authentification », cliquez sur « Utiliser une application ».',
               'Scannez le code QR avec votre application d’authentification, ou saisissez la clé affichée.',
               'Entrez le code à 6 chiffres et cliquez sur « Activer ».',
@@ -2188,9 +2194,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté de l’œil du mode malvoyant. Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
-              'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Changer d’utilisateur » pour vous déconnecter vraiment. Rien de la page n’est gardé derrière l’écran.',
-              'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Changer d’utilisateur », puis reconnectez-vous avec votre mot de passe. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
+              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté du bouton « Mode malvoyant ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
+              'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
+              'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage », sous lesquelles l’écran rappelle « Après 5 codes incorrects, la session se ferme. ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe du code à « Déverrouiller », au lien et à « Se déconnecter », puis revient au code. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
               '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',
@@ -2229,7 +2235,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil, Sécurité et connexion et Préférences de notification ; la section « Affichage » choisit le thème et mène à « Tous les réglages d’affichage ». Paramètres s’ouvre depuis le menu de gauche.',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil ; la section « Affichage » choisit le thème. Sécurité et connexion, Notifications et Préférences sont des onglets de Mon compte. Paramètres s’ouvre depuis le menu de gauche.',
           },
         ],
       },
@@ -2304,7 +2310,7 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Ses dossiers'],
               [
                 'Développeur',
-                'Aucun dossier, sauf avec la délégation administrative : lecture des dossiers sans gestionnaire, des gestionnaires et du Responsable, jamais ceux d’un Directeur, sans aucune action ; paramètres techniques par délégation, support des comptes',
+                'Aucun dossier, sauf avec la délégation administrative : dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable, jamais ceux d’un Directeur ; Paramètres techniques (modifiés avec la délégation technique), support des comptes',
               ],
               ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
             ],
@@ -2312,6 +2318,29 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Plusieurs comptes peuvent avoir le rôle Directeur ou Développeur ; le Responsable du recouvrement est unique. Le tableau complet des actions est dans [Paramètres › Rôles et permissions](/parametres/roles). Le débiteur n’a pas de compte. L’accès est vérifié par le serveur : une page non autorisée affiche un refus.',
+          },
+        ],
+      },
+      {
+        id: 'page',
+        title: 'La page Rôles et permissions',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Les rôles » : la mission et les dossiers de chacun, s’il a un seul compte ou plusieurs ; pour le Directeur, le Responsable et le Développeur, le nombre de comptes actifs de chaque rôle et le lien « Comptes utilisateurs ». Votre rôle porte le badge « Votre rôle ».',
+              '« Délégations du Directeur » : ce que chacune ouvre, et où elle en est. Un Directeur voit l’état de chacune (« Développeur : active », « Responsable du recouvrement : retirée »…) et « Gérer les délégations » mène à [Mon compte › Profil](/compte?onglet=profil) ; le Responsable et le Développeur voient la leur.',
+              '« Qui peut faire quoi » : les actions rangées par thème (Configuration, Équipe et comptes, Créanciers, Dossiers, Validations, Pilotage et exports, Facturation et RGPD), une colonne par rôle, la vôtre mise en évidence.',
+              '« Le créancier, dans son espace » : ce que fait le créancier dans partenaires.legarec.fr, où il ne voit que ses propres dossiers.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Chaque case écrit son droit en toutes lettres, après une marque qui le répète : une coche pour un droit entier (« Oui », « Tous », « Tout le cabinet ») ; un entonnoir pour un périmètre (« Ses dossiers », « Équipe et sans gestionnaire », « Lecture »…) ; une clé pour « Par délégation », droit du Directeur ouvert tant que sa délégation est active ; un tiret pour « Non ». Une précision suit parfois, comme « technique » ou « jamais un Directeur ». La légende « Comment lire le tableau » le rappelle au-dessus du tableau.',
+          },
+          {
+            kind: 'p',
+            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte (mode malvoyant), chaque action devient une fiche qui nomme chaque rôle avant son droit.',
           },
         ],
       },
@@ -2332,7 +2361,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
               'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable (relances, notes, appels, messages, échéanciers, paiements), chaque action inscrite pour le compte du Directeur. Jamais les dossiers d’un Directeur, ni l’effacement des données d’un débiteur.',
-              'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet, registre des données personnelles.',
+              'Administrative (Responsable du recouvrement) : la même, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, facturation et reversements, registre des données personnelles, attribution des dossiers ; en plus, les comptes bancaires des créanciers et le rapport mensuel au créancier.',
             ],
           },
           {
@@ -2343,7 +2372,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['gerer-les-comptes', 'decouvrir-legarec'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'gerer-les-comptes',
@@ -2511,7 +2540,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Indemnité forfaitaire de 40 € par facture et intérêts de retard : appliqués aux créances entre professionnels, jamais à un particulier.',
+              'Indemnité forfaitaire de 40 € par facture : uniquement sur les créances entre professionnels (entrepreneur individuel compris), jamais pour un particulier.',
+              'Intérêts de retard : entre professionnels, au taux du contrat du créancier, sinon au taux choisi ici, dès le lendemain de l’échéance ; pour un particulier, au taux légal et seulement à partir de sa mise en demeure.',
               'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
               'Durée maximale sans validation (3, 6 ou 12 mois) et délai minimum avant mise en demeure.',
             ],
@@ -2696,7 +2726,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ».',
+              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ». Elle s’affiche dans un encadré violet, à filet épais sur la gauche, sous une étincelle ; la mention ferme l’encadré, sous un trait.',
               'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
               'Pas de décision automatique sur les débiteurs.',
               'IBAN, données bancaires, pièces d’identité et codes d’accès sont masqués avant envoi à l’IA.',
@@ -2705,7 +2735,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 % ; sous « Fournisseur et budget », une jauge montre la part consommée ce mois. Le « Journal de l’IA » garde chaque suggestion avec la décision prise, pendant un an ; en tête, « 30 derniers jours » donne la part des suggestions acceptées telles quelles, modifiées et ignorées, et le nombre de signalements. Réservé au Directeur et au Développeur, il s’exporte en CSV par « Exporter le journal », dans [Paramètres › Assistant IA](/parametres/ia) : toutes les lignes gardées, avec les colonnes de l’écran, jamais la suggestion ni le texte envoyé ; la référence d’un dossier seulement pour qui peut le lire. Chaque export est inscrit au journal d’audit.',
+            text: 'Un budget mensuel met les fonctions en pause une fois atteint, avec une alerte à 80 % ; sous « Fournisseur et budget », une jauge montre la part consommée ce mois. Le « Journal de l’IA » garde chaque suggestion avec la décision prise, pendant un an ; en tête, « 30 derniers jours » donne la part des suggestions acceptées telles quelles, modifiées et ignorées, et le nombre de signalements. Réservé au Directeur et au Développeur, il s’exporte en classeur Excel (.xlsx) par « Exporter le journal », dans [Paramètres › Assistant IA](/parametres/ia) : toutes les lignes gardées, avec les colonnes de l’écran, jamais la suggestion ni le texte envoyé ; la référence d’un dossier seulement pour qui peut le lire. Chaque export est inscrit au journal d’audit.',
           },
         ],
       },

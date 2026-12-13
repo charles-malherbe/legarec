@@ -4916,7 +4916,7 @@ export interface operations {
                             display: {
                                 lowVision: boolean;
                                 /** @enum {number} */
-                                textSize: 100 | 125 | 150 | 175 | 200;
+                                textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                 /** @enum {string} */
                                 contrast: "standard" | "enhanced" | "high";
                                 /** @enum {string} */
@@ -4983,7 +4983,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5059,7 +5059,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5179,7 +5179,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5385,7 +5385,7 @@ export interface operations {
                             display: {
                                 lowVision: boolean;
                                 /** @enum {number} */
-                                textSize: 100 | 125 | 150 | 175 | 200;
+                                textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                 /** @enum {string} */
                                 contrast: "standard" | "enhanced" | "high";
                                 /** @enum {string} */
@@ -5444,7 +5444,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5520,7 +5520,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5640,7 +5640,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -6749,7 +6749,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8728,7 +8728,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -8893,7 +8893,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9400,7 +9400,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -9427,7 +9427,7 @@ export interface operations {
                         items: {
                             id: string;
                             /** @enum {string} */
-                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "TCX_MCP_SECRET" | "RECORDINGS_SFTP_PASSWORD" | "IA_API_KEY" | "HUNTER_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
+                            name: "RESEND_API_KEY" | "RESEND_WEBHOOK_SECRET" | "MYSENDINGBOX_API_KEY" | "MYSENDINGBOX_TEST_API_KEY" | "LAPOSTE_API_KEY" | "S3_ACCESS_KEY" | "S3_SECRET_KEY" | "OVH_API_APP_KEY" | "OVH_API_APP_SECRET" | "OVH_API_CONSUMER_KEY" | "SMSPARTNER_API_KEY" | "COLLECTION_MAILBOX_PASSWORD" | "TCX_API_CLIENT_ID" | "TCX_API_CLIENT_SECRET" | "IA_API_KEY" | "HUNTER_API_KEY" | "MAILBOX_SECRETS_KEY" | "ACCESS_CODE_KEY" | "LOOKUP_KEY" | "PLAN_SEAL_KEY";
                             internal: boolean;
                             service: string;
                             environment: string;
@@ -11157,7 +11157,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11228,7 +11228,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fichier CSV, sous un nom neutre. */
+            /** @description Fichier Excel (ou CSV avec format=csv), sous un nom neutre. */
             200: {
                 headers: {
                     [name: string]: unknown;

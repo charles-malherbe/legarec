@@ -21,7 +21,7 @@ let worker: MailWorker;
 let creditor = '';
 const asked: CompletionRequest[] = [];
 let answer = (_request: CompletionRequest) =>
-  JSON.stringify({ paragraphs: ['Les créances confiées ce mois atteignent 1 234,56 €.', 'Aucun paiement n’est encore reçu.'] });
+  JSON.stringify({ paragraphs: ['Les créances confiées ce mois atteignent 1 234.56 €.', 'Aucun paiement n’est encore reçu.'] });
 const rows = async <T extends object = Record<string, unknown>>(sql: string, values: unknown[] = []) => (await test.database.admin.query<T>(sql, values)).rows;
 const send = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff${path}`, { as, ...(body === undefined ? {} : { body }), headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
@@ -75,7 +75,7 @@ describe('the comment of a report', () => {
     expect(request.system).toBe(REPORT_COMMENT_SYSTEM);
     expect(request.model).toBe('modele-rapide');
     // The amounts of the period, never a name: neither the creditor, nor the debtor, nor a colleague.
-    expect(request.user).toContain('1 234,56 €');
+    expect(request.user).toContain('1 234.56 €');
     for (const name of ['Rapport Confidentiel', 'Débiteur Très Secret', 'LGR-2026-88001', 'Benali']) expect(request.user).not.toContain(name);
     const shown = await read();
     expect(shown).toMatchObject({ available: true, attempts: 1, last: { outcome: 'SUGGESTED', decision: 'PENDING' } });
@@ -88,7 +88,7 @@ describe('the comment of a report', () => {
       'SELECT input_summary, prompt_version, cost_micro::text FROM ai_report_comments WHERE id = $1',
       [shown.last!.id],
     );
-    expect(line).toMatchObject({ prompt_version: 'commentaire-rapport-v1' });
+    expect(line).toMatchObject({ prompt_version: 'commentaire-rapport-v2' });
     expect(line!.input_summary).toMatch(/^\d+ indicateurs, \d+ sous-périodes, \d+ caractères$/u);
     expect(Number(line!.cost_micro)).toBeGreaterThan(0);
     // In the journal of Paramètres › Assistant IA, without any case; counted in the budget of the month.
@@ -166,7 +166,7 @@ describe('the comment of a report', () => {
       paragraphs: ['Un mois régulier.'],
       note: 'Proposé par l’IA à partir des seuls chiffres de la période, relu et validé par Hugo Benali le 6 décembre 2026.',
     });
-    expect(view.kpis[0]?.value).toBe('1 250,50 €');
+    expect(view.kpis[0]?.value).toBe('1 250.50 €');
     expect(view).toMatchObject({ title: 'Rapport du mois · Décembre 2026', span: 'Du 1er décembre 2026 au 6 décembre 2026', madeOn: '6 décembre 2026' });
   });
 });

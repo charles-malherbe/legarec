@@ -30,6 +30,7 @@ import { InterestRatesCard } from './InterestRatesCard';
 import { ScenariosCard } from './ScenariosCard';
 import { MailboxesCard } from './MailboxesCard';
 import { MediaKit } from './MediaKit';
+import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
@@ -42,9 +43,9 @@ const PLACEHOLDERS: Record<string, string> = {
   fast: 'Nom exact chez le fournisseur',
   advanced: 'Nom exact chez le fournisseur',
   'transcription-model': 'whisper-large-v3',
-  'price-input': '0,40',
-  'price-output': '1,60',
-  'price-transcription': '0,01',
+  'price-input': '0.40',
+  'price-output': '1.60',
+  'price-transcription': '0.01',
   bucket: 'legarec-documents',
 };
 
@@ -173,6 +174,9 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {fields.length > 0 && data.canEdit && !dirty && <Statut label="Tout est à jour" tone="success" />}
       {id === 'users' && <MembersCard />}
       {id === 'kit' && <MediaKit />}
+      {/* Rôles et permissions (13/12/2026): its own page, from packages/contracts/src/permissions.ts; the flat table of the
+          catalogue stays for the API and the simulations. */}
+      {scope === 'firm' && id === 'roles' && <RolesSection />}
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
       {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
@@ -253,7 +257,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {scope === 'firm' && id === 'cabinet' && <SignatureCard />}
       {id === 'rgpd' && <GdprRegistryCard />}
       {data.tables.map((item) =>
-        id === 'audit' ? (
+        scope === 'firm' && id === 'roles' ? null : id === 'audit' ? (
           <AuditTable key={item.id} table={item} />
         ) : item.id === 'extensions' ? (
           <ExtensionsCard key={item.id} title={item.title} description={item.description} />
@@ -263,7 +267,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
           <StaticTable key={item.id} table={item} />
         ),
       )}
-      {data.notes.map((note) => (
+      {(scope === 'firm' && id === 'roles' ? [] : data.notes).map((note) => (
         <p key={note} role="note" className={layout.notice}>
           {note}
         </p>

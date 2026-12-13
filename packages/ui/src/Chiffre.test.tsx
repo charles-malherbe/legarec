@@ -8,7 +8,8 @@ describe('the unit of a figure (13/12/2026)', () => {
     expect(splitUnit('1 250 € HT')).toEqual({ figure: '1 250', space: '\u00a0', unit: '€\u00a0HT' });
     expect(splitUnit('12\u202f%')).toEqual({ figure: '12', space: '\u202f', unit: '%' });
     expect(splitUnit('186 k€')).toEqual({ figure: '186', space: '\u00a0', unit: 'k€' });
-    expect(splitUnit('2,18 M€')).toEqual({ figure: '2,18', space: '\u00a0', unit: 'M€' });
+    expect(splitUnit('2.18 M€')).toEqual({ figure: '2.18', space: '\u00a0', unit: 'M€' });
+    expect(splitUnit('13\u202f547.25\u00a0€')).toEqual({ figure: '13\u202f547.25', space: '\u00a0', unit: '€' });
     expect(splitUnit('-3,5%')).toEqual({ figure: '-3,5', space: '\u202f', unit: '%' });
     expect(splitUnit('2 400 TTC')).toEqual({ figure: '2 400', space: '\u00a0', unit: 'TTC' });
   });

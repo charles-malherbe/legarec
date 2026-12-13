@@ -1,0 +1,45 @@
+.root {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sp-1h);
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--text);
+  text-align: left;
+}
+/* The mark grows with the text: a circle a little taller than a line. */
+.mark {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.45em;
+  height: 1.45em;
+  border: 1px solid var(--t-border);
+  border-radius: var(--r-full);
+  background: var(--t-bg);
+  color: var(--t-fg);
+}
+.mark svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: break-word;
+}
+.label {
+  font-weight: 600;
+}
+.root[data-access='no'] .label {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.detail {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}

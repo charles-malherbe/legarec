@@ -12,8 +12,13 @@ describe('the fields of « Créer depuis un modèle » (03/12/2026)', () => {
     await userEvent.clear(price);
     await userEvent.type(price, '1200,5');
     await userEvent.tab();
-    expect(price).toHaveValue('1 200,50');
-    expect(screen.getByLabelText('Total HT, ligne 1')).toHaveTextContent(/1\s200,50\s€/u);
+    // Typed with a comma or a point, written with the decimal point of every amount (13/12/2026).
+    expect(price).toHaveValue('1 200.50');
+    expect(screen.getByLabelText('Total HT, ligne 1')).toHaveTextContent(/1\s200\.50\s€/u);
+    await userEvent.clear(price);
+    await userEvent.type(price, '99.9');
+    await userEvent.tab();
+    expect(price).toHaveValue('99.90');
   });
 
   it('types the terms of a contract as a rate, an amount, a date and durations', async () => {
@@ -28,5 +33,10 @@ describe('the fields of « Créer depuis un modèle » (03/12/2026)', () => {
     await userEvent.clear(screen.getByLabelText('Taux de commission'));
     await userEvent.type(screen.getByLabelText('Taux de commission'), '9,5');
     expect(within(sheet).getByText(/Commission de 9,5 % HT/u)).toBeVisible();
+    // The fee is an amount: its decimal point, typed with a comma or a point (13/12/2026); the rate keeps its comma.
+    await userEvent.clear(screen.getByLabelText('Frais d’ouverture par dossier'));
+    await userEvent.type(screen.getByLabelText('Frais d’ouverture par dossier'), '15,5');
+    expect(screen.getByLabelText('Frais d’ouverture par dossier')).toHaveValue('15.5');
+    expect(within(sheet).getByText(/frais d’ouverture de 15\.5 € HT par dossier/u)).toBeVisible();
   });
 });

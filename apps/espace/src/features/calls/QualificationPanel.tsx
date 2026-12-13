@@ -62,6 +62,8 @@ const recapAddress = (target: CallTarget) =>
   target.coordinates.filter((item) => item.kind === 'EMAIL' && item.status !== 'INVALID').sort((a, b) => Number(b.primary) - Number(a.primary))[0]?.value ??
   null;
 const accountsText = (count: number) => `${count} compte${count > 1 ? 's' : ''} actif${count > 1 ? 's' : ''}`;
+/** An amount as the field shows it, « 18 600 » or « 1 250.50 »: the decimal point of every amount (13/12/2026). */
+const typedAmount = (cents: number) => formatCents(cents).replace(/\s?€$/u, '');
 interface Props {
   ref: Ref<QualificationHandle>;
   target: CallTarget;
@@ -87,7 +89,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const first = target.invoices[0];
   const [who, setWho] = useState('main');
   const [otherName, setOtherName] = useState('');
-  const [promise, setPromise] = useState(first ? (first.amount / 100).toLocaleString('fr-FR') : '');
+  const [promise, setPromise] = useState(first ? typedAmount(first.amount) : '');
   // A promise for a week from today by default; a payment already made, today: both changed in the sheet.
   const [promiseDate, setPromiseDate] = useState(() => daysLater(todayInParis(), 7));
   const [method, setMethod] = useState<'TRANSFER' | 'CHEQUE'>('TRANSFER');
@@ -241,7 +243,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
     if (!ai) return;
     setPrevious({ notes, outcome: state.outcome, promise, promiseDate, invoices });
     dispatch({ type: 'outcome', outcome: ai.outcome });
-    if (ai.amount !== null) setPromise((ai.amount / 100).toLocaleString('fr-FR'));
+    if (ai.amount !== null) setPromise(typedAmount(ai.amount));
     if (ai.date) setPromiseDate(ai.date);
     if (ai.invoices.length > 0) setInvoices(ai.invoices);
     setNotes(ai.summary);
@@ -414,14 +416,14 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
             </div>
             <div className={layout.chips}>
               {first && (
-                <button type="button" className={layout.chip} onClick={() => setPromise((first.amount / 100).toLocaleString('fr-FR'))}>
+                <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(first.amount))}>
                   Facture {first.number} · {formatCents(first.amount)}
                 </button>
               )}
-              <button type="button" className={layout.chip} onClick={() => setPromise((Math.round(target.amount / 2) / 100).toLocaleString('fr-FR'))}>
+              <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(Math.round(target.amount / 2)))}>
                 La moitié · {formatCents(Math.round(target.amount / 2))}
               </button>
-              <button type="button" className={layout.chip} onClick={() => setPromise((target.amount / 100).toLocaleString('fr-FR'))}>
+              <button type="button" className={layout.chip} onClick={() => setPromise(typedAmount(target.amount))}>
                 Totalité · {formatCents(target.amount)}
               </button>
             </div>

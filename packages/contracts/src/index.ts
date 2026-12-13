@@ -1,5 +1,6 @@
 export * from './money';
 export * from './roles';
+export * from './permissions';
 export * from './display';
 export * from './calls';
 export * from './debtorAccess';
@@ -41,5 +42,6 @@ export * from './legal';
 export * from './requests';
 export * from './limits';
 export * from './exports';
+export * from './xlsx';
 export * from './people';
 export * from './transferQr';

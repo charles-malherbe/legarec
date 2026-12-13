@@ -1,4 +1,4 @@
-import { exportFileName, formatCents, ROLE_LABELS, teamCsv, teamData, teamExportQuery, teamQuery } from '@legarec/contracts';
+import { formatCents, ROLE_LABELS, teamBlocks, teamData, teamExportQuery, teamQuery } from '@legarec/contracts';
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -7,7 +7,7 @@ import { Audit } from '../../platform/audit/audit';
 import { Database } from '../../platform/database/database';
 import { forbidden } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
-import { csvFile } from '../../platform/http/csv';
+import { exportFile } from '../../platform/http/csv';
 import { SettingValues } from '../settings/values';
 
 type Data = z.infer<typeof teamData>;
@@ -57,11 +57,11 @@ export class TeamController {
 
   /** The activity of the screen for the same period: a CSV, written in the audit log. */
   @Get('export')
-  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
-  async export(@Query({ schema: teamExportQuery }) { period }: z.infer<typeof teamExportQuery>) {
+  @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
+  async export(@Query({ schema: teamExportQuery }) { period, format }: z.infer<typeof teamExportQuery>) {
     const data = await this.activity(period);
     await this.audit.log({ action: 'TEAM_EXPORTED', params: { count: data.agents.length } });
-    return csvFile(teamCsv(data), exportFileName('equipe', dayOf(new Date())));
+    return exportFile(teamBlocks(data), 'equipe', dayOf(new Date()), format);
   }
 
   private async activity(period: z.infer<typeof teamQuery>['period']): Promise<Data> {

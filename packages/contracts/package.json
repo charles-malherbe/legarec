@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "fflate": "0.8.3",
     "handlebars": "4.7.10",
     "libphonenumber-js": "1.13.17",
     "zod": "4.6.7"

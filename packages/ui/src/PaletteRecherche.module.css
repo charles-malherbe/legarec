@@ -1,20 +1,44 @@
+/* The window of the search. The page behind is neither darkened nor blurred (HANDOFF.md, « Recherche globale »): the
+   window carries its own border and shadow. */
 .searchModal {
+  display: flex;
+  flex-direction: column;
+  /* As tall as its results need, up to the room left on the screen under the offset of its top (13/12/2026); in rem,
+     as its width, so that a larger text shows as many results. */
+  max-height: min(36rem, calc(100dvh - 2 * var(--modal-y-offset, 12vh)));
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   box-shadow: var(--shadow-lg);
 }
+.command {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+}
 .commandHead {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-  padding: 0 var(--sp-3h);
+  padding: 0 var(--sp-2) 0 var(--sp-3h);
   border-bottom: 1px solid var(--border);
   color: var(--text-3);
 }
-.commandInput {
-  width: 100%;
+/* The strong focus ring of the field stays inside the window instead of being cut by its edge. */
+:root[data-strong-focus='true'] .commandHead {
+  padding-block: var(--sp-2);
+}
+.commandField {
   flex: 1;
+  min-width: 0;
+}
+.commandInput {
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   height: var(--control-lg);
   border: 0;
@@ -24,61 +48,156 @@
   font-size: var(--fs-base);
   color: var(--text);
 }
+.commandInput::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+/* In place of the magnifier while the API is asked. */
+.spinner {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border-radius: var(--r-full);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* « Fermer »: on a phone only, where the window takes the whole screen. */
+.close {
+  display: none;
+}
+
+/* The results scroll by themselves, under the field; the title of their group stays at the top of the list. */
 .commandList {
-  max-height: 420px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--sp-1);
+  overscroll-behavior: contain;
+  padding: 0 var(--sp-1) var(--sp-1);
+}
+.commandList[hidden] {
+  display: none;
 }
 .commandHeading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  background: var(--surface);
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--text-3);
 }
 .commandItem {
-  width: 100%;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
   box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-md);
   display: flex;
   align-items: center;
   gap: var(--sp-2h);
   padding: var(--sp-1h) var(--sp-2);
+  border: 0;
   border-radius: var(--r-sm);
-  min-height: 40px;
-  cursor: pointer;
+  background: none;
+  font: inherit;
   font-size: var(--fs-base);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
 }
+/* The result chosen, by the arrows or the mouse: a tinted row and a bar on its left, as clear in both themes. */
 .commandItem[data-selected] {
-  background: var(--surface-3);
+  background: var(--bleu-pale);
+  box-shadow: inset 3px 0 0 var(--marine-text);
 }
 .hitBadge {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: var(--r-sm);
+  flex: none;
+  width: var(--control-xs);
+  height: var(--control-xs);
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: var(--r-sm);
   font-size: var(--fs-xs);
   font-weight: 700;
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
+/* The colours of the mockup (Topbar.dc.html): a debtor blue, a creditor dark, an invoice, a page and the rest grey. */
+.hitBadge[data-kind='creditor'] {
+  background: var(--solid-neutral);
+  color: var(--on-primary);
+}
+.hitBadge:is([data-kind='invoice'], [data-kind='page'], [data-kind='action'], [data-kind='setting'], [data-kind='help']) {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.commandItem[data-selected] .hitBadge:not([data-kind='creditor']) {
+  background: var(--surface);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+/* Nothing is cut: a long name or reference goes on to the next line. */
+.title {
+  overflow-wrap: anywhere;
+}
+.hint {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.commandItem[data-selected] .hint {
+  color: var(--text-2);
+}
+/* The words typed, in the title and the line under it. */
+.match {
+  background: none;
+  color: var(--text);
+  font-weight: 700;
+}
+
 .commandEmpty {
   margin: 0;
   padding: var(--sp-6) var(--sp-3);
   text-align: center;
   color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.commandEmpty:has(+ .emptyAction) {
+  padding-bottom: var(--sp-3);
+}
+.emptyAction {
+  display: flex;
+  justify-content: center;
+  padding: 0 var(--sp-3) var(--sp-5);
+}
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .commandFoot {
+  flex: none;
   display: flex;
-  gap: var(--sp-3);
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
-  border-top: 1px solid var(--surface-3);
+  border-top: 1px solid var(--border);
   font-size: var(--fs-xs);
   color: var(--text-3);
 }
@@ -92,25 +211,23 @@
   padding: 1px var(--sp-1);
   background: var(--surface-2);
 }
-.grow {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0h);
-}
 
-.hint {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-.commandField {
-  flex: 1;
-  min-width: 0;
-}
-.commandEmpty[hidden] {
-  display: none;
-}
-.command {
-  padding: 0;
+/* A phone, or a large text on a small screen: the whole screen, « Fermer » beside the field, no keys to read. */
+@media (max-width: 767px) {
+  .inner {
+    padding: 0;
+  }
+  .searchModal {
+    flex: 0 0 100%;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .close {
+    display: flex;
+  }
+  .commandFoot {
+    display: none;
+  }
 }

@@ -8,8 +8,8 @@ import {
   creditorRequestCancel,
   todayInParis,
   type CreditorRequestItem,
-  caseExchangesCsv,
-  casesCsv,
+  caseExchangesBlocks,
+  casesBlocks,
   exchangeKindOf,
   type CaseExchangeItem,
   allocatePayment,
@@ -51,7 +51,7 @@ import {
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
-import { csvFile, done, forbidden, guarded, notFound, readsCases } from '../http';
+import { exportResponse, done, forbidden, guarded, notFound, readsCases } from '../http';
 import { creditorFacts } from './creditorFacts';
 import { documentCountOf } from './documents';
 import { addGdprRequest, contactCap, editsTechnical, emailChecksMonthly, relancesText, serviceReady } from './settings';
@@ -1286,8 +1286,8 @@ export const caseHandlers = [
     guarded<Info>(readsCases, async ({ request }, session) => {
       const { query } = (await request.json()) as { query: string };
       const items = exchangesFound(session, new URL(request.url).searchParams, query);
-      audit(session, `Export CSV des échanges des débiteurs : ${items.length} échanges`);
-      return csvFile(caseExchangesCsv(items), 'echanges');
+      audit(session, `Export des échanges des débiteurs : ${items.length} échanges`);
+      return exportResponse(caseExchangesBlocks(items), 'echanges', request);
     }),
   ),
   http.post(
@@ -1295,8 +1295,8 @@ export const caseHandlers = [
     guarded<Info>(readsCases, async ({ request }, session) => {
       const { query } = (await request.json()) as { query: string };
       const { list } = found(session, new URL(request.url).searchParams, query);
-      audit(session, `Export CSV des débiteurs : ${list.length} dossiers`);
-      return csvFile(casesCsv(list.map((item) => toItem(item, session))), 'debiteurs');
+      audit(session, `Export des débiteurs : ${list.length} dossiers`);
+      return exportResponse(casesBlocks(list.map((item) => toItem(item, session))), 'debiteurs', request);
     }),
   ),
   http.post(

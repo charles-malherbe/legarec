@@ -215,7 +215,7 @@ it('draws in « Virement » the transfer QR code of the balance, once the bank d
   server.use(http.get('/api/debtor/cases/c1', () => HttpResponse.json({ ...seeded, payment: { ...seeded.payment, ...TYPED } })));
   try {
     open('/espace/payer', 'durand');
-    const qr = await screen.findByRole('img', { name: /^QR code de virement : 5\s320,00\s€ à LEGAREC – compte dédié, référence LGR-2026-00181$/u });
+    const qr = await screen.findByRole('img', { name: /^QR code de virement : 5\s320\.00\s€ à LEGAREC – compte dédié, référence LGR-2026-00181$/u });
     // What a banking app reads: the account of the firm, the balance and the reference of the case, nothing else.
     const epc = ['BCD', '002', '1', 'SCT', 'AGRIFRPP', 'LEGAREC – compte dédié', 'FR7630006000011234567890189', 'EUR5320.00', '', '', 'LGR-2026-00181'];
     const drawn = decodeURIComponent(qr.getAttribute('src')!.replace(/^data:image\/svg\+xml;charset=utf-8,/u, ''));
@@ -271,7 +271,7 @@ it('switches between the files of a debtor and shows the plan', async () => {
 it('signs the proposed plan with a one-time code, its name and a confirmation, as it was shown (question 449)', async () => {
   open('/espace/echeancier', 'meunier');
   expect(await screen.findByRole('heading', { name: 'Échéancier proposé' })).toBeVisible();
-  expect(screen.getByText(/régler 840,00 € en 3 mensualités/)).toBeVisible();
+  expect(screen.getByText(/régler 840\.00 € en 3 mensualités/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Accepter cet échéancier' })).toBeNull();
   // No code yet: nothing to sign.
   expect(screen.getByRole('button', { name: 'Signer l’échéancier' })).toBeDisabled();

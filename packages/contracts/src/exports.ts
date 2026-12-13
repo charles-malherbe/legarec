@@ -6,6 +6,7 @@ import type { Dashboard } from './dashboard';
 import { dashboardQuery } from './dashboard';
 import { reportsQuery, teamQuery, type reportsData, type teamData } from './steering';
 import { formatDateTime } from './format';
+import { toXlsx, XLSX_TYPE } from './xlsx';
 import { AI_DECISION_LABELS, AI_FEATURE_LABELS, AI_OUTCOME_LABELS, type AiJournalEntry } from './settings';
 
 /**
@@ -18,7 +19,7 @@ export const CSV_TYPE = 'text/csv; charset=utf-8';
 type Cell = string | number | null;
 /** Byte order mark: tells the spreadsheet the file is in UTF-8. */
 const BOM = String.fromCharCode(0xfeff);
-interface Block {
+export interface Block {
   title?: string;
   header: string[];
   rows: Cell[][];
@@ -50,23 +51,43 @@ export function toCsv(blocks: Block[]): string {
 }
 
 /** Neutral names: the list and the day, never a name, a number or a code. */
-export const exportFileName = (list: 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'rapports' | 'equipe' | 'journal-ia', day: string): string =>
-  `${list}-${day}.csv`;
+export type ExportList = 'tableau-de-bord' | 'debiteurs' | 'echanges' | 'rapports' | 'equipe' | 'journal-ia';
+/** The format of an export (13/12/2026): Excel by default, the CSV for whoever asks for it. */
+export const exportFormat = z.enum(['xlsx', 'csv']).catch('xlsx').default('xlsx');
+export type ExportFormat = z.infer<typeof exportFormat>;
+export const exportFileName = (list: ExportList, day: string, format: ExportFormat = 'csv'): string => `${list}-${day}.${format}`;
+
+/** The name of the sheet of the Excel file: the list, as the menu names it. */
+const SHEETS: Record<ExportList, string> = {
+  'tableau-de-bord': 'Tableau de bord',
+  debiteurs: 'Débiteurs',
+  echanges: 'Échanges',
+  rapports: 'Rapports',
+  equipe: 'Équipe',
+  'journal-ia': 'Journal de l’IA',
+};
+/** The file of an export, in its format: the bytes, their type and a neutral name. */
+export function exportOf(blocks: Block[], list: ExportList, day: string, format: ExportFormat): { bytes: Uint8Array; type: string; name: string } {
+  const name = exportFileName(list, day, format);
+  if (format === 'xlsx') return { bytes: toXlsx(blocks, SHEETS[list]), type: XLSX_TYPE, name };
+  return { bytes: new TextEncoder().encode(toCsv(blocks)), type: CSV_TYPE, name };
+}
 
 // Queries of the exports: those of the lists, plus the period the screen shows.
 export const dashboardPeriod = z.enum(['week', 'month', 'year']);
-export const dashboardExportQuery = dashboardQuery.extend({ period: dashboardPeriod.catch('month').default('month') });
+export const dashboardExportQuery = dashboardQuery.extend({ period: dashboardPeriod.catch('month').default('month'), format: exportFormat });
 export const reportsPeriod = z.enum(['month', 'quarter', 'year']);
-export const reportsExportQuery = reportsQuery.extend({ period: reportsPeriod.default('year') });
-export const casesExportQuery = caseSearchQuery;
+export const reportsExportQuery = reportsQuery.extend({ period: reportsPeriod.default('year'), format: exportFormat });
+export const casesExportQuery = caseSearchQuery.extend({ format: exportFormat });
 /** The whole list of the exchanges as the screen filters it (10/12/2026): its pages aside. */
-export const caseExchangesExportQuery = caseExchangesQuery.omit({ page: true, size: true });
-export const teamExportQuery = teamQuery;
+export const caseExchangesExportQuery = caseExchangesQuery.omit({ page: true, size: true }).extend({ format: exportFormat });
+export const teamExportQuery = teamQuery.extend({ format: exportFormat });
+export const aiJournalExportQuery = z.object({ format: exportFormat });
 
 const DASHBOARD_PERIODS: Record<z.infer<typeof dashboardPeriod>, string> = { week: 'cette semaine', month: 'ce mois', year: 'cette année' };
-export function dashboardCsv(data: Dashboard, period: z.infer<typeof dashboardPeriod>): string {
+export function dashboardBlocks(data: Dashboard, period: z.infer<typeof dashboardPeriod>): Block[] {
   const current = data.periods[period];
-  return toCsv([
+  return [
     {
       title: 'Indicateurs clés',
       header: ['Indicateur', 'Valeur'],
@@ -111,11 +132,12 @@ export function dashboardCsv(data: Dashboard, period: z.infer<typeof dashboardPe
       header: ['Mois', 'Montant (€)'],
       rows: data.months.map((item) => [item.label, csvAmount(item.amount)]),
     },
-  ]);
+  ];
 }
+export const dashboardCsv = (data: Dashboard, period: z.infer<typeof dashboardPeriod>): string => toCsv(dashboardBlocks(data, period));
 
-export function casesCsv(items: CaseListItem[]): string {
-  return toCsv([
+export function casesBlocks(items: CaseListItem[]): Block[] {
+  return [
     {
       header: [
         'Référence',
@@ -144,13 +166,14 @@ export function casesCsv(items: CaseListItem[]): string {
         item.officer ?? 'Non attribué',
       ]),
     },
-  ]);
+  ];
 }
+export const casesCsv = (items: CaseListItem[]): string => toCsv(casesBlocks(items));
 
 const REPORT_PERIODS: Record<z.infer<typeof reportsPeriod>, string> = { month: 'Mois', quarter: 'Trimestre', year: 'Année' };
-export function reportsCsv(data: z.infer<typeof reportsData>, period: z.infer<typeof reportsPeriod>): string {
+export function reportsBlocks(data: z.infer<typeof reportsData>, period: z.infer<typeof reportsPeriod>): Block[] {
   const current = data.periods[period];
-  return toCsv([
+  return [
     {
       title: `${REPORT_PERIODS[period]} · ${current.text}`,
       header: ['Indicateur', 'Valeur', 'Évolution'],
@@ -200,14 +223,15 @@ export function reportsCsv(data: z.infer<typeof reportsData>, period: z.infer<ty
         ];
       }),
     },
-  ]);
+  ];
 }
+export const reportsCsv = (data: z.infer<typeof reportsData>, period: z.infer<typeof reportsPeriod>): string => toCsv(reportsBlocks(data, period));
 
-export function teamCsv(data: z.infer<typeof teamData>): string {
+export function teamBlocks(data: z.infer<typeof teamData>): Block[] {
   // Presence and calls come from the telephony: without it, the file holds none of them. Promises are read by Legarec.
   const calls = data.telephony === true;
   const promises = calls || data.promises === true;
-  return toCsv([
+  return [
     {
       header: [
         'Collaborateur',
@@ -228,8 +252,9 @@ export function teamCsv(data: z.infer<typeof teamData>): string {
         ...(promises ? [item.promises, csvAmount(item.promisedAmount)] : []),
       ]),
     },
-  ]);
+  ];
 }
+export const teamCsv = (data: z.infer<typeof teamData>): string => toCsv(teamBlocks(data));
 
 /** A cost in millionths of a euro, in euros with a decimal comma and every digit: `0,001250`. */
 const csvMicroEuros = (micro: number): string => (micro / 1_000_000).toFixed(6).replace('.', ',');
@@ -239,8 +264,8 @@ const csvMicroEuros = (micro: number): string => (micro / 1_000_000).toFixed(6).
  * Developer (07/12/2026, question 178): the columns of the screen, never the suggestion nor the text sent, and the
  * reference of a case only for whoever may read it.
  */
-export function aiJournalCsv(items: readonly AiJournalEntry[]): string {
-  return toCsv([
+export function aiJournalBlocks(items: readonly AiJournalEntry[]): Block[] {
+  return [
     {
       header: ['Date', 'Fonction', 'Dossier', 'Collaborateur', 'Résultat', 'Décision', 'Entrée envoyée', 'Modèle', 'Version du prompt', 'Jetons', 'Coût (€)'],
       rows: items.map((item) => [
@@ -258,12 +283,13 @@ export function aiJournalCsv(items: readonly AiJournalEntry[]): string {
         csvMicroEuros(item.costMicro),
       ]),
     },
-  ]);
+  ];
 }
+export const aiJournalCsv = (items: readonly AiJournalEntry[]): string => toCsv(aiJournalBlocks(items));
 
 /** « Échanges » of Débiteurs (10/12/2026): what the list shows, line by line. */
-export function caseExchangesCsv(items: CaseExchangeItem[]): string {
-  return toCsv([
+export function caseExchangesBlocks(items: CaseExchangeItem[]): Block[] {
+  return [
     {
       header: ['Date', 'Référence', 'Débiteur', 'Créancier', 'Canal', 'Sens', 'Objet ou extrait', 'Auteur', 'État', 'N° de suivi La Poste', 'Détail'],
       rows: items.map((item) => [
@@ -280,5 +306,6 @@ export function caseExchangesCsv(items: CaseExchangeItem[]): string {
         item.text,
       ]),
     },
-  ]);
+  ];
 }
+export const caseExchangesCsv = (items: CaseExchangeItem[]): string => toCsv(caseExchangesBlocks(items));

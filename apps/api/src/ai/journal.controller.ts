@@ -1,4 +1,4 @@
-import { AI_JOURNAL_PAGE, aiJournal, aiJournalCsv, aiJournalQuery, exportFileName } from '@legarec/contracts';
+import { AI_JOURNAL_PAGE, aiJournal, aiJournalBlocks, aiJournalExportQuery, aiJournalQuery } from '@legarec/contracts';
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -6,7 +6,7 @@ import { Staff } from '../platform/access/access';
 import { Audit } from '../platform/audit/audit';
 import { Database } from '../platform/database/database';
 import { dayOf } from '../platform/format';
-import { csvFile } from '../platform/http/csv';
+import { exportFile } from '../platform/http/csv';
 
 interface Line {
   id: string;
@@ -88,10 +88,10 @@ export class AiJournalController {
 
   /** Every line the journal keeps, as a CSV under a neutral name, written in the audit log with their number alone. */
   @Get('journal/export')
-  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
-  async export() {
+  @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
+  async export(@Query({ schema: aiJournalExportQuery }) { format }: z.infer<typeof aiJournalExportQuery>) {
     const lines = await this.database.tx.$queryRaw<Line[]>`SELECT * FROM app.ai_journal_export()`;
     await this.audit.log({ action: 'AI_JOURNAL_EXPORTED', params: { count: lines.length } });
-    return csvFile(aiJournalCsv(lines.map(itemOf)), exportFileName('journal-ia', dayOf(new Date())));
+    return exportFile(aiJournalBlocks(lines.map(itemOf)), 'journal-ia', dayOf(new Date()), format);
   }
 }

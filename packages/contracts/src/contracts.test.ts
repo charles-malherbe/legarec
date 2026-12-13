@@ -9,6 +9,7 @@ import {
   canActOnCase,
   canReadCase,
   formatCents,
+  formatEuros,
   isValidSiret,
   measureSms,
   parseCents,
@@ -21,11 +22,20 @@ import {
 describe('money', () => {
   it('formats and parses French amounts in cents', () => {
     expect(formatCents(4820000).replace(/[\u00a0\u202f]/g, ' ')).toBe('48 200 €');
-    expect(formatCents(125050).replace(/[\u00a0\u202f]/g, ' ')).toBe('1 250,50 €');
+    // A decimal point before the cents (13/12/2026), the groups of digits as in fr-FR.
+    expect(formatCents(125050).replace(/[\u00a0\u202f]/g, ' ')).toBe('1 250.50 €');
+    expect(formatCents(1354725)).toBe('13\u202f547.25\u00a0€');
+    expect(formatCents(-1354725).replace(/[\u00a0\u202f]/g, ' ')).toBe('-13 547.25 €');
+    expect(formatCents(4820000, { decimals: 'always' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('48 200.00 €');
     // The key figures of a page: to the nearest euro (03/12/2026).
     expect(formatCents(125050, { decimals: 'never' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('1 251 €');
     expect(formatCents(4820000, { decimals: 'never' }).replace(/[\u00a0\u202f]/g, ' ')).toBe('48 200 €');
+    expect(formatEuros(0.0042, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).replace(/[\u00a0\u202f]/g, ' ')).toBe('0.0042 €');
+    // Typed with a point or a comma, both read.
     expect(parseCents('1 250,5 €')).toBe(125050);
+    expect(parseCents('1 250,50')).toBe(125050);
+    expect(parseCents('1250.5')).toBe(125050);
+    expect(parseCents('13\u202f547.25\u00a0€')).toBe(1354725);
     expect(parseCents('abc')).toBeNull();
   });
   it('applies a partial payment to interest first', () => {

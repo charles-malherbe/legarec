@@ -20,7 +20,7 @@ const fillFirm = () => {
   setFirmText('vat', 'FR44732829007');
   setFirmText('rcs', 'SAS au capital de 10 000 €, RCS Paris 732 829 007');
 };
-const commission = 'À créditer, Commission · 8 % de 54 590,00 € encaissés en octobre 2026';
+const commission = 'À créditer, Commission · 8 % de 54 590.00 € encaissés en octobre 2026';
 /** Facturation › « Avoir » on an invoice of the list. */
 const creditFrom = async (number: string) => {
   await userEvent.click(await screen.findByRole('button', { name: `Avoir sur ${number}` }));
@@ -38,7 +38,7 @@ describe('credit notes', () => {
     await userEvent.type(amount, '5000');
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     // What is typed is checked before anything is sent.
-    expect(screen.getByText(/Au plus 4.367,20.€ HT : ce qui reste facturé sur cette ligne\./u)).toBeVisible();
+    expect(screen.getByText(/Au plus 4.367\.20.€ HT : ce qui reste facturé sur cette ligne\./u)).toBeVisible();
     expect(screen.getByText('Indiquez le motif : il est imprimé sur l’avoir.')).toBeVisible();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     await userEvent.clear(amount);
@@ -53,7 +53,7 @@ describe('credit notes', () => {
     expect(dialog.getByText('Émettre l’avoir sur FA-2026-0116 ?')).toBeVisible();
     expect(dialog.getByText('AV-2026-0002 (numéro provisoire)')).toBeVisible();
     expect(dialog.getByText('Marie DUBREUIL, Directeur')).toBeVisible();
-    expect(dialog.getByText(/^250,56.€$/u)).toBeVisible();
+    expect(dialog.getByText(/^250\.56.€$/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre l’avoir' }));
     expect(await screen.findByText('Avoir AV-2026-0002 émis.')).toBeVisible();
     // The list « Avoirs » opens on it; the invoice itself is unchanged, its status derived.
@@ -73,7 +73,7 @@ describe('credit notes', () => {
     expect(screen.getByText('Déduit de la facture')).toBeVisible();
     expect(screen.queryByRole('radio', { name: /Virement/u })).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: /Avoir total/u }));
-    expect(screen.getByLabelText('À créditer, Refacturation de frais de procédure')).toHaveValue('1070,00');
+    expect(screen.getByLabelText('À créditer, Refacturation de frais de procédure')).toHaveValue('1070.00');
     await userEvent.type(screen.getByLabelText(/5\. Motif/u), 'Frais facturés deux fois');
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     const dialog = await inDialog();

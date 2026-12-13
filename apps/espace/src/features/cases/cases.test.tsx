@@ -259,7 +259,7 @@ describe('case file', () => {
     await userEvent.type(screen.getByLabelText(/Banque/), 'Banque test');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(dialog).toHaveTextContent(/1\s500,50\s€/);
+    expect(dialog).toHaveTextContent(/1\s500\.50\s€/);
     await confirmWith('Enregistrer le paiement');
     await userEvent.click(await screen.findByRole('tab', { name: /Factures/ }));
     const row = (await screen.findByText('1234567 · Banque test')).closest('tr')!;

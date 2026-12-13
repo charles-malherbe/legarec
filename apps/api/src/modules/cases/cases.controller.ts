@@ -9,7 +9,7 @@ import {
   caseList,
   caseOpened,
   caseSearchQuery,
-  exportFileName,
+  casesExportQuery,
   reminderPreview,
   REQUEST_BODIES,
   sendingOutcome,
@@ -20,7 +20,7 @@ import type { z } from 'zod';
 import { ActsOnCases, Staff, StaffOrDelegate } from '../../platform/access/access';
 import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
-import { csvFile } from '../../platform/http/csv';
+import { exportFile } from '../../platform/http/csv';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { AccessCodes } from '../debtor-access/access-codes';
@@ -69,12 +69,12 @@ export class CasesController {
   @Post('export')
   @WithCases()
   @HttpCode(200)
-  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
+  @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
   async export(
     @Body({ schema: bodies['POST /cases/export'] }) { query }: In<'POST /cases/export'>,
-    @Query({ schema: caseSearchQuery }) filters: z.infer<typeof caseSearchQuery>,
+    @Query({ schema: casesExportQuery }) filters: z.infer<typeof casesExportQuery>,
   ) {
-    return csvFile(await this.cases.export(query, filters), exportFileName('debiteurs', dayOf(new Date())));
+    return exportFile(await this.cases.export(query, filters), 'debiteurs', dayOf(new Date()), filters.format);
   }
 
   /**
@@ -96,12 +96,12 @@ export class CasesController {
   @Post('exchanges/export')
   @WithCases()
   @HttpCode(200)
-  @ApiOkResponse({ description: 'Fichier CSV, sous un nom neutre.' })
+  @ApiOkResponse({ description: 'Fichier Excel (ou CSV avec format=csv), sous un nom neutre.' })
   async exportExchanges(
     @Body({ schema: bodies['POST /cases/exchanges/export'] }) { query }: In<'POST /cases/exchanges/export'>,
     @Query({ schema: caseExchangesExportQuery }) filters: z.infer<typeof caseExchangesExportQuery>,
   ) {
-    return csvFile(await this.exchanges.export(query, filters), exportFileName('echanges', dayOf(new Date())));
+    return exportFile(await this.exchanges.export(query, filters), 'echanges', dayOf(new Date()), filters.format);
   }
 
   @Get('choices')

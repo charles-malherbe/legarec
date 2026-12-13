@@ -4,7 +4,11 @@ import { bypass, http, passthrough } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { ACCOUNTS } from './accounts';
 import { handlers } from './handlers';
-import { setAccount } from './state';
+import { setAccount, state } from './state';
+
+/** Demonstration only: every account has a code of the lock screen, so that « Verrouiller » shows the screen. */
+export const DEMO_UNLOCK_CODE = '2580';
+for (const account of ACCOUNTS) state.unlockCodes.set(account.userId, DEMO_UNLOCK_CODE);
 
 /** Routes of `VITE_API`: answered by the API of this machine. The others stay simulated, for the same person. */
 const real = http.all('/api/*', async ({ request }) => {

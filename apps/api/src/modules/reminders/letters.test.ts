@@ -230,10 +230,10 @@ describe('a registered letter from a case (question 210)', () => {
     expect(text).toContain('Pour le cabinet');
     expect(text).toContain('Service recouvrement');
     expect(text).toMatch(
-      /Détail de la créance N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+,\d{2}\s€/u,
+      /Détail de la créance N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+\.\d{2}\s€/u,
     );
     expect(text).not.toMatch(/carte bancaire|par carte/iu);
-    expect(page).toMatch(/18\s600,00\s€/u);
+    expect(page).toMatch(/18\s600\.00\s€/u);
     expect(page).toContain('14 avenue des Tilleuls<br>');
     expect(page).toContain('69003 Lyon');
     expect(page).toContain("article L111-8 du Code des procédures civiles d'exécution");
@@ -247,7 +247,7 @@ describe('a registered letter from a case (question 210)', () => {
     worker.letterPages.splice(0);
     expect((await letter(found.id)).status).toBe(204);
     await worker.run();
-    // The friendly reminder asks the principal, 18 600,00 €: the QR code asks the same, to the dedicated account.
+    // The friendly reminder asks the principal, 18 600.00 €: the QR code asks the same, to the dedicated account.
     const page = worker.letterPages.splice(0).at(-1)!;
     expect(page).toContain(await transferQrOf(found.id, 'EUR18600.00'));
     expect(page).toContain('Ou scannez le code ci-contre');
@@ -521,8 +521,8 @@ describe('Rédiger un courrier (question 210)', () => {
     await worker.run();
     expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', template: 'PAYMENT_PLAN', status: 'SENT' }]);
     const page = worker.letterPages.at(-1)!.replace(/\s/gu, ' ');
-    expect(page).toContain('3 mensualités de 6 200,00');
-    expect(page).toContain('18 600,00');
+    expect(page).toContain('3 mensualités de 6 200.00');
+    expect(page).toContain('18 600.00');
     // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
     expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([

@@ -171,19 +171,44 @@
 .error {
   text-align: start;
 }
-.other {
-  display: flex;
-  flex-direction: column;
+/* Told before the first refusal; the refusal then says how many are left. */
+.hint {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--sp-1h);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--border);
+  margin: 0;
   font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--text-3);
 }
+.hint > :first-child {
+  flex: none;
+}
+/* « Code oublié ? » and its link, then « Se déconnecter », apart from the code. */
+.other {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-2);
+}
 .other p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: var(--sp-1);
   margin: 0;
+}
+/* Large text: the link wraps under « Code oublié ? », centred as the rest of the card. */
+.other p > button[data-variant] {
+  max-width: 100%;
+  text-align: center;
 }
 /* Phone: the card starts under the brand, so that the field stays in view above the keyboard. */
 @media (max-width: 767px) {

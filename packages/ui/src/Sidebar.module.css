@@ -58,7 +58,7 @@
   width: 68px;
 }
 /* From 150 % of text, the menu widens with it (DECISIONS.md, 04/12/2026). */
-:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .nav:not([data-collapsed]) {
+:global(:root[data-text-size='150']) .nav:not([data-collapsed]) {
   width: 19.5rem;
 }
 .head {
