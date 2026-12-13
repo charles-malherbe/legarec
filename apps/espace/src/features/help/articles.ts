@@ -2646,7 +2646,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ».',
+              'Une suggestion est toujours marquée « Proposé par l’IA, à vérifier », avec « Appliquer », « Ignorer » ou « Annuler ». Elle s’affiche dans un encadré violet, à filet épais sur la gauche, sous une étincelle ; la mention ferme l’encadré, sous un trait.',
               'Aucun envoi, échéancier, procédure ou enregistrement ne part sans le clic d’un collaborateur.',
               'Pas de décision automatique sur les débiteurs.',
               'IBAN, données bancaires, pièces d’identité et codes d’accès sont masqués avant envoi à l’IA.',
