@@ -7065,6 +7065,17 @@ export interface operations {
                             }[];
                         }[];
                         total: number;
+                        run: {
+                            /** @enum {string} */
+                            state: "ASKED" | "RUNNING" | "DONE" | "FAILED" | "STALLED";
+                            since: string;
+                            askedAt: string;
+                            finishedAt: string | null;
+                            read: number;
+                            added: number;
+                            matched: number;
+                            failure: string | null;
+                        } | null;
                     };
                 };
             };

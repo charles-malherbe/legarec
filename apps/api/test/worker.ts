@@ -152,6 +152,8 @@ export function startMailWorker(
     proofs: proofDownloader,
     storage: storageFor(test.config),
     real: () => realLetters,
+    // The letters in « Production » only run in production: a test of one stands for production too.
+    production: production || realLetters,
     logger,
     ...(now ? { now } : {}),
   };
@@ -188,8 +190,9 @@ export function startMailWorker(
    */
   const checks = { setup: { real: Boolean(hunter), active: true, monthly: 100, automatic: true } as EmailChecksSetup, simulated: new SimulatedVerifier() };
   const handlers = {
-    // « Importer depuis MySendingBox »: `letters` stands for MySendingBox with the letters in « Production » (`realLetters`).
-    letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(now), real: () => realLetters, logger }),
+    // « Importer depuis MySendingBox »: `letters` stands for MySendingBox in production (`production`, or the letters in
+    // « Production », `realLetters`), whatever the mode of the letters (13/12/2026).
+    letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(now), production: production || realLetters, logger }),
     sms: smsJobs({
       vault,
       real: () => false,

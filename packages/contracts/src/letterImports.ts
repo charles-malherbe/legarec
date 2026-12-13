@@ -48,11 +48,34 @@ export const letterImportItem = z.object({
   suggestions: z.array(letterImportCase).max(LETTER_IMPORT_SUGGESTIONS),
 });
 export type LetterImportItem = z.infer<typeof letterImportItem>;
-/** « Courriers importés à rattacher »: those waiting for a person, the most recent first. */
+/**
+ * Where an import stands (13/12/2026): asked, running, done, failed, or stalled (asked or running for over an hour: the
+ * worker stopped meanwhile).
+ */
+export const LETTER_IMPORT_RUN_STATES = ['ASKED', 'RUNNING', 'DONE', 'FAILED', 'STALLED'] as const;
+export const letterImportRun = z.object({
+  state: z.enum(LETTER_IMPORT_RUN_STATES),
+  /** Letters sent from « 13/12/2025 ». */
+  since: z.string(),
+  /** Asked « 13/12/2026 à 23:05 ». */
+  askedAt: z.string(),
+  /** Ended « 13/12/2026 à 23:07 », once done or failed. */
+  finishedAt: z.string().nullable(),
+  /** Letters read at MySendingBox (on paper, not sent by Legarec), new ones among them, matched by the import itself. */
+  read: z.number().int().nonnegative(),
+  added: z.number().int().nonnegative(),
+  matched: z.number().int().nonnegative(),
+  /** Why it failed: `NO_PROVIDER_KEY`, `PROVIDER_KEY_REFUSED`, `PROVIDER_BUSY`, `PROVIDER_UNREACHABLE`, `PROVIDER_FAILED`… */
+  failure: z.string().max(40).nullable(),
+});
+export type LetterImportRun = z.infer<typeof letterImportRun>;
+/** « Courriers importés à rattacher »: those waiting for a person, the most recent first, and where the last import stands. */
 export const letterImports = z.object({
   items: z.array(letterImportItem),
   /** All those waiting, beyond the ones listed. */
   total: z.number().int(),
+  /** The last import asked, by anyone who may import; none yet: null. */
+  run: letterImportRun.nullable(),
 });
 export type LetterImports = z.infer<typeof letterImports>;
 

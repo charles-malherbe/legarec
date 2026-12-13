@@ -117,7 +117,16 @@ const bodacc = new BodaccClient((url, init) => fetch(url, { ...init, redirect: '
 // The proofs of MySendingBox, on its storage: the signed acknowledgment of a registered letter (question 316), no redirect.
 const proofs = new ProofDownloader((url, init) => fetch(url, { ...init, redirect: 'error' }));
 // What became of the letters: asked to MySendingBox when a webhook names one, and again by the clock.
-const letterTracking: LetterTracking = { vault, mysendingbox, laposte, proofs, storage, real: () => live().letters, logger };
+const letterTracking: LetterTracking = {
+  vault,
+  mysendingbox,
+  laposte,
+  proofs,
+  storage,
+  real: () => live().letters,
+  production: config.NODE_ENV === 'production',
+  logger,
+};
 // 3CX has no test mode: simulated outside production, whatever the vault holds (lot T), and in production until
 // Paramètres techniques › Téléphonie says « Production » (11/12/2026).
 const telephony: TelephonySetup = { vault, production: config.NODE_ENV === 'production', real: () => live().telephony };
@@ -159,8 +168,9 @@ const emailChecks: EmailCheckParts = {
 };
 const handlers: JobHandlers = {
   // « Importer depuis MySendingBox » (13/12/2026): the letters sent outside Legarec, read in the name of who asked, with the
-  // `live_` key only in « Production »; made up otherwise. Once each: a person asks again.
-  letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(), real: () => live().letters, logger }),
+  // `live_` key in production whatever the mode of the letters (reading sends nothing); made up otherwise. Once each: a
+  // person asks again.
+  letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(), production: config.NODE_ENV === 'production', logger }),
   // The answers of the collaborators by SMS: one try, never twice.
   sms: smsJobs(sms),
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.

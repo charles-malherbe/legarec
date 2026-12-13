@@ -1,4 +1,5 @@
 import {
+  canAccessTechnicalSettings,
   caseList,
   formatDate,
   LETTER_IMPORT_FIRST_DAY,
@@ -7,15 +8,17 @@ import {
   type CaseExchangeItem,
   type LetterImportCase,
   type LetterImportItem,
+  type LetterImportRun,
 } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
+import { useCurrentUser } from '../../app/session';
 import { CHANNEL } from '../cases/exchangeBadges';
 import css from './Documents.module.css';
 
@@ -23,6 +26,9 @@ import css from './Documents.module.css';
 export const IMPORT_FOLLOWED_MS = 3 * 60_000;
 const FOLLOW_EVERY_MS = 5_000;
 export const followEvery = (since: number | null) => () => (since !== null && Date.now() - since < IMPORT_FOLLOWED_MS ? FOLLOW_EVERY_MS : false);
+/** An import asked or running: the page reads it again until it ends. */
+const going = (run: LetterImportRun | null | undefined) => run?.state === 'ASKED' || run?.state === 'RUNNING';
+const IMPORTS_PATH = '/letters/imports';
 /** Twelve months back, by default: MySendingBox keeps the letters of the account for longer. */
 const yearBefore = (day: string) => `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`.replace(/-02-29$/u, '-02-28');
 const sentTo = (item: Pick<LetterImportItem, 'recipient'>) => item.recipient ?? 'destinataire non précisé';
@@ -36,6 +42,8 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const { data } = useApi(letterImports, IMPORTS_PATH);
+  const running = going(data?.run);
   const today = todayInParis();
   const [since, setSince] = useState(() => yearBefore(today));
   const error = !since
@@ -54,12 +62,13 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
         { k: 'Depuis le', v: formatDate(since) },
         { k: 'Courriers', v: 'Envoyés en production seulement : courriers simples et LRAR' },
         { k: 'Déjà dans Legarec', v: 'Jamais repris : ni ceux envoyés par Legarec, ni ceux déjà importés' },
+        { k: 'Clé utilisée', v: 'Clé de production de MySendingBox (Paramètres techniques › Secrets)' },
       ],
       onConfirm: async () => {
         await change('/letters/imports', { body: { since } });
         onAsked();
         onClose();
-        toast({ message: 'Import demandé : les courriers lus chez MySendingBox apparaissent sur cette page dans quelques minutes.' });
+        toast({ message: 'Import demandé : cette page dit où il en est, et les courriers lus chez MySendingBox y apparaissent au fur et à mesure.' });
       },
     });
   return (
@@ -73,8 +82,9 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
             <Champ label="Depuis le" type="date" required value={since} error={error} help="Courriers envoyés à partir de ce jour." onChange={setSince} />
           </div>
           <div className={layout.end}>
+            {running && <span className={layout.hint}>Un import est en cours : attendez qu’il se termine.</span>}
             <Bouton variant="secondary" label="Fermer" onPress={onClose} />
-            <Bouton label="Importer…" disabled={!!error} onPress={ask} />
+            <Bouton label="Importer…" disabled={!!error || running} onPress={ask} />
           </div>
         </div>
       </Carte>
@@ -87,8 +97,79 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
  * proposed (same postal code, the closest names), the search of another one, and « Ignorer ». Nothing when there is none.
  */
 export function PendingImports({ followedSince }: { followedSince: number | null }) {
-  const { data } = useApi(letterImports, '/letters/imports', { refetchInterval: followEvery(followedSince) });
-  if (!data || data.total === 0) return null;
+  const { data } = useApi(letterImports, IMPORTS_PATH, {
+    refetchInterval: (query) => (going(query.state.data?.run) ? FOLLOW_EVERY_MS : followEvery(followedSince)()),
+  });
+  if (!data) return null;
+  return (
+    <>
+      {data.run && <ImportStatus run={data.run} />}
+      {data.total > 0 && <PendingList data={data} />}
+    </>
+  );
+}
+
+const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
+/** Why an import failed, as the worker wrote its code: what to do next, never what MySendingBox answered. */
+const FAILURES: Record<string, string> = {
+  NO_PROVIDER_KEY:
+    'La clé de production de MySendingBox n’est pas saisie : le Directeur ou le Développeur l’ajoute dans Paramètres techniques › Secrets, puis relancez l’import.',
+  PROVIDER_KEY_REFUSED:
+    'MySendingBox a refusé la clé de production : le Directeur ou le Développeur la vérifie dans Paramètres techniques › Secrets, puis relancez l’import.',
+  PROVIDER_BUSY: 'MySendingBox reçoit trop de demandes : relancez l’import dans quelques minutes. Les courriers déjà lus restent.',
+};
+const KEY_FAILURES = new Set(['NO_PROVIDER_KEY', 'PROVIDER_KEY_REFUSED']);
+
+/**
+ * Where the last import stands (13/12/2026): asked or running, with what it read so far; done, with its counts; failed,
+ * with what to do; or stalled on the way. Read again every few seconds while it runs.
+ */
+export function ImportStatus({ run }: { run: LetterImportRun }) {
+  const technical = canAccessTechnicalSettings(useCurrentUser());
+  if (run.state === 'ASKED' || run.state === 'RUNNING')
+    return (
+      <Alerte
+        tone="info"
+        title="Import en cours"
+        text={`Courriers envoyés depuis le ${run.since}, demandé le ${run.askedAt} : ${
+          run.state === 'ASKED' ? 'MySendingBox est lu dans un instant.' : `${plural(run.read, 'courrier lu', 'courriers lus')} pour l’instant.`
+        }`}
+      />
+    );
+  if (run.state === 'STALLED')
+    return (
+      <Alerte
+        tone="warning"
+        title="L’import ne s’est pas terminé"
+        text={`Demandé le ${run.askedAt}, il s’est arrêté en route : relancez-le. Les courriers déjà lus restent.`}
+      />
+    );
+  if (run.state === 'FAILED') {
+    const key = KEY_FAILURES.has(run.failure ?? '');
+    return (
+      <Alerte
+        tone="danger"
+        title={`L’import du ${run.askedAt} n’a pas abouti`}
+        text={FAILURES[run.failure ?? ''] ?? 'MySendingBox n’a pas répondu comme prévu : relancez l’import plus tard. Les courriers déjà lus restent.'}
+        {...(key && technical ? { actionLabel: 'Ouvrir Secrets et clés', actionHref: '/parametres/techniques/secrets' } : {})}
+      />
+    );
+  }
+  const waiting = run.added - run.matched;
+  const text =
+    run.read === 0
+      ? `aucun courrier envoyé par MySendingBox en dehors de Legarec depuis le ${run.since}.`
+      : run.added === 0
+        ? `${plural(run.read, 'courrier lu', 'courriers lus')} depuis le ${run.since}, ${run.read > 1 ? 'tous déjà' : 'déjà'} dans Legarec.`
+        : `${plural(run.read, 'courrier lu', 'courriers lus')} depuis le ${run.since}, dont ${plural(run.added, 'nouveau', 'nouveaux')} : ${plural(
+            run.matched,
+            'rattaché seul à son dossier',
+            'rattachés seuls à leur dossier',
+          )}, ${waiting} à rattacher ci-dessous.`;
+  return <Alerte tone="success" title="Dernier import" text={`Le ${run.finishedAt ?? run.askedAt} : ${text}`} />;
+}
+
+function PendingList({ data }: { data: { items: LetterImportItem[]; total: number } }) {
   return (
     <Carte
       title={`Courriers importés à rattacher (${data.total})`}

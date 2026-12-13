@@ -45,6 +45,11 @@ export interface LetterTracking {
   /** « Production » in Paramètres techniques › Courriers (was MYSENDINGBOX_ENV): only live letters, with the live key; otherwise only test ones, with the test key. */
   real: () => boolean;
   /**
+   * `NODE_ENV=production`: a letter imported from MySendingBox (template IMPORTED) is a live one, followed with the live key
+   * whatever the mode of the letters (13/12/2026); outside production, none is real.
+   */
+  production: boolean;
+  /**
    * The proofs of MySendingBox (question 316): the signed acknowledgment of a registered letter posted for real, downloaded
    * once La Poste delivered it, then filed in the documents of its case. Never for a test letter.
    */
@@ -233,14 +238,17 @@ async function fileProof(asApplication: Run, parts: LetterTracking, sending: str
  */
 export async function refreshLetter(asApplication: Run, parts: LetterTracking, sending: string): Promise<boolean> {
   const { vault, mysendingbox, laposte, logger, now = () => new Date() } = parts;
-  const real = parts.real();
+  let real = parts.real();
   const known = await asApplication(async (tx) => {
     const [line] = await tx.$queryRaw<
-      { id: string; provider_ref: string; channel: string; tracking_number: string | null; acknowledged: boolean; posted: boolean }[]
+      { id: string; provider_ref: string; channel: string; tracking_number: string | null; acknowledged: boolean; posted: boolean; imported: boolean }[]
     >`
-      SELECT id, provider_ref, channel::text AS channel, tracking_number, acknowledgment_id IS NOT NULL AS acknowledged, filing_proof_id IS NOT NULL AS posted FROM sendings
+      SELECT id, provider_ref, channel::text AS channel, tracking_number, acknowledgment_id IS NOT NULL AS acknowledged, filing_proof_id IS NOT NULL AS posted,
+        template = 'IMPORTED' AS imported FROM sendings
       WHERE id = ${sending}::uuid AND channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL`;
     if (!line) return null;
+    // A letter imported from MySendingBox was posted for real: followed as such in production, whatever the mode of the letters.
+    if (line.imported) real = parts.production;
     const key = async (name: string) => {
       const [stored] = await tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.service_key(${name})`;
       return stored?.id && stored.value_cipher ? vault.open(stored.id, stored.value_cipher) : null;
@@ -306,7 +314,7 @@ export async function refreshLetter(asApplication: Run, parts: LetterTracking, s
  * The letters still on their way, asked again by the clock: a webhook may be lost, and MySendingBox gives up after eight.
  * Sent for real less than 60 days ago, neither delivered nor returned, or, posted for real, a registered letter delivered
  * whose signed acknowledgment is awaited (question 316), or one whose proof of posting is; the letters on their way first, then those asked the longest
- * ago, 50 at most.
+ * ago, 50 at most. A letter imported from MySendingBox was posted for real: in production, whatever the mode of the letters.
  */
 export async function sweepLetters(asApplication: Run, parts: LetterTracking): Promise<number> {
   const due = await asApplication(
@@ -315,9 +323,10 @@ export async function sweepLetters(asApplication: Run, parts: LetterTracking): P
       SELECT id::text AS id FROM sendings
       WHERE channel IN ('REGISTERED_LETTER', 'LETTER') AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL
         AND ((delivered_at IS NULL AND undelivered_at IS NULL)
-          OR (${parts.real()}::boolean AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL)
-          OR (${parts.real()}::boolean AND channel = 'REGISTERED_LETTER' AND filing_proof_id IS NULL
-            AND created_at > now() - make_interval(days => ${FILING_PROOF_DAYS}::int)))
+          OR ((CASE WHEN template = 'IMPORTED' THEN ${parts.production}::boolean ELSE ${parts.real()}::boolean END)
+            AND channel = 'REGISTERED_LETTER' AND delivered_at IS NOT NULL AND acknowledgment_id IS NULL)
+          OR ((CASE WHEN template = 'IMPORTED' THEN ${parts.production}::boolean ELSE ${parts.real()}::boolean END)
+            AND channel = 'REGISTERED_LETTER' AND filing_proof_id IS NULL AND created_at > now() - make_interval(days => ${FILING_PROOF_DAYS}::int)))
         AND created_at > now() - make_interval(days => ${FOLLOWED_DAYS}::int)
       ORDER BY delivered_at IS NOT NULL OR undelivered_at IS NOT NULL, coalesce(confirmed_at, created_at), id LIMIT ${BATCH}`,
   );

@@ -12,16 +12,21 @@ import { detailOf } from './sendings.jobs';
 
 export interface LetterImportParts {
   vault: Vault;
-  /** MySendingBox, asked with the `live_` key, in « Production » only (Paramètres techniques › Courriers). */
+  /**
+   * MySendingBox itself, asked with the `live_` key in production (`NODE_ENV`), whatever « Mode du serveur » of the letters
+   * says (13/12/2026): reading what was sent sends nothing, and the firm imports its letters before Legarec posts any.
+   */
   mysendingbox: LetterList;
-  /** MySendingBox outside « Production »: a few letters made up, nothing leaves the machine. */
+  /** MySendingBox outside production: a few letters made up, nothing leaves the machine. */
   simulated: LetterList;
-  real: () => boolean;
+  production: boolean;
   logger: AppLogger;
 }
 
 /** Pages one import reads at most: 50 000 letters. */
 const MAX_PAGES = 500;
+/** Where an import stands, written in the name of who asked for it: forward only, an import ended stays as it ended. */
+type Follow = { status: 'RUNNING' } | { status: 'DONE' } | { status: 'FAILED'; failure: string };
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** The Director, the manager, the Developer for the Director under the administrative delegation: as PostgreSQL knows the author now. */
@@ -43,10 +48,12 @@ const codeOf = (error: unknown) =>
 
 /**
  * « Importer depuis MySendingBox » (request of the user, 13/12/2026): the letters of the account from the day asked, a page
- * of 100 at a time, in the name of who asked. Live letters only, never one that Legarec sent (it names its line), nor one
- * already known: an import run again adds nothing twice. Each letter read is kept as waiting for a person, then matched by
- * the import itself when one case only, among those its author acts on, has the same name and the same postal code
- * (question 452, `app.match_letter_import`). Outside « Production », letters made up. Counts only in the journal.
+ * at a time, in the name of who asked. Live letters on paper only, never one that Legarec sent (it names its line), nor
+ * one already known: an import run again adds nothing twice. Each letter read is kept as waiting for a person, then
+ * matched by the import itself when one case only, among those its author acts on, has the same name and the same postal
+ * code (question 452, `app.match_letter_import`). In production, the account itself with the `live_` key, whatever the
+ * mode of the letters; elsewhere, letters made up. Where it stands is written on its row of `letter_import_runs` (counts
+ * and the code of a failure), shown on Suivi des courriers. Counts only in the journal.
  */
 export function letterImportJobs(parts: LetterImportParts): Record<string, JobDefinition> {
   return {
@@ -54,63 +61,91 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
       from: ['STAFF'],
       repeatable: false,
       run: async ({ payload, asAuthor, authorize }) => {
-        const { since } = payload;
-        if (typeof since !== 'string' || !DAY.test(since)) throw new GiveUp('NO_DAY');
-        const asApplication = await authorize(importsLetters);
-        const real = parts.real();
-        const key = real ? await asApplication((tx) => serviceKey(tx, parts.vault, 'MYSENDINGBOX_API_KEY')) : '';
-        if (key === null) throw new GiveUp('NO_PROVIDER_KEY');
-        const source = real ? parts.mysendingbox : parts.simulated;
-        const from = startOfDay(since);
-        let added = 0;
-        let matched = 0;
-        for (let page = 0; page < MAX_PAGES; page += 1) {
-          let read: LetterPage;
-          try {
-            read = await source.list(key, { since: from, offset: page * LETTERS_PAGE, limit: LETTERS_PAGE });
-          } catch (error) {
-            // What was kept stays: asked again, the import goes on where it stopped.
-            throw new GiveUp(codeOf(error));
-          }
-          const wanted = read.letters.filter((letter) => letter.live && !letter.fromLegarec);
-          const refs = wanted.map((letter) => letter.ref);
-          // A letter that is a line already: one of Legarec (its metadata was lost), or imported and matched.
-          const known = new Set(
-            refs.length
-              ? (
-                  await asApplication(
-                    (tx) => tx.$queryRaw<{ ref: string }[]>`SELECT DISTINCT provider_ref AS ref FROM sendings WHERE provider_ref = ANY (${refs}::text[])`,
-                  )
-                ).map((row) => row.ref)
-              : [],
+        const { since, run } = payload;
+        // Asked before 14/12/2026, an import has no row to follow.
+        const tracked = typeof run === 'string' ? run : null;
+        const counts = { read: 0, added: 0, matched: 0 };
+        const follow = async (state: Follow) => {
+          if (!tracked) return;
+          const ended = state.status !== 'RUNNING';
+          await asAuthor(
+            (tx) => tx.$executeRaw`
+              UPDATE letter_import_runs SET status = ${state.status}::letter_import_run_status,
+                failure = ${state.status === 'FAILED' ? state.failure : null}, read_count = ${counts.read}, added_count = ${counts.added},
+                matched_count = ${counts.matched}, finished_at = CASE WHEN ${ended} THEN now() END
+              WHERE id = ${tracked}::uuid AND status IN ('ASKED', 'RUNNING')`,
           );
-          const fresh = wanted.filter((letter) => !known.has(letter.ref));
-          if (fresh.length) {
-            const counted = await asAuthor(async (tx) => {
-              const done = { added: 0, matched: 0 };
-              for (const letter of fresh) {
-                const { name, line, postalCode, city } = letter.recipient;
-                const [row] = await tx.$queryRaw<{ id: string }[]>`
-                  INSERT INTO letter_imports (provider_ref, sent_at, postage, tracking_number, delivered_at, recipient_name, recipient_line,
-                    recipient_postal_code, recipient_city, simulated)
-                  VALUES (${letter.ref}, ${letter.createdAt}, ${letter.postage}::sending_channel, ${letter.trackingNumber}, ${letter.deliveredAt},
-                    ${name}, ${line}, ${postalCode}, ${city}, ${!real})
-                  ON CONFLICT (provider_ref) DO NOTHING RETURNING id`;
-                if (!row) continue;
-                done.added += 1;
-                const [found] = await tx.$queryRaw<{ matched: string | null }[]>`SELECT app.match_letter_import(${row.id}::uuid, NULL) AS matched`;
-                if (found?.matched) done.matched += 1;
-              }
-              return done;
-            });
-            added += counted.added;
-            matched += counted.matched;
+        };
+        try {
+          if (typeof since !== 'string' || !DAY.test(since)) throw new GiveUp('NO_DAY');
+          const asApplication = await authorize(importsLetters);
+          await follow({ status: 'RUNNING' });
+          const real = parts.production;
+          const key = real ? await asApplication((tx) => serviceKey(tx, parts.vault, 'MYSENDINGBOX_API_KEY')) : '';
+          if (key === null) throw new GiveUp('NO_PROVIDER_KEY');
+          const source = real ? parts.mysendingbox : parts.simulated;
+          const from = startOfDay(since);
+          let offset = 0;
+          let previous: string | null = null;
+          for (let page = 0; page < MAX_PAGES; page += 1) {
+            let read: LetterPage;
+            try {
+              read = await source.list(key, { since: from, offset, limit: LETTERS_PAGE });
+            } catch (error) {
+              // What was kept stays: asked again, the import goes on where it stopped.
+              throw new GiveUp(codeOf(error));
+            }
+            // An empty page ends the list; the same page twice, MySendingBox did not move on: nothing more to read.
+            if (read.read === 0 || (read.first !== null && read.first === previous)) break;
+            previous = read.first;
+            offset += read.read;
+            const wanted = read.letters.filter((letter) => letter.live && !letter.fromLegarec);
+            const refs = wanted.map((letter) => letter.ref);
+            // A letter that is a line already: one of Legarec (its metadata was lost), or imported and matched.
+            const known = new Set(
+              refs.length
+                ? (
+                    await asApplication(
+                      (tx) => tx.$queryRaw<{ ref: string }[]>`SELECT DISTINCT provider_ref AS ref FROM sendings WHERE provider_ref = ANY (${refs}::text[])`,
+                    )
+                  ).map((row) => row.ref)
+                : [],
+            );
+            const fresh = wanted.filter((letter) => !known.has(letter.ref));
+            counts.read += wanted.length;
+            if (fresh.length) {
+              const counted = await asAuthor(async (tx) => {
+                const done = { added: 0, matched: 0 };
+                for (const letter of fresh) {
+                  const { name, line, postalCode, city } = letter.recipient;
+                  const [row] = await tx.$queryRaw<{ id: string }[]>`
+                    INSERT INTO letter_imports (provider_ref, sent_at, postage, tracking_number, delivered_at, recipient_name, recipient_line,
+                      recipient_postal_code, recipient_city, simulated)
+                    VALUES (${letter.ref}, ${letter.createdAt}, ${letter.postage}::sending_channel, ${letter.trackingNumber}, ${letter.deliveredAt},
+                      ${name}, ${line}, ${postalCode}, ${city}, ${!real})
+                    ON CONFLICT (provider_ref) DO NOTHING RETURNING id`;
+                  if (!row) continue;
+                  done.added += 1;
+                  const [found] = await tx.$queryRaw<{ matched: string | null }[]>`SELECT app.match_letter_import(${row.id}::uuid, NULL) AS matched`;
+                  if (found?.matched) done.matched += 1;
+                }
+                return done;
+              });
+              counts.added += counted.added;
+              counts.matched += counted.matched;
+            }
+            // What it read so far, for the page that follows it.
+            await follow({ status: 'RUNNING' });
+            if (page === MAX_PAGES - 1) parts.logger.warn({ kind: 'letter-import', count: MAX_PAGES }, 'letter import stopped at its last page');
           }
-          if (!read.more) break;
-          if (page === MAX_PAGES - 1) parts.logger.warn({ kind: 'letter-import', count: MAX_PAGES }, 'letter import stopped at its last page');
+          await follow({ status: 'DONE' });
+          parts.logger.info({ kind: 'letter-import', count: counts.added }, 'letters imported');
+          parts.logger.info({ kind: 'letter-import', count: counts.matched }, 'imported letters matched');
+        } catch (error) {
+          // Said on the page, then left to the outbox as before: the code alone, never what MySendingBox answered.
+          await follow({ status: 'FAILED', failure: error instanceof GiveUp ? error.code : 'UNEXPECTED' }).catch(() => undefined);
+          throw error;
         }
-        parts.logger.info({ kind: 'letter-import', count: added }, 'letters imported');
-        parts.logger.info({ kind: 'letter-import', count: matched }, 'imported letters matched');
       },
     },
   };
@@ -119,21 +154,22 @@ export function letterImportJobs(parts: LetterImportParts): Record<string, JobDe
 /**
  * The letter itself, as MySendingBox posted it (13/12/2026): downloaded outside any transaction, kept when it really is a
  * PDF without anything active inside, filed in the documents of its case and read by ClamAV before anyone opens it, then
- * named on its line, once. False when MySendingBox gives no file, or the line no longer awaits it.
+ * named on its line, once. False when MySendingBox gives no file, or the line no longer awaits it. An imported letter is a
+ * live one: read with the `live_` key, in production only, whatever the mode of the letters (13/12/2026).
  */
 async function keepLetterFile(asApplication: Run, parts: LetterTracking, sending: string): Promise<boolean> {
-  const real = parts.real();
+  if (!parts.production) return false;
   const known = await asApplication(async (tx) => {
     const [line] = await tx.$queryRaw<{ provider_ref: string }[]>`
       SELECT provider_ref FROM sendings
       WHERE id = ${sending}::uuid AND template = 'IMPORTED' AND status = 'SENT' AND NOT simulated AND provider_ref IS NOT NULL AND document_id IS NULL`;
-    return line ? { ref: line.provider_ref, key: await serviceKey(tx, parts.vault, real ? 'MYSENDINGBOX_API_KEY' : 'MYSENDINGBOX_TEST_API_KEY') } : null;
+    return line ? { ref: line.provider_ref, key: await serviceKey(tx, parts.vault, 'MYSENDINGBOX_API_KEY') } : null;
   });
   if (!known?.key) return false;
   let bytes: Uint8Array;
   try {
     const letter = await parts.mysendingbox.read(known.key, known.ref);
-    if (!letter?.file || letter.live !== real) return false;
+    if (!letter?.file || !letter.live) return false;
     bytes = await parts.proofs.get(letter.file);
   } catch (error) {
     // A key refused, or a file too large, stays so; anything else is asked again.

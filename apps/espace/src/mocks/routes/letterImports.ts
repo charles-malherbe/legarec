@@ -4,8 +4,10 @@ import {
   LETTER_IMPORT_SUGGESTIONS,
   letterImportAsk,
   letterImportDecision,
+  formatDate,
   todayInParis,
   type LetterImportItem,
+  type LetterImportRun,
   type Session,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
@@ -63,10 +65,23 @@ const MADE_UP: Omit<Stored, 'id' | 'status' | 'caseId'>[] = [
 ];
 let imports: Stored[] = [];
 let counter = 0;
+/** Where the last import stands: none yet, then done at once, as the simulated worker reads at once. */
+let lastRun: LetterImportRun | null = null;
 /** Back to an account that imported nothing. */
 export const resetLetterImports = () => {
   imports = [];
   counter = 0;
+  lastRun = null;
+};
+/** A test or a demonstration sets where the last import stands (an import running, or one that failed). */
+export const setLetterImportRun = (run: LetterImportRun | null) => {
+  lastRun = run;
+};
+/** `13/12/2026 à 23:05`, now. */
+const now = () => {
+  const at = new Date();
+  const time = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(at);
+  return `${formatDate(todayInParis())} à ${time}`;
 };
 
 /** As `app.plain_name`, after the civility: the name without accents, legal form, punctuation nor spaces. */
@@ -129,7 +144,7 @@ export const letterImportHandlers = [
     '/api/letters/imports',
     guarded<Info>(importsLetters, (_info, session) => {
       const pending = imports.filter((letter) => letter.status === 'PENDING').sort((a, b) => b.sent.localeCompare(a.sent));
-      return HttpResponse.json({ items: pending.map((letter) => itemOf(session, letter)), total: pending.length });
+      return HttpResponse.json({ items: pending.map((letter) => itemOf(session, letter)), total: pending.length, run: lastRun });
     }),
   ),
   http.post(
@@ -138,13 +153,20 @@ export const letterImportHandlers = [
       const parsed = letterImportAsk.safeParse(await request.json().catch(() => null));
       if (!parsed.success || parsed.data.since < LETTER_IMPORT_FIRST_DAY || parsed.data.since > todayInParis())
         return HttpResponse.json({ code: 'INVALID', fields: ['since'] }, { status: 422 });
+      const counts = { read: 0, added: 0, matched: 0 };
       for (const letter of MADE_UP) {
-        if (letter.sent < parsed.data.since || imports.some((known) => known.ref === letter.ref)) continue;
+        if (letter.sent < parsed.data.since) continue;
+        counts.read += 1;
+        if (imports.some((known) => known.ref === letter.ref)) continue;
         counter += 1;
         const added: Stored = { ...letter, id: `import-${counter}`, status: 'PENDING', caseId: null };
         imports.push(added);
+        counts.added += 1;
         automatic(session, added);
+        if (added.status === 'MATCHED') counts.matched += 1;
       }
+      const at = now();
+      lastRun = { state: 'DONE', since: formatDate(parsed.data.since), askedAt: at, finishedAt: at, ...counts, failure: null };
       audit(session, `Import des courriers de MySendingBox demandé depuis le ${parsed.data.since}`, 'ADMINISTRATIVE');
       return done();
     }),

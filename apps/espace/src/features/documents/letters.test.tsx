@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetCases } from '../../mocks/routes/cases';
-import { resetLetterImports } from '../../mocks/routes/letterImports';
+import { resetLetterImports, setLetterImportRun } from '../../mocks/routes/letterImports';
 import { call, mockApi, openAs } from '../../testing';
 
 mockApi();
@@ -23,6 +23,7 @@ async function importAs(account: string) {
   const dialog = await inDialog();
   expect(dialog.getByText('Envoyés en production seulement : courriers simples et LRAR')).toBeVisible();
   expect(dialog.getByText('Jamais repris : ni ceux envoyés par Legarec, ni ceux déjà importés')).toBeVisible();
+  expect(dialog.getByText('Clé de production de MySendingBox (Paramètres techniques › Secrets)')).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Importer' }));
   expect(await screen.findByText(/Import demandé/)).toBeVisible();
 }
@@ -30,6 +31,13 @@ async function importAs(account: string) {
 it('imports the letters sent outside Legarec after a confirmation, and matches by itself the one of a single case', async () => {
   await importAs('cl');
   expect(await screen.findByRole('heading', { name: 'Courriers importés à rattacher (2)' })).toBeVisible();
+  // Where it stands: what it read, what was new, what joined its case by itself.
+  expect(screen.getByText('Dernier import')).toBeVisible();
+  expect(
+    screen.getByText(
+      /^Le \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2} : 3 courriers lus depuis le \d{2}\/\d{2}\/\d{4}, dont 3 nouveaux : 1 rattaché seul à son dossier, 2 à rattacher ci-dessous\.$/u,
+    ),
+  ).toBeVisible();
   const waiting = within(await pending());
   expect(waiting.getByText('Ets Valmont')).toBeVisible();
   expect(waiting.getByText('8 avenue Jean Jaurès, 69007 Lyon')).toBeVisible();
@@ -80,6 +88,44 @@ it('finds another case one acts on, and dissociates a letter until « Annuler »
   await waitFor(() => expect(screen.queryByRole('button', { name: /Dissocier du dossier Nordis Logistique/ })).toBeNull());
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   expect(await screen.findByRole('button', { name: /Dissocier du dossier Nordis Logistique/ })).toBeVisible();
+});
+
+const RUN = { since: '13/12/2025', askedAt: '13/12/2026 à 23:05', finishedAt: null, read: 0, added: 0, matched: 0, failure: null };
+
+it('says an import is running, with what it read so far, and waits for it before another one', async () => {
+  setLetterImportRun({ ...RUN, state: 'RUNNING', read: 42 });
+  openAs('cl', '/documents/courriers');
+  expect(await screen.findByText('Import en cours')).toBeVisible();
+  expect(screen.getByText('Courriers envoyés depuis le 13/12/2025, demandé le 13/12/2026 à 23:05 : 42 courriers lus pour l’instant.')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Importer depuis MySendingBox' }));
+  expect(screen.getByText('Un import est en cours : attendez qu’il se termine.')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Importer…' })).toBeDisabled();
+  expect(await axeViolations(document.body)).toEqual([]);
+});
+
+it('says why the last import failed, with the way to Secrets et clés for whoever may open them, and one that stalled', async () => {
+  setLetterImportRun({ ...RUN, state: 'FAILED', finishedAt: '13/12/2026 à 23:05', failure: 'NO_PROVIDER_KEY' });
+  openAs('ad', '/documents/courriers');
+  const failed = (await screen.findByText('L’import du 13/12/2026 à 23:05 n’a pas abouti')).closest<HTMLElement>('[role="alert"]')!;
+  expect(
+    within(failed).getByText(
+      'La clé de production de MySendingBox n’est pas saisie : le Directeur ou le Développeur l’ajoute dans Paramètres techniques › Secrets, puis relancez l’import.',
+    ),
+  ).toBeVisible();
+  expect(within(failed).getByRole('link', { name: 'Ouvrir Secrets et clés' })).toHaveAttribute('href', '/parametres/techniques/secrets');
+  expect(await axeViolations(document.body)).toEqual([]);
+});
+
+it('gives the manager what to ask, without a way to Secrets she may not open, and says an import stalled', async () => {
+  setLetterImportRun({ ...RUN, state: 'FAILED', finishedAt: '13/12/2026 à 23:05', failure: 'PROVIDER_KEY_REFUSED' });
+  const refused = openAs('cl', '/documents/courriers');
+  expect(await screen.findByText(/^MySendingBox a refusé la clé de production/u)).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Ouvrir Secrets et clés' })).toBeNull();
+  refused.unmount();
+  setLetterImportRun({ ...RUN, state: 'STALLED', read: 12 });
+  openAs('cl', '/documents/courriers');
+  expect(await screen.findByText('L’import ne s’est pas terminé')).toBeVisible();
+  expect(screen.getByText('Demandé le 13/12/2026 à 23:05, il s’est arrêté en route : relancez-le. Les courriers déjà lus restent.')).toBeVisible();
 });
 
 it('offers neither the import nor the letters to match to a claims officer, and the Director acts on his cases only', async () => {
