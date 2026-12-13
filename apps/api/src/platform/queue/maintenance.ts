@@ -186,6 +186,32 @@ export async function sweepFiles(database: Database, logger: AppLogger, storage:
   }
 }
 
+/**
+ * The copy of the files (13/12/2026), every hour: each file of a document or of a signed agreement that is on the disk is
+ * copied into the bucket, and each one that the bucket alone holds is brought back to the disk, where the API reads it
+ * (`app.copied_files`: never the images of the signatures, nor the recordings of the calls). Nothing while no bucket is
+ * named. Counts in the journal, never a key; a bucket that fails is told by the sweep of the night (FILES_SWEEP).
+ */
+export async function copyFiles(database: Database, logger: AppLogger, storage: Storage): Promise<{ toBucket: number; toDisk: number }> {
+  const referenced = (keys: string[]) =>
+    database.run({ kind: 'retention' }, async (tx) =>
+      (await tx.$queryRaw<{ key: string }[]>`SELECT key FROM app.copied_files(${keys}::text[]) AS key`).map((row) => row.key),
+    );
+  try {
+    const copied = await storage.copy(referenced);
+    // Two constant messages, each with its count: the journal keeps a closed list of fields.
+    if (copied.toBucket > 0) logger.info({ kind: 'files-copy', count: copied.toBucket }, 'files copied to the bucket');
+    if (copied.toDisk > 0) logger.info({ kind: 'files-copy', count: copied.toDisk }, 'files brought back to the disk');
+    return copied;
+  } catch (error) {
+    logger.error(
+      { kind: 'files-copy', errorType: error instanceof Error ? ((error as { code?: string }).code ?? error.name) : 'Error' },
+      'copy of the files stopped',
+    );
+    throw error;
+  }
+}
+
 /** The sweep of the night: only a count as long as it is held since a restoration. */
 export async function nightSweep(database: Database, logger: AppLogger, storage: Storage): Promise<void> {
   let found: Swept;
@@ -283,6 +309,8 @@ export function maintenance(
       },
       // On its own, tried once a night: a purge that is retried must never erase three times the cap of the sweep.
       'sweep-files': () => nightSweep(database, logger, storage),
+      // Every hour: what the API wrote reaches the bucket, and what the bucket alone holds comes back to the disk.
+      'copy-files': async () => void (await copyFiles(database, logger, storage)),
     },
   };
 }
@@ -292,6 +320,8 @@ export async function scheduleMaintenance(connection: ConnectionOptions, prefix 
   await scheduleRepeated(connection, { queue: 'maintenance', name: 'purge', pattern: '30 3 * * *', attempts: 3 }, prefix);
   // After the purge, which erases the files of the erased documents; one try, whatever happens.
   await scheduleRepeated(connection, { queue: 'maintenance', name: 'sweep-files', pattern: '30 4 * * *', attempts: 1 }, prefix);
+  // At a quarter past each hour, apart from the purge and the sweep.
+  await scheduleRepeated(connection, { queue: 'maintenance', name: 'copy-files', pattern: '15 * * * *', attempts: 1 }, prefix);
 }
 
 /** A task of the clock (`ScheduledHandlers`), without author nor payload; the same schedule whatever the number of workers. */
