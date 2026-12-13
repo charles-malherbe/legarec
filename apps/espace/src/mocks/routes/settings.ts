@@ -51,6 +51,26 @@ export const setFirmText = (field: string, value: string) => {
   const item = cabinetField(field);
   if (item) item.value = value;
 };
+/**
+ * As the API says « En service » on the tile of the assistant (`aiSetup`): its switch on, a provider, both models, both
+ * prices, and an address in https for a provider compatible with OpenAI; outside production, « Simulé » is a provider
+ * (13/12/2026).
+ */
+const aiServing = () => {
+  const fields = new Map(
+    groups.technical
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'assistant')
+      ?.blocks.flatMap((block) => block.fields)
+      .map((field) => [field.id, field]) ?? [],
+  );
+  const text = (id: string) => fields.get(id)?.value.trim() ?? '';
+  return (
+    fields.get('enabled')?.checked === true &&
+    ['provider', 'fast', 'advanced', 'price-input', 'price-output'].every((id) => text(id) !== '') &&
+    (text('provider') !== 'Compatible OpenAI' || text('base-url').startsWith('https://'))
+  );
+};
 const SCOPES: Record<string, 'firm' | 'technical'> = { firm: 'firm', techniques: 'technical' };
 const scopeOf = (value: unknown) => SCOPES[String(value)] ?? null;
 const canRead = (scope: 'firm' | 'technical', session: Session) => (scope === 'technical' ? canAccessTechnicalSettings(session) : staff(session));
@@ -351,7 +371,17 @@ export const settingsHandlers = [
           label: group.label,
           tiles: group.items
             .filter((item) => item.id !== 'users' || seesMembers(session))
-            .map((item) => ({ id: item.id, title: item.title, description: item.description, icon: item.icon, status: item.status, statusTone: item.tone })),
+            .map((item) => ({
+              id: item.id,
+              title: item.title,
+              description: item.description,
+              icon: item.icon,
+              ...(item.id === 'assistant'
+                ? aiServing()
+                  ? { status: 'En service', statusTone: 'success' as const }
+                  : { status: 'Coupé', statusTone: 'warning' as const }
+                : { status: item.status, statusTone: item.tone }),
+            })),
         })),
       };
       return HttpResponse.json(hub);
