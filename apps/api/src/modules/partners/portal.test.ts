@@ -25,7 +25,11 @@ describe('the portal of the creditors', () => {
     expect(ids).not.toContain(test.s.cases.ofB);
     expect((await call('partnerA', 'GET', `/partner/portal/cases/${test.s.cases.ofB}`)).status).toBe(404);
     expect(portalCase.parse((await call('partnerB', 'GET', `/partner/portal/cases/${test.s.cases.ofB}`)).body).id).toBe(test.s.cases.ofB);
-    portalDashboard.parse((await call('partnerA', 'GET', '/partner/portal/dashboard')).body);
+    const rate = portalDashboard
+      .parse((await call('partnerA', 'GET', '/partner/portal/dashboard')).body)
+      .kpis.find((item) => item.label === 'Taux de recouvrement');
+    // A rate is a number too, for its gauge, or nothing at all before anything is entrusted this year.
+    expect(rate?.percent === undefined ? '—' : `${rate.percent} %`).toBe(rate?.value);
   });
 
   it('a long plan goes from the officer to the manager, then to the creditor, then to the debtor', async () => {
@@ -58,6 +62,16 @@ describe('the portal of the creditors', () => {
     expect(portalDashboard.parse((await call('partnerA', 'GET', '/partner/portal/dashboard')).body).approvals).toContainEqual(
       expect.objectContaining({ id: request.id, status: 'ACCEPTED' }),
     );
+  });
+
+  it('gives its rate of recovery as a number too, the one its gauge draws (13/12/2026)', async () => {
+    // The plan above entrusted an invoice this year: there is a rate.
+    const kpis = portalDashboard.parse((await call('partnerA', 'GET', '/partner/portal/dashboard')).body).kpis;
+    const rate = kpis.find((item) => item.label === 'Taux de recouvrement');
+    expect(rate?.percent).toEqual(expect.any(Number));
+    expect(rate?.value).toBe(`${rate?.percent} %`);
+    // Amounts are no rates: no gauge for them.
+    expect(kpis.filter((item) => item.percent !== undefined)).toEqual([rate]);
   });
 });
 

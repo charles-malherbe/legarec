@@ -197,6 +197,7 @@ export class PortalService {
       .flatMap((row) => row.payments.filter((payment) => payment.status !== 'BOUNCED'))
       .reduce((sum, payment) => sum + payment.amountCents, 0);
     const lastMonth = live.filter((payment) => dayText(payment.receivedOn).startsWith(thisMonth)).reduce((sum, payment) => sum + payment.amountCents, 0);
+    const rate = entrusted ? Math.round((recoveredOfYear / entrusted) * 100) : null;
     const debtors = new Set(ofYear.map((row) => row.debtor.name)).size;
     const invoices = ofYear.reduce((sum, row) => sum + row.invoices.length, 0);
     const statuses = new Map<PortalStatus, number>();
@@ -236,8 +237,10 @@ export class PortalService {
         },
         {
           label: 'Taux de recouvrement',
-          value: entrusted ? `${Math.round((recoveredOfYear / entrusted) * 100)} %` : '—',
+          value: rate === null ? '—' : `${rate} %`,
           hint: `sur les dossiers ouverts en ${year}`,
+          // Nothing entrusted this year: no rate, so no gauge.
+          ...(rate === null ? {} : { percent: rate }),
         },
       ],
       statuses: [...statuses].map(([status, count]) => ({ status, count })),

@@ -59,3 +59,6 @@ export * from './ActiviteCollaborateur';
 export * from './BarreProgression';
 export * from './VisionneuseDocument';
 export * from './Fenetres';
+export * from './Jauge';
+export * from './ListeBarres';
+export * from './Repartition';

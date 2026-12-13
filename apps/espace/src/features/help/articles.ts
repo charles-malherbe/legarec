@@ -1866,6 +1866,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Le choix d’un créancier dans le menu de gauche restreint le tableau de bord à ce créancier. Les objectifs facultatifs de [Paramètres › Règles et validations](/parametres/regles) ajoutent un ratio ; vides, aucun ratio n’est affiché.',
           },
+          {
+            kind: 'p',
+            text: 'Les graphiques ne remplacent jamais les chiffres, toujours écrits à côté. Dans « Montants recouvrés », une jauge dessine la part de l’objectif mensuel atteinte le dernier mois ; au-delà de l’objectif, l’arc continue et un trait or marque l’objectif. Dans « Balance âgée », chaque ancienneté a sa barre, à la longueur de son encours, avec son montant et sa part au bout de la ligne.',
+          },
         ],
       },
       {
@@ -2577,7 +2581,10 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Rubrique', 'Usage'],
             rows: [
-              ['Tableau de bord', 'Indicateurs, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)'],
+              [
+                'Tableau de bord',
+                'Indicateurs (le taux de recouvrement avec sa jauge), vos dossiers par statut en anneau, chaque nombre menant à la liste de ces dossiers, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)',
+              ],
               ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
               [
                 'Demandes',
@@ -2608,7 +2615,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '10/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'espace-debiteur',
