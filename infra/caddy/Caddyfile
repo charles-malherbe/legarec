@@ -229,6 +229,16 @@ mail.legarec.fr {
 	redir https://legarec.fr 301
 }
 
+# Only for its certificate (13/12/2026): vsftpd, outside Docker, serves the FTPS archives of 3CX under this name and
+# reads the certificate that Caddy renews (infra/vsftpd/certificat.sh). RSA, which every FTPS client accepts.
+ftp.legarec.fr {
+	import security
+	tls {
+		key_type rsa2048
+	}
+	respond 404
+}
+
 # Asked by the health check of its own container; reachable from nowhere else.
 http://127.0.0.1:8081 {
 	bind 127.0.0.1
