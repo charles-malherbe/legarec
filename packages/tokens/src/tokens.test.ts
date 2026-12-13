@@ -14,7 +14,9 @@ it('sizes the text in rem, never under 12 px, and grows it from the root at each
   const sizes = [...(styles.match(/:root \{([^}]*--fs-2xs[^}]*)\}/u)?.[1] ?? '').matchAll(/--fs-[\w-]+: ([\d.]+)rem;/gu)].map((found) => Number(found[1]));
   expect(sizes).toHaveLength(9);
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(0.75);
-  for (const size of [125, 150, 175, 200]) expect(styles).toContain(`:root[data-text-size='${size}'] {\n  font-size: ${size}%;`);
+  for (const size of [110, 120, 130, 140, 150]) expect(styles).toContain(`:root[data-text-size='${size}'] {\n  font-size: ${size}%;`);
+  // 125, 175 and 200 % until 13/12/2026 (request of the user): 150 % at most now.
+  expect(styles).not.toMatch(/data-text-size='(?:125|175|200)'/u);
   // The single switch of the mockup is no longer read: each setting has its own attribute.
   expect(styles).not.toMatch(/data-a11y='malvoyant'\]/u);
 });

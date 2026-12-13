@@ -35,8 +35,8 @@ export interface TopbarProps {
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
   accountLinks: { label: string; href: string; icon: IconName; hint?: string }[];
   /** « Aa » beside the search, at every width, opens the panel « Affichage » (DECISIONS.md, 28/11/2026). */
-  /** `href`: the page of all the display settings, linked from the section « Affichage » of the account menu (13/12/2026). */
-  display: { value: Affichage; onChange: (next: Affichage) => void; href?: string };
+  /** The theme, chosen in the section « Affichage » of the account menu; the other settings are in Mon compte › Préférences. */
+  display: { value: Affichage; onChange: (next: Affichage) => void };
   /** Director's name while acting under delegation. */
   delegation?: { directorName: string; kinds: string };
   offline?: boolean;
@@ -179,7 +179,7 @@ export function Topbar(props: TopbarProps) {
             })}
           </ol>
         </nav>
-        <BoutonMalvoyant value={display.value} onChange={display.onChange} className={css.iconButton} />
+        <BoutonMalvoyant value={display.value} onChange={display.onChange} className={`${css.iconButton} ${css.lowVision}`} textClassName={css.lowVisionText} />
         {props.onLock ? (
           <button
             type="button"
@@ -394,12 +394,6 @@ export function Topbar(props: TopbarProps) {
                       </button>
                     ))}
                   </div>
-                  {display.href && (
-                    <Link to={display.href} className={css.entry} onClick={close}>
-                      <Icone icon="palette" size={16} color="var(--text-3)" />
-                      <span className={css.grow}>Tous les réglages d’affichage</span>
-                    </Link>
-                  )}
                 </div>
                 <div className={css.section}>
                   <button

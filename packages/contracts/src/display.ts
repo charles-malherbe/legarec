@@ -5,7 +5,8 @@ import { z } from 'zod';
  * espace and the creditors' portal, on the device for the payment portal and the sign-in pages. They may tell that
  * someone sees badly: nobody else reads them, in the API as in the database.
  */
-export const TEXT_SIZES = [100, 125, 150, 175, 200] as const;
+/** From 100 to 150 %, by 10 (13/12/2026, request of the user; 125, 175 and 200 before, read as `textSizeOf` says). */
+export const TEXT_SIZES = [100, 110, 120, 130, 140, 150] as const;
 export const themeChoice = z.enum(['light', 'dark', 'system']);
 export type ThemeChoice = z.infer<typeof themeChoice>;
 export const displaySettings = z.strictObject({
@@ -61,11 +62,17 @@ export function presetChanges(display: DisplaySettings): number {
 }
 
 /** What was kept, completed: a setting missing, or no longer known, is the standard one. */
+/** A size kept before 13/12/2026, or typed by hand, as the nearest one offered: 125 → 130, 175 and 200 → 150. */
+export function textSizeOf(value: unknown): DisplaySettings['textSize'] | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 100) return undefined;
+  return Math.min(150, Math.round(value / 10) * 10) as DisplaySettings['textSize'];
+}
+
 export function displayOf(saved: unknown): DisplaySettings {
   const kept = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
   return Object.fromEntries(
     KEYS.map((key) => {
-      const value = displaySettings.shape[key].safeParse(kept[key]);
+      const value = displaySettings.shape[key].safeParse(key === 'textSize' ? (textSizeOf(kept[key]) ?? kept[key]) : kept[key]);
       return [key, value.success ? value.data : STANDARD_DISPLAY[key]];
     }),
   ) as DisplaySettings;

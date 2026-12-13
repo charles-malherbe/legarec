@@ -497,15 +497,10 @@ export function Shell() {
             onRead: (id) => void read([id]),
             onReadAll: () => void read((shell?.notifications ?? []).map((item) => item.id)),
           }}
-          accountLinks={[
-            { label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' },
-            { label: 'Sécurité et connexion', href: '/compte?onglet=securite', icon: 'shield', hint: '2FA' },
-            { label: 'Préférences de notification', href: '/compte?onglet=notifications', icon: 'bell' },
-          ]}
+          accountLinks={[{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }]}
           display={{
             value: { theme: user.preferences.theme, display: user.preferences.display },
             onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
-            href: '/compte?onglet=preferences',
           }}
           delegation={
             acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
