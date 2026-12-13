@@ -9,7 +9,7 @@ import {
   type DepositItem,
   type depositsData,
 } from '@legarec/contracts';
-import { Bouton, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Bouton, Tableau, TexteIdentifiants, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
@@ -135,7 +135,9 @@ export function DepositsTab({
             render: (row) => (
               <span className={layout.text}>
                 <strong className={layout.strong}>{debtorName(row)}</strong>
-                <span className={layout.hint}>{row.identifier}</span>
+                <span className={layout.hint}>
+                  <TexteIdentifiants text={row.identifier} />
+                </span>
               </span>
             ),
           },

@@ -1,15 +1,17 @@
 import { administersOffice, CUSTOM_TEMPLATE_CHANNELS, CUSTOM_TEMPLATE_KINDS, templateCreated, templateDetail, templatesData } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, usePages, useToast, type Tone } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import css from '../settings/Settings.module.css';
 import { TemplateReadOnly } from './TemplatePage';
 import templates from './Templates.module.css';
+import { TransactionalEmails } from './TransactionalEmails';
 
 const TONES: Record<string, Tone> = {
   'E-mail': 'info',
@@ -25,7 +27,17 @@ const TABS = [
   ['COLLECTION', 'Recouvrement'],
   ['BILLING', 'Facturation'],
   ['HIDDEN', 'Masqués'],
+  ['TRANSACTIONAL', 'E-mails transactionnels'],
 ] as const;
+type Tab = (typeof TABS)[number][0];
+/** In the address (`?onglet=`), as every tab of a page: a link may open « E-mails transactionnels » (13/12/2026). */
+const SLUGS: Record<Tab, string> = {
+  all: 'tous',
+  COLLECTION: 'recouvrement',
+  BILLING: 'facturation',
+  HIDDEN: 'masques',
+  TRANSACTIONAL: 'e-mails-transactionnels',
+};
 type Item = z.infer<typeof templatesData>['items'][number];
 /** Refused: most likely hidden or shown again by someone else meanwhile. */
 const REFUSED = 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.';
@@ -33,15 +45,18 @@ const REFUSED = 'Le modèle a changé entre-temps : rechargez la page, puis rée
 export function TemplatesCard() {
   const user = useCurrentUser();
   const change = useChange();
+  const confirm = useConfirm();
   const toast = useToast();
   const { data, error, refetch } = useApi(templatesData, '/templates');
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
+  const [tab, setTab] = useTabParam(SLUGS, 'all');
+  // The e-mails Legarec sends on its own, read only (13/12/2026): no template is added there.
+  const transactional = tab === 'TRANSACTIONAL';
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState<string | null>(null);
   // Who imports a file adds a template: the Director and the manager (the API checks it again).
   const edits = user.role === 'DIRECTOR' || user.role === 'COLLECTION_MANAGER';
-  // Hiding takes the rights of the validation of templates (05/12/2026): the Director or the administrative delegate. No
-  // template is removed (question 290).
+  // Hiding and removing take the rights of the validation of templates (05/12/2026): the Director or the administrative
+  // delegate. Those the firm added alone are removed (13/12/2026); those of the catalogue are hidden (question 290).
   const validates = administersOffice(user);
   // By pages, as Débiteurs (11/12/2026); a new tab starts on its first page.
   const pages = usePages(
@@ -72,19 +87,43 @@ export function TemplatesCard() {
       toast({ message: REFUSED, tone: 'danger' });
     }
   };
+  // A template the firm added, removed for good from the list (13/12/2026): asked first, with what is kept.
+  const remove = (item: Item) =>
+    confirm({
+      tone: 'danger',
+      title: `Supprimer le modèle « ${item.name} » ?`,
+      body: 'Il disparaît de la liste et ne peut plus être réaffiché : pour le mettre de côté, masquez-le plutôt. Ses versions, l’historique et les documents déjà générés restent intacts ; une version en attente de validation est annulée.',
+      confirmLabel: 'Supprimer le modèle',
+      details: [
+        { k: 'Modèle', v: item.name },
+        { k: 'Canal', v: item.channel },
+        { k: 'Catégorie', v: item.category === 'BILLING' ? 'Facturation' : 'Recouvrement' },
+        { k: 'Documents déjà générés', v: 'Conservés' },
+      ],
+      onConfirm: async () => {
+        try {
+          await change(`/templates/${item.id}`, { method: 'DELETE' });
+          toast({ message: 'Modèle supprimé.' });
+        } catch {
+          toast({ message: REFUSED, tone: 'danger' });
+        }
+      },
+    });
   return (
     <Carte
       title="Modèles de documents"
       description="Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis et contrats du cabinet. Chaque modification est validée par le Directeur avant d’être utilisée."
       padding="none"
-      actionLabel={edits ? (adding ? 'Fermer' : '+ Ajouter un modèle') : undefined}
+      actionLabel={edits && !transactional ? (adding ? 'Fermer' : '+ Ajouter un modèle') : undefined}
       onAction={() => setAdding(!adding)}
     >
-      {adding && <AddTemplateForm onDone={() => setAdding(false)} />}
+      {adding && !transactional && <AddTemplateForm onDone={() => setAdding(false)} />}
       <div className={css.pad}>
         <Onglets label="Catégorie de modèles" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
       </div>
-      {items.length === 0 ? (
+      {transactional ? (
+        <TransactionalEmails onReminders={() => setTab('COLLECTION')} />
+      ) : items.length === 0 ? (
         <EtatListe kind="empty" title="Aucun modèle masqué" text="Un modèle masqué reste ici, avec ses versions, jusqu’à ce qu’il soit réaffiché." />
       ) : (
         <ul className={layout.list}>
@@ -129,13 +168,23 @@ export function TemplatesCard() {
                     onPress={() => void toggle(item, !item.hidden)}
                   />
                 )}
+                {validates && item.custom && (
+                  <Bouton
+                    variant="danger-outline"
+                    size="sm"
+                    icon="trash"
+                    label="Supprimer"
+                    ariaLabel={`Supprimer : ${item.name}`}
+                    onPress={() => remove(item)}
+                  />
+                )}
               </span>
               {shown === item.id && <Apercu id={item.id} />}
             </li>
           ))}
         </ul>
       )}
-      {pages.bar}
+      {!transactional && pages.bar}
     </Carte>
   );
 }

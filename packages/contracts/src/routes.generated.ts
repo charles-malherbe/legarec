@@ -2816,6 +2816,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/services-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ServicesStatusController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/firm-signature": {
         parameters: {
             query?: never;
@@ -3962,7 +3978,7 @@ export interface paths {
         get: operations["TemplatesController_detail"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["TemplatesController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4106,6 +4122,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["TemplatesController_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TransactionalEmailsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TransactionalEmailsController_preview"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10491,6 +10539,36 @@ export interface operations {
             };
         };
     };
+    ServicesStatusController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        checkedAt: string;
+                        services: {
+                            /** @enum {string} */
+                            id: "APP" | "EMAILS" | "MAILBOXES" | "SMS" | "TELEPHONY" | "LETTERS" | "EMAIL_CHECKS" | "AI" | "ANTIVIRUS";
+                            /** @enum {string} */
+                            state: "OPERATIONAL" | "SIMULATED" | "NOT_CONFIGURED" | "INCIDENT" | "OFF";
+                            /** @enum {string|null} */
+                            reason: "TEST_SERVER" | "NOT_IN_PRODUCTION" | "DIRECTOR_CHOICE" | "SIMULATED_ANSWERS" | "NO_KEY" | "NO_ADDRESS" | "SETTINGS_INCOMPLETE" | "TASKS_WAITING" | "KEY_REFUSED" | "PROVIDER_BUSY" | "PROVIDER_FAILING" | "MAILBOX_FAILED" | "MAILBOX_NOT_READ" | "TELEPHONY_SILENT" | "FILES_WAITING" | "ANTIVIRUS_SILENT" | "TURNED_OFF" | "MONTH_LIMIT" | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     FirmSignatureController_view: {
         parameters: {
             query?: never;
@@ -12976,6 +13054,23 @@ export interface operations {
             };
         };
     };
+    TemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     TemplatesController_hide: {
         parameters: {
             query?: never;
@@ -13147,6 +13242,62 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    TransactionalEmailsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                            name: string;
+                            /** @enum {string} */
+                            group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
+                            to: string;
+                            trigger: string;
+                            sent: boolean;
+                            from: string;
+                            replies: string;
+                            attachment: string | null;
+                            subject: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TransactionalEmailsController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        subject: string;
+                        html: string;
+                    };
+                };
             };
         };
     };

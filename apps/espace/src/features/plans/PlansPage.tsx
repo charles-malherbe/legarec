@@ -27,6 +27,7 @@ import {
   Pagination,
   Progression,
   Tableau,
+  TexteIdentifiants,
   Toolbar,
   useConfirm,
   useToast,
@@ -363,7 +364,7 @@ export function PlansPage() {
                         >
                           <span className={layout.strong}>{debtorName(row)}</span>
                           <span className={layout.hint}>
-                            {companyName(row.creditor)} · {row.identifier}
+                            {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
                           </span>
                         </button>
                       ),

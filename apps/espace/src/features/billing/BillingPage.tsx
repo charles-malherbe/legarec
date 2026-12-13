@@ -27,7 +27,23 @@ import {
   creditNotesData,
   templatesData,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, LienTelephone, PageHeader, Tableau, Toolbar, useConfirm, usePages, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  EtatListe,
+  Identifiant,
+  LienTelephone,
+  PageHeader,
+  Tableau,
+  TexteIdentifiants,
+  Toolbar,
+  useConfirm,
+  usePages,
+  useToast,
+} from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -887,7 +903,7 @@ function DocumentCreator({
                   {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
                 <span>
-                  SIREN {sirenText(data.firm.siren)} · TVA {data.firm.vat}
+                  SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
                 </span>
               </span>
               <span className={`${layout.text} ${css.right}`}>
@@ -899,7 +915,9 @@ function DocumentCreator({
             <div className={css.client}>
               <strong>{softCapitals(client.legal)}</strong>
               <span>{client.address}</span>
-              <span>{idLine}</span>
+              <span>
+                <TexteIdentifiants text={idLine} />
+              </span>
             </div>
             <strong>Objet : {subject}</strong>
             {contract ? (

@@ -7,6 +7,7 @@ import {
   unlockCodeBody,
   type AccountData,
   type Delegation,
+  type ServicesStatus,
   type Session,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
@@ -60,6 +61,19 @@ const enabled = (session: Session, method: 'TOTP' | 'WEBAUTHN') => {
   return { backupCodes: first ? BACKUP_CODES : [] };
 };
 export const BACKUP_CODES = ['4821-7730', '1093-5562', '7740-2218', '3365-9014', '6628-1047', '9950-3381', '2074-8816', '5517-4493'];
+
+/** « État des services » as the simulations say it: Hunter.io still « Simulée », as delivered. */
+const SERVICES_STATUS: ServicesStatus['services'] = [
+  { id: 'APP', state: 'OPERATIONAL', reason: null },
+  { id: 'EMAILS', state: 'OPERATIONAL', reason: null },
+  { id: 'MAILBOXES', state: 'OPERATIONAL', reason: null },
+  { id: 'SMS', state: 'OPERATIONAL', reason: null },
+  { id: 'TELEPHONY', state: 'OPERATIONAL', reason: null },
+  { id: 'LETTERS', state: 'OPERATIONAL', reason: null },
+  { id: 'EMAIL_CHECKS', state: 'SIMULATED', reason: 'NOT_IN_PRODUCTION' },
+  { id: 'AI', state: 'OPERATIONAL', reason: null },
+  { id: 'ANTIVIRUS', state: 'OPERATIONAL', reason: null },
+];
 
 export const accountHandlers = [
   http.get(
@@ -219,4 +233,12 @@ export const accountHandlers = [
     ),
   ),
   http.post('/api/support-tickets', () => (currentSession() ? HttpResponse.json({ number: '2026-1184' }) : new HttpResponse(null, { status: 401 }))),
+  // « État des services » of the help page (13/12/2026): every member of the team.
+  http.get(
+    '/api/services-status',
+    guarded(
+      (session) => session.role !== 'CREDITOR',
+      () => HttpResponse.json({ checkedAt: new Date().toISOString(), services: SERVICES_STATUS } satisfies ServicesStatus),
+    ),
+  ),
 ];

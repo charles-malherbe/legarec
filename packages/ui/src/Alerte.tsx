@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import type { IconName } from './icons';
 import css from './Alerte.module.css';
 import tones from './tones.module.css';
@@ -34,7 +35,11 @@ export function Alerte({ tone = 'warning', title, text, actionLabel, actionHref,
       </span>
       <div className={css.body}>
         {title && <strong className={css.title}>{title}</strong>}
-        {text && <span>{text}</span>}
+        {text && (
+          <span>
+            <TexteIdentifiants text={text} />
+          </span>
+        )}
         {children}
         {actionLabel && (
           <span className={css.action}>

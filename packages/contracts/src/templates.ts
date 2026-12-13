@@ -13,9 +13,9 @@ export const templateSummary = z.object({
   category: z.enum(['COLLECTION', 'BILLING']),
   date: z.string(),
   uses: z.number().int(),
-  /** Added by the firm, rather than one of the catalogue. */
+  /** Added by the firm, rather than one of the catalogue: the only ones removed (13/12/2026), by whoever may hide them. */
   custom: z.boolean(),
-  /** Hidden: kept with its versions, offered neither to send nor to generate, shown again at will. No template is removed (question 290). */
+  /** Hidden: kept with its versions, offered neither to send nor to generate, shown again at will (question 290). */
   hidden: z.boolean(),
   /** What still uses it once hidden (the automatic reminders, the remittances), as said beside it; null when nothing does. */
   whileHidden: z.string().nullable(),
@@ -26,8 +26,9 @@ export const templatesData = z.object({ items: z.array(templateSummary) });
 export const AUTOMATED_TEMPLATES = ['amiable', 'ferme', 'demeure', 'rappel', 'relance-email-1', 'relance-email-2', 'relance-email-3', 'sms'] as const;
 export const isAutomatedTemplate = (id: string) => (AUTOMATED_TEMPLATES as readonly string[]).includes(id);
 /**
- * No template is removed, every template may be hidden (question 290, answer of the user, 07/12/2026). A hidden template is
- * offered neither to send nor to generate by hand; what sends it on its own keeps using it, as said here.
+ * Every template may be hidden, none of the catalogue removed (question 290, answer of the user, 07/12/2026; those the firm
+ * added are removed since 13/12/2026). A hidden template is offered neither to send nor to generate by hand; what sends it on
+ * its own keeps using it, as said here.
  */
 export const WHILE_HIDDEN: Record<string, string> = {
   'fac-com': 'Masqué, ce modèle reste utilisé par les reversements pour la facture de commission de chaque mois.',

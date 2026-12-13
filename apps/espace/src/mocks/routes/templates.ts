@@ -34,11 +34,11 @@ export const resetTemplates = () => {
 };
 const all = () => [...TEMPLATES, ...added];
 const isCustom = (id: string) => added.some((item) => item.id === id);
-/** As the API: every template may be hidden, none removed (question 290). */
+/** As the API: every template may be hidden (question 290); those the firm added alone may be removed (13/12/2026). */
 const actions = (id: string) => ({ custom: isCustom(id), hidden: hidden.has(id), whileHidden: whileHidden(id) });
 /** Offered to send and to generate: not hidden (05/12/2026). */
 export const offeredTemplate = (code: string) => !hidden.has(code);
-/** Hiding takes the rights of the validation of templates (05/12/2026). */
+/** Hiding and removing take the rights of the validation of templates (05/12/2026). */
 const validates = (session: Session) => administersTeam(session);
 const today = () => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date());
 const staff = (session: Session) => session.role !== 'CREDITOR';
@@ -124,6 +124,20 @@ export const templateHandlers = [
         return done();
       }),
     ),
+  ),
+  // A template the firm added (13/12/2026): it leaves the visit, hidden or not; the API keeps it, logically, with its versions.
+  http.delete(
+    '/api/templates/:id',
+    onTemplate(validates, (item, session) => {
+      if (!isCustom(item.id)) return HttpResponse.json({ code: 'TEMPLATE_BUILT_IN' }, { status: 409 });
+      added = added.filter((entry) => entry.id !== item.id);
+      hidden.delete(item.id);
+      delete progress[item.id];
+      delete cancelled[item.id];
+      // Without content, as the API: neither name nor text.
+      audit(session, 'Modèle supprimé', 'ADMINISTRATIVE');
+      return done();
+    }),
   ),
   http.get(
     '/api/templates/:id',

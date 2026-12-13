@@ -1,7 +1,7 @@
 import { emailText, supportTicket, ticketSent } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, Statut, useConfirm } from '@legarec/ui';
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, useConfirm } from '@legarec/ui';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -9,6 +9,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
 import { ARTICLES, CATEGORIES, articleText, categoryLabel, readingTime } from './articles';
 import css from './Help.module.css';
+import { ServicesStatusCard } from './ServicesStatusCard';
 
 // The same keys as the Topbar (Shell.tsx): « ? » lists them all.
 const KEYS = [
@@ -20,7 +21,6 @@ const KEYS = [
   ['Liste des raccourcis', '?'],
 ];
 const MESSAGE_MAX = 5000;
-const SERVICES = ['Application', 'E-mails automatiques (Resend)', 'Messagerie (OVH)', 'Envoi des SMS (SMS Partner)', 'Téléphonie 3CX'];
 const SUBJECTS = ['Question sur une fonctionnalité', 'Signaler un problème', 'Accès et compte', 'Facturation'];
 
 export function HelpPage() {
@@ -43,6 +43,11 @@ export function HelpPage() {
   // A title that matches comes first.
   const ranked = searching ? [...list].sort((a, b) => Number(matches(query, b.title)) - Number(matches(query, a.title))) : list;
   const shown = searching || category ? ranked : list.filter((item) => item.popular);
+  // `/aide#contact`, `/aide#etat-des-services` (error page): the part named in the address, once the page is there.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
   return (
     <>
       <section aria-labelledby="aide-titre" className={css.hero}>
@@ -173,18 +178,7 @@ export function HelpPage() {
               ))}
             </dl>
           </Carte>
-          <Carte title="État des services">
-            <dl className={layout.facts}>
-              {SERVICES.map((name) => (
-                <div key={name}>
-                  <dt>{name}</dt>
-                  <dd>
-                    <Statut label="Opérationnel" tone="success" />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Carte>
+          <ServicesStatusCard />
           <Carte title="Nouveautés" padding="none">
             <ul className={layout.list}>
               {['Conversations SMS avec les débiteurs', 'Espace créancier et dépôt de créances en lot', 'Espace de paiement débiteur'].map((label) => (
