@@ -458,7 +458,7 @@ export const technicalGroups = (): SettingGroup[] => [
             ),
             value('state', 'Statut', 'Clé API de production dans Secrets et clés', '—'),
             value('domain', 'Domaine d’envoi', 'Enregistrements SPF et DKIM vérifiés chez Resend', 'mail.legarec.fr'),
-            value('from', 'Expéditeur', 'Adresse sans réponse', 'LEGAREC <ne-pas-repondre@mail.legarec.fr>'),
+            value('from', 'Expéditeur', 'Adresse sans réponse', 'Legarec <ne-pas-repondre@mail.legarec.fr>'),
             value('reply', 'Adresse de réponse', 'Relances 1 à 3 seulement : les réponses arrivent dans « E-mails » (OVH)', 'recouvrement@legarec.fr'),
             value('events', 'Événements suivis', 'Reçus par webhook et affichés dans l’historique du dossier', 'Distribué, rebond, plainte'),
             // Off and locked (question 225, 07/12/2026): a tracking pixel needs the consent of whoever receives the e-mail (CNIL,
@@ -680,6 +680,13 @@ export const technicalGroups = (): SettingGroup[] => [
             'Activé : les autres collaborateurs, les créanciers et les débiteurs voient une page de maintenance. Les envois programmés continuent.',
             false,
           ),
+          // 13/12/2026: the page counts down to it; empty, no countdown.
+          text(
+            'endsAt',
+            'Retour prévu',
+            'Date et heure de retour, par exemple 13/12/2026 14:30 (heure de Paris) : la page de maintenance affiche un compte à rebours. Vide : pas de compte à rebours.',
+            '',
+          ),
         ]),
       ]),
       section('secrets', 'Secrets et clés', 'Clés d’API et mots de passe techniques, rotation et révocation', 'key', '', 'neutral', [
@@ -807,6 +814,29 @@ export function aiBudgetMicro(text: string): number | null {
   return found ? Number(found[1]) * 1_000_000 + Number((found[2] ?? '').padEnd(2, '0')) * 10_000 : null;
 }
 
+/**
+ * « Retour prévu » of the maintenance (13/12/2026), « 13/12/2026 14:30 » in Paris time, as an instant; null when it is not
+ * one. The same reading for the settings, the API and the maintenance page.
+ */
+export function maintenanceEnd(text: string): Date | null {
+  const found = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2})[:h](\d{2})$/u.exec(text.trim());
+  if (!found) return null;
+  const [day, month, year, hour, minute] = found.slice(1).map(Number) as [number, number, number, number, number];
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59) return null;
+  const guess = Date.UTC(year, month - 1, day, hour, minute);
+  // The offset of Paris at that moment (one or two hours), read from the time zone data of the system.
+  const offset = (at: number) => {
+    const name =
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' }).formatToParts(at).find((part) => part.type === 'timeZoneName')
+        ?.value ?? 'GMT+01:00';
+    const parts = /GMT([+-])(\d{2}):(\d{2})/u.exec(name);
+    return parts ? (parts[1] === '-' ? -1 : 1) * (Number(parts[2]) * 60 + Number(parts[3])) * 60_000 : 3_600_000;
+  };
+  const at = new Date(guess - offset(guess - offset(guess)));
+  // 31/02 does not exist: Date.UTC would have moved it to March.
+  return new Date(guess).getUTCDate() === day ? at : null;
+}
+
 /** What cannot be recorded, by field, with the sentence shown beside it. The same rules for the screen, the simulations and the API. */
 export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'>, changes: Record<string, string | boolean>): Record<string, string> {
   const problems: Record<string, string> = {};
@@ -828,6 +858,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
     } else if (serviceFieldProblem(section.id, id, next) !== undefined) {
       const problem = serviceFieldProblem(section.id, id, next);
       if (problem) problems[id] = problem;
+    } else if (section.id === 'maintenance' && id === 'endsAt') {
+      if (next.trim() && !maintenanceEnd(next)) problems[id] = 'Saisissez une date et une heure, par exemple 13/12/2026 14:30.';
     } else if (section.id === 'secrets' && id === 'instance') {
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';

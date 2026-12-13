@@ -40,6 +40,7 @@ const MENU = [
   '/sms',
   '/documents',
   '/documents/rediger',
+  '/documents/courriers',
 ];
 
 /** The routes the API answers, as its contract describes them. */

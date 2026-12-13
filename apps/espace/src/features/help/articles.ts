@@ -137,7 +137,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications ; « Aa » ouvre le panneau [Affichage](/aide/regler-l-affichage).',
+              'La cloche affiche les notifications ; le bouton en forme d’œil active le [mode malvoyant](/aide/regler-l-affichage).',
               'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet. « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
@@ -266,19 +266,19 @@ export const ARTICLES: Article[] = [
     sections: [
       {
         id: 'ouvrir',
-        title: 'Ouvrir le panneau Affichage',
+        title: 'Où régler l’affichage',
         blocks: [
           {
             kind: 'steps',
             items: [
-              'Cliquez sur le bouton « Aa » en haut de l’écran. Il est présent à toutes les largeurs, dans l’espace, sur les pages de connexion et dans les espaces créancier et débiteur.',
-              'La fenêtre « Affichage » s’ouvre au milieu de l’écran, avec « Mode malvoyant » en tête. La page reste visible derrière un voile léger.',
-              'Chaque changement s’applique tout de suite. Tab reste dans la fenêtre ; fermez-la avec Échap, « Fermer » ou un clic à côté.',
+              'En haut de l’écran, le bouton en forme d’œil active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
+              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système, et mène à « Tous les réglages d’affichage ».',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) ; chaque changement s’applique tout de suite.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les mêmes réglages sont repris en pleine page dans [Mon compte › Préférences](/compte?onglet=preferences). Ils sont gardés dans votre profil et vous suivent sur chaque appareil.',
+            text: 'Les réglages sont gardés dans votre profil et vous suivent sur chaque appareil. Le bouton « Aa » a été retiré le 13/12/2026.',
           },
         ],
       },
@@ -288,11 +288,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le bouton en forme d’œil, à droite de « Aa » en haut de l’écran, l’active ou le retire en un clic, sans ouvrir le panneau ; il reste coloré tant que le mode est actif.',
+            text: 'Le bouton en forme d’œil, en haut de l’écran, l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
+            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés.',
           },
           {
             kind: 'p',
@@ -351,7 +351,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   // Dossiers
   {
@@ -468,7 +468,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance.',
+              'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
               'Factures : les factures impayées, avec échéance, retard et montant TTC.',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur et le Responsable du recouvrement, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
@@ -542,7 +542,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   // Créanciers
   {
@@ -1725,7 +1725,10 @@ export const ARTICLES: Article[] = [
     title: 'Retrouver, classer et partager un document',
     summary: 'Tous les documents du cabinet : courriers, pièces, quittances, fichiers importés.',
     audience: 'Collaborateurs qui ont des dossiers',
-    screens: [{ label: 'Tous les documents', href: '/documents' }],
+    screens: [
+      { label: 'Tous les documents', href: '/documents' },
+      { label: 'Suivi des courriers', href: '/documents/courriers' },
+    ],
     sections: [
       {
         id: 'liste',
@@ -1748,13 +1751,17 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier.',
+          },
+          {
+            kind: 'p',
             text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
           },
         ],
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2063,7 +2070,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil, Sécurité et connexion, Préférences de notification, Préférences d’affichage et Paramètres du cabinet.',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil, Sécurité et connexion et Préférences de notification ; la section « Affichage » choisit le thème et mène à « Tous les réglages d’affichage ». Paramètres s’ouvre depuis le menu de gauche.',
           },
         ],
       },
@@ -2114,7 +2121,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -2416,7 +2423,7 @@ export const ARTICLES: Article[] = [
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Maintenance',
-                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer ». Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
+                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute un compte à rebours ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
               ],
               [
                 'Secrets et clés',

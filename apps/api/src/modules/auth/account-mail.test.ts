@@ -86,7 +86,7 @@ describe('e-mails of the accounts', () => {
     expect(request!.url).toBe('https://api.resend.com/emails');
     expect(request!.headers).toMatchObject({ authorization: `Bearer ${KEY}`, 'idempotency-key': `account/${taskId}` });
     const body = JSON.parse(request!.body) as { from: string; to: string[]; subject: string; html: string; reply_to?: string; tags?: unknown };
-    expect(body).toMatchObject({ from: 'LEGAREC <ne-pas-repondre@mail.legarec.fr>', to: [email] });
+    expect(body).toMatchObject({ from: 'Legarec <ne-pas-repondre@mail.legarec.fr>', to: [email] });
     // No reply to an e-mail of the accounts, and no tag of a sending.
     expect(body.reply_to).toBeUndefined();
     expect(body.tags).toBeUndefined();

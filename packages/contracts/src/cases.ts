@@ -187,8 +187,9 @@ export const CASE_EXCHANGE_PERIOD_LABELS: Record<z.infer<typeof caseExchangePeri
 };
 export const caseExchangesQuery = z.object({
   creditor: z.string().max(ID_MAX).default('all'),
+  /** `POSTAL`: the letters, simple and registered, of the page « Courriers » (13/12/2026). */
   channel: z
-    .enum(['all', ...caseExchangeChannel.options])
+    .enum(['all', 'POSTAL', ...caseExchangeChannel.options])
     .catch('all')
     .default('all'),
   direction: z.enum(['all', 'OUT', 'IN']).catch('all').default('all'),

@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { firmIncomplete } from './config';
 import type { EmailRenderer } from './renderer';
 
-export const AUTOMATIC_SENDER = 'LEGAREC <ne-pas-repondre@mail.legarec.fr>';
+export const AUTOMATIC_SENDER = 'Legarec <ne-pas-repondre@mail.legarec.fr>';
 export interface AutomaticMessage {
   from: string;
   to: string;

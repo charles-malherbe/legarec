@@ -3,7 +3,7 @@ import type { AutomaticMessage } from './emails.service';
 import { allowedOutsideProduction, ProviderRefused, ResendClient, type HttpClient } from './resend';
 
 const message: AutomaticMessage = {
-  from: 'LEGAREC <ne-pas-repondre@mail.legarec.fr>',
+  from: 'Legarec <ne-pas-repondre@mail.legarec.fr>',
   to: 'compta@resend.dev',
   subject: 'Relance : facture F-2026-0712 impayée',
   html: '<p>Bonjour</p>',

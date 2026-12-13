@@ -145,6 +145,7 @@ const PAGES: [string, string][] = [
   ['/sms', 'SMS'],
   ['/documents', 'Tous les documents'],
   ['/documents/rediger', 'Rédiger un courrier'],
+  ['/documents/courriers', 'Suivi des courriers'],
   ['/aide', 'Centre d’aide'],
   ['/parametres', 'Paramètres du cabinet'],
   ['/parametres/techniques', 'Paramètres techniques'],
@@ -172,6 +173,7 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/e-mails', [{ label: 'Communication' }, { label: 'E-mails' }]],
   ['/sms', [{ label: 'Communication' }, { label: 'SMS' }]],
   ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédiger un courrier' }]],
+  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Suivi des courriers' }]],
   ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
@@ -352,6 +354,7 @@ export function Shell() {
       items: [
         { href: '/documents', label: 'Tous les documents', icon: 'file' },
         { href: '/documents/rediger', label: 'Rédiger un courrier', icon: 'newdoc' },
+        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'send' },
       ],
     },
   ];
@@ -491,12 +494,11 @@ export function Shell() {
             { label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' },
             { label: 'Sécurité et connexion', href: '/compte?onglet=securite', icon: 'shield', hint: '2FA' },
             { label: 'Préférences de notification', href: '/compte?onglet=notifications', icon: 'bell' },
-            { label: 'Préférences d’affichage', href: '/compte?onglet=preferences', icon: 'palette' },
-            { label: 'Paramètres du cabinet', href: '/parametres', icon: 'settings' },
           ]}
           display={{
             value: { theme: user.preferences.theme, display: user.preferences.display },
             onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
+            href: '/compte?onglet=preferences',
           }}
           delegation={
             acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))

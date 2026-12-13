@@ -1,3 +1,4 @@
+import { maintenanceEnd } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { CONFIG, type Config } from '../config/config';
 import type { Actor } from '../database/actor';
@@ -16,7 +17,7 @@ const KEPT_MS = 5_000;
  */
 @Injectable()
 export class Maintenance {
-  private known: { on: boolean; until: number } | null = null;
+  private known: { on: boolean; endsAt: string | null; until: number } | null = null;
   private readonly keptMs: number;
 
   constructor(
@@ -27,17 +28,32 @@ export class Maintenance {
   }
 
   async on(now = Date.now()): Promise<boolean> {
-    if (this.known && this.known.until > now) return this.known.on;
+    return (await this.read(now)).on;
+  }
+
+  /** « Retour prévu » (13/12/2026), as an instant in ISO 8601, when it is typed and still to come; null otherwise. */
+  async endsAt(now = Date.now()): Promise<string | null> {
+    return (await this.read(now)).endsAt;
+  }
+
+  private async read(now: number): Promise<{ on: boolean; endsAt: string | null }> {
+    if (this.known && this.known.until > now) return this.known;
     let on: boolean;
+    let typed: string | null;
     try {
-      const [row] = await this.database.run({ kind: 'public' }, (tx) => tx.$queryRaw<{ on: boolean }[]>`SELECT app.maintenance() AS on`);
+      const [row] = await this.database.run(
+        { kind: 'public' },
+        (tx) => tx.$queryRaw<{ on: boolean; ends: string | null }[]>`SELECT app.maintenance() AS on, app.maintenance_end() AS ends`,
+      );
       on = row?.on === true;
+      typed = row?.ends ?? null;
     } catch {
       // A base out of reach answers for itself on the request; it is not taken for a maintenance.
-      return this.known?.on ?? false;
+      return this.known ?? { on: false, endsAt: null };
     }
-    this.known = { on, until: now + this.keptMs };
-    return on;
+    const end = typed ? maintenanceEnd(typed) : null;
+    this.known = { on, endsAt: end ? end.toISOString() : null, until: now + this.keptMs };
+    return this.known;
   }
 }
 
@@ -49,4 +65,4 @@ export function passesMaintenance(access: AccessRule, actor: Actor): boolean {
   return access.portal === 'staff' && actor.kind === 'anonymous';
 }
 
-export const underMaintenance = () => new ApiError(503, 'MAINTENANCE');
+export const underMaintenance = (endsAt: string | null = null) => new ApiError(503, 'MAINTENANCE', endsAt ? { endsAt } : {});

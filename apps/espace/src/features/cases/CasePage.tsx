@@ -1,6 +1,6 @@
 import { addressParts, caseDetail, companyName, emailText, formatCents, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, EtatListe, LienTelephone, Onglets, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, EtatListe, LienTelephone, Onglets, Pagination, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -31,6 +31,8 @@ type Tab = 'overview' | 'invoices' | 'history' | 'exchanges' | 'documents';
 /** The name the API gives when no contact person is known. */
 const NO_CONTACT = 'Aucun interlocuteur';
 /** The sections in the address: `/debiteurs/<id>?onglet=factures`. */
+/** Actions shown on the overview; the tab « Historique » lists them all, page by page. */
+const OVERVIEW_HISTORY = 5;
 const SLUGS: Record<Tab, string> = { overview: 'vue-d-ensemble', invoices: 'factures', history: 'historique', exchanges: 'echanges', documents: 'documents' };
 /** The colour of the score of risk: « Élevé » as the mockup shows it, « Moyen » in that of a warning, « Faible » plain. */
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
@@ -78,6 +80,9 @@ function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
+  // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historySize, setHistorySize] = useState(25);
   const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | null>(null);
   const [reported, setReported] = useState(false);
   const [noting, setNoting] = useState(false);
@@ -306,7 +311,10 @@ function CaseView({ data }: { data: CaseDetail }) {
             <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? '+ Ajouter une note' : undefined} onAction={() => setNoting(true)}>
               {noting && <CaseNote caseId={data.id} onClose={() => setNoting(false)} />}
               <ol className={layout.timeline}>
-                {data.history.map((item) => (
+                {(tab === 'overview'
+                  ? data.history.slice(0, OVERVIEW_HISTORY)
+                  : data.history.slice((historyPage - 1) * historySize, historyPage * historySize)
+                ).map((item) => (
                   <li key={item.id}>
                     <span aria-hidden className={layout.dot} data-tone={item.tone} />
                     <span className={layout.text}>
@@ -321,6 +329,23 @@ function CaseView({ data }: { data: CaseDetail }) {
                   </li>
                 ))}
               </ol>
+              {tab === 'overview' && data.history.length > OVERVIEW_HISTORY && (
+                <Bouton variant="link" label={`Voir tout l’historique (${data.history.length})`} onPress={() => setTab('history')} />
+              )}
+              {tab === 'history' && data.history.length > historySize && (
+                <Pagination
+                  total={data.history.length}
+                  page={historyPage}
+                  size={historySize}
+                  unit="actions"
+                  label="Pagination de l’historique"
+                  onPage={setHistoryPage}
+                  onSize={(size) => {
+                    setHistorySize(size);
+                    setHistoryPage(1);
+                  }}
+                />
+              )}
             </Carte>
           )}
           {tab === 'exchanges' && data.canAct && panel !== 'message' && (

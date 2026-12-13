@@ -1,7 +1,6 @@
 import type { Affichage } from './affichage';
 import { BoutonMalvoyant } from './BoutonMalvoyant';
 import { Icone } from './Icone';
-import { PanneauAffichage } from './PanneauAffichage';
 import css from './PageConnexion.module.css';
 
 export interface BoutonsAffichageProps {
@@ -9,13 +8,12 @@ export interface BoutonsAffichageProps {
   onChange: (next: Affichage) => void;
 }
 
-/** « Aa » (the panel « Affichage »), « Mode malvoyant » and moon (dark mode) buttons of the public screens. */
+/** « Mode malvoyant » and moon (dark mode) buttons of the public screens; no « Aa » since 13/12/2026 (the settings stay in Mon compte › Préférences). */
 export function BoutonsAffichage({ value, onChange }: BoutonsAffichageProps) {
   // « Système » follows the device: the moon says what is shown.
   const dark = value.theme === 'dark' || (value.theme === 'system' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   return (
     <span role="group" aria-label="Affichage" className={css.display}>
-      <PanneauAffichage value={value} onChange={onChange} />
       <BoutonMalvoyant value={value} onChange={onChange} />
       <button
         type="button"
