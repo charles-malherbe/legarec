@@ -73,7 +73,7 @@ describe('invoices typed by hand (question 298)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Marquer réglée' }));
     const dialog = await inDialog();
     expect(dialog.getByText('Chèque')).toBeVisible();
-    expect(dialog.getByText(/1\s284,00\s€/u)).toBeVisible();
+    expect(dialog.getByText(/1\s284\.00\s€/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Marquer réglée' }));
     expect(await screen.findByText('Facture FA-2026-0114 marquée réglée.')).toBeVisible();
     const settled = await within(await invoices()).findByRole('row', { name: /FA-2026-0114/u });

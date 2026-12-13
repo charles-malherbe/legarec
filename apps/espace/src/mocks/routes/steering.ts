@@ -16,6 +16,7 @@ import {
   billingTotals,
   COMMERCIAL_SUBJECTS,
   commercialStatus,
+  formatCents,
   type CommercialRead,
   CONTRACT_TEMPLATES,
   MANUAL_INVOICE_TEMPLATES,
@@ -212,7 +213,8 @@ const PERIODS = {
     text: 'Année 2026 (au 21/11)',
     kpis: [
       k('Recouvré', '1 578 000 €', '▲ 18 % vs 2025'),
-      k('Nouvelles créances confiées', '2,18 M€', '1 108 factures', 'neutral'),
+      // « 2,18 M€ » in the mock-up: written as the API writes it, by the shared formatter (decimal point, 13/12/2026).
+      k('Nouvelles créances confiées', formatCents(218_000_000, { decimals: 'never' }), '1 108 factures', 'neutral'),
       k('Taux de recouvrement', '55 %', '▲ 4 pts'),
       k('Irrécouvrable', '38 200 €', '▲ 2 dossiers', 'bad'),
     ],

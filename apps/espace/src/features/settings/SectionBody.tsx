@@ -42,9 +42,9 @@ const PLACEHOLDERS: Record<string, string> = {
   fast: 'Nom exact chez le fournisseur',
   advanced: 'Nom exact chez le fournisseur',
   'transcription-model': 'whisper-large-v3',
-  'price-input': '0,40',
-  'price-output': '1,60',
-  'price-transcription': '0,01',
+  'price-input': '0.40',
+  'price-output': '1.60',
+  'price-transcription': '0.01',
   bucket: 'legarec-documents',
 };
 

@@ -836,8 +836,8 @@ export const PBX_URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](
 const HOURS_FIELDS = CONTACT_DAYS.flatMap(([key]) => [`call-${key}`, `send-${key}`]);
 
 /**
- * The monthly budget of the assistant (Paramètres › Assistant IA), « 40 € » or « 12,50 € », in millionths of a euro; null when
- * it is not an amount. The same reading for the screen, the simulations and the API.
+ * The monthly budget of the assistant (Paramètres › Assistant IA), « 40 € », « 12.50 € » or « 12,50 € », in millionths of a
+ * euro; null when it is not an amount. The same reading for the screen, the simulations and the API.
  */
 export function aiBudgetMicro(text: string): number | null {
   const found = /^(\d{1,5})(?:[,.](\d{1,2}))?$/u.exec(text.replace(/[\s\u00a0\u202f€]/gu, ''));

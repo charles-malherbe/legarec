@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { atMost, EMAIL_MAX, ID_MAX } from './limits';
+import { formatEuros } from './money';
 
 const tone = z.enum(['neutral', 'info', 'success', 'warning', 'danger', 'teal', 'violet', 'marine', 'or']);
 export const settingField = z.object({
@@ -366,9 +367,8 @@ export const aiJournal = z.object({
 });
 export type AiJournal = z.infer<typeof aiJournal>;
 export type AiJournalEntry = AiJournal['items'][number];
-/** `0,0042 €`: the cost of a call, in euros. */
-export const formatMicroEuros = (micro: number) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(micro / 1_000_000);
+/** `0.0042 €`: the cost of a call, in euros (decimal point, 13/12/2026). */
+export const formatMicroEuros = (micro: number) => formatEuros(micro / 1_000_000, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 /**
  * « Signature des courriers » (questions 308 and 378, 07/12/2026), in Paramètres › Cabinet: the « Directeur signataire »,

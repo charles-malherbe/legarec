@@ -8,9 +8,12 @@ import css from './Billing.module.css';
 const MONTHS = ['6 mois', '12 mois', '24 mois', '36 mois'];
 const NOTICES = ['1 mois', '2 mois', '3 mois', '6 mois'];
 const PLANS = ['jusqu’à 3 mois', 'jusqu’à 6 mois', 'jusqu’à 12 mois'];
-/** The number written in a term (« 8 % HT » → « 8 », « 15,50 € HT » → « 15,50 »). */
-const numberIn = (value: string) => /\d+(?:[,.]\d*)?/u.exec(value)?.[0]?.replace('.', ',') ?? '';
-const decimal = (typed: string) => typed.replace(/[^\d,.]/gu, '').replace('.', ',');
+/**
+ * The number written in a term (« 8,5 % HT » → « 8,5 », « 15.50 € HT » → « 15.50 »), with the separator of its kind: the
+ * comma of a rate, the point of an amount (13/12/2026); the other one, typed or written in an old draft, is read too.
+ */
+const numberIn = (value: string, separator: ',' | '.') => /\d+(?:[,.]\d*)?/u.exec(value)?.[0]?.replace(/[,.]/u, separator) ?? '';
+const decimal = (typed: string, separator: ',' | '.') => typed.replace(/[^\d,.]/gu, '').replace(/[,.]/u, separator);
 const isoOf = (day: string) => {
   const found = /^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(day);
   return found ? `${found[3]}-${found[2]}-${found[1]}` : '';
@@ -23,11 +26,25 @@ export function ContractTermField({ id, label, value, onChange }: { id: string; 
   switch (id) {
     case 'rate':
       return (
-        <Champ label={label} inputMode="decimal" maxLength={5} suffix="% HT" value={numberIn(value)} onChange={(typed) => onChange(`${decimal(typed)} % HT`)} />
+        <Champ
+          label={label}
+          inputMode="decimal"
+          maxLength={5}
+          suffix="% HT"
+          value={numberIn(value, ',')}
+          onChange={(typed) => onChange(`${decimal(typed, ',')} % HT`)}
+        />
       );
     case 'fee':
       return (
-        <Champ label={label} inputMode="decimal" maxLength={8} suffix="€ HT" value={numberIn(value)} onChange={(typed) => onChange(`${decimal(typed)} € HT`)} />
+        <Champ
+          label={label}
+          inputMode="decimal"
+          maxLength={8}
+          suffix="€ HT"
+          value={numberIn(value, '.')}
+          onChange={(typed) => onChange(`${decimal(typed, '.')} € HT`)}
+        />
       );
     case 'start':
       return <Champ label={label} type="date" value={isoOf(value)} onChange={(day) => onChange(frenchOf(day))} />;

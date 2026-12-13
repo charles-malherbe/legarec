@@ -156,7 +156,7 @@ export function serviceFieldProblem(section: string, field: string, value: strin
     case 'assistant.price-input':
     case 'assistant.price-output':
     case 'assistant.price-transcription':
-      return !text || priceOf(text, PRICE_MAX[field]!) !== null ? null : `Saisissez un prix en euros, par exemple 0,40 (${PRICE_MAX[field]} € au plus).`;
+      return !text || priceOf(text, PRICE_MAX[field]!) !== null ? null : `Saisissez un prix en euros, par exemple 0.40 (${PRICE_MAX[field]} € au plus).`;
     case 'stockage.bucket':
       return !text || BUCKET.test(text) ? null : 'Lettres minuscules, chiffres et tirets, de 3 à 63 caractères.';
     case 'telephonie.archive-host':

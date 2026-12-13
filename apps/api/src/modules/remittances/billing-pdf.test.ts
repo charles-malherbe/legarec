@@ -417,7 +417,7 @@ describe('the page of the PDF', () => {
       coversUntil: null,
       settledOn: null,
       snapshot: { firm: { name: 'LEGAREC (ancien nom)' }, client: { ...print.client, legalName: 'Imprimerie ancienne SAS' } },
-      lines: [{ label: 'Frais de greffe (2 × 15,00 €)', net: 3_000, vat: 600, gross: 3_600 }],
+      lines: [{ label: 'Frais de greffe (2 × 15.00 €)', net: 3_000, vat: 600, gross: 3_600 }],
     };
     const view = billingView(typed, FIRM);
     expect(view.firm.name).toBe('LEGAREC (ancien nom)');

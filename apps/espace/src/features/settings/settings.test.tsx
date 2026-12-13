@@ -614,12 +614,12 @@ describe('journal of the assistant', () => {
   });
   it('takes the budget as an amount in euros, with what the month has cost beside it', async () => {
     openAs('ad', '/parametres/ia');
-    expect(await screen.findByText('6,40 € consommés ce mois sur 40 € (16 %).')).toBeVisible();
+    expect(await screen.findByText('6.40 € consommés ce mois sur 40 € (16 %).')).toBeVisible();
     const budget = screen.getByRole('textbox', { name: 'Budget mensuel' });
     expect(budget).toHaveValue('40');
     await userEvent.clear(budget);
     await userEvent.type(budget, '7');
-    expect(await screen.findByText('6,40 € consommés ce mois sur 7 € (91 %) : seuil d’alerte atteint.')).toBeVisible();
+    expect(await screen.findByText('6.40 € consommés ce mois sur 7 € (91 %) : seuil d’alerte atteint.')).toBeVisible();
     // The state of the assistant says it too.
     expect(within(await screen.findByRole('region', { name: 'État de l’assistant' })).getByText(figureText('91 %'))).toBeVisible();
     await userEvent.clear(budget);

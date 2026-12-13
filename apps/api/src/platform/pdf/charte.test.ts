@@ -84,7 +84,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
       },
       creancier: { nom: 'Matériaux Delta', adresse: '', siren: '' },
       dossier: { reference: 'LGR-2026-04812' },
-      creance: { factures: [], principal: '48 200,00 €', interets: '0,00 €', indemnites: '40,00 €' },
+      creance: { factures: [], principal: '48 200.00 €', interets: '0.00 €', indemnites: '40.00 €' },
       paiement: { iban: 'FR76 3000 6000 0112 3456 7890 189', lien: 'paiement.legarec.fr' },
     };
     const email = letterBlocks(templates).compile('{{> mentions_recouvrement}}', { strict: true })(data);
