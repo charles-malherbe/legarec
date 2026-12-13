@@ -21174,6 +21174,162 @@
         }
       }
     },
+    "/staff/transactional-emails": {
+      "get": {
+        "operationId": "TransactionalEmailsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "installment-reminder",
+                              "debtor-new-message",
+                              "case-closed",
+                              "plan-signature-code",
+                              "plan-signed",
+                              "receipt",
+                              "cheque-bounced",
+                              "installment-missed",
+                              "payment-plan-decision",
+                              "debtor-request-received",
+                              "creditor-invitation",
+                              "creditor-password-reset",
+                              "creditor-request",
+                              "creditor-request-contact",
+                              "creditor-report-available",
+                              "remittance-invoice",
+                              "creditor-new-activity",
+                              "import-report",
+                              "payment-plan-approval-request",
+                              "staff-invitation",
+                              "staff-password-reset",
+                              "staff-new-device",
+                              "staff-2fa-enabled",
+                              "delegation-changed",
+                              "scheduled-report",
+                              "ops-alert",
+                              "staff-message",
+                              "notifications-digest",
+                              "email-verification"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "string",
+                            "enum": [
+                              "DEBTOR",
+                              "CREDITOR",
+                              "STAFF",
+                              "SEVERAL"
+                            ]
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "trigger": {
+                            "type": "string"
+                          },
+                          "sent": {
+                            "type": "boolean"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "replies": {
+                            "type": "string"
+                          },
+                          "attachment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "group",
+                          "to",
+                          "trigger",
+                          "sent",
+                          "from",
+                          "replies",
+                          "attachment",
+                          "subject"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/preview": {
+      "get": {
+        "operationId": "TransactionalEmailsController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string"
+                    },
+                    "html": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "html"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
     "/debtor/session": {
       "get": {
         "operationId": "DebtorController_session",

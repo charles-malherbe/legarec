@@ -1,4 +1,5 @@
 import {
+  AUTOMATIC_SENDER,
   REPLY_ACCEPTED,
   ROLE_LABELS,
   type AutomaticEmail,
@@ -15,7 +16,8 @@ import { z } from 'zod';
 import { firmIncomplete } from './config';
 import type { EmailRenderer } from './renderer';
 
-export const AUTOMATIC_SENDER = 'Legarec <ne-pas-repondre@mail.legarec.fr>';
+/** Of the contracts, which Paramètres › Modèles shows too (« E-mails transactionnels »). */
+export { AUTOMATIC_SENDER };
 export interface AutomaticMessage {
   from: string;
   to: string;

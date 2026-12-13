@@ -6,10 +6,12 @@ import type { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import css from '../settings/Settings.module.css';
 import { TemplateReadOnly } from './TemplatePage';
 import templates from './Templates.module.css';
+import { TransactionalEmails } from './TransactionalEmails';
 
 const TONES: Record<string, Tone> = {
   'E-mail': 'info',
@@ -25,7 +27,17 @@ const TABS = [
   ['COLLECTION', 'Recouvrement'],
   ['BILLING', 'Facturation'],
   ['HIDDEN', 'Masqués'],
+  ['TRANSACTIONAL', 'E-mails transactionnels'],
 ] as const;
+type Tab = (typeof TABS)[number][0];
+/** In the address (`?onglet=`), as every tab of a page: a link may open « E-mails transactionnels » (13/12/2026). */
+const SLUGS: Record<Tab, string> = {
+  all: 'tous',
+  COLLECTION: 'recouvrement',
+  BILLING: 'facturation',
+  HIDDEN: 'masques',
+  TRANSACTIONAL: 'e-mails-transactionnels',
+};
 type Item = z.infer<typeof templatesData>['items'][number];
 /** Refused: most likely hidden or shown again by someone else meanwhile. */
 const REFUSED = 'Le modèle a changé entre-temps : rechargez la page, puis réessayez.';
@@ -35,7 +47,9 @@ export function TemplatesCard() {
   const change = useChange();
   const toast = useToast();
   const { data, error, refetch } = useApi(templatesData, '/templates');
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
+  const [tab, setTab] = useTabParam(SLUGS, 'all');
+  // The e-mails Legarec sends on its own, read only (13/12/2026): no template is added there.
+  const transactional = tab === 'TRANSACTIONAL';
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState<string | null>(null);
   // Who imports a file adds a template: the Director and the manager (the API checks it again).
@@ -77,14 +91,16 @@ export function TemplatesCard() {
       title="Modèles de documents"
       description="Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis et contrats du cabinet. Chaque modification est validée par le Directeur avant d’être utilisée."
       padding="none"
-      actionLabel={edits ? (adding ? 'Fermer' : '+ Ajouter un modèle') : undefined}
+      actionLabel={edits && !transactional ? (adding ? 'Fermer' : '+ Ajouter un modèle') : undefined}
       onAction={() => setAdding(!adding)}
     >
-      {adding && <AddTemplateForm onDone={() => setAdding(false)} />}
+      {adding && !transactional && <AddTemplateForm onDone={() => setAdding(false)} />}
       <div className={css.pad}>
         <Onglets label="Catégorie de modèles" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
       </div>
-      {items.length === 0 ? (
+      {transactional ? (
+        <TransactionalEmails onReminders={() => setTab('COLLECTION')} />
+      ) : items.length === 0 ? (
         <EtatListe kind="empty" title="Aucun modèle masqué" text="Un modèle masqué reste ici, avec ses versions, jusqu’à ce qu’il soit réaffiché." />
       ) : (
         <ul className={layout.list}>
@@ -135,7 +151,7 @@ export function TemplatesCard() {
           ))}
         </ul>
       )}
-      {pages.bar}
+      {!transactional && pages.bar}
     </Carte>
   );
 }

@@ -1625,6 +1625,9 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ approved: true }),
     expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
   },
+  // « E-mails transactionnels » (13/12/2026): read by the team, as the templates; the demonstration only, written by nobody.
+  'GET /staff/transactional-emails': { expect: staffOf(200) },
+  'GET /staff/transactional-emails/:id/preview': { path: () => '/staff/transactional-emails/case-closed/preview', expect: staffOf(200) },
   // Debtors: no account; the sign-in answers the same to whoever is there.
   'POST /debtor/access': {
     // A SIREN known of nobody: refused alike, and counted on a key of its own each time.

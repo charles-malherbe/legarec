@@ -26,6 +26,7 @@ import { creditNoteHandlers } from './routes/creditNotes';
 import { accountHandlers, BACKUP_CODES } from './routes/account';
 import { settingsHandlers } from './routes/settings';
 import { templateHandlers } from './routes/templates';
+import { transactionalEmailHandlers } from './routes/transactionalEmails';
 import { scenarioHandlers } from './routes/scenarios';
 import { callHandlers } from './routes/calls';
 import { messageHandlers } from './routes/messages';
@@ -231,6 +232,7 @@ export const handlers: HttpHandler[] = [
   ...depositHandlers,
   ...settingsHandlers,
   ...templateHandlers,
+  ...transactionalEmailHandlers,
   ...scenarioHandlers,
   ...accountHandlers,
   ...steeringHandlers,
