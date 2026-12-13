@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
 import { deflateRawSync, deflateSync } from 'node:zlib';
-import { Database } from '../../platform/database/database';
+import { databaseCode } from '../../platform/database/codes';
+import { Database, type Transaction } from '../../platform/database/database';
 import { TryLater } from '../../platform/queue/errors';
 import { SimulatedScanner } from '../../platform/scanner/scanner';
 import { storageFor, type Storage } from '../../platform/storage/storage';
@@ -575,8 +576,89 @@ describe('a file dropped in « Documents » of a case (13/12/2026)', () => {
     expect((await drop('officerA', closed, text('texte'), 'text/plain')).status).toBe(409);
     expect((await drop('officerA', officers, text('texte'), 'text/plain')).status).toBe(415);
     expect(await count()).toBe(before);
-    // The delegated Developer drops in the cases he acts on for the Director (question 410), and leaves nothing to be filed.
+    // The delegated Developer drops in the cases he acts on for the Director (question 410); without a case, below.
     expect((await drop('developer', officers, PDF())).status).toBe(200);
-    expect((await send('developer', PDF())).status).toBe(403);
+  });
+});
+
+describe('« Documents à classer » for the Developer acting for the Director (question 410)', () => {
+  const cases = async (as: string, id: string, query: string) => {
+    const answer = await test.call('POST', `/staff/documents/${id}/cases`, { as, body: { query } });
+    return answer.status === 200 ? documentCases.parse(answer.body).items.map((item) => item.id) : answer.status;
+  };
+  const attach = async (as: string, id: string, caseId: string) =>
+    (await test.call('POST', `/staff/documents/${id}/attach`, { as, body: { caseId }, headers: { 'idempotency-key': randomUUID() } })).status;
+  /** The Developer straight in the database: acting for the Director, with a delegation, or not. */
+  const asDeveloper = <T>(actingFor: 'ADMINISTRATIVE' | 'TECHNICAL' | undefined, work: (tx: Transaction) => Promise<T>) =>
+    test.pool
+      .run({ kind: 'staff', userId: test.s.developer, role: 'DEVELOPER', delegations: ['TECHNICAL', 'ADMINISTRATIVE'], ...(actingFor ? { actingFor } : {}) }, work)
+      .catch((error: unknown) => databaseCode(error) ?? String(error));
+  const both = (id: string) => ({ actor_id: test.s.developer, on_behalf_of_id: test.s.director, id });
+
+  it('drops one of no case, sees those of the others as the manager, and files them in a case of an officer or of the manager', async () => {
+    const ofOfficer = await makeCase(test.s.officerA, 'RD-2026-0001');
+    const ofManager = await makeCase(test.s.manager, 'RD-2026-0002');
+    await makeCase(test.s.director, 'RD-2026-0003');
+    // His own, to be filed: in his name, and the audit says for whom.
+    const mine = await imported('developer', PDF());
+    expect(mine.status).toBe('TO_FILE');
+    expect(await rows('SELECT author_id, case_id FROM documents WHERE id = $1', [mine.id])).toEqual([{ author_id: test.s.developer, case_id: null }]);
+    expect(await rows("SELECT actor_id, on_behalf_of_id, entity_id AS id FROM audit_log WHERE action = 'DOCUMENT_TO_FILE' AND entity_id = $1", [mine.id])).toEqual([
+      both(mine.id),
+    ]);
+    // That of an officer, as the manager sees it; the open cases he acts on are offered, never one of a Director.
+    const theirs = await imported('officerA', PDF());
+    expect((await list('developer')).items.map((item) => item.id)).toEqual(expect.arrayContaining([mine.id, theirs.id]));
+    expect(new Set((await cases('developer', theirs.id, 'RD-2026')) as string[])).toEqual(new Set([ofOfficer, ofManager]));
+    expect(await attach('developer', theirs.id, ofOfficer)).toBe(204);
+    expect(await attach('developer', mine.id, ofManager)).toBe(204);
+    for (const [id, caseId] of [
+      [theirs.id, ofOfficer],
+      [mine.id, ofManager],
+    ] as const) {
+      expect(await rows('SELECT case_id, filed_by FROM documents WHERE id = $1', [id])).toEqual([{ case_id: caseId, filed_by: test.s.developer }]);
+      expect(await rows("SELECT actor_id, on_behalf_of_id, case_id AS id FROM case_events WHERE case_id = $1 AND kind = 'DOCUMENT_FILED'", [caseId])).toEqual([
+        both(caseId),
+      ]);
+      expect(await rows("SELECT actor_id, on_behalf_of_id, entity_id AS id FROM audit_log WHERE action = 'DOCUMENT_FILED' AND entity_id = $1", [id])).toEqual([
+        both(id),
+      ]);
+    }
+    // The history of the case shows both names.
+    const { history } = (await test.call('GET', `/staff/cases/${ofOfficer}`, { as: 'officerA' })).body as {
+      history: { title: string; actor: string; onBehalfOf: string | null }[];
+    };
+    expect(history.map((entry) => [entry.title, entry.actor, entry.onBehalfOf])).toContainEqual(['Document rattaché au dossier', 'Devon Test', 'Dora Test']);
+  });
+
+  it('never without the delegation, once it is withdrawn, nor in a case of a Director, by the API and by PostgreSQL', async () => {
+    const ofOfficer = await makeCase(test.s.officerA, 'RE-2026-0001');
+    const ofDirector = await makeCase(test.s.director, 'RE-2026-0002');
+    const { id } = await imported('officerA', PDF());
+    // Without the delegation, the route lets nothing through.
+    expect((await send('developerAlone', PDF())).status).toBe(403);
+    expect(await cases('developerAlone', id, 'RE-2026')).toBe(403);
+    expect(await attach('developerAlone', id, ofOfficer)).toBe(403);
+    // Nor does PostgreSQL without acting for the Director: he sees no document of another to file, and files none.
+    for (const actingFor of [undefined, 'TECHNICAL'] as const) {
+      expect(await asDeveloper(actingFor, (tx) => tx.document.count({ where: { id } })), actingFor).toBe(0);
+      expect(await asDeveloper(actingFor, (tx) => tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${ofOfficer}::uuid)`), actingFor).toBe('LG409');
+    }
+    // Withdrawn by the Director, the session still naming it: refused from the start of the transaction.
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      expect((await send('developer', PDF())).status).toBe(403);
+      expect(await attach('developer', id, ofOfficer)).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    // A case of a Director: neither offered nor found, and PostgreSQL refuses it.
+    expect(await cases('developer', id, 'RE-2026')).toEqual([ofOfficer]);
+    expect(await attach('developer', id, ofDirector)).toBe(404);
+    expect(await asDeveloper('ADMINISTRATIVE', (tx) => tx.$executeRaw`SELECT app.file_document(${id}::uuid, ${ofDirector}::uuid)`)).toBe('LG409');
+    expect(await rows('SELECT case_id FROM documents WHERE id = $1', [id])).toEqual([{ case_id: null }]);
+    expect(await rows("SELECT 1 FROM audit_log WHERE action = 'DOCUMENT_FILED' AND entity_id = $1", [id])).toEqual([]);
   });
 });

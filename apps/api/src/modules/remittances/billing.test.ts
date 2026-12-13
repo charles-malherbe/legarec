@@ -394,6 +394,48 @@ describe('an invoice typed by hand (question 298)', () => {
     ]);
   });
 
+  it('is issued by the Developer for the Director under the administrative delegation (questions 275 and 410), and by nobody else', async () => {
+    const { creditor } = await creditorWith('Reliures Morel');
+    const next = (await read('developer')).nextNumbers.INVOICE;
+    const issued = await call('developer', 'POST', '/billing', invoice(creditor));
+    expect(issued, JSON.stringify(issued.body)).toMatchObject({ status: 200, body: { number: next } });
+    const { id } = issued.body as { id: string };
+    expect(await rows('SELECT created_by, on_behalf_of_id FROM billing_documents WHERE id = $1', [id])).toEqual([
+      { created_by: test.s.developer, on_behalf_of_id: test.s.director },
+    ]);
+    expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE entity_id = $1 AND action = 'INVOICE_ISSUED'", [id])).toEqual([
+      { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+    ]);
+    const before = await written();
+    // Without the delegation, the route lets nothing through.
+    expect((await call('developerAlone', 'POST', '/billing', invoice(creditor))).status).toBe(403);
+    // Nor does PostgreSQL: no number of the billing without acting for the Director, nor acting with the technical delegation.
+    for (const actingFor of [undefined, 'TECHNICAL'] as const) {
+      const actor: Actor = {
+        kind: 'staff',
+        userId: test.s.developer,
+        role: 'DEVELOPER',
+        delegations: ['TECHNICAL', 'ADMINISTRATIVE'],
+        ...(actingFor ? { actingFor } : {}),
+      };
+      for (const kind of ['INVOICE', 'CREDIT_NOTE', 'QUOTE', 'CONTRACT'])
+        await expect(
+          test.pool.run(actor, (tx) => tx.$queryRaw`SELECT * FROM app.next_number(${kind})`),
+          `${actingFor} ${kind}`,
+        ).rejects.toThrow(/number refused/u);
+    }
+    // Withdrawn by the Director: refused, though the session still names it.
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      expect((await call('developer', 'POST', '/billing', invoice(creditor))).status).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    expect(await written()).toEqual(before);
+  });
+
   it('is marked settled once, for what is due, by cheque or transfer; a commission never is', async () => {
     const { creditor } = await creditorWith('Cartonnages Vial');
     const made = await call('director', 'POST', '/billing', invoice(creditor));
@@ -605,6 +647,23 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
       duration: `12 mois, jusqu’au ${french(last)}`,
     });
     expect(data.stats.find((item) => item.label === 'Contrats')!.sub).toMatch(/^[1-9]\d* à renouveler, /u);
+  });
+
+  it('are sent by the Developer for the Director under the administrative delegation (questions 275 and 410)', async () => {
+    const { creditor } = await creditorWith('Tuileries Ravel');
+    const numbers = (await read('developer')).nextNumbers;
+    const quoted = await call('developer', 'POST', '/billing', quote());
+    expect(quoted, JSON.stringify(quoted.body)).toMatchObject({ status: 200, body: { number: numbers.QUOTE } });
+    const made = await call('developer', 'POST', '/billing', contract(creditor));
+    expect(made, JSON.stringify(made.body)).toMatchObject({ status: 200, body: { number: numbers.CONTRACT } });
+    const ids = [quoted, made].map((answer) => (answer.body as { id: string }).id);
+    expect(
+      await rows('SELECT kind, created_by, on_behalf_of_id FROM commercial_documents WHERE id = ANY($1::uuid[]) ORDER BY kind DESC', [ids]),
+    ).toEqual([
+      { kind: 'QUOTE', created_by: test.s.developer, on_behalf_of_id: test.s.director },
+      { kind: 'CONTRACT', created_by: test.s.developer, on_behalf_of_id: test.s.director },
+    ]);
+    expect((await call('developerAlone', 'POST', '/billing', quote())).status).toBe(403);
   });
 
   it('removes a draft of quote, and refuses a creditor that left', async () => {

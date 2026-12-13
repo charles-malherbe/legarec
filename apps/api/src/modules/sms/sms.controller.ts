@@ -110,7 +110,7 @@ export class SmsController {
         CASE WHEN v.unread THEN (SELECT count(*)::int FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN' AND e.occurred_at > coalesce(v.read_at, '-infinity')) ELSE 0 END AS unread_count,
         EXISTS (SELECT 1 FROM phone_opt_outs o WHERE o.phone = v.counterpart::text AND o.lifted_at IS NULL) AS stopped,
         CASE WHEN v.case_id IS NULL THEN app.staff_role() = 'COLLECTION_MANAGER' ELSE coalesce(app.can_act_on_case(c.officer_id), false) END AS can_act,
-        app.staff_role() IN ('COLLECTION_MANAGER', 'DIRECTOR') AS can_lift,
+        coalesce(app.staff_role() IN ('COLLECTION_MANAGER', 'DIRECTOR') OR app.reads_as_delegate(NULL), false) AS can_lift,
         d.name AS debtor, nullif(btrim(c.contact_name), '') AS contact, k.name AS creditor, c.creditor_id, c.status::text AS status,
         (SELECT sum(i.principal_cents - i.principal_paid_cents) FROM case_invoices i WHERE i.case_id = c.id)::bigint AS due,
         (SELECT max(current_date - i.due_on) FROM case_invoices i WHERE i.case_id = c.id AND i.principal_cents > i.principal_paid_cents) AS late
@@ -340,7 +340,8 @@ export class SmsController {
 
   /**
    * Lifting the STOP of a number, once the debtor asked again for SMS: the manager, or the Director on a case of their own
-   * (as the cap of contacts). Who and when stay on the STOP and in the audit; a new STOP received stops the number again.
+   * (as the cap of contacts), and the Developer under the administrative delegation for the Director, on a case he acts on
+   * (question 410). Who and when stay on the STOP and in the audit; a new STOP received stops the number again.
    */
   @Post(':id/stop-lift')
   @Commits()

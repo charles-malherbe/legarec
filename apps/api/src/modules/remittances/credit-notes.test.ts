@@ -247,6 +247,33 @@ describe('a credit note', () => {
     ).toEqual([{ actor_id: test.s.manager, on_behalf_of_id: test.s.director }]);
   });
 
+  it('is issued by the Developer for the Director under the administrative delegation (questions 275 and 410), and by nobody else', async () => {
+    await fillFirm();
+    const { invoice } = await settledInvoice('Développeur Delta');
+    const answer = await issue(invoice, {}, 'developer');
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    const { id, number } = answer.body as { id: string; number: string };
+    expect(number).toMatch(new RegExp(`^AV-${year()}-\\d{4}$`, 'u'));
+    expect(await rows('SELECT kind, corrected_id, created_by, on_behalf_of_id FROM billing_documents WHERE id = $1', [id])).toEqual([
+      { kind: 'CREDIT_NOTE', corrected_id: invoice.id, created_by: test.s.developer, on_behalf_of_id: test.s.director },
+    ]);
+    expect(await rows("SELECT actor_id, on_behalf_of_id FROM audit_log WHERE action = 'CREDIT_NOTE_ISSUED' AND entity_id = $1", [id])).toEqual([
+      { actor_id: test.s.developer, on_behalf_of_id: test.s.director },
+    ]);
+    // Without the delegation, or once the Director withdrew it (the session still naming it): refused, nothing written.
+    const other = (await settledInvoice('Retrait Delta')).invoice;
+    expect((await issue(other, {}, 'developerAlone')).status).toBe(403);
+    const [withdrawn] = await rows<{ granted_by: string }>(
+      "UPDATE delegations SET withdrawn_at = now(), withdrawn_by = granted_by WHERE kind = 'ADMINISTRATIVE' AND delegate_role = 'DEVELOPER' AND withdrawn_at IS NULL RETURNING granted_by",
+    );
+    try {
+      expect((await issue(other, {}, 'developer')).status).toBe(403);
+    } finally {
+      await rows("INSERT INTO delegations (kind, delegate_role, granted_by) VALUES ('ADMINISTRATIVE', 'DEVELOPER', $1)", [withdrawn!.granted_by]);
+    }
+    expect(await rows('SELECT 1 FROM billing_documents WHERE corrected_id = $1', [other.id])).toEqual([]);
+  });
+
   it('is first a draft without a number, its author’s alone (question 172), changed or deleted, and leaves with its issuance', async () => {
     await fillFirm();
     const { invoice } = await settledInvoice('Brouillon Delta');

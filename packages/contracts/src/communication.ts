@@ -123,13 +123,16 @@ export const callCampaign = z.object({
   minAmount: cents.nullable(),
   creditorId: z.string().nullable(),
   creditor: z.string().nullable(),
-  /** Who made it, and when (« 07/12/2026 »). */
+  /** Who made it (« Nora PETIT pour le compte de Marie DUBREUIL » when the delegated Developer made it, question 410), and when (« 07/12/2026 »). */
   author: z.string(),
   created: z.string(),
 });
 export type CallCampaign = z.infer<typeof callCampaign>;
 export const callCampaigns = z.object({
-  /** The Director and the Responsable du recouvrement create and archive the campaigns; the claims officers choose among them. */
+  /**
+   * Whoever calls creates and archives the campaigns (question 427), the Developer under the administrative delegation for the
+   * Director (question 410).
+   */
   canManage: z.boolean(),
   campaigns: z.array(callCampaign),
   /** The creditors a campaign may be limited to: given to those who create one only. */
