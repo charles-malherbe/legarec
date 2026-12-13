@@ -11,7 +11,21 @@ import {
   type CaseStatus,
   type InvoiceState,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Chiffre, EtatListe, Icone, LienTelephone, Onglets, Tableau, usePages, type Tone } from '@legarec/ui';
+import {
+  Badge,
+  Bouton,
+  Carte,
+  Chiffre,
+  EtatListe,
+  Icone,
+  Identifiant,
+  LienTelephone,
+  Onglets,
+  Tableau,
+  TexteIdentifiants,
+  usePages,
+  type Tone,
+} from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -146,7 +160,13 @@ export function CreditorPage() {
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <p className={`${layout.muted} ${layout.num}`}>{data.siren && `SIREN ${sirenText(data.siren)}`}</p>
+            <p className={`${layout.muted} ${layout.num}`}>
+              {data.siren && (
+                <>
+                  SIREN <Identifiant value={sirenText(data.siren)} />
+                </>
+              )}
+            </p>
           </div>
           <div className={layout.inline}>
             {user.role === 'DIRECTOR' && (
@@ -250,7 +270,11 @@ export function CreditorPage() {
                                 {companyName(debtor.name)}
                               </Link>
                               {/* The SIRET rather than our reference (06/12/2026): what the creditor knows the company by. */}
-                              {debtor.identifier && <span className={layout.hint}>{debtor.identifier}</span>}
+                              {debtor.identifier && (
+                                <span className={layout.hint}>
+                                  <TexteIdentifiants text={debtor.identifier} />
+                                </span>
+                              )}
                             </span>
                             <span className={css.count}>
                               {debtor.invoices.length} facture{debtor.invoices.length > 1 ? 's' : ''}

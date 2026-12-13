@@ -263,6 +263,11 @@ const checkBody = http.all('/api/*', async ({ request }) => {
   return acceptsBody('partner', request.method, path, await request.clone().text()) ? undefined : HttpResponse.json({ code: 'INVALID' }, { status: 422 });
 });
 
+/** A link that no longer works, as the API answers it (13/12/2026): « remplace » and « utilise » tell why, any other tells nothing. */
+const REASONS: Record<string, string> = { remplace: 'REPLACED', utilise: 'USED' };
+const gone = (token: unknown) =>
+  HttpResponse.json({ code: 'EXPIRED', ...(typeof token === 'string' && Object.hasOwn(REASONS, token) ? { reason: REASONS[token] } : {}) }, { status: 410 });
+
 export const handlers = [
   checkBody,
   http.get('/api/auth/session', () => {
@@ -300,7 +305,7 @@ export const handlers = [
   http.get('/api/auth/reset/:token', ({ params }) =>
     params.token === 'demo'
       ? HttpResponse.json({ email: 'c.besson@materiauxdelta.example', firstName: 'Claire', twoFactorRequired: false })
-      : HttpResponse.json({ code: 'EXPIRED' }, { status: 410 }),
+      : gone(params.token),
   ),
   http.post('/api/auth/reset/:token', () => done()),
   http.get('/api/auth/invitation/:token', ({ params }) =>
@@ -312,7 +317,7 @@ export const handlers = [
           role: 'CREDITOR',
           twoFactorRequired: false,
         })
-      : HttpResponse.json({ code: 'EXPIRED' }, { status: 410 }),
+      : gone(params.token),
   ),
   http.post('/api/auth/invitation/:token/password', () => HttpResponse.json({ totpKey: 'DEMO DEMO DEMO DEMO' })),
   http.post('/api/auth/invitation/:token/totp', async ({ request }) =>

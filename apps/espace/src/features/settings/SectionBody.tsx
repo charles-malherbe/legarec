@@ -12,7 +12,7 @@ import {
   type SettingTable,
 } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, EtatListe, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { Fragment, useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { toCsv } from '../../shared/csv';
@@ -327,12 +327,25 @@ export function StaticTable({ table, long = false }: { table: SettingTable; long
   );
 }
 
+/** « Validations » finds « soumis à validation » as well as « validé » (13/12/2026). */
+const AUDIT_KINDS: Record<string, RegExp> = { Connexions: /connexion/i, Validations: /valid/i, Exports: /export/i, Comptes: /compte/i };
+
+/**
+ * The 500 latest actions, by pages of 25 (13/12/2026: the whole journal in one table was too long to read); a cell left empty
+ * (nobody on whose behalf) shows a dash, as a missing address does. The export takes every line of the filter, all pages.
+ */
 function AuditTable({ table }: { table: SettingTable }) {
   const [who, setWho] = useState('');
   const [kind, setKind] = useState('');
-  const people = [...new Set(table.rows.map((row) => cellText(row[1] ?? '')))];
-  const KINDS: Record<string, RegExp> = { Connexions: /connexion/i, Validations: /validation/i, Exports: /export/i, Comptes: /compte/i };
-  const rows = table.rows.filter((row) => (!who || cellText(row[1] ?? '') === who) && (!kind || KINDS[kind]?.test(cellText(row[3] ?? ''))));
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState<number>(PAGE_SIZES[0]);
+  const people = [...new Set(table.rows.map((row) => cellText(row[1] ?? '')))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const rows = table.rows.filter((row) => (!who || cellText(row[1] ?? '') === who) && (!kind || AUDIT_KINDS[kind]?.test(cellText(row[3] ?? ''))));
+  const shown = rows.slice((page - 1) * size, page * size).map((row) => row.map((cell) => (cell === '' ? '—' : cell)));
+  const filter = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setPage(1);
+  };
   return (
     <div className={layout.stack}>
       <div className={layout.inline}>
@@ -342,15 +355,15 @@ function AuditTable({ table }: { table: SettingTable }) {
           hideLabel
           value={who}
           options={[{ value: '', label: 'Tous les utilisateurs' }, ...people.map((value) => ({ value, label: value }))]}
-          onChange={setWho}
+          onChange={filter(setWho)}
         />
         <Champ
           type="select"
           label="Filtrer par type"
           hideLabel
           value={kind}
-          options={[{ value: '', label: 'Toutes les actions' }, ...Object.keys(KINDS).map((value) => ({ value, label: value }))]}
-          onChange={setKind}
+          options={[{ value: '', label: 'Toutes les actions' }, ...Object.keys(AUDIT_KINDS).map((value) => ({ value, label: value }))]}
+          onChange={filter(setKind)}
         />
         <Bouton
           variant="secondary"
@@ -374,7 +387,27 @@ function AuditTable({ table }: { table: SettingTable }) {
           }
         />
       </div>
-      {rows.length > 0 ? <StaticTable table={{ ...table, rows }} long /> : <EtatListe kind="noresult" onAction={() => (setWho(''), setKind(''))} />}
+      {rows.length > 0 ? (
+        <>
+          <StaticTable table={{ ...table, rows: shown }} long />
+          {rows.length > PAGE_SIZES[0] && (
+            <Pagination
+              total={rows.length}
+              page={page}
+              size={size}
+              unit="actions"
+              label="Pagination du journal d’audit"
+              onPage={setPage}
+              onSize={(next) => {
+                setSize(next);
+                setPage(1);
+              }}
+            />
+          )}
+        </>
+      ) : (
+        <EtatListe kind="noresult" onAction={() => (setWho(''), setKind(''), setPage(1))} />
+      )}
     </div>
   );
 }

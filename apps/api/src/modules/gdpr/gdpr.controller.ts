@@ -2,7 +2,7 @@ import { gdprErasure, gdprExport, gdprRegistry, REQUEST_BODIES, type GdprRequest
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
-import { Staff, StaffOrDelegate } from '../../platform/access/access';
+import { ActsOnCases, Staff, StaffOrDelegate } from '../../platform/access/access';
 import { Database } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
@@ -13,9 +13,10 @@ type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 const DAY_MS = 86_400_000;
 
 /**
- * The registry of the requests of the debtors about their data. Written by whoever acts on the case; kept by the Director
- * and the holders of the administrative delegation acting for them, the Developer as the manager (question 275); the
- * erasure by the Director alone (question 248). PostgreSQL checks who acts in each `app.gdpr_*` function.
+ * The registry of the requests of the debtors about their data. Written by whoever acts on the case, the Developer under
+ * the administrative delegation too, on the cases he acts on for the Director (question 410, 13/12/2026); kept by the
+ * Director and the holders of the administrative delegation acting for them, the Developer as the manager (question 275);
+ * the erasure by the Director alone (question 248). PostgreSQL checks who acts in each `app.gdpr_*` function.
  */
 @ApiTags('gdpr')
 @Controller('staff/gdpr/requests')
@@ -23,7 +24,7 @@ export class GdprController {
   constructor(@Inject(Database) private readonly database: Database) {}
 
   @Post()
-  @Staff('DIRECTOR', 'COLLECTION_MANAGER', 'CLAIMS_OFFICER')
+  @ActsOnCases()
   @Commits()
   @HttpCode(204)
   @ApiNoContentResponse()

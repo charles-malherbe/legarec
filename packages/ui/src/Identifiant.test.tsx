@@ -1,0 +1,193 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { Alerte } from './Alerte';
+import { Bouton } from './Bouton';
+import { Carte } from './Carte';
+import { Champ } from './Champ';
+import { ChampChoix } from './ChampChoix';
+import { useConfirm } from './Confirm';
+import { Identifiant, TexteIdentifiants } from './Identifiant';
+import { Sidebar } from './Sidebar';
+import { SuggestionIA } from './SuggestionIA';
+import { Tableau } from './Tableau';
+import { axeViolations, clickToCallNumbers, renderUi } from './testing';
+
+const noop = () => {};
+/** The digits of what the extension would link: no SIREN, SIRET or VAT number may be among them. */
+const dialled = (node: Element) => clickToCallNumbers(node).map((number) => number.replace(/\D/gu, ''));
+
+describe('the click-to-call extension of the firm (3CX Click2Call)', () => {
+  it('links a SIREN, a SIRET and a VAT number left as text, as it links a phone number', () => {
+    const { container } = renderUi(
+      <>
+        <p>SIRET 512 384 920 00027</p>
+        <p>SIREN 512 384 920</p>
+        <p>TVA FR 76 512 384 920</p>
+        <p>Tél. 01 87 88 02 98</p>
+      </>,
+    );
+    expect(clickToCallNumbers(container).sort()).toEqual(['01 87 88 02 98', '512 384 920', '512 384 920 00027', '76 512 384 920']);
+  });
+});
+
+describe('Identifiant', () => {
+  it('shows the number as it is given, out of reach of the extension, without a role of its own', async () => {
+    const { container } = renderUi(
+      <p>
+        SIRET <Identifiant value="512 384 920 00027" />
+      </p>,
+    );
+    const number = screen.getByText('512 384 920 00027');
+    expect(number.tagName).toBe('CODE');
+    expect(number).toHaveAttribute('role', 'none');
+    expect(number.childNodes).toHaveLength(1);
+    expect(container.querySelector('p')?.textContent).toBe('SIRET 512 384 920 00027');
+    expect(clickToCallNumbers(container)).toEqual([]);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows nothing without a value', () => {
+    const { container } = renderUi(<Identifiant value="" />);
+    expect(container.querySelector('code')).toBeNull();
+  });
+});
+
+describe('TexteIdentifiants', () => {
+  it.each([
+    ['SIRET 512 384 920 00027 · 3 débiteurs', ['512 384 920 00027']],
+    ['SIREN 512 384 920 · TVA FR66 512 384 920', ['512 384 920', 'FR66 512 384 920']],
+    ['TVA FR 76 512 384 920', ['FR 76 512 384 920']],
+    ['TVA FR76512384920', ['FR76512384920']],
+    ['SIRET 51238492000027', ['51238492000027']],
+    ['SIRET 512\u00a0384\u00a0920\u00a000027', ['512\u00a0384\u00a0920\u00a000027']],
+    ['Aucune entreprise trouvée pour le SIRET 512 384 920 00027 : vérifiez le numéro.', ['512 384 920 00027']],
+  ])('keeps the numbers of « %s » from the extension', (text, numbers) => {
+    const { container } = renderUi(
+      <p>
+        <TexteIdentifiants text={text} />
+      </p>,
+    );
+    expect(container.querySelector('p')?.textContent).toBe(text);
+    expect([...container.querySelectorAll('code')].map((code) => code.textContent)).toEqual(numbers);
+    expect(clickToCallNumbers(container)).toEqual([]);
+  });
+
+  it.each([
+    'Particulier',
+    'SIRET à compléter',
+    'Rappeler au 01 87 88 02 98',
+    'Standard +33 1 87 88 02 98',
+    'Portable +33 612 487 703',
+    'Numéro vert 0 800 123 456',
+    'Encours de 1 248 200,00 €',
+    'Encours de 1\u202f248\u202f200\u202f000,00\u00a0€',
+    'IBAN FR76 3000 6000 0112 3456 7890 189',
+    'LGR-2026-00142',
+    'Chèque 0004512',
+  ])('leaves « %s » as it is', (text) => {
+    const { container } = renderUi(
+      <p>
+        <TexteIdentifiants text={text} />
+      </p>,
+    );
+    const paragraph = container.querySelector('p');
+    expect(paragraph?.childNodes).toHaveLength(1);
+    expect(paragraph?.textContent).toBe(text);
+  });
+
+  it('leaves a phone number to the extension, beside a SIRET it no longer sees', () => {
+    const { container } = renderUi(
+      <p>
+        <TexteIdentifiants text="SIRET 512 384 920 00027 · standard 04 72 18 45 90" />
+      </p>,
+    );
+    expect(clickToCallNumbers(container)).toEqual(['04 72 18 45 90']);
+  });
+});
+
+function Demander() {
+  const ask = useConfirm();
+  return (
+    <Bouton
+      label="Ouvrir"
+      onPress={() =>
+        ask({
+          title: 'Créer le créancier ?',
+          body: 'Texte',
+          details: [
+            { k: 'Créancier', v: 'Matériaux Delta · SIREN 401 228 975' },
+            { k: 'Téléphone', v: '04 72 00 00 00' },
+          ],
+          onConfirm: async () => undefined,
+        })
+      }
+    />
+  );
+}
+
+describe('the texts of the library', () => {
+  it('keep a SIREN, a SIRET or a VAT number from the extension, and a phone number within its reach', async () => {
+    const { container } = renderUi(
+      <>
+        <Alerte tone="warning" text="Le répertoire ne liste pas l’établissement du SIRET 512 334 871 00088 : vérifiez le numéro." />
+        <Carte title="Garage Valmont" description="Mise en demeure depuis le 16/11/2026 · SIRET 607 529 179 00006">
+          <p>Contenu</p>
+        </Carte>
+        <Champ label="Client" value="" help="SIREN 401 228 975 · TVA FR66 401 228 975" onChange={noop} />
+        <Tableau
+          caption="Factures"
+          rowId={(row) => row.id}
+          rows={[{ id: 'f1', client: 'Énergies Rhône', siren: 'SIREN 626 018 154' }]}
+          columns={[{ key: 'client', label: 'Client', value: (row) => ({ text: row.client, sub: row.siren }) }]}
+        />
+        <SuggestionIA title="Résumé du dossier" facts={[{ k: 'Débiteur', v: 'Bâtiplus SAS, SIRET 512 334 871 00088' }]} />
+        <Demander />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('401 228 975').tagName).toBe('CODE');
+    expect(dialled(document.body)).toEqual(['0472000000']);
+    expect(container).toHaveTextContent('Le répertoire ne liste pas l’établissement du SIRET 512 334 871 00088 : vérifiez le numéro.');
+    expect(container).toHaveTextContent('SIREN 401 228 975 · TVA FR66 401 228 975');
+  });
+
+  it('keep the SIREN of the options of a choice from the extension', async () => {
+    renderUi(
+      <ChampChoix
+        label="Dossier"
+        value=""
+        onChange={noop}
+        options={[{ value: 'batiplus', label: 'Bâtiplus SAS', hint: 'LGR-2026-00142 · SIRET 512 334 871 00088' }]}
+      />,
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Dossier' }));
+    const option = await screen.findByRole('option', { name: /Bâtiplus SAS/u });
+    expect(within(option).getByText('512 334 871 00088').tagName).toBe('CODE');
+    expect(clickToCallNumbers(document.body)).toEqual([]);
+  });
+
+  it('keep the SIREN of the creditors of the menu from the extension: a click on it opens the list', async () => {
+    renderUi(
+      <Sidebar
+        active="/"
+        groups={[{ id: 'pil', label: 'Pilotage', items: [{ href: '/', label: 'Tableau de bord', icon: 'home' }] }]}
+        footer={[]}
+        creditors={[
+          { id: 'all', name: 'Tous les créanciers', initials: '∗', count: 248 },
+          { id: 'md', name: 'Matériaux Delta', initials: 'MD', siren: '401228975', count: 64 },
+          { id: 'er', name: 'Énergies Rhône', initials: 'ER', siren: '626018154', count: 71 },
+        ]}
+        creditorId="md"
+        creditorsHref="/creanciers"
+        onCreditor={noop}
+      />,
+    );
+    const button = screen.getByRole('button', { name: /changer de créancier/u });
+    expect(button).toHaveTextContent('SIREN 401 228 975');
+    await userEvent.click(within(button).getByText('401 228 975'));
+    expect(await screen.findByRole('listbox', { name: 'Créanciers' })).toBeVisible();
+    expect(clickToCallNumbers(document.body)).toEqual([]);
+  });
+});

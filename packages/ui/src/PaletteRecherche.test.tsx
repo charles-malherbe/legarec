@@ -83,6 +83,24 @@ it('says how many results there are, and shows the words typed in each of them (
   expect(screen.getByRole('option', { name: /Titre p/ }).querySelector('[data-kind="page"] svg')).not.toBeNull();
 });
 
+it('keeps a SIRET whole, out of reach of the click-to-call extension, the words typed in bold within it (13/12/2026)', async () => {
+  const company: SearchHit = { ...hit('s', 'Débiteurs', 'debtor'), sub: 'SIRET 512 384 920 00027 · Paris' };
+  function WithCompany() {
+    const [query, setQuery] = useState('');
+    return <PaletteRecherche store={store} onClose={close} query={query} onQuery={setQuery} hits={[company]} onOpen={() => undefined} />;
+  }
+  renderUi(<WithCompany />);
+  act(() => open());
+  await userEvent.type(await input(), '512 paris');
+  const option = await screen.findByRole('option', { name: /Titre s/ });
+  await waitFor(() => expect(option.querySelectorAll('mark')).toHaveLength(2));
+  const numbers = option.querySelectorAll('code');
+  expect(numbers).toHaveLength(1);
+  expect(numbers[0]).toHaveTextContent('512 384 920 00027');
+  expect([...numbers[0]!.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['512']);
+  expect(option).toHaveTextContent('SIRET 512 384 920 00027 · Paris');
+});
+
 it('says that the search failed, never « Aucun résultat », and tries again (13/12/2026)', async () => {
   const retry = vi.fn();
   renderUi(<Palette error onRetry={retry} />);

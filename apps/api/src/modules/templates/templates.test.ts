@@ -108,7 +108,7 @@ describe('templates', () => {
     expect(await rows("SELECT count(*)::int AS n FROM template_versions WHERE state = 'PUBLISHED'")).toEqual([{ n: 1 }]);
   });
 
-  it('a template added by the firm starts in brackets, follows the same validation, and is never removed (question 290)', async () => {
+  it('a template added by the firm starts in brackets, follows the same validation, and is removed with its versions kept (13/12/2026)', async () => {
     expect((await call('officerA', 'POST', '', { name: 'Relance après appel', kind: 'LETTER' })).status).toBe(403);
     const created = await call('manager', 'POST', '', { name: 'Relance après appel', kind: 'LETTER' });
     expect(created.status).toBe(200);
@@ -127,18 +127,36 @@ describe('templates', () => {
     expect((await call('manager', 'POST', `/${id}/import`, { source, fileName: 'appel.html' })).status).toBe(204);
     expect((await detail('manager', id)).pending).toMatchObject({ accepted: true });
     expect((await call('manager', 'POST', `/${id}/submit`, { acknowledged: true })).status).toBe(204);
-    // No template is removed (question 290): the route is gone, the template stays with its versions.
-    expect((await call('director', 'DELETE', `/${id}`)).status).toBe(404);
-    expect((await call('director', 'DELETE', '/amiable')).status).toBe(404);
-    expect((await call('officerA', 'GET', `/${id}`)).status).toBe(200);
-    expect(await rows('SELECT removed_at FROM custom_templates WHERE code = $1', [id])).toEqual([{ removed_at: null }]);
-    // Hidden instead: kept, out of the choices, shown again at will.
+    // Hidden first: kept, out of the choices; its removal takes it out of the hidden ones too.
     expect((await call('manager', 'POST', `/${id}/hide`)).status).toBe(204);
     expect(templatesData.parse((await call('officerA', 'GET', '')).body).items.find((item) => item.id === id)).toMatchObject({
       hidden: true,
       whileHidden: null,
     });
-    expect((await call('manager', 'POST', `/${id}/show`)).status).toBe(204);
+    // Removed by whoever validates templates; one of the catalogue never (question 290), it is hidden.
+    expect((await call('director', 'DELETE', '/amiable')).status).toBe(409);
+    expect((await call('director', 'DELETE', '/fac-forfait')).body).toEqual({ code: 'TEMPLATE_BUILT_IN' });
+    expect((await call('director', 'DELETE', '/inconnu')).status).toBe(404);
+    expect((await call('officerA', 'DELETE', `/${id}`)).status).toBe(403);
+    expect((await call('managerAlone', 'DELETE', `/${id}`)).status).toBe(403);
+    expect((await call('manager', 'DELETE', `/${id}`)).status).toBe(204);
+    expect((await call('manager', 'DELETE', `/${id}`)).status).toBe(404);
+    expect((await call('officerA', 'GET', `/${id}`)).status).toBe(404);
+    expect((await call('director', 'POST', `/${id}/show`)).status).toBe(404);
+    expect(templatesData.parse((await call('officerA', 'GET', '')).body).items.some((item) => item.id === id)).toBe(false);
+    // Logically: its version stays, cancelled while it waited for validation; it is hidden no more.
+    expect(await rows('SELECT state FROM template_versions WHERE template_code = $1', [id])).toEqual([{ state: 'CANCELLED' }]);
+    expect(await rows('SELECT code FROM hidden_templates WHERE code = $1', [id])).toEqual([]);
+    expect(await rows('SELECT removed_by = $2 AS by_manager FROM custom_templates WHERE code = $1', [id, test.s.manager])).toEqual([{ by_manager: true }]);
+    // Said in the audit log without content: neither name nor text.
+    expect(await rows("SELECT action, entity_type, params FROM audit_log WHERE action IN ('TEMPLATE_ADDED', 'TEMPLATE_REMOVED') ORDER BY occurred_at")).toEqual(
+      [
+        { action: 'TEMPLATE_ADDED', entity_type: 'custom_template', params: {} },
+        { action: 'TEMPLATE_REMOVED', entity_type: 'custom_template', params: {} },
+      ],
+    );
+    // Its name is free again.
+    expect((await call('director', 'POST', '', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
   it('hides any template, those a mandatory sending needs too, and shows it again (question 290)', async () => {
     const item = async (id: string) => templatesData.parse((await call('officerA', 'GET', '')).body).items.find((entry) => entry.id === id);
@@ -163,9 +181,8 @@ describe('templates', () => {
     for (const code of ['amiable', 'fac-com', 'demeure']) expect((await call('director', 'POST', `/${code}/show`)).status).toBe(204);
     expect(await item('fac-forfait')).toMatchObject({ hidden: false });
     expect(await rows("SELECT action FROM audit_log WHERE action IN ('TEMPLATE_HIDDEN', 'TEMPLATE_SHOWN') ORDER BY occurred_at")).toEqual([
-      // The template of the firm, hidden then shown in the test above.
+      // The template of the firm, hidden then removed in the test above.
       { action: 'TEMPLATE_HIDDEN' },
-      { action: 'TEMPLATE_SHOWN' },
       ...Array.from({ length: 4 }, () => ({ action: 'TEMPLATE_HIDDEN' })),
       ...Array.from({ length: 4 }, () => ({ action: 'TEMPLATE_SHOWN' })),
     ]);

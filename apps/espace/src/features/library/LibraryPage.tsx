@@ -15,6 +15,7 @@ import {
   HistogrammeGroupe,
   HistogrammeMensuel,
   Icone,
+  Identifiant,
   Indicateur,
   Interrupteur,
   Jauge,
@@ -32,6 +33,7 @@ import {
   Statut,
   SuggestionIA,
   Tableau,
+  TexteIdentifiants,
   Toolbar,
   Tuile,
   useConfirm,
@@ -181,6 +183,17 @@ export function LibraryPage() {
       <Carte title="Chiffre" description="Un chiffre et son unité, plus petite, sur la même ligne">
         <p>
           <Chiffre value="18 184 € HT" /> · <Chiffre value="55 %" /> · <Chiffre value="2.18 M€" />
+        </p>
+      </Carte>
+      <Carte
+        title="Identifiant"
+        description="Un SIREN, un SIRET ou un numéro de TVA, écrit comme le texte autour, que l’extension d’appel 3CX ne change jamais en lien ; TexteIdentifiants les trouve dans un texte, un numéro de téléphone y reste un lien"
+      >
+        <p>
+          SIREN <Identifiant value="512 384 920" /> · SIRET <Identifiant value="512 384 920 00027" /> · TVA <Identifiant value="FR 76 512 384 920" />
+        </p>
+        <p>
+          <TexteIdentifiants text="LGR-2026-00142 · SIRET 512 334 871 00088 · standard 04 72 18 45 90" />
         </p>
       </Carte>
       <Carte title="HistogrammeMensuel" description="Un montant par mois, le mois et son chiffre écrits sous chaque barre">

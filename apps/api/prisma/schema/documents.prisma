@@ -133,7 +133,7 @@ model TemplateVersion {
   @@map("template_versions")
 }
 
-/// Templates added by the firm beside the catalogue; written by `app.add_template` only (none removed since question 290).
+/// Templates added by the firm beside the catalogue; written by `app.add_template` and `app.remove_template` only (removed logically, 13/12/2026).
 model CustomTemplate {
   id           String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
   code         String    @unique
@@ -271,7 +271,8 @@ model ClaimDeposit {
   @@map("claim_deposits")
 }
 
-/// Templates hidden by the firm (03/12 and 05/12/2026; every template, question 290); written by `app.hide_template` only.
+/// Templates hidden by the firm (03/12 and 05/12/2026; every template, question 290); written by `app.hide_template`, and by
+/// `app.remove_template`, which takes out a template of the firm it removes (13/12/2026).
 model HiddenTemplate {
   code         String   @id
   hiddenBy     String   @map("hidden_by") @db.Uuid

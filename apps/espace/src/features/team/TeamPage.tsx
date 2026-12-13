@@ -6,6 +6,7 @@ import {
   Carte,
   EtatListe,
   HistogrammeGroupe,
+  Identifiant,
   Legende,
   PageHeader,
   Pagination,
@@ -433,7 +434,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                       <strong className={layout.strong}>{companyName(row.debtor)}</strong>
                     )}
                     <span className={layout.hint}>
-                      {companyName(row.creditor)} · SIRET {siretText(row.siret)}
+                      {companyName(row.creditor)} · SIRET <Identifiant value={siretText(row.siret)} />
                     </span>
                   </span>
                 ),

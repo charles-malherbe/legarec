@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCreditors } from '../../mocks/routes/creditors';
 import { call, mockApi, openAs } from '../../testing';
+import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
 
 /** Example IBAN of the international standard, not a real account. */
 const IBAN = 'GB82 WEST 1234 5698 7654 32';
@@ -60,7 +61,8 @@ describe('who opens the screen', () => {
 describe('the list of creditors', () => {
   it('shows its key figures once, in the page header (03/12/2026)', async () => {
     openAs('cl', '/creanciers');
-    expect(await screen.findByText('SIREN 401 228 975')).toBeVisible();
+    expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
+    expect(linkedIdentifiers(document.body)).toEqual([]);
     expect(screen.queryByRole('region', { name: 'Indicateurs du portefeuille' })).toBeNull();
     expect(screen.queryByText('À reverser au 15 décembre')).toBeNull();
   });
@@ -69,7 +71,7 @@ describe('the list of creditors', () => {
 describe('the file of a creditor', () => {
   it('says who it is, opens its form and its own debtors (03/12/2026)', async () => {
     openAs('cl', '/creanciers/md');
-    expect(await screen.findByText('SIREN 401 228 975')).toBeVisible();
+    expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
     expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
     expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', '/creanciers/md/modifier');
     await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));
@@ -101,7 +103,7 @@ describe('a creditor', () => {
     await type('BIC', 'PSSTFRPPXXX');
     await press('Créer le créancier');
     const box = await dialog();
-    expect(box.getByText('Boulangeries Rivaud · SIREN 732 829 007')).toBeVisible();
+    expect(box.getByText(wholeText('Boulangeries Rivaud · SIREN 732 829 007'))).toBeVisible();
     expect(box.getByText('8 % HT, 12 % HT en judiciaire')).toBeVisible();
     // Masked, and on behalf of the Director.
     expect(box.getByText('•••• 5432, à confirmer par un autre collaborateur')).toBeVisible();
@@ -234,7 +236,7 @@ describe('the SIREN of a creditor', () => {
     await press('Enregistrer');
     expect(await screen.findByText('Fiche de Matériaux Delta enregistrée.')).toBeVisible();
     openAs('cl', '/creanciers/md');
-    expect(await screen.findByText('SIREN 732 829 007')).toBeVisible();
+    expect(await screen.findByText(wholeText('SIREN 732 829 007'))).toBeVisible();
   });
 });
 

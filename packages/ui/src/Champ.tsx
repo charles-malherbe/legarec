@@ -6,6 +6,7 @@ import 'dayjs/locale/fr';
 import '@mantine/dates/styles.layer.css';
 import { useId, useState, type ChangeEvent, type HTMLInputAutoCompleteAttribute, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import css from './Champ.module.css';
 import selection from './Selection.module.css';
 import type { LayoutProps } from './types';
@@ -235,7 +236,12 @@ export function Champ(props: ChampProps) {
                 {proposals.map((item) => (
                   <Combobox.Option key={item.value} value={item.value} className={css.option}>
                     <span>{item.label}</span>
-                    {item.hint && <span className={css.optionHint}> {item.hint}</span>}
+                    {item.hint && (
+                      <span className={css.optionHint}>
+                        {' '}
+                        <TexteIdentifiants text={item.hint} />
+                      </span>
+                    )}
                   </Combobox.Option>
                 ))}
               </Combobox.Options>
@@ -271,7 +277,7 @@ export function Champ(props: ChampProps) {
       )}
       {help && !error && (
         <span id={`${id}-help`} className={css.help}>
-          {help}
+          <TexteIdentifiants text={help} />
         </span>
       )}
       {error && (
