@@ -1,0 +1,15 @@
+.jauge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-width: 0;
+}
+.chart {
+  flex: none;
+  display: flex;
+}
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
