@@ -1249,7 +1249,7 @@ describe('rights on the functions', () => {
     ['invalidate_unreachable_contact', ['worker']],
     // Hunter.io (13/12/2026): its key and what it says, for the worker; the addresses never checked, counted for the team.
     ...['hunter_key', 'invalidate_checked_contact', 'tell_email_check'].map((name) => [name, ['worker']] as [string, string[]]),
-    ['unchecked_emails', ['staff']],
+    ...['hunter_ready', 'unchecked_emails'].map((name) => [name, ['staff']] as [string, string[]]),
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1366,7 +1366,7 @@ describe('rights on the functions', () => {
       // The written report to a creditor (question 313).
       'note_creditor_report',
       // The e-mail addresses checked by Hunter.io (13/12/2026).
-      'hunter_key unchecked_emails invalidate_checked_contact tell_email_check',
+      'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

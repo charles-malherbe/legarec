@@ -225,6 +225,22 @@ export const relancesText = (field: string) =>
     .find((item) => item.id === 'relances')
     ?.blocks.flatMap((block) => block.fields)
     .find((item) => item.id === field)?.value ?? '';
+/**
+ * Paramètres techniques › Vérification des e-mails (13/12/2026), as the API reads it: « Vérifications par mois », none at
+ * all when the value is not a number.
+ */
+export const emailChecksMonthly = () => {
+  const value =
+    groups.technical
+      .flatMap((group) => group.items)
+      .find((item) => item.id === 'verification')
+      ?.blocks.flatMap((block) => block.fields)
+      .find((item) => item.id === 'monthly')
+      ?.value.trim() ?? '100';
+  return /^\d{1,6}$/u.test(value) ? Number(value) : 0;
+};
+/** Who may run « Vérifier les adresses existantes »: those who change the technical settings. */
+export const editsTechnical = (session: Session) => canEdit('technical', session);
 /** Paramètres techniques › Secrets et clés: the address of the 3CX instance, null until typed. */
 export const pbxUrl = () =>
   groups.technical

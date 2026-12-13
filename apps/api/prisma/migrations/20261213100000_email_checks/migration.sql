@@ -108,6 +108,18 @@ BEGIN
 END
 $$;
 
+-- Whether the key of Hunter.io is in the vault, for the team: « Production » without it checks nothing, and the screens say
+-- so rather than offer a verification that would end without a call. Never the key itself.
+CREATE FUNCTION app.hunter_ready() RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+BEGIN
+  IF app.actor_kind() IS DISTINCT FROM 'STAFF' THEN
+    PERFORM app.refuse('42501');
+  END IF;
+  RETURN EXISTS (SELECT 1 FROM public.vault_secrets s WHERE s.name::text = 'HUNTER_API_KEY' AND s.status = 'VALID' AND s.value_cipher IS NOT NULL);
+END
+$$;
+
 -- The addresses « Vérifier les adresses existantes » would send, for the Director and the Developer: never checked, in
 -- service, of a case still open. A number, never an address.
 CREATE FUNCTION app.unchecked_emails() RETURNS integer
@@ -209,8 +221,8 @@ BEGIN
 END
 $$;
 
-REVOKE EXECUTE ON FUNCTION app.hunter_key(), app.unchecked_emails(), app.invalidate_checked_contact(uuid), app.tell_email_check(uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION app.hunter_key(), app.hunter_ready(), app.unchecked_emails(), app.invalidate_checked_contact(uuid), app.tell_email_check(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.hunter_key(), app.invalidate_checked_contact(uuid), app.tell_email_check(uuid) TO legarec_worker;
-GRANT EXECUTE ON FUNCTION app.unchecked_emails() TO legarec_staff;
+GRANT EXECUTE ON FUNCTION app.hunter_ready(), app.unchecked_emails() TO legarec_staff;
 RESET ROLE;
 REVOKE CREATE ON SCHEMA app FROM legarec_definer;

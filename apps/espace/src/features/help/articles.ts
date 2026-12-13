@@ -493,6 +493,33 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'adresse-e-mail',
+        title: 'Vérifier une adresse e-mail',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans les contacts de la fiche, « Vérifier l’adresse », à côté d’une adresse e-mail, demande à Hunter.io si la boîte existe, sans rien envoyer au débiteur. Le bouton s’affiche pour qui agit sur le dossier, à côté d’une adresse jamais vérifiée ou dont Hunter.io n’a rien pu dire ; une adresse confirmée par un collaborateur (« Vérifié ») ne l’a pas. « Vérification en cours », puis la réponse, en quelques secondes, à la place de « Non vérifié » :',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Adresse vérifiée le … » : la boîte existe.',
+              '« Non confirmée » : rien ne le confirme (un serveur qui accepte toutes les adresses, une messagerie grand public que Hunter.io n’interroge pas), ou Hunter.io n’a pas pu le dire.',
+              '« Adresse jetable » : une boîte temporaire ; elle reste utilisable.',
+              '« Adresse invalide » : la boîte n’existe pas. L’adresse est écartée des envois automatiques, comme après un rebond : elle passe sous les contacts avec « vérification Hunter.io le … », l’historique note « Adresse e-mail marquée invalide », et le gestionnaire du dossier est notifié (le Responsable du recouvrement pour un dossier sans gestionnaire). Une adresse confirmée par un collaborateur n’est jamais écartée ainsi : les deux mentions s’affichent côte à côte.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Utiliser quand même », à côté d’une adresse écartée après Hunter.io, la remet en service (« Annuler » dans le message qui suit) : l’historique note « Adresse e-mail rétablie », et « Adresse invalide · utilisée quand même » reste affiché à côté d’elle. Une nouvelle vérification ne l’écarte plus. Rien n’est jamais effacé.',
+          },
+          {
+            kind: 'note',
+            text: 'Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette. Chaque vérification compte dans « Vérifications par mois » : le nombre atteint, « Vérifier l’adresse » répond « Plus aucune vérification ce mois-ci ». Une adresse ajoutée à un dossier ouvert (saisie, import, dépôt d’un créancier, appel) est aussi vérifiée d’elle-même tant que « Vérifier les adresses nouvelles » est activé dans [Paramètres techniques › Vérification des e-mails](/parametres/techniques/verification).',
+          },
+        ],
+      },
+      {
         id: 'score-risque',
         title: 'Score de risque',
         blocks: [
@@ -924,7 +951,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Le gestionnaire du dossier est notifié, ou le Responsable pour un dossier sans gestionnaire : « La relance par e-mail de … n’a pas été distribuée : son adresse est marquée invalide », ou « … a signalé la relance par e-mail comme indésirable ». Au-delà de cinq dossiers dans l’heure, une seule notification dit que d’autres adresses ont été marquées invalides.',
+            text: 'Après un rebond définitif, une adresse écartée par Resend ou un signalement comme indésirable, l’application marque l’adresse invalide : plus aucune relance ne part vers elle. Elle reste visible dans les contacts de la fiche avec la mention « Adresse invalide » et sa raison (« rebond Resend le 12/11 », « adresse écartée par Resend le… », « signalement comme indésirable le… ») tant que personne n’y a touché. Un collaborateur peut la rétablir depuis la [page Appels](/appels). Le gestionnaire du dossier est notifié, ou le Responsable pour un dossier sans gestionnaire : « La relance par e-mail de … n’a pas été distribuée : son adresse est marquée invalide », ou « … a signalé la relance par e-mail comme indésirable ». Au-delà de cinq dossiers dans l’heure, une seule notification dit que d’autres adresses ont été marquées invalides. Hunter.io peut aussi dire une adresse invalide avant tout envoi : elle est alors écartée de la même façon, avec « vérification Hunter.io le … » ([Vérifier une adresse e-mail](/aide/statuts-dossier#adresse-e-mail)).',
           },
         ],
       },
@@ -1001,7 +1028,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   // Paiements
   {
@@ -2395,7 +2422,7 @@ export const ARTICLES: Article[] = [
     slug: 'parametres-techniques',
     category: 'settings',
     title: 'Les Paramètres techniques',
-    summary: 'Téléphonie, e-mails, boîtes OVH, intégrations, sécurité et secrets.',
+    summary: 'Téléphonie, e-mails, vérification des adresses e-mail, boîtes OVH, intégrations, sécurité et secrets.',
     audience: 'Développeur (par délégation technique) et Directeur',
     role: 'Développeur',
     screens: [{ label: 'Paramètres techniques', href: '/parametres/techniques' }],
@@ -2435,6 +2462,10 @@ export const ARTICLES: Article[] = [
                 'MySendingBox : « Mode du serveur » (Test ou Production). Un vrai courrier demande aussi « Production » dans Paramètres du cabinet › Cabinet',
               ],
               ['SMS', 'SMS Partner : « Mode des SMS » (Simulé ou Production)'],
+              [
+                'Vérification des e-mails · Hunter.io',
+                '« Mode de la vérification » (Simulée : hors production, la réponse est tirée de l’adresse elle-même, et sur le serveur de production rien n’est vérifié ; Production : chaque adresse part chez Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés), « Vérifications par mois » (100 par défaut, l’offre gratuite de Hunter.io) et « Vérifier les adresses nouvelles » (activé : chaque adresse ajoutée à un dossier ouvert est vérifiée une fois, dans la journée). La carte « Vérifications du mois » dit combien ont servi et combien d’adresses n’ont jamais été vérifiées ; « Vérifier les adresses existantes » les vérifie, les dossiers les plus récents d’abord, dans la limite du mois, après une confirmation qui récapitule le nombre (Directeur, ou Développeur avec la délégation technique)',
+              ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
                 'Assistant IA',
@@ -2446,7 +2477,7 @@ export const ARTICLES: Article[] = [
               ],
               [
                 'Intégrations et API',
-                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',
+                'Outils connectés et leur état réel (« Connecté », « Clé à saisir », « Fichiers sur le serveur »), lu à partir des clés saisies dans Secrets et clés ; pour MySendingBox, aussi d’après le mode du serveur : « Connecté · production » (vrais courriers), « Test seulement · aucun courrier réel », « Serveur en test · clé de test à saisir » ou « Production · clé à saisir », et « Cabinet en test · aucun courrier réel » tant que Paramètres du cabinet › Cabinet › Mode des courriers vaut « Test » ; pour La Poste (suivi des lettres recommandées) : « Connecté », « Clé à saisir » ou « Inactif tant que les courriers sont en test » ; pour Hunter.io : « Connecté », « Clé à saisir » ou « Inactif tant que la vérification est simulée » ; webhooks reçus ; comptes de service de n8n ; domaines et sous-domaines',
               ],
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
@@ -2463,6 +2494,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Depuis le 07/12/2026, tout ce qui règle un service se saisit ici, plus dans un fichier du serveur : les clés dans Secrets et clés, les modes, l’assistant IA et le bucket dans leur section. Le Directeur ou le Développeur (délégation technique) les modifie ; chaque passage en production ou retour en test demande une confirmation, avec le récapitulatif, puis une confirmation d’identité pour la mise en production, et s’inscrit au journal d’audit. Tant que rien n’est saisi, tout reste en test ou simulé, l’IA coupée et les fichiers sur le disque. Le changement s’applique en moins d’une minute, sans redémarrage. Hors production (développement, essais), un mode « Production » est affiché « Sans effet hors production » et reste sans effet.',
+          },
+          {
+            kind: 'note',
+            text: 'Vérification des e-mails : Hunter.io reçoit l’adresse seule, jamais le nom du débiteur ni sa dette ; ses serveurs sont en Belgique et il garde l’historique des vérifications 3 mois. Une vérification compte une fois, quel que soit le résultat, et une adresse dite invalide est écartée des envois automatiques comme après un rebond ([Vérifier une adresse e-mail](/aide/statuts-dossier#adresse-e-mail)). Quand Hunter.io dit que les crédits du mois sont épuisés, plus rien ne lui est demandé avant le mois suivant, et le Développeur en est notifié. La clé se crée dans le compte Hunter.io (API), puis se saisit dans Secrets et clés.',
           },
           {
             kind: 'note',

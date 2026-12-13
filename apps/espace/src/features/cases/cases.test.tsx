@@ -1,11 +1,11 @@
-import { formatCents } from '@legarec/contracts';
+import { formatCents, formatDate, todayInParis } from '@legarec/contracts';
 import { PUBLIC_DATA } from '@legarec/platform';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { resetCalls } from '../../mocks/routes/calls';
-import { addressChecks, changedDetails, resetCases } from '../../mocks/routes/cases';
+import { addressChecks, changedDetails, emailVerdicts, resetCases } from '../../mocks/routes/cases';
 import { creditorFacts } from '../../mocks/routes/creditorFacts';
 import { resetSettings } from '../../mocks/routes/settings';
 import { ALL_DELEGATIONS, state } from '../../mocks/state';
@@ -526,6 +526,43 @@ describe('case file', () => {
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
     expect(screen.getByText('Non distribué')).toBeVisible();
     expect(screen.getByText('Niveau 2 · adresse rejetée le 12/11')).toBeVisible();
+  });
+  it('asks Hunter.io whether an address exists, and says what it answered (13/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    // Confirmed by a colleague: no credit spent on it.
+    expect(within(contacts).queryByRole('button', { name: 'Vérifier l’adresse compta@batiplus.example' })).toBeNull();
+    await userEvent.click(within(contacts).getByRole('button', { name: 'Vérifier l’adresse j.ferrand@batiplus.example' }));
+    expect(await screen.findByText('Vérification demandée : le résultat s’affiche dans quelques secondes.')).toBeVisible();
+    expect(await within(contacts).findByText(`Adresse vérifiée le ${formatDate(todayInParis())}`)).toBeVisible();
+    expect(within(contacts).queryByRole('button', { name: /^Vérifier l’adresse/ })).toBeNull();
+    // What it says is kept with the address; whoever only reads the case asks nothing.
+    expect(emailVerdicts.get('demo/e2')).toMatchObject({ verdict: 'VALID' });
+  });
+  it('lets only whoever acts on the case ask Hunter.io', async () => {
+    openAs('ad', '/debiteurs/demo');
+    const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    expect(within(contacts).getAllByText('Non vérifié').length).toBeGreaterThan(0);
+    expect(within(contacts).queryByRole('button', { name: /^Vérifier l’adresse/ })).toBeNull();
+    expect((await call('ad', '/cases/demo/coordinates/e2/check', undefined, 'POST')).status).toBe(403);
+    expect((await call('cl', '/cases/demo/coordinates/p1/check', undefined, 'POST')).status).toBe(404);
+  });
+  it('sets aside an address Hunter.io calls invalid, as after a bounce, until a colleague uses it anyway (13/12/2026)', async () => {
+    emailVerdicts.set('demo/e2', { verdict: 'INVALID', on: '2026-12-13', restored: false });
+    openAs('cl', '/debiteurs/demo');
+    const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    expect(within(contacts).getByText('· vérification Hunter.io le 13/12')).toBeVisible();
+    expect(within(contacts).getAllByText('Adresse invalide')).toHaveLength(2);
+    // A bounce is not offered back from here.
+    expect(within(contacts).getAllByRole('button', { name: /^Utiliser quand même/ })).toHaveLength(1);
+    await userEvent.click(within(contacts).getByRole('button', { name: 'Utiliser quand même j.ferrand@batiplus.example' }));
+    expect(await screen.findByText('Adresse remise en service : les envois automatiques peuvent de nouveau l’utiliser.')).toBeVisible();
+    expect(await within(contacts).findByText('· utilisée quand même')).toBeVisible();
+    expect(within(contacts).getByRole('button', { name: 'Écrire à j.ferrand@batiplus.example' })).toBeVisible();
+    expect(within(contacts).queryByRole('button', { name: /^Utiliser quand même/ })).toBeNull();
+    // Said in the history, as the API says it.
+    await userEvent.click(screen.getByRole('tab', { name: /Historique/ }));
+    expect(await screen.findByText('Adresse e-mail rétablie')).toBeVisible();
   });
   it('shows the e-mails and SMS of the case with their author, and opens their conversation (10/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo');

@@ -36,6 +36,7 @@ import { brokenPromises, riskOf } from './risk';
 import { scenarioSteps } from './scenario';
 import { ScenariosService, type ScenarioChoice } from '../reminders/scenarios.service';
 import { SettingValues } from '../settings/values';
+import { checksOpen } from '../email-checks/verdicts';
 import { readServices } from '../settings/services';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { INSOLVENCY_LIFTERS, insolvencyOf } from '../insolvency/insolvency';
@@ -361,7 +362,7 @@ export class CasesService {
       })),
       invalidEmails: await invalidEmailsOf(tx, id),
       // « Vérifier l'adresse »: whoever acts on an open case, while something may be checked (outside production, or Hunter.io).
-      canCheckEmails: row.can_act && !shut && (await readServices(tx, this.config.NODE_ENV)).emailChecks.active,
+      canCheckEmails: row.can_act && !shut && (await checksOpen(tx, (await readServices(tx, this.config.NODE_ENV)).emailChecks)),
       mainContact: {
         name: found.contactName ?? 'Aucun interlocuteur',
         title: found.contactTitle ?? '',

@@ -3,6 +3,7 @@ import {
   accessCodeResponse,
   depositsData,
   accountData,
+  emailChecksState,
   aiJournal,
   caseCheckResult,
   caseChoices,
@@ -779,6 +780,17 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, status: 403, answer: code('FORBIDDEN') },
   { as: 'manager', request: 'POST /cases/{caseOfManager}/insolvency-lift', body: LIFT, ...CHANGED },
   { as: 'director', request: 'POST /cases/{caseOfDirector}/insolvency-lift', body: LIFT, ...CHANGED },
+  // « Vérifier l'adresse » (Hunter.io, 13/12/2026): one e-mail address of a case, by whoever acts on it.
+  { as: 'manager', request: `POST /cases/{caseOfManager}/coordinates/${UNKNOWN}/check`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'manager', request: `POST /cases/{caseOfDirector}/coordinates/${UNKNOWN}/check`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: `POST /cases/{caseOfManager}/coordinates/${UNKNOWN}/check`, status: 404, answer: code('NOT_FOUND') },
+  { as: 'director', request: `POST /cases/{caseOfManager}/coordinates/${UNKNOWN}/check`, status: 403, answer: code('FORBIDDEN') },
+  // « Vérifier les adresses existantes »: read by the Director and the Developer, run with the number confirmed.
+  ...each(['director', 'developer'], () => ({ request: 'GET /email-checks', status: 200, answer: emailChecksState })),
+  ...each(['manager', 'officer'], () => ({ request: 'GET /email-checks', status: 403, answer: code('FORBIDDEN') })),
+  { as: 'manager', request: 'POST /email-checks', body: { count: 1 }, status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'POST /email-checks', body: { count: 0 }, status: 422, answer: refused('INVALID') },
+  { as: 'director', request: 'POST /email-checks', body: { count: 500 }, ...CHANGED },
   // Calls (lot T).
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /calls', status: 200, answer: callsData })),
   ...each(['manager', 'officer', 'developer'], () => ({ request: 'GET /calls/incoming', status: 200, answer: incomingCall })),

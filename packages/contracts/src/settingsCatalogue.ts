@@ -532,7 +532,7 @@ export const technicalGroups = (): SettingGroup[] => [
             select(
               'mode',
               'Mode de la vérification',
-              'Simulée : aucune adresse ne part chez Hunter.io ; le résultat est tiré de l’adresse elle-même, pour les essais. Production : chaque adresse est vérifiée par Hunter.io, avec la clé de Secrets et clés (HUNTER_API_KEY).',
+              'Simulée : aucune adresse ne part chez Hunter.io ; hors production, le résultat est tiré de l’adresse elle-même, pour les essais, et sur le serveur de production rien n’est vérifié. Production : chaque adresse est vérifiée par Hunter.io, avec la clé « Hunter.io (vérification des e-mails) » de Secrets et clés.',
               SERVICE_MODE_OPTIONS.checks,
             ),
             text(

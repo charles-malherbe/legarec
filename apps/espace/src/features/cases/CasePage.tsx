@@ -18,6 +18,7 @@ import { CaseNote } from './CaseNote';
 import { CreditorRequest, CreditorRequests } from './CreditorRequest';
 import { DebtorCorrection } from './DebtorCorrection';
 import { DisputeLift } from './DisputeLift';
+import { addressStates, Checking, EmailCheckButton, mayCheck, UseAnyway, useEmailCheck } from './EmailCheck';
 import { ExchangesCard } from './ExchangesCard';
 import { GdprCard } from './GdprCard';
 import { InsolvencyAlert } from './InsolvencyAlert';
@@ -79,6 +80,7 @@ export function CasePage() {
 function CaseView({ data }: { data: CaseDetail }) {
   const change = useChange();
   const toast = useToast();
+  const checks = useEmailCheck(data.id);
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
@@ -216,17 +218,34 @@ function CaseView({ data }: { data: CaseDetail }) {
               ) : (
                 <EmailLink address={contact.value} className={layout.link} />
               )}
-              <Statut label={contact.verified ? 'Vérifié' : 'Non vérifié'} tone={contact.verified ? 'success' : 'warning'} />
+              {/* What Hunter.io said of an address (13/12/2026), said aloud when it arrives. */}
+              <span role={contact.kind === 'EMAIL' ? 'status' : undefined} className={layout.inline}>
+                {checks.waiting(contact) ? (
+                  <Checking />
+                ) : (
+                  addressStates(contact).map((state) => <Statut key={state.label} label={state.label} tone={state.tone} />)
+                )}
+              </span>
+              {contact.kind === 'EMAIL' && contact.check?.verdict === 'INVALID' && !contact.verified && (
+                <span className={layout.muted}>· utilisée quand même</span>
+              )}
+              {data.canCheckEmails && mayCheck(contact) && !checks.waiting(contact) && (
+                <EmailCheckButton caseId={data.id} contact={contact} onAsked={() => checks.asked(contact)} />
+              )}
             </span>
           ))}
-          {/* Marked as wrong by the application after Resend (question 224): no reminder leaves for it any more. */}
+          {/* Marked as wrong by the application after Resend (question 224) or Hunter.io (13/12/2026): no reminder leaves for it any more. */}
           {data.invalidEmails.map((contact) => (
             <span key={contact.id} className={layout.inline}>
               <span className={layout.muted}>{emailText(contact.value)}</span>
               <Statut label="Adresse invalide" tone="danger" />
               <span className={layout.muted}>· {contact.note}</span>
+              {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
             </span>
           ))}
+          <span role="status" className={layout.hidden}>
+            {checks.setAside(data)}
+          </span>
           <span className={layout.muted}>Coordonnées synchronisées avec 3CX</span>
         </div>
         <dl className={layout.figures}>

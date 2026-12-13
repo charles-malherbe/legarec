@@ -14,6 +14,7 @@ import { Outbox } from '../../platform/queue/outbox';
 import { CasesService, type StaffActor } from '../cases/cases.service';
 import { readServices, type EmailChecksSetup } from '../settings/services';
 import { monthOf } from './email-checks.jobs';
+import { checksOpen } from './verdicts';
 
 const body = REQUEST_BODIES.staff['POST /email-checks'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -43,8 +44,8 @@ export class EmailChecksController {
 
   /**
    * « Vérifier l'adresse », beside an e-mail address on the page of a case: by whoever acts on the case. 409 CHANGED for an
-   * address set aside meanwhile; EMAIL_CHECKS_OFF in production while the mode says « Simulée »; EMAIL_CHECKS_SPENT when
-   * the month has no verification left.
+   * address set aside meanwhile; CASE_CLOSED for a closed case; EMAIL_CHECKS_OFF in production while the mode says
+   * « Simulée », or « Production » without the key; EMAIL_CHECKS_SPENT when the month has no verification left.
    */
   @Post('cases/:id/coordinates/:coordinateId/check')
   @ActsOnCases()
@@ -56,11 +57,16 @@ export class EmailChecksController {
     if (!UUID.test(id) || !UUID.test(coordinateId)) throw notFound();
     // Unknown, of someone else, anonymized: as every action on a case.
     await this.cases.acting(id);
-    const contact = await tx.caseContact.findFirst({ where: { id: coordinateId, caseId: id, kind: 'EMAIL' }, select: { status: true } });
+    const contact = await tx.caseContact.findFirst({
+      where: { id: coordinateId, caseId: id, kind: 'EMAIL' },
+      select: { status: true, case: { select: { closedOn: true } } },
+    });
     if (!contact) throw notFound();
     if (contact.status === 'INVALID') throw conflict('CHANGED');
+    // Nothing is sent any more for a closed case: its addresses are not worth a credit.
+    if (contact.case.closedOn) throw conflict('CASE_CLOSED');
     const setup = await this.setup();
-    if (!setup.active) throw conflict('EMAIL_CHECKS_OFF');
+    if (!(await checksOpen(tx, setup))) throw conflict('EMAIL_CHECKS_OFF');
     const month = await monthNow(tx);
     if (month?.exhaustedAt || (month?.used ?? 0) >= setup.monthly) throw conflict('EMAIL_CHECKS_SPENT');
     // The credits are the firm's: thirty an hour per colleague.
@@ -81,7 +87,7 @@ export class EmailChecksController {
     // A number, counted by PostgreSQL: the Developer reads no case.
     const [row] = await tx.$queryRaw<{ count: number }[]>`SELECT app.unchecked_emails() AS count`;
     return {
-      mode: setup.real ? 'REAL' : setup.active ? 'SIMULATED' : 'OFF',
+      mode: setup.real ? ((await checksOpen(tx, setup)) ? 'REAL' : 'NO_KEY') : setup.active ? 'SIMULATED' : 'OFF',
       monthly: setup.monthly,
       used: month?.used ?? 0,
       exhausted: Boolean(month?.exhaustedAt),
@@ -101,7 +107,7 @@ export class EmailChecksController {
   @ApiNoContentResponse()
   async run(@Body({ schema: body }) { count }: z.infer<typeof body>): Promise<void> {
     const state = await this.state();
-    if (state.mode === 'OFF') throw conflict('EMAIL_CHECKS_OFF');
+    if (state.mode === 'OFF' || state.mode === 'NO_KEY') throw conflict('EMAIL_CHECKS_OFF');
     if (emailChecksToRun(state) !== count) throw conflict('CHANGED');
     await this.limits.take({ name: 'email-checks', max: 10, seconds: 3600 }, (currentActor() as StaffActor).userId);
     await this.outbox.add({ queue: 'checks', name: 'verify-emails', payload: { count } });

@@ -136,8 +136,11 @@ export const renewedSecret = z.object({ value: secretValue.optional() });
  * never checked. Numbers only.
  */
 export const emailChecksState = z.object({
-  /** REAL: Hunter.io is asked. SIMULATED: outside production, the answer comes from the address itself. OFF: production in « Simulée ». */
-  mode: z.enum(['REAL', 'SIMULATED', 'OFF']),
+  /**
+   * REAL: Hunter.io is asked. SIMULATED: outside production, the answer comes from the address itself. OFF: production in
+   * « Simulée ». NO_KEY: « Production » without its key in Secrets et clés, nothing is checked either.
+   */
+  mode: z.enum(['REAL', 'SIMULATED', 'OFF', 'NO_KEY']),
   /** « Vérifications par mois ». */
   monthly: z.number().int(),
   /** Verdicts recorded this month (Paris). */
@@ -154,7 +157,7 @@ export type EmailChecksState = z.infer<typeof emailChecksState>;
 export const EMAIL_CHECKS_BATCH_MAX = 500;
 /** What « Vérifier les adresses existantes » sends now: the addresses never checked, within what the month has left. */
 export const emailChecksToRun = ({ mode, monthly, used, exhausted, unchecked }: EmailChecksState) =>
-  mode === 'OFF' || exhausted ? 0 : Math.max(0, Math.min(unchecked, monthly - used, EMAIL_CHECKS_BATCH_MAX));
+  mode === 'OFF' || mode === 'NO_KEY' || exhausted ? 0 : Math.max(0, Math.min(unchecked, monthly - used, EMAIL_CHECKS_BATCH_MAX));
 /** The number of addresses the confirmation announced: refused when it has changed since. */
 export const emailChecksBatch = z.object({ count: z.number().int().min(1).max(EMAIL_CHECKS_BATCH_MAX) });
 

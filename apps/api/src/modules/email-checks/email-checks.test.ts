@@ -11,7 +11,9 @@ import type { JobContext } from '../../platform/queue/jobs';
 import { shortDay } from '../reminders/delivery-facts';
 import type { EmailChecksSetup } from '../settings/services';
 import { Vault } from '../vault/vault';
+import { Database } from '../../platform/database/database';
 import { emailCheckJobs, monthOf, sweepNewEmails } from './email-checks.jobs';
+import { checksOpen } from './verdicts';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -174,6 +176,11 @@ describe('« Vérifier l’adresse » (Hunter.io, 13/12/2026)', () => {
       [made.caseId, test.s.creditorA],
     );
     expect((await call('officerA', 'POST', `/cases/${made.caseId}/coordinates/${phone!.id}/check`)).status).toBe(404);
+    // A closed case: nothing is sent any more, nothing is worth a credit.
+    await rows("UPDATE cases SET status = 'LOST', closed_on = current_date WHERE id = $1", [made.caseId]);
+    expect(await check('officerA', made)).toMatchObject({ status: 409, body: { code: 'CASE_CLOSED' } });
+    expect((await detail(made.caseId)).canCheckEmails).toBe(false);
+    await rows("UPDATE cases SET status = 'NEW', closed_on = NULL WHERE id = $1", [made.caseId]);
     // The month spent: refused at once, nothing is queued.
     await setServices(test.database, test.s.director, { EMAIL_CHECKS_MONTHLY: '2' });
     await rows('INSERT INTO email_check_months (month, used) VALUES ($1, 2)', [MONTH()]);
@@ -276,6 +283,29 @@ describe('the task, as the worker runs it', () => {
     await rows("UPDATE case_contacts SET status = 'INVALID', invalidated_at = now() WHERE id = $1", [made.contactId]);
     await expect(jobs(never).run(context(made))).rejects.toMatchObject({ code: 'NOTHING_TO_CHECK' });
     await expect(jobs(never).run({ ...context(made), payload: { contact: 'x', case: made.caseId } })).rejects.toMatchObject({ code: 'UNKNOWN_CONTACT' });
+  });
+});
+
+describe('the key of Hunter.io', () => {
+  it('is said present or not to the team, never given, and read by the worker alone', async () => {
+    const db = test.app.get(Database);
+    const director = { kind: 'staff', userId: test.s.director, role: 'DIRECTOR', delegations: [] } as const;
+    const ready = () => db.run(director, async (tx) => (await tx.$queryRaw<{ ready: boolean }[]>`SELECT app.hunter_ready() AS ready`)[0]?.ready);
+    await rows("DELETE FROM vault_secrets WHERE name = 'HUNTER_API_KEY'");
+    expect(await ready()).toBe(false);
+    const id = randomUUID();
+    await rows("INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, 'HUNTER_API_KEY', $2)", [
+      id,
+      new Vault(test.config).seal(id, 'cle-hunter-de-test'),
+    ]);
+    expect(await ready()).toBe(true);
+    // In production, « Production » with the key opens the verification; without it, nothing is offered.
+    expect(await db.run(director, (tx) => checksOpen(tx, { ...DEFAULT, real: true }))).toBe(true);
+    await expect(db.run(director, (tx) => tx.$queryRaw`SELECT * FROM app.hunter_key()`)).rejects.toThrow();
+    await expect(worker.asWorker((tx) => tx.$queryRaw`SELECT app.hunter_ready()`)).rejects.toThrow();
+    await rows("DELETE FROM vault_secrets WHERE name = 'HUNTER_API_KEY'");
+    expect(await db.run(director, (tx) => checksOpen(tx, { ...DEFAULT, real: true }))).toBe(false);
+    expect(await db.run(director, (tx) => checksOpen(tx, { ...DEFAULT, active: false }))).toBe(false);
   });
 });
 
