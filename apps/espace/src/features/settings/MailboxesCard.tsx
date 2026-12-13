@@ -160,27 +160,6 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           ))}
         </div>
       </section>
-      {attention.length > 0 && (
-        <Alerte tone="warning" title={`${attention.length} boîte${attention.length > 1 ? 's' : ''} à surveiller`}>
-          <ul className={layout.list}>
-            {attention.map((item) => (
-              <li key={item.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={layout.strong}>{emailText(item.address)}</span>
-                  <span className={layout.hint}>{trouble(item)}</span>
-                </span>
-                <Bouton
-                  variant="secondary"
-                  size="xs"
-                  label="Gérer"
-                  ariaLabel={`Gérer la boîte ${item.address}, à surveiller`}
-                  onPress={() => setOpenId(item.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        </Alerte>
-      )}
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
           <ul className={layout.list}>
