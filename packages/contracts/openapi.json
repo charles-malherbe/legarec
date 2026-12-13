@@ -5036,6 +5036,213 @@
         }
       }
     },
+    "/staff/letters/imports": {
+      "get": {
+        "operationId": "LetterImportsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "LETTER",
+                              "REGISTERED_LETTER"
+                            ]
+                          },
+                          "recipient": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "line": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "postalCode": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "city": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "tracking": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "delivered": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "simulated": {
+                            "type": "boolean"
+                          },
+                          "suggestions": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "reference": {
+                                  "type": "string"
+                                },
+                                "debtor": {
+                                  "type": "string"
+                                },
+                                "creditor": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "reference",
+                                "debtor",
+                                "creditor"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "channel",
+                          "recipient",
+                          "line",
+                          "postalCode",
+                          "city",
+                          "tracking",
+                          "delivered",
+                          "simulated",
+                          "suggestions"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      },
+      "post": {
+        "operationId": "LetterImportsController_ask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
+    "/staff/letters/imports/{id}": {
+      "put": {
+        "operationId": "LetterImportsController_decide",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
+    "/staff/letters/imports/{id}/case": {
+      "delete": {
+        "operationId": "LetterImportsController_unmatch",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "reminders"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
     "/staff/documents/compose": {
       "get": {
         "operationId": "ComposeController_data",
@@ -15692,6 +15899,12 @@
                               "MYSENDINGBOX"
                             ]
                           },
+                          "imported": {
+                            "type": "boolean"
+                          },
+                          "importId": {
+                            "type": "string"
+                          },
                           "caseId": {
                             "type": "string"
                           },
@@ -16845,6 +17058,12 @@
                               "SMSPARTNER",
                               "MYSENDINGBOX"
                             ]
+                          },
+                          "imported": {
+                            "type": "boolean"
+                          },
+                          "importId": {
+                            "type": "string"
                           }
                         },
                         "required": [

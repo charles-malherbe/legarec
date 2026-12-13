@@ -163,6 +163,13 @@ export const exchange = z.object({
     .optional(),
   /** The service it left by; absent for a message received, a call or a message written from a mailbox. */
   provider: sendingProvider.optional(),
+  /** A letter sent through MySendingBox outside Legarec and matched with the case (13/12/2026): the badge « Importé ». */
+  imported: z.boolean().optional(),
+  /**
+   * The import it came from, for « Dissocier » (`DELETE /staff/letters/imports/:id/case`): for the Director and the manager,
+   * and the Developer for the Director, on a case they act on. Absent for the others.
+   */
+  importId: z.string().optional(),
 });
 export type Exchange = z.infer<typeof exchange>;
 

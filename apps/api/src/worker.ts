@@ -34,12 +34,13 @@ import { receiptJobs } from './modules/payments/receipts.jobs';
 import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
 import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
+import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter-imports.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { companyRegister } from './letters/companies';
 import { LaPosteClient } from './letters/laposte';
 import { BodaccClient } from './insolvency/bodacc';
 import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
-import { MySendingBoxClient, ProofDownloader } from './letters/mysendingbox';
+import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
 import { Vault } from './modules/vault/vault';
@@ -145,6 +146,9 @@ const mailboxes: MailboxParts = {
   client: (url, init) => fetch(url, { ...init, redirect: 'error' }),
 };
 const handlers: JobHandlers = {
+  // « Importer depuis MySendingBox » (13/12/2026): the letters sent outside Legarec, read in the name of who asked, with the
+  // `live_` key only in « Production »; made up otherwise. Once each: a person asks again.
+  letter: letterImportJobs({ vault, mysendingbox, simulated: new SimulatedLetterList(), real: () => live().letters, logger }),
   // The answers of the collaborators by SMS: one try, never twice.
   sms: smsJobs(sms),
   // The messages of the collaborators, from their own mailbox: never through Resend, never twice.
@@ -290,6 +294,8 @@ const handlers: JobHandlers = {
     ...accessCodeJobs(vault),
     ...resendEventJobs({ logger }),
     ...letterEventJobs(letterTracking),
+    // A letter imported and matched with a case: its proofs and its file, asked of MySendingBox (13/12/2026).
+    ...importedLetterJobs(letterTracking),
     ...mailboxJobs(mailboxes),
     ...callJobs(telephony),
     // The recordings of the calls whose announcement is confirmed (question 245), copied from 3CX into their bucket.

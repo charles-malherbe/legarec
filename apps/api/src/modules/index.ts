@@ -67,6 +67,8 @@ import { ComposeService } from './reminders/compose.service';
 import { MessageCaps } from './reminders/message-caps';
 import { SendingsService } from './reminders/sendings.service';
 import { UncertainSendingsController } from './reminders/uncertain.controller';
+import { LetterImportsController } from './reminders/letter-imports.controller';
+import { LetterImportsService } from './reminders/letter-imports.service';
 import { UncertainSendingsService } from './reminders/uncertain.service';
 import { Clock } from '../platform/clock';
 import { AiController } from '../ai/ai.controller';
@@ -113,6 +115,7 @@ export const controllers: Type[] = [
   RemindersController,
   ScenariosController,
   UncertainSendingsController,
+  LetterImportsController,
   ComposeController,
   HooksController,
   LitigationController,
@@ -186,6 +189,7 @@ export const providers: Provider[] = [
   MessageCaps,
   ComposeService,
   UncertainSendingsService,
+  LetterImportsService,
   ResendEventsService,
   LetterEventsService,
   SmsRepliesService,

@@ -67,6 +67,12 @@ export const AUDIT_ACTIONS = {
   LETTERS_GROUPED: 'Courriers groupés mis en file (Rédiger un courrier) : {count}',
   SENDING_NOTED_SENT: 'Envoi incertain noté parti',
   SENDING_NOTED_NOT_SENT: 'Envoi incertain noté non parti',
+  // Letters sent through MySendingBox outside Legarec (13/12/2026)
+  LETTERS_IMPORT_ASKED: 'Import des courriers de MySendingBox demandé depuis le {since}',
+  LETTER_IMPORT_MATCHED: 'Courrier importé de MySendingBox rattaché au dossier',
+  LETTER_IMPORT_UNMATCHED: 'Courrier importé de MySendingBox dissocié du dossier',
+  LETTER_IMPORT_IGNORED: 'Courrier importé de MySendingBox ignoré',
+  LETTER_IMPORT_RESTORED: 'Courrier importé de MySendingBox remis parmi ceux à rattacher',
   CONTACT_CAP_OVERRIDDEN: 'Relance par e-mail au-delà du plafond de contacts, motif sur l’envoi',
   EMAIL_FORWARDED_OUTSIDE: 'E-mail reçu transféré à une adresse hors du cabinet',
   SMS_STOP_LIFTED: 'STOP d’un numéro levé à la demande du débiteur',

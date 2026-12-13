@@ -142,7 +142,10 @@ async function apply(tx: Transaction, line: Line, track: LetterTrack, number: st
     const { at, reason } = track.undelivered;
     await tx.sending.updateMany({ where: { id: line.id, undeliveredAt: null }, data: { undeliveredAt: within(at), undeliveredReason: reason } });
     await note(tx, line.case_id, 'REMINDER_UNDELIVERED', 'Courrier non distribué', `${about} · ${LETTER_UNDELIVERED[reason]}`, 'danger');
-    if (reason === 'WRONG_ADDRESS' || (reason === 'RETURNED' && !presented)) await holdAddress(tx, line, within(at), LETTER_UNDELIVERED[reason], about);
+    // Never for a letter imported from MySendingBox (13/12/2026): sent outside Legarec, maybe long ago, to an address that
+    // may not be the one of the case. The history says it; a person decides.
+    if (line.template !== 'IMPORTED' && (reason === 'WRONG_ADDRESS' || (reason === 'RETURNED' && !presented)))
+      await holdAddress(tx, line, within(at), LETTER_UNDELIVERED[reason], about);
     changed = true;
   }
   return changed;

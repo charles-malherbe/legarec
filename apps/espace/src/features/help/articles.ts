@@ -1808,11 +1808,31 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier.',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
           },
           {
             kind: 'p',
             text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
+          },
+        ],
+      },
+      {
+        id: 'courriers-importes',
+        title: 'Reprendre les courriers envoyés par MySendingBox en dehors de Legarec',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Des courriers ont pu partir par MySendingBox sans passer par Legarec : avant sa mise en service, ou depuis le site de MySendingBox. Le Directeur, le Responsable du recouvrement et le Développeur pour le compte du Directeur (délégation administrative) les reprennent depuis [Suivi des courriers](/documents/courriers).',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. Les courriers apparaissent dans les minutes qui suivent. Tant que les courriers sont en test (Paramètres techniques › Courriers), l’import lit des courriers simulés.',
+              'Un courrier rejoint seul son dossier quand un seul des dossiers que vous lisez porte le même nom de débiteur (accents, ponctuation, forme juridique et civilité mis à part) et le même code postal, et que vous agissez sur ce dossier. L’historique du dossier note « Courrier importé de MySendingBox » (« rattaché automatiquement »).',
+              'Les autres attendent dans « Courriers importés à rattacher (N) » : destinataire, adresse, date d’envoi, distribution, type et numéro de suivi. « Rattacher à… » propose jusqu’à trois de vos dossiers du même code postal, les noms les plus proches d’abord ; « Autre dossier » cherche par débiteur, SIRET ou référence. « Rattacher » demande une confirmation. « Ignorer » retire le courrier de la liste ; « Annuler », dans le message, l’y remet. Un courrier en attente ou ignoré est effacé six mois après sa lecture.',
+              'Rattaché, le courrier s’affiche dans la liste avec le badge « Importé », à sa date d’envoi, et dans les échanges du dossier. Legarec demande ensuite à MySendingBox sa copie PDF, sa preuve de dépôt et, pour une LRAR distribuée, l’accusé de réception signé : ils rejoignent les documents du dossier après l’analyse antivirus. Il ne vaut jamais premier courrier du dossier. Revenu à l’expéditeur, il ne bloque pas l’adresse du dossier : l’historique le dit, à vous de vérifier.',
+              '« Dissocier », sur la ligne d’un courrier importé : il quitte le dossier avec sa copie et ses preuves, et attend de nouveau d’être rattaché ; « Annuler », dans le message, le rattache au même dossier. Le Directeur ne rattache et ne dissocie un courrier que sur ses propres dossiers.',
+            ],
           },
         ],
       },

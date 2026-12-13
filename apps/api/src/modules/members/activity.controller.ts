@@ -61,7 +61,7 @@ export class ActivityController {
         SELECT (qualified_at AT TIME ZONE 'Europe/Paris')::date AS day, 'calls' AS kind FROM calls WHERE taken_by = ${userId}::uuid
         UNION ALL
         SELECT (coalesce(sent_at, created_at) AT TIME ZONE 'Europe/Paris')::date, 'reminders' FROM sendings
-          WHERE created_by = ${userId}::uuid AND status = 'SENT'
+          WHERE created_by = ${userId}::uuid AND status = 'SENT' AND template <> 'IMPORTED'
         UNION ALL
         SELECT (occurred_at AT TIME ZONE 'Europe/Paris')::date, 'messages' FROM exchanges
           WHERE author_id = ${userId}::uuid AND direction = 'OUT' AND state = 'SENT'

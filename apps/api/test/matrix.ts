@@ -129,6 +129,16 @@ const newCase = async (test: TestApp) => {
   return { id: rows[0]!.id, creditorId: test.s.creditorA };
 };
 
+/** A letter read from MySendingBox, waiting for a person (13/12/2026). */
+const letterImport = async (test: TestApp) => {
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    `INSERT INTO letter_imports (provider_ref, sent_at, postage, recipient_name, recipient_postal_code, imported_by)
+     VALUES ($1, now() - interval '30 days', 'REGISTERED_LETTER', 'Matrice SAS', '75002', $2) RETURNING id`,
+    [`matrix_${randomUUID().replaceAll('-', '')}`, test.s.manager],
+  );
+  return rows[0]!.id;
+};
+
 /** A call of the manager on a case held by nobody, and its recording copied from 3CX (question 245). */
 const recordedCall = async (test: TestApp) => {
   const made = await newCase(test);
@@ -1223,6 +1233,23 @@ export const MATRIX: Record<string, MatrixEntry> = {
     },
     body: () => ({ outcome: 'NOT_SENT' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  // « Importer depuis MySendingBox » (13/12/2026): the Director, the manager, the Developer for the Director; the liar is let in
+  // by the guard, then shown nothing and refused the rest.
+  'GET /staff/letters/imports': { expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, liar: 200 }) },
+  'POST /staff/letters/imports': {
+    body: () => ({ since: '2026-01-01' }),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, developer: 204, liar: 403 }),
+  },
+  'PUT /staff/letters/imports/:id': {
+    path: async (test) => `/staff/letters/imports/${await letterImport(test)}`,
+    body: () => ({ ignored: true }),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, developer: 204, liar: 403 }),
+  },
+  // Waiting for a person: nothing to dissociate.
+  'DELETE /staff/letters/imports/:id/case': {
+    path: async (test) => `/staff/letters/imports/${await letterImport(test)}/case`,
+    expect: only({ director: 409, manager: 409, managerAlone: 409, developer: 409, liar: 403 }),
   },
   'GET /staff/reminders/targets': { expect: withCases(200) },
   'POST /staff/reminders': {

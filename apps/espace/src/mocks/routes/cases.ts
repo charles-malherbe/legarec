@@ -25,6 +25,7 @@ import {
   claimDeadline,
   contactHours,
   hasDelegation,
+  importsLetters,
   insolvencyLiftBody,
   newPayment,
   paymentLinkBody,
@@ -462,6 +463,52 @@ const ownership = (item: Stored) => ({ officerId: item.officerId, officerRole: i
 export const readable = (session: Session) => cases.filter((item) => canReadCase(session, ownership(item)));
 export const allNames = () => cases.map((item) => item.name);
 export const actsOn = (session: Session, caseId: string) => cases.some((item) => item.id === caseId && canActOnCase(session, ownership(item)));
+/** A case as « Rattacher à… » of Suivi des courriers proposes it (13/12/2026): every case has the address of the demonstration. */
+export const casesForLetters = (session: Session) =>
+  readable(session).map((item) => ({
+    id: item.id,
+    reference: item.reference,
+    debtor: item.name,
+    creditor: item.creditor,
+    postalCode: detailsOf(item).postalCode,
+    canAct: canActOnCase(session, ownership(item)),
+  }));
+/** The imported letter is dissociated by who imports the letters, from a case they act on (13/12/2026): the others see the line only. */
+const shownImports = (session: Session, caseId: string, lines: CaseDetail['exchanges']): CaseDetail['exchanges'] =>
+  importsLetters(session) && actsOn(session, caseId) ? lines : lines.map(({ importId: _importId, ...line }) => line);
+type ImportedLetter = { importId: string; channel: 'LETTER' | 'REGISTERED_LETTER'; date: string; tracking: string | null; delivered: string | null };
+const importedKind = (letter: ImportedLetter) => (letter.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier simple');
+/**
+ * A letter read from MySendingBox matched with a case (13/12/2026), as `app.match_letter_import` writes it: a line of its
+ * exchanges, on the day it was sent, and its history.
+ */
+export const importedLetterMatched = (caseId: string, session: Session, letter: ImportedLetter, automatic: boolean) => {
+  log(
+    caseId,
+    session,
+    'Courrier importé de MySendingBox',
+    `${importedKind(letter)} · envoyé le ${letter.date}${automatic ? ' · rattaché automatiquement' : ''}`,
+  );
+  extra[caseId]!.exchanges.unshift({
+    id: `sending-${letter.importId}`,
+    channel: letter.channel,
+    provider: 'MYSENDINGBOX',
+    title: `${letter.channel === 'REGISTERED_LETTER' ? 'Courrier recommandé' : 'Courrier'} importé de MySendingBox`,
+    text: [letter.tracking ? `N° ${letter.tracking}` : null, letter.delivered ? `Distribué le ${letter.delivered}` : 'Envoyé'].filter(Boolean).join(' · '),
+    when: letter.date.slice(0, 5),
+    delivery: letter.delivered ? 'DELIVERED' : 'SENT',
+    acknowledgmentId: null,
+    verified: true,
+    imported: true,
+    importId: letter.importId,
+  });
+};
+/** « Dissocier »: the line leaves the case, with its files, and the history says it (`app.unmatch_letter_import`). */
+export const importedLetterUnmatched = (caseId: string, session: Session, letter: ImportedLetter) => {
+  const entry = extra[caseId];
+  if (entry) entry.exchanges = entry.exchanges.filter((line) => line.importId !== letter.importId);
+  log(caseId, session, 'Courrier importé dissocié', `${importedKind(letter)} · envoyé le ${letter.date} · retiré du dossier avec ses pièces`, 'warning');
+};
 /** Addresses recorded on a case: the only ones a message of that case may go to. */
 export const contactsOf = (caseId: string) => (caseId === 'demo' ? ['compta@batiplus.example', 'j.ferrand@batiplus.example'] : [`contact@${caseId}.example`]);
 /** Case behind a debtor's address, as the API would find it. */
@@ -813,7 +860,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
     ],
     exchanges: [
-      ...changes.exchanges,
+      ...shownImports(session, item.id, changes.exchanges),
       {
         id: 'x1',
         channel: 'EMAIL_IN',
@@ -1081,7 +1128,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
     .filter((item) => creditor === 'all' || item.creditorId === creditor)
     .flatMap((item) => {
       const named = !q || normalize(`${item.name} ${item.reference}`).replace(/\s/gu, '').includes(q);
-      const lines = item.id === 'demo' ? detailOf(item, session).exchanges : (extra[item.id]?.exchanges ?? []);
+      const lines = item.id === 'demo' ? detailOf(item, session).exchanges : shownImports(session, item.id, extra[item.id]?.exchanges ?? []);
       return lines
         .filter((line) => LISTED.has(line.channel))
         .map((line) => ({

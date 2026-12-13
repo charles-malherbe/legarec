@@ -1,4 +1,4 @@
-import { companyName, DELIVERY_LABELS, fullName, PROVIDER_LABELS, type CaseDetail } from '@legarec/contracts';
+import { companyName, DELIVERY_LABELS, fullName, IMPORTED_LETTER_LABEL, PROVIDER_LABELS, type CaseDetail } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, Onglets, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -91,6 +91,7 @@ export function ExchangesCard({ data }: { data: CaseDetail }) {
               {item.author && <span className={layout.hint}>{item.channel.endsWith('_IN') ? `De ${item.author}` : `Par ${item.author}`}</span>}
               <span className={layout.inline}>
                 {item.provider && <Badge label={PROVIDER_LABELS[item.provider]} tone="neutral" variant="outline" />}
+                {item.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}
                 {!item.verified && <Badge label="non vérifié" tone="warning" />}
                 {item.delivery && <Badge label={DELIVERY_LABELS[item.delivery]} tone={DELIVERY[item.delivery]} variant="outline" />}
                 {item.recording && (
