@@ -2333,7 +2333,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Cabinet › Signature des courriers : le « Directeur signataire » signe les devis, les factures et les courriers du cabinet. Par défaut, c’est le premier Directeur en fonction ; un Directeur peut en choisir un autre parmi les Directeurs en fonction, après confirmation (noté dans le journal d’audit). Chaque Directeur peut déposer l’image de sa propre signature (PNG ou JPEG, 2 Mo et 4 000 pixels de côté au plus) : elle est analysée par l’antivirus, puis posée sur les courriers sous « Pour le cabinet … » tant qu’il est le Directeur signataire. « Retirer » l’enlève des courriers suivants et efface le fichier. Sans image, les courriers sont signés « Service recouvrement », comme avant. Les autres rôles voient qui signe.',
+            text: 'Cabinet › Signature des courriers : le « Directeur signataire » signe les devis, les factures et les courriers du cabinet. Par défaut, c’est le premier Directeur en fonction ; un Directeur peut en choisir un autre parmi les Directeurs en fonction, après confirmation (noté dans le journal d’audit). Une seule signature vaut pour tous les Directeurs : n’importe quel Directeur dépose l’image de la « Signature du cabinet » (PNG ou JPEG, 2 Mo et 4 000 pixels de côté au plus), la remplace ou la retire. Elle est analysée par l’antivirus, puis posée sur les courriers sous « Pour le cabinet … », quel que soit le Directeur signataire ; une nouvelle image remplace l’ancienne dès qu’elle est jugée saine. « Retirer » l’enlève des courriers suivants et efface le fichier. Sans image, les courriers sont signés « Service recouvrement », comme avant. Les autres rôles voient qui signe.',
           },
           {
             kind: 'note',
@@ -2361,7 +2361,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'parametres-techniques',

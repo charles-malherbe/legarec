@@ -48,9 +48,9 @@ export async function firmSigner(tx: Transaction) {
 
 /**
  * « Signature des courriers » (questions 308 and 378, 07/12/2026), in Paramètres › Cabinet. A Director chooses the
- * Directeur signataire among the Directors in office, and puts the image of their own signature: a PNG or a JPEG, its real
- * type, its weight and its size checked, then read by ClamAV (task `scan-signature`). The letters carry the image of the
- * Directeur signataire found clean; without one, they are signed as before.
+ * Directeur signataire among the Directors in office, and puts the image of the signature: a PNG or a JPEG, its real
+ * type, its weight and its size checked, then read by ClamAV (task `scan-signature`). One image for all the Directors
+ * (13/12/2026): the letters carry the latest found clean, whoever put it; without one, they are signed as before.
  */
 @Injectable()
 export class FirmSignatures {
@@ -76,26 +76,23 @@ export class FirmSignatures {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, firstName: true, lastName: true },
     });
-    const usable = await tx.directorSignature.findMany({
-      where: { directorId: { in: people.map((person) => person.id) }, scanStatus: 'CLEAN', withdrawnAt: null },
-      select: { directorId: true },
-    });
-    const withImage = new Set(usable.map((row) => row.directorId));
-    const directors = people.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}`, image: withImage.has(person.id) }));
     const signer = await firmSigner(tx);
+    // One image for all the Directors (13/12/2026): each of them signs with it.
+    const image = Boolean(signer?.signature_id);
+    const directors = people.map((person) => ({ id: person.id, name: `${person.firstName} ${person.lastName}`, image }));
     const chosen = signer ? directors.find((item) => item.id === signer.director_id) : undefined;
     return {
       canChoose: director,
       directors,
       signer: chosen && signer ? { ...chosen, chosen: signer.chosen } : null,
-      own: director && actor.kind === 'staff' ? await this.own(actor.userId) : null,
+      own: director ? await this.shared() : null,
     };
   }
 
-  /** One's own image in use, and a newer one that is not (yet): as a signed agreement (question 198). */
-  private async own(userId: string): Promise<NonNullable<FirmSignature['own']>> {
+  /** The firm's image in use, and a newer one that is not (yet), whoever of the Directors put them (13/12/2026). */
+  private async shared(): Promise<NonNullable<FirmSignature['own']>> {
     const rows = await this.database.tx.directorSignature.findMany({
-      where: { directorId: userId, withdrawnAt: null },
+      where: { withdrawnAt: null },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 20,
       select: { sizeBytes: true, scanStatus: true, createdAt: true },
@@ -156,12 +153,11 @@ export class FirmSignatures {
     }
   }
 
-  /** A Director withdraws their own image: the letters are signed without it, and the worker erases its files. */
+  /** A Director withdraws the firm's image, whoever put it: the letters are signed without it, the worker erases its files. */
   async withdraw(): Promise<void> {
     const { tx } = this.database;
     await this.director(tx);
-    const [who] = await tx.$queryRaw<{ user_id: string }[]>`SELECT app.user_id() AS user_id`;
-    const rows = await tx.directorSignature.findMany({ where: { directorId: who!.user_id, withdrawnAt: null }, select: { id: true } });
+    const rows = await tx.directorSignature.findMany({ where: { withdrawnAt: null }, select: { id: true } });
     if (!rows.length) return;
     await tx.directorSignature.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { withdrawnAt: new Date() } });
     for (const row of rows) await this.outbox.add({ queue: 'documents', name: 'erase-signature', payload: { signature: row.id } });

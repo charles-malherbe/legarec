@@ -228,7 +228,9 @@ const imagesOf = (directorId: string) =>
   (signatureImages.get(directorId) ?? []).map((image) =>
     image.status === 'PENDING' && Date.now() - image.since >= 2_000 ? Object.assign(image, { status: 'CLEAN' as const }) : image,
   );
-const withImage = (directorId: string) => imagesOf(directorId).some((image) => image.status === 'CLEAN');
+/** One image for all the Directors (13/12/2026), kept under this key whoever put it. */
+const FIRM = 'firm';
+const withImage = (_directorId: string) => imagesOf(FIRM).some((image) => image.status === 'CLEAN');
 const firmSigner = () => DIRECTORS.find((item) => item.id === signerChosen) ?? DIRECTORS[0]!;
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 export const resetSettings = () => {
@@ -283,8 +285,8 @@ export const settingsHandlers = [
     '/api/firm-signature',
     guarded(staff, (_info: Info, session) => {
       const director = session.role === 'DIRECTOR';
-      const own = DIRECTORS.find((item) => item.account === session.userId);
-      const images = own ? imagesOf(own.id) : [];
+      // One image for all the Directors (13/12/2026), whoever put it.
+      const images = imagesOf(FIRM);
       const shown = images.find((image) => image.status === 'CLEAN');
       const latest = images[0];
       const signer = firmSigner();
@@ -322,7 +324,7 @@ export const settingsHandlers = [
       if (session.role !== 'DIRECTOR' || !own) return forbidden();
       if (!['image/png', 'image/jpeg'].includes((request.headers.get('content-type') ?? '').split(';')[0]!.trim()))
         return HttpResponse.json({ code: 'REFUSED' }, { status: 415 });
-      signatureImages.set(own.id, [{ on: today(), status: 'PENDING', since: Date.now() }, ...imagesOf(own.id)]);
+      signatureImages.set(FIRM, [{ on: today(), status: 'PENDING', since: Date.now() }, ...imagesOf(FIRM)]);
       audit(session, 'Image de signature d’un Directeur déposée');
       return done();
     }),
@@ -332,7 +334,7 @@ export const settingsHandlers = [
     guarded(staff, (_info: Info, session) => {
       const own = DIRECTORS.find((item) => item.account === session.userId);
       if (session.role !== 'DIRECTOR' || !own) return forbidden();
-      signatureImages.delete(own.id);
+      signatureImages.delete(FIRM);
       audit(session, 'Image de signature d’un Directeur retirée');
       return done();
     }),

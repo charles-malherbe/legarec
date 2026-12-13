@@ -85,7 +85,7 @@ describe('the signature of the letters (questions 308 and 378)', () => {
     expect((await view('director')).signer).toMatchObject({ id: test.s.director, chosen: false });
   });
 
-  it('carries the image a Director put of their own signature, once clean, and that of the Directeur signataire only', async () => {
+  it('carries the image a Director put, once clean, for all the Directors', async () => {
     expect(await onLetters()).toBe('');
     // A Director only, a PNG or a JPEG of a reasonable size.
     expect((await put('manager', png())).status).toBe(403);
@@ -127,6 +127,16 @@ describe('the signature of the letters (questions 308 and 378)', () => {
       { kind: 'JPEG', scan_status: 'CLEAN', withdrawn: false },
     ]);
     await expect(storageFor(test.config).read(former!.storage_key)).rejects.toThrow();
+
+    // One signature for all the Directors (13/12/2026): another Directeur signataire signs with the same image.
+    const [second] = await rows<{ id: string }>(
+      "INSERT INTO users (role, status, first_name, last_name, email) VALUES ('DIRECTOR', 'ACTIVE', 'Julien', 'Morel', $1) RETURNING id",
+      [`${randomUUID()}@exemple.test`],
+    );
+    expect((await choose('director', second!.id, test.s.director)).status).toBe(204);
+    expect((await view('director')).signer).toMatchObject({ id: second!.id, image: true });
+    expect((await view('director')).directors.every((item) => item.image)).toBe(true);
+    expect(await onLetters()).toMatch(/^data:image\/jpeg;base64,/u);
 
     // Withdrawn: the letters are signed as before, and the file goes.
     expect((await test.call('DELETE', '/staff/firm-signature/image', { as: 'manager', headers: { 'idempotency-key': randomUUID() } })).status).toBe(403);
