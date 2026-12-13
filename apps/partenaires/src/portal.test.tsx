@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { axeViolations } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, resetPortal, setPartner } from './mocks/handlers';
 
@@ -233,6 +234,20 @@ it('never offers online payment', async () => {
   openAs('cb', '/reversements');
   await screen.findByText('15 nov. 2026');
   expect(document.body.textContent).not.toMatch(/SEPA|carte bancaire|PCI/i);
+});
+it('draws its rate of recovery as a gauge and its cases by status as a ring, each figure written beside them (13/12/2026)', async () => {
+  openAs('cb');
+  const kpis = within(await screen.findByRole('region', { name: 'Indicateurs' }));
+  expect(await kpis.findByRole('img', { name: 'Taux de recouvrement : 54 %' })).toBeInTheDocument();
+  expect(kpis.getByText('54 %')).toBeVisible();
+  // Amounts are no rates: a single gauge.
+  expect(kpis.getAllByRole('img')).toHaveLength(1);
+  expect(
+    screen.getByRole('img', { name: 'Dossiers par statut : Nouveau 6, En relance 31, Échéancier 9, Contentieux 4, Soldé 12, Irrécouvrable 2' }),
+  ).toBeInTheDocument();
+  // Each count opens the cases it counts.
+  expect(screen.getByRole('link', { name: 'En relance 31' })).toHaveAttribute('href', '/dossiers?statut=REMINDING');
+  expect(await axeViolations(document.body)).toEqual([]);
 });
 it('says the current year and the rate of its own mandate', async () => {
   openAs('cb', '/reversements');
