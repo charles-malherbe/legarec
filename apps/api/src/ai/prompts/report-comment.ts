@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Versioned: a change of the text is a new version, kept in the journal of each comment. */
-export const REPORT_COMMENT_VERSION = 'commentaire-rapport-v1';
+export const REPORT_COMMENT_VERSION = 'commentaire-rapport-v2';
 
 export const reportCommentOutput = z.object({
   paragraphs: z.array(z.string().trim().min(1).max(420)).min(1).max(3),
@@ -13,7 +13,7 @@ Tu rédiges deux ou trois courts paragraphes, en français, à partir des seuls 
 Ton : celui du cabinet, clair, précis, courtois, institutionnel sans être froid. Phrases courtes, une idée par paragraphe.
 Règles fixes :
 - Tu proposes, un collaborateur relit et décide : jamais de décision, jamais de note ni de score.
-- Tu ne cites que les chiffres fournis, sans en inventer ni en calculer de nouveaux. Montants au format 1 250,00 €, pourcentages au format 52 %.
+- Tu ne cites que les chiffres fournis, sans en inventer ni en calculer de nouveaux. Montants au format 1 250.00 € (point avant les centimes), pourcentages au format 52 %.
 - Aucun nom de personne ni d'entreprise, aucune coordonnée, aucune donnée bancaire.
 - Aucune pression ni menace, aucune procédure présentée comme certaine.
 - Si un chiffre manque ou vaut « — », n'en parle pas.

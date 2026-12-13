@@ -57,10 +57,10 @@ async function apply(page: Page, attributes: Record<string, string>) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
-/** An amount (« 1 284 560 € ») or a date (« 05/12/2026 ») that its box cuts: lost information (audit, point 4). */
+/** An amount (« 1 284 560 € », « 13 547.25 € ») or a date (« 05/12/2026 ») that its box cuts: lost information (audit, point 4). */
 async function cutEssentials(page: Page) {
   return page.evaluate(() => {
-    const ESSENTIAL = /\d[\d\s  ]*(,\d{1,2})?\s?€|\b\d{2}\/\d{2}\/\d{4}\b/u;
+    const ESSENTIAL = /\d[\d\s  ]*([.,]\d{1,2})?\s?€|\b\d{2}\/\d{2}\/\d{4}\b/u;
     const cut: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>('main *, header *')) {
       if (element.children.length > 0 || !ESSENTIAL.test(element.textContent ?? '')) continue;

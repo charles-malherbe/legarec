@@ -19,7 +19,12 @@ import {
 
 const KIT = join(process.cwd(), 'kits/emails-handlebars');
 const ADDON = join(process.cwd(), 'kits/emails-ajout-staff-message');
-const SAMPLES = JSON.parse(readFileSync(join(KIT, 'samples.json'), 'utf8')) as Record<AutomaticEmail, Record<string, unknown>>;
+// The kit writes the amounts of its samples with a decimal comma (« 11 445,48 € »); Legarec passes every amount with a
+// decimal point since 13/12/2026 (« 11 445.48 € »), and the references show what is sent. The kit stays as it is.
+const SAMPLES = JSON.parse(readFileSync(join(KIT, 'samples.json'), 'utf8').replace(/(\d),(\d{2})(?=[\s\u00a0\u202f]*€)/gu, '$1.$2')) as Record<
+  AutomaticEmail,
+  Record<string, unknown>
+>;
 // The kit shows a placeholder of another length: the portal only accepts four letters.
 for (const sample of Object.values(SAMPLES)) {
   const entry = sample.case as Record<string, unknown> | undefined;
@@ -159,14 +164,14 @@ describe('the signature of a payment plan (question 449)', () => {
         action_url: 'https://paiement.legarec.fr',
         case: { reference: 'LGR-2026-00142' },
         creditor: { name: 'Transports Bernard' },
-        plan: { total: '1 200,00 €', count: 3, first_due: '05/01/2027' },
+        plan: { total: '1 200.00 €', count: 3, first_due: '05/01/2027' },
         signature: { signer: 'Marc Lefèvre', signed_at: '12/12/2026 à 10:42:17', channel_label: 'par SMS' },
         attachment_name: 'echeancier-signe.pdf',
       },
       config,
     );
     expect(subject).toBe('Échéancier signé : dossier LGR-2026-00142');
-    for (const said of ['Marc Lefèvre', '12/12/2026 à 10:42:17', 'par SMS', '1 200,00 €', 'echeancier-signe.pdf', 'href="https://paiement.legarec.fr"'])
+    for (const said of ['Marc Lefèvre', '12/12/2026 à 10:42:17', 'par SMS', '1 200.00 €', 'echeancier-signe.pdf', 'href="https://paiement.legarec.fr"'])
       expect(html).toContain(said);
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/plan-signed.html');

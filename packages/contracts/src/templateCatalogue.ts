@@ -224,10 +224,10 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Commission calculée au taux de {commission.taux} sur les sommes recouvrées en {document.periode}, déduite du reversement du mois.\n\nÀ régler avant le {document.echeance}. Pour toute question : administratif@legarec.fr.',
     {
       lines: [
-        line('Commission de recouvrement', 'Sommes recouvrées : 45 200,00 €', '5 424,00 €'),
-        line('Frais refacturés', '3 lettres recommandées', '23,40 €'),
+        line('Commission de recouvrement', 'Sommes recouvrées : 45 200.00 €', '5 424.00 €'),
+        line('Frais refacturés', '3 lettres recommandées', '23.40 €'),
       ],
-      totals: ['5 447,40 €', '1 089,48 €', '6 536,88 €'],
+      totals: ['5 447.40 €', '1 089.48 €', '6 536.88 €'],
     },
   ),
   t(
@@ -244,10 +244,10 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Frais avancés par Legarec pour le compte de {client.nom} dans le dossier {dossier.reference}, sur justificatifs joints.\n\nÀ régler avant le {document.echeance}.',
     {
       lines: [
-        line('Signification par commissaire de justice', 'Acte du 02/11/2026', '86,40 €'),
-        line('Frais de greffe', 'Requête en injonction de payer', '33,47 €'),
+        line('Signification par commissaire de justice', 'Acte du 02/11/2026', '86.40 €'),
+        line('Frais de greffe', 'Requête en injonction de payer', '33.47 €'),
       ],
-      totals: ['119,87 €', '23,97 €', '143,84 €'],
+      totals: ['119.87 €', '23.97 €', '143.84 €'],
     },
   ),
   t(
@@ -262,7 +262,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Facturation, prestations ponctuelles',
     'Prestation forfaitaire – {document.periode}',
     'Prestation réalisée pour {client.nom} selon le devis accepté.\n\nÀ régler avant le {document.echeance}.',
-    { lines: [line('Mise en place du portefeuille', 'Import et contrôle de 248 créances', '1 200,00 €')], totals: ['1 200,00 €', '240,00 €', '1 440,00 €'] },
+    { lines: [line('Mise en place du portefeuille', 'Import et contrôle de 248 créances', '1 200.00 €')], totals: ['1 200.00 €', '240.00 €', '1 440.00 €'] },
   ),
   t(
     'dev-amiable',
@@ -278,8 +278,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Bonjour {client.contact},\n\nVoici notre proposition pour le recouvrement amiable de vos créances : aucune avance de frais, commission de {commission.taux} sur les seules sommes recouvrées.\n\nDevis valable 30 jours.',
     {
       quote: true,
-      lines: [line('Commission sur sommes recouvrées', 'Taux appliqué sur encaissement', '{commission.taux}'), line('Frais de dossier', 'Offerts', '0,00 €')],
-      totals: ['0,00 €', '0,00 €', '0,00 €'],
+      lines: [line('Commission sur sommes recouvrées', 'Taux appliqué sur encaissement', '{commission.taux}'), line('Frais de dossier', 'Offerts', '0.00 €')],
+      totals: ['0.00 €', '0.00 €', '0.00 €'],
     },
   ),
   t(
@@ -307,7 +307,7 @@ export const TEMPLATE_SAMPLES: TemplateDetail['samples'] = [
       'creance.factures': 'F-2026-0712, F-2026-0745 et F-2026-0790',
       'debiteur.adresse': '14 rue des Forges\n69007 Lyon',
       'debiteur.contact': 'M. Julien Garnier',
-      'creance.total': '49 448,40 €',
+      'creance.total': '49 448.40 €',
       'dossier.gestionnaire': 'Camille Laurent',
       'date.jour': '23 novembre 2026',
       'client.nom': 'Matériaux Delta',
@@ -323,10 +323,10 @@ export const TEMPLATE_SAMPLES: TemplateDetail['samples'] = [
       'debiteur.adresse': '3 avenue Jean-Jaurès\n13002 Marseille',
       'debiteur.contact': 'Mme Nadia Ferhat',
       'creance.factures': 'F-2026-0533',
-      'creance.principal': '36 750,00 €',
-      'creance.interets': '642,80 €',
-      'creance.indemnites': '40,00 €',
-      'creance.total': '37 432,80 €',
+      'creance.principal': '36 750.00 €',
+      'creance.interets': '642.80 €',
+      'creance.indemnites': '40.00 €',
+      'creance.total': '37 432.80 €',
       'creancier.nom': 'Médiatel',
       'creancier.adresse': '27 quai Perrache, 69002 Lyon',
       'dossier.reference': 'LGR-2026-05107',

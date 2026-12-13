@@ -27,7 +27,7 @@ const periods = () => screen.getByRole('toolbar', { name: 'Période des statisti
 describe('the statistics of the billing', () => {
   it('counts the year, then the month asked for, compared with the one before', async () => {
     openAs('ad', '/facturation');
-    // 18 783,60 € of invoices before tax less a credit note of 600 €.
+    // 18 783.60 € of invoices before tax less a credit note of 600 €.
     expect(await figure(/^Facturé en 2026/u)).toHaveTextContent(/18.184.€ HT5 factures, avoirs déduits$/u);
     expect(await figure(/^Encaissé en 2026/u)).toHaveTextContent(/15.158.€ TTC2 factures réglées$/u);
     expect(await figure(/^À encaisser/u)).toHaveTextContent(/7.382.€ TTC3 factures non réglées à ce jour/u);

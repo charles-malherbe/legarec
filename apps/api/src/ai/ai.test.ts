@@ -120,7 +120,7 @@ describe('the summary of a case', () => {
       'SELECT outcome, cost_micro, prompt_version FROM ai_suggestions WHERE case_id = $1 ORDER BY created_at DESC LIMIT 1',
       [caseId],
     );
-    expect(kept).toMatchObject({ outcome: 'SUGGESTED', prompt_version: 'synthese-dossier-v2' });
+    expect(kept).toMatchObject({ outcome: 'SUGGESTED', prompt_version: 'synthese-dossier-v3' });
     expect(Number(kept!.cost_micro)).toBeGreaterThan(0);
   });
 

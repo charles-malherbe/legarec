@@ -59,16 +59,16 @@ describe('the other documents at the charte of the cabinet', () => {
       creditor: { name: 'Matériaux Delta' },
       debtor: { name: 'Boulangerie Rivaud' },
       case: { reference: 'LGR-2026-00001' },
-      payment: { method: 'Chèque', receivedOn: '04/12/2026', amount: '400,00 €' },
+      payment: { method: 'Chèque', receivedOn: '04/12/2026', amount: '400.00 €' },
       lines: [
-        { label: 'Intérêts de retard', amount: '12,00 €' },
-        { label: 'Principal', amount: '388,00 €' },
+        { label: 'Intérêts de retard', amount: '12.00 €' },
+        { label: 'Principal', amount: '388.00 €' },
       ],
     });
     atCharte(html);
     expect(html).toContain('<tr class="total"><td colspan="2"><div class="sum"><span>Montant payé</span>');
     expect(text(html)).toContain(
-      `${ISSUER} Quittance n° Q-2026-00012 Émise le 05/12/2026 pour le compte de Matériaux Delta. Nous accusons réception du paiement de Boulangerie Rivaud au titre du dossier LGR-2026-00001 : Moyen de paiement Chèque Reçu le 04/12/2026 Intérêts de retard 12,00 € Principal 388,00 € Montant payé 400,00 € Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.`,
+      `${ISSUER} Quittance n° Q-2026-00012 Émise le 05/12/2026 pour le compte de Matériaux Delta. Nous accusons réception du paiement de Boulangerie Rivaud au titre du dossier LGR-2026-00001 : Moyen de paiement Chèque Reçu le 04/12/2026 Intérêts de retard 12.00 € Principal 388.00 € Montant payé 400.00 € Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.`,
     );
   });
 
@@ -79,10 +79,10 @@ describe('the other documents at the charte of the cabinet', () => {
         creditor: { name: 'Matériaux Delta' },
         debtor: { name: 'Boulangerie Rivaud' },
         case: { reference: 'LGR-2026-00001' },
-        plan: { total: '600,00 €', count: 2, transfer },
+        plan: { total: '600.00 €', count: 2, transfer },
         installments: [
-          { number: '1/2', dueOn: '05/01/2027', amount: '300,00 €' },
-          { number: '2/2', dueOn: '05/02/2027', amount: '300,00 €' },
+          { number: '1/2', dueOn: '05/01/2027', amount: '300.00 €' },
+          { number: '2/2', dueOn: '05/02/2027', amount: '300.00 €' },
         ],
         payment: {
           holder: 'LEGAREC – compte dédié',
@@ -94,7 +94,7 @@ describe('the other documents at the charte of the cabinet', () => {
       });
     atCharte(page(true));
     expect(text(page(true))).toContain(
-      `${ISSUER} Échéancier de paiement Dossier LGR-2026-00001, pour le compte de Matériaux Delta. Proposé à Boulangerie Rivaud : 600,00 € en 2 mensualités. N° Échéance Montant 1/2 05/01/2027 300,00 € 2/2 05/02/2027 300,00 € Total 600,00 € Moyen de paiement Par virement à l’ordre de LEGAREC – compte dédié IBAN FR76 3000 6000 0112 3456 7890 189 · BIC AGRIFRPP Indiquez la référence LGR-2026-00001 dans le libellé. Cet échéancier prend effet lorsque vous le signez dans votre espace de paiement, avec un code reçu par SMS ou par e-mail : la date de votre signature et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.`,
+      `${ISSUER} Échéancier de paiement Dossier LGR-2026-00001, pour le compte de Matériaux Delta. Proposé à Boulangerie Rivaud : 600.00 € en 2 mensualités. N° Échéance Montant 1/2 05/01/2027 300.00 € 2/2 05/02/2027 300.00 € Total 600.00 € Moyen de paiement Par virement à l’ordre de LEGAREC – compte dédié IBAN FR76 3000 6000 0112 3456 7890 189 · BIC AGRIFRPP Indiquez la référence LGR-2026-00001 dans le libellé. Cet échéancier prend effet lorsque vous le signez dans votre espace de paiement, avec un code reçu par SMS ou par e-mail : la date de votre signature et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.`,
     );
     expect(text(page(false))).toContain(
       'Moyen de paiement Par chèque à l’ordre de LEGAREC, envoyé à 10 rue de la Paix, 75002 Paris. Indiquez la référence LGR-2026-00001 au dos du chèque.',
@@ -109,13 +109,13 @@ describe('the other documents at the charte of the cabinet', () => {
       debtor: { name: 'Boulangerie Rivaud' },
       creditor: { name: 'Matériaux Delta' },
       today: '05/12/2026',
-      invoices: [{ number: 'F-1', dueOn: '01/10/2026', principal: '500,00 €', left: '100,00 €' }],
+      invoices: [{ number: 'F-1', dueOn: '01/10/2026', principal: '500.00 €', left: '100.00 €' }],
       payments: [],
-      owed: { principal: '100,00 €', interest: '2,10 €', fees: '40,00 €', showInterest: true, showFees: false, total: '102,10 €' },
+      owed: { principal: '100.00 €', interest: '2.10 €', fees: '40.00 €', showInterest: true, showFees: false, total: '102.10 €' },
     });
     atCharte(html);
     expect(text(html)).toContain(
-      `${ISSUER} Relevé de compte Dossier LGR-2026-00001 · Boulangerie Rivaud, pour le compte de Matériaux Delta. Arrêté au 05/12/2026. Factures Facture Échéance Montant Reste dû F-1 01/10/2026 500,00 € 100,00 € Paiements reçus Aucun paiement reçu à ce jour. Solde Principal restant dû 100,00 € Intérêts de retard 2,10 € Total restant dû au 05/12/2026 102,10 € Les intérêts courent jusqu’au paiement complet. Paiement par chèque ou par virement uniquement. Un chèque revenu impayé ne compte pas dans les paiements reçus.`,
+      `${ISSUER} Relevé de compte Dossier LGR-2026-00001 · Boulangerie Rivaud, pour le compte de Matériaux Delta. Arrêté au 05/12/2026. Factures Facture Échéance Montant Reste dû F-1 01/10/2026 500.00 € 100.00 € Paiements reçus Aucun paiement reçu à ce jour. Solde Principal restant dû 100.00 € Intérêts de retard 2.10 € Total restant dû au 05/12/2026 102.10 € Les intérêts courent jusqu’au paiement complet. Paiement par chèque ou par virement uniquement. Un chèque revenu impayé ne compte pas dans les paiements reçus.`,
     );
   });
 
@@ -125,7 +125,7 @@ describe('the other documents at the charte of the cabinet', () => {
     atCharte(report);
     expect(report).toContain('<tr class="total"><td colspan="7"><div class="sum"><span>Total encaissé</span>');
     expect(text(report)).toContain(
-      `${ISSUER} Rapport mensuel – novembre 2026 Du 01/11/2026 au 30/11/2026. Établi le 05/12/2026 pour Matériaux Delta SAS. 400,00 € Encaissé sur la période 361,60 € Reversé sur la période 1 Dossiers suivis Dossiers Dossier Votre référence Débiteur Statut Ouvert le Confié Recouvré LGR-2026-00001 F-1 Boulangerie Rivaud Échéancier 02/11/2026 800,00 € 400,00 € Encaissements`,
+      `${ISSUER} Rapport mensuel – novembre 2026 Du 01/11/2026 au 30/11/2026. Établi le 05/12/2026 pour Matériaux Delta SAS. 400.00 € Encaissé sur la période 361.60 € Reversé sur la période 1 Dossiers suivis Dossiers Dossier Votre référence Débiteur Statut Ouvert le Confié Recouvré LGR-2026-00001 F-1 Boulangerie Rivaud Échéancier 02/11/2026 800.00 € 400.00 € Encaissements`,
     );
     expect(text(report)).toContain(
       'Relevé établi par LEGAREC pour le compte de Matériaux Delta SAS. Les sommes encaissées sont reversées sur votre compte, commission retenue avec la TVA. Paiements des débiteurs par chèque ou par virement uniquement.',
@@ -157,9 +157,9 @@ describe('the other documents at the charte of the cabinet', () => {
     };
     const ofRemittance = text(statement(statementView(print, firm, '2026-12-05', remittance)));
     expect(ofRemittance).toContain(
-      `${ISSUER} Relevé de reversement du 15/11/2026 Établi le 05/12/2026 pour Matériaux Delta SAS. Versé le 15/11/2026. Facture de commission n° FA-2026-0007. 400,00 € Encaissé (1 encaissements) 38,40 € Commission TTC 361,60 € Net reversé Détail du reversement`,
+      `${ISSUER} Relevé de reversement du 15/11/2026 Établi le 05/12/2026 pour Matériaux Delta SAS. Versé le 15/11/2026. Facture de commission n° FA-2026-0007. 400.00 € Encaissé (1 encaissements) 38.40 € Commission TTC 361.60 € Net reversé Détail du reversement`,
     );
-    expect(ofRemittance).toMatch(/Net reversé 361,60 € Période du 01\/11\/2026 au 30\/11\/2026 /u);
+    expect(ofRemittance).toMatch(/Net reversé 361\.60 € Période du 01\/11\/2026 au 30\/11\/2026 /u);
   });
 
   it('prints the RIB of the dedicated account and the reference to give, in a box', () => {

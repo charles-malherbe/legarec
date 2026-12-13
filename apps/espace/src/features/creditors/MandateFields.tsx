@@ -69,7 +69,8 @@ export const asText = (mandate: MandateForm): MandateText => ({
   endsOn: mandate.endsOn ?? '',
   amicableRate: percentOf(mandate.amicableRateBp),
   litigationRate: percentOf(mandate.litigationRateBp),
-  openingFee: mandate.openingFeeCents ? (mandate.openingFeeCents / 100).toFixed(2).replace('.', ',') : '',
+  // An amount, with its decimal point (13/12/2026): « 15.00 »; the rates keep their comma.
+  openingFee: mandate.openingFeeCents ? (mandate.openingFeeCents / 100).toFixed(2) : '',
   planMonths: String(mandate.planMonthsWithoutConsent),
   discountMax: percentOf(mandate.discountMaxBp),
   litigationNeedsConsent: mandate.litigationNeedsConsent,

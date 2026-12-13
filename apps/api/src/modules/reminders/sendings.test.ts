@@ -193,7 +193,7 @@ describe('a reminder from a case', () => {
     // The address was confirmed by a colleague: the code leaves with it, in the page only.
     expect(message!.html).toContain(code);
     expect(message!.subject).not.toContain(code);
-    expect(message!.html).toMatch(/18\s600,00\s€/u);
+    expect(message!.html).toMatch(/18\s600\.00\s€/u);
     // Neither the address, nor the code in what the API and the worker wrote down.
     for (const line of test.logs) {
       expect(line).not.toContain(made.email);
@@ -323,7 +323,7 @@ describe('the reminder of the next installment (question 221)', () => {
     expect((await events(made.id, 'REMINDER_SENT')).map((event) => event.detail)).toEqual(['E-mail · rappel d’échéance']);
     const [message] = worker.simulated.splice(0);
     expect(message!.to).toBe(made.email);
-    expect(message!.html).toMatch(/6\s200,00\s€/u);
+    expect(message!.html).toMatch(/6\s200\.00\s€/u);
     expect(message!.html).toContain(`${plan.first.slice(8, 10)}/${plan.first.slice(5, 7)}/${plan.first.slice(0, 4)}`);
     expect(message!.html).not.toMatch(new RegExp(`\\b${code}\\b`, 'u'));
   });

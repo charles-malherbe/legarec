@@ -3,6 +3,7 @@ import {
   creditedVat,
   creditNoteDraftBody,
   creditNoteIssue,
+  formatCents,
   type CorrectableInvoice,
   type CreditNoteDraft,
   type CreditNoteRow,
@@ -31,6 +32,8 @@ const CLIENTS = {
   ch: { id: 'ch', name: 'Crédit Horizon', legalName: 'Crédit Horizon SA', address: '22 cours Lafayette, 69003 Lyon', siren: '199603085', vatNumber: null },
 } satisfies Record<string, CorrectableInvoice['client']>;
 const line = (id: string, label: string, net: number) => ({ id, label, net, vat: Math.round(net * 0.2) });
+/** What a commission was taken on, written as the API writes an amount (the shared formatter). */
+const collected = (cents: number) => formatCents(cents, { decimals: 'always' });
 const invoice = (id: string, client: keyof typeof CLIENTS, issuedOn: string, settledOn: string | null, lines: ReturnType<typeof line>[]) => {
   const net = lines.reduce((sum, item) => sum + item.net, 0);
   const vat = lines.reduce((sum, item) => sum + item.vat, 0);
@@ -39,15 +42,15 @@ const invoice = (id: string, client: keyof typeof CLIENTS, issuedOn: string, set
 /** The invoices of the Facturation screen (FA-2026-0113 to 0117), with their lines. */
 const INVOICES = [
   invoice('FA-2026-0117', 'er', '2026-11-02', '2026-11-15', [
-    line('l117a', 'Commission de recouvrement · 8 % de 101 055,00 € encaissés en octobre 2026', 808_440),
+    line('l117a', `Commission de recouvrement · 8 % de ${collected(10_105_500)} encaissés en octobre 2026`, 808_440),
     line('l117b', 'Frais d’ouverture · 8 dossiers', 12_000),
   ]),
   invoice('FA-2026-0116', 'md', '2026-11-02', '2026-11-15', [
-    line('l116a', 'Commission · 8 % de 54 590,00 € encaissés en octobre 2026', 436_720),
+    line('l116a', `Commission · 8 % de ${collected(5_459_000)} encaissés en octobre 2026`, 436_720),
     line('l116b', 'Frais d’ouverture · 4 dossiers', 6_000),
   ]),
   invoice('FA-2026-0115', 'mt', '2026-11-02', null, [
-    line('l115a', 'Commission · 8 % de 39 900,00 € encaissés en octobre 2026', 319_200),
+    line('l115a', `Commission · 8 % de ${collected(3_990_000)} encaissés en octobre 2026`, 319_200),
     line('l115b', 'Frais d’ouverture · 4 dossiers', 6_000),
   ]),
   invoice('FA-2026-0114', 'tl', '2026-10-28', null, [line('l114a', 'Refacturation de frais de procédure', 107_000)]),

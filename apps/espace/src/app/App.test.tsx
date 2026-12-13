@@ -636,7 +636,7 @@ describe('search', () => {
   it('opens the case of an invoice found on its invoices', async () => {
     setAccount('cl');
     // As the API answers: the simulation finds no invoice.
-    const found = { id: 'f:1', kind: 'INVOICE', title: 'F-2026-0712', sub: 'Bâtiplus SAS · Matériaux Delta · 18 600,00 €', initials: 'BS' };
+    const found = { id: 'f:1', kind: 'INVOICE', title: 'F-2026-0712', sub: 'Bâtiplus SAS · Matériaux Delta · 18 600.00 €', initials: 'BS' };
     server.use(http.post('/api/search', () => HttpResponse.json([{ ...found, href: '/debiteurs/demo?onglet=factures' }])));
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });

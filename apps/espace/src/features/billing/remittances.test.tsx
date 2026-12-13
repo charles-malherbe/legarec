@@ -76,7 +76,7 @@ describe('remittances', () => {
     expect(await screen.findByRole('heading', { name: 'Facturation' })).toBeVisible();
     expect(await screen.findByDisplayValue('Chèque impayé n° 0004512 du dossier LGR-2026-01218, reversé le 15/11/2026')).toBeVisible();
     expect(screen.getByLabelText(/Facture à corriger/u)).toHaveValue('FA-2026-0116');
-    expect(screen.getByDisplayValue('96,00')).toBeVisible();
+    expect(screen.getByDisplayValue('96.00')).toBeVisible();
   });
 
   it('is closed to the Claims officer and to the manager without the delegation', async () => {
