@@ -1,4 +1,4 @@
-import type { LinkInfo } from '@legarec/contracts';
+import { LINK_GONE_REASONS, type LinkGoneReason, type LinkInfo } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Audit } from '../../platform/audit/audit';
 import { PASSWORDS, type Passwords } from '../../platform/crypto/passwords';
@@ -8,12 +8,14 @@ import { Accounts } from './accounts';
 import { AuthKeys } from './keys';
 import type { LinkPurpose } from './link-tokens';
 import { SecondFactors } from './second-factors';
-import { ownPortal, TOKEN, type AccountPortal } from './sessions';
+import { ownPortal, PORTAL, TOKEN, type AccountPortal } from './sessions';
 import { SignIn } from './sign-in';
 
 /** Once the password is chosen, time to set up the second factor. */
 const SETUP_MS = 15 * 60_000;
-const expired = () => new ApiError(410, 'EXPIRED');
+/** With why, when the link matches a row of its portal (13/12/2026): « Cette invitation a expiré » no longer covers a link replaced or used. */
+const expired = (reason?: LinkGoneReason) => new ApiError(410, 'EXPIRED', reason ? { reason } : {});
+const isReason = (value: unknown): value is LinkGoneReason => LINK_GONE_REASONS.includes(value as LinkGoneReason);
 
 /** Links of reset and of invitation: 256 bits, good once, whose digest alone is stored. */
 @Injectable()
@@ -103,10 +105,12 @@ export class Links {
     if (!TOKEN.test(token)) throw expired();
     const hashes = this.keys.linkHashes(token);
     const [row] = await this.accounts.nobody(
-      (tx) => tx.$queryRaw<{ id: string | null }[]>`SELECT app.account_of_link(${purpose}::token_purpose, ${hashes}::text[]) AS id`,
+      (tx) => tx.$queryRaw<{ id: string | null; reason: string | null }[]>`
+        SELECT found.id, CASE WHEN found.id IS NULL THEN app.dead_link(${purpose}::token_purpose, ${PORTAL[portal]}::account_portal, ${hashes}::text[]) END AS reason
+        FROM (SELECT app.account_of_link(${purpose}::token_purpose, ${hashes}::text[]) AS id) found`,
     );
     const id = row?.id;
-    if (!id) throw expired();
+    if (!id) throw expired(isReason(row?.reason) ? row.reason : undefined);
     const user = await this.accounts.about(id, (tx) => tx.user.findUnique({ where: { id }, select: { role: true } }));
     if (!user || ownPortal(user.role) !== portal) throw expired();
     return id;

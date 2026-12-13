@@ -185,6 +185,16 @@ const checkProof = http.all('/api/*', async ({ request }) => {
   return mayDo ? HttpResponse.json({ code: 'PROOF_REQUIRED' }, { status: 403 }) : undefined;
 });
 
+/**
+ * Links that no longer work, as the API answers them (13/12/2026): « expire » tells nothing, as a link the API does not know;
+ * « remplace » and « utilise » tell why.
+ */
+const GONE: Record<string, string | undefined> = { expire: undefined, remplace: 'REPLACED', utilise: 'USED' };
+const gone = (token: unknown) =>
+  typeof token === 'string' && Object.hasOwn(GONE, token)
+    ? HttpResponse.json({ code: 'EXPIRED', ...(GONE[token] ? { reason: GONE[token] } : {}) }, { status: 410 })
+    : undefined;
+
 export const handlers: HttpHandler[] = [
   checkLock,
   checkBody,
@@ -326,16 +336,16 @@ export const handlers: HttpHandler[] = [
     return done();
   }),
   http.post('/api/auth/forgot-password', () => done()),
-  http.get('/api/auth/reset/:token', ({ params }) =>
-    params.token === 'expire'
-      ? HttpResponse.json({ code: 'EXPIRED' }, { status: 410 })
-      : HttpResponse.json({ email: 'cl@legarec.fr', firstName: 'Camille', twoFactorRequired: false }),
+  http.get(
+    '/api/auth/reset/:token',
+    ({ params }) => gone(params.token) ?? HttpResponse.json({ email: 'cl@legarec.fr', firstName: 'Camille', twoFactorRequired: false }),
   ),
   http.post('/api/auth/reset/:token', () => done()),
-  http.get('/api/auth/invitation/:token', ({ params }) =>
-    params.token === 'expire'
-      ? HttpResponse.json({ code: 'EXPIRED' }, { status: 410 })
-      : HttpResponse.json({ email: 'nk@legarec.fr', firstName: 'Nadia', invitedBy: 'Camille Laurent', role: 'CLAIMS_OFFICER', twoFactorRequired: false }),
+  http.get(
+    '/api/auth/invitation/:token',
+    ({ params }) =>
+      gone(params.token) ??
+      HttpResponse.json({ email: 'nk@legarec.fr', firstName: 'Nadia', invitedBy: 'Camille Laurent', role: 'CLAIMS_OFFICER', twoFactorRequired: false }),
   ),
   http.post('/api/auth/invitation/:token/password', () => HttpResponse.json({ totpKey: 'DEMO DEMO DEMO DEMO' })),
   http.post('/api/auth/invitation/:token/totp', async ({ request }) =>

@@ -1,4 +1,15 @@
-import { backupCodes, firstNameCase, fullName, linkInfo, loginError, newPassword, ROLE_LABELS, totpKey } from '@legarec/contracts';
+import {
+  backupCodes,
+  firstNameCase,
+  fullName,
+  linkGone,
+  linkInfo,
+  loginError,
+  newPassword,
+  ROLE_LABELS,
+  totpKey,
+  type LinkGoneReason,
+} from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
@@ -80,12 +91,35 @@ export function passwordRules(email: string, first: string, second: string): [st
   ];
 }
 const isAllowed = (...args: Parameters<typeof passwordRules>) => passwordRules(...args).every(([, ok]) => ok);
-const isExpired = (error: unknown) => error instanceof ApiError && error.status === 410;
+/** Why the link no longer works, as the API tells it (13/12/2026); `UNKNOWN` when it tells nothing. */
+type Gone = LinkGoneReason | 'UNKNOWN';
+const goneOf = (error: unknown): Gone | undefined =>
+  error instanceof ApiError && error.status === 410 ? (linkGone.safeParse(error.body).data?.reason ?? 'UNKNOWN') : undefined;
+const RESET_GONE: Record<Gone, string> = {
+  REPLACED: 'Ce lien a été remplacé par un plus récent : utilisez le dernier e-mail reçu, ou demandez un nouveau lien depuis « Mot de passe oublié ».',
+  USED: 'Ce lien a déjà servi : votre mot de passe a été changé. Connectez-vous, ou demandez un nouveau lien depuis « Mot de passe oublié ».',
+  SETUP_EXPIRED: 'Ce lien a expiré (validité 1 heure). Demandez-en un nouveau depuis « Mot de passe oublié ».',
+  EXPIRED: 'Ce lien a expiré (validité 1 heure). Demandez-en un nouveau depuis « Mot de passe oublié ».',
+  UNKNOWN: 'Ce lien ne fonctionne plus : il a expiré, ou il est incomplet. Demandez-en un nouveau depuis « Mot de passe oublié ».',
+};
+const INVITATION_GONE: Record<Gone, string> = {
+  REPLACED:
+    'Ce lien a été remplacé par un plus récent : seul le dernier lien envoyé ou remis fonctionne. Utilisez-le, ou demandez-en un nouveau à la personne qui vous a invité.',
+  USED: 'Ce lien a déjà servi : votre compte est activé. Connectez-vous avec votre adresse e-mail et votre mot de passe.',
+  SETUP_EXPIRED:
+    'Votre mot de passe est enregistré, mais le quart d’heure prévu pour la double authentification est passé. Connectez-vous avec votre adresse e-mail et ce mot de passe ; la double authentification se règle ensuite.',
+  EXPIRED: 'Cette invitation a expiré (validité 72 heures). Demandez-en une nouvelle à la personne qui vous a invité.',
+  UNKNOWN:
+    'Ce lien d’invitation ne fonctionne plus : il a expiré, l’invitation a été annulée, ou le lien est incomplet. Demandez-en un nouveau à la personne qui vous a invité.',
+};
+/** The account is open: what is left to do is to sign in. */
+const OPEN: Gone[] = ['USED', 'SETUP_EXPIRED'];
+const signIn = <Bouton size="lg" label="Se connecter" href="/connexion" layout={{ alignSelf: 'flex-start' }} />;
 
 function useLink(kind: 'reset' | 'invitation') {
   const { token = '' } = useParams();
   // Used while its page is open, or replaced by another one.
-  const [gone, setGone] = useState(false);
+  const [gone, setGone] = useState<Gone>();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -94,8 +128,8 @@ function useLink(kind: 'reset' | 'invitation') {
   return {
     token,
     data: gone ? undefined : query.data,
-    expired: gone || isExpired(error),
-    failed: failed || (isError && !isExpired(error)),
+    gone: gone ?? goneOf(error),
+    failed: failed || (isError && !goneOf(error)),
     busy,
     /** Once at a time: a second click would find the link used. The page says when it has expired, or when the service does not answer. */
     run: async (step: () => Promise<void>) => {
@@ -106,7 +140,8 @@ function useLink(kind: 'reset' | 'invitation') {
       try {
         await step();
       } catch (caught) {
-        if (isExpired(caught)) setGone(true);
+        const reason = goneOf(caught);
+        if (reason) setGone(reason);
         else setFailed(true);
       } finally {
         running.current = false;
@@ -117,7 +152,7 @@ function useLink(kind: 'reset' | 'invitation') {
 }
 
 export function ResetPasswordPage() {
-  const { token, data, expired, failed, busy, run } = useLink('reset');
+  const { token, data, gone, failed, busy, run } = useLink('reset');
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [done, setDone] = useState(false);
@@ -140,7 +175,8 @@ export function ResetPasswordPage() {
             </p>
           )}
         </div>
-        {expired && <Alerte tone="danger" text="Ce lien a expiré (validité 1 heure). Demandez-en un nouveau depuis « Mot de passe oublié »." />}
+        {gone && <Alerte tone={gone === 'USED' ? 'info' : 'danger'} text={RESET_GONE[gone]} />}
+        {gone === 'USED' && signIn}
         {failed && <Alerte tone="danger" text={OFFLINE} />}
         {data && !done && (
           <PasswordFields
@@ -169,7 +205,7 @@ export function ResetPasswordPage() {
 }
 
 export function ActivationPage() {
-  const { token, data, expired, failed, busy, run } = useLink('invitation');
+  const { token, data, gone, failed, busy, run } = useLink('invitation');
   const [step, setStep] = useState(1);
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
@@ -205,7 +241,8 @@ export function ActivationPage() {
     <PageConnexion>
       <div className={css.step}>
         {back}
-        {expired && <Alerte tone="danger" text="Cette invitation a expiré (validité 72 heures). Demandez-en une nouvelle à la personne qui vous a invité." />}
+        {gone && <Alerte tone={OPEN.includes(gone) ? 'info' : 'danger'} text={INVITATION_GONE[gone]} />}
+        {gone && OPEN.includes(gone) && signIn}
         {failed && <Alerte tone="danger" text={OFFLINE} />}
         {data && (
           <>
