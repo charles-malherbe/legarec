@@ -335,11 +335,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés.',
+            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 110 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
           },
           {
             kind: 'p',
-            text: 'À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'Pour un texte plus grand, choisissez jusqu’à 150 % dans « Taille du texte ». À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
           },
         ],
       },
@@ -1125,10 +1125,17 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Action', 'Rôles'],
             rows: [
-              ['Proposer un échéancier', 'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers'],
+              [
+                'Proposer un échéancier',
+                'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers, Développeur avec la délégation administrative (pour le compte du Directeur)',
+              ],
               ['Valider un échéancier au-delà de la durée maximale', 'Responsable du recouvrement (le Directeur sur ses dossiers), puis le créancier'],
               ['Demander un échéancier', 'Le débiteur, depuis son espace de paiement'],
             ],
+          },
+          {
+            kind: 'note',
+            text: 'Le Développeur titulaire de la délégation administrative propose, modifie et rappelle les échéanciers des dossiers qu’il traite comme le Responsable (dossiers sans gestionnaire, des gestionnaires et du Responsable), jamais ceux d’un Directeur. Il agit pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
           },
         ],
       },
@@ -1234,14 +1241,14 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
     category: 'payments',
     title: 'Enregistrer un paiement et le rapprocher',
     summary: 'Chèque ou virement : de la réception à la quittance.',
-    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
+    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers, Développeur avec la délégation administrative',
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
     sections: [
       {
@@ -1258,6 +1265,10 @@ export const ARTICLES: Article[] = [
             ],
           },
           { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
+          {
+            kind: 'p',
+            text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur titulaire de la délégation administrative sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
+          },
         ],
       },
       {
@@ -1285,7 +1296,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1879,7 +1890,16 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Un chiffre filtre la liste sur ce qu’il compte ; cliqué de nouveau, il la rend entière. Le filtre « Statut » propose les mêmes groupes, puis chaque statut.',
+              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » le télécharge. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
+              '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
+              'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
+            ],
           },
           {
             kind: 'p',
@@ -1898,7 +1918,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. Les courriers apparaissent dans les minutes qui suivent. Tant que les courriers sont en test (Paramètres techniques › Courriers), l’import lit des courriers simulés.',
+              '« Importer depuis MySendingBox » : choisissez « Depuis le » (douze mois en arrière par défaut), puis « Importer… » et confirmez. Seuls les courriers simples et les LRAR envoyés en production sont lus ; jamais ceux que Legarec a envoyés, ni ceux déjà importés : un import relancé n’ajoute rien deux fois. L’import lit votre vrai compte MySendingBox avec sa clé de production (Paramètres techniques › Secrets), même si les envois de Legarec sont encore en test : lire n’envoie rien. Les courriers apparaissent au fur et à mesure ; un seul import à la fois.',
+              'Le cadre « Dernier import », au-dessus de la liste, dit où il en est : « Import en cours » avec le nombre de courriers déjà lus, puis combien ont été lus, combien étaient nouveaux et combien ont rejoint seuls leur dossier. S’il n’aboutit pas, il dit pourquoi : clé de production absente ou refusée (le Directeur ou le Développeur la corrige dans Paramètres techniques › Secrets), MySendingBox trop sollicité ou qui ne répond pas ; relancez alors l’import, les courriers déjà lus restent. Un import qui tourne depuis plus d’une heure s’est arrêté en route : relancez-le.',
               'Un courrier rejoint seul son dossier quand un seul des dossiers que vous lisez porte le même nom de débiteur (accents, ponctuation, forme juridique et civilité mis à part) et le même code postal, et que vous agissez sur ce dossier. L’historique du dossier note « Courrier importé de MySendingBox » (« rattaché automatiquement »).',
               'Les autres attendent dans « Courriers importés à rattacher (N) » : destinataire, adresse, date d’envoi, distribution, type et numéro de suivi. « Rattacher à… » propose jusqu’à trois de vos dossiers du même code postal, les noms les plus proches d’abord ; « Autre dossier » cherche par débiteur, SIRET ou référence. « Rattacher » demande une confirmation. « Ignorer » retire le courrier de la liste ; « Annuler », dans le message, l’y remet. Un courrier en attente ou ignoré est effacé six mois après sa lecture.',
               'Rattaché, le courrier s’affiche dans la liste avec le badge « Importé », à sa date d’envoi, et dans les échanges du dossier. Legarec demande ensuite à MySendingBox sa copie PDF, sa preuve de dépôt et, pour une LRAR distribuée, l’accusé de réception signé : ils rejoignent les documents du dossier après l’analyse antivirus. Il ne vaut jamais premier courrier du dossier. Revenu à l’expéditeur, il ne bloque pas l’adresse du dossier : l’historique le dit, à vous de vérifier.',
@@ -2354,7 +2375,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte (mode malvoyant), chaque action devient une fiche qui nomme chaque rôle avant son droit.',
+            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte, chaque action devient une fiche qui nomme chaque rôle avant son droit.',
           },
         ],
       },

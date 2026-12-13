@@ -1,4 +1,4 @@
-import { LOW_VISION_PRESET, STANDARD_DISPLAY, TEXT_SIZES } from '@legarec/contracts';
+import { LOW_VISION_PRESET, LOW_VISION_THEME, STANDARD_DISPLAY, TEXT_SIZES } from '@legarec/contracts';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -30,16 +30,28 @@ beforeEach(() => {
 
 describe('ReglagesAffichage', () => {
   it('applies the preset of « Mode malvoyant » in one click, counts what changed since, and resets', async () => {
-    renderUi(<Page />);
+    renderUi(<Page start={{ theme: 'dark', display: STANDARD_DISPLAY }} />);
     await userEvent.click(screen.getByRole('switch', { name: 'Mode malvoyant' }));
-    expect(screen.getByRole('radio', { name: '150 %' })).toBeChecked();
-    expect(within(screen.getByRole('group', { name: 'Contraste' })).getByRole('radio', { name: 'Renforcé' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Icônes avec libellé' })).toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: '130 %' }));
-    await userEvent.click(within(screen.getByRole('group', { name: 'Police' })).getByRole('radio', { name: 'Très lisible' }));
+    // The list of the user, 13/12/2026: Clair, 110 %, Renforcé, Standard, Très lisible, the three markers, Persistants, Réduites.
+    const choice = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('radio', { name });
+    expect(choice('Thème', 'Clair')).toBeChecked();
+    expect(choice('Taille du texte', '110 %')).toBeChecked();
+    expect(choice('Contraste', 'Renforcé')).toBeChecked();
+    expect(choice('Espacement', 'Standard')).toBeChecked();
+    expect(choice('Police', 'Très lisible')).toBeChecked();
+    for (const marker of ['Liens soulignés', 'Focus renforcé', 'Icônes avec libellé']) expect(screen.getByRole('checkbox', { name: marker })).toBeChecked();
+    expect(choice('Messages', 'Persistants')).toBeChecked();
+    expect(choice('Animations', 'Réduites')).toBeChecked();
+    expect(screen.getByText(/^Thème clair, texte à 110 %/u)).toBeVisible();
+    await userEvent.click(choice('Taille du texte', '130 %'));
+    await userEvent.click(choice('Espacement', 'Aéré'));
     expect(screen.getByText('Mode malvoyant · 2 réglages modifiés')).toBeVisible();
+    await userEvent.click(choice('Thème', 'Sombre'));
+    expect(screen.getByText('Mode malvoyant · 3 réglages modifiés')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }));
-    expect(screen.getByRole('radio', { name: '100 %' })).toBeChecked();
+    expect(choice('Taille du texte', '100 %')).toBeChecked();
+    // The theme stays as chosen.
+    expect(choice('Thème', 'Sombre')).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Mode malvoyant' })).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
   });
@@ -155,9 +167,14 @@ describe('BoutonMalvoyant', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(root().textSize).toBe(String(LOW_VISION_PRESET.textSize));
+    expect(root().font).toBe('legible');
+    expect(root().motion).toBe('reduced');
+    expect(root().theme).toBe(LOW_VISION_THEME);
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'false');
     expect(root().textSize).toBe(String(STANDARD_DISPLAY.textSize));
+    // Back to the standard display, the theme kept.
+    expect(root().theme).toBe('light');
     expect(await axeViolations(container)).toEqual([]);
   });
 });

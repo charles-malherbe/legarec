@@ -296,6 +296,12 @@ describe('what tonight’s lots keep', () => {
        VALUES ('ltr_matched', now() - interval '7 months', 'LETTER', 'MATCHED', $1, $2, $3, $4, now(), $4, (now() AT TIME ZONE 'Europe/Paris')::date - 1)`,
       [made!.id, creditor!.id, randomUUID(), s.manager],
     );
+    // Where each import of those letters stood, 6 months after it was asked.
+    for (const age of ['7 months', '5 months'])
+      await rows(
+        `INSERT INTO letter_import_runs (since, status, finished_at, asked_by, asked_at) VALUES ('2026-01-01', 'DONE', now(), $1, now() - interval '${age}')`,
+        [s.manager],
+      );
     expect(await purge(jobs, logger, storage)).toMatchObject({
       'limited-messages': 1,
       'gdpr-requests': 1,
@@ -304,7 +310,10 @@ describe('what tonight’s lots keep', () => {
       'credit-note-drafts': 1,
       'invoice-drafts': 1,
       'letter-imports': 2,
+      'letter-import-runs': 1,
     });
+    expect(await rows("SELECT count(*)::int AS n FROM letter_import_runs WHERE asked_at > now() - interval '6 months'")).toEqual([{ n: 1 }]);
+    expect(await rows('SELECT count(*)::int AS n FROM letter_import_runs')).toEqual([{ n: 1 }]);
     expect(await rows('SELECT provider_ref FROM letter_imports ORDER BY provider_ref')).toEqual([
       { provider_ref: 'ltr_matched' },
       { provider_ref: 'ltr_young' },

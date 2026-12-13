@@ -101,7 +101,9 @@ export class CasesController {
     @Body({ schema: bodies['POST /cases/exchanges/export'] }) { query }: In<'POST /cases/exchanges/export'>,
     @Query({ schema: caseExchangesExportQuery }) filters: z.infer<typeof caseExchangesExportQuery>,
   ) {
-    return exportFile(await this.exchanges.export(query, filters), 'echanges', dayOf(new Date()), filters.format);
+    // The letters of « Suivi des courriers » (13/12/2026) are named as such.
+    const letters = filters.channel === 'POSTAL' || filters.channel === 'LETTER' || filters.channel === 'REGISTERED_LETTER';
+    return exportFile(await this.exchanges.export(query, filters), letters ? 'courriers' : 'echanges', dayOf(new Date()), filters.format);
   }
 
   @Get('choices')

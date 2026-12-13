@@ -213,10 +213,14 @@ export interface ListedLetter {
   /** Sent by Legarec itself: it names its line (`metadata[sending_id]`). */
   fromLegarec: boolean;
 }
-/** One page of the letters of the account, from a day: `more` when a next page may hold others. */
+/**
+ * One page of the letters of the account, from a day: those an import keeps, how many the page held (the next page is
+ * asked from there: MySendingBox does not say how many it gives at most), and the first of them, to see a page given twice.
+ */
 export interface LetterPage {
   letters: ListedLetter[];
-  more: boolean;
+  read: number;
+  first: string | null;
 }
 export interface LetterList {
   list(key: string, page: { since: Date; offset: number; limit: number }): Promise<LetterPage>;
@@ -355,12 +359,19 @@ export class MySendingBoxClient {
   }
 
   /**
-   * The letters of the account from a day (`GET /letters`, 13/12/2026), a page at a time: the live ones only (`mode=live`),
-   * the electronic ones left aside, each as `ListedLetter` keeps it. Neither the list nor anything of a letter is logged or
-   * thrown; an answer that cannot be read is a failure, never an empty page.
+   * The letters of the account from a day (`GET /letters`, 13/12/2026), a page at a time: the live ones on paper only
+   * (`mode=live`, `channel=paper`), each as `ListedLetter` keeps it, those of the dashboard of MySendingBox as those of its
+   * API. Neither the list nor anything of a letter is logged or thrown; an answer that cannot be read is a failure, never an
+   * empty page.
    */
   async list(key: string, { since, offset, limit }: { since: Date; offset: number; limit: number }): Promise<LetterPage> {
-    const query = new URLSearchParams({ offset: String(offset), limit: String(limit), mode: 'live', 'created_at[gte]': since.toISOString() });
+    const query = new URLSearchParams({
+      offset: String(offset),
+      limit: String(limit),
+      mode: 'live',
+      channel: 'paper',
+      'created_at[gte]': since.toISOString(),
+    });
     let answer: Awaited<ReturnType<FormClient>>;
     try {
       answer = await this.http(`${ENDPOINT}?${query}`, {
@@ -377,12 +388,17 @@ export class MySendingBoxClient {
     const body = (await answer.json().catch(() => null)) as { letters?: unknown; data?: unknown } | unknown[] | null;
     const raw = Array.isArray(body) ? body : Array.isArray(body?.letters) ? body.letters : Array.isArray(body?.data) ? body.data : null;
     if (!raw) throw new Error('PROVIDER_FAILED');
-    return { letters: raw.flatMap((value: unknown) => listedOf(value) ?? []), more: raw.length >= limit };
+    const [head] = raw as { _id?: unknown }[];
+    return {
+      letters: raw.flatMap((value: unknown) => listedOf(value) ?? []),
+      read: raw.length,
+      first: head && typeof head === 'object' && typeof head._id === 'string' ? head._id : null,
+    };
   }
 }
 
 /**
- * MySendingBox as an import sees it outside « Production » (Paramètres techniques › Courriers), like the simulations of the
+ * MySendingBox as an import sees it outside production (`NODE_ENV`), like the simulations of the
  * other providers: a few letters made up, always the same, so that an import run again finds them known. Nothing leaves
  * this machine and no key is read.
  */
@@ -413,6 +429,7 @@ export class SimulatedLetterList implements LetterList {
         78,
       ),
     ];
-    return Promise.resolve({ letters: offset === 0 ? made.filter((one) => one.createdAt >= since) : [], more: false });
+    const letters = offset === 0 ? made.filter((one) => one.createdAt >= since) : [];
+    return Promise.resolve({ letters, read: letters.length, first: letters[0]?.ref ?? null });
   }
 }
