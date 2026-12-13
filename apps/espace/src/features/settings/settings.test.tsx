@@ -1171,3 +1171,49 @@ describe('signature of the letters', () => {
     expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
   });
 });
+
+describe('audit journal', () => {
+  it('shows its lines by pages of 25, a dash where nobody acted for someone, and finds what was validated (13/12/2026)', async () => {
+    const rows = Array.from({ length: 60 }, (_, i) => [
+      `${String(28 - Math.floor(i / 3)).padStart(2, '0')}/11/2026 10:${String(i).padStart(2, '0')}`,
+      i % 2 ? 'Camille Laurent' : 'Marie Dubreuil',
+      i === 0 ? 'Dora Test' : '',
+      i === 1 ? 'Échéancier de 8 mois validé' : `Connexion réussie n° ${i}`,
+      '91.168.•••.12',
+    ]);
+    server.use(
+      http.get('/api/settings/techniques/audit', () =>
+        HttpResponse.json({
+          id: 'audit',
+          version: 0,
+          canEdit: false,
+          blocks: [],
+          tables: [
+            {
+              id: 'audit',
+              title: 'Journal d’audit',
+              description: 'Chaque connexion et chaque action sensible est enregistrée.',
+              columns: ['Date', 'Utilisateur', 'Pour le compte de', 'Action', 'Adresse IP'],
+              rows,
+            },
+          ],
+          notes: [],
+        }),
+      ),
+    );
+    openAs('ad', '/parametres/techniques/audit');
+    const table = await screen.findByRole('table', { name: 'Journal d’audit' });
+    expect(within(table).getAllByRole('row')).toHaveLength(26);
+    expect(screen.getByText('1–25 sur 60 actions')).toBeVisible();
+    expect(within(table).getAllByRole('row')[2]).toHaveTextContent('—');
+    await userEvent.click(screen.getByRole('button', { name: 'Page suivante' }));
+    expect(await screen.findByText('26–50 sur 60 actions')).toBeVisible();
+    expect(within(screen.getByRole('table', { name: 'Journal d’audit' })).getByText('Connexion réussie n° 25')).toBeVisible();
+    // A filter starts again from the first page; « Validations » finds « validé ».
+    await userEvent.selectOptions(screen.getByLabelText('Filtrer par type'), 'Validations');
+    const found = screen.getByRole('table', { name: 'Journal d’audit' });
+    expect(within(found).getAllByRole('row')).toHaveLength(2);
+    expect(within(found).getByText('Échéancier de 8 mois validé')).toBeVisible();
+    expect(screen.queryByRole('navigation', { name: 'Pagination du journal d’audit' })).toBeNull();
+  });
+});
