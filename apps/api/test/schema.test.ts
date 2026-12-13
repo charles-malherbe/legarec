@@ -669,6 +669,8 @@ describe('rights of the roles inside', () => {
       'number_sequences SELECT (*)',
       'number_sequences UPDATE (*)',
       'outbox INSERT (*)',
+      // « État des services » (13/12/2026): when the tasks were settled and how they failed, never their payload nor author.
+      'outbox SELECT (created_at, done_at, failed_at, failure, name, published_at, queue, run_at)',
       // Closes, never gives: no secret, no key of a security key, no code is read by a function.
       'sealed_letters SELECT (document_id, id, pdf_cipher)',
       'second_factors DELETE (*)',
@@ -1271,6 +1273,8 @@ describe('rights on the functions', () => {
     // Hunter.io (13/12/2026): its key and what it says, for the worker; the addresses never checked, counted for the team.
     ...['hunter_key', 'invalidate_checked_contact', 'tell_email_check'].map((name) => [name, ['worker']] as [string, string[]]),
     ...['hunter_ready', 'unchecked_emails'].map((name) => [name, ['staff']] as [string, string[]]),
+    // « État des services » of the help page (13/12/2026): booleans and closed codes, for the whole team.
+    ['services_status', ['staff']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1390,6 +1394,8 @@ describe('rights on the functions', () => {
       'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports',
       // The e-mail addresses checked by Hunter.io (13/12/2026).
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
+      // « État des services » of the help page (13/12/2026).
+      'services_status',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

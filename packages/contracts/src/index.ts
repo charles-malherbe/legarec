@@ -14,6 +14,7 @@ export * from './auth';
 export * from './creditors';
 export * from './cases';
 export * from './emailChecks';
+export * from './servicesStatus';
 export * from './insolvency';
 export * from './creditorRequests';
 export * from './collection';
