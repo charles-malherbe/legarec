@@ -1,16 +1,20 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EcranVerrouillage, type ReponseDeverrouillage } from './EcranVerrouillage';
 import { axeViolations, renderUi } from './testing';
 
+/** 14 h 05 in Paris. */
+const LOCKED_AT = '2026-12-13T13:05:00.000Z';
 const digits = () => [1, 2, 3, 4].map((index) => screen.getByLabelText(`Chiffre ${index} du code de verrouillage`));
-const show = (answers: ReponseDeverrouillage[]) => {
+/** `lockedAt`: null when the screen is not told the time of the lock. */
+const show = (answers: ReponseDeverrouillage[], lockedAt: string | null = LOCKED_AT) => {
   const onUnlock = vi.fn(async () => answers.shift() ?? { ok: true as const });
   const onSwitchUser = vi.fn();
-  renderUi(<EcranVerrouillage firstName="Camille" initials="CL" onUnlock={onUnlock} onSwitchUser={onSwitchUser} />);
+  renderUi(<EcranVerrouillage firstName="Camille" initials="CL" lockedAt={lockedAt ?? undefined} onUnlock={onUnlock} onSwitchUser={onSwitchUser} />);
   return { onUnlock, onSwitchUser };
 };
+afterEach(() => vi.useRealTimers());
 
 describe('EcranVerrouillage', () => {
   it('greets the person, and sends the four digits as soon as they are typed, from the keyboard alone', async () => {
@@ -18,6 +22,8 @@ describe('EcranVerrouillage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Espace verrouillé' })).toBeVisible();
     expect(screen.getByText(/Bonjour Camille/u)).toBeVisible();
     expect(screen.getByRole('img', { name: 'Camille' })).toHaveTextContent('CL');
+    // The brand of the media kit, its name set in the text of the page.
+    expect(screen.getByText('Legarec')).toBeVisible();
     expect(digits()[0]).toHaveFocus();
     // Typed digits are never shown.
     expect(digits()[0]).toHaveAttribute('type', 'password');
@@ -25,12 +31,55 @@ describe('EcranVerrouillage', () => {
     expect(onUnlock).toHaveBeenCalledWith('2580');
   });
 
-  it('announces a wrong code with the attempts left, and empties the field', async () => {
+  it('says when the espace was locked, in Paris time', () => {
+    show([]);
+    const when = screen.getByText(/^Verrouillé le/u);
+    expect(when).toHaveTextContent('Verrouillé le 13/12/2026 à 14 h 05');
+    expect(when.querySelector('time')).toHaveAttribute('datetime', LOCKED_AT);
+  });
+
+  it('takes the moment it appears when the time of the lock is not given', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T07:42:00.000Z'));
+    show([], null);
+    expect(screen.getByText(/^Verrouillé le/u)).toHaveTextContent('Verrouillé le 13/12/2026 à 08 h 42');
+  });
+
+  it('leaves nothing of the former page in the title of the tab', () => {
+    document.title = 'Bâtiplus SAS · Débiteurs · Legarec';
+    show([]);
+    expect(document.title).toBe('Espace verrouillé · Legarec');
+  });
+
+  it('names the four boxes with their visible label, and tells what to type in them', () => {
+    show([]);
+    expect(screen.getByText('Code de verrouillage')).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Code de verrouillage' })).toHaveAccessibleDescription(
+      'Bonjour Camille. Saisissez votre code de verrouillage à 4 chiffres pour reprendre là où vous en étiez.',
+    );
+  });
+
+  it('announces a wrong code with the attempts left, marks the boxes and empties them', async () => {
     show([{ ok: false, attemptsLeft: 3 }]);
     await userEvent.keyboard('1470');
-    expect(await screen.findByRole('status')).toHaveTextContent('Code incorrect. 3 essais restants avant la déconnexion.');
-    for (const input of digits()) expect(input).toHaveValue('');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Code incorrect. 3 essais restants avant la déconnexion.');
+    expect(screen.getByRole('group', { name: 'Code de verrouillage' })).toHaveAccessibleDescription('Code incorrect. 3 essais restants avant la déconnexion.');
+    for (const input of digits()) {
+      expect(input).toHaveValue('');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    }
     expect(digits()[0]).toHaveFocus();
+  });
+
+  it('asks for the four digits when fewer are sent, and goes back to the first empty box', async () => {
+    const { onUnlock } = show([]);
+    await userEvent.keyboard('25');
+    await userEvent.click(screen.getByRole('button', { name: 'Déverrouiller' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Saisissez les 4 chiffres de votre code.');
+    expect(digits()[2]).toHaveFocus();
+    expect(onUnlock).not.toHaveBeenCalled();
+    await userEvent.keyboard('80');
+    expect(onUnlock).toHaveBeenCalledWith('2580');
   });
 
   it('says that the session is closed after the fifth wrong code', async () => {
@@ -44,17 +93,27 @@ describe('EcranVerrouillage', () => {
     expect(await screen.findByText('Trop de codes incorrects : votre session est fermée. Reconnectez-vous.')).toBeVisible();
   });
 
-  it('lets someone else sign in instead', async () => {
+  it('lets someone else sign in instead, or the person who forgot the code', async () => {
     const { onSwitchUser, onUnlock } = show([]);
+    expect(screen.getByText('Code oublié ? Reconnectez-vous avec votre mot de passe.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Changer d’utilisateur' }));
     expect(onSwitchUser).toHaveBeenCalledOnce();
     expect(onUnlock).not.toHaveBeenCalled();
   });
 
-  it('has no accessibility violation', async () => {
+  it('has no accessibility violation, a refused code included', async () => {
     const { container } = renderUi(
-      <EcranVerrouillage firstName="Camille" initials="CL" onUnlock={async () => ({ ok: true })} onSwitchUser={() => undefined} />,
+      <EcranVerrouillage
+        firstName="Camille"
+        initials="CL"
+        lockedAt={LOCKED_AT}
+        onUnlock={async () => ({ ok: false, attemptsLeft: 2 })}
+        onSwitchUser={() => undefined}
+      />,
     );
+    expect(await axeViolations(container)).toEqual([]);
+    await userEvent.keyboard('1470');
+    await screen.findByRole('alert');
     expect(await axeViolations(container)).toEqual([]);
   });
 });

@@ -1,40 +1,199 @@
-/* In place of the whole page: nothing of what was on screen stays behind it. */
+/* In place of the whole page: nothing of what was on screen stays behind it. Laid out as the brand screens (13/12/2026):
+   the navy of the sign-in all around, the brand in negative above a card. */
 .root {
   box-sizing: border-box;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-6);
-  background: var(--surface-2);
+  gap: var(--sp-8);
+  padding: var(--sp-10) var(--sp-6);
+  background: var(--app-icon-bg);
   color: var(--text);
+}
+/* On navy (data-dark), the media kit in negative: white emblem and name. */
+.brand {
+  display: flex;
+  justify-content: center;
+}
+/* Dark mode frames the navy surfaces: this one is the page itself. */
+:global(:root[data-theme='dark']) .brand[data-dark] {
+  border: 0;
 }
 .panel {
   box-sizing: border-box;
   width: 100%;
-  max-width: 400px;
+  /* As wide as ten controls, so that it grows with the text size. */
+  max-width: calc(var(--control-lg) * 10);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--sp-5);
-  padding: var(--sp-8) var(--sp-6);
+  gap: var(--sp-6);
+  padding: var(--sp-8);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-lg);
   text-align: center;
 }
-.form {
-  width: 100%;
+.intro {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  align-items: center;
+  gap: var(--sp-3);
 }
+.intro h1 {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-2xl);
+  line-height: 1.2;
+}
+.intro p {
+  margin: 0;
+}
+/* The person, framed by a gold rule of the media kit, and the lock on the avatar. */
+.avatar {
+  position: relative;
+  display: inline-flex;
+  padding: var(--sp-1);
+  border: 2px solid var(--or);
+  border-radius: var(--r-full);
+}
+.badge {
+  position: absolute;
+  right: calc(-1 * var(--sp-1));
+  bottom: calc(-1 * var(--sp-1));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border: 2px solid var(--surface);
+  border-radius: var(--r-full);
+  background: var(--marine);
+  color: var(--on-primary);
+}
+.greeting {
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.when {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1h);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* Four large boxes, side by side at every width: they narrow on a small screen rather than wrap. */
 .pin {
+  --pin-size: calc(var(--control-lg) + var(--sp-4));
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-2);
+  grid-template-columns: repeat(4, minmax(0, var(--pin-size)));
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-1);
 }
-/* Present from the start, so that a refusal is announced; empty, it takes no room. */
-.live:empty {
-  margin-top: calc(-1 * var(--sp-4));
+.cell {
+  position: relative;
+  min-width: 0;
+}
+.digit {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--pin-size);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  caret-color: var(--marine-text);
+}
+/* A digit typed fills its box (React keeps the value attribute in step); after a refusal, the empty boxes are framed in
+   red until they are typed again. */
+.digit:focus,
+.digit:not([value='']) {
+  border-color: var(--marine);
+}
+.digit:not([value='']) {
+  background: var(--bleu-pale);
+}
+.digit[data-error][value=''] {
+  border-color: var(--danger);
+}
+.digit:disabled {
+  cursor: progress;
+}
+/* The hidden digit is drawn as a large dot, the same in every font, instead of the small bullet of a password field. */
+@supports selector(:has(*)) {
+  .digit {
+    color: transparent;
+  }
+  .digit::selection {
+    background: transparent;
+  }
+  .cell:has(> .digit:not([value='']))::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    /* As large as the text, so that it grows with it. */
+    width: var(--fs-md);
+    height: var(--fs-md);
+    margin: auto;
+    border-radius: var(--r-full);
+    background: var(--text);
+    pointer-events: none;
+  }
+}
+.error {
+  text-align: start;
+}
+.other {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1h);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.other p {
+  margin: 0;
+}
+/* Phone: the card starts under the brand, so that the field stays in view above the keyboard. */
+@media (max-width: 767px) {
+  .root {
+    justify-content: flex-start;
+    gap: var(--sp-6);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  .panel {
+    gap: var(--sp-5);
+    padding: var(--sp-6) var(--sp-5);
+  }
 }
