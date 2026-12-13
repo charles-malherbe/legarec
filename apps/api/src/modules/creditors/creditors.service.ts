@@ -134,6 +134,8 @@ export class CreditorsService {
     if (!item) throw notFound();
     const totals = (await this.totals([id])).get(id) ?? NONE;
     const current = currentOf(item.mandates);
+    // In the order of their start: the first one to come is the next.
+    const next = item.mandates.find((mandate) => stateOf(mandate) === 'TO_COME');
     const [main] = item.contacts;
     return {
       ...this.summary(item, totals),
@@ -146,6 +148,8 @@ export class CreditorsService {
       nextPayout: { date: dayOf(new Date()), net: 0, gross: 0, fee: 0 },
       activity: await this.activity(id),
       mandateTerms: current ? termsOf(current, 'creditor') : [],
+      mandate: current ? versionOf(current) : null,
+      nextMandateOn: next ? dayText(next.startsOn) : null,
       contact: {
         name: main?.name ?? '',
         title: main?.title ?? '',
