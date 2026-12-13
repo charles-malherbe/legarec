@@ -34,7 +34,7 @@ export interface MatriceProps extends LayoutProps {
 
 /**
  * A matrix of rows against a few columns, its rows grouped by theme (Paramètres › Rôles et permissions, 13/12/2026).
- * The table scrolls in its own box, its header and its first column kept in sight; when its box is narrow (under 44rem,
+ * The table scrolls in its own box, its header and its first column kept in sight; when its box is narrow (under 36rem,
  * so it follows the text size) and from 150 % of text, each row becomes a card that names each column before its cell.
  */
 export function Matrice({ caption, hideCaption, rowHeader, columns, groups, highlight, layout }: MatriceProps) {

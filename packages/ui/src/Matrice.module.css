@@ -11,7 +11,8 @@
 }
 .table {
   width: 100%;
-  min-width: 46rem;
+  /* Room for each role to write « Par délégation » on one line: a narrower box scrolls, the actions kept in sight. */
+  min-width: 52rem;
   /* Separate borders: collapsed ones would not follow the sticky header and column. */
   border-collapse: separate;
   border-spacing: 0;
@@ -52,7 +53,7 @@
 .table thead th:first-child {
   left: 0;
   z-index: 3;
-  width: 32%;
+  width: 28%;
   padding-left: var(--sp-5);
 }
 .table thead th[data-highlight] {
@@ -119,8 +120,8 @@
   background: var(--bleu-pale);
 }
 
-/* One card per row when the box is narrow (under 44rem, in rem so it follows the text size). */
-@container matrice (max-width: 44rem) {
+/* One card per row when the box is narrow, as on a phone (under 36rem, in rem so it follows the text size). */
+@container matrice (max-width: 36rem) {
   .scroll {
     max-height: none;
     overflow: visible;
