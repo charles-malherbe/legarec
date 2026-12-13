@@ -1095,7 +1095,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
         }))
         .filter(
           (line) =>
-            (channel === 'all' || exchangeKindOf(line.channel) === channel) &&
+            (channel === 'all' || exchangeKindOf(line.channel) === channel || (channel === 'POSTAL' && line.channel.includes('LETTER'))) &&
             (direction === 'all' || line.channel.endsWith(`_${direction}`) || (direction === 'OUT' && line.channel.includes('LETTER'))) &&
             (state === 'all' || line.delivery === state) &&
             (named || normalize(line.tracking ?? '').includes(q)),

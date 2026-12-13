@@ -1725,7 +1725,10 @@ export const ARTICLES: Article[] = [
     title: 'Retrouver, classer et partager un document',
     summary: 'Tous les documents du cabinet : courriers, pièces, quittances, fichiers importés.',
     audience: 'Collaborateurs qui ont des dossiers',
-    screens: [{ label: 'Tous les documents', href: '/documents' }],
+    screens: [
+      { label: 'Tous les documents', href: '/documents' },
+      { label: 'Suivi des courriers', href: '/documents/courriers' },
+    ],
     sections: [
       {
         id: 'liste',
@@ -1748,13 +1751,17 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, type, courrier, statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) et numéro de suivi de La Poste. Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier.',
+          },
+          {
+            kind: 'p',
             text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
           },
         ],
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'modeles-de-documents',

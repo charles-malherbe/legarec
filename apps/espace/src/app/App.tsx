@@ -31,6 +31,7 @@ import { TemplatePage } from '../features/templates/TemplatePage';
 import { CallsPage } from '../features/calls/CallsPage';
 import { ComposePage } from '../features/documents/ComposePage';
 import { DocumentsPage } from '../features/documents/DocumentsPage';
+import { LettersPage } from '../features/documents/LettersPage';
 import { EmailsPage } from '../features/emails/EmailsPage';
 import { SmsPage } from '../features/sms/SmsPage';
 import { CaseFormPage } from '../features/cases/CaseFormPage';
@@ -144,6 +145,7 @@ export function App() {
                 <Route path="facturation/reversements" element={<RemittancesPage />} />
                 <Route path="documents" element={<DocumentsPage />} />
                 <Route path="documents/rediger" element={ready('letters') ? <ComposePage /> : <SoonPage feature="letters" />} />
+                <Route path="documents/courriers" element={<LettersPage />} />
                 <Route path="contentieux" element={<LitigationPage />} />
                 <Route path="parametres" element={<SettingsPage />} />
                 <Route path="parametres/champs-de-fusion" element={<MergeFieldsPage />} />
