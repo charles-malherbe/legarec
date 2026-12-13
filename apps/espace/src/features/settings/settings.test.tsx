@@ -21,6 +21,8 @@ afterEach(() => {
   resetCollection();
 });
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
+/** A card of the page, by its title. */
+const card = async (title: string) => (await screen.findByRole('heading', { name: title, level: 2 })).closest('section')!;
 
 describe('settings', () => {
   it('saves the plan threshold under the administrative delegation, with undo', async () => {
@@ -79,17 +81,111 @@ describe('settings', () => {
   });
   it('lets the Director validate a plan on his own cases only, then the creditor agree (question 86)', async () => {
     const roles = openAs('ad', '/parametres/roles');
-    const row = (await screen.findByRole('cell', { name: 'Valider un échéancier, une remise ou un abandon de créance' })).closest('tr')!;
+    const row = (await screen.findByRole('rowheader', { name: /^Valider un échéancier, une remise ou un abandon de créance/u })).closest('tr')!;
     expect(
       within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['Valider un échéancier, une remise ou un abandon de créance', 'Non', 'Ses dossiers', 'Oui', 'Non']);
+    ).toEqual(['Non', 'Ses dossiers', 'Oui', 'Non']);
     roles.unmount();
     openAs('ad', '/parametres/regles');
     expect(
       await screen.findByText('Validation par le Responsable du recouvrement (par le Directeur sur ses dossiers), puis accord du créancier'),
     ).toBeVisible();
+  });
+  it('shows the roles, their accounts and the delegations to the Director, with who may do what (13/12/2026)', async () => {
+    openAs('ad', '/parametres/roles');
+    const roles = within(await card('Les rôles'));
+    // Several Directors and Developers, a single Responsable (07/12/2026); the active accounts of each role.
+    const tile = (name: string) => within(roles.getByRole('heading', { name, level: 3 }).closest('li')!);
+    expect(await tile('Directeur').findByText('Un ou plusieurs comptes · 1 actif')).toBeVisible();
+    expect(tile('Directeur').getByText('Votre rôle')).toBeVisible();
+    expect(tile('Responsable du recouvrement').getByText('Un seul compte · 1 actif')).toBeVisible();
+    expect(tile('Gestionnaire de créances').getByText('Un ou plusieurs comptes · 3 actifs')).toBeVisible();
+    expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier · 1 actif')).toBeVisible();
+    expect(roles.getByRole('link', { name: 'Comptes utilisateurs' })).toHaveAttribute('href', '/parametres/users');
+    // Where each delegation stands, and where a Director changes it.
+    const delegations = within(await card('Délégations du Directeur'));
+    expect(within(await delegations.findByRole('list', { name: 'État de la délégation technique' })).getByText('Développeur : active')).toBeVisible();
+    expect(
+      within(delegations.getByRole('list', { name: 'État de la délégation administrative' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Responsable du recouvrement : active', 'Développeur : active']);
+    expect(delegations.getByRole('link', { name: 'Gérer les délégations' })).toHaveAttribute('href', '/compte?onglet=profil');
+    // How to read a cell, « Par délégation » included.
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(['Oui', 'Périmètre', 'Par délégation', 'Non']);
+    expect(screen.getByText(/^Droit du Directeur, ouvert tant que sa délégation est active/u)).toBeVisible();
+    // The matrix, grouped by theme, the Director's column set apart.
+    const matrix = screen.getByRole('table', { name: 'Rôles et permissions' });
+    expect(
+      within(matrix.querySelector('thead')!)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Action', 'Développeur', 'Directeur Votre rôle', 'Responsable du recouvrement', 'Gestionnaire de créances']);
+    expect([...matrix.querySelectorAll('th[scope="rowgroup"]')].map((cell) => cell.textContent)).toEqual([
+      'Configuration',
+      'Équipe et comptes',
+      'Créanciers',
+      'Dossiers',
+      'Validations',
+      'Pilotage et exports',
+      'Facturation et RGPD',
+    ]);
+    const cells = (action: string) =>
+      within(
+        within(matrix)
+          .getByRole('rowheader', { name: (name) => name.startsWith(action) })
+          .closest('tr')!,
+      )
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent);
+    // Questions 275 and 410: the Developer reads and handles, by delegation, the cases of the Responsable.
+    expect(cells('Voir les dossiers')).toEqual([
+      'Par délégation comme le Responsable, jamais ceux d’un Directeur',
+      'Tous',
+      'Équipe et sans gestionnaire',
+      'Ses dossiers',
+    ]);
+    expect(cells('Traiter un dossier (relances, notes, appels)')).toEqual([
+      'Par délégation comme le Responsable, jamais ceux d’un Directeur',
+      'Ses dossiers',
+      'Équipe et sans gestionnaire',
+      'Ses dossiers',
+    ]);
+    expect(cells('Effacer les données d’un débiteur (RGPD)')).toEqual(['Non', 'Oui', 'Non', 'Non']);
+    expect(cells('Consulter les Paramètres techniques et le journal d’audit')).toEqual(['Oui', 'Oui', 'Non', 'Non']);
+    expect(cells('Comptes bancaires des créanciers')).toEqual(['Non même par délégation', 'Oui', 'Par délégation', 'Non']);
+    // The creditor, in its own space, not as a footnote.
+    const creditor = within(await card('Le créancier, dans son espace'));
+    expect(creditor.getByText('Ne voit que ses propres dossiers : le serveur filtre chaque réponse.')).toBeVisible();
+    expect(creditor.getByText('Comptes de créanciers actifs : 1.')).toBeVisible();
+    // Nothing to change here: no « Lecture seule », and the flat table of the catalogue is not drawn as well.
+    expect(screen.queryByText('Lecture seule')).toBeNull();
+    expect(screen.getAllByRole('table')).toHaveLength(1);
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+  it('tells the Developer the delegations he holds, and the officer neither accounts nor delegations', async () => {
+    const dev = openAs('dev', '/parametres/roles');
+    const delegations = within(await card('Délégations du Directeur'));
+    expect(
+      within(delegations.getByRole('list', { name: 'État de la délégation technique' })).getByText('Active pour vous, donnée par Marie DUBREUIL'),
+    ).toBeVisible();
+    expect(delegations.queryByRole('link', { name: 'Gérer les délégations' })).toBeNull();
+    const roles = within(await card('Les rôles'));
+    const tile = (name: string) => within(roles.getByRole('heading', { name, level: 3 }).closest('li')!);
+    expect(await tile('Développeur').findByText('Un ou plusieurs comptes · 1 actif')).toBeVisible();
+    // The accounts of the creditors are none of the Developer's: no count for them.
+    expect(tile('Créancier').getByText('Un ou plusieurs comptes par créancier')).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'Développeur Votre rôle' })).toBeVisible();
+    dev.unmount();
+    openAs('hb', '/parametres/roles');
+    const officer = within(await card('Les rôles'));
+    expect(officer.getAllByText('Un ou plusieurs comptes')).toHaveLength(3);
+    expect(officer.queryByRole('link', { name: 'Comptes utilisateurs' })).toBeNull();
+    expect(screen.queryByRole('list', { name: /^État de la délégation/u })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Gestionnaire de créances Votre rôle' })).toBeVisible();
+    expect(screen.queryByText('Lecture seule')).toBeNull();
   });
   it('keeps technical settings for the Developer and the Director', async () => {
     openAs('cl', '/parametres/techniques');

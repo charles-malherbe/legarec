@@ -8,6 +8,7 @@ import {
   Case,
   Champ,
   DepotFichiers,
+  Droit,
   Embleme,
   EtatListe,
   FilMessages,
@@ -17,8 +18,10 @@ import {
   Indicateur,
   Interrupteur,
   Jauge,
+  Legende,
   ListeBarres,
   Marque,
+  Matrice,
   Onglets,
   PageHeader,
   Pagination,
@@ -251,6 +254,49 @@ export function LibraryPage() {
       <Alerte tone="success" text="Un message de réussite." />
       <Alerte tone="warning" text="Un avertissement." />
       <Alerte tone="danger" title="Erreur" text="Un message d’erreur." />
+      <Carte title="Droit" description="Une marque, puis les mots du droit et sa précision : il se lit sans la couleur">
+        <div className={layout.inline}>
+          <Droit access="yes" label="Oui" />
+          <Droit access="limited" label="Ses dossiers" />
+          <Droit access="delegated" label="Par délégation" detail="technique" />
+          <Droit access="no" label="Non" />
+        </div>
+      </Carte>
+      <Carte title="Legende" description="Une ligne par notion ; le terme peut être dessiné comme sur la page">
+        <Legende
+          title="Comment lire le tableau"
+          items={[
+            { term: 'Oui', mark: <Droit access="yes" label="Oui" />, text: 'Droit propre du rôle.' },
+            { term: 'Non', mark: <Droit access="no" label="Non" />, text: 'Jamais.' },
+          ]}
+        />
+      </Carte>
+      <Carte title="Matrice" description="Lignes rangées par thème ; en fiches quand son cadre est étroit et dès 150 % de texte" padding="none">
+        <Matrice
+          caption="Exemple de matrice"
+          hideCaption
+          rowHeader="Action"
+          highlight="second"
+          columns={[
+            { key: 'first', label: 'Premier rôle' },
+            { key: 'second', label: 'Second rôle', note: 'Votre rôle' },
+          ]}
+          groups={[
+            {
+              key: 'theme',
+              title: 'Un thème',
+              rows: [
+                {
+                  key: 'action',
+                  label: 'Une action',
+                  detail: 'Sa précision.',
+                  cells: { first: <Droit access="no" label="Non" />, second: <Droit access="delegated" label="Par délégation" /> },
+                },
+              ],
+            },
+          ]}
+        />
+      </Carte>
       <Carte title="Tableau" padding="none">
         <Tableau
           caption="Exemple de tableau"
