@@ -137,7 +137,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications ; « Aa » ouvre le panneau [Affichage](/aide/regler-l-affichage).',
+              'La cloche affiche les notifications ; le bouton en forme d’œil active le [mode malvoyant](/aide/regler-l-affichage).',
               'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet. « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
@@ -266,19 +266,19 @@ export const ARTICLES: Article[] = [
     sections: [
       {
         id: 'ouvrir',
-        title: 'Ouvrir le panneau Affichage',
+        title: 'Où régler l’affichage',
         blocks: [
           {
             kind: 'steps',
             items: [
-              'Cliquez sur le bouton « Aa » en haut de l’écran. Il est présent à toutes les largeurs, dans l’espace, sur les pages de connexion et dans les espaces créancier et débiteur.',
-              'La fenêtre « Affichage » s’ouvre au milieu de l’écran, avec « Mode malvoyant » en tête. La page reste visible derrière un voile léger.',
-              'Chaque changement s’applique tout de suite. Tab reste dans la fenêtre ; fermez-la avec Échap, « Fermer » ou un clic à côté.',
+              'En haut de l’écran, le bouton en forme d’œil active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
+              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système, et mène à « Tous les réglages d’affichage ».',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) ; chaque changement s’applique tout de suite.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les mêmes réglages sont repris en pleine page dans [Mon compte › Préférences](/compte?onglet=preferences). Ils sont gardés dans votre profil et vous suivent sur chaque appareil.',
+            text: 'Les réglages sont gardés dans votre profil et vous suivent sur chaque appareil. Le bouton « Aa » a été retiré le 13/12/2026.',
           },
         ],
       },
@@ -288,11 +288,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le bouton en forme d’œil, à droite de « Aa » en haut de l’écran, l’active ou le retire en un clic, sans ouvrir le panneau ; il reste coloré tant que le mode est actif.',
+            text: 'Le bouton en forme d’œil, en haut de l’écran, l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
           },
           {
             kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage ; le panneau indique combien ont été modifiés.',
+            text: 'Activé, il applique en un clic un affichage complet : texte à 150 %, contraste renforcé, espacement aéré, repères et messages persistants. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés.',
           },
           {
             kind: 'p',
@@ -351,7 +351,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '11/12/2026',
+    updated: '13/12/2026',
   },
   // Dossiers
   {
@@ -2063,7 +2063,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil, Sécurité et connexion, Préférences de notification, Préférences d’affichage et Paramètres du cabinet.',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil, Sécurité et connexion et Préférences de notification ; la section « Affichage » choisit le thème et mène à « Tous les réglages d’affichage ». Paramètres s’ouvre depuis le menu de gauche.',
           },
         ],
       },
@@ -2114,7 +2114,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'roles-et-permissions',

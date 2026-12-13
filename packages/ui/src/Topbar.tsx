@@ -10,7 +10,6 @@ import { Bouton } from './Bouton';
 import { Icone } from './Icone';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { BoutonMalvoyant } from './BoutonMalvoyant';
-import { PanneauAffichage } from './PanneauAffichage';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
 import css from './Topbar.module.css';
@@ -36,7 +35,8 @@ export interface TopbarProps {
   notifications: { items: TopbarNotification[]; onRead: (id: string) => void; onReadAll: () => void; href: string; preferencesHref: string };
   accountLinks: { label: string; href: string; icon: IconName; hint?: string }[];
   /** « Aa » beside the search, at every width, opens the panel « Affichage » (DECISIONS.md, 28/11/2026). */
-  display: { value: Affichage; onChange: (next: Affichage) => void };
+  /** `href`: the page of all the display settings, linked from the section « Affichage » of the account menu (13/12/2026). */
+  display: { value: Affichage; onChange: (next: Affichage) => void; href?: string };
   /** Director's name while acting under delegation. */
   delegation?: { directorName: string; kinds: string };
   offline?: boolean;
@@ -177,7 +177,6 @@ export function Topbar(props: TopbarProps) {
             })}
           </ol>
         </nav>
-        <PanneauAffichage value={display.value} onChange={display.onChange} buttonClassName={css.iconButton} />
         <BoutonMalvoyant value={display.value} onChange={display.onChange} className={css.iconButton} />
         <div role="search" className={css.searchBox}>
           <button
@@ -369,6 +368,12 @@ export function Topbar(props: TopbarProps) {
                       </button>
                     ))}
                   </div>
+                  {display.href && (
+                    <Link to={display.href} className={css.entry} onClick={close}>
+                      <Icone icon="palette" size={16} color="var(--text-3)" />
+                      <span className={css.grow}>Tous les réglages d’affichage</span>
+                    </Link>
+                  )}
                 </div>
                 <div className={css.section}>
                   <button

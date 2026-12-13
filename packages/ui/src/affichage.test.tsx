@@ -81,69 +81,10 @@ describe('ReglagesAffichage', () => {
   });
 });
 
-describe('PanneauAffichage', () => {
-  it('opens from « Aa », applies each choice on the page at once, and closes with Échap onto « Aa »', async () => {
-    const { container } = renderUi(<Public />);
-    const aa = screen.getByRole('button', { name: 'Affichage' });
-    expect(aa).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(aa);
-    const panel = screen.getByRole('dialog', { name: 'Affichage' });
-    expect(within(panel).getByRole('switch', { name: 'Mode malvoyant' })).toHaveFocus();
-    expect(await axeViolations(container)).toEqual([]);
-    await userEvent.click(within(panel).getByRole('switch', { name: 'Mode malvoyant' }));
-    expect(root()).toMatchObject({ textSize: '150', contrast: 'enhanced', spacing: 'airy', iconLabels: 'true', messages: 'persistent' });
-    // Nothing of the former single switch.
-    expect(root().a11y).toBeUndefined();
-    await userEvent.click(within(panel).getByRole('radio', { name: '200 %' }));
-    expect(root().textSize).toBe('200');
-    // Kept on the device: the page has no account.
-    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ display: { textSize: 200, lowVision: true } });
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(aa).toHaveFocus();
-    // Fermer as well.
-    await userEvent.click(aa);
-    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
-    expect(aa).toHaveFocus();
-  });
-  it('is used with the keyboard only', async () => {
+describe('the display buttons of the public screens', () => {
+  it('have no « Aa » any more (13/12/2026)', () => {
     renderUi(<Public />);
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Affichage' })).toHaveFocus();
-    await userEvent.keyboard('{Enter}');
-    await userEvent.keyboard(' ');
-    expect(root().textSize).toBe('150');
-    await userEvent.tab();
-    // The sizes of text, a group of radios: the arrows choose.
-    await userEvent.keyboard('{ArrowRight}');
-    expect(root().textSize).toBe('175');
-  });
-  it('is a pop-up above the page, which keeps Tab inside it (05/12/2026)', async () => {
-    const { container } = renderUi(<Public />);
-    const aa = screen.getByRole('button', { name: 'Affichage' });
-    await userEvent.click(aa);
-    const panel = screen.getByRole('dialog', { name: 'Affichage' });
-    expect(panel).toHaveAttribute('aria-modal', 'true');
-    // At the level of the page: no bar holding « Aa » can cover it.
-    expect(container.contains(panel)).toBe(false);
-    expect(await axeViolations(document.body)).toEqual([]);
-    // Maj+Tab from « Mode malvoyant » goes to « Fermer », the first of the pop-up; once more, to its last control.
-    await userEvent.tab({ shift: true });
-    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
-    await userEvent.tab({ shift: true });
-    expect(panel).toContainElement(document.activeElement as HTMLElement);
-    // Tab after the last control: back to « Fermer », the pop-up still open.
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
-    expect(screen.getByRole('dialog', { name: 'Affichage' })).toBeVisible();
-  });
-  it('closes when one clicks outside it, not when one clicks inside', async () => {
-    renderUi(<Public />);
-    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
-    await userEvent.click(screen.getByRole('radio', { name: '125 %' }));
-    expect(screen.getByRole('dialog', { name: 'Affichage' })).toBeVisible();
-    await userEvent.click(screen.getByRole('heading', { name: 'Connexion' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
   });
   it('keeps the moon for the dark mode', async () => {
     renderUi(<Public />);
@@ -196,20 +137,17 @@ describe('device settings', () => {
     expect(root().theme).toBe('dark');
     expect(root().contrast).toBe('enhanced');
     expect(screen.getByRole('button', { name: 'Mode sombre' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
-    await userEvent.click(within(screen.getByRole('group', { name: 'Contraste' })).getByRole('radio', { name: 'Standard' }));
-    expect(root().contrast).toBe('standard');
   });
-  it('offers the high contrast', async () => {
-    renderUi(<Public />);
-    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
-    await userEvent.click(within(screen.getByRole('group', { name: 'Contraste' })).getByRole('radio', { name: 'Élevé' }));
-    expect(root().contrast).toBe('high');
+  it('offers the high contrast in the settings', async () => {
+    renderUi(<Page />);
+    const contrast = within(screen.getByRole('group', { name: 'Contraste' }));
+    await userEvent.click(contrast.getByRole('radio', { name: 'Élevé' }));
+    expect(contrast.getByRole('radio', { name: 'Élevé' })).toBeChecked();
   });
 });
 
 describe('BoutonMalvoyant', () => {
-  it('turns « Mode malvoyant » on and off from the bar, without opening the panel (11/12/2026)', async () => {
+  it('turns « Mode malvoyant » on and off from the bar, in one click (11/12/2026)', async () => {
     const { container } = renderUi(<Public />);
     const button = screen.getByRole('button', { name: 'Mode malvoyant' });
     expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -217,10 +155,6 @@ describe('BoutonMalvoyant', () => {
     expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(root().textSize).toBe(String(LOW_VISION_PRESET.textSize));
-    // The panel says the same: its switch is on.
-    await userEvent.click(screen.getByRole('button', { name: 'Affichage' }));
-    expect(within(screen.getByRole('dialog')).getByRole('switch', { name: 'Mode malvoyant' })).toBeChecked();
-    await userEvent.keyboard('{Escape}');
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'false');
     expect(root().textSize).toBe(String(STANDARD_DISPLAY.textSize));
