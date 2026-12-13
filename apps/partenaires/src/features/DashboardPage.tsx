@@ -9,7 +9,7 @@ import {
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
-import { Alerte, Bouton, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Chiffre, EtatListe, HistogrammeMensuel, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useChange, usePartner } from '../app/data';
 
@@ -53,11 +53,15 @@ export function DashboardPage() {
               <div key={item.label} className={css.kpi}>
                 <span>{item.label}</span>
                 {item.percent === undefined ? (
-                  <strong>{wholeEuros(item.value)}</strong>
+                  <strong>
+                    <Chiffre value={wholeEuros(item.value)} />
+                  </strong>
                 ) : (
                   // A rate: its gauge beside its figure, full at 100 % (more can be recovered than was entrusted this year).
                   <Jauge value={item.percent} max={Math.max(100, item.percent)} label={`${item.label} : ${item.value}`}>
-                    <strong>{wholeEuros(item.value)}</strong>
+                    <strong>
+                      <Chiffre value={wholeEuros(item.value)} />
+                    </strong>
                   </Jauge>
                 )}
                 <small>{wholeEuros(item.hint)}</small>

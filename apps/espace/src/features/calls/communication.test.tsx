@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
+import { figureText } from '../../../../../packages/ui/src/testing';
 import { call, mockApi, openAs, pick } from '../../testing';
 import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
 
@@ -324,7 +325,7 @@ describe('SMS', () => {
   it('starts a new SMS with its button or N, with undo, and shows the STOP rate', async () => {
     openAs('cl', '/sms');
     const field = await screen.findByLabelText('Votre SMS');
-    expect(screen.getByText(/^0,6.%$/)).toBeVisible();
+    expect(screen.getByText(figureText(/^0,6.%$/u))).toBeVisible();
     expect(screen.getByText('8 numéros sur 30 jours')).toBeVisible();
     await userEvent.type(field, 'Bonjour');
     await userEvent.click(screen.getByRole('button', { name: /Nouveau SMS/ }));

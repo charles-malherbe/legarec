@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
@@ -514,7 +514,7 @@ describe('Paramètres › Assistant IA', () => {
     expect(await box.findByText('À régler')).toBeVisible();
     expect(box.getByText('Adresse, modèles et prix à compléter')).toBeVisible();
     expect(box.getByText('5 sur 10')).toBeVisible();
-    expect(await box.findByText('16 %')).toBeVisible();
+    expect(await box.findByText(figureText('16 %'))).toBeVisible();
     // A key figure, without its cents (05/12/2026); the card of the budget keeps them.
     expect(box.getByText('6 € consommés sur 40 €')).toBeVisible();
     expect(box.getByRole('link', { name: 'Régler le fournisseur' })).toHaveAttribute('href', '/parametres/techniques/assistant');
@@ -564,7 +564,7 @@ describe('Paramètres › Assistant IA', () => {
     openAs('hb', '/parametres/ia');
     const box = within(await state());
     expect(box.getByText('5 sur 10')).toBeVisible();
-    expect(box.getByText('40 €')).toBeVisible();
+    expect(box.getByText(figureText('40 €'))).toBeVisible();
     expect(box.queryByText('Service')).toBeNull();
     expect(box.queryByRole('link')).toBeNull();
     expect(screen.getByText('Choisis dans Paramètres techniques › Assistant IA')).toBeVisible();
@@ -621,7 +621,7 @@ describe('journal of the assistant', () => {
     await userEvent.type(budget, '7');
     expect(await screen.findByText('6,40 € consommés ce mois sur 7 € (91 %) : seuil d’alerte atteint.')).toBeVisible();
     // The state of the assistant says it too.
-    expect(within(await screen.findByRole('region', { name: 'État de l’assistant' })).getByText('91 %')).toBeVisible();
+    expect(within(await screen.findByRole('region', { name: 'État de l’assistant' })).getByText(figureText('91 %'))).toBeVisible();
     await userEvent.clear(budget);
     await userEvent.type(budget, '5,');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

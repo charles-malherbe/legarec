@@ -25,3 +25,11 @@ export async function axeViolations(node: Element) {
   const result = await axe.run(node, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } } });
   return result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((item) => item.html).join(' | ')}`);
 }
+
+/** A figure whose unit is written apart (`Chiffre`): finds the element that holds the whole of it, `48 200 €` or `12 %`. */
+export function figureText(text: string | RegExp) {
+  const flat = (value: string | null | undefined) => (value ?? '').replace(/\s+/gu, ' ').trim();
+  const same = (value: string) => (typeof text === 'string' ? value === text : text.test(value));
+  return (_content: string, element: Element | null) =>
+    element !== null && same(flat(element.textContent)) && ![...element.children].some((child) => same(flat(child.textContent)));
+}

@@ -1,0 +1,8 @@
+/* Smaller and lighter than its figure, on its baseline; the colour of a toned figure is kept (`--chiffre-couleur`). */
+.unite {
+  font-size: var(--chiffre-unite, var(--fs-sm));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--chiffre-couleur, var(--text-2));
+  white-space: nowrap;
+}
