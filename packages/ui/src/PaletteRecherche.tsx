@@ -2,6 +2,7 @@ import { Spotlight, useSpotlight, type SpotlightStore } from '@mantine/spotlight
 import '@mantine/spotlight/styles.layer.css';
 import { useId, useLayoutEffect, useReducer, useRef } from 'react';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import css from './PaletteRecherche.module.css';
 
 export interface SearchHit {
@@ -115,7 +116,9 @@ export function PaletteRecherche({ store, onClose, hits, query, onQuery, onOpen,
                       </span>
                       <span className={css.grow}>
                         <span>{hit.title}</span>
-                        <span className={css.hint}>{hit.sub}</span>
+                        <span className={css.hint}>
+                          <TexteIdentifiants text={hit.sub} />
+                        </span>
                       </span>
                     </button>
                   );

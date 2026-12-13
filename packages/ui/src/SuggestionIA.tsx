@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import css from './SuggestionIA.module.css';
 import type { LayoutProps } from './types';
 
@@ -58,7 +59,9 @@ export function SuggestionIA({
               {facts.map((fact) => (
                 <div key={fact.k} className={css.fact}>
                   <dt>{fact.k}</dt>
-                  <dd>{fact.v}</dd>
+                  <dd>
+                    <TexteIdentifiants text={fact.v} />
+                  </dd>
                 </div>
               ))}
             </dl>

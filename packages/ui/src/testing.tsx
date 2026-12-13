@@ -33,3 +33,56 @@ export function figureText(text: string | RegExp) {
   return (_content: string, element: Element | null) =>
     element !== null && same(flat(element.textContent)) && ![...element.children].some((child) => same(flat(child.textContent)));
 }
+/** A text split among elements, such as a SIRET shown by `Identifiant`: finds the element that holds the whole of it. */
+export const wholeText = figureText;
+
+/** The elements whose text the click-to-call extension of the firm never reads (3CX Click2Call 5.0.0.171, `content.js`). */
+const NOT_READ_BY_CLICK_TO_CALL = new Set([
+  'A',
+  'SCRIPT',
+  'IMG',
+  'TCXSPAN',
+  'TEXTAREA',
+  'INPUT',
+  'SELECT',
+  'TCXTEMP',
+  'TCXPHONE',
+  'PRE',
+  'CODE',
+  'STYLE',
+  'CANVAS',
+]);
+/** Its pattern of a phone number, as it ships, matched in one text node at a time. */
+const CLICK_TO_CALL_NUMBER =
+  /(^|\s)([(])?([+]?)[-.()]*[ ]?([0-9]{1,4})([)])?[-. ()]*([0-9]{1,4})[-. ()/]*([0-9]{1,4})[-. ]*([0-9]{0,4})[-. ]*([0-9]{0,4})[-. ]*([0-9]{0,4})[-. ]*([0-9]{0,4})($|\s|[;,])/gu;
+
+/**
+ * What the click-to-call extension of the firm would turn into call links in `node` (13/12/2026), done as it does: it goes
+ * down the HTML elements but those it never reads and those being edited, reads each text node on its own (no-break
+ * spaces as spaces), takes the last match of its pattern again and again, and links the matches of 7 to 15 digits. What it
+ * hides first (web addresses, IP addresses, dates) is not hidden here: such a match is reported too.
+ */
+export function clickToCallNumbers(node: Element): string[] {
+  const linked: string[] = [];
+  const read = (text: string) => {
+    let rest = text.replace(/\u00a0/gu, ' ');
+    for (;;) {
+      const last = [...rest.matchAll(CLICK_TO_CALL_NUMBER)].at(-1)?.[0];
+      if (last === undefined) return;
+      const digits = last.replace(/[^0-9+]/gu, '');
+      if (digits.length >= 7 && digits.length <= 15) linked.push(last.trim());
+      // Each match read is set aside, as the extension does: the loop ends when none is left.
+      rest = rest.replace(last, '\u0000');
+    }
+  };
+  const walk = (element: Element) => {
+    for (const child of element.childNodes)
+      if (child instanceof HTMLElement && !NOT_READ_BY_CLICK_TO_CALL.has(child.tagName) && !child.isContentEditable) walk(child);
+    for (const child of element.childNodes) if (child instanceof Text) read(child.data);
+  };
+  walk(node);
+  return linked;
+}
+
+/** The SIREN, SIRET and VAT numbers (three groups of three digits) the click-to-call extension would link in `node`. */
+export const linkedIdentifiers = (node: Element) => clickToCallNumbers(node).filter((number) => /\d{3} \d{3} \d{3}/u.test(number));

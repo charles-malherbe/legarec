@@ -55,6 +55,7 @@ export * from './PageMaintenance';
 export * from './EcranVerrouillage';
 export * from './EditeurTexte';
 export * from './Contact';
+export * from './Identifiant';
 export * from './ActiviteCollaborateur';
 export * from './BarreProgression';
 export * from './VisionneuseDocument';

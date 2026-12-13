@@ -6,6 +6,7 @@ import {
   Bouton,
   BoutonsAffichage,
   EntetePublique,
+  Identifiant,
   PiedDePage,
   SessionExpiry,
   useAffichageProfil,
@@ -66,7 +67,9 @@ export function Shell() {
             </span>
             <span className={css.lines}>
               <strong>{companyName(user.creditor.name)}</strong>
-              <small>SIREN {sirenText(user.creditor.siren)}</small>
+              <small>
+                SIREN <Identifiant value={sirenText(user.creditor.siren)} />
+              </small>
             </span>
           </span>
         }

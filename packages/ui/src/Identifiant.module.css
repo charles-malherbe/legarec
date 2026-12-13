@@ -1,0 +1,5 @@
+/* A SIREN, a SIRET or a VAT number in a <code>, which the click-to-call extension leaves alone: drawn exactly as the text
+   around it, the monospace font of the browser undone (family, size, weight, line height and figures inherited). */
+.root {
+  font: inherit;
+}

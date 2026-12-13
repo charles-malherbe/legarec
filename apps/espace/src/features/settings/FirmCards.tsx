@@ -18,7 +18,7 @@ import {
 import { searchCompanies, vatNumberOf, type CompanyHit } from '@legarec/platform';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useEffect, useState } from 'react';
-import { Badge, Bouton, Carte, Champ, ChampAdresse, FicheSirene, Reglage } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampAdresse, FicheSirene, Identifiant, Reglage } from '@legarec/ui';
 import css from './Settings.module.css';
 
 type Block = SettingsSection['blocks'][number];
@@ -175,7 +175,9 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
             />
             {computed && compact(current) !== computed && !disabled && (
               <div className={css.hintRow}>
-                <span>Calculé à partir du SIREN : {vatText(computed)}</span>
+                <span>
+                  Calculé à partir du SIREN : <Identifiant value={vatText(computed)} />
+                </span>
                 <Bouton variant="secondary" size="sm" label="Utiliser ce numéro" onPress={() => onChange(field.id, computed)} />
               </div>
             )}
