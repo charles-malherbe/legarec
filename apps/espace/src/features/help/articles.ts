@@ -2038,6 +2038,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté de l’œil du mode malvoyant. Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Changer d’utilisateur » pour vous déconnecter vraiment. Rien de la page n’est gardé derrière l’écran.',
+              'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Changer d’utilisateur », puis reconnectez-vous avec votre mot de passe. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
               '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',
