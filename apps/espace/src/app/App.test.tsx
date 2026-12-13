@@ -511,9 +511,17 @@ describe('dashboard', () => {
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
     expect(screen.queryByRole('switch', { name: /malvoyant/i })).toBeNull();
   });
-  it('offers the same settings in Mon compte › Préférences', async () => {
+  it('shows the padlock in the bar even without a code, leading where it is chosen (13/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    expect(screen.getByRole('link', { name: 'Verrouiller : choisir un code de verrouillage' })).toHaveAttribute('href', '/compte?onglet=securite');
+  });
+  it('offers the same settings in Mon compte › Préférences, the detail folded under « Réglages détaillés » (13/12/2026)', async () => {
     setAccount('cl');
     open('/compte?onglet=preferences');
+    expect(await screen.findByRole('group', { name: 'Thème' })).toBeVisible();
+    await userEvent.click(screen.getByText('Réglages détaillés'));
     const contrast = await screen.findByRole('group', { name: 'Contraste' });
     await userEvent.click(within(contrast).getByRole('radio', { name: 'Renforcé' }));
     await waitFor(() => expect(document.documentElement.dataset.contrast).toBe('enhanced'));

@@ -512,6 +512,7 @@ export function Shell() {
           onGoTo={goTo}
           onLogout={askLogout}
           onLock={user.unlockCode ? () => void lock() : undefined}
+          lockHref="/compte?onglet=securite"
         />
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
         <main id="contenu" className={css.page} tabIndex={-1}>
