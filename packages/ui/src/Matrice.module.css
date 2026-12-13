@@ -1,0 +1,251 @@
+.root {
+  min-width: 0;
+  max-width: 100%;
+  container: matrice / inline-size;
+}
+/* The table scrolls in its own box, never the page; positioned, so that the hidden caption stays inside. */
+.scroll {
+  position: relative;
+  max-height: min(70vh, 45rem);
+  overflow: auto;
+}
+.table {
+  width: 100%;
+  /* Room for each role to write « Par délégation » on one line: a narrower box scrolls, the actions kept in sight. */
+  min-width: 52rem;
+  /* Separate borders: collapsed ones would not follow the sticky header and column. */
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.caption {
+  caption-side: top;
+  padding: var(--sp-3) var(--sp-5);
+  text-align: left;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The header stays at the top of the box, the first column on its left. */
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--sp-2h) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  text-align: left;
+  vertical-align: bottom;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.table thead th:first-child {
+  left: 0;
+  z-index: 3;
+  width: 28%;
+  padding-left: var(--sp-5);
+}
+.table thead th[data-highlight] {
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+.note {
+  font-weight: 500;
+  color: var(--marine-text);
+}
+
+/* The title of a group of rows, kept in sight when the table scrolls sideways. */
+.group > th {
+  padding: var(--sp-4) var(--sp-3) var(--sp-2) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--marine-text);
+}
+.group > th > span {
+  display: inline-block;
+  position: sticky;
+  left: var(--sp-5);
+}
+
+.table tbody th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--surface-3);
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--surface-3);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 500;
+}
+.table tbody tr:hover > th[scope='row'] {
+  background: var(--surface-2);
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+.detail {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--text-2);
+}
+.table td {
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--surface-3);
+  vertical-align: top;
+}
+.table td[data-highlight] {
+  background: var(--bleu-pale);
+}
+
+/* One card per row when the box is narrow, as on a phone (under 36rem, in rem so it follows the text size). */
+@container matrice (max-width: 36rem) {
+  .scroll {
+    max-height: none;
+    overflow: visible;
+    padding: 0 var(--sp-4) var(--sp-4);
+  }
+  .table {
+    display: block;
+    min-width: 0;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table :is(tbody, tr) {
+    display: block;
+  }
+  .group > th {
+    display: block;
+    padding: var(--sp-4) 0 var(--sp-2);
+    border: 0;
+    background: none;
+  }
+  .group > th > span {
+    position: static;
+  }
+  .table tbody tr:not(.group) {
+    margin-bottom: var(--sp-2);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .table tbody th[scope='row'] {
+    display: block;
+    position: static;
+    padding: var(--sp-2h) var(--sp-3) var(--sp-1h);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font-weight: 600;
+  }
+  .table td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--sp-2);
+    align-items: start;
+    padding: var(--sp-1h) var(--sp-3);
+    border: 0;
+    border-top: 1px solid var(--surface-3);
+  }
+  .table td::before {
+    content: attr(data-label);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-2);
+  }
+}
+/* The same cards from 150 % of text, whatever the width (panel « Affichage »; DECISIONS.md, 04/12/2026). */
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .scroll {
+  max-height: none;
+  overflow: visible;
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table {
+  display: block;
+  min-width: 0;
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table :is(tbody, tr) {
+  display: block;
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .group > th {
+  display: block;
+  padding: var(--sp-4) 0 var(--sp-2);
+  border: 0;
+  background: none;
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .group > th > span {
+  position: static;
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table tbody tr:not(.group) {
+  margin-bottom: var(--sp-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table tbody th[scope='row'] {
+  display: block;
+  position: static;
+  padding: var(--sp-2h) var(--sp-3) var(--sp-1h);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 600;
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table td {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--sp-2);
+  align-items: start;
+  padding: var(--sp-1h) var(--sp-3);
+  border: 0;
+  border-top: 1px solid var(--surface-3);
+}
+:global(:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200'])) .table td::before {
+  content: attr(data-label);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* A very narrow card, as at 150 % on a phone: the name of the column above its cell (after the rules above, as strong). */
+@container matrice (max-width: 22rem) {
+  :global(:root) .scroll .table td {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+}

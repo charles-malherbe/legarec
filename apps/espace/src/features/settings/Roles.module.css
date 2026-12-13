@@ -1,0 +1,189 @@
+/* Paramètres › Rôles et permissions (13/12/2026). */
+
+/* The four roles of the espace on one row when there is room, two by two, or one under the other on a phone; the
+   creditor on a row of its own, under them. In rem: a larger text gets fewer columns. */
+.overview {
+  container: roles / inline-size;
+}
+.roles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container roles (min-width: 30rem) {
+  .roles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container roles (min-width: 60rem) {
+  .roles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.role {
+  display: flex;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.role[data-current] {
+  border-color: var(--data-2);
+  background: var(--bleu-pale);
+}
+/* The creditor works outside the espace: its tile is drawn apart. */
+.role[data-creditor] {
+  grid-column: 1 / -1;
+  border-style: dashed;
+  background: var(--surface-2);
+}
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--r-md);
+  background: var(--bleu-200);
+  color: var(--marine-text);
+}
+.roleText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.roleText p {
+  margin: 0;
+}
+.roleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
+}
+.roleHead h3 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.term {
+  font-weight: 600;
+  color: var(--text);
+}
+.count {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The two delegations side by side when there is room. */
+.split {
+  container: delegations / inline-size;
+}
+.delegations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+@container delegations (min-width: 44rem) {
+  .delegations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.delegation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.delegation p {
+  margin: 0;
+}
+.key {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--r-full);
+  background: var(--or-clair);
+  color: var(--warning-fg);
+}
+.to {
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.states {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: var(--sp-2) 0 0;
+  border-top: 1px solid var(--surface-3);
+  list-style: none;
+}
+.rules {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-5);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* The legend above the matrix, in the gutters of its card. */
+.legend {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}
+
+/* What the creditor does, one line each after a check. */
+.rights {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text);
+}
+.rights li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.check {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.45em;
+  height: 1.45em;
+  border: 1px solid var(--success-border);
+  border-radius: var(--r-full);
+  background: var(--success-bg);
+  color: var(--success-fg);
+}

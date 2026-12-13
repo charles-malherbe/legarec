@@ -154,7 +154,10 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Tableau de bord (priorités du jour), puis Relances et Appels'],
               ['Responsable du recouvrement', 'Débiteurs (dossiers à attribuer), Échéanciers (demandes à valider)'],
               ['Directeur', 'Tableau de bord (chiffres globaux), Rapports, Facturation'],
-              ['Développeur', 'Paramètres techniques et support des comptes ; aucun dossier, sauf en lecture avec la délégation administrative'],
+              [
+                'Développeur',
+                'Paramètres techniques et support des comptes ; aucun dossier, sauf avec la délégation administrative, qui lui ouvre ceux du Responsable (jamais ceux d’un Directeur)',
+              ],
             ],
           },
           { kind: 'p', text: 'Le détail des droits est dans [Rôles et permissions : qui peut faire quoi ?](/aide/roles-et-permissions).' },
@@ -1957,7 +1960,7 @@ export const ARTICLES: Article[] = [
               'Gestionnaire : ses priorités du jour, ses dossiers, et « Démarrer ma session d’appels ».',
               'Responsable : son équipe, les dossiers sans gestionnaire et les dépôts à valider.',
               'Directeur : chiffres globaux (encours, recouvré, taux), par période (cette semaine, ce mois, l’année en cours) et par créancier ; le « Recouvré » de chaque créancier court depuis son premier mandat, comme son taux. Les montants des chiffres clés sont arrondis à l’euro, sans centimes.',
-              'Développeur : administration technique et support des collaborateurs, sans dossier (avec la délégation administrative, il lit les dossiers depuis Débiteurs).',
+              'Développeur : administration technique et support des collaborateurs, sans dossier (avec la délégation administrative, il ouvre depuis Débiteurs les dossiers du Responsable et les traite comme lui, jamais ceux d’un Directeur).',
             ],
           },
           {
@@ -2259,7 +2262,7 @@ export const ARTICLES: Article[] = [
               ['Gestionnaire de créances', 'Ses dossiers'],
               [
                 'Développeur',
-                'Aucun dossier, sauf avec la délégation administrative : lecture des dossiers sans gestionnaire, des gestionnaires et du Responsable, jamais ceux d’un Directeur, sans aucune action ; paramètres techniques par délégation, support des comptes',
+                'Aucun dossier, sauf avec la délégation administrative : dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable, jamais ceux d’un Directeur ; Paramètres techniques (modifiés avec la délégation technique), support des comptes',
               ],
               ['Créancier', 'Ses propres dossiers, dans partenaires.legarec.fr'],
             ],
@@ -2267,6 +2270,29 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Plusieurs comptes peuvent avoir le rôle Directeur ou Développeur ; le Responsable du recouvrement est unique. Le tableau complet des actions est dans [Paramètres › Rôles et permissions](/parametres/roles). Le débiteur n’a pas de compte. L’accès est vérifié par le serveur : une page non autorisée affiche un refus.',
+          },
+        ],
+      },
+      {
+        id: 'page',
+        title: 'La page Rôles et permissions',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Les rôles » : la mission et les dossiers de chacun, s’il a un seul compte ou plusieurs ; pour le Directeur, le Responsable et le Développeur, le nombre de comptes actifs de chaque rôle et le lien « Comptes utilisateurs ». Votre rôle porte le badge « Votre rôle ».',
+              '« Délégations du Directeur » : ce que chacune ouvre, et où elle en est. Un Directeur voit l’état de chacune (« Développeur : active », « Responsable du recouvrement : retirée »…) et « Gérer les délégations » mène à [Mon compte › Profil](/compte?onglet=profil) ; le Responsable et le Développeur voient la leur.',
+              '« Qui peut faire quoi » : les actions rangées par thème (Configuration, Équipe et comptes, Créanciers, Dossiers, Validations, Pilotage et exports, Facturation et RGPD), une colonne par rôle, la vôtre mise en évidence.',
+              '« Le créancier, dans son espace » : ce que fait le créancier dans partenaires.legarec.fr, où il ne voit que ses propres dossiers.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Chaque case écrit son droit en toutes lettres, après une marque qui le répète : une coche pour un droit entier (« Oui », « Tous », « Tout le cabinet ») ; un entonnoir pour un périmètre (« Ses dossiers », « Équipe et sans gestionnaire », « Lecture »…) ; une clé pour « Par délégation », droit du Directeur ouvert tant que sa délégation est active ; un tiret pour « Non ». Une précision suit parfois, comme « technique » ou « jamais un Directeur ». La légende « Comment lire le tableau » le rappelle au-dessus du tableau.',
+          },
+          {
+            kind: 'p',
+            text: 'Le tableau défile dans son cadre, l’en-tête et la colonne des actions restant visibles. Sur un écran étroit, ou dès 150 % de texte (mode malvoyant), chaque action devient une fiche qui nomme chaque rôle avant son droit.',
           },
         ],
       },
@@ -2287,7 +2313,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Technique (Développeur) : paramètres techniques, intégrations, boîtes OVH, support des comptes.',
               'Administrative (Développeur) : comme celle du Responsable, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, créanciers (sans leurs comptes bancaires), facturation et reversements, registre des données personnelles, attribution des dossiers ; dossiers sans gestionnaire, des gestionnaires et du Responsable, lus et traités comme le Responsable (relances, notes, appels, messages, échéanciers, paiements), chaque action inscrite pour le compte du Directeur. Jamais les dossiers d’un Directeur, ni l’effacement des données d’un débiteur.',
-              'Administrative (Responsable du recouvrement) : facturation, reversements, modèles, invitations, paramètres du cabinet, registre des données personnelles.',
+              'Administrative (Responsable du recouvrement) : la même, comptes de l’équipe, paramètres du cabinet (hors identité et coordonnées bancaires), validation des modèles, taux d’intérêt, facturation et reversements, registre des données personnelles, attribution des dossiers ; en plus, les comptes bancaires des créanciers et le rapport mensuel au créancier.',
             ],
           },
           {
@@ -2298,7 +2324,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['gerer-les-comptes', 'decouvrir-legarec'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'gerer-les-comptes',

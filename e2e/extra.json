@@ -33,6 +33,16 @@
     "app": "espace",
     "route": "/parametres/rgpd"
   },
+  "Roles": {
+    "app": "espace",
+    "route": "/parametres/roles",
+    "account": "ad"
+  },
+  "RolesDeveloper": {
+    "app": "espace",
+    "route": "/parametres/roles",
+    "account": "dev"
+  },
   "PartnerLogin": {
     "app": "partenaires",
     "route": "/connexion"
