@@ -1,0 +1,100 @@
+// @vitest-environment node
+import { AUTOMATIC_EMAILS, emailConfig, REMINDER_EMAILS, REPLY_ACCEPTED, TRANSACTIONAL_EMAILS } from '@legarec/contracts';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { renderDemonstration } from './demonstration';
+import { EmailRenderer, TEMPLATES_DIR } from './renderer';
+
+// Fictitious configuration, as in emails.test.ts: the firm's values stay out of the repository's code.
+const config = emailConfig.parse({
+  firm_name: 'LEGAREC',
+  firm_tagline: 'Cabinet de recouvrement amiable',
+  logo_url: 'https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png',
+  logo_width: 260,
+  logo_dark_url: 'https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete-negatif.png',
+  firm_siren: '[SIREN]',
+  phone: '01 87 88 02 98',
+  phone_href: '+33187880298',
+  collection_email: 'recouvrement@legarec.fr',
+  support_email: 'support@legarec.fr',
+  portal_url: 'https://paiement.legarec.fr',
+  portal_label: 'paiement.legarec.fr',
+  account_holder: '[TITULAIRE DU COMPTE]',
+  iban: '[IBAN DU COMPTE DÉDIÉ]',
+  bic: '[BIC]',
+  cheque_payee: '[ORDRE DES CHÈQUES]',
+  cheque_address: '[ADRESSE D’ENVOI DES CHÈQUES]',
+  plan_approval_threshold: '6 mois',
+  firm_address: '[ADRESSE DU CABINET]',
+  website_url: 'https://www.legarec.fr',
+  website_label: 'www.legarec.fr',
+});
+const portals = {
+  STAFF_PORTAL_URL: 'https://espace.legarec.fr',
+  PARTNER_PORTAL_URL: 'https://partenaires.legarec.fr',
+  DEBTOR_PORTAL_URL: 'https://paiement.legarec.fr',
+};
+const kit = new EmailRenderer(TEMPLATES_DIR);
+
+/** What identifies someone in the samples of the kit, which name real companies: none of it shows here. */
+const SAMPLES = JSON.parse(readFileSync(join(process.cwd(), 'kits/emails-handlebars/samples.json'), 'utf8')) as object;
+const IDENTIFYING = new Set(['company_name', 'contact_name', 'debtor_name', 'siren', 'establishment', 'changed_by']);
+const identities = (value: unknown, key = ''): string[] => {
+  if (Array.isArray(value)) return value.flatMap((item) => identities(item, key));
+  if (value && typeof value === 'object')
+    return Object.entries(value).flatMap(([name, item]) =>
+      // A creditor and a person are « name » too.
+      name === 'name' && typeof item === 'string' && ['creditor', 'inviter', 'device'].includes(key) ? [item] : identities(item, name),
+    );
+  return typeof value === 'string' && IDENTIFYING.has(key) ? [value] : [];
+};
+
+describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)', () => {
+  it('lists each template of the kit and of its additions once, the reminders of « Recouvrement » excepted', () => {
+    const templates = readdirSync(join(TEMPLATES_DIR, 'templates')).map((file) => file.replace(/\.hbs$/u, ''));
+    const listed = TRANSACTIONAL_EMAILS.map((item) => item.id);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect([...listed, ...REMINDER_EMAILS].sort()).toEqual(templates.sort());
+    expect([...REMINDER_EMAILS]).toEqual(REPLY_ACCEPTED);
+    expect(AUTOMATIC_EMAILS.filter((name) => !(listed as string[]).includes(name))).toEqual([...REMINDER_EMAILS]);
+  });
+
+  it('says which ones Legarec does not send yet', () => {
+    expect(
+      TRANSACTIONAL_EMAILS.filter((item) => !item.sent)
+        .map((item) => item.id)
+        .sort(),
+    ).toEqual([
+      'cheque-bounced',
+      'creditor-new-activity',
+      'debtor-request-received',
+      'email-verification',
+      'import-report',
+      'installment-missed',
+      'notifications-digest',
+      'payment-plan-approval-request',
+      'payment-plan-decision',
+      'receipt',
+    ]);
+  });
+
+  it.each(TRANSACTIONAL_EMAILS.map((item) => item.id))('renders %s with the demonstration only', async (id) => {
+    const { subject, html } = renderDemonstration(kit, id, config, portals);
+    expect(subject).not.toMatch(/\{\{|undefined/u);
+    expect(html).not.toMatch(/\{\{|undefined|\[object/u);
+    for (const identity of new Set(identities(SAMPLES))) expect(`${subject}\n${html}`).not.toContain(identity);
+    // The demonstration's links lead to the portals, never with a token of a real link.
+    for (const [, link] of html.matchAll(/href="(https?:[^"]*)"/gu))
+      expect(link).toMatch(/^https:\/\/(espace|partenaires|paiement|www|media)\.legarec\.fr(\/|$)|^tel:/u);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot(`__snapshots__/apercu/${id}.html`);
+  });
+
+  it('shows the code of signature in the body of its e-mail only', () => {
+    for (const { id } of TRANSACTIONAL_EMAILS) {
+      const { subject, html } = renderDemonstration(kit, id, config, portals);
+      expect(subject).not.toContain('042917');
+      expect(html.includes('042917')).toBe(id === 'plan-signature-code');
+    }
+  });
+});

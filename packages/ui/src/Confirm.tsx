@@ -5,6 +5,7 @@ import { Case } from './Case';
 import { Champ } from './Champ';
 import css from './Confirm.module.css';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 
 export interface ConfirmDetail {
   k: string;
@@ -130,7 +131,9 @@ function ConfirmBody({
                 {details.map((detail) => (
                   <div key={detail.k} className={css.detail}>
                     <dt>{detail.k}</dt>
-                    <dd>{detail.v}</dd>
+                    <dd>
+                      <TexteIdentifiants text={detail.v} />
+                    </dd>
                   </div>
                 ))}
               </dl>

@@ -8967,6 +8967,9 @@
             "DIRECTOR",
             "COLLECTION_MANAGER",
             "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
           ]
         }
       },
@@ -14101,6 +14104,105 @@
             "TECHNICAL"
           ],
           "office": true
+        }
+      }
+    },
+    "/staff/services-status": {
+      "get": {
+        "operationId": "ServicesStatusController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "checkedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "services": {
+                      "maxItems": 9,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "APP",
+                              "EMAILS",
+                              "MAILBOXES",
+                              "SMS",
+                              "TELEPHONY",
+                              "LETTERS",
+                              "EMAIL_CHECKS",
+                              "AI",
+                              "ANTIVIRUS"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "OPERATIONAL",
+                              "SIMULATED",
+                              "NOT_CONFIGURED",
+                              "INCIDENT",
+                              "OFF"
+                            ]
+                          },
+                          "reason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "TEST_SERVER",
+                              "NOT_IN_PRODUCTION",
+                              "DIRECTOR_CHOICE",
+                              "SIMULATED_ANSWERS",
+                              "NO_KEY",
+                              "NO_ADDRESS",
+                              "SETTINGS_INCOMPLETE",
+                              "TASKS_WAITING",
+                              "KEY_REFUSED",
+                              "PROVIDER_BUSY",
+                              "PROVIDER_FAILING",
+                              "MAILBOX_FAILED",
+                              "MAILBOX_NOT_READ",
+                              "TELEPHONY_SILENT",
+                              "FILES_WAITING",
+                              "ANTIVIRUS_SILENT",
+                              "TURNED_OFF",
+                              "MONTH_LIMIT"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "checkedAt",
+                    "services"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "support"
+        ],
+        "x-access": {
+          "portal": "staff"
         }
       }
     },
@@ -20902,6 +21004,28 @@
         "x-access": {
           "portal": "staff"
         }
+      },
+      "delete": {
+        "operationId": "TemplatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
       }
     },
     "/staff/templates/{id}/hide": {
@@ -21130,6 +21254,162 @@
             "ADMINISTRATIVE"
           ],
           "office": true
+        }
+      }
+    },
+    "/staff/transactional-emails": {
+      "get": {
+        "operationId": "TransactionalEmailsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "installment-reminder",
+                              "debtor-new-message",
+                              "case-closed",
+                              "plan-signature-code",
+                              "plan-signed",
+                              "receipt",
+                              "cheque-bounced",
+                              "installment-missed",
+                              "payment-plan-decision",
+                              "debtor-request-received",
+                              "creditor-invitation",
+                              "creditor-password-reset",
+                              "creditor-request",
+                              "creditor-request-contact",
+                              "creditor-report-available",
+                              "remittance-invoice",
+                              "creditor-new-activity",
+                              "import-report",
+                              "payment-plan-approval-request",
+                              "staff-invitation",
+                              "staff-password-reset",
+                              "staff-new-device",
+                              "staff-2fa-enabled",
+                              "delegation-changed",
+                              "scheduled-report",
+                              "ops-alert",
+                              "staff-message",
+                              "notifications-digest",
+                              "email-verification"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "string",
+                            "enum": [
+                              "DEBTOR",
+                              "CREDITOR",
+                              "STAFF",
+                              "SEVERAL"
+                            ]
+                          },
+                          "to": {
+                            "type": "string"
+                          },
+                          "trigger": {
+                            "type": "string"
+                          },
+                          "sent": {
+                            "type": "boolean"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "replies": {
+                            "type": "string"
+                          },
+                          "attachment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "group",
+                          "to",
+                          "trigger",
+                          "sent",
+                          "from",
+                          "replies",
+                          "attachment",
+                          "subject"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/preview": {
+      "get": {
+        "operationId": "TransactionalEmailsController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string"
+                    },
+                    "html": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "html"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
         }
       }
     },

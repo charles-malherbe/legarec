@@ -43,6 +43,7 @@ import {
   sendingOutcome,
   secretsData,
   serviceAccountsData,
+  servicesStatus,
   issuedServiceToken,
   mailboxesData,
   mailboxData,
@@ -69,6 +70,8 @@ import {
   templatesData,
   templateDetail,
   templatePreviewAsked,
+  transactionalEmailPreview,
+  transactionalEmailsData,
   plansData,
   planSimulation,
   interestRates,
@@ -1073,6 +1076,9 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /shell', status: 200, answer: shellData })),
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'POST /search', body: { query: 'a' }, status: 200, answer: searchHits })),
   { as: 'nobody', request: 'GET /shell', status: 401, answer: code('UNAUTHORIZED') },
+  // « État des services » of the help page (13/12/2026): every member of the team, the same closed list.
+  ...each(STAFF, () => ({ request: 'GET /services-status', status: 200, answer: servicesStatus })),
+  { as: 'nobody', request: 'GET /services-status', status: 401, answer: code('UNAUTHORIZED') },
   { as: 'nobody', request: 'POST /search', body: { query: 'a' }, status: 401, answer: code('UNAUTHORIZED') },
   { as: 'officer', request: 'POST /search', body: { query: 'x'.repeat(201) }, status: 422, answer: refused('INVALID') },
   { as: 'director', request: 'POST /cases/assign', body: { ids: [UNKNOWN], officerId: '{officer}' }, status: 403, answer: code('FORBIDDEN') },
@@ -1160,6 +1166,10 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'director', request: 'POST /templates', body: { name: 'Relance amiable', kind: 'LETTER' }, status: 409, answer: code('CONFLICT') },
   { as: 'officer', request: 'POST /templates/fac-forfait/hide', status: 403, answer: code('FORBIDDEN') },
   { as: 'director', request: 'POST /templates/amiable/show', status: 409, answer: code('CHANGED') },
+  // « Supprimer » (13/12/2026): a template the firm added, by whoever validates templates; one of the catalogue is hidden only.
+  { as: 'officer', request: 'DELETE /templates/amiable', status: 403, answer: code('FORBIDDEN') },
+  { as: 'director', request: 'DELETE /templates/amiable', status: 409, answer: code('TEMPLATE_BUILT_IN') },
+  { as: 'director', request: 'DELETE /templates/perso-0123456789ab', status: 404, answer: code('NOT_FOUND') },
   // « M’envoyer un test » (question 210): whoever imports templates, an e-mail only; texts wait for lot R.
   { as: 'officer', request: 'POST /templates/relance-email-1/test', status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates/inconnu/preview', body: { sample: 'bp' }, status: 404, answer: code('NOT_FOUND') },
@@ -1168,6 +1178,14 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: `GET /templates/previews/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/inconnu/test', status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NO_MOBILE') },
+  // « E-mails transactionnels » (13/12/2026): read by the team, rendered with the demonstration; the reminders by e-mail are
+  // templates of « Recouvrement », unknown here.
+  ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /transactional-emails', status: 200, answer: transactionalEmailsData })),
+  ...each(['officer', 'developer'], () => ({ request: 'GET /transactional-emails/case-closed/preview', status: 200, answer: transactionalEmailPreview })),
+  { as: 'director', request: 'GET /transactional-emails/staff-message/preview', status: 200, answer: transactionalEmailPreview },
+  { as: 'officer', request: 'GET /transactional-emails/reminder-1/preview', status: 404, answer: code('NOT_FOUND') },
+  { as: 'officer', request: 'GET /transactional-emails/inconnu/preview', status: 404, answer: code('NOT_FOUND') },
+  { as: 'nobody', request: 'GET /transactional-emails', status: 401, answer: code('UNAUTHORIZED') },
   // « Envoyer » of a document (question 210): the documents of the two test sets differ; letters.test.ts holds the rest.
   { as: 'manager', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },
   { as: 'developer', request: `POST /documents/${UNKNOWN}/send`, status: 404, answer: code('NOT_FOUND') },

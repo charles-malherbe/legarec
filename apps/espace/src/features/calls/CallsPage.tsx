@@ -1,6 +1,20 @@
 import { callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
 import { openExternal, startCall } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Icone, isShortcutBlocked, Onglets, PageHeader, Progression, Toolbar, useToast, type PageAction } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  EtatListe,
+  Icone,
+  Identifiant,
+  isShortcutBlocked,
+  Onglets,
+  PageHeader,
+  Progression,
+  Toolbar,
+  useToast,
+  type PageAction,
+} from '@legarec/ui';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
@@ -356,7 +370,9 @@ function Workspace({
                       <strong>{companyName(item.debtor)}</strong>
                       <strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>
                     </span>
-                    <span className={layout.hint}>SIRET {siretText(item.siret)}</span>
+                    <span className={layout.hint}>
+                      SIRET <Identifiant value={siretText(item.siret)} />
+                    </span>
                     <span className={layout.link}>{companyName(item.creditor)}</span>
                     <span className={layout.muted}>{item.reason}</span>
                     <span className={layout.between}>
@@ -405,7 +421,7 @@ function Workspace({
                   {fullName(current.contact)} · {phone ? phoneText(phone.value) : 'aucun numéro valide'}
                 </span>
                 <span className={css.soft}>
-                  Pour le compte de {companyName(current.creditor)} · SIRET {siretText(current.siret)}
+                  Pour le compte de {companyName(current.creditor)} · SIRET <Identifiant value={siretText(current.siret)} />
                 </span>
                 <span className={css.muted}>
                   Via 3CX · poste {data.extension ?? '—'} · présentation {data.line}

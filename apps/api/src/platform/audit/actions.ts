@@ -1,4 +1,4 @@
-import { DELEGATION_LABELS, ROLE_LABELS, type Role } from '@legarec/contracts';
+import { DELEGATION_LABELS, INTERNAL_SECRETS, ROLE_LABELS, SERVICE_SECRETS, type Role } from '@legarec/contracts';
 
 /**
  * Every sensitive action, with the French sentence of the audit screen. Values between braces come from the parameters,
@@ -247,10 +247,18 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 const WORDS: Record<string, string> = { ...ROLE_LABELS, ...DELEGATION_LABELS } satisfies Record<Role, string> & Record<string, string>;
 
+/** A day kept as `2026-07-01` (rates, imports of letters), written as the firm writes it. */
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/u;
+/** The name of a key, as Paramètres techniques › Secrets calls it (13/12/2026: « RESEND_API_KEY » became « Resend »). */
+const SECRET_NAMES: Record<string, string> = { ...SERVICE_SECRETS, ...INTERNAL_SECRETS };
+
 export function auditSentence(action: string, params: Record<string, unknown>): string {
   const sentence: string = AUDIT_ACTIONS[action as AuditAction] ?? action;
   return sentence.replace(/\{(\w+)\}/gu, (_whole, name: string) => {
     const value = String(params[name] ?? '');
-    return Object.hasOwn(WORDS, value) ? WORDS[value]! : value;
+    if (Object.hasOwn(WORDS, value)) return WORDS[value]!;
+    if (name === 'secret' && Object.hasOwn(SECRET_NAMES, value)) return SECRET_NAMES[value]!;
+    const day = DAY.exec(value);
+    return day ? `${day[3]}/${day[2]}/${day[1]}` : value;
   });
 }

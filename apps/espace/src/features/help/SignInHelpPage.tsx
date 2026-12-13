@@ -29,8 +29,9 @@ export function SignInHelpPage() {
         <section className={css.section}>
           <h2>Invitation</h2>
           <p>
-            L’e-mail d’invitation contient un lien valable 72 heures pour choisir votre mot de passe. Passé ce délai, demandez une nouvelle invitation à la
-            personne qui vous a invité.
+            L’e-mail d’invitation contient un lien valable 72 heures pour choisir votre mot de passe. Seul le dernier lien reçu ou remis fonctionne. Passé ce
+            délai, demandez une nouvelle invitation à la personne qui vous a invité. Si la page dit que le lien a déjà servi, votre compte est activé :
+            connectez-vous avec votre adresse e-mail et votre mot de passe.
           </p>
         </section>
         <section className={css.section}>

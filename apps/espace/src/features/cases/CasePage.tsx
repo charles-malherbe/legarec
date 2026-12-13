@@ -1,6 +1,21 @@
 import { addressParts, caseDetail, companyName, emailText, formatCents, formatDate, fullName, softCapitals, type CaseDetail } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Chiffre, EtatListe, LienTelephone, Onglets, Pagination, Statut, SuggestionIA, Tableau, useToast } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Chiffre,
+  EtatListe,
+  LienTelephone,
+  Onglets,
+  Pagination,
+  Statut,
+  SuggestionIA,
+  Tableau,
+  TexteIdentifiants,
+  useToast,
+} from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useApi, useChange } from '../../app/data';
@@ -169,7 +184,10 @@ function CaseView({ data }: { data: CaseDetail }) {
                   </Link>{' '}
                   ·
                 </span>{' '}
-                <span className={layout.piece}>{data.identifier} ·</span> <span className={layout.piece}>{data.reference} ·</span>{' '}
+                <span className={layout.piece}>
+                  <TexteIdentifiants text={data.identifier} /> ·
+                </span>{' '}
+                <span className={layout.piece}>{data.reference} ·</span>{' '}
                 {data.creditorRef && (
                   <>
                     <span className={layout.piece}>Réf. créancier {data.creditorRef} ·</span>{' '}

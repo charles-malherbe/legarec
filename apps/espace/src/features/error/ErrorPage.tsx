@@ -19,7 +19,8 @@ const CONTENT = {
     title: 'Un incident technique est en cours',
     text: 'Votre action n’a pas été enregistrée. Nos équipes sont prévenues automatiquement ; réessayez dans quelques minutes.',
     label: 'État des services',
-    href: '/aide',
+    // The card of the help page itself (13/12/2026).
+    href: '/aide#etat-des-services',
   },
 } as const;
 

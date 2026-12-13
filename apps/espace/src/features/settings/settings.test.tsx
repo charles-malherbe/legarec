@@ -935,7 +935,7 @@ describe('templates', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Valider et publier' }));
     expect(await screen.findByText('Version 5 publiée')).toBeVisible();
   });
-  it('adds a template and opens it to import its text; no template is removed (question 290)', async () => {
+  it('adds a template, opens it to import its text, then removes it; those of the catalogue are hidden only (13/12/2026)', async () => {
     openAs('cl', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter un modèle' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Mise en demeure');
@@ -948,8 +948,23 @@ describe('templates', () => {
     expect(screen.getByText(/\[TEXTE DU MODÈLE À IMPORTER\]/)).toBeVisible();
     openAs('cl', '/parametres/modeles');
     expect(await screen.findByRole('link', { name: 'Modifier : Relance après appel' })).toBeVisible();
-    // No button removes a template.
-    expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
+    // The firm's own alone are removed: one of the catalogue keeps « Masquer », and the API refuses to remove it.
+    expect(screen.getByRole('button', { name: 'Masquer : Mise en demeure' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Supprimer : / }).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Supprimer : Relance après appel',
+    ]);
+    expect((await call('cl', '/templates/demeure', undefined, 'DELETE')).status).toBe(409);
+    const remove = screen.getByRole('button', { name: 'Supprimer : Relance après appel' });
+    expect(await axeViolations(remove.closest('ul')!)).toEqual([]);
+    await userEvent.click(remove);
+    const dialog = await inDialog();
+    expect(dialog.getByText('Conservés')).toBeVisible();
+    expect(await axeViolations(screen.getByRole('alertdialog'))).toEqual([]);
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer le modèle' }));
+    expect(await screen.findByText('Modèle supprimé.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Modifier : Relance après appel' })).toBeNull());
+    // Its name is free again.
+    expect((await call('cl', '/templates', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
   it('shows a template in read only, with the merge fields of an example (05/12/2026)', async () => {
     openAs('hb', '/parametres/modeles');
@@ -991,7 +1006,9 @@ describe('templates', () => {
     openAs('hb', '/parametres/modeles');
     await screen.findByRole('link', { name: 'Ouvrir : Mise en demeure' });
     expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Masquer|Supprimer) : / })).toBeNull();
     expect((await call('hb', '/templates', { name: 'Relance après appel', kind: 'LETTER' })).status).toBe(403);
+    expect((await call('hb', '/templates/perso-000000000001', undefined, 'DELETE')).status).toBe(403);
     openAs('hb', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
     expect(screen.queryByRole('button', { name: 'Choisir un fichier' })).toBeNull();
@@ -1265,5 +1282,51 @@ describe('signature of the letters', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
     expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
     expect(screen.queryByRole('link', { name: /Reversements/ })).toBeNull();
+  });
+});
+
+describe('audit journal', () => {
+  it('shows its lines by pages of 25, a dash where nobody acted for someone, and finds what was validated (13/12/2026)', async () => {
+    const rows = Array.from({ length: 60 }, (_, i) => [
+      `${String(28 - Math.floor(i / 3)).padStart(2, '0')}/11/2026 10:${String(i).padStart(2, '0')}`,
+      i % 2 ? 'Camille Laurent' : 'Marie Dubreuil',
+      i === 0 ? 'Dora Test' : '',
+      i === 1 ? 'Échéancier de 8 mois validé' : `Connexion réussie n° ${i}`,
+      '91.168.•••.12',
+    ]);
+    server.use(
+      http.get('/api/settings/techniques/audit', () =>
+        HttpResponse.json({
+          id: 'audit',
+          version: 0,
+          canEdit: false,
+          blocks: [],
+          tables: [
+            {
+              id: 'audit',
+              title: 'Journal d’audit',
+              description: 'Chaque connexion et chaque action sensible est enregistrée.',
+              columns: ['Date', 'Utilisateur', 'Pour le compte de', 'Action', 'Adresse IP'],
+              rows,
+            },
+          ],
+          notes: [],
+        }),
+      ),
+    );
+    openAs('ad', '/parametres/techniques/audit');
+    const table = await screen.findByRole('table', { name: 'Journal d’audit' });
+    expect(within(table).getAllByRole('row')).toHaveLength(26);
+    expect(screen.getByText('1–25 sur 60 actions')).toBeVisible();
+    expect(within(table).getAllByRole('row')[2]).toHaveTextContent('—');
+    await userEvent.click(screen.getByRole('button', { name: 'Page suivante' }));
+    expect(await screen.findByText('26–50 sur 60 actions')).toBeVisible();
+    expect(within(screen.getByRole('table', { name: 'Journal d’audit' })).getByText('Connexion réussie n° 25')).toBeVisible();
+    // A filter starts again from the first page; « Validations » finds « validé ».
+    await userEvent.selectOptions(screen.getByLabelText('Filtrer par type'), 'Validations');
+    const found = screen.getByRole('table', { name: 'Journal d’audit' });
+    expect(within(found).getAllByRole('row')).toHaveLength(2);
+    expect(within(found).getByText('Échéancier de 8 mois validé')).toBeVisible();
+    expect(screen.queryByRole('navigation', { name: 'Pagination du journal d’audit' })).toBeNull();
   });
 });
