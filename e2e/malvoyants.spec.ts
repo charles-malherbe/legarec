@@ -84,6 +84,37 @@ async function cutEssentials(page: Page) {
   });
 }
 
+/**
+ * A title cut inside a word while the link of its card stays beside it (« Performan|ce des gestionnai|res », 390 px,
+ * Mode malvoyant, 13/12/2026): the link goes under the title instead. A word longer than the whole card may still break.
+ */
+async function squeezedTitles(page: Page) {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const head of document.querySelectorAll<HTMLElement>('[data-action="link"]')) {
+      const title = head.querySelector('h2, h3');
+      const link = head.lastElementChild;
+      const text = title?.firstChild;
+      if (!title || !link || !text || text.nodeType !== Node.TEXT_NODE) continue;
+      if (link.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 2) continue;
+      const content = text.textContent ?? '';
+      const range = document.createRange();
+      // The line of each letter: a word whose letters sit on two lines is cut.
+      const tops = Array.from({ length: content.length }, (_, index) => {
+        range.setStart(text, index);
+        range.setEnd(text, index + 1);
+        const rect = range.getClientRects()[0];
+        return rect ? Math.round(rect.top) : null;
+      });
+      for (const word of content.matchAll(/\S+/gu)) {
+        const lines = new Set(tops.slice(word.index, word.index + word[0].length).filter((top) => top !== null));
+        if (lines.size > 1) found.push(`${content.trim()} (${word[0]})`);
+      }
+    }
+    return found;
+  });
+}
+
 const WCAG_SPACING = `
   * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
   p { margin-bottom: 2em !important; }
@@ -105,6 +136,7 @@ for (const [name, screen] of Object.entries(screens)) {
           await apply(page, attributes);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${condition}: horizontal scroll`).toBeLessThanOrEqual(0);
           expect(await cutEssentials(page), `${condition}: amounts or dates cut`).toEqual([]);
+          expect(await squeezedTitles(page), `${condition}: words of a title cut beside its link`).toEqual([]);
           // Enhanced contrast promises 7:1 (WCAG AAA, 1.4.6): that rule comes on top of the WCAG 2.2 AA ones, enabled in
           // the options given before the tags. `withRules` would replace the tags: AxeBuilder keeps a single `runOnly`.
           const axe = new AxeBuilder({ page })

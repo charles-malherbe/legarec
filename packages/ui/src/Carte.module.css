@@ -26,13 +26,20 @@
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-5);
 }
-/* A short link shares the line of the title, however narrow the card. */
+/* A short link shares the line of the title while its longest word fits beside it; otherwise it goes under the title
+   rather than cut its words (« Performan|ce des gestionnai|res », 390 px, Mode malvoyant, 13/12/2026). The text starts
+   from the width of the longest word of its title, then takes the room left: `break-word` there, unlike the `anywhere`
+   of every title (styles.css), keeps that width from being nothing, and still breaks a word too long for the card. */
 .head[data-action='link'] {
-  flex-wrap: nowrap;
   align-items: baseline;
 }
 .head[data-action='link'] .text {
-  flex-basis: auto;
+  flex: 1 1 auto;
+  width: min-content;
+}
+.head[data-action='link'] .title {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 /* « Suivi détaillé → » keeps its arrow on its line (13/12/2026). */
 .head[data-action='link'] > :last-child {
