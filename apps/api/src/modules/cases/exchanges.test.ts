@@ -155,6 +155,8 @@ describe('« Échanges » of Débiteurs (10/12/2026)', () => {
   it('narrows by channel, direction, state and period', async () => {
     expect(mine(await list('manager', '&channel=REGISTERED_LETTER')).map((line) => line.tracking)).toEqual(['1A01234567890']);
     expect(mine(await list('manager', '&channel=LETTER')).map((line) => line.caseId)).toEqual([test.s.cases.ofB]);
+    // « Suivi des courriers » (13/12/2026): the letters, simple and registered, and nothing else.
+    expect(new Set(mine(await list('manager', '&channel=POSTAL')).map((line) => line.channel))).toEqual(new Set(['LETTER', 'REGISTERED_LETTER']));
     expect(mine(await list('officerA', '&direction=IN')).map((line) => line.channel)).toEqual(['SMS_IN', 'EMAIL_IN']);
     expect(mine(await list('officerA', '&channel=SMS&direction=OUT')).map((line) => line.delivery)).toEqual(['FAILED', 'DELIVERED']);
     expect(mine(await list('officerA', '&state=QUEUED')).map((line) => line.title)).toEqual(['Votre échéancier']);

@@ -145,6 +145,7 @@ const PAGES: [string, string][] = [
   ['/sms', 'SMS'],
   ['/documents', 'Tous les documents'],
   ['/documents/rediger', 'Rédiger un courrier'],
+  ['/documents/courriers', 'Suivi des courriers'],
   ['/aide', 'Centre d’aide'],
   ['/parametres', 'Paramètres du cabinet'],
   ['/parametres/techniques', 'Paramètres techniques'],
@@ -172,6 +173,7 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/e-mails', [{ label: 'Communication' }, { label: 'E-mails' }]],
   ['/sms', [{ label: 'Communication' }, { label: 'SMS' }]],
   ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédiger un courrier' }]],
+  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Suivi des courriers' }]],
   ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
@@ -352,6 +354,7 @@ export function Shell() {
       items: [
         { href: '/documents', label: 'Tous les documents', icon: 'file' },
         { href: '/documents/rediger', label: 'Rédiger un courrier', icon: 'newdoc' },
+        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'send' },
       ],
     },
   ];

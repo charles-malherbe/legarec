@@ -29,12 +29,7 @@ const dayText = (at: Date) => {
   const day = dayOf(at);
   return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
 };
-const folded = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/\s+/gu, '')
-    .toLowerCase();
+const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/gu, '').toLowerCase();
 
 /**
  * « Échanges » of Débiteurs (10/12/2026): the letters, simple or registered, the e-mail reminders, the e-mails and the SMS
@@ -66,20 +61,32 @@ export class CaseExchangesService {
     return caseExchangesCsv(items);
   }
 
-  private async read(query: string, { creditor, channel, direction, state, period }: Filters): Promise<{ items: CaseExchangeItem[]; total: number; limited: boolean }> {
+  private async read(
+    query: string,
+    { creditor, channel, direction, state, period }: Filters,
+  ): Promise<{ items: CaseExchangeItem[]; total: number; limited: boolean }> {
     const { tx } = this.database;
     const text = query.trim();
     // The cases the policies show, and those the search names by their debtor, reference or postal address.
     const cases = await tx.$queryRaw<CaseRow[]>`
       SELECT c.id, c.reference, k.name AS creditor, d.name, d.kind,
-        ${text ? sql`(unaccent(d.name) ILIKE ${containing(text)} OR c.reference ILIKE ${containing(text)} OR unaccent(c.external_reference) ILIKE ${containing(text)}
-          OR unaccent(concat_ws(' ', c.debtor_address, c.debtor_postal_code, c.debtor_city)) ILIKE ${containing(text)})` : sql`true`} AS found
+        ${
+          text
+            ? sql`(unaccent(d.name) ILIKE ${containing(text)} OR c.reference ILIKE ${containing(text)} OR unaccent(c.external_reference) ILIKE ${containing(text)}
+          OR unaccent(concat_ws(' ', c.debtor_address, c.debtor_postal_code, c.debtor_city)) ILIKE ${containing(text)})`
+            : sql`true`
+        } AS found
       FROM cases c JOIN creditors k ON k.id = c.creditor_id JOIN debtors d ON d.id = c.debtor_id
       WHERE true ${creditor === 'all' ? nothing : sql`AND c.creditor_id = ${creditor}::uuid`}`;
     if (cases.length === 0) return { items: [], total: 0, limited: false };
     const byId = new Map(cases.map((row) => [row.id, row]));
     const scope = { caseId: { in: cases.map((row) => row.id) }, ...(period === 'all' ? {} : { since: new Date(Date.now() - Number(period) * DAY_MS) }) };
-    const letters = channel === 'LETTER' || channel === 'REGISTERED_LETTER' ? [channel] : channel === 'all' ? (['LETTER', 'REGISTERED_LETTER'] as const) : [];
+    const letters =
+      channel === 'LETTER' || channel === 'REGISTERED_LETTER'
+        ? [channel]
+        : channel === 'all' || channel === 'POSTAL'
+          ? (['LETTER', 'REGISTERED_LETTER'] as const)
+          : [];
     const conversations = channel === 'EMAIL' || channel === 'SMS' ? [channel] : channel === 'all' ? (['EMAIL', 'SMS'] as const) : [];
     // A letter or a reminder is always sent.
     const sent = direction !== 'IN';
