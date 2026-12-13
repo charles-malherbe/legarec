@@ -39,7 +39,9 @@ let reference = 81_000;
 let named = 0;
 const searched: RecordingQuery[] = [];
 /** Where 3CX says it keeps the recording, as the test wants it. */
-let file: () => Promise<{ path: string; seconds: number } | null> = () => Promise.resolve({ path: `102/appel-${(named += 1)}.wav`, seconds: 3 });
+// Named as 3CX names its files (13/12/2026): brackets, an encoded space, the extension and the number of the call.
+let file: () => Promise<{ path: string; seconds: number } | null> = () =>
+  Promise.resolve({ path: `102/[Jean%20Exemple]_102-+33612345678_20261113083631(${(named += 1)}).wav`, seconds: 3 });
 /** Stands for 3CX. */
 const telephony: Telephony = {
   simulated: false,
@@ -130,7 +132,13 @@ describe('the recording of a call', () => {
     expect(query.extension).toBe('102');
     expect(query.numbers).toContain('06 98 76 54 32');
     const [row] = await recordings(caseId);
-    expect(row).toMatchObject({ call_id: callId, storage_key: null, archive_path: `102/appel-${named}.wav`, seconds: 3, months: 6 });
+    expect(row).toMatchObject({
+      call_id: callId,
+      storage_key: null,
+      archive_path: `102/[Jean%20Exemple]_102-+33612345678_20261113083631(${named}).wav`,
+      seconds: 3,
+      months: 6,
+    });
     // Once per call: a sheet saved again notes nothing more.
     expect((await call('officerA', 'DELETE', `/calls/${caseId}/qualification`)).status).toBe(204);
     expect((await call('officerA', 'POST', `/calls/${caseId}/qualification`, SHEET)).status).toBe(204);

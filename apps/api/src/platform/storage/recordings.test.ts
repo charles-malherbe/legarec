@@ -105,6 +105,13 @@ describe('the folder of the archives', () => {
     expect(await new FolderArchive(folder).read('102/appel.wav')).toEqual(Buffer.from('son'));
   });
 
+  it('reads a file named as 3CX names it (13/12/2026)', async () => {
+    const name = "[Jean%20D'Exemple]_104-+33612345678_20261113083631(12).mp3";
+    writeFileSync(join(folder, '102', name), 'appel');
+    expect(isArchivePath(`102/${name}`)).toBe(true);
+    expect(await new FolderArchive(folder).read(`102/${name}`)).toEqual(Buffer.from('appel'));
+  });
+
   it('reads nothing out of it: a link, a parent, a folder, a missing file, one too large', async () => {
     const archive = new FolderArchive(folder);
     for (const path of ['lien.wav', '../secret.txt', '102', 'absent.wav', '/etc/passwd']) {
