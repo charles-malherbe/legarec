@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetCreditors } from '../../mocks/routes/creditors';
 import { call, mockApi, openAs, pick } from '../../testing';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -75,7 +76,8 @@ describe('a case', () => {
     await pick(await screen.findByLabelText(/^Gestionnaire/), 'Hugo');
     await press('Ouvrir le dossier');
     const box = await dialog();
-    for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007 00002', '2', 'Marie DUBREUIL, Directeur']) expect(box.getByText(text)).toBeVisible();
+    for (const text of ['Médiatel', 'Boulangeries Rivaud SAS · 732 829 007 00002', '2', 'Marie DUBREUIL, Directeur'])
+      expect(box.getByText(wholeText(text))).toBeVisible();
     expect(box.getByText(/^1.350\.50.€$/u)).toBeVisible();
     await userEvent.click(box.getByRole('button', { name: 'Ouvrir le dossier' }));
     expect(await screen.findByText(/^Dossier LGR-2026-\d+ ouvert\.$/u)).toBeVisible();

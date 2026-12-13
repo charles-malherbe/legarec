@@ -1,4 +1,4 @@
-import { fullName, L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
+import { AUTOMATIC_SENDER, fullName, L111_8, templateDetail, templatePreviewAsked, templatesData, type TemplateDetail } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
   Alerte,
@@ -515,7 +515,7 @@ function Preview({ item, values, highlight, kind }: { item: TemplateDetail; valu
       <article aria-label="Aperçu de l’e-mail" className={css.doc}>
         <div className={layout.text}>
           <span>
-            <b>De :</b> LEGAREC &lt;ne-pas-repondre@mail.legarec.fr&gt;
+            <b>De :</b> {AUTOMATIC_SENDER}
           </span>
           <span>
             <b>À :</b> {fill('{debiteur.contact}, {debiteur.raison_sociale}')}

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { readConfig, retiredIn } from './platform/config/config';
 import { Database } from './platform/database/database';
@@ -14,6 +15,8 @@ const valkey = connectValkey(config.VALKEY_URL, 'api');
 valkey.on('error', () => logger.warn('valkey unreachable'));
 await valkey.connect().catch(() => undefined);
 
-const app = await createApp({ config, logger, database: new Database(config.DATABASE_URL), valkey });
+// The e-mail templates beside `dist/`, as the worker reads them: « E-mails transactionnels » of Paramètres › Modèles.
+const emailTemplates = fileURLToPath(new URL('../templates/emails/', import.meta.url));
+const app = await createApp({ config, logger, database: new Database(config.DATABASE_URL), valkey, emailTemplates });
 await app.listen(config.PORT, config.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
 logger.info({ port: config.PORT, environment: config.NODE_ENV }, 'api ready');

@@ -3,6 +3,7 @@ import { findCompany, type CompanyRecord } from '@legarec/platform';
 import { useState } from 'react';
 import { Bouton } from './Bouton';
 import css from './FicheSirene.module.css';
+import { Identifiant, TexteIdentifiants } from './Identifiant';
 
 export interface FicheSireneProps {
   /** SIREN or SIRET as typed. */
@@ -39,7 +40,7 @@ export function FicheSirene({ number, onUse, intro, useLabel, askLabel = 'Cherch
     return (
       <div role="status" className={css.root}>
         <span className={css.text}>
-          {intro ?? 'Le répertoire Sirene de l’Insee peut remplir la raison sociale, la forme juridique, le secteur et le siège.'}
+          <TexteIdentifiants text={intro ?? 'Le répertoire Sirene de l’Insee peut remplir la raison sociale, la forme juridique, le secteur et le siège.'} />
         </span>
         <Bouton variant="secondary" size="sm" label={askLabel} loading={asking} onPress={() => void ask()} />
       </div>
@@ -55,7 +56,7 @@ export function FicheSirene({ number, onUse, intro, useLabel, askLabel = 'Cherch
       <span className={css.text}>
         <span className={css.strong}>{companyName(record.name)}</span>
         <span>
-          {record.line}, {record.postalCode} {record.city} · TVA {vatText(record.vatNumber)}
+          {record.line}, {record.postalCode} {record.city} · TVA <Identifiant value={vatText(record.vatNumber)} />
         </span>
         {(record.legalForm || record.manager) && <span>{[record.legalForm, record.manager].filter(Boolean).join(' · ')}</span>}
         {record.sector && <span>Secteur : {record.sector}</span>}

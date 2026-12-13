@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetDeposits } from '../../mocks/routes/deposits';
 import { call, mockApi, openAs, pick } from '../../testing';
+import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
 beforeEach(() => {
@@ -17,7 +18,8 @@ describe('claims deposited by creditors (question 155)', () => {
     openAs('cl', '/debiteurs?onglet=depots');
     const table = await screen.findByRole('region', { name: 'Créances déposées à valider' });
     expect(await within(table).findByText('Menuiserie Arnal')).toBeVisible();
-    expect(within(table).getByText('SIRET 512 334 871 00088')).toBeVisible();
+    expect(within(table).getByText(wholeText('SIRET 512 334 871 00088'))).toBeVisible();
+    expect(linkedIdentifiers(table)).toEqual([]);
     await userEvent.click(within(table).getByRole('button', { name: 'Refuser la créance de Menuiserie Arnal' }));
     const box = await dialog();
     expect(box.getByText('Matériaux Delta')).toBeVisible();

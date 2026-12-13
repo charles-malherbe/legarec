@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { axeViolations, figureText } from '../../../packages/ui/src/testing';
+import { axeViolations, figureText, linkedIdentifiers, wholeText } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, resetPortal, setPartner } from './mocks/handlers';
 
@@ -248,6 +248,12 @@ it('draws its rate of recovery as a gauge and its cases by status as a ring, eac
   // Each count opens the cases it counts.
   expect(screen.getByRole('link', { name: 'En relance 31' })).toHaveAttribute('href', '/dossiers?statut=REMINDING');
   expect(await axeViolations(document.body)).toEqual([]);
+});
+it('keeps the SIREN of the creditor from the click-to-call extension of the firm, and its phone number within reach (13/12/2026)', async () => {
+  openAs('cb');
+  expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
+  expect(linkedIdentifiers(document.body)).toEqual([]);
+  expect(document.querySelector('a[href^="tel:"]')).not.toBeNull();
 });
 it('says the current year and the rate of its own mandate', async () => {
   openAs('cb', '/reversements');

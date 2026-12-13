@@ -15,6 +15,7 @@ import { Badge } from './Badge';
 import { Case } from './Case';
 import { EtatListe, type EtatListeProps } from './EtatListe';
 import { Icone } from './Icone';
+import { TexteIdentifiants } from './Identifiant';
 import { Statut } from './Statut';
 import css from './Tableau.module.css';
 import type { LayoutProps, Tone } from './types';
@@ -236,9 +237,13 @@ function Cell({ value, type = 'text' }: { value: CellValue | string; type?: Cell
   return (
     <span className={css.cell}>
       <span className={css.value} data-strong={cell.strong || undefined} data-mono={cell.mono || undefined}>
-        {cell.text}
+        <TexteIdentifiants text={cell.text} />
       </span>
-      {cell.sub && <span className={css.sub}>{cell.sub}</span>}
+      {cell.sub && (
+        <span className={css.sub}>
+          <TexteIdentifiants text={cell.sub} />
+        </span>
+      )}
     </span>
   );
 }

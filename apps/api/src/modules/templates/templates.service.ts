@@ -72,7 +72,7 @@ export class TemplatesService {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
-  /** The templates added by the firm, oldest first, as the catalogue shows them (none removed since question 290). */
+  /** The templates added by the firm and not removed, oldest first, as the catalogue shows them. */
   private async added(): Promise<StoredTemplate[]> {
     const rows = await this.database.tx.customTemplate.findMany({ where: { removedAt: null }, orderBy: { createdAt: 'asc' } });
     return rows.map((row) => customTemplate({ code: row.code, name: row.name, kind: row.kind as 'LETTER' | 'EMAIL' | 'SMS', date: date(row.createdAt) }));
@@ -89,7 +89,10 @@ export class TemplatesService {
     return found;
   }
 
-  /** Every template may be hidden, none removed (question 290); what still uses it once hidden is said beside it. */
+  /**
+   * Every template may be hidden (question 290); what still uses it once hidden is said beside it. The firm's own alone may be
+   * removed (13/12/2026): `custom`.
+   */
   private static actions(id: string, hidden: Set<string>) {
     return { custom: !TEMPLATE_CATALOGUE.some((entry) => entry.id === id), hidden: hidden.has(id), whileHidden: whileHidden(id) };
   }
@@ -125,10 +128,22 @@ export class TemplatesService {
     return { id: row!.code };
   }
 
-  /** Hidden or shown again (05/12/2026): every template, none removed (question 290). PostgreSQL checks again. */
+  /** Hidden or shown again (05/12/2026): every template (question 290). PostgreSQL checks again. */
   async hide(id: string, hide: boolean): Promise<void> {
     await this.item(id);
     await this.database.tx.$executeRaw`SELECT app.hide_template(${id}, ${hide})`;
+  }
+
+  /**
+   * Removed logically (request of the user, 13/12/2026, which changes question 290 for the firm's own templates alone): it
+   * leaves the list and every choice, its versions and the documents written from it are kept, a version waiting for
+   * validation is cancelled, it is hidden no more and its name is free again. One of the catalogue is hidden, never removed
+   * (409). PostgreSQL checks again who removes it, and that it is one of the firm.
+   */
+  async remove(id: string): Promise<void> {
+    await this.item(id);
+    if (TEMPLATE_CATALOGUE.some((entry) => entry.id === id)) throw conflict('TEMPLATE_BUILT_IN');
+    await this.database.tx.$executeRaw`SELECT app.remove_template(${id})`;
   }
 
   async detail(actor: StaffActor, id: string): Promise<TemplateDetail> {

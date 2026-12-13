@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { Embleme } from './Embleme';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
+import { Identifiant } from './Identifiant';
 import css from './Sidebar.module.css';
 
 export interface SidebarItem {
@@ -339,7 +340,15 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
         {expanded && (
           <>
             <span className={css.switchText}>
-              <span className={css.caption}>{isAll ? 'Créancier actif' : `SIREN ${sirenText(current.siren)}`}</span>
+              <span className={css.caption}>
+                {isAll ? (
+                  'Créancier actif'
+                ) : (
+                  <>
+                    SIREN <Identifiant value={sirenText(current.siren)} />
+                  </>
+                )}
+              </span>
               <span className={css.switchName}>
                 {companyName(current.name)}
                 <span className={css.hidden}>, changer de créancier</span>
@@ -391,7 +400,11 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
                 </span>
                 <span className={css.optionText}>
                   <span>{companyName(creditor.name)}</span>
-                  {creditor.siren && <span className={css.caption}>SIREN {sirenText(creditor.siren)}</span>}
+                  {creditor.siren && (
+                    <span className={css.caption}>
+                      SIREN <Identifiant value={sirenText(creditor.siren)} />
+                    </span>
+                  )}
                 </span>
                 <span className={css.caption}>{creditor.count}</span>
                 <span className={css.tick}>{creditor.id === creditorId && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}</span>

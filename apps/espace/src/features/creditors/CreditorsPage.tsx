@@ -1,5 +1,5 @@
 import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText } from '@legarec/contracts';
-import { Badge, Chiffre, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
+import { Badge, Chiffre, EtatListe, Identifiant, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -125,7 +125,9 @@ export function CreditorsPage() {
                     {companyName(item.name)}
                   </Link>
                   {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}
-                  <span className={`${layout.muted} ${layout.num}`}>SIREN {sirenText(item.siren)}</span>
+                  <span className={`${layout.muted} ${layout.num}`}>
+                    SIREN <Identifiant value={sirenText(item.siren)} />
+                  </span>
                 </span>
                 <Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />
               </div>
