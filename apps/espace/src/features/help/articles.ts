@@ -471,11 +471,15 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vue d’ensemble : synthèse, contact principal (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
-              'Factures : les factures impayées, avec échéance, retard et montant TTC.',
+              'Factures : les factures impayées, avec échéance, retard et montant TTC (sur un téléphone, une fiche par facture).',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur et le Responsable du recouvrement, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace débiteur, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; « Preuves d’envoi » liste les fichiers qui prouvent un envoi ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Sous les coordonnées, les chiffres du dossier : « Montant dû » ; « Principal · intérêts · frais », le principal en grand et, dessous, les intérêts et les frais ; « Relances envoyées » ; « Score de risque » ; « Prochaine action », avec sa date dessous. Chaque chiffre tient sur sa ligne.',
           },
           {
             kind: 'p',
@@ -493,7 +497,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Pour une entreprise dont la forme juridique est connue, la synthèse de la fiche affiche un score de risque avec les faits qui l’expliquent, par exemple « Élevé · 2 promesses non tenues ». Il est indicatif et n’entraîne aucune décision automatique. Il n’existe ni pour un particulier, ni pour un entrepreneur individuel, ni quand la forme juridique est inconnue, ni pour un dossier clos.',
+            text: 'Pour une entreprise dont la forme juridique est connue, les chiffres de la fiche affichent un score de risque et, dessous, les faits qui l’expliquent, par exemple « Élevé », puis « 2 promesses non tenues ». Il est indicatif et n’entraîne aucune décision automatique. Il n’existe ni pour un particulier, ni pour un entrepreneur individuel, ni quand la forme juridique est inconnue, ni pour un dossier clos.',
           },
           {
             kind: 'list',
