@@ -230,7 +230,7 @@ describe('a registered letter from a case (question 210)', () => {
     expect(text).toContain('Pour le cabinet');
     expect(text).toContain('Service recouvrement');
     expect(text).toMatch(
-      /Détail de la créance N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+,\d{2}\s€/u,
+      /Détail de la créance N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+\.\d{2}\s€/u,
     );
     expect(text).not.toMatch(/carte bancaire|par carte/iu);
     expect(page).toMatch(/18\s600\.00\s€/u);
