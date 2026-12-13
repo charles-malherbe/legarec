@@ -115,6 +115,7 @@
   color: var(--text-3);
 }
 .kpi strong {
+  --chiffre-unite: var(--fs-md);
   font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--text);

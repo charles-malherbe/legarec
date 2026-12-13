@@ -4,6 +4,7 @@ import {
   Badge,
   Bouton,
   Carte,
+  Chiffre,
   Case,
   Champ,
   DepotFichiers,
@@ -172,6 +173,11 @@ export function LibraryPage() {
             <strong>107 % de l’objectif</strong>
           </Jauge>
         </div>
+      </Carte>
+      <Carte title="Chiffre" description="Un chiffre et son unité, plus petite, sur la même ligne">
+        <p>
+          <Chiffre value="18 184 € HT" /> · <Chiffre value="55 %" /> · <Chiffre value="2,18 M€" />
+        </p>
       </Carte>
       <Carte title="HistogrammeMensuel" description="Un montant par mois, le mois et son chiffre écrits sous chaque barre">
         <HistogrammeMensuel

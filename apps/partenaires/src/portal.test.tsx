@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { axeViolations } from '../../../packages/ui/src/testing';
+import { axeViolations, figureText } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, resetPortal, setPartner } from './mocks/handlers';
 
@@ -239,7 +239,7 @@ it('draws its rate of recovery as a gauge and its cases by status as a ring, eac
   openAs('cb');
   const kpis = within(await screen.findByRole('region', { name: 'Indicateurs' }));
   expect(await kpis.findByRole('img', { name: 'Taux de recouvrement : 54 %' })).toBeInTheDocument();
-  expect(kpis.getByText('54 %')).toBeVisible();
+  expect(kpis.getByText(figureText('54 %'))).toBeVisible();
   // Amounts are no rates: a single gauge.
   expect(kpis.getAllByRole('img')).toHaveLength(1);
   expect(

@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
@@ -543,10 +543,10 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
-    expect(screen.getAllByText(/^3 · 1\s500(,00)?\s€$/u).length).toBeGreaterThan(1);
+    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u)).length).toBeGreaterThan(1);
     expect(screen.getByText('67 % tenues sur 30 jours')).toBeVisible();
     expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
-    expect(screen.getByText('67 %')).toBeVisible();
+    expect(screen.getByText(figureText('67 %'))).toBeVisible();
     // The goal is monthly: shown against the 30 days only.
     expect(screen.queryByText(/^objectif/)).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /30 jours/ }));

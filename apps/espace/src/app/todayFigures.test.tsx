@@ -2,6 +2,7 @@ import { monthText, todayInParis } from '@legarec/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { figureText } from '../../../../packages/ui/src/testing';
 import { mockApi, openAs } from '../testing';
 
 mockApi();
@@ -28,7 +29,7 @@ describe('the figures say the period the API counts', () => {
     openAs('cl', '/sms');
     const region = await figures('Indicateurs SMS');
     expect(await region.findByText('Envoyés')).toBeVisible();
-    expect(region.getByText('18 %')).toBeVisible();
+    expect(region.getByText(figureText('18 %'))).toBeVisible();
     expect(region.getAllByText('sur 30 jours')).toHaveLength(3);
     expect(region.getByText('8 numéros sur 30 jours')).toBeVisible();
     expect(region.queryByText(/novembre|automatiques|▲/u)).toBeNull();

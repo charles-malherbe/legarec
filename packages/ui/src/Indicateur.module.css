@@ -29,6 +29,7 @@
   font-weight: 500;
 }
 .value {
+  --chiffre-unite: var(--fs-sm);
   font-size: var(--fs-xl);
   line-height: 1.2;
   font-weight: 700;
@@ -37,7 +38,12 @@
   color: var(--text);
 }
 .value[data-size='lg'] {
+  --chiffre-unite: var(--fs-md);
   font-size: var(--fs-2xl);
+}
+/* A toned figure keeps its colour on its unit. */
+.value:not([data-tone='default']) {
+  --chiffre-couleur: currentColor;
 }
 .skeleton {
   height: 24px;
