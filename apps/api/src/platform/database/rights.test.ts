@@ -492,8 +492,12 @@ describe('numbers', () => {
     expect(await next('worker')).toBe(first + 1);
     for (const name of ['partnerA', 'debtorA', 'anonymous', 'hook', 'public', 'service', 'retention'] as const)
       await expect(next(name), name).rejects.toThrow(/permission denied for function next_number/u);
-    // The Developer handles no case; an account that is not what it claims draws nothing.
-    for (const name of ['developer', 'borrowed'] as const) await expect(next(name), name).rejects.toThrow(/number refused/u);
+    // The Developer handles no case without the administrative delegation; an account that is not what it claims draws nothing.
+    for (const name of ['developer', 'technician', 'borrowed'] as const) await expect(next(name), name).rejects.toThrow(/number refused/u);
+    // Acting with it on a case (question 410), the Developer draws the number of a receipt, and no other.
+    expect((await draw('delegate', 'RECEIPT')).number).toBeGreaterThan(0);
+    await expect(next('delegate')).rejects.toThrow(/number refused/u);
+    for (const name of ['developer', 'technician'] as const) await expect(draw(name, 'RECEIPT'), name).rejects.toThrow(/number refused/u);
     expect(await next('director')).toBe(first + 2);
   });
 

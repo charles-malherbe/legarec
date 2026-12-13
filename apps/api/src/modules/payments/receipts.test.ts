@@ -63,6 +63,51 @@ describe('the PDF of a receipt', () => {
     await expect(rows('UPDATE receipts SET document_id = NULL WHERE case_id = $1', [id])).rejects.toThrow(/never changes/u);
   });
 
+  it('is written for a payment the delegated Developer made final, with his rights, as is the PDF of his plan (question 410)', async () => {
+    // The values of the firm the two PDF print, out of their brackets.
+    for (const [key, value] of [
+      ['firm.cabinet.siren', '732829007'],
+      ['firm.cabinet.address', '10 rue de la Paix, 75002 Paris'],
+      ['firm.cabinet.holder', 'Legarec'],
+      ['firm.cabinet.iban', 'FR76 3000 6000 0112 3456 7890 189'],
+      ['firm.cabinet.bic', 'AGRIFRPP'],
+      ['firm.cabinet.bankName', 'Banque Test'],
+      ['firm.cabinet.chequePayee', 'Legarec'],
+      ['firm.cabinet.chequeAddress', '10 rue de la Paix, 75002 Paris'],
+    ])
+      await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
+        key,
+        value,
+        test.s.director,
+      ]);
+    const [creditor] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Crédit Délégué') RETURNING id");
+    const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('INDIVIDUAL', 'Lucie Garnier') RETURNING id");
+    const [made] = await rows<{ id: string }>(
+      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id) VALUES ('LGR-2026-90002', $1, $2, $3) RETURNING id",
+      [creditor!.id, debtor!.id, test.s.officerA],
+    );
+    await rows(
+      "INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents) VALUES ($1, $2, 'LG-1', '2026-09-01', '2026-10-01', 60000, 60000)",
+      [made!.id, creditor!.id],
+    );
+    const ask = (path: string, body: unknown) => test.call('POST', path, { as: 'developer', body, headers: { 'idempotency-key': randomUUID() } });
+    const paid = { method: 'TRANSFER', amount: 30000, receivedOn: today, label: 'VIR GARNIER', reconciled: true };
+    expect((await ask(`/staff/cases/${made!.id}/payments`, paid)).status).toBe(204);
+    expect((await ask('/staff/payment-plans', { caseId: made!.id, months: 3, method: 'TRANSFER', expected: 30000 })).status).toBe(204);
+    await worker.run();
+    // Run with the rights of the Developer, read again, for the Director: nothing refused.
+    expect(
+      await rows("SELECT name, acting_for::text, done_at IS NOT NULL AS done, failure FROM outbox WHERE queue = 'pdf' AND actor_id = $1 ORDER BY name", [
+        test.s.developer,
+      ]),
+    ).toEqual([
+      { name: 'plan-pdf', acting_for: 'ADMINISTRATIVE', done: true, failure: null },
+      { name: 'receipt-pdf', acting_for: 'ADMINISTRATIVE', done: true, failure: null },
+    ]);
+    expect(await rows('SELECT document_id IS NOT NULL AS written FROM receipts WHERE case_id = $1', [made!.id])).toEqual([{ written: true }]);
+    expect(await rows('SELECT document_id IS NOT NULL AS written FROM payment_plans WHERE case_id = $1', [made!.id])).toEqual([{ written: true }]);
+  });
+
   it('knows a value between brackets', () => {
     for (const text of ['SIREN [SIREN]', '[ADRESSE DU CABINET]', '[HÉBERGEUR : nom, adresse, téléphone]']) expect(PLACEHOLDER.test(text), text).toBe(true);
     for (const text of ['Facture [x]', 'Quittance n° Q-2026-00001']) expect(PLACEHOLDER.test(text), text).toBe(false);
