@@ -69,7 +69,7 @@ export const SERVICE_SECRETS = {
   /** Kept only, used by nothing yet (11/12/2026): the secret of the MCP server of 3CX. */
   TCX_MCP_SECRET: '3CX (serveur MCP)',
   /** The account `legarec-lecture` on the SFTP server of the firm, where 3CX archives the recordings (12/12/2026). */
-  RECORDINGS_SFTP_PASSWORD: '3CX (archives SFTP, lecture)',
+  RECORDINGS_SFTP_PASSWORD: '3CX (SFTP externe, inutile tant que les archives sont sur ce serveur)',
   IA_API_KEY: 'IA',
 } as const;
 export type ServiceSecret = keyof typeof SERVICE_SECRETS;
