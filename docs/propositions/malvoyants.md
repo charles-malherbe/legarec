@@ -91,12 +91,17 @@ En tête du panneau, l'interrupteur **« Mode malvoyant »** applique en un clic
 | Animations | Selon l'appareil, réduites | « Réduites » coupe les animations, quel que soit le réglage de l'appareil. |
 | Thème | Clair, sombre, système | Réglage actuel, inchangé. |
 
-- **Préréglage « Mode malvoyant »** :
-  - texte à 150 % ;
+- **Préréglage « Mode malvoyant »** (redéfini le 13/12/2026 par l'utilisateur : « Clair, 110%, Renforcé, Standard, Très lisible, Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites ») :
+  - thème clair ;
+  - texte à 110 % ;
   - contraste renforcé ;
-  - espacement aéré ;
+  - espacement standard ;
+  - police très lisible ;
   - liens soulignés, focus renforcé, icônes avec libellé ;
-  - messages persistants.
+  - messages persistants ;
+  - animations réduites.
+
+  Jusqu'au 13/12/2026 : texte à 150 %, contraste renforcé, espacement aéré, les trois repères et messages persistants. Le retirer revient à l'affichage standard sans changer le thème.
 
   Un comptage indique s'il a été modifié depuis (« Mode malvoyant · 2 réglages modifiés »).
 - **Réinitialiser** remet les valeurs standard.
@@ -215,7 +220,7 @@ Le 28/11/2026, le cabinet a retenu chaque recommandation (en gras).
 
 1. **Remplacer** la décision du 24/11/2026 (question 25) et la règle « à conserver tel quel » par ce plan : **oui**.
 2. Le bouton « Aa » ouvre le panneau, avec l'interrupteur « Mode malvoyant » en tête. Alternative : « Aa » reste un interrupteur, et le panneau s'ouvre depuis le menu du compte. **Ouvre le panneau.**
-3. Contenu du préréglage « Mode malvoyant » : **texte à 150 %**, ou plus prudent, 125 %.
+3. Contenu du préréglage « Mode malvoyant » : **texte à 150 %**, ou plus prudent, 125 %. Remplacé le 13/12/2026 par le préréglage décrit plus haut (texte à 110 %, thème clair, police très lisible, animations réduites).
 4. Proposer la police « très lisible » (Atkinson Hyperlegible, hébergée localement) : **oui**.
 5. Mode standard : plus aucun texte sous 12 px. Aujourd'hui, 11 px dans l'espace (compteurs des onglets et des boutons, raccourcis clavier, mentions légales). C'est un écart léger à la maquette. **Oui.**
 6. Ordre des lots : **M1, puis M3** (corrige les montants coupés, utile tout de suite), **puis M2, M4, M5**.

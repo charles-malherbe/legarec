@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -47,6 +48,49 @@ it('draws the high contrast without tint nor shadow, and the states in forced co
   expect(styles).toContain(":root[data-contrast='high'][data-theme='dark']");
   const forced = styles.slice(styles.indexOf('@media (forced-colors: active)'));
   for (const rule of ["[aria-current='page']", "[aria-pressed='true']", "[role='switch']", 'Highlight', 'CanvasText']) expect(forced).toContain(rule);
+});
+it('draws « Mode malvoyant » of 13/12/2026 before the page: the former « Aa » and the former preset never adjusted become it', () => {
+  const draw = (kept: Record<string, string>) => {
+    const drawn: Record<string, string> = {};
+    const documentElement = { setAttribute: (name: string, value: string) => void (drawn[name] = value) };
+    runInNewContext(read('./display-early.js'), {
+      document: { documentElement },
+      localStorage: { getItem: (key: string) => kept[key] ?? null },
+      window: { matchMedia: () => ({ matches: false }) },
+    });
+    return drawn;
+  };
+  const preset = {
+    'data-theme': 'light',
+    'data-text-size': '110',
+    'data-contrast': 'enhanced',
+    'data-spacing': 'standard',
+    'data-font': 'legible',
+    'data-underline-links': 'true',
+    'data-strong-focus': 'true',
+    'data-icon-labels': 'true',
+    'data-messages': 'persistent',
+    'data-motion': 'reduced',
+  };
+  const former = {
+    lowVision: true,
+    textSize: 150,
+    contrast: 'enhanced',
+    spacing: 'airy',
+    underlineLinks: true,
+    strongFocus: true,
+    iconLabels: true,
+    messages: 'persistent',
+  };
+  expect(draw({ 'lg-login-a11y': 'true', 'lg-login-dark': 'true' })).toEqual(preset);
+  expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: former }) })).toEqual(preset);
+  // Each one keeps the theme chosen, and a display adjusted since stays as it is.
+  expect(draw({ 'lg-display': JSON.stringify({ theme: 'dark', display: former }) })).toEqual({ ...preset, 'data-theme': 'dark' });
+  expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: { ...former, textSize: 140 } }) })).toMatchObject({
+    'data-text-size': '140',
+    'data-spacing': 'airy',
+  });
+  expect(draw({})).toEqual({ 'data-theme': 'light' });
 });
 it('follows the device before anything is chosen: its dark mode and its demand for contrast', () => {
   const early = read('./display-early.js');
