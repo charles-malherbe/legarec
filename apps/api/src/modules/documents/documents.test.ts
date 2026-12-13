@@ -137,6 +137,7 @@ describe('a file received', () => {
     const failing = {
       read: (wanted: string) => (asked.push('read'), down === 'read' ? Promise.reject(new Error('bucket')) : real.read(wanted)),
       erase: (wanted: string) => (asked.push('erase'), down === 'erase' ? Promise.reject(new Error('bucket')) : real.erase(wanted)),
+      serverOnly: () => real.serverOnly(),
     } as unknown as Storage;
     const jobs = new Database(test.database.url('jobs'));
     const run = () =>
