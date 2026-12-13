@@ -63,20 +63,23 @@ figcaption {
 :root {
   container: page / inline-size;
 }
-:root[data-text-size='125'] {
-  font-size: 125%;
+:root[data-text-size='110'] {
+  font-size: 110%;
+}
+:root[data-text-size='120'] {
+  font-size: 120%;
+}
+:root[data-text-size='130'] {
+  font-size: 130%;
+}
+:root[data-text-size='140'] {
+  font-size: 140%;
 }
 :root[data-text-size='150'] {
   font-size: 150%;
 }
-:root[data-text-size='175'] {
-  font-size: 175%;
-}
-:root[data-text-size='200'] {
-  font-size: 200%;
-}
-/* From 150 %, the menu of the espace widens with its text. */
-:root:is([data-text-size='150'], [data-text-size='175'], [data-text-size='200']) [data-sb-nav][style*='width: 264px'] {
+/* At 150 %, the menu of the espace widens with its text. */
+:root[data-text-size='150'] [data-sb-nav][style*='width: 264px'] {
   width: 19.5rem !important;
 }
 

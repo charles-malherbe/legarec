@@ -82,7 +82,7 @@ En tête du panneau, l'interrupteur **« Mode malvoyant »** applique en un clic
 
 | Réglage | Choix | Effet |
 |---|---|---|
-| Taille du texte | 100 %, 125 %, 150 %, 175 %, 200 % | Tout grossit, texte et commandes. Mise en page adaptée dès 150 % (voir 3.3). S'ajoute à la taille choisie dans le navigateur. |
+| Taille du texte | 100 %, 110 %, 120 %, 130 %, 140 %, 150 % (13/12/2026, au lieu de 100 à 200 % par pas de 25) | Tout grossit, texte et commandes. Mise en page adaptée dès 150 % (voir 3.3). S'ajoute à la taille choisie dans le navigateur. |
 | Contraste | Standard, renforcé, élevé | **Renforcé** : texte d'au moins 7:1 (AAA), plus aucun gris clair, bordures nettes, badges foncés. **Élevé** : noir sur blanc (ou blanc sur noir), sans ombre ni fond teinté. Les états sont donnés par le texte, l'icône et la bordure. |
 | Espacement | Standard, aéré | Interligne 1,8, lettres et mots espacés, paragraphes séparés. Rien n'est coupé. |
 | Police | Roboto, « très lisible » | Atkinson Hyperlegible, conçue pour les personnes malvoyantes (licence libre SIL OFL, hébergée chez nous comme Roboto). Elle différencie les caractères qui se ressemblent (I, l et 1 ; O et 0 ; B et 8) : utile pour les IBAN, SIRET et références. |

@@ -535,8 +535,13 @@ describe('tabs in the address', () => {
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Mon compte' })).getByRole('link', { name: /^Sécurité et connexion/ }));
-    expect(await screen.findByRole('tab', { name: 'Sécurité et connexion' })).toHaveAttribute('aria-selected', 'true');
+    // Only « Mon profil » in the menu since 13/12/2026: Sécurité et connexion, Notifications and Préférences are tabs.
+    const links = within(screen.getByRole('navigation', { name: 'Mon compte' })).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Mon profil']);
+    expect(screen.queryByRole('link', { name: /Tous les réglages d’affichage/ })).toBeNull();
+    await userEvent.click(links[0]!);
+    expect(await screen.findByRole('tab', { name: 'Profil' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Sécurité et connexion' }));
     expect(await screen.findByText('Sessions actives')).toBeVisible();
     // Already on the page: the link still moves to its tab.
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));

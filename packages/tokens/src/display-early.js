@@ -50,6 +50,8 @@
     messages: 'messages',
     motion: 'motion',
   };
+  // 125, 175 and 200 before 13/12/2026: the nearest of 100 to 150 % (textSizeOf in packages/contracts).
+  if (typeof display.textSize === 'number') display.textSize = Math.min(150, Math.max(100, Math.round(display.textSize / 10) * 10));
   for (var key in names) {
     var value = display[key];
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') root.setAttribute('data-' + names[key], String(value));

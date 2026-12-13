@@ -4900,7 +4900,7 @@ export interface operations {
                             display: {
                                 lowVision: boolean;
                                 /** @enum {number} */
-                                textSize: 100 | 125 | 150 | 175 | 200;
+                                textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                 /** @enum {string} */
                                 contrast: "standard" | "enhanced" | "high";
                                 /** @enum {string} */
@@ -4967,7 +4967,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5043,7 +5043,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5163,7 +5163,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5369,7 +5369,7 @@ export interface operations {
                             display: {
                                 lowVision: boolean;
                                 /** @enum {number} */
-                                textSize: 100 | 125 | 150 | 175 | 200;
+                                textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                 /** @enum {string} */
                                 contrast: "standard" | "enhanced" | "high";
                                 /** @enum {string} */
@@ -5428,7 +5428,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5504,7 +5504,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */
@@ -5624,7 +5624,7 @@ export interface operations {
                                 display: {
                                     lowVision: boolean;
                                     /** @enum {number} */
-                                    textSize: 100 | 125 | 150 | 175 | 200;
+                                    textSize: 100 | 110 | 120 | 130 | 140 | 150;
                                     /** @enum {string} */
                                     contrast: "standard" | "enhanced" | "high";
                                     /** @enum {string} */

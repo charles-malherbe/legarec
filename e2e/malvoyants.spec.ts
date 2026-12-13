@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 
 /**
  * Low vision plan, verification (docs/propositions/malvoyants.md, section 5; DECISIONS.md, 04/12/2026). For each
- * screen of scripts/ecrans.json: three conditions (standard, « Mode malvoyant », text at 200 %), two widths (1440 and
+ * screen of scripts/ecrans.json: three conditions (standard, « Mode malvoyant », text at 150 %, the largest size since
+ * 13/12/2026), two widths (1440 and
  * 320 px), four checks (axe WCAG 2.2 AA, and AAA for the contrast in enhanced contrast; no horizontal scroll; no amount
  * nor date cut; the text spacing of WCAG 1.4.12 cutting no amount nor date). Captures in forced colours and with
  * prefers-contrast: more are attached for review. Run with `pnpm malvoyants` (the dev servers of the three portals).
@@ -43,7 +44,7 @@ const CONDITIONS = {
     iconLabels: 'true',
     messages: 'persistent',
   },
-  'texte-200': { ...STANDARD, textSize: '200' },
+  'texte-150': { ...STANDARD, textSize: '150' },
 } as const;
 
 async function apply(page: Page, attributes: Record<string, string>) {

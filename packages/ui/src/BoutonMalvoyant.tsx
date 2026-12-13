@@ -7,13 +7,18 @@ export interface BoutonMalvoyantProps {
   onChange: (next: Affichage) => void;
   /** Class given by the bar that holds it (Topbar, public screens). */
   className?: string;
+  /**
+   * Class of its name written beside the eye, where the bar has room (13/12/2026): the bar decides when it shows.
+   * Without it, the name shows only with « Icônes avec libellé », as for every button with an icon alone.
+   */
+  textClassName?: string;
 }
 
 /**
  * « Mode malvoyant » in the bar itself (11/12/2026): one click applies the preset of the panel « Affichage », one more
  * comes back to the standard display. The same switch as the first line of the panel, without opening it.
  */
-export function BoutonMalvoyant({ value, onChange, className }: BoutonMalvoyantProps) {
+export function BoutonMalvoyant({ value, onChange, className, textClassName }: BoutonMalvoyantProps) {
   const on = value.display.lowVision;
   return (
     <button
@@ -26,7 +31,7 @@ export function BoutonMalvoyant({ value, onChange, className }: BoutonMalvoyantP
       onClick={() => onChange({ theme: value.theme, display: on ? STANDARD_DISPLAY : LOW_VISION_PRESET })}
     >
       <Icone icon="eye" size={18} stroke={1.7} />
-      <span data-icon-label>Mode malvoyant</span>
+      {textClassName ? <span className={textClassName}>Mode malvoyant</span> : <span data-icon-label>Mode malvoyant</span>}
     </button>
   );
 }

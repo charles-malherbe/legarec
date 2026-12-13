@@ -137,8 +137,8 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications ; le bouton en forme d’œil active le [mode malvoyant](/aide/regler-l-affichage).',
-              'Le menu de votre compte mène à Mon profil, Sécurité et connexion, Préférences de notification et Paramètres du cabinet. « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
+              'La cloche affiche les notifications ; le bouton « Mode malvoyant » (un œil, avec son nom sur un écran large) active le [mode malvoyant](/aide/regler-l-affichage).',
+              'Le menu de votre compte mène à Mon profil ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
         ],
@@ -188,7 +188,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',
@@ -271,8 +271,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'En haut de l’écran, le bouton en forme d’œil active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
-              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système, et mène à « Tous les réglages d’affichage ».',
+              'En haut de l’écran, le bouton « Mode malvoyant » (un œil, suivi de son nom quand la barre a la place) active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
+              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
               'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
@@ -288,7 +288,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le bouton en forme d’œil, en haut de l’écran, l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
+            text: 'Le bouton « Mode malvoyant », en haut de l’écran (un œil, avec son nom écrit à côté sur un écran large), l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
           },
           {
             kind: 'p',
@@ -296,7 +296,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dès 150 %, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
           },
         ],
       },
@@ -307,7 +307,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Sous « Réglages détaillés » : taille du texte.',
+              'Sous « Réglages détaillés » : taille du texte, de 100 à 150 % par pas de 10 (100, 110, 120, 130, 140, 150 %).',
               'Contraste.',
               'Espacement.',
               'Police.',
@@ -2089,7 +2089,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) (menu de votre compte, en haut à droite).',
+              'Ouvrez [Mon compte › Sécurité et connexion](/compte?onglet=securite) : votre nom, dans le menu de votre compte en haut à droite, puis l’onglet « Sécurité et connexion ».',
               'Dans « Double authentification », cliquez sur « Utiliser une application ».',
               'Scannez le code QR avec votre application d’authentification, ou saisissez la clé affichée.',
               'Entrez le code à 6 chiffres et cliquez sur « Activer ».',
@@ -2142,7 +2142,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté de l’œil du mode malvoyant. Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
+              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté du bouton « Mode malvoyant ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
               'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage », sous lesquelles l’écran rappelle « Après 5 codes incorrects, la session se ferme. ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe du code à « Déverrouiller », au lien et à « Se déconnecter », puis revient au code. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
@@ -2183,7 +2183,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil, Sécurité et connexion et Préférences de notification ; la section « Affichage » choisit le thème et mène à « Tous les réglages d’affichage ». Paramètres s’ouvre depuis le menu de gauche.',
+            text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : votre nom mène à « Voir mon profil », puis Mon profil ; la section « Affichage » choisit le thème. Sécurité et connexion, Notifications et Préférences sont des onglets de Mon compte. Paramètres s’ouvre depuis le menu de gauche.',
           },
         ],
       },
