@@ -19,7 +19,8 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     expect(screen.getByText('Objet : Dossier LGR-2026-04812 soldé')).toBeVisible();
     expect(screen.getAllByText('Pas encore envoyé')).toHaveLength(TRANSACTIONAL_EMAILS.filter((item) => !item.sent).length);
     // The sender of all but the message of a colleague, said once.
-    expect(screen.getByText(new RegExp(`ils partent de « ${AUTOMATIC_SENDER} »`))).toBeVisible();
+    const readOnly = screen.getByText('En lecture seule').closest('[role="status"]');
+    expect(readOnly?.textContent?.replace(/\s+/gu, ' ')).toContain(`ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse.`);
     expect(screen.getByText(/^De : La boîte e-mail OVH du collaborateur/)).toBeVisible();
     // Nothing to add, import or hide here, even for whoever edits the templates.
     expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();

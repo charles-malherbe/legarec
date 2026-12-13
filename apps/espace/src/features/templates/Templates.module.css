@@ -163,6 +163,7 @@
 }
 .groupHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2h) var(--sp-5);
@@ -181,7 +182,9 @@
   color: var(--marine-text);
 }
 .groupTitle {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--marine-text);
@@ -192,6 +195,14 @@
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+/* Narrow, or a large text: the button of an e-mail goes under its text, which keeps the whole width of the row. */
+.mailRow > .mailText {
+  flex: 1 1 18em;
+}
+/* A long word (an address, « Réinitialisation ») wraps rather than leave the card, whose overflow is hidden. */
+.wraps {
+  overflow-wrap: anywhere;
 }
 /* What the header of a mail client says: who, to whom, about what. */
 .headers {
@@ -209,6 +220,16 @@
   min-width: 0;
   color: var(--text);
   overflow-wrap: anywhere;
+}
+/* Narrow, or a large text: each label above its value, which keeps the whole width (an address is not cut in two). */
+@media (max-width: 639px) {
+  .headers {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .headers dd + dt {
+    margin-top: var(--sp-2);
+  }
 }
 /* The e-mail as a mail client shows it: its own width (600 px at most), scrolled within its frame. */
 .mail {

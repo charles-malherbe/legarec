@@ -49,11 +49,14 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
   return (
     <>
       <div className={css.pad}>
-        <Alerte
-          tone="info"
-          title="En lecture seule"
-          text={`Les e-mails que Legarec envoie seul, avec les textes validés du kit d’e-mails : ils ne se modifient pas ici. Sauf mention contraire, ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse. « Aperçu » montre chacun tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet.`}
-        />
+        <Alerte tone="info" title="En lecture seule">
+          {/* The address is one long word: it may wrap, rather than leave the card (320 px, large text). */}
+          <span>
+            Les e-mails que Legarec envoie seul, avec les textes validés du kit d’e-mails : ils ne se modifient pas ici. Sauf mention contraire, ils partent de
+            « <span className={templates.wraps}>{AUTOMATIC_SENDER}</span> » et n’acceptent pas de réponse. « Aperçu » montre chacun tel qu’il part, avec un
+            dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet.
+          </span>
+        </Alerte>
       </div>
       {TRANSACTIONAL_EMAIL_GROUPS.map((group) => {
         const items = data.items.filter((item) => item.group === group);
@@ -71,9 +74,9 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
             </div>
             <ul className={layout.list}>
               {group === 'DEBTOR' && (
-                <li className={templates.row}>
-                  <span className={`${layout.text} ${layout.grow}`}>
-                    <span className={layout.strong}>Relances par e-mail, niveaux 1 à 3</span>
+                <li className={`${templates.row} ${templates.mailRow}`}>
+                  <span className={`${layout.text} ${layout.grow} ${templates.mailText}`}>
+                    <span className={`${layout.strong} ${templates.wraps}`}>Relances par e-mail, niveaux 1 à 3</span>
                     <span className={layout.hint}>
                       Dans l’onglet « Recouvrement » : « Relance e-mail niveau 1 », « 2 » et « 3 ». Seuls e-mails automatiques qui acceptent une réponse, reçue
                       dans la boîte recouvrement@legarec.fr.
@@ -83,10 +86,10 @@ export function TransactionalEmails({ onReminders }: { onReminders: () => void }
                 </li>
               )}
               {items.map((item) => (
-                <li key={item.id} className={templates.row}>
-                  <span className={`${layout.text} ${layout.grow}`}>
+                <li key={item.id} className={`${templates.row} ${templates.mailRow}`}>
+                  <span className={`${layout.text} ${layout.grow} ${templates.mailText}`}>
                     <span className={layout.inline}>
-                      <span className={layout.strong}>{item.name}</span>
+                      <span className={`${layout.strong} ${templates.wraps}`}>{item.name}</span>
                       {!item.sent && <Badge label="Pas encore envoyé" tone="neutral" />}
                     </span>
                     <span className={layout.hint}>{item.trigger}</span>
