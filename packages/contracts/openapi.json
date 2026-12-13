@@ -20943,6 +20943,28 @@
         "x-access": {
           "portal": "staff"
         }
+      },
+      "delete": {
+        "operationId": "TemplatesController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
       }
     },
     "/staff/templates/{id}/hide": {

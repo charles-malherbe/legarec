@@ -935,7 +935,7 @@ describe('templates', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Valider et publier' }));
     expect(await screen.findByText('Version 5 publiée')).toBeVisible();
   });
-  it('adds a template and opens it to import its text; no template is removed (question 290)', async () => {
+  it('adds a template, opens it to import its text, then removes it; those of the catalogue are hidden only (13/12/2026)', async () => {
     openAs('cl', '/parametres/modeles');
     await userEvent.click(await screen.findByRole('button', { name: '+ Ajouter un modèle' }));
     await userEvent.type(screen.getByRole('textbox', { name: /Nom du modèle/ }), 'Mise en demeure');
@@ -948,8 +948,23 @@ describe('templates', () => {
     expect(screen.getByText(/\[TEXTE DU MODÈLE À IMPORTER\]/)).toBeVisible();
     openAs('cl', '/parametres/modeles');
     expect(await screen.findByRole('link', { name: 'Modifier : Relance après appel' })).toBeVisible();
-    // No button removes a template.
-    expect(screen.queryByRole('button', { name: /^Supprimer/ })).toBeNull();
+    // The firm's own alone are removed: one of the catalogue keeps « Masquer », and the API refuses to remove it.
+    expect(screen.getByRole('button', { name: 'Masquer : Mise en demeure' })).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Supprimer : / }).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Supprimer : Relance après appel',
+    ]);
+    expect((await call('cl', '/templates/demeure', undefined, 'DELETE')).status).toBe(409);
+    const remove = screen.getByRole('button', { name: 'Supprimer : Relance après appel' });
+    expect(await axeViolations(remove.closest('ul')!)).toEqual([]);
+    await userEvent.click(remove);
+    const dialog = await inDialog();
+    expect(dialog.getByText('Conservés')).toBeVisible();
+    expect(await axeViolations(screen.getByRole('alertdialog'))).toEqual([]);
+    await userEvent.click(dialog.getByRole('button', { name: 'Supprimer le modèle' }));
+    expect(await screen.findByText('Modèle supprimé.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Modifier : Relance après appel' })).toBeNull());
+    // Its name is free again.
+    expect((await call('cl', '/templates', { name: 'Relance après appel', kind: 'SMS' })).status).toBe(200);
   });
   it('shows a template in read only, with the merge fields of an example (05/12/2026)', async () => {
     openAs('hb', '/parametres/modeles');
@@ -991,7 +1006,9 @@ describe('templates', () => {
     openAs('hb', '/parametres/modeles');
     await screen.findByRole('link', { name: 'Ouvrir : Mise en demeure' });
     expect(screen.queryByRole('button', { name: '+ Ajouter un modèle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Masquer|Supprimer) : / })).toBeNull();
     expect((await call('hb', '/templates', { name: 'Relance après appel', kind: 'LETTER' })).status).toBe(403);
+    expect((await call('hb', '/templates/perso-000000000001', undefined, 'DELETE')).status).toBe(403);
     openAs('hb', '/parametres/modeles/demeure');
     await screen.findByRole('heading', { name: 'Mise en demeure', level: 1 });
     expect(screen.queryByRole('button', { name: 'Choisir un fichier' })).toBeNull();
