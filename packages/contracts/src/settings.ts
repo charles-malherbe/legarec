@@ -66,10 +66,6 @@ export const SERVICE_SECRETS = {
   COLLECTION_MAILBOX_PASSWORD: 'Boîte recouvrement@ (lecture)',
   TCX_API_CLIENT_ID: '3CX (API Call Control)',
   TCX_API_CLIENT_SECRET: '3CX (API Call Control)',
-  /** Kept only, used by nothing yet (11/12/2026): the secret of the MCP server of 3CX. */
-  TCX_MCP_SECRET: '3CX (serveur MCP)',
-  /** The account `legarec-lecture` on the SFTP server of the firm, where 3CX archives the recordings (12/12/2026). */
-  RECORDINGS_SFTP_PASSWORD: '3CX (SFTP externe, inutile tant que les archives sont sur ce serveur)',
   IA_API_KEY: 'IA',
   /** The verification of the e-mail addresses of the debtors (13/12/2026), sent in the header `X-API-KEY`, never in an address. */
   HUNTER_API_KEY: 'Hunter.io (vérification des e-mails)',

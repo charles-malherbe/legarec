@@ -37,18 +37,3 @@ function bucketKeys(
  */
 export const storageKeys = (vault: Pick<Vault, 'open'>, read: Read): (() => Promise<BucketKeys | null>) =>
   bucketKeys(vault, read, (tx) => tx.$queryRaw<Rows>`SELECT name, id, value_cipher FROM app.storage_keys()`, ['S3_ACCESS_KEY', 'S3_SECRET_KEY']);
-
-/**
- * The password of `legarec-lecture` on the SFTP server of the archives (12/12/2026), read by the team alone, to play a
- * recording: opened here, kept five minutes in memory. `null` while it is not typed.
- */
-export const archivePassword = (vault: Pick<Vault, 'open'>, read: Read): (() => Promise<string | null>) => {
-  let known: { password: string | null; until: number } | undefined;
-  return async () => {
-    if (known && known.until > Date.now()) return known.password;
-    const [row] = await read((tx) => tx.$queryRaw<{ id: string | null; value_cipher: Uint8Array | null }[]>`SELECT * FROM app.recordings_sftp_password()`);
-    const password = row?.id && row.value_cipher ? vault.open(row.id, row.value_cipher) : null;
-    known = { password, until: Date.now() + (password ? KEPT_MS : ABSENT_KEPT_MS) };
-    return password;
-  };
-};
