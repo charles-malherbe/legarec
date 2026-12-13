@@ -78,6 +78,54 @@ describe('case access', () => {
   });
 });
 
+describe('the payments of the delegated Developer (question 410, 13/12/2026)', () => {
+  const cheque = { method: 'CHEQUE', amount: 25000, chequeNumber: '7654321', bank: 'Banque test', receivedOn: '2026-11-24', depositedOn: null };
+  it('records and cashes a payment on a case of an officer, for the Director, as the other actions of the case', async () => {
+    openAs('dev', '/debiteurs/helio');
+    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
+    // The actions of the case, as the manager has them: the plan and the payment among them.
+    expect(await screen.findByRole('link', { name: 'Proposer un échéancier' })).toHaveAttribute('href', '/echeanciers?dossier=helio');
+    expect(screen.getByRole('button', { name: 'Envoyer une relance' })).toBeVisible();
+    expect(screen.queryByText('Lecture seule')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer un paiement' }));
+    await userEvent.type(screen.getByLabelText(/Montant/), '250');
+    await userEvent.type(screen.getByLabelText(/Numéro du chèque/), '7654321');
+    await userEvent.type(screen.getByLabelText(/Banque/), 'Banque test');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
+    await confirmWith('Enregistrer le paiement');
+    expect(await screen.findByText('Paiement enregistré.')).toBeVisible();
+    // His name in the history, and the Director's for whom he acted.
+    const entry = (await screen.findByText('Paiement enregistré', { selector: 'strong' })).closest('li')!;
+    expect(entry).toHaveTextContent('Nora PETIT · pour le compte de Marie DUBREUIL');
+    await userEvent.click(screen.getByRole('tab', { name: /Factures/ }));
+    const row = (await screen.findByText('7654321 · Banque test')).closest('tr')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Encaissé' }));
+    await confirmWith('Confirmer');
+    expect(await screen.findByText('Paiement définitif, quittance générée.')).toBeVisible();
+  });
+  it('offers them on a case of the manager too, never on a case of a Director nor without the delegation', async () => {
+    const first = openAs('dev', '/debiteurs/demo');
+    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Enregistrer un paiement' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Proposer un échéancier' })).toBeVisible();
+    first.unmount();
+    // A case of a Director: refused, without any action; the simulation answers as the API.
+    openAs('dev', '/debiteurs/lagarde');
+    expect(await screen.findByRole('heading', { name: 'Accès réservé' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Enregistrer un paiement' })).toBeNull();
+    expect((await call('dev', '/cases/lagarde/payments', cheque)).status).toBe(404);
+    expect((await call('dev', '/payment-plans', { caseId: 'lagarde', months: 3, method: 'TRANSFER', expected: 1190000 })).status).toBe(404);
+    // Without the administrative delegation, nothing.
+    state.delegations = ALL_DELEGATIONS.filter((slot) => slot !== 'developer/administrative');
+    try {
+      expect((await call('dev', '/cases/helio/payments', cheque)).status).toBe(403);
+      expect((await call('dev', '/payment-plans', { caseId: 'helio', months: 3, method: 'TRANSFER', expected: 3675000 })).status).toBe(403);
+    } finally {
+      state.delegations = [...ALL_DELEGATIONS];
+    }
+  });
+});
+
 describe('case list', () => {
   it('confirms a litigation transfer with its reason and summary', async () => {
     // Group actions are the Director's (06/12/2026), on the cases they hold.

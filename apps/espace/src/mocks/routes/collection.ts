@@ -3,6 +3,8 @@ import {
   agendaCalendar,
   CALENDAR_TYPE,
   calendarFileName,
+  canActOnCase,
+  canReadCase,
   PLAN_CONSENT,
   contactHours,
   LITIGATION_STAGES,
@@ -32,6 +34,14 @@ const reads = (session: Session, officerId: string | null) =>
     ? officerId === null || officerId === session.userId || OFFICERS[officerId]?.role === 'CLAIMS_OFFICER'
     : officerId === session.userId);
 const acts = (session: Session, officerId: string | null) => (session.role === 'DIRECTOR' ? officerId === session.userId : reads(session, officerId));
+/**
+ * The plans follow the rule of the cases themselves, as the API does (`app.can_act_on_case`): the Developer under the
+ * administrative delegation reads and acts on those of the manager's reach for the Director, never on a case of a Director
+ * (question 410, 13/12/2026).
+ */
+const ownedBy = (officerId: string | null) => ({ officerId, officerRole: officerId ? (OFFICERS[officerId]?.role ?? 'CLAIMS_OFFICER') : null });
+const readsPlan = (session: Session, officerId: string | null) => canReadCase(session, ownedBy(officerId));
+const actsOnPlan = (session: Session, officerId: string | null) => canActOnCase(session, ownedBy(officerId));
 /** Index of the closed stage, last of the litigation stages. */
 const CLOSED = LITIGATION_STAGES.findIndex((stage) => stage.code === 'CLOSED');
 
@@ -581,11 +591,11 @@ export const collectionHandlers = [
   http.get(
     '/api/payment-plans',
     guarded(readsCases, (_info, session) => {
-      const visible = plans.filter((plan) => reads(session, plan.officerId));
+      const visible = plans.filter((plan) => readsPlan(session, plan.officerId));
       const manager = session.role === 'COLLECTION_MANAGER';
       const { role } = session;
       return HttpResponse.json({
-        plans: visible.map(({ officerId, ...plan }) => ({ ...plan, canAct: acts(session, officerId) })),
+        plans: visible.map(({ officerId, ...plan }) => ({ ...plan, canAct: actsOnPlan(session, officerId) })),
         requests: role === 'CLAIMS_OFFICER' ? [] : requests,
         canValidate: manager,
         thresholdMonths: 6,
@@ -606,7 +616,7 @@ export const collectionHandlers = [
   http.get(
     '/api/payment-plans/:id/signature',
     guarded<Info>(readsCases, ({ params }, session) => {
-      const plan = plans.find((entry) => entry.id === params.id && reads(session, entry.officerId));
+      const plan = plans.find((entry) => entry.id === params.id && readsPlan(session, entry.officerId));
       if (!plan?.signature) return notFound();
       return HttpResponse.json({
         planId: plan.id,
@@ -695,9 +705,9 @@ export const collectionHandlers = [
     '/api/payment-plans/:id/reminder',
     guarded<Info>(readsCases, async ({ params, request }, session) => {
       // As the API: the plan of a case one does not read does not exist; one read without acting on it is refused.
-      const plan = plans.find((item) => item.id === params.id && reads(session, item.officerId));
+      const plan = plans.find((item) => item.id === params.id && readsPlan(session, item.officerId));
       if (!plan) return notFound();
-      if (!acts(session, plan.officerId)) return forbidden();
+      if (!actsOnPlan(session, plan.officerId)) return forbidden();
       // As the API (question 221): the next installment of a running plan, as the colleague confirmed it.
       const body = (await request.json()) as { number?: number; amount?: number };
       const due = running(plan) ? plan.installments.find((item) => item.state === 'UPCOMING') : undefined;

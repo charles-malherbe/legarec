@@ -74,6 +74,24 @@ describe('payment plans', () => {
     expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
   });
+  it('lets the delegated Developer act on the plans for the Director, but not validate them (question 410, 13/12/2026)', async () => {
+    openAs('dev', '/echeanciers');
+    expect(await screen.findByText('Pour le compte du Directeur')).toBeVisible();
+    // The validation of a long plan stays the Responsable's (question 86).
+    expect(await screen.findAllByText('En attente du Responsable')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /^Valider/ })).toBeNull();
+    expect((await call('dev', '/payment-plans/requests/q1', { decision: 'APPROVED', version: 1 }, 'PUT')).status).toBe(403);
+    // The actions of a plan, as the manager has them.
+    expect(await screen.findByRole('button', { name: 'Modifier le plan' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer un rappel' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer le rappel' }));
+    expect(await screen.findByText(/Rappel de l’échéance envoyé à .+ par e-mail\./)).toBeVisible();
+    // A plan proposed from the simulator, on a case of an officer.
+    await userEvent.click(screen.getByRole('button', { name: /Nouvel échéancier/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer au débiteur' }));
+    expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\./)).toBeVisible();
+  });
 });
 
 describe('the reminder of an installment, refused as the API (question 221)', () => {

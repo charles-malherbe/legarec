@@ -552,6 +552,8 @@ const log = (
     tone,
   });
 };
+/** As the API (`app.on_behalf_of()`): the delegated Developer acts on a case for the Director, whose name the history keeps. */
+const forDirector = (session: Session) => (session.role === 'DEVELOPER' ? session.directorName : null);
 
 /** The status a sheet « Litige » of the page Appels took a case from, until its « Annuler » (`calls.status_before_dispute`). */
 const disputedByCall = new Map<string, Pick<Stored, 'status' | 'statusLabel' | 'group'>>();
@@ -1924,7 +1926,7 @@ export const caseHandlers = [
           version: 1,
         },
       ];
-      log(item.id, session, 'Paiement enregistré', body.method === 'CHEQUE' ? 'Chèque' : 'Virement', 'success');
+      log(item.id, session, 'Paiement enregistré', body.method === 'CHEQUE' ? 'Chèque' : 'Virement', 'success', forDirector(session));
       return done();
     }),
   ),
@@ -1935,7 +1937,14 @@ export const caseHandlers = [
       payments[item.id] = detailOf(item, session).payments.map((entry) =>
         entry.id === params.paymentId ? { ...entry, status, receiptId: status === 'BOUNCED' ? null : `q-${entry.id}`, version: entry.version + 1 } : entry,
       );
-      log(item.id, session, status === 'BOUNCED' ? 'Chèque impayé' : 'Paiement définitif, quittance générée', '', status === 'BOUNCED' ? 'danger' : 'success');
+      log(
+        item.id,
+        session,
+        status === 'BOUNCED' ? 'Chèque impayé' : 'Paiement définitif, quittance générée',
+        '',
+        status === 'BOUNCED' ? 'danger' : 'success',
+        forDirector(session),
+      );
       return done();
     }),
   ),

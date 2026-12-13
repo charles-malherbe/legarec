@@ -1126,6 +1126,31 @@ export const ACCOUNT_PARITY: Parity[] = [
     status: 422,
     answer: refused('INVALID'),
   },
+  // The delegated Developer, as the manager on the cases he acts on for the Director, never on a case of a Director (question
+  // 410, 13/12/2026).
+  { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfManager}', status: 200, answer: planSimulation },
+  { as: 'developer', request: 'GET /payment-plans/simulation/{caseOfDirector}', status: 404, answer: code('NOT_FOUND') },
+  {
+    as: 'developer',
+    request: 'POST /payment-plans',
+    body: { caseId: '{caseOfDirector}', months: 3, method: 'TRANSFER', expected: 100 },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'developer',
+    request: 'POST /cases/{caseOfDirector}/payments',
+    body: { method: 'TRANSFER', amount: 100, receivedOn: '2026-11-02', label: 'VIR', reconciled: false },
+    status: 404,
+    answer: code('NOT_FOUND'),
+  },
+  {
+    as: 'developer',
+    request: 'POST /cases/{caseOfManager}/payments',
+    body: { method: 'CHEQUE', amount: 100, chequeNumber: '12', bank: 'B', receivedOn: '2026-11-02', depositedOn: null },
+    status: 422,
+    answer: refused('INVALID'),
+  },
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /interest-rates', status: 200, answer: interestRates })),
   {
     as: 'officer',

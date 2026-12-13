@@ -1087,10 +1087,17 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Action', 'Rôles'],
             rows: [
-              ['Proposer un échéancier', 'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers'],
+              [
+                'Proposer un échéancier',
+                'Gestionnaire de créances, Responsable du recouvrement, Directeur sur ses dossiers, Développeur avec la délégation administrative (pour le compte du Directeur)',
+              ],
               ['Valider un échéancier au-delà de la durée maximale', 'Responsable du recouvrement (le Directeur sur ses dossiers), puis le créancier'],
               ['Demander un échéancier', 'Le débiteur, depuis son espace de paiement'],
             ],
+          },
+          {
+            kind: 'note',
+            text: 'Le Développeur titulaire de la délégation administrative propose, modifie et rappelle les échéanciers des dossiers qu’il traite comme le Responsable (dossiers sans gestionnaire, des gestionnaires et du Responsable), jamais ceux d’un Directeur. Il agit pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Au-delà de la durée maximale, son plan part en validation chez le Responsable du recouvrement, seul à le valider.',
           },
         ],
       },
@@ -1196,14 +1203,14 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '12/12/2026',
+    updated: '13/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
     category: 'payments',
     title: 'Enregistrer un paiement et le rapprocher',
     summary: 'Chèque ou virement : de la réception à la quittance.',
-    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
+    audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers, Développeur avec la délégation administrative',
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
     sections: [
       {
@@ -1220,6 +1227,10 @@ export const ARTICLES: Article[] = [
             ],
           },
           { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
+          {
+            kind: 'p',
+            text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur titulaire de la délégation administrative sur les dossiers qu’il traite comme le Responsable, jamais ceux d’un Directeur. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
+          },
         ],
       },
       {
@@ -1247,7 +1258,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement'],
-    updated: UPDATED,
+    updated: '13/12/2026',
   },
   {
     slug: 'lien-de-paiement',
