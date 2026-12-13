@@ -1,5 +1,6 @@
 import {
   CREDITOR_REQUEST_TOPICS,
+  SCENARIO_LABELS,
   callDisputeRequest,
   type CallDisputeReason,
   creditorRequestBody,
@@ -44,6 +45,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { csvFile, done, forbidden, guarded, notFound, readsCases } from '../http';
 import { creditorFacts } from './creditorFacts';
+import { documentCountOf } from './documents';
 import { addGdprRequest, contactCap, relancesText, serviceReady } from './settings';
 import { mayHoldCases } from './steering';
 import { noteRecentCase } from '../state';
@@ -630,9 +632,10 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   exchanges: [],
   payments: payments[item.id] ?? [],
   proofs: [],
-  documentCount: 0,
+  documentCount: documentCountOf(item.id),
   mandate: { sector: '', terms: creditorFacts.mandateOf(item.creditorId)?.terms ?? [] },
   otherClaims: [],
+  scenarioName: SCENARIO_LABELS.BUSINESS,
   scenario: [],
   firstLetter: firstLetters.get(item.id) ?? null,
   contactLimit: null,
@@ -981,8 +984,8 @@ function detailOf(item: Stored, session: Session): CaseDetail {
           },
         ]
       : [],
-    // As « Documents » lists them.
-    documentCount: isDemo ? 3 : 0,
+    // As « Documents » lists them, files dropped there included (13/12/2026).
+    documentCount: documentCountOf(item.id),
     mandate: {
       sector: 'Négoce de matériaux BTP',
       terms: [
@@ -993,6 +996,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       ],
     },
     otherClaims: isDemo ? [{ creditor: 'Énergies Rhône', invoices: 1, amount: 324000 }] : [],
+    scenarioName: SCENARIO_LABELS.BUSINESS,
     scenario: [
       { label: 'Rappel amiable (e-mail)', when: 'J+7 · envoyé', state: 'DONE' },
       { label: 'Relance ferme (e-mail)', when: 'J+30 · envoyé', state: 'DONE' },

@@ -13,6 +13,8 @@ import {
   Icone,
   Indicateur,
   Interrupteur,
+  Jauge,
+  ListeBarres,
   Marque,
   Onglets,
   PageHeader,
@@ -20,6 +22,7 @@ import {
   PiedDePage,
   Progression,
   Reglage,
+  Repartition,
   Statut,
   SuggestionIA,
   Tableau,
@@ -158,6 +161,39 @@ export function LibraryPage() {
       </div>
       <Carte title="Progression">
         <Progression value={62} label="Objectif" showValue />
+      </Carte>
+      <Carte title="Jauge" description="Un taux ou un objectif, son chiffre écrit à côté ; au-delà de l’objectif, un trait or le marque">
+        <div className={layout.inline}>
+          <Jauge value={54} label="Taux de recouvrement : 54 %">
+            <strong>54 %</strong>
+          </Jauge>
+          <Jauge value={107} max={107} target={100} label="Objectif mensuel atteint à 107 %">
+            <strong>107 % de l’objectif</strong>
+          </Jauge>
+        </div>
+      </Carte>
+      <Carte title="ListeBarres" description="Des valeurs nommées, chaque valeur écrite au bout de sa barre">
+        <ListeBarres
+          label="Encours par ancienneté"
+          data={[
+            { name: 'Non échu', value: 488_130 },
+            { name: '0 – 30 jours', value: 384_130 },
+            { name: '31 – 60 jours', value: 205_530 },
+            { name: 'Plus de 90 jours', value: 91_160 },
+          ]}
+          valueFormatter={(value) => `${value.toLocaleString('fr-FR')} €`}
+        />
+      </Carte>
+      <Carte title="Repartition" description="Les parts d’un tout, chaque chiffre écrit dans la légende">
+        <Repartition
+          label="Dossiers par statut"
+          data={[
+            { name: 'En relance', value: 31, color: 'var(--info)' },
+            { name: 'Échéancier', value: 9, color: 'var(--warning)' },
+            { name: 'Contentieux', value: 4, color: 'var(--danger)' },
+            { name: 'Soldé', value: 12, color: 'var(--success)' },
+          ]}
+        />
       </Carte>
       <Alerte tone="info" title="Information" text="Un message d’information." />
       <Alerte tone="success" text="Un message de réussite." />

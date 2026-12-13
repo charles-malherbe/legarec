@@ -80,5 +80,9 @@
   "NewCase": {
     "app": "espace",
     "route": "/debiteurs/nouveau"
+  },
+  "CaseDocuments": {
+    "app": "espace",
+    "route": "/debiteurs/demo?onglet=documents"
   }
 }

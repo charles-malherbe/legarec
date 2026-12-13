@@ -23,6 +23,7 @@ import { lateDays } from './late';
 import { currentOf, dayText, percent, stateOf, termsOf } from './mandates';
 import { SettingValues } from '../settings/values';
 import { Vault } from '../vault/vault';
+import { ScenariosService } from '../reminders/scenarios.service';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
 type Identity = NewCreditor['identity'];
@@ -68,6 +69,7 @@ export class CreditorsService {
     @Inject(Database) private readonly database: Database,
     @Inject(Vault) private readonly vault: Vault,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(ScenariosService) private readonly scenarios: ScenariosService,
   ) {}
 
   async list(): Promise<CreditorListItem[]> {
@@ -248,7 +250,8 @@ export class CreditorsService {
     const id = randomUUID();
     await tx.creditor.create({ data: { id, siren, ...columns(body.identity), updatedBy: actor.userId }, select: { id: true } });
     await this.writeContacts(tx, id, body.contacts);
-    await tx.mandate.create({ data: { creditorId: id, ...mandateColumns(body.mandate), createdBy: actor.userId }, select: { id: true } });
+    const scenario = await this.scenarios.choice(body.mandate);
+    await tx.mandate.create({ data: { creditorId: id, ...mandateColumns(body.mandate), ...scenario, createdBy: actor.userId }, select: { id: true } });
     await this.audit.log({ action: 'CREDITOR_CREATED', entity: { type: 'creditor', id } });
     return { id };
   }
@@ -287,8 +290,10 @@ export class CreditorsService {
     // A mandate that ended before is not extended by its amendment.
     const end = dayBefore(mandate.startsOn);
     if (last.endsOn === null || last.endsOn > end) await tx.mandate.update({ where: { id: last.id }, data: { endsOn: end }, select: { id: true } });
+    // A scenario of the firm hidden since: kept by the amendment of a mandate that followed it.
+    const scenario = await this.scenarios.choice(mandate, last.scenarioId);
     const { id: added } = await tx.mandate.create({
-      data: { creditorId: id, amendsId: last.id, ...mandateColumns(mandate), createdBy: actor.userId },
+      data: { creditorId: id, amendsId: last.id, ...mandateColumns(mandate), ...scenario, createdBy: actor.userId },
       select: { id: true },
     });
     await this.audit.log({ action: 'MANDATE_AMENDED', entity: { type: 'mandate', id: added } });
@@ -536,6 +541,7 @@ function versionOf(mandate: MandateRow): MandateVersion {
     fixedIndemnity: mandate.fixedIndemnity,
     reportingDay: mandate.reportingDay,
     scenario: mandate.scenario,
+    scenarioId: mandate.scenarioId,
     state: stateOf(mandate),
     hasContract: false,
   };

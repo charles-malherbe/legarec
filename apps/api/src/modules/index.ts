@@ -60,6 +60,8 @@ import { LetterEventsService } from './reminders/letter-events.service';
 import { SmsRepliesService } from './sms/sms-replies.service';
 import { ResendEventsService } from './reminders/resend-events.service';
 import { RemindersService } from './reminders/reminders.service';
+import { ScenariosController } from './reminders/scenarios.controller';
+import { ScenariosService } from './reminders/scenarios.service';
 import { ComposeController } from './reminders/compose.controller';
 import { ComposeService } from './reminders/compose.service';
 import { MessageCaps } from './reminders/message-caps';
@@ -109,6 +111,7 @@ export const controllers: Type[] = [
   AiController,
   AiJournalController,
   RemindersController,
+  ScenariosController,
   UncertainSendingsController,
   ComposeController,
   HooksController,
@@ -178,6 +181,7 @@ export const providers: Provider[] = [
   CallCampaigns,
   NotificationsService,
   RemindersService,
+  ScenariosService,
   SendingsService,
   MessageCaps,
   ComposeService,

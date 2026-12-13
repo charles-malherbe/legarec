@@ -158,13 +158,22 @@ function CaseView({ data }: { data: CaseDetail }) {
                   />
                 )}
               </span>
+              {/* Each fact stays whole on its line (13/12/2026): a SIRET or a name is never cut in two when the line breaks. */}
               <p className={layout.body}>
-                Créancier :{' '}
-                <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
-                  {creditorName}
-                </Link>{' '}
-                · {data.identifier} · {data.reference}
-                {data.creditorRef && ` · Réf. créancier ${data.creditorRef}`} · Gestionnaire : {officerName ?? 'à attribuer'}
+                <span className={layout.piece}>
+                  Créancier :{' '}
+                  <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
+                    {creditorName}
+                  </Link>{' '}
+                  ·
+                </span>{' '}
+                <span className={layout.piece}>{data.identifier} ·</span> <span className={layout.piece}>{data.reference} ·</span>{' '}
+                {data.creditorRef && (
+                  <>
+                    <span className={layout.piece}>Réf. créancier {data.creditorRef} ·</span>{' '}
+                  </>
+                )}
+                <span className={layout.piece}>Gestionnaire : {officerName ?? 'à attribuer'}</span>
               </p>
             </div>
           </div>
@@ -213,7 +222,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           {/* Marked as wrong by the application after Resend (question 224): no reminder leaves for it any more. */}
           {data.invalidEmails.map((contact) => (
             <span key={contact.id} className={layout.inline}>
-              <span>{emailText(contact.value)}</span>
+              <span className={layout.muted}>{emailText(contact.value)}</span>
               <Statut label="Adresse invalide" tone="danger" />
               <span className={layout.muted}>· {contact.note}</span>
             </span>
@@ -227,8 +236,12 @@ function CaseView({ data }: { data: CaseDetail }) {
           </div>
           <div>
             <dt>Principal · intérêts · frais</dt>
+            {/* The principal in large, the interest and the fees under it (13/12/2026): three amounts no longer wrap. */}
             <dd>
-              {formatCents(data.principal)} · {formatCents(data.interest)} · {formatCents(data.fees)}
+              {formatCents(data.principal)}
+              <span className={layout.hint}>
+                intérêts {formatCents(data.interest)} · frais {formatCents(data.fees)}
+              </span>
             </dd>
           </div>
           <div>
@@ -242,13 +255,16 @@ function CaseView({ data }: { data: CaseDetail }) {
               <dt>Score de risque</dt>
               <dd>
                 <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
-                <span className={layout.hint}> · {data.risk.reason}. Indicatif, aucune décision automatique</span>
+                <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
               </dd>
             </div>
           )}
           <div>
             <dt>Prochaine action</dt>
-            <dd>{data.nextDate === '—' ? data.nextAction : `${data.nextAction} · ${data.nextDate}`}</dd>
+            <dd>
+              {data.nextAction}
+              {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
+            </dd>
           </div>
         </dl>
         <div className={layout.tabs}>
@@ -294,6 +310,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                 caption="Factures impayées"
                 hideCaption
                 bordered={false}
+                narrowCards
                 rows={data.invoices}
                 rowId={(row) => row.number}
                 columns={[
@@ -457,7 +474,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               )}
             </div>
           </Carte>
-          <Carte title="Scénario de relance">
+          <Carte title="Scénario de relance" description={data.scenarioName}>
             <ol className={`${layout.list} ${layout.stack}`}>
               {data.scenario.map((step, index) => (
                 <li key={step.label} style={{ padding: 0, border: 0 }}>
@@ -471,10 +488,15 @@ function CaseView({ data }: { data: CaseDetail }) {
                 </li>
               ))}
             </ol>
-            {data.firstLetter && (
+            {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
+            {data.firstLetter ? (
               <p className={layout.hint}>
                 Premier courrier : {data.firstLetter.reference} du {formatDate(data.firstLetter.date)}, rappelé dans chaque relance.
               </p>
+            ) : (
+              data.scenario.length > 0 && (
+                <p className={layout.hint}>Aucune relance ne part avant le premier courrier du dossier, toujours une lettre recommandée.</p>
+              )
             )}
           </Carte>
           {data.canAct && <AccessCodeCard caseId={data.id} />}

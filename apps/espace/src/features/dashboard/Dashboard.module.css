@@ -179,15 +179,15 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--sp-2);
 }
-.chartHead > div,
+.chartHead > div:first-child,
 .card[data-padded] > div:first-child {
   display: flex;
   gap: var(--sp-0h);
 }
-.chartHead > div,
+.chartHead > div:first-child,
 .card[data-padded] > div:first-child:not(.chartHead) {
   flex-direction: column;
 }
@@ -245,64 +245,6 @@
   color: var(--warning-fg);
   background: var(--surface);
 }
-.stack {
-  display: flex;
-  height: 14px;
-  border-radius: var(--r-full);
-  overflow: hidden;
-  gap: var(--sp-0h);
-}
-.stack > span {
-  display: block;
-}
-.aging {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.aging li {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2h);
-  padding: var(--sp-2) 0;
-  border-top: 1px solid var(--surface-3);
-  font-variant-numeric: tabular-nums;
-}
-.agingLabel {
-  flex: 1;
-  color: var(--text-2);
-}
-.percent {
-  width: 44px;
-  text-align: right;
-  font-size: var(--fs-sm);
-  color: var(--text-3);
-}
-.aging strong {
-  width: 96px;
-  text-align: right;
-  font-weight: 600;
-}
-.swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--r-xs);
-}
-[data-rank='0'] {
-  background: var(--data-1);
-}
-[data-rank='1'] {
-  background: var(--data-2);
-}
-[data-rank='2'] {
-  background: var(--data-3);
-}
-[data-rank='3'] {
-  background: var(--marine);
-}
-[data-rank='4'] {
-  background: var(--nuit);
-}
 .debtor {
   display: flex;
   align-items: center;
@@ -348,7 +290,6 @@
 .card[data-grow='1b'] {
   flex: 1 1 360px;
 }
-.aging li,
 .amount {
   font-size: var(--fs-base);
 }

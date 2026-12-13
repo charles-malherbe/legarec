@@ -251,6 +251,16 @@
   font: inherit;
   font-size: var(--fs-base);
 }
+/* One frame on focus, as the other search fields (13/12/2026). */
+:root:not([data-strong-focus='true'], [data-a11y='malvoyant']) .search:focus-visible {
+  outline-color: var(--marine-text);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--marine-text) 16%, transparent);
+}
+/* The focus of an option stays inside it, over neither its neighbour nor the separator. */
+.option:focus-visible {
+  outline-offset: -3px;
+}
 .none {
   margin: 0;
   padding: var(--sp-2);

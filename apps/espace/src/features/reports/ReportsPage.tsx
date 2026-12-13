@@ -9,11 +9,11 @@ import {
   shellData,
   writesCreditorReports,
 } from '@legarec/contracts';
-import { Bouton, Carte, Case, Champ, EtatListe, Interrupteur, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import { Bouton, Carte, Case, Champ, EtatListe, Interrupteur, Onglets, PageHeader, Progression, Tableau, Toolbar, useConfirm, useToast } from '@legarec/ui';
 import { BarChart } from '@mantine/charts';
 import '@mantine/charts/styles.css';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
 import { api } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -23,6 +23,7 @@ import { useReportPdf } from '../billing/billingPdf';
 import { ReportComment } from './ReportComment';
 import { CreditorReport } from './CreditorReport';
 import { TeamPerformance } from './TeamPerformance';
+import { TeamPage } from '../team/TeamPage';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { z } from 'zod';
@@ -32,11 +33,39 @@ const PERIODS = [
   ['quarter', 'Trimestre'],
   ['year', 'Année'],
 ] as const;
-/** The period in the address (`?onglet=`), as the tabs of the other pages: a reload or a shared link keeps it. */
+/** The period in the address (`?periode=`, since `?onglet=` names the section): a reload or a shared link keeps it. */
 const PERIOD_SLUGS = { month: 'mois', quarter: 'trimestre', year: 'annee' } as const;
 const OUTCOME = { success: 'success', teal: 'teal', warning: 'warning', neutral: 'neutral', danger: 'danger' } as const;
 
+/** The two sections of « Rapports » (13/12/2026: the page « Équipe » merged into it), in `?onglet=`. */
+const SECTION_SLUGS = { recovery: 'recouvrement', team: 'equipe' } as const;
+const SECTIONS = [
+  ['recovery', 'Recouvrement'],
+  ['team', 'Équipe'],
+] as const;
+
+/**
+ * « Rapports », merged with « Équipe » at the user's request (13/12/2026): « Recouvrement » (the figures of the portfolio,
+ * the comment, the report to a creditor, the scheduled reports) and « Équipe » (the activity of the managers, the calls,
+ * the accounts). Each role keeps what it read before: the Gestionnaire, no team; the Developer, who reads no report,
+ * keeps his own entry « Équipe » (`/equipe`, the accounts only). The API checks each answer again.
+ */
 export function ReportsPage() {
+  const user = useCurrentUser();
+  const [asked, setSection] = useTabParam(SECTION_SLUGS, 'recovery');
+  const team = user.role !== 'CLAIMS_OFFICER';
+  const section = team ? asked : 'recovery';
+  const sections = team ? (
+    <Onglets
+      variant="underline"
+      label="Sections des rapports"
+      items={SECTIONS.map(([id, label]) => ({ label, selected: id === section, pick: () => setSection(id) }))}
+    />
+  ) : undefined;
+  return section === 'team' ? <TeamPage sections={sections} /> : <RecoveryReports sections={sections} />;
+}
+
+function RecoveryReports({ sections }: { sections?: ReactNode }) {
   const scope = useCreditorScope();
   const user = useCurrentUser();
   const change = useChange();
@@ -44,7 +73,7 @@ export function ReportsPage() {
   const { data, isPending, error, refetch } = useApi(reportsData, `/reports?creditor=${scope.id}`);
   // Already read by the shell: the name of the creditor that is picked.
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
-  const [period, setPeriod] = useTabParam(PERIOD_SLUGS, 'year');
+  const [period, setPeriod] = useTabParam(PERIOD_SLUGS, 'year', 'periode');
   const current = data?.periods[period];
   const { exporting, exportFile } = useExport();
   const report = useReportPdf();
@@ -80,6 +109,7 @@ export function ReportsPage() {
           { label: 'Générer le PDF', primary: true, kbd: 'N', loading: report.pending, onPress: () => void report.fetchReport(scope.id, period) },
         ]}
       />
+      {sections}
       <Toolbar
         label="Période et créancier"
         tabsLabel="Période"

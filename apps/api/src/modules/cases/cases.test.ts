@@ -1423,3 +1423,37 @@ describe('the score of risk (questions 102 and 360)', () => {
     for (const { id } of [individual, soleTrader, unknown]) expect((await detail('manager', id)).risk).toBeNull();
   });
 });
+
+describe('the scenario of a new case (13/12/2026)', () => {
+  const scenario = async (name: string, hidden = false) =>
+    (
+      await rows<{ id: string }>("INSERT INTO reminder_scenarios (audience, name, steps, hidden) VALUES ('CONSUMER', $1, $2::jsonb, $3) RETURNING id", [
+        name,
+        JSON.stringify([{ day: 10, channel: 'SMS', title: 'Relance SMS', active: true }]),
+        hidden,
+      ])
+    )[0]!.id;
+
+  it('one of the firm is chosen at opening, with its clientele; a hidden one is refused, unless the mandate follows it', async () => {
+    const chosen = await scenario('Particuliers, SMS d’abord');
+    const opened = await open('manager', { scenario: 'BUSINESS', scenarioId: chosen });
+    expect(await detail('manager', opened.id)).toMatchObject({ scenarioName: 'Particuliers, SMS d’abord' });
+    expect(await rows('SELECT scenario::text, scenario_id FROM cases WHERE id = $1', [opened.id])).toEqual([{ scenario: 'CONSUMER', scenario_id: chosen }]);
+    // One of the catalogue is named by its code alone.
+    const business = (await rows<{ id: string }>("SELECT id FROM reminder_scenarios WHERE code = 'BUSINESS'"))[0]!.id;
+    const plain = await open('manager', { scenario: 'CONSUMER', scenarioId: business });
+    expect(await rows('SELECT scenario::text, scenario_id FROM cases WHERE id = $1', [plain.id])).toEqual([{ scenario: 'BUSINESS', scenario_id: null }]);
+    expect(await detail('manager', plain.id)).toMatchObject({ scenarioName: 'Professionnels (B2B), standard' });
+    const hidden = await scenario('Ancien scénario', true);
+    const refused = await call('manager', 'POST', '', opening({ scenarioId: hidden }));
+    expect(refused.status).toBe(422);
+    expect(refused.body).toMatchObject({ code: 'SCENARIO_UNKNOWN' });
+    expect((await call('manager', 'POST', '', opening({ scenarioId: randomUUID() }))).body).toMatchObject({ code: 'SCENARIO_UNKNOWN' });
+    // Followed by the mandate: still offered to its cases.
+    const followed = { id: await newCreditor('Créancier du scénario'), mandate: '' };
+    followed.mandate = await withMandate(followed.id);
+    await rows('UPDATE mandates SET scenario = $1, scenario_id = $2 WHERE id = $3', ['CONSUMER', hidden, followed.mandate]);
+    const kept = await open('manager', { creditorId: followed.id, mandateId: followed.mandate, scenario: 'CONSUMER', scenarioId: hidden });
+    expect(await detail('manager', kept.id)).toMatchObject({ scenarioName: 'Ancien scénario' });
+  });
+});

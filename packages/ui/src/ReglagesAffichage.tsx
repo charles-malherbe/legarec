@@ -43,14 +43,16 @@ const KEYS = Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[];
 const isStandard = (display: DisplaySettings) => KEYS.every((key) => display[key] === STANDARD_DISPLAY[key]);
 
 /**
- * The settings of the panel « Affichage » (docs/propositions/malvoyants.md, 3.1): « Mode malvoyant » first, which
- * applies its preset in one click, then each setting, then « Réinitialiser ». Shared by « Aa » on the three portals and
- * the sign-in pages, and by Mon compte › Préférences.
+ * The display settings (docs/propositions/malvoyants.md, 3.1), in Mon compte › Préférences. Simplified on 13/12/2026:
+ * « Mode malvoyant », which applies its preset in one click, and « Thème » stay in sight; each setting goes under
+ * « Réglages détaillés », opened by itself when the display differs from the standard one and from the preset.
  */
 export function ReglagesAffichage({ value, onChange, layout = 'panel' }: ReglagesAffichageProps) {
   const { display, theme } = value;
   const set = (next: Partial<DisplaySettings>) => onChange({ theme, display: { ...display, ...next } });
   const changes = presetChanges(display);
+  // Opened by itself for a display of one's own; the preset or the standard display need nothing more.
+  const custom = !isStandard(display) && !(display.lowVision && changes === 0);
   return (
     <div className={css.root} data-layout={layout}>
       <div className={css.preset}>
@@ -68,24 +70,32 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
             : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
         </span>
       </div>
-      <Choix
-        label="Taille du texte"
-        value={String(display.textSize)}
-        options={TEXT_SIZES.map((size) => [String(size), `${size} %`])}
-        onChange={(size) => set({ textSize: Number(size) as DisplaySettings['textSize'] })}
-      />
-      <Choix label="Contraste" value={display.contrast} options={CONTRASTS} onChange={(contrast) => set({ contrast })} />
-      <Choix label="Espacement" value={display.spacing} options={SPACINGS} onChange={(spacing) => set({ spacing })} />
-      <Choix label="Police" value={display.font} options={FONTS} onChange={(font) => set({ font })} />
-      <fieldset className={css.group}>
-        <legend>Repères</legend>
-        <Case label="Liens soulignés" checked={display.underlineLinks} onToggle={(underlineLinks) => set({ underlineLinks })} />
-        <Case label="Focus renforcé" checked={display.strongFocus} onToggle={(strongFocus) => set({ strongFocus })} />
-        <Case label="Icônes avec libellé" checked={display.iconLabels} onToggle={(iconLabels) => set({ iconLabels })} />
-      </fieldset>
-      <Choix label="Messages" value={display.messages} options={MESSAGES} onChange={(messages) => set({ messages })} />
-      <Choix label="Animations" value={display.motion} options={MOTIONS} onChange={(motion) => set({ motion })} />
       <Choix label="Thème" value={theme} options={THEMES} onChange={(next) => onChange({ theme: next, display })} />
+      <details className={css.details} open={custom || undefined}>
+        <summary>
+          Réglages détaillés
+          <span className={css.hint}>Taille du texte, contraste, espacement, police, repères, messages, animations</span>
+        </summary>
+        <div className={css.detailed}>
+          <Choix
+            label="Taille du texte"
+            value={String(display.textSize)}
+            options={TEXT_SIZES.map((size) => [String(size), `${size} %`])}
+            onChange={(size) => set({ textSize: Number(size) as DisplaySettings['textSize'] })}
+          />
+          <Choix label="Contraste" value={display.contrast} options={CONTRASTS} onChange={(contrast) => set({ contrast })} />
+          <Choix label="Espacement" value={display.spacing} options={SPACINGS} onChange={(spacing) => set({ spacing })} />
+          <Choix label="Police" value={display.font} options={FONTS} onChange={(font) => set({ font })} />
+          <fieldset className={css.group}>
+            <legend>Repères</legend>
+            <Case label="Liens soulignés" checked={display.underlineLinks} onToggle={(underlineLinks) => set({ underlineLinks })} />
+            <Case label="Focus renforcé" checked={display.strongFocus} onToggle={(strongFocus) => set({ strongFocus })} />
+            <Case label="Icônes avec libellé" checked={display.iconLabels} onToggle={(iconLabels) => set({ iconLabels })} />
+          </fieldset>
+          <Choix label="Messages" value={display.messages} options={MESSAGES} onChange={(messages) => set({ messages })} />
+          <Choix label="Animations" value={display.motion} options={MOTIONS} onChange={(motion) => set({ motion })} />
+        </div>
+      </details>
       <button
         type="button"
         className={css.reset}

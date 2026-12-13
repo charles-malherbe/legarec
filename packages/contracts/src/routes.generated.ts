@@ -1088,6 +1088,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/reminder-scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScenariosController_list"];
+        put?: never;
+        post: operations["ScenariosController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reminder-scenarios/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ScenariosController_change"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/reminder-scenarios/{id}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ScenariosController_visibility"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/sendings/uncertain": {
         parameters: {
             query?: never;
@@ -6725,6 +6773,99 @@ export interface operations {
             };
         };
     };
+    ScenariosController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            builtIn: boolean;
+                            name: string;
+                            /** @enum {string} */
+                            audience: "BUSINESS" | "CONSUMER";
+                            steps: {
+                                day: number;
+                                /** @enum {string} */
+                                channel: "EMAIL" | "SMS" | "CALL" | "LETTER" | "REGISTERED_LETTER";
+                                title: string;
+                                active: boolean;
+                            }[];
+                            hidden: boolean;
+                            version: number;
+                            uses: number;
+                        }[];
+                        canEdit: boolean;
+                    };
+                };
+            };
+        };
+    };
+    ScenariosController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+        };
+    };
+    ScenariosController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ScenariosController_visibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     UncertainSendingsController_list: {
         parameters: {
             query?: never;
@@ -10442,6 +10583,7 @@ export interface operations {
                             reportingDay: number;
                             /** @enum {string} */
                             scenario: "BUSINESS" | "CONSUMER";
+                            scenarioId?: string | null;
                             /** Format: date */
                             startsOn: string;
                             /** Format: date */
@@ -10804,6 +10946,7 @@ export interface operations {
                             since: string;
                             /** @enum {string} */
                             scenario: "BUSINESS" | "CONSUMER";
+                            scenarioId: string | null;
                             fixedIndemnity: boolean;
                             terms: {
                                 label: string;
@@ -11115,6 +11258,7 @@ export interface operations {
                             invoices: number;
                             amount: number;
                         }[];
+                        scenarioName: string;
                         scenario: {
                             label: string;
                             when: string;
@@ -13235,6 +13379,7 @@ export interface operations {
                             label: string;
                             value: string;
                             hint: string;
+                            percent?: number;
                         }[];
                         statuses: {
                             /** @enum {string} */

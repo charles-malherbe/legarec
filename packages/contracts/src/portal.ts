@@ -45,7 +45,8 @@ export const planApproval = z.object({
 });
 export type PlanApproval = z.infer<typeof planApproval>;
 export const portalDashboard = z.object({
-  kpis: z.array(z.object({ label: z.string(), value: z.string(), hint: z.string() })),
+  /** `percent`: a rate, also drawn as a gauge beside its figure (13/12/2026). */
+  kpis: z.array(z.object({ label: z.string(), value: z.string(), hint: z.string(), percent: z.number().int().min(0).optional() })),
   statuses: z.array(z.object({ status: portalStatus, count: z.number().int() })),
   months: z.array(z.object({ label: z.string(), amount: cents })),
   activity: z.array(z.object({ id: z.string(), who: z.string(), what: z.string(), when: z.string(), tone: z.enum(['success', 'warning', 'danger', 'info']) })),

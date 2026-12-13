@@ -9,8 +9,7 @@ import {
   type PlanApproval,
   type PortalStatus,
 } from '@legarec/contracts';
-import { Alerte, Bouton, EtatListe, useConfirm, useToast } from '@legarec/ui';
-import { Link } from 'react-router';
+import { Alerte, Bouton, EtatListe, Jauge, Repartition, useConfirm, useToast } from '@legarec/ui';
 import css from '../app/Portal.module.css';
 import { useApi, useChange, usePartner } from '../app/data';
 
@@ -54,7 +53,14 @@ export function DashboardPage() {
             {data.kpis.map((item) => (
               <div key={item.label} className={css.kpi}>
                 <span>{item.label}</span>
-                <strong>{wholeEuros(item.value)}</strong>
+                {item.percent === undefined ? (
+                  <strong>{wholeEuros(item.value)}</strong>
+                ) : (
+                  // A rate: its gauge beside its figure, full at 100 % (more can be recovered than was entrusted this year).
+                  <Jauge value={item.percent} max={Math.max(100, item.percent)} label={`${item.label} : ${item.value}`}>
+                    <strong>{wholeEuros(item.value)}</strong>
+                  </Jauge>
+                )}
                 <small>{wholeEuros(item.hint)}</small>
               </div>
             ))}
@@ -62,22 +68,15 @@ export function DashboardPage() {
           <div className={css.two}>
             <section aria-labelledby="rep-titre" className={css.panel}>
               <h2 id="rep-titre">Vos {total} dossiers par statut</h2>
-              <div role="img" aria-label={data.statuses.map((item) => `${PORTAL_STATUS_LABELS[item.status]} ${item.count}`).join(', ')} className={css.bar}>
-                {data.statuses.map((item) => (
-                  <span key={item.status} style={{ flex: item.count, background: STATUS_COLOR[item.status] }} />
-                ))}
-              </div>
-              <ul className={css.legend}>
-                {data.statuses.map((item) => (
-                  <li key={item.status}>
-                    <Link to={`/dossiers?statut=${item.status}`}>
-                      <span aria-hidden className={css.dot} style={{ background: STATUS_COLOR[item.status] }} />
-                      {PORTAL_STATUS_LABELS[item.status]}
-                      <strong>{item.count}</strong>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <Repartition
+                label="Dossiers par statut"
+                data={data.statuses.map((item) => ({
+                  name: PORTAL_STATUS_LABELS[item.status],
+                  value: item.count,
+                  color: STATUS_COLOR[item.status],
+                  href: `/dossiers?statut=${item.status}`,
+                }))}
+              />
             </section>
             <section aria-labelledby="mois-titre" className={css.panel}>
               <h2 id="mois-titre">Sommes recouvrées par mois</h2>

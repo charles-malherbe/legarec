@@ -1,0 +1,56 @@
+.repartition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-6);
+  min-width: 0;
+}
+/* Its room is kept while the ring loads: nothing moves under the eyes. */
+.chart {
+  flex: none;
+  width: var(--repartition-taille);
+  height: var(--repartition-taille);
+}
+.ring {
+  --chart-empty-background: var(--surface-3);
+}
+.legend {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2.25rem;
+  font-size: var(--fs-base);
+  color: var(--text);
+  text-decoration: none;
+}
+a.item:hover .name {
+  text-decoration: underline;
+}
+.dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-xs);
+  /* Drawn in forced colours, where the background is not. */
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.value {
+  margin-left: auto;
+  padding-left: var(--sp-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

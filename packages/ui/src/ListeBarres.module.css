@@ -1,0 +1,51 @@
+/* The values go under their bar when the list is narrow, in em of the text: at 150 % too. */
+.liste {
+  container-type: inline-size;
+  --bars-list-gap: var(--sp-2);
+}
+.ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+}
+/* The name over its bar: the bar is drawn behind it, at the length of its value. */
+.barre {
+  position: relative;
+  isolation: isolate;
+  height: auto;
+  min-height: var(--bars-list-bar-height);
+  padding: var(--sp-1) var(--sp-2h);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-sm);
+}
+.barre::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  box-sizing: border-box;
+  width: var(--liste-barres-taille);
+  background: var(--data-1);
+  /* Drawn in forced colours, where the background is not. */
+  border: 1px solid transparent;
+  border-radius: inherit;
+}
+.valeur {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 24em) {
+  .ligne {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .valeur {
+    text-align: left;
+  }
+}

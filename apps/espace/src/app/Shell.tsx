@@ -231,7 +231,7 @@ export function Shell() {
   const user = useCurrentUser();
   const client = useQueryClient();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
@@ -310,8 +310,15 @@ export function Shell() {
       label: 'Pilotage',
       items: [
         { href: '/', label: 'Tableau de bord', icon: 'home' },
-        { href: '/rapports', label: 'Rapports', icon: 'chart' },
-        { href: '/equipe', label: 'Équipe', icon: 'team', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' },
+        // « Équipe » is a section of « Rapports » (13/12/2026); the Developer, who reads no report, keeps « Équipe ».
+        user.role === 'DEVELOPER'
+          ? { href: '/equipe', label: 'Équipe', icon: 'team', count: counts?.teamOnline, countTone: 'muted', countLabel: 'gestionnaires en ligne' }
+          : {
+              href: '/rapports',
+              label: 'Rapports',
+              icon: 'chart',
+              ...(user.role === 'CLAIMS_OFFICER' ? {} : { count: counts?.teamOnline, countTone: 'muted' as const, countLabel: 'gestionnaires en ligne' }),
+            },
         { href: '/facturation', label: 'Facturation', icon: 'invoice' },
       ],
     },
@@ -394,7 +401,7 @@ export function Shell() {
             { label: openCase.isIndividual ? fullName(openCase.name) : companyName(openCase.name) },
           ]
         : trail;
-  const acting = delegationFor(pathname, user);
+  const acting = delegationFor(pathname, user, search);
   const typed = query.trim();
   // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
   const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || user.role === 'DIRECTOR'));
@@ -512,6 +519,7 @@ export function Shell() {
           onGoTo={goTo}
           onLogout={askLogout}
           onLock={user.unlockCode ? () => void lock() : undefined}
+          lockHref="/compte?onglet=securite"
         />
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
         <main id="contenu" className={css.page} tabIndex={-1}>

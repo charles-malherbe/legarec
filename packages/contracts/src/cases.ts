@@ -306,6 +306,8 @@ export const caseDetail = caseListItem.extend({
   documentCount: z.number().int().nonnegative(),
   mandate: z.object({ sector: z.string(), terms: z.array(z.object({ label: z.string(), value: z.string() })) }),
   otherClaims: z.array(z.object({ creditor: z.string(), invoices: z.number().int(), amount: cents })),
+  /** The name of the scenario the case follows (13/12/2026), and its steps. */
+  scenarioName: z.string(),
   scenario: z.array(z.object({ label: z.string(), when: z.string(), state: z.enum(['DONE', 'NEXT', 'TODO']) })),
   firstLetter: z.object({ reference: z.string(), date: z.iso.date() }).nullable(),
   contactLimit: z.string().nullable(),
@@ -435,6 +437,8 @@ export const newCase = z
     contacts: newContacts,
     invoices: caseInvoices,
     scenario: scenarioCode,
+    /** A scenario created by the firm (13/12/2026); null for the one of the catalogue that `scenario` names. */
+    scenarioId: z.string().max(ID_MAX).nullish(),
     /** For whoever opens it; given to someone else by another action. */
     toMe: z.boolean(),
     expected: expectedTotals,
@@ -458,6 +462,7 @@ export const caseCheckResult = z.object({
       id: z.string(),
       since: z.iso.date(),
       scenario: scenarioCode,
+      scenarioId: z.string().nullable(),
       fixedIndemnity: z.boolean(),
       terms: z.array(z.object({ label: z.string(), value: z.string() })),
       hasContract: z.boolean(),

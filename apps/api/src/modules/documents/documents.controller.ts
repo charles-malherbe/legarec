@@ -1,4 +1,4 @@
-import { documentCases, documentHistory, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
+import { documentCases, documentHistory, documentImportQuery, documentList, documentSearchQuery, importedDocument, REQUEST_BODIES } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ActsOnCases, Staff } from '../../platform/access/access';
@@ -36,14 +36,20 @@ export class DocumentsController {
     return this.documents.search(query, filters);
   }
 
-  /** The body is the file, without its name (it never leaves the browser). */
+  /**
+   * The body is the file, without its name (it never leaves the browser). From « Documents » of a case (13/12/2026), the case
+   * in the URL: the file goes to that one alone.
+   */
   @Post('import')
   @WithCases()
   @Commits()
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: importedDocument })
-  import(@Body({ schema: bodies['POST /documents/import'] }) bytes: Uint8Array) {
-    return this.documents.import(bytes, uploadedType());
+  import(
+    @Body({ schema: bodies['POST /documents/import'] }) bytes: Uint8Array,
+    @Query({ schema: documentImportQuery }) { caseId }: z.infer<typeof documentImportQuery>,
+  ) {
+    return this.documents.import(bytes, uploadedType(), caseId);
   }
 
   /** « Rattacher à un dossier » (06/12/2026): the open cases one acts on that the words find; the words in the body. */

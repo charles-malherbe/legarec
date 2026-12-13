@@ -38,6 +38,13 @@ const telling = (number: string) => /\d/u.test(number) && number.replace(/[^A-Za
 const written = (content: string, number: string) => telling(number) && content.includes(` ${plain(number).trim()} `);
 /** Read for the invoice numbers: the first 2 Mo of the text. */
 const READ_FOR_NUMBERS = 2 * 1024 * 1024;
+/** Where an imported file goes: a case, the invoice of that case it copies (question 271), and its category. */
+interface Filing {
+  caseId: string;
+  creditorId: string;
+  invoiceId: string | null;
+  category: 'INVOICE' | 'EVIDENCE';
+}
 
 interface Shown {
   state: DocumentState;
@@ -293,32 +300,28 @@ export class DocumentsService {
 
   /**
    * A file received by a colleague: its real type is that announced, then it waits for ClamAV. It goes with the case whose
-   * invoice number it carries, among the cases this person acts on; otherwise it is to be filed. Its name never left the
-   * browser: it gets one of its own.
+   * invoice number it carries, among the cases this person acts on; otherwise it is to be filed. Dropped in « Documents » of
+   * a case (13/12/2026), it goes to that case alone, whatever other case its text names. Its name never left the browser: it
+   * gets one of its own.
    */
-  async import(bytes: Uint8Array, declared: string): Promise<{ id: string; status: 'ATTACHED' | 'TO_FILE' }> {
+  async import(bytes: Uint8Array, declared: string, caseId?: string): Promise<{ id: string; status: 'ATTACHED' | 'TO_FILE' }> {
     const { tx } = this.database;
+    // The case named is checked before the file is read: nothing is kept for a case one may not act on.
+    const dropped = caseId === undefined ? null : await this.droppedOn(caseId);
     const kind = checkFile(bytes, declared);
     if (!kind) throw new ApiError(415, 'REFUSED');
     const name = `Document importé le ${dayOf(new Date()).split('-').reverse().join('/')}.${EXTENSIONS[kind]}`;
     const content = ` ${plain(readableText(bytes, kind).slice(0, READ_FOR_NUMBERS))} `;
-    const invoices = await tx.$queryRaw<{ id: string; case_id: string; creditor_id: string; number: string }[]>`
-      SELECT i.id, i.case_id, i.creditor_id, i.number FROM case_invoices i JOIN cases c ON c.id = i.case_id
-      WHERE app.can_act_on_case(c.officer_id) AND c.closed_on IS NULL`;
-    const found = invoices.filter((invoice) => written(content, invoice.number));
-    const cases = [...new Map(found.map((invoice) => [invoice.case_id, invoice])).values()];
-    const target = cases.length === 1 ? cases[0]! : null;
-    // The copy of one invoice is shown to the debtor with it (question 271); a file that names several stays on the case only.
-    const invoice = target && found.length === 1 ? found[0]!.id : null;
+    const target = dropped ? await this.inCase(dropped, content) : await this.byNumbers(content);
     const stored = await this.storage.put(bytes);
     try {
       const [who] = await tx.$queryRaw<{ user_id: string }[]>`SELECT app.user_id() AS user_id`;
       const document = await tx.document.create({
         data: {
-          caseId: target?.case_id ?? null,
-          creditorId: target?.creditor_id ?? null,
-          invoiceId: invoice,
-          category: target ? 'INVOICE' : 'EVIDENCE',
+          caseId: target?.caseId ?? null,
+          creditorId: target?.creditorId ?? null,
+          invoiceId: target?.invoiceId ?? null,
+          category: target?.category ?? 'EVIDENCE',
           kind,
           title: 'Document importé',
           originalName: name,
@@ -333,13 +336,51 @@ export class DocumentsService {
       await this.outbox.add({ queue: 'documents', name: 'scan-document', payload: { document: document.id } });
       await this.audit.log({ action: target ? 'DOCUMENT_ATTACHED' : 'DOCUMENT_TO_FILE', entity: { type: 'document', id: document.id } });
       if (target)
-        await tx.$executeRaw`SELECT app.add_case_event(${target.case_id}::uuid, 'DOCUMENT_ADDED', 'Document ajouté', ${name}, 'info'::event_tone, false)`;
+        await tx.$executeRaw`SELECT app.add_case_event(${target.caseId}::uuid, 'DOCUMENT_ADDED', 'Document ajouté', ${name}, 'info'::event_tone, false)`;
       return { id: document.id, status: target ? 'ATTACHED' : 'TO_FILE' };
     } catch (error) {
       // Nothing written: the file goes too.
       await this.storage.remove(stored.key);
       throw error;
     }
+  }
+
+  /** The case whose invoice number the file carries, alone among the open cases this person acts on; null: to be filed. */
+  private async byNumbers(content: string): Promise<Filing | null> {
+    const invoices = await this.database.tx.$queryRaw<{ id: string; case_id: string; creditor_id: string; number: string }[]>`
+      SELECT i.id, i.case_id, i.creditor_id, i.number FROM case_invoices i JOIN cases c ON c.id = i.case_id
+      WHERE app.can_act_on_case(c.officer_id) AND c.closed_on IS NULL`;
+    const found = invoices.filter((invoice) => written(content, invoice.number));
+    const cases = [...new Map(found.map((invoice) => [invoice.case_id, invoice])).values()];
+    if (cases.length !== 1) return null;
+    const { case_id: caseId, creditor_id: creditorId } = cases[0]!;
+    // The copy of one invoice is shown to the debtor with it (question 271); a file that names several stays on the case only.
+    return { caseId, creditorId, invoiceId: found.length === 1 ? found[0]!.id : null, category: 'INVOICE' };
+  }
+
+  /**
+   * « Documents » of a case (13/12/2026): the case where the file was dropped, which this person must act on (404 if they do
+   * not read it, 403 if they read it without acting on it) and which must be open (409).
+   */
+  private async droppedOn(caseId: string): Promise<{ id: string; creditorId: string }> {
+    const [target] = await this.database.tx.$queryRaw<{ id: string; creditor_id: string; can_act: boolean; open: boolean }[]>`
+      SELECT c.id, c.creditor_id, app.can_act_on_case(c.officer_id) AS can_act, c.closed_on IS NULL AND c.anonymized_at IS NULL AS open
+      FROM cases c WHERE c.id = ${caseId}::uuid`;
+    if (!target) throw notFound();
+    if (!target.can_act) throw forbidden();
+    if (!target.open) throw conflict('CASE_CLOSED');
+    return { id: target.id, creditorId: target.creditor_id };
+  }
+
+  /**
+   * Filed in the case where it was dropped, and nowhere else: an invoice of that case if its text names exactly one of them
+   * (whose copy the debtor then downloads, question 271), evidence otherwise.
+   */
+  private async inCase(dropped: { id: string; creditorId: string }, content: string): Promise<Filing> {
+    const invoices = await this.database.tx.caseInvoice.findMany({ where: { caseId: dropped.id }, select: { id: true, number: true } });
+    const found = invoices.filter((invoice) => written(content, invoice.number));
+    const invoiceId = found.length === 1 ? found[0]!.id : null;
+    return { caseId: dropped.id, creditorId: dropped.creditorId, invoiceId, category: invoiceId ? 'INVOICE' : 'EVIDENCE' };
   }
 
   /**

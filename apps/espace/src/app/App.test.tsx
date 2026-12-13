@@ -511,9 +511,17 @@ describe('dashboard', () => {
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
     expect(screen.queryByRole('switch', { name: /malvoyant/i })).toBeNull();
   });
-  it('offers the same settings in Mon compte › Préférences', async () => {
+  it('shows the padlock in the bar even without a code, leading where it is chosen (13/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    expect(screen.getByRole('link', { name: 'Verrouiller : choisir un code de verrouillage' })).toHaveAttribute('href', '/compte?onglet=securite');
+  });
+  it('offers the same settings in Mon compte › Préférences, the detail folded under « Réglages détaillés » (13/12/2026)', async () => {
     setAccount('cl');
     open('/compte?onglet=preferences');
+    expect(await screen.findByRole('group', { name: 'Thème' })).toBeVisible();
+    await userEvent.click(screen.getByText('Réglages détaillés'));
     const contrast = await screen.findByRole('group', { name: 'Contraste' });
     await userEvent.click(within(contrast).getByRole('radio', { name: 'Renforcé' }));
     await waitFor(() => expect(document.documentElement.dataset.contrast).toBe('enhanced'));
@@ -648,6 +656,10 @@ it('restricts technical settings and billing by role', () => {
   for (const path of ['/debiteurs/nouveau', '/creanciers/nouveau', '/creanciers/c1/modifier', '/rapports']) expect(canOpen(path, delegate), path).toBe(false);
   expect(delegationFor('/debiteurs/demo', delegate)).toBe('administrative');
   expect(delegationFor('/debiteurs/demo', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']))).toBeNull();
+  // The section « Équipe » of « Rapports » manages the team as `/equipe` did (13/12/2026); « Recouvrement » does not.
+  expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?onglet=equipe')).toBe('administrative');
+  expect(delegationFor('/rapports', user('COLLECTION_MANAGER', ['ADMINISTRATIVE']), '?periode=mois')).toBeNull();
+  expect(delegationFor('/rapports', user('COLLECTION_MANAGER'), '?onglet=equipe')).toBeNull();
 });
 it('checks password rules', () => {
   expect(passwordRules('cl@legarec.fr', 'court', 'court').map(([, ok]) => ok)).toEqual([false, true, true]);

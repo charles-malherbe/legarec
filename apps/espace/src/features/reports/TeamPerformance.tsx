@@ -30,7 +30,7 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
       padding="none"
       actionLabel={personal ? undefined : 'Suivi détaillé →'}
       actionVariant="link"
-      actionHref={personal ? undefined : '/equipe'}
+      actionHref={personal ? undefined : '/rapports?onglet=equipe'}
       footer={
         <Legende
           title="Comment lire ces chiffres"

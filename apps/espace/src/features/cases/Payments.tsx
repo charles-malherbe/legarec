@@ -158,6 +158,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
         caption="Paiements"
         hideCaption
         bordered={false}
+        narrowCards="medium"
         rows={pages.shown}
         rowId={(row) => row.id}
         emptyTitle="Aucun paiement enregistré"

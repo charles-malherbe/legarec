@@ -37,9 +37,16 @@
   background: var(--surface);
   color: var(--text-3);
 }
+/* On focus, one frame (13/12/2026, « encadré bleu »): the outline covers the border instead of drawing a second frame
+   beside it, with a light halo. « Repères de focus renforcés » and the Mode malvoyant keep their strong rings. */
 .search:focus-within {
   outline: 2px solid var(--marine);
   outline-offset: 2px;
+}
+:root:not([data-strong-focus='true'], [data-a11y='malvoyant']) .search:focus-within {
+  outline-color: var(--marine-text);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--marine-text) 16%, transparent);
 }
 .input {
   flex: 1;

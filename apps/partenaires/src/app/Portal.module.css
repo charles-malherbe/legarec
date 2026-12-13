@@ -148,39 +148,6 @@
   padding: var(--sp-4) var(--sp-6);
   border-bottom: 1px solid var(--border);
 }
-.bar {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-  border-radius: var(--r-full);
-  overflow: hidden;
-}
-.legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 var(--sp-2h);
-}
-.legend a {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: 35px;
-  font-size: var(--fs-base);
-  color: var(--text);
-  text-decoration: none;
-}
-.legend strong {
-  margin-left: auto;
-}
-.dot {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-radius: var(--r-xs);
-}
 .months {
   display: flex;
   align-items: flex-end;
@@ -458,9 +425,6 @@
 @media (max-width: 560px) {
   .main {
     padding-inline: var(--sp-4);
-  }
-  .legend {
-    grid-template-columns: minmax(0, 1fr);
   }
   .month strong {
     font-size: var(--fs-2xs);

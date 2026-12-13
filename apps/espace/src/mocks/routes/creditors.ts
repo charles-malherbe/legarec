@@ -291,6 +291,7 @@ const firstFile = (item: CreditorListItem): Stored => ({
       fixedIndemnity: true,
       reportingDay: 5,
       scenario: 'BUSINESS',
+      scenarioId: null,
       hasContract: item.id === 'md',
     }),
   ],
@@ -345,6 +346,7 @@ creditorFacts.mandateOf = (id) => {
         id: mandate.id,
         since: mandate.startsOn,
         scenario: mandate.scenario,
+        scenarioId: mandate.scenarioId ?? null,
         fixedIndemnity: mandate.fixedIndemnity,
         hasContract: mandate.hasContract,
         terms: [

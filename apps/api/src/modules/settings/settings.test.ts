@@ -324,10 +324,20 @@ describe('what is shown of the settings', () => {
     const before = await tiles();
     expect(before.get('reversements')).toEqual(['Fréquence : mensuelle, le 15', 'neutral']);
     expect(before.get('ia')?.[0]).toMatch(/^\d+ fonctions? choisies?$|^Aucune fonction choisie$/u);
-    const [count, total] = (before.get('scenarios')?.[0] ?? '').match(/\d+/gu)!.map(Number);
-    await put('director', 'firm/scenarios', { s1: false });
-    expect((await tiles()).get('scenarios')?.[0]).toBe(`${count! - 1} étape${count! - 1 > 1 ? 's' : ''} active${count! - 1 > 1 ? 's' : ''} sur ${total}`);
-    await put('director', 'firm/scenarios', { s1: true });
+    // The scenarios offered (13/12/2026): the two of the catalogue, then one of the firm; one without any active step is said.
+    expect(before.get('scenarios')).toEqual(['2 scénarios proposés', 'success']);
+    const steps = (active: boolean) => JSON.stringify([{ day: 7, channel: 'EMAIL', title: 'Rappel', active }]);
+    const [{ id }] = (
+      await test.database.admin.query<{ id: string }>(
+        "INSERT INTO reminder_scenarios (audience, name, steps) VALUES ('BUSINESS', 'Tuile', $1::jsonb) RETURNING id",
+        [steps(true)],
+      )
+    ).rows as [{ id: string }];
+    expect((await tiles()).get('scenarios')).toEqual(['3 scénarios proposés', 'success']);
+    await test.database.admin.query('UPDATE reminder_scenarios SET steps = $1::jsonb WHERE id = $2', [steps(false), id]);
+    expect((await tiles()).get('scenarios')).toEqual(['1 scénario sans étape active', 'warning']);
+    await test.database.admin.query('UPDATE reminder_scenarios SET hidden = true WHERE id = $1', [id]);
+    expect((await tiles()).get('scenarios')).toEqual(['2 scénarios proposés', 'success']);
   });
 
   it('tells the state of each integration from the keys typed in Secrets, never a value (05/12/2026)', async () => {

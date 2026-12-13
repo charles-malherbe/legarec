@@ -995,3 +995,22 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     });
   });
 });
+
+describe('the card « Scénario de relance » (13/12/2026)', () => {
+  const card = async () => within((await screen.findByRole('heading', { name: 'Scénario de relance' })).closest('section')!);
+  it('lists the steps of the case, and says that nothing leaves before the first letter', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as Record<string, unknown>;
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, firstLetter: null }), { once: true }));
+    openAs('cl', '/debiteurs/demo');
+    const scenario = await card();
+    expect(await scenario.findByText('Rappel amiable (e-mail)')).toBeVisible();
+    expect(scenario.getByText('Aucune relance ne part avant le premier courrier du dossier, toujours une lettre recommandée.')).toBeVisible();
+    expect(scenario.queryByText(/^Premier courrier :/)).toBeNull();
+  });
+  it('says so when the case has no step', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as Record<string, unknown>;
+    server.use(http.get('/api/cases/demo', () => HttpResponse.json({ ...detail, scenario: [] }), { once: true }));
+    openAs('cl', '/debiteurs/demo');
+    expect(await (await card()).findByText('Aucune étape de relance pour ce dossier.')).toBeVisible();
+  });
+});
