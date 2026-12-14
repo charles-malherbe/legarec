@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   readMessage,
   writeMessage,
@@ -8,8 +8,16 @@ import {
   canAccessTechnicalSettings,
   canActOnCase,
   canReadCase,
+  CENTS_SEPARATOR_OPTIONS,
+  centsMark,
+  centsSeparatorOf,
+  firmGroups,
   formatCents,
   formatEuros,
+  readCentsSeparatorFrom,
+  setCentsSeparator,
+  wholeEuros,
+  withCentsMark,
   isValidSiret,
   measureSms,
   parseCents,
@@ -37,6 +45,59 @@ describe('money', () => {
     expect(parseCents('1250.5')).toBe(125050);
     expect(parseCents('13\u202f547.25\u00a0€')).toBe(1354725);
     expect(parseCents('abc')).toBeNull();
+  });
+  describe('with the separator chosen by the firm (14/12/2026)', () => {
+    const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
+    afterEach(() => {
+      setCentsSeparator('point');
+      readCentsSeparatorFrom(() => undefined);
+    });
+
+    it('writes the comma before the cents once a screen is told, and the point again after', () => {
+      setCentsSeparator('comma');
+      expect(formatCents(1354725)).toBe('13\u202f547,25\u00a0€');
+      expect(plain(formatCents(4820000, { decimals: 'always' }))).toBe('48 200,00 €');
+      expect(plain(formatCents(4820000))).toBe('48 200 €');
+      expect(plain(formatCents(125050, { decimals: 'never' }))).toBe('1 251 €');
+      expect(plain(formatEuros(0.0042, { minimumFractionDigits: 2, maximumFractionDigits: 4 }))).toBe('0,0042 €');
+      expect(centsMark()).toBe(',');
+      // What is typed is read alike, and the key figures too.
+      expect(parseCents(plain(formatCents(125050)))).toBe(125050);
+      expect(plain(wholeEuros('Encaissé : 1 250,50 €'))).toBe('Encaissé : 1 251 €');
+      setCentsSeparator('point');
+      expect(plain(formatCents(125050))).toBe('1 250.50 €');
+    });
+
+    it('prefers the separator of the request or the task under way, then the one given', () => {
+      let under: 'point' | 'comma' | undefined = 'comma';
+      readCentsSeparatorFrom(() => under);
+      expect(plain(formatCents(125050))).toBe('1 250,50 €');
+      expect(plain(formatCents(125050, { separator: 'point' }))).toBe('1 250.50 €');
+      under = undefined;
+      expect(plain(formatCents(125050))).toBe('1 250.50 €');
+    });
+
+    it('is the point unless the comma is recorded, as the two choices of Paramètres › Cabinet say', () => {
+      expect(CENTS_SEPARATOR_OPTIONS.map(centsSeparatorOf)).toEqual(['point', 'comma']);
+      expect([null, undefined, '', 'Virgule'].map(centsSeparatorOf)).toEqual(['point', 'point', 'point', 'point']);
+      const field = firmGroups()
+        .flatMap((group) => group.items)
+        .find((item) => item.id === 'cabinet')
+        ?.blocks.flatMap((block) => block.fields)
+        .find((item) => item.id === 'cents');
+      expect(field).toMatchObject({ kind: 'select', label: 'Séparateur des centimes', value: CENTS_SEPARATOR_OPTIONS[0] });
+      // Each choice shows what it writes.
+      expect(CENTS_SEPARATOR_OPTIONS.map((option, index) => option.includes(formatCents(1354725, { separator: index ? 'comma' : 'point' })))).toEqual([
+        true,
+        true,
+      ]);
+    });
+
+    it('rewrites the amounts of a text written elsewhere, and nothing else', () => {
+      const text = 'Promesse de 1 250.50 € le 05/12, puis 300,00\u00a0€ ; taux 10,15 %, 2,5 × 15.01 €, version 1.20.';
+      expect(withCentsMark(text, 'comma')).toBe('Promesse de 1 250,50 € le 05/12, puis 300,00\u00a0€ ; taux 10,15 %, 2,5 × 15,01 €, version 1.20.');
+      expect(withCentsMark(text, 'point')).toBe('Promesse de 1 250.50 € le 05/12, puis 300.00\u00a0€ ; taux 10,15 %, 2,5 × 15.01 €, version 1.20.');
+    });
   });
   it('applies a partial payment to interest first', () => {
     expect(allocatePayment(1500, { interest: 1000, principal: 9000, fees: 0 })).toEqual({ interest: 1000, principal: 500, fees: 0, remainder: 0 });

@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
+import type { CentsSeparator } from '@legarec/contracts';
 import type { Actor } from '../database/actor';
 import { CookieJar } from './cookies';
 
@@ -20,6 +21,8 @@ interface RequestScope extends RequestFacts {
   /** What a provider writes beside the body of an event it signs. */
   signed: { id: string | undefined; timestamp: string | undefined; signature: string | undefined };
   actor?: Actor;
+  /** « Séparateur des centimes » of the firm, read by the access guard (14/12/2026). */
+  cents?: CentsSeparator;
 }
 
 const storage = new AsyncLocalStorage<RequestScope>();
@@ -51,6 +54,13 @@ export function setCurrentActor(actor: Actor): void {
   const current = storage.getStore();
   if (current) current.actor = actor;
 }
+
+/** The separator of the amounts for the rest of the request, as the access guard has read it. */
+export function setRequestCents(separator: CentsSeparator): void {
+  const current = storage.getStore();
+  if (current) current.cents = separator;
+}
+export const requestCents = (): CentsSeparator | undefined => storage.getStore()?.cents;
 
 const one = (header: string | string[] | undefined) => (typeof header === 'string' ? header : undefined);
 const addressOf = ({ ip }: Request) => (ip && isIP(ip) && !ip.includes('%') ? { ip } : {});

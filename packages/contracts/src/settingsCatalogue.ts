@@ -4,6 +4,7 @@ import { TCX_CODES } from './calls';
 import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 import { EMAIL_CHECKS_MONTHLY_DEFAULT, SERVICE_MODE_OPTIONS, serviceFieldProblem } from './serviceSettings';
+import { CENTS_SEPARATOR_OPTIONS } from './money';
 import { CREDITOR_NOTE, permissionsTable } from './permissions';
 
 /** Every setting, with its label, its possible values and its value until the firm changes it. Nothing here comes from a service. */
@@ -119,6 +120,15 @@ export const firmGroups = (): SettingGroup[] => [
             'Test',
             'Production',
           ]),
+        ]),
+        // Request of the user (14/12/2026): the point of the decision of 13/12/2026 by default, or the comma of fr-FR.
+        block('amounts', 'Écriture des montants', 'Sur les écrans des trois espaces, les PDF, les e-mails, les SMS et les courriers.', [
+          select(
+            'cents',
+            'Séparateur des centimes',
+            'Les montants en euros seulement : les taux et les autres nombres gardent la virgule, les exports Excel ne changent pas.',
+            [...CENTS_SEPARATOR_OPTIONS],
+          ),
         ]),
       ]),
       section('users', 'Comptes utilisateurs', 'Équipe Legarec, accès des créanciers et invitations', 'users', '', 'neutral'),

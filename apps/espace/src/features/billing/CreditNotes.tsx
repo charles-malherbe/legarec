@@ -1,4 +1,5 @@
 import {
+  centsMark,
   companyName,
   CREDIT_NOTE_FOLLOW_UP_LABELS,
   creditedVat,
@@ -46,8 +47,8 @@ import css from './Billing.module.css';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
 const money = (value: number) => formatCents(value, { decimals: 'always' });
-/** Typed amount, as the field shows it: « 208.80 » (decimal point, 13/12/2026); a comma typed is read too. */
-const typed = (cents: number) => (cents / 100).toFixed(2);
+/** Typed amount, as the field shows it: « 208.80 », or « 208,80 » under the comma of the firm (14/12/2026); the other one typed is read too. */
+const typed = (cents: number) => (cents / 100).toFixed(2).replace('.', centsMark());
 const sirenLine = (client: CorrectableInvoice['client']) =>
   client.siren ? `SIREN ${formatSiren(client.siren)}${client.vatNumber ? ` · TVA ${client.vatNumber}` : ''}` : 'SIREN à renseigner';
 type Failure = { kind: 'firm'; missing: string[] } | { kind: 'changed' } | { kind: 'debtor' } | { kind: 'error' };
@@ -223,7 +224,7 @@ function Form({
   const followUp: CreditNoteFollowUp = settled ? (chosen === 'TRANSFER' ? 'TRANSFER' : 'NEXT_REMITTANCE') : 'DEDUCTED';
 
   const lines = invoice.lines.map((line) => {
-    const text = scope === 'TOTAL' ? typed(line.leftNet) : (amounts[line.id] ?? '0.00');
+    const text = scope === 'TOTAL' ? typed(line.leftNet) : (amounts[line.id] ?? typed(0));
     const net = scope === 'TOTAL' ? line.leftNet : parseCents(text || '0');
     const problem =
       net === null || net < 0

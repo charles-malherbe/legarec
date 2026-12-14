@@ -1,10 +1,11 @@
 import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { CONFIG, type Config } from '../config/config';
 import type { Actor } from '../database/actor';
 import { forbidden, unauthorized } from '../errors/api-error';
-import { setCurrentActor } from '../http/context';
+import { CENTS_HEADER, FirmCents } from '../cents';
+import { setCurrentActor, setRequestCents } from '../http/context';
 import { acceptsOrigin } from '../http/origin';
 import { ACCESS, ACTOR_RESOLVER, allow, isOpen, type AccessRule, type ActorResolver } from './access';
 import { Maintenance, passesMaintenance, underMaintenance } from './maintenance';
@@ -23,6 +24,7 @@ export class AccessGuard implements CanActivate {
     @Inject(ACTOR_RESOLVER) private readonly resolver: ActorResolver,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(Maintenance) private readonly maintenance: Maintenance,
+    @Inject(FirmCents) private readonly cents: FirmCents,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -39,6 +41,12 @@ export class AccessGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean | undefined>(PROOF, [context.getHandler(), context.getClass()])) requireProof(actor);
     request.actor = actor;
     setCurrentActor(actor);
+    // « Séparateur des centimes » (14/12/2026): for what the route writes, and told to the screen that asked.
+    if (access.portal !== 'health') {
+      const separator = await this.cents.read();
+      setRequestCents(separator);
+      context.switchToHttp().getResponse<Response>().setHeader(CENTS_HEADER, separator);
+    }
     return true;
   }
 }

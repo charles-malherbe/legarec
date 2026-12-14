@@ -1,5 +1,6 @@
 import {
   billingData,
+  centsMark,
   type BillingPeriod,
   billingPeriodDays,
   billingStatistics,
@@ -615,7 +616,7 @@ function DocumentCreator({
       ? resume.lines.map((line) => ({ label: line.label, quantity: String(line.quantity).replace('.', ','), unitPrice: typedAmount(line.unitPrice) }))
       : // The list only holds the total with VAT: the copy starts from the amount before VAT.
         copy?.amount
-        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2) }]
+        ? [{ label: copy.subject, quantity: '1', unitPrice: (Math.round(copy.amount / 1.2) / 100).toFixed(2).replace('.', centsMark()) }]
         : template.lines,
   );
   const [draftId, setDraftId] = useState<string | null>(resume?.id ?? null);
