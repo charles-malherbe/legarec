@@ -1233,7 +1233,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Sans mobile ni adresse e-mail dans le dossier, le débiteur ne peut pas recevoir de code : ajoutez une coordonnée depuis la fiche du dossier. Il s’agit d’une signature électronique simple ; sa valeur juridique est à l’étude (question 449 du registre).',
+            text: 'Sans mobile ni adresse e-mail dans le dossier, le débiteur ne peut pas recevoir de code : ajoutez une coordonnée depuis la fiche du dossier. Il s’agit d’une signature électronique simple, que le cabinet a retenue (13/12/2026) : recevable en justice, sa fiabilité est prouvée par le code reçu, l’empreinte du PDF, la date et l’heure.',
           },
         ],
       },
@@ -1249,7 +1249,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['enregistrer-un-paiement', 'espace-debiteur', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'enregistrer-un-paiement',
