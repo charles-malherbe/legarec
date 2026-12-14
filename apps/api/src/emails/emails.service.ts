@@ -14,7 +14,7 @@ import {
 } from '@legarec/contracts';
 import { z } from 'zod';
 import { firmIncomplete } from './config';
-import type { EmailRenderer } from './renderer';
+import type { EmailRenderer, EmailVersions } from './renderer';
 
 /** Of the contracts, which Paramètres › Modèles shows too (« E-mails transactionnels »). */
 export { AUTOMATIC_SENDER };
@@ -37,7 +37,14 @@ export class EmailsService {
     private readonly transport: AutomaticTransport,
     /** Read again for each message: what the firm changes holds at once. */
     private readonly settings: () => Promise<EmailConfig>,
+    /** The versions the firm published (lot H3), read again for each message too; none, the files of the kit. */
+    private readonly versions: () => Promise<EmailVersions> = () => Promise.resolve({}),
   ) {}
+
+  /** The kit with the versions in service now. */
+  private async current(): Promise<EmailRenderer> {
+    return this.renderer.using(await this.versions());
+  }
 
   async send(name: AutomaticEmail, to: string, data: unknown): Promise<void> {
     await this.transport.send(await this.compose(name, to, data));
@@ -53,49 +60,49 @@ export class EmailsService {
     // One valid address only: no list nor header injection.
     z.email().parse(to);
     const config = await this.settings();
-    const { subject, html } = this.renderer.renderAutomatic(name, data, config);
+    const { subject, html } = (await this.current()).renderAutomatic(name, data, config);
     return { from: AUTOMATIC_SENDER, to, subject, html, ...(REPLY_ACCEPTED.includes(name) ? { replyTo: config.collection_email } : {}) };
   }
 
   /** A scheduled report to a member of the team, as it would leave (lot U). */
   async composeScheduledReport(to: string, data: ScheduledReportEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
-    const { subject, html } = this.renderer.renderScheduledReport(data, await this.settings());
+    const { subject, html } = (await this.current()).renderScheduledReport(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
   /** « Votre rapport mensuel est disponible » to an account of a creditor, as it would leave (proposition 13). */
   async composeReportNotice(to: string, data: ReportNoticeEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
-    const { subject, html } = this.renderer.renderReportNotice(data, await this.settings());
+    const { subject, html } = (await this.current()).renderReportNotice(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
   /** The notice of a request of the firm to an account of a creditor, as it would leave (07/12/2026). */
   async composeCreditorRequest(to: string, data: CreditorRequestEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
-    const { subject, html } = this.renderer.renderCreditorRequest(data, await this.settings());
+    const { subject, html } = (await this.current()).renderCreditorRequest(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
   /** A request sent by e-mail to the main contact of a creditor without any active account (question 351), as it would leave. */
   async composeCreditorRequestContact(to: string, data: CreditorRequestContactEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
-    const { subject, html } = this.renderer.renderCreditorRequestContact(data, await this.settings());
+    const { subject, html } = (await this.current()).renderCreditorRequestContact(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
   /** The code of signature of a plan, asked by its debtor, as it would leave (question 449). */
   async composePlanSignatureCode(to: string, data: PlanSignatureCodeEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
-    const { subject, html } = this.renderer.renderPlanSignatureCode(data, await this.settings());
+    const { subject, html } = (await this.current()).renderPlanSignatureCode(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 
   /** « Échéancier signé » to the debtor who signed, as it would leave; the signed PDF is joined by the worker (question 449). */
   async composePlanSigned(to: string, data: PlanSignedEmailData): Promise<AutomaticMessage> {
     z.email().parse(to);
-    const { subject, html } = this.renderer.renderPlanSigned(data, await this.settings());
+    const { subject, html } = (await this.current()).renderPlanSigned(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html };
   }
 

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { AUTOMATIC_EMAILS, emailConfig, REMINDER_EMAILS, REPLY_ACCEPTED, TRANSACTIONAL_EMAILS } from '@legarec/contracts';
+import { AUTOMATIC_EMAILS, emailConfig, emailFile, REMINDER_EMAILS, REPLY_ACCEPTED, SECURITY_EMAILS, TRANSACTIONAL_EMAILS } from '@legarec/contracts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -95,6 +95,24 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
       const { subject, html } = renderDemonstration(kit, id, config, portals);
       expect(subject).not.toContain('042917');
       expect(html.includes('042917')).toBe(id === 'plan-signature-code');
+    }
+  });
+
+  it('renders the version the firm published in place of the file of the kit, never for an e-mail of security (lot H3)', () => {
+    const changed = (id: string, words: string) =>
+      emailFile(`${kit.kitSubject(id)} (version du cabinet)`, kit.kitBody(id).replace('Madame, Monsieur,', `Madame, Monsieur, ${words}`));
+    const before = renderDemonstration(kit, 'case-closed', config, portals);
+    const mine = kit.using({ 'case-closed': { number: 2, source: changed('case-closed', 'merci.') } });
+    const after = renderDemonstration(mine, 'case-closed', config, portals);
+    expect(after.subject).toBe(`${before.subject} (version du cabinet)`);
+    expect(after.html).toContain('Madame, Monsieur, merci.');
+    // The kit itself is untouched, and a version is compiled once by number.
+    expect(renderDemonstration(kit, 'case-closed', config, portals)).toEqual(before);
+    const other = kit.using({ 'case-closed': { number: 2, source: changed('case-closed', 'autre.') } });
+    expect(renderDemonstration(other, 'case-closed', config, portals).html).toContain('merci.');
+    for (const id of SECURITY_EMAILS) {
+      const locked = kit.using({ [id]: { number: 3, source: emailFile('Autre objet', '<p>x</p>') } });
+      expect(renderDemonstration(locked, id, config, portals)).toEqual(renderDemonstration(kit, id, config, portals));
     }
   });
 });

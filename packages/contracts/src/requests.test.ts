@@ -455,6 +455,11 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /templates/:id/submit': [{ acknowledged: true }],
     'POST /templates/:id/review': [{ approved: true, reason: '' }, { approved: true }, { approved: false, reason: 'Mention absente' }],
     'POST /templates/:id/preview': [{ sample: 'bp' }],
+    // « E-mails transactionnels » changed by the firm (lot H3): the file of an e-mail, its subject on the first line.
+    'POST /transactional-emails/:id/import': [{ fileName: 'quittance.hbs', source: '{{!-- Objet : Quittance --}}\n{{#> layout}}{{/layout}}' }],
+    'POST /transactional-emails/:id/restore': [{}, { version: 2 }],
+    'POST /transactional-emails/:id/submit': [{ acknowledged: false }],
+    'POST /transactional-emails/:id/review': [{ approved: true }, { approved: false, reason: 'Objet trop long' }],
     'POST /remittances/statements': [
       { creditorId: 'cr-delta', from: '2026-11-01', to: '2026-11-30' },
       { creditorId: 'cr-delta', from: '2026-11-01', to: '2026-11-30', batchId: 'b-1' },
@@ -532,6 +537,7 @@ const MAY_BE_EMPTY = [
   'PUT /reminders/:id',
   'PUT /settings/:scope/:id',
   'POST /templates/:id/restore',
+  'POST /transactional-emails/:id/restore',
   'POST /account/two-factor/webauthn/verify',
 ];
 /** Answers of the browser, fields of a setting, terms of a contract: their content is checked further by the API. */
@@ -671,7 +677,7 @@ describe('ceilings', () => {
   });
 
   /** The file of a template is longer than any text: its own ceiling is proven below. */
-  const FILES: Record<string, string[]> = { 'POST /templates/:id/import': ['source'] };
+  const FILES: Record<string, string[]> = { 'POST /templates/:id/import': ['source'], 'POST /transactional-emails/:id/import': ['source'] };
   it.each(ROUTES)('$portal $route: every text, every list and every number has one', ({ route, schema, bodies }) => {
     // The answer of a security key is opaque: checked by the API itself.
     if (OPEN.includes(route)) return;

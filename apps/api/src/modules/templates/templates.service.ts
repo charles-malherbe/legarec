@@ -52,12 +52,12 @@ const textOf = (source: string) =>
 
 /** The first 30 lines of a report, then how many more: a file badly made is told so, without filling the database. */
 /** Who may publish a template: the Director, and the delegate who holds the administrative delegation (04/12/2026). */
-const validatorOf = (holders: readonly Role[]) => {
+export const validatorOf = (holders: readonly Role[]) => {
   const delegates = [holders.includes('COLLECTION_MANAGER') && 'Responsable', holders.includes('DEVELOPER') && 'Développeur'].filter(Boolean);
   return delegates.length ? `Directeur, ou ${delegates.join(' ou ')} par délégation` : 'Directeur';
 };
 const SHOWN_CHECKS = 30;
-const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
+export const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
   checks.length <= SHOWN_CHECKS
     ? checks
     : [

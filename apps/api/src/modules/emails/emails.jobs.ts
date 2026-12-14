@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { EmailConfig } from '@legarec/contracts';
-import type { EmailRenderer } from '../../emails/renderer';
+import type { EmailRenderer, EmailVersions } from '../../emails/renderer';
 import { StaffMessagesService, type MailboxTransport } from '../../emails/staff-messages.service';
 import { Keyring } from '../../platform/crypto/keyring';
 import type { Transaction } from '../../platform/database/database';
@@ -24,6 +24,8 @@ export interface EmailParts {
   server: MailServer;
   renderer: EmailRenderer;
   settings: () => Promise<EmailConfig>;
+  /** The versions of the e-mails the firm published (lot H3): that of the message of a colleague, read before each one. */
+  versions?: () => Promise<EmailVersions>;
   /** The PDF a message may carry: the account statement of its case (question 240), an invoice or a credit note (V3). */
   statements?: StatementParts;
 }
@@ -100,7 +102,8 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
           return;
         }
         const { exchange, box, author, password } = found;
-        const service = new StaffMessagesService(parts.renderer, await parts.settings(), NOWHERE);
+        const renderer = parts.versions ? parts.renderer.using(await parts.versions()) : parts.renderer;
+        const service = new StaffMessagesService(renderer, await parts.settings(), NOWHERE);
         const built = service.build(
           {
             firstName: author.firstName,

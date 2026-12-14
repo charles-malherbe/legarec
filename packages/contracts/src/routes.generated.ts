@@ -4176,6 +4176,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/transactional-emails/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TransactionalEmailsController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TransactionalEmailsController_import"];
+        delete: operations["TransactionalEmailsController_cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/import/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TransactionalEmailsController_undo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TransactionalEmailsController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TransactionalEmailsController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/transactional-emails/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TransactionalEmailsController_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/debtor/session": {
         parameters: {
             query?: never;
@@ -13315,6 +13411,10 @@ export interface operations {
                             replies: string;
                             attachment: string | null;
                             subject: string;
+                            editable: boolean;
+                            version: number;
+                            /** @enum {string} */
+                            status: "PUBLISHED" | "IMPORTED" | "RESTORED" | "WAITING";
                         }[];
                     };
                 };
@@ -13340,6 +13440,170 @@ export interface operations {
                         html: string;
                     };
                 };
+            };
+        };
+    };
+    TransactionalEmailsController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        id: "installment-reminder" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "receipt" | "cheque-bounced" | "installment-missed" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                        name: string;
+                        /** @enum {string} */
+                        group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
+                        to: string;
+                        trigger: string;
+                        sent: boolean;
+                        from: string;
+                        replies: string;
+                        attachment: string | null;
+                        subject: string;
+                        editable: boolean;
+                        version: number;
+                        /** @enum {string} */
+                        status: "PUBLISHED" | "IMPORTED" | "RESTORED" | "WAITING";
+                        date: string;
+                        author: string;
+                        fileName: string;
+                        fileSize: string;
+                        source: string;
+                        fields: string[];
+                        pending: {
+                            fileName: string;
+                            accepted: boolean;
+                            checks: {
+                                /** @enum {string} */
+                                level: "OK" | "WARNING" | "ERROR";
+                                label: string;
+                                detail: string;
+                            }[];
+                        } | null;
+                        canImport: boolean;
+                        canValidate: boolean;
+                        validator: string;
+                        versions: {
+                            number: number;
+                            what: string;
+                            who: string;
+                            /** @enum {string} */
+                            state: "PUBLISHED" | "ARCHIVED";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    TransactionalEmailsController_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TransactionalEmailsController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TransactionalEmailsController_undo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TransactionalEmailsController_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TransactionalEmailsController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TransactionalEmailsController_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -21418,6 +21418,24 @@
                           },
                           "subject": {
                             "type": "string"
+                          },
+                          "editable": {
+                            "type": "boolean"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PUBLISHED",
+                              "IMPORTED",
+                              "RESTORED",
+                              "WAITING"
+                            ]
                           }
                         },
                         "required": [
@@ -21430,7 +21448,10 @@
                           "from",
                           "replies",
                           "attachment",
-                          "subject"
+                          "subject",
+                          "editable",
+                          "version",
+                          "status"
                         ],
                         "additionalProperties": false
                       }
@@ -21487,6 +21508,381 @@
         ],
         "x-access": {
           "portal": "staff"
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}": {
+      "get": {
+        "operationId": "TransactionalEmailsController_detail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "installment-reminder",
+                        "debtor-new-message",
+                        "case-closed",
+                        "plan-signature-code",
+                        "plan-signed",
+                        "receipt",
+                        "cheque-bounced",
+                        "installment-missed",
+                        "payment-plan-decision",
+                        "debtor-request-received",
+                        "creditor-invitation",
+                        "creditor-password-reset",
+                        "creditor-request",
+                        "creditor-request-contact",
+                        "creditor-report-available",
+                        "remittance-invoice",
+                        "creditor-new-activity",
+                        "import-report",
+                        "payment-plan-approval-request",
+                        "staff-invitation",
+                        "staff-password-reset",
+                        "staff-new-device",
+                        "staff-2fa-enabled",
+                        "delegation-changed",
+                        "scheduled-report",
+                        "ops-alert",
+                        "staff-message",
+                        "notifications-digest",
+                        "email-verification"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "group": {
+                      "type": "string",
+                      "enum": [
+                        "DEBTOR",
+                        "CREDITOR",
+                        "STAFF",
+                        "SEVERAL"
+                      ]
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "trigger": {
+                      "type": "string"
+                    },
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "replies": {
+                      "type": "string"
+                    },
+                    "attachment": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "editable": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "PUBLISHED",
+                        "IMPORTED",
+                        "RESTORED",
+                        "WAITING"
+                      ]
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "string"
+                    },
+                    "fileName": {
+                      "type": "string"
+                    },
+                    "fileSize": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "pending": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "fileName": {
+                          "type": "string"
+                        },
+                        "accepted": {
+                          "type": "boolean"
+                        },
+                        "checks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "level": {
+                                "type": "string",
+                                "enum": [
+                                  "OK",
+                                  "WARNING",
+                                  "ERROR"
+                                ]
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "detail": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "level",
+                              "label",
+                              "detail"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "fileName",
+                        "accepted",
+                        "checks"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "canImport": {
+                      "type": "boolean"
+                    },
+                    "canValidate": {
+                      "type": "boolean"
+                    },
+                    "validator": {
+                      "type": "string"
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "what": {
+                            "type": "string"
+                          },
+                          "who": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "PUBLISHED",
+                              "ARCHIVED"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "number",
+                          "what",
+                          "who",
+                          "state"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "group",
+                    "to",
+                    "trigger",
+                    "sent",
+                    "from",
+                    "replies",
+                    "attachment",
+                    "subject",
+                    "editable",
+                    "version",
+                    "status",
+                    "date",
+                    "author",
+                    "fileName",
+                    "fileSize",
+                    "source",
+                    "fields",
+                    "pending",
+                    "canImport",
+                    "canValidate",
+                    "validator",
+                    "versions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/import": {
+      "post": {
+        "operationId": "TransactionalEmailsController_import",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "TransactionalEmailsController_cancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/import/undo": {
+      "post": {
+        "operationId": "TransactionalEmailsController_undo",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/restore": {
+      "post": {
+        "operationId": "TransactionalEmailsController_restore",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/submit": {
+      "post": {
+        "operationId": "TransactionalEmailsController_submit",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/review": {
+      "post": {
+        "operationId": "TransactionalEmailsController_review",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
         }
       }
     },

@@ -490,6 +490,11 @@ export const REQUEST_BODIES = {
     'POST /templates/:id/preview': templatePreviewBody,
     'POST /templates/:id/submit': templateSubmitBody,
     'POST /templates/:id/review': templateReviewBody,
+    // « E-mails transactionnels » changed by the firm (lot H3): the same bodies as a template.
+    'POST /transactional-emails/:id/import': templateImportBody,
+    'POST /transactional-emails/:id/restore': templateRestoreBody,
+    'POST /transactional-emails/:id/submit': templateSubmitBody,
+    'POST /transactional-emails/:id/review': templateReviewBody,
   },
   partner: {
     'POST /auth/login': loginBody,

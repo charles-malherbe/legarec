@@ -1,11 +1,14 @@
 import {
+  ADDITION_SUBJECTS,
   creditorRequestContactEmail,
   creditorRequestEmail,
   emailSchemas,
+  isSecurityEmail,
   planSignatureCodeEmail,
   planSignedEmail,
   reportNoticeEmail,
   scheduledReportEmail,
+  splitEmailFile,
   staffMessage,
   type AutomaticEmail,
   type CreditorRequestContactEmailData,
@@ -32,53 +35,90 @@ export interface RenderedEmail {
 /** A header must stay on one line: no header can be injected through a subject. */
 const oneLine = (value: string) => value.replace(/[\r\n]+/gu, ' ').trim();
 
-/** Renders the kit with the real handlebars library, exactly as its README describes. */
-export class EmailRenderer {
-  private readonly engine = Handlebars.create();
-  private readonly subjects: Record<string, string>;
-  private readonly bodies = new Map<string, Handlebars.TemplateDelegate>();
+/**
+ * A version of an e-mail published by the firm (lot H3), or the file waiting for its validation: its subject on the first
+ * line, then its body (`splitEmailFile`). `number` null: not published, never kept in the cache.
+ */
+export interface EmailVersion {
+  number: number | null;
+  source: string;
+}
+/** The published versions, by name of the e-mail: read again by whoever sends, before each message. */
+export type EmailVersions = Readonly<Partial<Record<string, EmailVersion>>>;
+interface Compiled {
+  subject: Handlebars.TemplateDelegate;
+  body: Handlebars.TemplateDelegate;
+}
+interface Kit {
+  engine: typeof Handlebars;
+  subjects: Record<string, string>;
+  /** By name, then by name and version: each file is compiled once. */
+  compiled: Map<string, Compiled>;
+}
 
-  constructor(private readonly dir: string) {
+/**
+ * Renders the kit with the real handlebars library, exactly as its README describes. The files of the kit are never
+ * rewritten: they are what leaves until the firm publishes its own version of an e-mail (request of the user, 13/12/2026,
+ * lot H3), then that version, compiled once by version. The e-mails of security keep the kit, whatever is given.
+ */
+export class EmailRenderer {
+  private readonly kit: Kit;
+
+  constructor(
+    private readonly dir: string,
+    private readonly versions: EmailVersions = {},
+    kit?: Kit,
+  ) {
+    this.kit = kit ?? EmailRenderer.read(dir);
+  }
+
+  private static read(dir: string): Kit {
     const read = (file: string) => readFileSync(join(dir, file), 'utf8');
-    this.engine.registerPartial('layout', read('layout.hbs'));
-    for (const file of readdirSync(join(dir, 'partials'))) this.engine.registerPartial(basename(file, '.hbs'), read(join('partials', file)));
-    this.subjects = JSON.parse(read('subjects.json')) as Record<string, string>;
+    const engine = Handlebars.create();
+    engine.registerPartial('layout', read('layout.hbs'));
+    for (const file of readdirSync(join(dir, 'partials'))) engine.registerPartial(basename(file, '.hbs'), read(join('partials', file)));
+    return { engine, subjects: JSON.parse(read('subjects.json')) as Record<string, string>, compiled: new Map() };
+  }
+
+  /** The same kit, with these versions in place of its files: what leaves now, or a version shown before it is published. */
+  using(versions: EmailVersions): EmailRenderer {
+    return new EmailRenderer(this.dir, versions, this.kit);
+  }
+
+  /** The subject of an e-mail in the kit (`subjects.json`), or that of an addition outside it. */
+  kitSubject(name: string): string {
+    const subject = this.kit.subjects[name] ?? ADDITION_SUBJECTS[name];
+    if (subject === undefined) throw new Error(`No subject for ${name}`);
+    return subject;
+  }
+
+  /** The body of an e-mail as the kit writes it. */
+  kitBody(name: string): string {
+    return readFileSync(join(this.dir, 'templates', `${name}.hbs`), 'utf8');
   }
 
   renderAutomatic(name: AutomaticEmail, data: unknown, config: EmailConfig): RenderedEmail {
     // The schema drops every unknown key: only the reminders declare `case.access_code`.
-    const context = { ...emailSchemas[name].parse(data), config };
-    const source = this.subjects[name];
-    if (!source) throw new Error(`No subject for ${name}`);
-    const subject = oneLine(this.engine.compile(source, { noEscape: true })(context));
-    return { subject, html: this.body(name)({ ...context, subject }) };
+    return this.render(name, { ...emailSchemas[name].parse(data), config });
   }
 
   renderStaffMessage(data: StaffMessageData, config: EmailConfig): RenderedEmail {
-    const parsed = staffMessage.parse(data);
-    const subject = oneLine(parsed.message.subject);
-    return { subject, html: this.body('staff-message')({ ...parsed, config, subject }) };
+    return this.render('staff-message', { ...staffMessage.parse(data), config });
   }
 
   /** A scheduled report (lot U): an addition outside the kit, on its layout. */
   renderScheduledReport(data: ScheduledReportEmailData, config: EmailConfig): RenderedEmail {
-    const parsed = scheduledReportEmail.parse(data);
-    const subject = oneLine(`Rapport programmé : ${parsed.report.title}`);
-    return { subject, html: this.body('scheduled-report')({ ...parsed, config, subject }) };
+    return this.render('scheduled-report', { ...scheduledReportEmail.parse(data), config });
   }
 
   /** « Votre rapport mensuel est disponible », to an account of a creditor (proposition 13): an addition outside the kit. */
   renderReportNotice(data: ReportNoticeEmailData, config: EmailConfig): RenderedEmail {
-    const parsed = reportNoticeEmail.parse(data);
-    const subject = oneLine(`Votre rapport mensuel est disponible : ${parsed.report.month_label}`);
-    return { subject, html: this.body('creditor-report-available')({ ...parsed, config, subject }) };
+    return this.render('creditor-report-available', { ...reportNoticeEmail.parse(data), config });
   }
 
   /** « Une demande du cabinet vous attend » (07/12/2026): an addition outside the kit, on its layout. */
   renderCreditorRequest(data: CreditorRequestEmailData, config: EmailConfig): RenderedEmail {
-    const parsed = creditorRequestEmail.parse(data);
-    const subject = oneLine('Une demande du cabinet vous attend dans votre espace');
-    return { subject, html: this.body('creditor-request')({ ...parsed, config, subject }) };
+    return this.render('creditor-request', { ...creditorRequestEmail.parse(data), config });
   }
 
   /**
@@ -86,30 +126,39 @@ export class EmailRenderer {
    * addition outside the kit, on its layout. The reference of the case in the subject, nothing of the debtor.
    */
   renderCreditorRequestContact(data: CreditorRequestContactEmailData, config: EmailConfig): RenderedEmail {
-    const parsed = creditorRequestContactEmail.parse(data);
-    const subject = oneLine(`Une demande du cabinet sur votre dossier ${parsed.request.reference}`);
-    return { subject, html: this.body('creditor-request-contact')({ ...parsed, config, subject }) };
+    return this.render('creditor-request-contact', { ...creditorRequestContactEmail.parse(data), config });
   }
 
   /** The code of signature of a plan, asked by its debtor (question 449): an addition outside the kit, on its layout. Never the code in the subject. */
   renderPlanSignatureCode(data: PlanSignatureCodeEmailData, config: EmailConfig): RenderedEmail {
-    const parsed = planSignatureCodeEmail.parse(data);
-    const subject = oneLine(`Votre code de signature : dossier ${parsed.case.reference}`);
-    return { subject, html: this.body('plan-signature-code')({ ...parsed, config, subject }) };
+    return this.render('plan-signature-code', { ...planSignatureCodeEmail.parse(data), config });
   }
 
   /** « Échéancier signé » (question 449): the confirmation of a signature, the signed PDF joined. An addition outside the kit. */
   renderPlanSigned(data: PlanSignedEmailData, config: EmailConfig): RenderedEmail {
-    const parsed = planSignedEmail.parse(data);
-    const subject = oneLine(`Échéancier signé : dossier ${parsed.case.reference}`);
-    return { subject, html: this.body('plan-signed')({ ...parsed, config, subject }) };
+    return this.render('plan-signed', { ...planSignedEmail.parse(data), config });
   }
 
-  private body(name: string): Handlebars.TemplateDelegate {
-    const known = this.bodies.get(name);
+  /** The subject on one line, without escaping (a header, not HTML), then the body, which reads it in its title. */
+  private render(name: string, context: Record<string, unknown>): RenderedEmail {
+    const { subject, body } = this.compiled(name);
+    const line = oneLine(subject(context));
+    return { subject: line, html: body({ ...context, subject: line }) };
+  }
+
+  private compiled(name: string): Compiled {
+    const version = isSecurityEmail(name) ? undefined : this.versions[name];
+    const key = version ? `${name}#${version.number}` : name;
+    const known = this.kit.compiled.get(key);
     if (known) return known;
-    const compiled = this.engine.compile(readFileSync(join(this.dir, 'templates', `${name}.hbs`), 'utf8'));
-    this.bodies.set(name, compiled);
-    return compiled;
+    let made: Compiled;
+    if (version) {
+      const file = splitEmailFile(version.source);
+      // Checked when it was imported: a file without its subject never reaches here.
+      if (file.subject === null) throw new Error(`No subject in the version of ${name}`);
+      made = { subject: this.kit.engine.compile(file.subject, { noEscape: true }), body: this.kit.engine.compile(file.body) };
+    } else made = { subject: this.kit.engine.compile(this.kitSubject(name), { noEscape: true }), body: this.kit.engine.compile(this.kitBody(name)) };
+    if (!version || version.number !== null) this.kit.compiled.set(key, made);
+    return made;
   }
 }
