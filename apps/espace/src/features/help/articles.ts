@@ -137,7 +137,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications. Votre avatar, tout à droite, ouvre le menu du compte : « Voir mon profil », « Verrouiller », « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)), le thème et « Se déconnecter ».',
+              'La cloche affiche les notifications. Votre avatar, tout à droite, ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
