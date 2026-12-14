@@ -56,7 +56,9 @@ for (const [name, screen] of Object.entries(screens)) {
               root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
           }, mode);
           expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${mode}: horizontal scroll`).toBeLessThanOrEqual(0);
-          const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
+          // The preview of a template is a frame without any right (no script): axe cannot enter it and would wait for it until
+          // the timeout. Its page is the document that leaves, rendered by the API (13/12/2026).
+          const { violations, incomplete } = await new AxeBuilder({ page }).exclude('iframe').analyze();
           // axe only asks for a review when a text has the very colour of its background.
           const invisible = incomplete
             .filter((item) => item.id === 'color-contrast')
