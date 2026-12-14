@@ -3,7 +3,6 @@ import {
   blockOf,
   customTemplate,
   previewable,
-  renderPreview as render,
   slug,
   sourceOf,
   TEMPLATE_CATALOGUE as TEMPLATES,
@@ -11,6 +10,7 @@ import {
   type StoredTemplate as Stored,
 } from '@legarec/contracts/templateCatalogue';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
+import { simulatedRender } from '@legarec/contracts/templateRender';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { personalMobileOf } from './account';
@@ -26,7 +26,10 @@ let added: Stored[] = [];
 let drawn = 0;
 /** Templates hidden during the visit (03/12 and 05/12/2026). */
 let hidden = new Set<string>();
+/** The file waiting of each template, and the one published here: what the preview renders, as the API. */
+let sources: Record<string, { pending?: string; published?: string }> = {};
 export const resetTemplates = () => {
+  sources = {};
   cancelled = {};
   progress = {};
   added = [];
@@ -149,7 +152,8 @@ export const templateHandlers = [
       const { source, fileName } = (await request.json()) as { source: string; fileName: string };
       if (new Blob([source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
       const report = checkTemplate({ ...item, block: blockOf(item) }, source);
-      const pending = { fileName, accepted: report.accepted, checks: report.checks, previewHtml: report.accepted ? render(source) : '' };
+      const pending = { fileName, accepted: report.accepted, checks: report.checks };
+      sources[item.id] = { ...sources[item.id], pending: report.accepted ? source : undefined };
       progress[item.id] = { status: report.accepted ? 'IMPORTED' : 'PUBLISHED', pending, by: session.userId, bump: progress[item.id]?.bump ?? 0 };
       return done();
     }),
@@ -201,7 +205,33 @@ export const templateHandlers = [
       if (state?.status !== 'WAITING') return forbidden();
       audit(session, `Modèle « ${item.name} » ${approved ? 'publié' : 'refusé'}`, 'ADMINISTRATIVE');
       progress[item.id] = { status: 'PUBLISHED', pending: null, by: '', bump: state.bump + (approved ? 1 : 0) };
+      if (approved && sources[item.id]?.pending) sources[item.id] = { published: sources[item.id]?.pending };
       return done();
+    }),
+  ),
+  // The preview as it leaves (13/12/2026): the same Handlebars as the API, the blocks shown as their text.
+  http.get(
+    '/api/templates/:id/render',
+    onTemplate(staff, (item, _session, { request }) => {
+      if (item.kind !== 'LETTER' && item.kind !== 'EMAIL' && item.kind !== 'SMS') return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+      const query = new URL(request.url).searchParams;
+      const sample = SAMPLES.find((entry) => entry.id === (query.get('sample') || 'bp'));
+      if (!sample) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
+      const version = query.get('version') ?? 'current';
+      const source =
+        version === 'pending'
+          ? progress[item.id]?.pending?.accepted
+            ? sources[item.id]?.pending
+            : undefined
+          : version === 'current'
+            ? (sources[item.id]?.published ?? sourceOf(item))
+            : sourceOf(item);
+      if (source === undefined) return notFound();
+      try {
+        return HttpResponse.json(simulatedRender(item.kind, source, item.subject ?? item.name, sample.values, query.get('highlight') === '1'));
+      } catch {
+        return HttpResponse.json({ code: 'TEMPLATE_UNREADABLE' }, { status: 422 });
+      }
     }),
   ),
   // A PDF of the example chosen, written at once here; the API has the worker write it.

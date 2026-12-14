@@ -1,24 +1,18 @@
 import { previewable, TEMPLATE_SAMPLES } from '@legarec/contracts/templateCatalogue';
-import { letterBlocks, letterLayout, signatureImage } from '../../letters/layout';
+import { signatureImage } from '../../letters/layout';
 import type { Storage } from '../../platform/storage/storage';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
+import type { TemplateEngine } from './engine';
 import { exampleData, servedTemplate } from './template-test.jobs';
-
-/** The body of a full page: the source of a letter is one, checked when it was imported (no script, nothing from elsewhere). */
-const bodyOf = (html: string) => /<body[^>]*>([\s\S]*)<\/body>/iu.exec(html)?.[1] ?? html;
-const MODES: Record<string, string> = { LETTER: 'Courrier simple', EMAIL: 'E-mail' };
 
 /**
  * « Télécharger l’aperçu (PDF) » of a template: its version in service, filled with an example of the preview and the values
  * of the firm, written by Chromium as a letter is (layout `letter.hbs`, signature and charte), an e-mail as it is.
  * Nothing of a real case. The row of the request says when it is written, or why it is not.
  */
-export const templatePreviewJobs = (pdf: PdfRenderer, templates: string, storage: Pick<Storage, 'serverOnly'>): Record<string, JobDefinition> => {
-  const letters = letterLayout(templates);
-  // An e-mail quotes the blocks without the signature of a letter.
-  const emails = letterBlocks(templates);
+export const templatePreviewJobs = (pdf: PdfRenderer, engine: TemplateEngine, storage: Pick<Storage, 'serverOnly'>): Record<string, JobDefinition> => {
   return {
     'template-preview': {
       from: ['STAFF'],
@@ -53,21 +47,16 @@ export const templatePreviewJobs = (pdf: PdfRenderer, templates: string, storage
           ...(email ? {} : { signature: { image: await signatureImage(asApplication, storage) } }),
         };
         let html: string;
-        const engine = email ? emails : letters.engine;
         try {
-          const subject = engine.compile((served.item.subject ?? served.item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'), { noEscape: true })(data);
-          const address = (TEMPLATE_SAMPLES[row.sample]!.values['debiteur.adresse'] ?? '').split('\n');
-          const filled = engine.compile(served.source)({
-            ...data,
-            lettre: { objet: subject, mode: MODES[served.item.kind] ?? MODES.LETTER, adresse: address },
-          });
-          html = email
-            ? filled
-            : letters.page({
-                content: bodyOf(filled),
-                lettre: { objet: subject },
-                dossier: { reference: TEMPLATE_SAMPLES[row.sample]!.values['dossier.reference'] ?? '' },
-              });
+          // The engine of the preview of the espace (13/12/2026): what is shown there is what Chromium writes here.
+          ({ html } = engine.document({
+            kind: email ? 'EMAIL' : 'LETTER',
+            source: served.source,
+            subject: served.item.subject ?? served.item.name,
+            data,
+            address: (TEMPLATE_SAMPLES[row.sample]!.values['debiteur.adresse'] ?? '').split('\n'),
+            reference: TEMPLATE_SAMPLES[row.sample]!.values['dossier.reference'] ?? '',
+          }));
         } catch {
           await done({ status: 'FAILED', failure: 'UNREADABLE_MESSAGE' });
           return;

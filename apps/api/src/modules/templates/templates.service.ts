@@ -1,10 +1,20 @@
-import { administersOffice, TEMPLATE_MAX_BYTES, type Role, type TemplateCheck, type TemplateDetail, type templatesData, whileHidden } from '@legarec/contracts';
+import {
+  administersOffice,
+  TEMPLATE_MAX_BYTES,
+  type Role,
+  type TemplateCheck,
+  type TemplateDetail,
+  type TemplateRender,
+  type templateRenderQuery,
+  type templatesData,
+  whileHidden,
+} from '@legarec/contracts';
 import { checkTemplate } from '@legarec/contracts/templateCheck';
+import { markedData, smsSegments, withoutMarks } from '@legarec/contracts/templateRender';
 import {
   blockOf,
   customTemplate,
   previewable,
-  renderPreview,
   slug,
   sourceOf,
   TEMPLATE_CATALOGUE,
@@ -21,7 +31,8 @@ import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
 import { SettingValues } from '../settings/values';
-import { servedTemplate } from './template-test.jobs';
+import { renderSmsText, TemplateEngine } from './engine';
+import { exampleData, servedTemplate } from './template-test.jobs';
 
 const date = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(value);
 const size = (text: string) => `${(Buffer.byteLength(text) / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
@@ -33,7 +44,6 @@ const textOf = (source: string) =>
     .replace(/<\/p>\s*<p>/gu, '\n\n')
     .replace(/<br\s*\/?>/gu, '\n')
     .replace(/<[^>]+>/gu, '')
-    .replace(/\{\{\s*([\w.]+)\s*\}\}/gu, '{$1}')
     .replace(/&amp;/gu, '&')
     .replace(/&lt;/gu, '<')
     .replace(/&gt;/gu, '>')
@@ -70,6 +80,7 @@ export class TemplatesService {
     @Inject(Database) private readonly database: Database,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(TemplateEngine) private readonly engine: TemplateEngine,
   ) {}
 
   /** The templates added by the firm and not removed, oldest first, as the catalogue shows them. */
@@ -182,7 +193,6 @@ export class TemplatesService {
             fileName: pending.fileName,
             accepted: pending.accepted,
             checks: pending.checks as TemplateCheck[],
-            previewHtml: pending.accepted ? renderPreview(pending.source) : '',
           }
         : null,
       fileName: `${slug(item.name)}-v${version}.${item.kind === 'SMS' ? 'txt' : 'html'}`,
@@ -210,6 +220,66 @@ export class TemplatesService {
         },
       ],
     };
+  }
+
+  /**
+   * The preview of a template as it leaves (13/12/2026), rendered here with Handlebars, never in the browser (the portals
+   * refuse `eval`): the version asked (in service, the file imported and waiting, an earlier one), an example of the preview
+   * and the values of the firm. A letter in the page of its PDF, an e-mail as it is sent, a text message in segments. Read
+   * only, nothing of a real case. Invoices and contracts keep the preview of the espace until their templates leave by it.
+   */
+  async render(id: string, { version, sample, highlight }: z.infer<typeof templateRenderQuery>): Promise<TemplateRender> {
+    const item = await this.item(id);
+    if (item.kind !== 'LETTER' && item.kind !== 'EMAIL' && item.kind !== 'SMS') throw conflict('NOT_AVAILABLE');
+    const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
+    if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
+    const source = await this.sourceOfVersion(item, version);
+    const settings = await SettingValues.read(this.database.tx);
+    const data = exampleData(index, (field) => settings.text('firm', 'cabinet', field));
+    if (item.kind === 'SMS') {
+      const text = renderSmsText(source, highlight ? markedData(data) : data, withoutMarks);
+      // A field the example does not give, or a text too long: what would leave nothing.
+      if (text === null) throw new ApiError(422, 'TEMPLATE_UNREADABLE');
+      return { subject: '', html: '', segments: smsSegments(text), incomplete: PLACEHOLDER.test(withoutMarks(text)) };
+    }
+    const values = TEMPLATE_SAMPLES[index]!.values;
+    let rendered: { subject: string; html: string };
+    try {
+      rendered = this.engine.document(
+        {
+          kind: item.kind,
+          source,
+          subject: item.subject ?? item.name,
+          data,
+          address: (values['debiteur.adresse'] ?? '').split('\n'),
+          reference: values['dossier.reference'] ?? '',
+        },
+        highlight,
+      );
+    } catch {
+      throw new ApiError(422, 'TEMPLATE_UNREADABLE');
+    }
+    return { ...rendered, segments: [], incomplete: PLACEHOLDER.test(rendered.subject) || PLACEHOLDER.test(withoutMarks(rendered.html)) };
+  }
+
+  /** The source of a version: in service (the catalogue's until one is published), the file waiting and accepted, or an earlier one. */
+  private async sourceOfVersion(item: StoredTemplate, version: z.infer<typeof templateRenderQuery>['version']): Promise<string> {
+    if (version === 1) return sourceOf(item);
+    const row = await this.database.tx.templateVersion.findFirst({
+      where: {
+        templateCode: item.id,
+        ...(version === 'current'
+          ? { state: 'PUBLISHED' as const }
+          : version === 'pending'
+            ? { state: { in: ['IMPORTED' as const, 'RESTORED' as const, 'WAITING' as const] }, accepted: true }
+            : { number: version, state: { in: ['PUBLISHED' as const, 'ARCHIVED' as const] } }),
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { source: true },
+    });
+    if (row) return row.source;
+    if (version === 'current') return sourceOf(item);
+    throw notFound();
   }
 
   /** Checked here (fields, mandatory block, scripts, external resources), then kept for the validation. */

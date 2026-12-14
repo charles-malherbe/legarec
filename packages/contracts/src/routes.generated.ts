@@ -3968,6 +3968,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/templates/{id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TemplatesController_render"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/templates/{id}": {
         parameters: {
             query?: never;
@@ -12975,6 +12991,33 @@ export interface operations {
             };
         };
     };
+    TemplatesController_render: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        subject: string;
+                        html: string;
+                        segments: {
+                            text: string;
+                            field: string | null;
+                        }[];
+                        incomplete: boolean;
+                    };
+                };
+            };
+        };
+    };
     TemplatesController_detail: {
         parameters: {
             query?: never;
@@ -13033,7 +13076,6 @@ export interface operations {
                                 label: string;
                                 detail: string;
                             }[];
-                            previewHtml: string;
                         } | null;
                         versions: {
                             number: number;

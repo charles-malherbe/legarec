@@ -4,7 +4,7 @@ export const templateKind = z.enum(['LETTER', 'EMAIL', 'SMS', 'INVOICE', 'CONTRA
 export const templateStatus = z.enum(['PUBLISHED', 'IMPORTED', 'RESTORED', 'WAITING']);
 export const templateCheck = z.object({ level: z.enum(['OK', 'WARNING', 'ERROR']), label: z.string(), detail: z.string() });
 export type TemplateCheck = z.infer<typeof templateCheck>;
-export const templateImport = z.object({ fileName: z.string(), accepted: z.boolean(), checks: z.array(templateCheck), previewHtml: z.string() });
+export const templateImport = z.object({ fileName: z.string(), accepted: z.boolean(), checks: z.array(templateCheck) });
 export type TemplateImport = z.infer<typeof templateImport>;
 export const templateSummary = z.object({
   id: z.string(),
@@ -32,8 +32,7 @@ export const isAutomatedTemplate = (id: string) => (AUTOMATED_TEMPLATES as reado
  */
 export const WHILE_HIDDEN: Record<string, string> = {
   'fac-com': 'Masqué, ce modèle reste utilisé par les reversements pour la facture de commission de chaque mois.',
-  demeure:
-    'Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier ; les relances automatiques et les scénarios continuent de l’utiliser.',
+  demeure: 'Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier ; les relances automatiques et les scénarios continuent de l’utiliser.',
 };
 export const AUTOMATED_WHILE_HIDDEN = 'Masqué, ce modèle reste utilisé par les relances automatiques et les scénarios.';
 export const whileHidden = (id: string): string | null => WHILE_HIDDEN[id] ?? (isAutomatedTemplate(id) ? AUTOMATED_WHILE_HIDDEN : null);
@@ -75,6 +74,36 @@ export const CUSTOM_TEMPLATE_CHANNELS: Record<(typeof CUSTOM_TEMPLATE_KINDS)[num
 export const templateCreated = z.object({ id: z.string() });
 /** A PDF preview asked: written by the worker, then read at `GET /templates/previews/:id/file`. */
 export const templatePreviewAsked = z.object({ id: z.string() });
+
+/**
+ * The preview of a template, rendered by the API with Handlebars as it leaves (13/12/2026): its version in service, the file
+ * imported and waiting, or an earlier version; filled with an example of the preview and the values of the firm.
+ * `highlight`: each value filled in is marked with its field (« Repérer les champs »).
+ */
+export const templateRenderQuery = z.object({
+  version: z
+    .union([z.enum(['current', 'pending']), z.coerce.number().int().positive().max(100_000)])
+    .catch('current')
+    .default('current'),
+  sample: z.string().min(1).max(20).catch('bp').default('bp'),
+  highlight: z
+    .enum(['0', '1'])
+    .catch('0')
+    .default('0')
+    .transform((value) => value === '1'),
+});
+/**
+ * A letter or an e-mail: its subject and its page, to show in a frame without any right (`sandbox`), the fields marked
+ * `<mark class="champ">` when asked. A text message: its segments, each value with its field. `incomplete`: a value of the
+ * firm, or a text of the template, still between brackets, so that nothing would leave with it.
+ */
+export const templateRender = z.object({
+  subject: z.string(),
+  html: z.string(),
+  segments: z.array(z.object({ text: z.string(), field: z.string().nullable() })),
+  incomplete: z.boolean(),
+});
+export type TemplateRender = z.infer<typeof templateRender>;
 
 /** 500 KB, as announced on the import screen. */
 export const TEMPLATE_MAX_BYTES = 500_000;

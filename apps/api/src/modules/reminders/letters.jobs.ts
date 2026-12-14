@@ -209,7 +209,8 @@ async function factsOf(
     // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
     amountCents: plan ? plan.installments[0]!.amountCents : total,
     source: published?.source ?? sourceOf(item),
-    subject: (item.subject ?? item.name).replace(/\{([^{}\s]+)\}/gu, '{{$1}}'),
+    // In Handlebars, as the catalogue writes it (13/12/2026).
+    subject: item.subject ?? item.name,
     data: {
       dossier: {
         reference: found.reference,

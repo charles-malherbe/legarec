@@ -20730,6 +20730,68 @@
         }
       }
     },
+    "/staff/templates/{id}/render": {
+      "get": {
+        "operationId": "TemplatesController_render",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "string"
+                    },
+                    "html": {
+                      "type": "string"
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "field": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "field"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "incomplete": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "html",
+                    "segments",
+                    "incomplete"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
     "/staff/templates/{id}": {
       "get": {
         "operationId": "TemplatesController_detail",
@@ -20906,16 +20968,12 @@
                             ],
                             "additionalProperties": false
                           }
-                        },
-                        "previewHtml": {
-                          "type": "string"
                         }
                       },
                       "required": [
                         "fileName",
                         "accepted",
-                        "checks",
-                        "previewHtml"
+                        "checks"
                       ],
                       "additionalProperties": false
                     },
