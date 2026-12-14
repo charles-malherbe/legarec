@@ -1937,7 +1937,7 @@ export const ARTICLES: Article[] = [
     category: 'documents',
     title: 'Modifier un modèle de document',
     summary:
-      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se consultent en lecture seule.',
+      'Courriers, e-mails, SMS, factures et contrats : afficher, modifier, faire valider ou masquer ; supprimer un modèle ajouté par le cabinet. Les e-mails transactionnels se modifient de la même façon, sauf ceux de sécurité.',
     audience: 'Tous pour afficher ; Directeur et Responsable pour importer ; Directeur (ou délégation administrative) pour valider, masquer et supprimer',
     screens: [
       { label: 'Modèles de documents', href: '/parametres/modeles' },
@@ -2011,7 +2011,7 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'e-mails-transactionnels',
-        title: 'Voir les e-mails transactionnels',
+        title: 'Voir et modifier les e-mails transactionnels',
         blocks: [
           {
             kind: 'p',
@@ -2022,9 +2022,22 @@ export const ARTICLES: Article[] = [
             items: [
               'Ils partent de « Legarec <ne-pas-repondre@mail.legarec.fr> » et n’acceptent pas de réponse. Le message d’un collaborateur part de sa propre boîte, et les réponses lui reviennent.',
               '« Aperçu » montre l’e-mail tel qu’il part, avec un dossier, des personnes et des montants fictifs et les valeurs de Paramètres › Cabinet, jamais les données d’un vrai dossier. Une valeur du cabinet encore entre crochets y reste entre crochets.',
-              'En lecture seule : leurs textes sont ceux du kit d’e-mails validé, qui ne se modifie pas dans l’application.',
+              'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
               'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr.',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Modifier » (« Ouvrir » pour qui ne fait que lire) ouvre la page de l’e-mail, par exemple [Dossier soldé](/parametres/modeles/e-mails/case-closed). Le Directeur et le Responsable y importent une version ; le Directeur, ou le titulaire de la délégation administrative, la valide.',
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Télécharger le modèle » donne le fichier .hbs de la version en service : sa première ligne porte l’objet, {{!-- Objet : … --}}, sur une seule ligne ; le texte suit, entre {{#> layout}} et {{/layout}}, dans {{#*inline "content"}}.',
+              'Les champs s’écrivent en anglais, comme dans le kit : {{case.reference}}, {{creditor.name}}, et les valeurs du cabinet {{config.firm_name}}. La page liste ceux de l’e-mail ; un autre est refusé à l’import. Le code d’accès n’est jamais permis.',
+              'Déposez le fichier modifié dans « Fichier du modèle » : l’application le contrôle (champs, gabarit commun, aucun script ni ressource extérieure, objet sur une ligne) et montre son aperçu à côté, avec « Comparer à la version en service ». Puis « Soumettre pour validation ».',
+              'Après la validation, la nouvelle version part dans chaque e-mail de ce type. L’historique garde les versions ; « Revenir au modèle du kit » remet le texte du kit dans une nouvelle version, à soumettre comme les autres. Les fichiers du kit ne sont jamais modifiés.',
             ],
           },
         ],

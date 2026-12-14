@@ -28,6 +28,7 @@ import { accessCodeJobs } from '../src/modules/debtor-access/access-codes.jobs';
 import { documentJobs } from '../src/modules/documents/documents.jobs';
 import { planJobs } from '../src/modules/payments/plans.jobs';
 import { receiptJobs } from '../src/modules/payments/receipts.jobs';
+import { PublishedEmails } from '../src/modules/templates/email-versions';
 import { PDF_TEMPLATES_DIR, TemplateEngine } from '../src/modules/templates/engine';
 import { templatePreviewJobs } from '../src/modules/templates/template-preview.jobs';
 import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
@@ -162,10 +163,14 @@ export function startMailWorker(
   };
   const pdf = new PdfRenderer();
   const settings = () => database.run({ kind: 'worker', job: 'email-settings' }, async (tx) => emailConfigOf(await SettingValues.read(tx), test.config));
+  // The versions of the transactional e-mails the firm published (lot H3), as the worker reads them before each message.
+  const published = new PublishedEmails();
+  const versions = () => database.run({ kind: 'worker', job: 'email-versions' }, (tx) => published.read(tx));
   const emails = new EmailsService(
     new EmailRenderer(TEMPLATES_DIR),
     { send: () => Promise.reject(new Error('every e-mail is composed, then sent')) },
     settings,
+    versions,
   );
   /** Each message of the accounts, with the template and the data it was written from. */
   const written = new WeakMap<AutomaticMessage, Pick<Mail, 'name' | 'data'>>();
@@ -212,6 +217,7 @@ export function startMailWorker(
       server: mailServer,
       renderer: new EmailRenderer(TEMPLATES_DIR),
       settings,
+      versions,
       statements: { pdf, templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)) },
     }),
     email: {

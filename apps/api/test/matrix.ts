@@ -283,6 +283,11 @@ const templateIn = (code: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', t
   );
   return `/staff/templates/${code}${then}`;
 };
+/** A version of a transactional e-mail in the state asked for (lot H3), alone of its kind. */
+const emailIn = (id: string, state: 'CANCELLED' | 'IMPORTED' | 'WAITING', then: string) => async (test: TestApp) => {
+  await templateIn(`email:${id}`, state, '')(test);
+  return `/staff/transactional-emails/${id}${then}`;
+};
 let added = 0;
 /** A template added by the firm, another one for each call, to be removed (13/12/2026). */
 const customTemplate = async (test: TestApp) => {
@@ -1645,6 +1650,37 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // « E-mails transactionnels » (13/12/2026): read by the team, as the templates; the demonstration only, written by nobody.
   'GET /staff/transactional-emails': { expect: staffOf(200) },
   'GET /staff/transactional-emails/:id/preview': { path: () => '/staff/transactional-emails/case-closed/preview', expect: staffOf(200) },
+  // Changed by the firm since lot H3, as a template: imported, restored and submitted by the Director and the manager,
+  // published by the Director or the holder of the administrative delegation; the liar is refused by PostgreSQL.
+  'GET /staff/transactional-emails/:id': { path: () => '/staff/transactional-emails/case-closed', expect: staffOf(200) },
+  'POST /staff/transactional-emails/:id/import': {
+    path: () => '/staff/transactional-emails/case-closed/import',
+    body: () => ({ source: '<p>x</p>', fileName: 'x.hbs' }),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'DELETE /staff/transactional-emails/:id/import': {
+    path: () => '/staff/transactional-emails/case-closed/import',
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'POST /staff/transactional-emails/:id/import/undo': {
+    path: emailIn('receipt', 'CANCELLED', '/import/undo'),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'POST /staff/transactional-emails/:id/restore': {
+    path: () => '/staff/transactional-emails/cheque-bounced/restore',
+    body: () => ({}),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'POST /staff/transactional-emails/:id/submit': {
+    path: emailIn('installment-missed', 'IMPORTED', '/submit'),
+    body: () => ({ acknowledged: true }),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, liar: 403 }),
+  },
+  'POST /staff/transactional-emails/:id/review': {
+    path: emailIn('import-report', 'WAITING', '/review'),
+    body: () => ({ approved: true }),
+    expect: only({ director: 204, manager: 204, developer: 204, liar: 403 }),
+  },
   // Debtors: no account; the sign-in answers the same to whoever is there.
   'POST /debtor/access': {
     // A SIREN known of nobody: refused alike, and counted on a key of its own each time.

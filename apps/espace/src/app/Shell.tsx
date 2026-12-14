@@ -179,6 +179,14 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
+  [
+    '/parametres/modeles/e-mails/',
+    [
+      { label: 'Paramètres', href: '/parametres' },
+      { label: 'Modèles de documents', href: '/parametres/modeles?onglet=e-mails-transactionnels' },
+      { label: 'E-mail' },
+    ],
+  ],
   ['/parametres/modeles/', [{ label: 'Paramètres', href: '/parametres' }, { label: 'Modèles de documents', href: '/parametres/modeles' }, { label: 'Modèle' }]],
   ['/parametres/', [{ label: 'Paramètres', href: '/parametres' }, { label: 'Détail' }]],
   ['/parametres', [{ label: 'Paramètres' }]],

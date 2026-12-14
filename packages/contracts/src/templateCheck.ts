@@ -81,7 +81,7 @@ function unreadable(color: string | undefined, background: string | undefined): 
   return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05) < 3;
 }
 /** Allowed properties and plain values only: no function, no escape, no negative nor tiny size. */
-function forbiddenDeclarations(css: string): string | null {
+function forbiddenDeclarations(css: string, email = false): string | null {
   if (!/^[\w\s.,%#"':;-]*$/u.test(css)) return css.trim().slice(0, 40) || 'style';
   const found: Record<string, string> = {};
   for (const declaration of css
@@ -93,6 +93,8 @@ function forbiddenDeclarations(css: string): string | null {
     if (!PROPERTIES.has(property)) return declaration.slice(0, 40);
     if (/(?:^|[\s,])-[\d.]/u.test(value)) return declaration;
     if (property === 'display' && !SHOWN.has(value.toLowerCase())) return declaration;
+    // An e-mail of the kit sizes its spacers to nothing and spaces its badges widely: neither runs nor fetches anything.
+    if (email) continue;
     if (property === 'font-size' && !(/^(?:[6-9]|[1-7]\d)(?:\.\d+)?(?:px|pt)$/u.test(value) || /^(?:0\.[6-9]\d*|[1-4](?:\.\d+)?)(?:em|rem)$/u.test(value)))
       return declaration;
     if (property === 'line-height' && !/^(?:normal|0\.[89]\d*|[1-3](?:\.\d+)?|(?:[89]|[1-9]\d)px)$/u.test(value)) return declaration;
@@ -104,27 +106,27 @@ function forbiddenDeclarations(css: string): string | null {
     if (property === 'letter-spacing' && !/^(?:normal|[0-4](?:\.\d+)?px|0(?:\.\d+)?em)$/u.test(value)) return declaration;
     if (property === 'color' || property === 'background-color') found[property] = value;
   }
-  return (found.color || found['background-color']) && unreadable(found.color, found['background-color'])
+  return !email && (found.color || found['background-color']) && unreadable(found.color, found['background-color'])
     ? `couleur illisible (${found.color ?? found['background-color']})`
     : null;
 }
-function forbiddenSheet(css: string): string | null {
+function forbiddenSheet(css: string, email = false): string | null {
   let rest = css;
   while (rest.trim()) {
     const rule = /^\s*(@page\s*|[a-z][\w\s.#,>-]*|[.#][\w\s.#,>-]*)\{([^{}]*)\}/iu.exec(rest);
     if (!rule) return rest.trim().slice(0, 40);
-    const problem = forbiddenDeclarations(rule[2]!);
+    const problem = forbiddenDeclarations(rule[2]!, email);
     if (problem) return problem;
     rest = rest.slice(rule[0].length);
   }
   return null;
 }
 
-function checkAttribute(tag: string, name: string, value: string): string | null {
+function checkAttribute(tag: string, name: string, value: string, email = false): string | null {
   if (!ATTRIBUTES.has(name)) return `attribut ${name}`;
   if (value.includes('&') || MARKERS.test(value)) return `valeur de ${name}`;
-  if (name === 'style') return forbiddenDeclarations(value);
-  if (name === 'bgcolor') return unreadable(undefined, value) ? `bgcolor ${value}` : null;
+  if (name === 'style') return forbiddenDeclarations(value, email);
+  if (name === 'bgcolor') return !email && unreadable(undefined, value) ? `bgcolor ${value}` : null;
   if (name === 'width' || name === 'height') return /^[1-9]\d{0,3}%?$/u.test(value) ? null : `${name} ${value}`;
   if (name === 'src') return tag === 'img' && /^(?:https:\/\/media\.legarec\.fr\/[\w./-]+|cid:[\w.@-]+)$/u.test(value) ? null : `src ${value}`;
   if (name === 'href')
@@ -139,9 +141,11 @@ const RAW = new Set(['style', 'title', 'colgroup']);
 
 /**
  * Returns the first construct outside the grammar, with its position.
- * A tag holds no marker, so it is whole in every branch: what is scanned is what is rendered.
+ * A tag holds no marker, so it is whole in every branch: what is scanned is what is rendered. `email`: neither the
+ * sizes nor the colours of a letter (read against white), as an e-mail of the kit puts the background of a button on its cell
+ * and its colour on the link inside, and sizes its spacers to nothing.
  */
-function scanHtml(html: string): { index: number; found: string } | null {
+export function scanHtml(html: string, email = false): { index: number; found: string } | null {
   // Once: read again at each tag, it made a large file slow to check.
   const lower = html.toLowerCase();
   let index = 0;
@@ -166,7 +170,7 @@ function scanHtml(html: string): { index: number; found: string } | null {
     const seen = new Set<string>();
     for (const attribute of tag[2]!.matchAll(/([a-z][a-z-]*)(?:="([^"]*)")?/giu)) {
       const key = attribute[1]!.toLowerCase();
-      const problem = seen.has(key) ? `attribut ${key} répété` : checkAttribute(name, key, attribute[2] ?? '');
+      const problem = seen.has(key) ? `attribut ${key} répété` : checkAttribute(name, key, attribute[2] ?? '', email);
       if (problem) return { index: open, found: problem };
       seen.add(key);
     }
@@ -180,7 +184,7 @@ function scanHtml(html: string): { index: number; found: string } | null {
           : MARKERS.test(content)
             ? `champ ou bloc dans <${name}>`
             : name === 'style'
-              ? forbiddenSheet(content)
+              ? forbiddenSheet(content, email)
               : name === 'title' && content.includes('<')
                 ? '<title>'
                 : null;

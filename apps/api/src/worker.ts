@@ -24,6 +24,7 @@ import { callJobs, readPresence, readRinging, type TelephonySetup } from './modu
 import { recordingJobs } from './modules/calls/recordings';
 import { aiSetup } from './ai/provider';
 import { documentJobs } from './modules/documents/documents.jobs';
+import { PublishedEmails } from './modules/templates/email-versions';
 import { TemplateEngine } from './modules/templates/engine';
 import { templatePreviewJobs } from './modules/templates/template-preview.jobs';
 import { billingPdfJobs } from './modules/remittances/billing-pdf.jobs';
@@ -92,7 +93,10 @@ const emailSettings = () => database.run({ kind: 'worker', job: 'email-settings'
 const templates = fileURLToPath(new URL('../templates/emails/', import.meta.url));
 const vault = new Vault(config);
 const simulated = new SimulatedTransport(logger, config.DEV_MAIL_DIR);
-const emails = new EmailsService(new EmailRenderer(templates), simulated, emailSettings);
+// The versions of the transactional e-mails the firm published (lot H3), read before each message; none, the kit.
+const publishedEmails = new PublishedEmails();
+const emailVersions = () => database.run({ kind: 'worker', job: 'email-versions' }, (tx) => publishedEmails.read(tx));
+const emails = new EmailsService(new EmailRenderer(templates), simulated, emailSettings, emailVersions);
 // Resend never redirects: a redirection would carry the key and the message elsewhere.
 // Each message names its line and where it left from: a copy of this database never takes the events of these messages.
 const resend = new ResendClient((url, init) => fetch(url, { ...init, redirect: 'error' }), undefined, environmentOf(config.STAFF_PORTAL_URL));
@@ -141,6 +145,7 @@ const mail = {
   server: new OvhMailServer(),
   renderer: new EmailRenderer(templates),
   settings: emailSettings,
+  versions: emailVersions,
   statements: { pdf, templates: pdfTemplates },
 };
 // The SMS account of SMS Partner (07/12/2026): only in « Production » (Paramètres techniques › SMS); simulated otherwise.

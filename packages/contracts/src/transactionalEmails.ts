@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { templateImport, templateStatus } from './templates';
 
 /**
  * « E-mails transactionnels » of Paramètres › Modèles (13/12/2026): every e-mail of the kit `kits/emails-handlebars` and of
@@ -298,6 +299,50 @@ export const TRANSACTIONAL_EMAIL_IDS = TRANSACTIONAL_EMAILS.map((item) => item.i
 /** The kit's reminders: « Relance e-mail niveau 1 » to « 3 » of the tab « Recouvrement », not listed again here. */
 export const REMINDER_EMAILS = ['reminder-1', 'reminder-2', 'reminder-3'] as const;
 
+/**
+ * The e-mails of security keep the text of the kit, whoever asks (question 459, by default): a password, an invitation, the
+ * check of an address, the second factor, a new device, the code of signature of a plan. PostgreSQL keeps no version of theirs.
+ */
+export const SECURITY_EMAILS = [
+  'staff-password-reset',
+  'creditor-password-reset',
+  'staff-invitation',
+  'creditor-invitation',
+  'email-verification',
+  'staff-2fa-enabled',
+  'staff-new-device',
+  'plan-signature-code',
+] as const satisfies readonly TransactionalEmailId[];
+export const isSecurityEmail = (id: string) => (SECURITY_EMAILS as readonly string[]).includes(id);
+/** Changed by the firm (request of the user, 13/12/2026, lot H3): every e-mail of the list but those of security. */
+export const isEditableEmail = (id: string) => TRANSACTIONAL_EMAIL_IDS.includes(id as TransactionalEmailId) && !isSecurityEmail(id);
+/** The versions of an e-mail are kept with those of the templates, under `email:<name of the kit>`. */
+export const EMAIL_TEMPLATE_PREFIX = 'email:';
+export const emailTemplateCode = (id: string) => `${EMAIL_TEMPLATE_PREFIX}${id}`;
+/**
+ * The subjects of the additions outside the kit, written as those of `subjects.json`: the file of each e-mail carries its
+ * subject, so that the firm changes both at once. The message of a colleague takes the subject the colleague writes.
+ */
+export const ADDITION_SUBJECTS: Readonly<Record<string, string>> = {
+  'scheduled-report': 'Rapport programmé : {{report.title}}',
+  'creditor-report-available': 'Votre rapport mensuel est disponible : {{report.month_label}}',
+  'creditor-request': 'Une demande du cabinet vous attend dans votre espace',
+  'creditor-request-contact': 'Une demande du cabinet sur votre dossier {{request.reference}}',
+  'plan-signature-code': 'Votre code de signature : dossier {{case.reference}}',
+  'plan-signed': 'Échéancier signé : dossier {{case.reference}}',
+  'staff-message': '{{message.subject}}',
+};
+
+/** The first line of the file of an e-mail: its subject, in a comment of Handlebars, which renders nothing. */
+const SUBJECT_LINE = /^\uFEFF?\{\{!--[ \t]*Objet[ \t]*:([\s\S]*?)--\}\}[ \t]*(?:\r?\n|$)/u;
+/** The file the firm downloads and imports: the subject on its first line, then the body of the kit, unchanged. */
+export const emailFile = (subject: string, body: string) => `{{!-- Objet : ${subject} --}}\n${body}`;
+/** The subject and the body of a file; `subject` is null when its first line does not give one. */
+export function splitEmailFile(source: string): { subject: string | null; body: string } {
+  const found = SUBJECT_LINE.exec(source);
+  return found ? { subject: found[1]!.trim(), body: source.slice(found[0].length) } : { subject: null, body: source };
+}
+
 /** `GET /transactional-emails`: the catalogue, each with its subject as it leaves with the demonstration. */
 export const transactionalEmail = z.strictObject({
   id: z.enum(TRANSACTIONAL_EMAIL_IDS),
@@ -310,8 +355,40 @@ export const transactionalEmail = z.strictObject({
   replies: z.string(),
   attachment: z.string().nullable(),
   subject: z.string(),
+  /** False for an e-mail of security: the text of the kit, whoever asks. */
+  editable: z.boolean(),
+  /** The version in service: 1, the kit, until the firm publishes one. */
+  version: z.number().int().positive(),
+  /** Where its next version stands: none (`PUBLISHED`), imported or restored, or waiting for the validation. */
+  status: templateStatus,
 });
 export type TransactionalEmail = z.infer<typeof transactionalEmail>;
 export const transactionalEmailsData = z.strictObject({ items: z.array(transactionalEmail) });
+/**
+ * `GET /transactional-emails/:id`: an e-mail and its versions (lot H3), as a template of « Recouvrement »: the file of the
+ * version in service (`source`: its subject on the first line, then its body), the file imported and its checks, who may
+ * import and validate, the history. `fields`: what its file may name, beside `config.*`.
+ */
+export const transactionalEmailDetail = transactionalEmail.extend({
+  date: z.string(),
+  author: z.string(),
+  fileName: z.string(),
+  fileSize: z.string(),
+  source: z.string(),
+  fields: z.array(z.string()),
+  pending: templateImport.nullable(),
+  canImport: z.boolean(),
+  canValidate: z.boolean(),
+  validator: z.string(),
+  versions: z.array(z.object({ number: z.number().int(), what: z.string(), who: z.string(), state: z.enum(['PUBLISHED', 'ARCHIVED']) })),
+});
+export type TransactionalEmailDetail = z.infer<typeof transactionalEmailDetail>;
+/** `GET /transactional-emails/:id/preview?version=`: the version in service (by default), the file waiting, or an earlier one. */
+export const transactionalEmailPreviewQuery = z.object({
+  version: z
+    .union([z.enum(['current', 'pending']), z.coerce.number().int().positive().max(100_000)])
+    .catch('current')
+    .default('current'),
+});
 /** `GET /transactional-emails/:id/preview`: the e-mail as it leaves, rendered with the demonstration and the values of the firm. */
 export const transactionalEmailPreview = z.strictObject({ subject: z.string(), html: z.string() });
