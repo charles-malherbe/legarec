@@ -25,7 +25,9 @@ expect() { [ "$(status "${@:3}" "$2")" = "$1" ] || fail "$2 is not $1 but $(stat
 # Mode maintenance (12/12/2026): a portal that does not answer gives its maintenance page, styled, never cached.
 docker compose stop paiement
 expect 503 https://paiement.legarec.fr/une/route
-get https://paiement.legarec.fr/ | grep -q 'Legarec est en maintenance' || fail 'paiement: maintenance page'
+# Read whole first: grep -q stops at the first match, and with pipefail the cut-off curl would fail the check at random.
+page="$(get https://paiement.legarec.fr/)"
+grep -q 'Legarec est en maintenance' <<< "$page" || fail 'paiement: maintenance page'
 get --head https://paiement.legarec.fr/ | tr -d '\r' | grep -qi '^cache-control: no-store' || fail 'paiement: maintenance page cached'
 expect 200 https://paiement.legarec.fr/legarec-maintenance.css
 docker compose up --detach --wait paiement
