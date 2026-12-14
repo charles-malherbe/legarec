@@ -1964,11 +1964,15 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Paramètres › Modèles de documents](/parametres/modeles) et choisissez le modèle.',
-              '« Télécharger » le fichier, modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
+              '« Télécharger le fichier HBS » (ou « Télécharger » dans la carte « Fichier HBS du modèle ») : le modèle est un fichier Handlebars .hbs, nommé d’après le modèle et sa version, par exemple mise-en-demeure-v4.hbs. Modifiez-le dans votre éditeur, puis déposez-le dans la zone, ou « Choisir un fichier ».',
               'Contrôlez l’aperçu avec un dossier réel (« Dossier utilisé pour l’aperçu ») et « Repérer les champs ». Si des alertes s’affichent, vérifiez-les et cochez « J’ai vérifié ces alertes et je les accepte ».',
               '« Soumettre pour validation ». Le modèle passe « En attente de validation ».',
               'Le Directeur, ou un délégué, le relit puis « Valider et publier » ou « Refuser ».',
             ],
+          },
+          {
+            kind: 'p',
+            text: 'Tous les modèles sont des fichiers Handlebars .hbs, SMS compris : un courrier, un e-mail, une facture ou un contrat y garde son texte HTML ; un SMS reste du texte brut, sans balise, avec ses champs entre accolades. La zone accepte encore les fichiers .html (.txt pour un SMS) téléchargés avant le 14/12/2026 : c’est le contenu qui est contrôlé, pas l’extension, et la version importée garde le nom du fichier déposé.',
           },
           {
             kind: 'p',

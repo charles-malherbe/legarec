@@ -213,7 +213,7 @@ export function checkTemplate(
   const blocks = new Set<string>();
 
   if (source.includes('�') || source.includes('\0') || MARKERS.test(source)) fail('Fichier illisible', 'Enregistrez-le en UTF-8');
-  else pass(`Fichier ${sms ? 'texte' : 'HTML'} valide, encodé en UTF-8`);
+  else pass(`Fichier HBS${sms ? ' en texte brut' : ''} valide, encodé en UTF-8`);
 
   // Whitespace control would make the rendered text differ from the one checked here.
   if (/\{\{\{?~|~\}?\}\}/u.test(source)) fail('Contrôle des espaces interdit', 'Retirez les tildes {{~ et ~}}');
