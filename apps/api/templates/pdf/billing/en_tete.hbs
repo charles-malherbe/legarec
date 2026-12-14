@@ -1,0 +1,36 @@
+{{!--
+  En-tête d'une facture, d'un avoir, d'un devis ou d'un contrat (bloc imposé, 13/12/2026), mis en page comme les modèles du
+  cabinet (06/12/2026) : le logo du kit média et la nature du document, la bande du numéro et des dates (facture corrigée
+  d'un avoir, validité d'un devis), puis l'émetteur et le client (« Cabinet » et « Créancier » dans un contrat). Les valeurs
+  arrivent mises en forme ; le cabinet et le client sont ceux gardés à l'émission.
+--}}
+<header class="doc-head">
+  <img class="logo" src="{{{brand.logo}}}" alt="Logo du cabinet">
+  <div class="kind">{{bloc.titre}}</div>
+</header>
+<table class="meta">
+  <tr>
+    <td><span class="label">{{bloc.libelle_numero}}</span><span class="value">{{document.numero}}</span></td>
+    <td><span class="label">Date d’émission</span><span class="value">{{document.date}}</span></td>
+    {{#if document.facture_corrigee}}<td><span class="label">Facture corrigée</span><span class="value">n° {{document.facture_corrigee}}</span></td>{{/if}}
+    {{#if bloc.devis}}<td><span class="label">Valable jusqu’au</span><span class="value">{{document.echeance}}</span></td>{{/if}}
+  </tr>
+</table>
+<div class="parties">
+  <div class="party">
+    <h3>{{bloc.emetteur}}</h3>
+    <div class="name">{{cabinet.nom}}</div>
+    Cabinet de recouvrement amiable<br>
+    {{cabinet.adresse}}<br>
+    {{cabinet.telephone}}<br>
+    SIREN {{cabinet.siren}}<br>
+    TVA intracommunautaire {{cabinet.tva}}
+  </div>
+  <div class="party">
+    <h3>{{bloc.destinataire}}</h3>
+    <div class="name">{{client.nom}}</div>
+    {{#each bloc.adresse}}{{this}}<br>{{/each}}
+    {{#if client.siren}}SIREN {{client.siren}}<br>{{/if}}
+    {{#if client.tva}}TVA intracommunautaire {{client.tva}}{{/if}}
+  </div>
+</div>

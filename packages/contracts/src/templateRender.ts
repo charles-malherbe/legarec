@@ -78,19 +78,21 @@ export function nestedValues(values: Readonly<Record<string, string>>): Record<s
 
 /**
  * The simulation of `GET /templates/:id/render`: the same Handlebars, the blocks shown as the text that describes them, the
- * values of the example. The API puts the page of the document around it; the simulation shows the template alone.
+ * values of the example and its lists (the lines of an invoice). The API puts the page of the document around it; the
+ * simulation shows the template alone.
  */
 export function simulatedRender(
-  kind: 'LETTER' | 'EMAIL' | 'SMS',
+  kind: 'LETTER' | 'EMAIL' | 'SMS' | 'INVOICE' | 'CONTRACT',
   source: string,
   subject: string,
   values: Readonly<Record<string, string>>,
   highlight: boolean,
+  lists: Readonly<Record<string, readonly Record<string, string>[]>> = {},
 ): TemplateRender {
   const engine = Handlebars.create();
   for (const block of MANDATORY_BLOCKS)
     engine.registerPartial(block.code, block.code === 'mention_sms' ? 'STOP : répondez STOP' : `<p><em>Bloc imposé : ${escape(block.content)}</em></p>`);
-  const plain = nestedValues(values);
+  const plain = { ...nestedValues(values), ...lists };
   const data = highlight ? markedData(plain) : plain;
   const sentence = (text: string) =>
     withoutMarks(engine.compile(text, { strict: true, noEscape: true })(plain))

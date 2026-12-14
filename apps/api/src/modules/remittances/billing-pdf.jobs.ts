@@ -3,11 +3,12 @@ import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { Outbox } from '../../platform/queue/outbox';
-import { charteTemplate } from '../../platform/pdf/charte';
 import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { SettingValues } from '../settings/values';
-import { commercialFileName, commercialView, readCommercialPrint } from './commercial-pdf';
+import { TemplateEngine } from '../templates/engine';
+import { billingFields, printedSource, vatRate, type PinnedTemplate } from './billing-fields';
+import { commercialFileName, commercialView, readCommercialPrint, type CommercialPrint } from './commercial-pdf';
 
 interface Party {
   name: string;
@@ -38,12 +39,16 @@ export interface BillingPrint {
   /** How an invoice typed by hand was settled, noted by hand. */
   settledBy: 'CHEQUE' | 'TRANSFER' | null;
   coversUntil: string | null;
-  lines: { label: string; net: number; vat: number; gross: number }[];
+  /** `detail`: the precision of a line, given by the example of a preview only. */
+  lines: { label: string; detail?: string; net: number; vat: number; gross: number }[];
+  /** The version of its template kept at its issuance (13/12/2026), a credit note that of the invoice it corrects; null: the catalogue's. */
+  template: PinnedTemplate | null;
 }
 
 /** What the firm prints on its invoices, from Paramètres › Cabinet: nothing in the code. */
-const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalForm', 'lateRate'] as const;
-type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+export const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalForm', 'lateRate'] as const;
+/** And its e-mail, printed by a template that asks for it (`{{cabinet.email}}`), never required. */
+export type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
 
 /** The PDF of an invoice or a credit note, read by whoever may read the billing. */
 export const readBillingPrint = async (tx: Transaction, id: string): Promise<BillingPrint> => {
@@ -53,23 +58,26 @@ export const readBillingPrint = async (tx: Transaction, id: string): Promise<Bil
 
 const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
-/** The rate the lines were taxed at, as they add up: never a rate typed here. */
-const vatLabel = (net: number, vat: number) => (net > 0 ? `TVA ${(Math.round((vat * 1000) / net) / 10).toLocaleString('fr-FR')} %` : 'TVA');
 const FOLLOW_UPS = {
   NEXT_REMITTANCE: () => 'Montant ajouté à votre prochain reversement.',
   TRANSFER: () => 'Montant remboursé par virement.',
   DEDUCTED: (invoice: string) => `Montant déduit de la facture ${invoice}.`,
 } as const;
 
-/** The data of the template `billing.hbs`: a credit note prints the firm and the client as they were at its issuance. */
+/**
+ * What an invoice or a credit note prints, before `billingFields` names it as the templates do: a credit note prints the firm
+ * and the client as they were at its issuance.
+ */
 export function billingView(print: BillingPrint, current: Firm) {
   const credit = print.kind === 'CREDIT_NOTE';
   const byHand = !credit && print.dueOn !== null;
   // The firm and the client as they were at the issuance, when kept (question 249): every document since then; an invoice
   // of commission validated before, or while the firm was incomplete, prints those of the day.
   const kept = print.snapshot?.firm ?? {};
-  const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm;
+  const firm = { ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm), email: current.email ?? '' };
   const client = print.snapshot?.client ?? print.client;
+  // The flat-rate compensation of 40 € is owed between professionals only (13/12/2026): a client with a SIREN.
+  const professional = Boolean(client.siren?.trim());
   const notes: string[] = [];
   if (credit) {
     if (print.reason) notes.push(`Motif : ${print.reason}`);
@@ -93,12 +101,14 @@ export function billingView(print: BillingPrint, current: Firm) {
       siren: client.siren ? formatSiren(client.siren) : '',
       vatNumber: client.vatNumber ?? '',
     },
-    subject: !credit && print.coversUntil ? `Commission sur les sommes encaissées pour votre compte jusqu’au ${day(print.coversUntil)}.` : '',
-    lines: print.lines.map((line) => ({ label: line.label, net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
+    // The period of a commission: « jusqu’au 14/11/2026 ».
+    coversUntil: !credit && print.coversUntil ? day(print.coversUntil) : '',
+    dueOn: byHand ? day(print.dueOn!) : '',
+    lines: print.lines.map((line) => ({ label: line.label, detail: line.detail ?? '', net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
     totals: {
       net: money(print.net),
       vat: money(print.vat),
-      vatLabel: vatLabel(print.net, print.vat),
+      vatRate: vatRate(print.net, print.vat),
       gross: money(print.gross),
       // « Net à payer TTC » of the cabinet's model of invoice (06/12/2026).
       label: credit ? 'Total de l’avoir TTC' : 'Net à payer TTC',
@@ -108,21 +118,37 @@ export function billingView(print: BillingPrint, current: Firm) {
     // (none for a credit note), then the identity of the firm.
     terms: credit
       ? ''
-      : `${byHand ? 'Paiement à 30 jours, par virement ou par chèque.' : 'Paiement à 30 jours, ou par déduction du reversement.'} Pénalités de retard : ${firm.lateRate}. Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce). Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
+      : `${byHand ? 'Paiement à 30 jours, par virement ou par chèque.' : 'Paiement à 30 jours, ou par déduction du reversement.'} Pénalités de retard : ${firm.lateRate}.${professional ? ' Indemnité forfaitaire pour frais de recouvrement : 40 € (article L441-10 du Code de commerce).' : ''} Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.`,
     identity,
   };
 }
 
 /**
- * The templates of Facturation (`billing.hbs`, `commercial.hbs`), laid out as the cabinet's models of invoice, quote and
- * contract (06/12/2026): the charte, its fonts and the logo of the media kit, inside the page.
+ * The page of an invoice, a credit note, a quote or a contract (13/12/2026): the version of the template of Paramètres ›
+ * Modèles it kept at its issuance (`fac-com`, `fac-frais`, `fac-forfait`, `dev-amiable`, `con-convention`), or the
+ * catalogue's for one issued before or while the catalogue was in service, filled by `billingFields`.
  */
-export function billingTemplates(templates: string) {
-  return {
-    invoice: charteTemplate<ReturnType<typeof billingView>>(templates, 'billing.hbs'),
-    offer: charteTemplate<ReturnType<typeof commercialView>>(templates, 'commercial.hbs'),
-  };
+export function billingPage(
+  engine: Pick<TemplateEngine, 'billing'>,
+  read: { print: BillingPrint } | { offer: CommercialPrint },
+  firm: Firm,
+  /** The preview of Paramètres › Modèles: the version asked, each value marked with its field if wanted. */
+  preview: { source?: string; highlight?: boolean } = {},
+): string {
+  if ('offer' in read) {
+    const source = preview.source ?? printedSource(read.offer.template, read.offer.kind === 'QUOTE' ? 'dev-amiable' : 'con-convention');
+    return engine.billing({ source, ...billingFields(commercialView(read.offer, firm)) }, preview.highlight);
+  }
+  // The three invoices of the catalogue share one page: one issued before kept none.
+  const source = preview.source ?? printedSource(read.print.template, 'fac-com');
+  return engine.billing({ source, ...billingFields(billingView(read.print, firm)) }, preview.highlight);
 }
+
+/** The values of Paramètres › Cabinet an invoice prints. */
+export const firmOf = (settings: SettingValues): Firm => ({
+  ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
+  email: settings.text('firm', 'cabinet', 'email'),
+});
 
 /** Chromium writes each one: a few dozen an hour for an account, never hundreds. */
 export const BILLING_PDFS: RateLimit = { name: 'billing-pdfs', max: 60, seconds: 3_600 };
@@ -173,19 +199,19 @@ export const billingFileName = (print: Pick<BillingPrint, 'kind' | 'number'>) =>
  * message, written as it leaves; a value of the firm empty or between brackets: `FIRM_INCOMPLETE`, and it does not leave.
  */
 export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: string) {
-  const render = billingTemplates(templates);
+  const engine = new TemplateEngine(templates);
   return async (asAuthor: Run, id: string): Promise<{ bytes: Buffer; name: string } | 'FIRM_INCOMPLETE'> => {
     const facts = await asAuthor(async (tx) => {
       const settings = await SettingValues.read(tx);
-      const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
+      const firm = firmOf(settings);
       // A quote or a contract (question 300), or else an invoice or a credit note.
       const offer = await readCommercialPrint(tx, id);
       return { offer, print: offer ? null : await readBillingPrint(tx, id), firm };
     });
     if (FIRM_FIELDS.some((field) => !facts.firm[field].trim())) return 'FIRM_INCOMPLETE';
     try {
-      if (facts.offer) return { bytes: await pdf.render(render.offer(commercialView(facts.offer, facts.firm))), name: commercialFileName(facts.offer) };
-      return { bytes: await pdf.render(render.invoice(billingView(facts.print!, facts.firm))), name: billingFileName(facts.print!) };
+      if (facts.offer) return { bytes: await pdf.render(billingPage(engine, { offer: facts.offer }, facts.firm)), name: commercialFileName(facts.offer) };
+      return { bytes: await pdf.render(billingPage(engine, { print: facts.print! }, facts.firm)), name: billingFileName(facts.print!) };
     } catch (error) {
       if (error instanceof FirmIncomplete) return 'FIRM_INCOMPLETE';
       throw error;
@@ -197,8 +223,8 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
  * « PDF » of an invoice or a credit note (screen Facturation): written by the worker as the preview of a template is, for
  * whoever asked and may still read the billing. A value of the firm still between brackets: no PDF (`FIRM_INCOMPLETE`).
  */
-export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<string, JobDefinition> => {
-  const render = billingTemplates(templates);
+export const billingPdfJobs = (pdf: Pick<PdfRenderer, 'render'>, templates: string): Record<string, JobDefinition> => {
+  const engine = new TemplateEngine(templates);
   return {
     'billing-pdf': {
       // The team in Facturation, or a creditor for its own documents in its space (lot S).
@@ -220,7 +246,7 @@ export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<stri
         if (!read) return;
         // A creditor reads no setting: the firm, as on its statements, is read by the application once the PDF is allowed.
         const settings = await asApplication((tx) => SettingValues.read(tx));
-        const facts = { firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm };
+        const facts = { firm: firmOf(settings) };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>
             tx.billingPdf.updateMany({
@@ -233,11 +259,20 @@ export const billingPdfJobs = (pdf: PdfRenderer, templates: string): Record<stri
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });
           return;
         }
+        if ('offer' in read && !read.offer) {
+          await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
+          return;
+        }
+        let html: string;
         try {
-          if ('offer' in read) {
-            if (!read.offer) await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
-            else await done({ status: 'READY', pdf: await pdf.render(render.offer(commercialView(read.offer, facts.firm))) });
-          } else await done({ status: 'READY', pdf: await pdf.render(render.invoice(billingView(read.print, facts.firm))) });
+          html = billingPage(engine, 'offer' in read ? { offer: read.offer! } : read, facts.firm);
+        } catch {
+          // A version its template cannot fill: checked at its import, so never expected.
+          await done({ status: 'FAILED', failure: 'NOT_AVAILABLE' });
+          return;
+        }
+        try {
+          await done({ status: 'READY', pdf: await pdf.render(html) });
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });

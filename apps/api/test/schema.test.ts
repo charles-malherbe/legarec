@@ -1212,6 +1212,8 @@ describe('rights on the functions', () => {
     ),
     ...['check_commercial', 'keep_commercial_issued'].map((name) => [name, []] as [string, string[]]),
     ['commercial_print', ['staff']],
+    // The version of its template a document keeps at its issuance (13/12/2026): by the triggers and the functions of the billing.
+    ...['pin_billing_template', 'pin_commercial_template', 'template_in_service', 'kept_template'].map((name) => [name, []] as [string, string[]]),
     ...['invoice_lines', 'invoice_lines_left', 'invoice_left', 'invoice_settled_on', 'check_credit_lines'].map((name) => [name, []] as [string, string[]]),
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
@@ -1396,6 +1398,7 @@ describe('rights on the functions', () => {
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
+      'pin_billing_template pin_commercial_template template_in_service kept_template',
       'my_display save_display',
       // Removals of 10/12/2026.
       'account_unused unused_members remove_member remove_mailbox mailbox_removed',

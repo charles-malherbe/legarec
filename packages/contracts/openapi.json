@@ -20872,35 +20872,6 @@
                     "body": {
                       "type": "string"
                     },
-                    "lines": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "label": {
-                            "type": "string"
-                          },
-                          "detail": {
-                            "type": "string"
-                          },
-                          "amount": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "label",
-                          "detail",
-                          "amount"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "totals": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
                     "fileName": {
                       "type": "string"
                     },
@@ -21055,8 +21026,6 @@
                     "usedBy",
                     "subject",
                     "body",
-                    "lines",
-                    "totals",
                     "fileName",
                     "fileSize",
                     "source",

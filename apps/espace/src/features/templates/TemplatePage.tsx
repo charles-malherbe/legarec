@@ -66,18 +66,6 @@ const STATUS = {
   RESTORED: () => ({ label: 'Ancienne version restaurée, à soumettre', tone: 'warning' as const }),
   WAITING: () => ({ label: 'En attente de validation', tone: 'info' as const }),
 };
-/** The invoices, quotes and contracts keep the preview of the espace until their templates leave by the API (lot H2). */
-const LEGAL = {
-  billing: [
-    'Paiement à 30 jours à réception. Escompte pour paiement anticipé : néant. Catégorie de l’opération : prestation de services.',
-    'En cas de retard : pénalités au taux de [TAUX DES PÉNALITÉS] et indemnité forfaitaire de 40 € pour frais de recouvrement (art. L. 441-10 du Code de commerce).',
-    'Legarec · SIREN [SIREN] · TVA intracommunautaire [N° TVA] · [CAPITAL ET RCS]',
-  ],
-  contract: [
-    'Legarec · SIREN [SIREN] · [CAPITAL ET RCS] · représentée par la direction',
-    'Données personnelles : Legarec agit en sous-traitant de {{client.nom}} pour les données des dossiers (art. 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
-  ],
-};
 const MANDATORY = {
   collection: [
     'Identité et adresse du cabinet, et mention qu’il agit pour le compte du créancier',
@@ -106,8 +94,8 @@ const MANDATORY = {
 };
 const family = (item: TemplateDetail) =>
   item.kind === 'SMS' ? 'sms' : item.kind === 'CONTRACT' ? 'contract' : item.category === 'COLLECTION' ? 'collection' : ('billing' as const);
-/** Rendered by the API with Handlebars, as it leaves (13/12/2026): the letters, e-mails and text messages of recovery. */
-const rendered = (item: TemplateDetail) => item.kind === 'LETTER' || item.kind === 'EMAIL' || item.kind === 'SMS';
+/** The blocks a file must hold: an invoice or a quote its header and its mentions, a contract its header (13/12/2026). */
+const blocksOf = (item: TemplateDetail) => (item.category === 'BILLING' ? [...new Set(['en_tete', item.block])] : [item.block]);
 
 export function TemplatePage() {
   const { id = '' } = useParams();
@@ -145,7 +133,10 @@ function Template({ item }: { item: TemplateDetail }) {
   const kind = family(item);
   const path = `/templates/${item.id}`;
   const extension = item.kind === 'SMS' ? 'txt' : 'html';
-  const used = [...new Set([...`${item.subject ?? ''} ${item.body}`.matchAll(/\{\{\s*([\w.]+)\s*\}\}/gu)].map((match) => match[1] ?? ''))];
+  // The fields of the file in service, those of its lines included, and of its subject.
+  const used = [...new Set([...`${item.subject ?? ''} ${item.source}`.matchAll(/\{\{\s*([\w.]+)\s*\}\}/gu)].map((match) => match[1] ?? ''))].filter(
+    (code) => code !== 'else',
+  );
   const warnings = item.pending?.checks.filter((check) => check.level === 'WARNING') ?? [];
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
   const status = STATUS[item.status](item.version);
@@ -399,7 +390,11 @@ function Template({ item }: { item: TemplateDetail }) {
           </Carte>
           <Carte
             title="Mentions imposées"
-            description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Bloc à placer dans le fichier : {{> ${item.block}}}`}
+            description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} ${blocksOf(item).length > 1 ? 'Blocs à placer dans le fichier' : 'Bloc à placer dans le fichier'} : ${blocksOf(
+              item,
+            )
+              .map((code) => `{{> ${code}}}`)
+              .join(' et ')}`}
             footer="Textes validés par le cabinet."
           >
             <ul className={layout.body}>
@@ -457,23 +452,13 @@ function Template({ item }: { item: TemplateDetail }) {
             </span>
           </div>
           <div className={css.paper}>
-            {rendered(item) ? (
-              <Apercu
-                item={item}
-                version={item.pending?.accepted ? 'pending' : 'current'}
-                sampleId={sample?.id ?? ''}
-                highlight={highlight}
-                title={item.pending?.accepted ? 'Aperçu du fichier importé' : 'Aperçu du modèle'}
-              />
-            ) : item.pending?.accepted ? (
-              <Alerte
-                tone="info"
-                compact
-                text="Le fichier importé est contrôlé ; son aperçu viendra avec la mise en page des factures. La version en service reste montrée dans « Comparer à la version en service »."
-              />
-            ) : (
-              <Preview item={item} values={values} highlight={highlight} kind={kind === 'contract' ? 'contract' : 'billing'} />
-            )}
+            <Apercu
+              item={item}
+              version={item.pending?.accepted ? 'pending' : 'current'}
+              sampleId={sample?.id ?? ''}
+              highlight={highlight}
+              title={item.pending?.accepted ? 'Aperçu du fichier importé' : 'Aperçu du modèle'}
+            />
           </div>
           <div className={layout.inline}>
             {item.pending?.accepted && (
@@ -487,17 +472,13 @@ function Template({ item }: { item: TemplateDetail }) {
                     title: `${item.name}, version ${item.version} en service`,
                     content: (
                       <div className={css.paper}>
-                        {rendered(item) ? (
-                          <Apercu
-                            item={item}
-                            version="current"
-                            sampleId={sample?.id ?? ''}
-                            highlight={highlight}
-                            title={`${item.name}, version ${item.version} en service`}
-                          />
-                        ) : (
-                          <Preview item={item} values={values} highlight={highlight} kind={kind === 'contract' ? 'contract' : 'billing'} />
-                        )}
+                        <Apercu
+                          item={item}
+                          version="current"
+                          sampleId={sample?.id ?? ''}
+                          highlight={highlight}
+                          title={`${item.name}, version ${item.version} en service`}
+                        />
                       </div>
                     ),
                   })
@@ -519,18 +500,14 @@ function Template({ item }: { item: TemplateDetail }) {
 export function TemplateReadOnly({ item }: { item: TemplateDetail }) {
   return (
     <div className={css.paper}>
-      {rendered(item) ? (
-        <Apercu item={item} version="current" sampleId={item.samples[0]?.id ?? ''} highlight={false} title={`Aperçu de « ${item.name} »`} />
-      ) : (
-        <Preview item={item} values={item.samples[0]?.values ?? {}} highlight={false} kind={family(item) === 'contract' ? 'contract' : 'billing'} />
-      )}
+      <Apercu item={item} version="current" sampleId={item.samples[0]?.id ?? ''} highlight={false} title={`Aperçu de « ${item.name} »`} />
     </div>
   );
 }
 
 /**
- * The preview of a letter, an e-mail or a text message as it leaves (13/12/2026): rendered by the API with Handlebars, the
- * version asked filled with the example chosen. A letter or an e-mail in a frame without any right (no script, form or
+ * The preview of a template as it leaves (13/12/2026): rendered by the API with Handlebars, the version asked filled with the
+ * example chosen. A letter, an e-mail, an invoice, a quote or a contract in a frame without any right (no script, form or
  * navigation, nothing loaded from outside); a text message as its words, each value with its field.
  */
 function Apercu({
@@ -607,90 +584,5 @@ function Apercu({
         </>
       )}
     </div>
-  );
-}
-
-/** The invoices, quotes and contracts, drawn by the espace until their templates leave by the API (lot H2). */
-function Preview({ item, values, highlight, kind }: { item: TemplateDetail; values: Record<string, string>; highlight: boolean; kind: keyof typeof LEGAL }) {
-  const fill = (text: string) =>
-    text.split(/(\{\{\s*[^{}\s]+\s*\}\})/u).map((part, index) => {
-      const code = /^\{\{\s*([^{}\s]+)\s*\}\}$/u.exec(part)?.[1];
-      if (!code) return part;
-      return (
-        <span key={index} className={highlight ? css.field : undefined} title={part}>
-          {values[code] ?? part}
-        </span>
-      );
-    });
-  const paragraphs = item.body.split(/\n\s*\n/).map((text, index) => <p key={index}>{fill(text)}</p>);
-  const legal = (
-    <div className={css.legal}>
-      <span>Mentions obligatoires, ajoutées automatiquement</span>
-      {LEGAL[kind].map((text) => (
-        <span key={text}>{fill(text)}</span>
-      ))}
-    </div>
-  );
-  const billing = item.kind === 'INVOICE';
-  return (
-    <article aria-label="Aperçu du document" className={css.doc}>
-      <div className={css.row}>
-        <div className={layout.text}>
-          <b className={css.brand}>Legarec</b>
-          <span>Cabinet de recouvrement amiable</span>
-          <span>{billing ? 'Paris · SIREN [SIREN] · TVA [N° TVA]' : 'Paris · 01 87 88 02 98'}</span>
-          {!billing && <span>administratif@legarec.fr</span>}
-        </div>
-        {billing && (
-          <div className={layout.text}>
-            <b>{item.quote ? 'Devis' : 'Facture'}</b>
-            <span>
-              {item.quote ? 'DE-2026-0043' : values['document.numero']} · {values['date.jour']}
-            </span>
-          </div>
-        )}
-      </div>
-      <div className={css.address}>{fill('{{client.nom}}\n{{client.contact}}\n{{client.adresse}}')}</div>
-      {item.subject && (
-        <p>
-          <b>{billing ? '' : 'Objet : '}</b>
-          {fill(item.subject)}
-        </p>
-      )}
-      {billing && (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Désignation</th>
-                <th scope="col">Montant HT</th>
-              </tr>
-            </thead>
-            <tbody>
-              {item.lines.map((line) => (
-                <tr key={line.label}>
-                  <td>
-                    <span className={layout.text}>
-                      <span>{line.label}</span>
-                      <small>{line.detail}</small>
-                    </span>
-                  </td>
-                  <td>{fill(line.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {item.totals.map((value, index) => (
-            <div key={index} className={css.row}>
-              <span>{['Total HT', 'TVA 20 %', 'Total TTC'][index]}</span>
-              <b>{value}</b>
-            </div>
-          ))}
-        </>
-      )}
-      {paragraphs}
-      {!billing && <p>{fill('Fait à Paris, le {{date.jour}}, en deux exemplaires.')}</p>}
-      {legal}
-    </article>
   );
 }

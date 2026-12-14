@@ -30,6 +30,8 @@ import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/a
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
+import { samplePrint } from '../remittances/billing-fields';
+import { billingPage, firmOf } from '../remittances/billing-pdf.jobs';
 import { SettingValues } from '../settings/values';
 import { renderSmsText, TemplateEngine } from './engine';
 import { exampleData, servedTemplate } from './template-test.jobs';
@@ -177,7 +179,7 @@ export class TemplatesService {
     const pending = rows.find((row) => row.state === 'IMPORTED' || row.state === 'RESTORED' || row.state === 'WAITING');
     const source = current?.source ?? sourceOf(item);
     const version = current?.number ?? 1;
-    const { isReminder: _isReminder, ...shown } = item;
+    const { isReminder: _isReminder, file: _file, ...shown } = item;
     return {
       ...shown,
       ...TemplatesService.actions(id, await this.hiddenCodes()),
@@ -225,16 +227,25 @@ export class TemplatesService {
   /**
    * The preview of a template as it leaves (13/12/2026), rendered here with Handlebars, never in the browser (the portals
    * refuse `eval`): the version asked (in service, the file imported and waiting, an earlier one), an example of the preview
-   * and the values of the firm. A letter in the page of its PDF, an e-mail as it is sent, a text message in segments. Read
-   * only, nothing of a real case. Invoices and contracts keep the preview of the espace until their templates leave by it.
+   * and the values of the firm. A letter in the page of its PDF, an e-mail as it is sent, a text message in segments; an
+   * invoice, a quote or a contract (13/12/2026) as its PDF prints it, the example as an issued document. Read only, nothing of
+   * a real case.
    */
   async render(id: string, { version, sample, highlight }: z.infer<typeof templateRenderQuery>): Promise<TemplateRender> {
     const item = await this.item(id);
-    if (item.kind !== 'LETTER' && item.kind !== 'EMAIL' && item.kind !== 'SMS') throw conflict('NOT_AVAILABLE');
     const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
     if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
     const source = await this.sourceOfVersion(item, version);
     const settings = await SettingValues.read(this.database.tx);
+    if (item.kind === 'INVOICE' || item.kind === 'CONTRACT') {
+      let html: string;
+      try {
+        html = billingPage(this.engine, samplePrint(item, index), firmOf(settings), { source, highlight });
+      } catch {
+        throw new ApiError(422, 'TEMPLATE_UNREADABLE');
+      }
+      return { subject: '', html, segments: [], incomplete: PLACEHOLDER.test(withoutMarks(html)) };
+    }
     const data = exampleData(index, (field) => settings.text('firm', 'cabinet', field));
     if (item.kind === 'SMS') {
       const text = renderSmsText(source, highlight ? markedData(data) : data, withoutMarks);

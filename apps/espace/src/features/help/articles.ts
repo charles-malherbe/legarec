@@ -1999,6 +1999,14 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Un modèle de courrier ne porte que son texte et ses blocs : la page, le logo du kit média et la signature « Service recouvrement » sont ajoutés par l’application. Le bloc d’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; le bloc des mentions écrit le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, ces blocs restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
+          {
+            kind: 'p',
+            text: 'Les factures, avoirs, devis et contrats sont imprimés depuis les modèles de l’onglet « Facturation », eux aussi lus par Handlebars : « Facture de commission mensuelle » pour les reversements, « Refacturation de frais de procédure » et « Facture forfaitaire » pour les factures saisies à la main, « Devis recouvrement amiable » pour tous les devis, « Convention de recouvrement amiable » pour tous les contrats ; un avoir s’imprime avec le modèle de la facture qu’il corrige. Le fichier porte l’objet, le détail, les totaux, les articles d’un contrat et les cadres de signature ; deux blocs restent fixes et sont exigés à l’import : {{> en_tete}} (logo, numéro et dates, émetteur et client) et, pour une facture ou un devis, {{> mentions_facture}} (règlement : échéance, escompte, pénalités de retard et indemnité forfaitaire de 40 € entre professionnels seulement ; motif d’un avoir ; conditions d’un devis). Les lignes se répètent avec {{#each lignes}}…{{/each}} : {{designation}}, {{detail}}, {{montant_ht}}, {{tva}} et {{montant_ttc}} ne s’écrivent qu’entre ces deux marques, et un champ du recouvrement est refusé dans ces modèles. L’aperçu montre le document tel qu’il s’imprime, avec le dossier d’exemple choisi.',
+          },
+          {
+            kind: 'p',
+            text: 'Un document émis garde la version du modèle en service le jour de son émission : une nouvelle version publiée ne change pas une facture, un avoir, un devis ou un contrat déjà émis, dont le PDF retéléchargé reste identique. Les documents émis avant le 14/12/2026 gardent la mise en page de Legarec.',
+          },
         ],
       },
       {

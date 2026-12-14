@@ -142,6 +142,8 @@ export function startMailWorker(
   const planMails: { message: AutomaticMessage; attachments: readonly Attachment[] }[] = [];
   /** The pages of the letters, before they became PDF. */
   const letterPages: string[] = [];
+  /** The pages of the invoices, credit notes, quotes and contracts, before they became PDF. */
+  const billingPages: string[] = [];
   const mysendingbox = new MySendingBoxClient(letters ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
   const vault = new Vault(test.config);
   const laposte = new LaPosteClient(postal ?? (() => Promise.reject(new Error('a test never reaches a provider'))));
@@ -375,7 +377,7 @@ export function startMailWorker(
       ...receiptJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...planJobs(storageFor(test.config), pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...templatePreviewJobs(pdf, new TemplateEngine(PDF_TEMPLATES_DIR), storageFor(test.config)),
-      ...billingPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
+      ...billingPdfJobs({ render: (html) => (billingPages.push(html), pdf.render(html)) }, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...statementPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
       ...reportPdfJobs(pdf, fileURLToPath(new URL('../templates/pdf/', import.meta.url))),
     },
@@ -399,6 +401,7 @@ export function startMailWorker(
     scheduledReports,
     planMails,
     letterPages,
+    billingPages,
     /** What the simulated OVH has of the mailboxes. */
     mailboxes,
     /** What left by SMTP and arrives by IMAP. */
