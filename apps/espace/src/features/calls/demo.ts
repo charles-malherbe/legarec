@@ -237,15 +237,161 @@ export const DEMO_COLLEAGUES: CallsData['colleagues'] = [
 ];
 export const DEMO_STATS: CallsData['stats'] = { calls: 18, target: 40, reached: 11, promises: '4 · 31 200 €', duration: '3 min 42', corrected: 3 };
 
-/** The page as the demonstration shows it: the examples in place of the queue, nothing of the firm's cases. */
+/**
+ * The page as the demonstration shows it: the examples in place of the queue, nothing of the firm's cases. Since 14/12/2026
+ * it follows the mock-up of the firm's real licence, 3CX with 4 extensions and no API key (13/12/2026): Legarec learns no
+ * missed call, so the incoming call of Cabinet Orsay comes back from the recordings, as a call without its sheet.
+ */
 export function demoCalls(data: CallsData): CallsData {
   return {
     ...data,
     tcx: 'CONNECTED',
     aiAfterCall: false,
     active: null,
-    targets: demoTargets(),
+    targets: demoTargets().map((item) =>
+      item.kind === 'MISSED' ? { ...item, kind: 'CALL', slot: '09:12', reason: 'Appel entrant de 09:12 enregistré sans fiche · à qualifier' } : item,
+    ),
     colleagues: DEMO_COLLEAGUES,
     stats: DEMO_STATS,
   };
 }
+
+/** The four extensions of the firm's licence, as the mock-up of 13/12/2026 names them. */
+export const DEMO_EXTENSIONS = [
+  { extension: '101', name: 'Camille Laurent' },
+  { extension: '102', name: 'Hugo Benali' },
+  { extension: '103', name: 'Marie Dubreuil' },
+  { extension: '104', name: 'Accueil' },
+] as const;
+
+/** The sheet of a call recorded, as Legarec keeps it: its outcome, or none yet. */
+export type DemoSheet = { label: string; tone: 'success' | 'info' | 'warning' | 'neutral' } | null;
+/**
+ * A recording dropped by 3CX on the FTP server of the firm (ftp.legarec.fr, FTPS), shown by « Appels enregistrés » in the
+ * demonstration only: no route of the API lists them yet (question 463). `caseId` null: « À rattacher ».
+ */
+export interface DemoRecording {
+  id: string;
+  time: string;
+  direction: 'OUT' | 'IN';
+  extension: string;
+  phone: string;
+  caseId: string | null;
+  seconds: number;
+  /** 3CX drops the transcription with the recording; a call too short has none. */
+  transcript: 'READY' | 'PENDING' | 'TOO_SHORT';
+  lines: { who: string; text: string }[];
+  /** What the assistant would propose from the transcription, to apply to the sheet or to ignore. */
+  chips: string[];
+  sheet: DemoSheet;
+}
+/** When 3CX last dropped a file, in the demonstration: a few minutes after the last call ended. */
+export const DEMO_LAST_DROP = '14:37';
+export const demoRecordings = (): DemoRecording[] => [
+  {
+    id: 'r1432',
+    time: '14:32',
+    direction: 'OUT',
+    extension: '101',
+    phone: '0472184590',
+    caseId: 'demo',
+    seconds: 272,
+    transcript: 'READY',
+    lines: [
+      { who: 'Vous', text: 'Je vous appelle au sujet des trois factures Matériaux Delta, pour 48 200 € au total.' },
+      { who: 'Julien Ferrand', text: 'Les 18 600 € partent par virement d’ici vendredi 28, pour le reste il me faut un échéancier.' },
+    ],
+    chips: ['Promesse 18 600 €', 'Paiement le 28/11', 'Échéancier pour le solde'],
+    sheet: { label: 'Promesse', tone: 'success' },
+  },
+  {
+    id: 'r1405',
+    time: '14:05',
+    direction: 'OUT',
+    extension: '102',
+    phone: '0472112233',
+    caseId: 'valmont',
+    seconds: 167,
+    transcript: 'PENDING',
+    lines: [],
+    chips: [],
+    sheet: { label: 'Rappel', tone: 'info' },
+  },
+  {
+    id: 'r1348',
+    time: '13:48',
+    direction: 'OUT',
+    extension: '101',
+    phone: '0145782261',
+    caseId: null,
+    seconds: 72,
+    transcript: 'READY',
+    lines: [
+      { who: 'Vous', text: 'Bonjour, je souhaite parler au service comptable au sujet d’une facture impayée.' },
+      { who: 'Interlocuteur', text: 'Je vous passe la comptabilité, ne quittez pas.' },
+    ],
+    chips: ['Transfert vers la comptabilité'],
+    sheet: null,
+  },
+  {
+    id: 'r1120',
+    time: '11:20',
+    direction: 'OUT',
+    extension: '103',
+    phone: '0145678901',
+    caseId: 'helio',
+    seconds: 365,
+    transcript: 'READY',
+    lines: [
+      { who: 'Vous', text: 'Je vous rappelle comme convenu au sujet des factures Médiatel.' },
+      { who: 'Nadia Roussel', text: 'Nous ne pouvons pas tout régler d’un coup : six mensualités nous conviendraient.' },
+    ],
+    chips: ['Demande d’échéancier', '6 mensualités'],
+    sheet: { label: 'Échéancier', tone: 'warning' },
+  },
+  {
+    id: 'r1002',
+    time: '10:02',
+    direction: 'OUT',
+    extension: '102',
+    phone: '0385223344',
+    caseId: 'durand',
+    seconds: 38,
+    transcript: 'TOO_SHORT',
+    lines: [],
+    chips: [],
+    sheet: { label: 'Sans réponse', tone: 'neutral' },
+  },
+  {
+    id: 'r0912',
+    time: '09:12',
+    direction: 'IN',
+    extension: '104',
+    phone: '0156789012',
+    caseId: 'orsay',
+    seconds: 201,
+    transcript: 'READY',
+    lines: [
+      { who: 'Léa Martin', text: 'J’ai reçu votre relance pour Médiatel : le paiement est parti hier par virement.' },
+      { who: 'Vous', text: 'Merci, je note le virement et je vérifie sa réception.' },
+    ],
+    chips: ['Déjà payé', 'Virement d’hier'],
+    sheet: null,
+  },
+  {
+    id: 'r0841',
+    time: '08:41',
+    direction: 'OUT',
+    extension: '103',
+    phone: '0299314708',
+    caseId: null,
+    seconds: 95,
+    transcript: 'READY',
+    lines: [
+      { who: 'Vous', text: 'Bonjour, je cherche à joindre le gérant de la société.' },
+      { who: 'Interlocuteur', text: 'Il est absent cette semaine, rappelez lundi.' },
+    ],
+    chips: ['Rappel lundi'],
+    sheet: null,
+  },
+];

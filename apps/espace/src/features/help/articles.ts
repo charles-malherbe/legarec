@@ -1618,6 +1618,29 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'demonstration',
+        title: 'La démonstration : 3CX sans clé API',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Tant que la téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie), [Appels](/appels) montre des débiteurs d’exemple sous le bandeau « Démonstration » : aucun numéro n’est composé, rien n’est lu sur le serveur FTP et rien n’est enregistré dans un dossier. Depuis le 14/12/2026, elle montre la page telle qu’elle fonctionnerait avec la licence du cabinet, 3CX 4 postes sans clé API (bandeau « Licence 3CX 4 postes, sans clé API », pastille grise « 3CX sans clé API · statut des postes non disponible »). Ce fonctionnement n’est pas encore celui de la production : il attend la réponse du cabinet.',
+          },
+          {
+            kind: 'list',
+            items: [
+              'Pendant l’appel : l’appel part de l’application 3CX de votre poste (« Lancé dans l’application 3CX »), Legarec le chronomètre (« chronomètre Legarec ») et garde votre fiche. Muet, attente et transfert se font dans l’application 3CX ; la file n’a pas d’onglet « Manqués » ni de clavier.',
+              '« Appel terminé » (touche H) arrête le chronomètre ; « Pas de réponse » l’arrête et choisit ce résultat dans la fiche.',
+              'La fiche garde son code dans Legarec (« Code gardé dans Legarec ») ; la durée du récapitulatif est celle du chronomètre, remplacée par la durée de l’enregistrement à son arrivée.',
+              'Après l’appel, 3CX dépose l’enregistrement et sa transcription sur le serveur FTP du cabinet (ftp.legarec.fr), quelques minutes plus tard : l’onglet « Appels enregistrés », sous le titre de la page, les rattache au dossier par poste, numéro et heure, sinon « À rattacher ».',
+            ],
+          },
+          {
+            kind: 'p',
+            text: '« Appels enregistrés » donne le dernier dépôt de 3CX, les chiffres du jour (appels enregistrés, durée totale, rattachés, à rattacher, transcriptions reçues) et la liste, filtrée par « Tous », « À rattacher », « Sans fiche d’appel », par poste et par période. « Rattacher » choisit le dossier d’un enregistrement à rattacher (« Annuler » dans le message le défait) ; « Qualifier » ouvre la fiche d’un appel enregistré sans fiche dans la file d’appels. Cliquer sur une ligne l’affiche à droite : son lecteur, « Transcription (3CX) », « Résumé proposé par l’IA, à vérifier » avec « Appliquer à la fiche » ou « Ignorer », et le chemin du fichier sur le serveur. « Écouter », le lecteur et « Lire » sont réservés au Directeur et au Responsable du recouvrement ; dans la démonstration, aucun son n’est lu et rien n’est noté au journal d’audit.',
+          },
+        ],
+      },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
     updated: '14/12/2026',
