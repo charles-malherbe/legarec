@@ -105,3 +105,6 @@ export type TemplateRender = z.infer<typeof templateRender>;
 
 /** 500 KB, as announced on the import screen. */
 export const TEMPLATE_MAX_BYTES = 500_000;
+
+/** Every template is downloaded as a Handlebars file, `.hbs` (14/12/2026); the `.html` and `.txt` kept before are still imported. */
+export const TEMPLATE_FILE_TYPE = 'text/x-handlebars-template; charset=utf-8';

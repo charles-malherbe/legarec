@@ -1,4 +1,4 @@
-import { TRANSACTIONAL_EMAIL_GROUP_LABELS, transactionalEmailDetail, type TransactionalEmailDetail } from '@legarec/contracts';
+import { TEMPLATE_FILE_TYPE, TRANSACTIONAL_EMAIL_GROUP_LABELS, transactionalEmailDetail, type TransactionalEmailDetail } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Case, DepotFichiers, EtatListe, Icone, PageHeader, useConfirm, useFenetre, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -54,7 +54,7 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
   const warnings = item.pending?.checks.filter((check) => check.level === 'WARNING') ?? [];
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
   const status = STATUS[item.status](item.version);
-  const download = () => saveFile(new Blob([item.source], { type: 'text/plain' }), item.fileName);
+  const download = () => saveFile(new Blob([item.source], { type: TEMPLATE_FILE_TYPE }), item.fileName);
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     setFileError('');

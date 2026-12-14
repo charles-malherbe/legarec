@@ -37,13 +37,17 @@ describe('templates', () => {
       author: 'Legarec',
     });
     expect((await call('officerA', 'GET', '/inconnu')).status).toBe(404);
+    // A text message is a Handlebars file too (14/12/2026).
+    expect(await detail('officerA', 'sms')).toMatchObject({ fileName: 'relance-sms-j-21-v1.hbs' });
   });
 
   it('a file is checked, submitted, then published by the Director: the version before is archived', async () => {
-    expect((await call('officerA', 'POST', '/demeure/import', { source: SOURCE(), fileName: 'demeure.html' })).status).toBe(403);
-    expect((await call('manager', 'POST', '/demeure/import', { source: SOURCE(), fileName: 'demeure.html' })).status).toBe(204);
+    expect((await call('officerA', 'POST', '/demeure/import', { source: SOURCE(), fileName: 'demeure.hbs' })).status).toBe(403);
+    // A Handlebars file (14/12/2026), checked by its content and kept under the name it came with.
+    expect((await detail('manager', 'demeure')).fileName).toBe('mise-en-demeure-v1.hbs');
+    expect((await call('manager', 'POST', '/demeure/import', { source: SOURCE(), fileName: 'demeure.hbs' })).status).toBe(204);
     const imported = await detail('manager', 'demeure');
-    expect(imported).toMatchObject({ status: 'IMPORTED', pending: { fileName: 'demeure.html', accepted: true } });
+    expect(imported).toMatchObject({ status: 'IMPORTED', pending: { fileName: 'demeure.hbs', accepted: true } });
     // The file waiting is previewed as it would leave, by whoever reads the template.
     const waiting = await render('officerA', 'demeure', '?version=pending');
     expect(waiting.body?.html).toContain('nous revenons vers vous');
@@ -56,7 +60,7 @@ describe('templates', () => {
     expect((await call('managerAlone', 'POST', '/demeure/review', { approved: true })).status).toBe(403);
     expect((await call('director', 'POST', '/demeure/review', { approved: true })).status).toBe(204);
     const published = await detail('officerA', 'demeure');
-    expect(published).toMatchObject({ version: 2, status: 'PUBLISHED', pending: null, author: 'Remi Test' });
+    expect(published).toMatchObject({ version: 2, status: 'PUBLISHED', pending: null, author: 'Remi Test', fileName: 'mise-en-demeure-v2.hbs' });
     expect(published.body).toContain('nous revenons vers vous');
     expect(published.versions.map((version) => [version.number, version.state])).toEqual([
       [2, 'PUBLISHED'],
@@ -68,7 +72,7 @@ describe('templates', () => {
     ]);
     // The version of before comes back as a new one, validated as any other.
     expect((await call('manager', 'POST', '/demeure/restore', { version: 1 })).status).toBe(204);
-    expect((await detail('manager', 'demeure')).status).toBe('RESTORED');
+    expect(await detail('manager', 'demeure')).toMatchObject({ status: 'RESTORED', pending: { fileName: 'mise-en-demeure-v1.hbs' } });
   });
 
   it('a file refused by the checks is never submitted; « Annuler », then « Annuler » again', async () => {

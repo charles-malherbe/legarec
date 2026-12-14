@@ -6,6 +6,7 @@ import {
   templatePreviewAsked,
   templateRender,
   templatesData,
+  TEMPLATE_FILE_TYPE,
   withCentsMark,
   type TemplateDetail,
 } from '@legarec/contracts';
@@ -133,7 +134,8 @@ function Template({ item }: { item: TemplateDetail }) {
   const values = sample?.values ?? {};
   const kind = family(item);
   const path = `/templates/${item.id}`;
-  const extension = item.kind === 'SMS' ? 'txt' : 'html';
+  // Every template, the SMS included, is a Handlebars file (14/12/2026); the files kept before still come back in.
+  const accepted = item.kind === 'SMS' ? '.hbs,.txt' : '.hbs,.html';
   // The fields of the file in service, those of its lines included, and of its subject.
   const used = [...new Set([...`${item.subject ?? ''} ${item.source}`.matchAll(/\{\{\s*([\w.]+)\s*\}\}/gu)].map((match) => match[1] ?? ''))].filter(
     (code) => code !== 'else',
@@ -141,7 +143,7 @@ function Template({ item }: { item: TemplateDetail }) {
   const warnings = item.pending?.checks.filter((check) => check.level === 'WARNING') ?? [];
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
   const status = STATUS[item.status](item.version);
-  const download = () => saveFile(new Blob([item.source], { type: item.kind === 'SMS' ? 'text/plain' : 'text/html' }), item.fileName);
+  const download = () => saveFile(new Blob([item.source], { type: TEMPLATE_FILE_TYPE }), item.fileName);
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     setFileError('');
@@ -265,7 +267,7 @@ function Template({ item }: { item: TemplateDetail }) {
         status={status}
         actions={[
           { label: 'Liste des champs de fusion', href: '/parametres/champs-de-fusion' },
-          { label: `Télécharger le fichier ${extension.toUpperCase()}`, primary: true, onPress: download },
+          { label: 'Télécharger le fichier HBS', primary: true, onPress: download },
         ]}
       />
       {item.status === 'WAITING' && (
@@ -308,12 +310,12 @@ function Template({ item }: { item: TemplateDetail }) {
             </div>
           </Carte>
           <Carte
-            title={`Fichier ${extension.toUpperCase()} du modèle`}
+            title="Fichier HBS du modèle"
             description="Téléchargez le fichier, modifiez-le dans votre éditeur, puis importez la nouvelle version. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
           >
             <div className={layout.stack}>
               <div className={css.file}>
-                <Badge label={extension.toUpperCase()} tone="marine" />
+                <Badge label="HBS" tone="marine" />
                 <span className={`${layout.text} ${layout.grow}`}>
                   <span className={layout.strong}>{item.fileName}</span>
                   <span className={layout.hint}>
@@ -325,9 +327,9 @@ function Template({ item }: { item: TemplateDetail }) {
               {/* Sent at once, never listed: what the API finds in it is shown under the zone. */}
               {item.canImport && item.status !== 'WAITING' && (!item.pending || errors.length > 0) && (
                 <DepotFichiers
-                  label={`Déposez le fichier .${extension} ${item.pending ? 'corrigé' : 'modifié'} ici`}
-                  hint={`${extension.toUpperCase()} en UTF-8, 500 Ko maximum, sans script ni ressource externe`}
-                  accept={`.${extension}`}
+                  label={`Déposez le fichier .hbs ${item.pending ? 'corrigé' : 'modifié'} ici`}
+                  hint="HBS en UTF-8, 500 Ko maximum, sans script ni ressource externe"
+                  accept={accepted}
                   maxMb={0.5}
                   files={[]}
                   onChange={(files) => void importFile(files[0])}

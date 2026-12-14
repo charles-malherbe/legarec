@@ -50,7 +50,6 @@ const imports = (session: Session) => session.role === 'DIRECTOR' || session.rol
 const detail = (item: Stored, session: Session): TemplateDetail => {
   const state = progress[item.id] ?? { status: 'PUBLISHED', pending: null, by: '', bump: 0 };
   const version = item.version + state.bump;
-  const extension = item.kind === 'SMS' ? 'txt' : 'html';
   const { isReminder: _isReminder, file: _file, ...shown } = item;
   return {
     ...shown,
@@ -59,7 +58,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
     block: blockOf(item),
     status: state.status,
     pending: state.pending,
-    fileName: `${slug(item.name)}-v${version}.${extension}`,
+    fileName: `${slug(item.name)}-v${version}.hbs`,
     fileSize: item.kind === 'SMS' ? '0,2 Ko' : item.kind === 'INVOICE' ? '7,8 Ko' : '6,4 Ko',
     source: sourceOf(item),
     canImport: imports(session),
