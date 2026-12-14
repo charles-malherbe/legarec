@@ -89,7 +89,6 @@
 :root:not([data-strong-focus='true'], [data-a11y='malvoyant']) .search:focus-visible {
   outline: 2px solid var(--marine-text);
   outline-offset: -1px;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--marine-text) 16%, transparent);
 }
 .searchText {
   flex: 1;
