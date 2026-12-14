@@ -57,6 +57,14 @@ export function HelpPage() {
           </p>
         </section>
         <section className={css.section}>
+          <h2>Page introuvable ou service indisponible</h2>
+          <p>
+            « Page introuvable » : le lien est ancien ou l’adresse a été mal recopiée ; « Retour au tableau de bord » vous ramène à vos dossiers. « Le service
+            ne répond pas » : la page revient d’elle-même dès que le service répond. Si une référence s’affiche, donnez-la au cabinet : elle permet de retrouver
+            l’incident.
+          </p>
+        </section>
+        <section className={css.section}>
           <h2>Déconnexion automatique</h2>
           <p>Sans activité, un avertissement s’affiche au bout de 28 minutes, puis la session se ferme à 30 minutes.</p>
         </section>

@@ -23,8 +23,10 @@ describe('Paramètres › Scénarios de relance (13/12/2026)', () => {
     expect(business.getByText('Catalogue')).toBeVisible();
     expect(business.getByText(/5 étapes actives sur 6/u)).toBeVisible();
     expect(business.queryByRole('button', { name: 'Masquer' })).toBeNull();
-    await userEvent.click(business.getByText('Voir les 6 étapes'));
-    expect(business.getByText('J−3')).toBeVisible();
+    // The steps at a glance, before any click (14/12/2026).
+    expect(within(business.getByRole('list', { name: 'Étapes de « Professionnels (B2B), standard »' })).getAllByRole('listitem')).toHaveLength(6);
+    await userEvent.click(business.getByText('Voir l’intitulé des 6 étapes'));
+    expect(business.getAllByText('J−3')).toHaveLength(2);
     expect(business.getByText('Mise en demeure')).toBeVisible();
     expect(screen.queryByRole('switch', { name: /Rappel avant échéance/u })).toBeNull();
     expect(await axeViolations(document.body)).toEqual([]);
@@ -45,8 +47,10 @@ describe('Paramètres › Scénarios de relance (13/12/2026)', () => {
     expect(await screen.findByText('Scénario créé.')).toBeVisible();
     const created = await line('Grands comptes');
     expect(created.getByText(/2 étapes actives sur 2/u)).toBeVisible();
-    await userEvent.click(created.getByText('Voir les 2 étapes'));
-    const days = created.getAllByText(/^J[−+]\d+$/u).map((node) => node.textContent);
+    await userEvent.click(created.getByText('Voir l’intitulé des 2 étapes'));
+    const days = within(created.getByRole('list', { name: 'Étapes de « Grands comptes »' }))
+      .getAllByText(/^J[−+]\d+$/u)
+      .map((node) => node.textContent);
     expect(days).toEqual(['J−3', 'J+7']);
     // The same name, whatever its case: refused, the form stays open.
     await userEvent.click(await (await card()).findByRole('button', { name: 'Nouveau scénario' }));

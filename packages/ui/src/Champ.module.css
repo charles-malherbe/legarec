@@ -87,7 +87,6 @@ textarea.input {
 :root:not([data-strong-focus='true'], [data-a11y='malvoyant']) .input[type='search']:focus {
   outline-color: var(--marine-text);
   outline-offset: -1px;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--marine-text) 16%, transparent);
 }
 .caps {
   display: inline-flex;
