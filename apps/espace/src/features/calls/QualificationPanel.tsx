@@ -18,9 +18,9 @@ import {
   type CallDisputeReason,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Case, Champ, SuggestionIA, useConfirm } from '@legarec/ui';
-import { useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
+import { useContext, useImperativeHandle, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
-import { useCallsChange } from './callsDemo';
+import { CallsDemo, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import { clock, qualificationErrors, type CallEvent, type CallState } from './callMachine';
 import css from './Calls.module.css';
@@ -85,6 +85,9 @@ interface Props {
 
 export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onSummarize, onAnnounce, onDial, onSaved }: Props) {
   const change = useCallsChange();
+  // The demonstration follows 3CX without an API key (mock-up of 13/12/2026): the code stays in Legarec, the transcription
+  // and the summary come after the call, with the recording, in « Appels enregistrés ».
+  const noKey = useContext(CallsDemo);
   const confirm = useConfirm();
   const first = target.invoices[0];
   const [who, setWho] = useState('main');
@@ -286,7 +289,11 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
               {companyName(target.debtor)} · {shownContact}
             </span>
           </span>
-          <Badge label={outcome ? `Code 3CX : ${TCX_CODES[outcome.code]}` : 'À qualifier'} tone={outcome ? 'success' : 'warning'} />
+          {noKey ? (
+            <Badge label="Code gardé dans Legarec" tone={outcome ? 'success' : 'neutral'} />
+          ) : (
+            <Badge label={outcome ? `Code 3CX : ${TCX_CODES[outcome.code]}` : 'À qualifier'} tone={outcome ? 'success' : 'warning'} />
+          )}
         </div>
         <ol className={css.steps} aria-label="Étapes de la qualification">
           {steps.map(([label, ok]) => (
@@ -303,38 +310,47 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         )}
       </div>
       <div className={css.panelBody} tabIndex={0} role="group" aria-label="Fiche de qualification">
-        {aiMode === 'paused' && (
+        {noKey && (
+          <Alerte
+            tone="neutral"
+            compact
+            icon="clock"
+            title="Transcription et résumé : après l’appel"
+            text="3CX dépose la transcription avec l’enregistrement, quelques minutes après la fin de l’appel. L’assistant IA proposera alors un résumé, à valider dans « Appels enregistrés »."
+          />
+        )}
+        {!noKey && aiMode === 'paused' && (
           <SuggestionIA title="Assistant IA · en attente du consentement" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>Rien n’est enregistré ni transcrit tant que l’annonce de l’enregistrement n’a pas été faite au débiteur.</p>
             <Bouton variant="secondary" size="sm" label="L’annonce a été faite" onPress={onAnnounce} />
           </SuggestionIA>
         )}
-        {aiMode === 'waiting' && (
+        {!noKey && aiMode === 'waiting' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
           </SuggestionIA>
         )}
-        {aiMode === 'ready' && (
+        {!noKey && aiMode === 'ready' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body}>L’assistant peut transcrire l’enregistrement de l’appel et vous proposer la fiche.</p>
             <Bouton variant="secondary" size="sm" icon="sparkle" label="Résumer" onPress={onSummarize} />
           </SuggestionIA>
         )}
-        {aiMode === 'preparing' && (
+        {!noKey && aiMode === 'preparing' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body} role="status">
               Transcription et résumé de l’appel en préparation…
             </p>
           </SuggestionIA>
         )}
-        {aiMode === 'failed' && (
+        {!noKey && aiMode === 'failed' && (
           <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
             <p className={layout.body} role="status">
               Le résumé de l’appel n’a pas pu être préparé. Qualifiez l’appel vous-même.
             </p>
           </SuggestionIA>
         )}
-        {ai && aiMode === 'post' && (
+        {!noKey && ai && aiMode === 'post' && (
           <SuggestionIA
             title="Assistant IA · résumé de l’appel"
             facts={ai.facts}
@@ -536,9 +552,13 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           />
         )}
         <span className={layout.hint}>
-          {outcome
-            ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
-            : 'Le résumé et le code 3CX apparaissent ici une fois le résultat choisi.'}
+          {noKey
+            ? outcome
+              ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} (chronomètre Legarec, remplacée par la durée de l’enregistrement à son arrivée)`
+              : 'Le résumé apparaît ici une fois le résultat choisi.'
+            : outcome
+              ? `Récapitulatif : ${outcome.label.toLowerCase()} · ${shownContact} · durée ${clock(state.secs)} · code 3CX ${TCX_CODES[outcome.code]}`
+              : 'Le résumé et le code 3CX apparaissent ici une fois le résultat choisi.'}
         </span>
         <Case
           label={

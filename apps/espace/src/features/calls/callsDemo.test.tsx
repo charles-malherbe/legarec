@@ -25,16 +25,76 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     expect(await screen.findByText(/les débiteurs ci-dessous sont des exemples/u)).toBeVisible();
     expect(screen.getByText('Démonstration')).toBeVisible();
     await userEvent.click(await screen.findByRole('button', { name: 'Appeler' }));
-    expect(await screen.findByRole('button', { name: 'Raccrocher' })).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
+    expect(await screen.findByRole('button', { name: 'Appel terminé' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
     expect(startCall).not.toHaveBeenCalled();
     expect(written).toEqual([]);
     server.events.removeAllListeners();
+  });
+
+  // The mock-up of 13/12/2026: the firm's licence, 3CX with 4 extensions and no API key (14/12/2026).
+  it('shows the call as 3CX without an API key would leave it: timed by Legarec, mute, hold and transfer in 3CX', async () => {
+    callState.demo = true;
+    openAs('hb', '/appels');
+    expect(await screen.findByText('Licence 3CX 4 postes, sans clé API')).toBeVisible();
+    expect(screen.getByText('3CX sans clé API · statut des postes non disponible')).toBeVisible();
+    expect(screen.queryByRole('tab', { name: /Manqués/u })).toBeNull();
+    expect(screen.getByText('Code gardé dans Legarec')).toBeVisible();
+    expect(screen.getByText('Transcription et résumé : après l’appel')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Appeler' }));
+    expect(await screen.findByText('Appel en cours')).toBeVisible();
+    expect(screen.getByText('chronomètre Legarec')).toBeVisible();
+    expect(screen.getByText('Muet, attente et transfert se font dans l’application 3CX : sans clé API, Legarec ne pilote pas l’appel.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Muet' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Transférer' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Pas de réponse' }));
+    expect(await screen.findByRole('button', { name: 'Appeler' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Pas de réponse/u, pressed: true })).toBeVisible();
+    expect(screen.getByText(/chronomètre Legarec, remplacée par la durée de l’enregistrement à son arrivée/u)).toBeVisible();
+    expect(startCall).not.toHaveBeenCalled();
+  });
+
+  it('lists the recordings 3CX would drop on the FTP server, to listen to, read, attach and qualify, writing nothing', async () => {
+    callState.demo = true;
+    const written: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method !== 'GET') written.push(new URL(request.url).pathname);
+    });
+    openAs('cl', '/appels');
+    await userEvent.click(await screen.findByRole('tab', { name: /Appels enregistrés/u }));
+    expect(await screen.findByText('Dernier dépôt de 3CX : 14:37 · 4 postes')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Appel de 14:32 · poste 101' })).toBeVisible();
+    expect(screen.getByText('Transcription (3CX)')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Écouter : appel de/u }).length).toBe(7);
+    await userEvent.click(screen.getByRole('tab', { name: /À rattacher/u }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rattacher l’appel de 13:48' }));
+    expect(screen.getByRole('heading', { name: 'Appel de 13:48 · poste 101' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Rattacher' }));
+    expect(await screen.findByText(/Enregistrement de 13:48 rattaché à Bâtiplus SAS/u)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Rattacher l’appel de 13:48' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /Sans fiche d’appel/u }));
+    await userEvent.click(screen.getByRole('button', { name: 'Qualifier l’appel de 09:12' }));
+    expect(await screen.findByRole('heading', { name: "Qualifier l'appel" })).toBeVisible();
+    expect(screen.getByText(/Cabinet Orsay · /u)).toBeVisible();
+    expect(written).toEqual([]);
+    server.events.removeAllListeners();
+  });
+
+  it('keeps the listening and the transcription to the Director and the Responsable du recouvrement', async () => {
+    callState.demo = true;
+    openAs('hb', '/appels?onglet=enregistres');
+    expect(await screen.findByText('Dernier dépôt de 3CX : 14:37 · 4 postes')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Écouter/u })).toBeNull();
+    expect(screen.queryByText('Transcription (3CX)')).toBeNull();
+    expect(screen.getByText('Résumé proposé par l’IA, à vérifier')).toBeVisible();
   });
 
   it('shows the queue of the firm otherwise, without the notice', async () => {
     openAs('hb', '/appels');
     await screen.findByRole('heading', { name: "Qualifier l'appel" });
     expect(screen.queryByText('Démonstration')).toBeNull();
+    expect(screen.queryByRole('tab', { name: /Appels enregistrés/u })).toBeNull();
+    expect(screen.queryByText('Licence 3CX 4 postes, sans clé API')).toBeNull();
+    expect(screen.getByRole('tab', { name: /Manqués/u })).toBeVisible();
   });
 });
