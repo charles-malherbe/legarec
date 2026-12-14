@@ -362,7 +362,7 @@ export const ARTICLES: Article[] = [
               'Contraste.',
               'Espacement.',
               'Police.',
-              'Repères : Liens soulignés, Focus renforcé, Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
+              'Repères : Liens soulignés, Focus renforcé (sans lui, aucun cadre n’entoure l’élément actif, même au clavier ; avec lui, un cadre doré et marine, et le Mode malvoyant l’active), Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
               'Messages : combien de temps les messages de confirmation restent à l’écran.',
               'Animations.',
             ],
