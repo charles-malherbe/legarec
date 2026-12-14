@@ -1,4 +1,5 @@
 import { billingPdfAsked, portalBilling } from '@legarec/contracts';
+import { sourceOf, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -126,6 +127,116 @@ describe('« PDF » of an invoice or a credit note', () => {
     const director = { kind: 'staff', userId: test.s.director, role: 'DIRECTOR', delegations: [] } as const;
     try {
       await expect(database.run(director, (tx) => tx.$executeRaw`UPDATE billing_pdfs SET status = 'READY', pdf = '\\x00'::bytea`)).rejects.toThrow(
+        /permission denied/u,
+      );
+    } finally {
+      await database.close();
+    }
+  });
+});
+
+describe('printed from the templates of Paramètres › Modèles (13/12/2026)', () => {
+  const template = (as: string, method: string, path: string, body?: unknown) =>
+    test.call(method, `/staff/templates${path}`, { as, body, headers: { 'idempotency-key': randomUUID() } });
+  /** A new version of a template of Facturation, imported, submitted, then published by the Director. */
+  const publish = async (id: string, heading: string) => {
+    const source = sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === id)!).replace(/<h2>Détail[^<]*<\/h2>/u, `<h2>${heading}</h2>`);
+    expect(source).toContain(heading);
+    expect((await template('manager', 'POST', `/${id}/import`, { source, fileName: `${id}.html` })).status).toBe(204);
+    expect((await template('manager', 'POST', `/${id}/submit`, { acknowledged: true })).status).toBe(204);
+    expect((await template('director', 'POST', `/${id}/review`, { approved: true })).status).toBe(204);
+    const [row] = await rows<{ id: string }>("SELECT id FROM template_versions WHERE template_code = $1 AND state = 'PUBLISHED'", [id]);
+    return row!.id;
+  };
+  /** The page written for this document, as Chromium received it. */
+  const printed = async (document: string) => {
+    const before = worker.billingPages.length;
+    const id = await asked('director', document);
+    await worker.run();
+    expect((await file('director', id)).status).toBe(200);
+    expect(worker.billingPages.length).toBe(before + 1);
+    return worker.billingPages.at(-1)!;
+  };
+
+  it('keeps the version in service at the issuance: a PDF downloaded again after a new publication is the same', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { invoice: former, creditor } = await documents();
+    // Issued before any publication: the page of the catalogue, as before.
+    expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [former])).toEqual([{ template_version_id: null }]);
+    expect(await printed(former)).toContain('<h2>Détail</h2>');
+
+    const second = await publish('fac-forfait', 'Détail de la prestation forfaitaire');
+    const issued = await test.call('POST', '/staff/billing', {
+      as: 'director',
+      body: {
+        type: 'INVOICE',
+        templateId: 'forfait',
+        clientId: creditor,
+        lines: [{ label: 'Forfait', quantity: 1, unitPrice: 45_000 }],
+        terms: [],
+        draft: false,
+        expectedGross: 54_000,
+      },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+    expect(issued.status, JSON.stringify(issued.body)).toBe(200);
+    const { id: invoice } = issued.body as { id: string };
+    expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [invoice])).toEqual([{ template_version_id: second }]);
+    const first = await printed(invoice);
+    expect(first).toContain('<h2>Détail de la prestation forfaitaire</h2>');
+    expect(first).toMatch(/<td>Forfait<\/td><td class="num">450\.00\s€<\/td><td class="num">90\.00\s€<\/td><td class="num">540\.00\s€<\/td>/u);
+    expect(first).not.toContain('{{');
+
+    // A new version is published: the invoice issued before keeps its own, the next one takes the new one.
+    const third = await publish('fac-forfait', 'Détail, version 3');
+    expect(await printed(invoice)).toBe(first);
+    expect(await printed(former)).toContain('<h2>Détail</h2>');
+    expect(await rows('SELECT state::text FROM template_versions WHERE id = $1', [second])).toEqual([{ state: 'ARCHIVED' }]);
+
+    // A credit note prints with the version of the invoice it corrects; a commission, with the version of fac-com in service.
+    const credit = randomUUID();
+    await rows(
+      `INSERT INTO billing_documents (id, kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, corrected_id, reason, scope, follow_up, created_by)
+       VALUES ($1, 'CREDIT_NOTE', $2, $3, '2026-12-14', 1000, 200, 1200, $4, 'Erreur', 'PARTIAL', 'TRANSFER', $5)`,
+      [credit, `AV-2026-${(number += 1)}`, creditor, invoice, test.s.director],
+    );
+    expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [credit])).toEqual([{ template_version_id: second }]);
+    const page = await printed(credit);
+    expect(page).toContain('<h2>Détail de la prestation forfaitaire</h2>');
+    expect(page).toContain('Total de l’avoir TTC');
+    expect(third).not.toBe(second);
+  });
+
+  it('keeps the version of a quote or a contract too, and never lets it be changed', async () => {
+    const { creditor } = await documents();
+    const quoteVersion = await publish('dev-amiable', 'Détail de notre proposition');
+    const quote = await test.call('POST', '/staff/billing', {
+      as: 'director',
+      body: {
+        type: 'QUOTE',
+        templateId: 'amiable',
+        clientId: creditor,
+        lines: [{ label: 'Ouverture', quantity: 1, unitPrice: 1_500 }],
+        terms: [],
+        draft: false,
+        expectedGross: 1_800,
+      },
+      headers: { 'idempotency-key': randomUUID() },
+    });
+    expect(quote.status, JSON.stringify(quote.body)).toBe(200);
+    const { id } = quote.body as { id: string };
+    expect(await rows('SELECT template_version_id FROM commercial_documents WHERE id = $1', [id])).toEqual([{ template_version_id: quoteVersion }]);
+    const page = await printed(id);
+    expect(page).toContain('<h2>Détail de notre proposition</h2>');
+    expect(page).toContain('Bon pour accord, pour le client');
+    // Written once, at the issuance: the functions of the billing cannot change it.
+    const database = new Database(test.database.url('app'));
+    const director = { kind: 'staff', userId: test.s.director, role: 'DIRECTOR', delegations: [] } as const;
+    try {
+      await expect(database.run(director, (tx) => tx.$executeRaw`UPDATE commercial_documents SET template_version_id = NULL`)).rejects.toThrow(
+        /permission denied/u,
+      );
+      await expect(database.run(director, (tx) => tx.$executeRaw`UPDATE billing_documents SET template_version_id = NULL`)).rejects.toThrow(
         /permission denied/u,
       );
     } finally {
@@ -359,14 +470,15 @@ describe('the page of the PDF', () => {
     settledBy: null,
     coversUntil: '2026-11-14',
     lines: [{ label: 'Honoraires de recouvrement', net: 17_000, vat: 3_400, gross: 20_400 }],
+    template: null,
   };
 
   it('prints an invoice with the mentions of the firm and the rate its lines were taxed at', () => {
     const view = billingView(print, FIRM);
     expect(view.document).toEqual({ title: 'Facture', number: 'FA-2026-0012', issuedOn: '15/11/2026' });
     expect(view.client).toEqual({ legalName: 'Imprimerie SAS', address: ['3 quai Rambaud', '69002 Lyon'], siren: '401 999 001', vatNumber: '' });
-    expect(view.totals.vatLabel).toBe('TVA 20 %');
-    expect(view.subject).toBe('Commission sur les sommes encaissées pour votre compte jusqu’au 14/11/2026.');
+    expect(view.totals.vatRate).toBe('20 %');
+    expect(view.coversUntil).toBe('14/11/2026');
     expect(view.notes).toEqual(['Facture réglée le 15/11/2026 par déduction du reversement.']);
     expect(view.credit).toBe(false);
     // « Net à payer TTC » of the cabinet's model of invoice (06/12/2026).
@@ -422,7 +534,8 @@ describe('the page of the PDF', () => {
     const view = billingView(typed, FIRM);
     expect(view.firm.name).toBe('LEGAREC (ancien nom)');
     expect(view.client.legalName).toBe('Imprimerie ancienne SAS');
-    expect(view.subject).toBe('');
+    expect(view.coversUntil).toBe('');
+    expect(view.dueOn).toBe('15/12/2026');
     expect(view.notes).toEqual(['Échéance : 15/12/2026.']);
     expect(view.terms).toMatch(/^Paiement à 30 jours, par virement ou par chèque\. /u);
     expect(billingView({ ...typed, settledOn: '2026-12-02', settledBy: 'CHEQUE' }, FIRM).notes).toEqual([

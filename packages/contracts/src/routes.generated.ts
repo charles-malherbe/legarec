@@ -13052,12 +13052,6 @@ export interface operations {
                         usedBy: string;
                         subject: string | null;
                         body: string;
-                        lines: {
-                            label: string;
-                            detail: string;
-                            amount: string;
-                        }[];
-                        totals: string[];
                         fileName: string;
                         fileSize: string;
                         source: string;

@@ -133,6 +133,9 @@ model BillingDocument {
   createdBy    String      @map("created_by") @db.Uuid
   onBehalfOfId String?     @map("on_behalf_of_id") @db.Uuid
   createdAt    DateTime    @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+  // The version of its template in service at its issuance, kept (migration 20261214100000_billing_template_versions);
+  // a credit note keeps that of the invoice it corrects; null: the catalogue's.
+  templateVersionId String? @map("template_version_id") @db.Uuid
 
   @@map("billing_documents")
 }
@@ -268,6 +271,8 @@ model CommercialDocument {
   createdBy    String    @map("created_by") @db.Uuid
   onBehalfOfId String?   @map("on_behalf_of_id") @db.Uuid
   updatedAt    DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
+  // The version of its template in service at its issuance, kept; null: the catalogue's (20261214100000).
+  templateVersionId String? @map("template_version_id") @db.Uuid
 
   @@index([createdBy, updatedAt(sort: Desc)], map: "commercial_documents_author")
   @@index([kind, issuedOn(sort: Desc)], map: "commercial_documents_issued")

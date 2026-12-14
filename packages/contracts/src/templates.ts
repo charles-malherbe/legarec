@@ -52,8 +52,6 @@ export const templateDetail = templateSummary.extend({
   usedBy: z.string(),
   subject: z.string().nullable(),
   body: z.string(),
-  lines: z.array(z.object({ label: z.string(), detail: z.string(), amount: z.string() })),
-  totals: z.array(z.string()),
   fileName: z.string(),
   fileSize: z.string(),
   source: z.string(),

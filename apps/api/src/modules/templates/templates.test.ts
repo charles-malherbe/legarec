@@ -252,8 +252,48 @@ describe('templates', () => {
       expect((await call('director', 'DELETE', '/rappel/import')).status).toBe(204);
     });
 
-    it('refuses what it cannot preview: an invoice for now, an unknown example, version or template', async () => {
-      expect((await call('officerA', 'GET', '/fac-com/render')).status).toBe(409);
+    it('renders an invoice, a quote and a contract as their PDF prints them, the example as an issued document (13/12/2026)', async () => {
+      const invoice = await render('officerA', 'fac-com', '?highlight=1');
+      expect(invoice.status).toBe(200);
+      expect(invoice.body?.html).toMatch(/^<!doctype html>/iu);
+      expect(invoice.body?.html).toContain('<img class="logo" src="data:image/png;base64,');
+      expect(invoice.body?.html).toContain('<mark class="champ" title="{{designation}}">Commission de recouvrement</mark>');
+      expect(invoice.body?.html).toContain('<mark class="champ" title="{{client.nom}}">Matériaux Delta</mark>');
+      expect(invoice.body?.html).toContain('Commission sur les sommes encaissées pour votre compte');
+      expect(invoice.body?.html).not.toContain('{{#');
+      const typed = await render('officerA', 'fac-frais', '?sample=gh');
+      expect(typed.body?.html).toContain('Médiatel');
+      expect(typed.body?.html).not.toContain('Commission sur les sommes encaissées');
+      expect(typed.body?.html).toContain('Paiement à 30 jours, par virement ou par chèque.');
+      const quote = await render('officerA', 'dev-amiable');
+      expect(quote.body?.html).toContain('Bon pour accord, pour le client');
+      expect(quote.body?.html).toContain('Valable jusqu’au');
+      const contract = await render('officerA', 'con-convention');
+      expect(contract.body?.html).toContain('Objet</b> : Convention de recouvrement amiable entre');
+      expect(contract.body?.html).toContain('frais d’ouverture de 15 € HT par dossier');
+    });
+
+    it('checks the lines and the mentions of an invoice at its import, then previews the file waiting', async () => {
+      const invoice = sourceOf(TEMPLATE_CATALOGUE.find((item) => item.id === 'fac-forfait')!);
+      const outside = invoice.replace('<h2>Détail</h2>', '<h2>Détail : {{designation}}</h2>');
+      expect((await call('director', 'POST', '/fac-forfait/import', { source: outside, fileName: 'forfait.html' })).status).toBe(204);
+      expect((await detail('director', 'fac-forfait')).pending).toMatchObject({
+        accepted: false,
+        checks: expect.arrayContaining([expect.objectContaining({ label: expect.stringMatching(/^Champ de liste hors de sa boucle, ligne \d+$/u) })]),
+      });
+      const unmentioned = invoice.replace('{{> mentions_facture}}', '');
+      expect((await call('director', 'POST', '/fac-forfait/import', { source: unmentioned, fileName: 'forfait.html' })).status).toBe(204);
+      expect((await detail('director', 'fac-forfait')).pending?.checks).toContainEqual(
+        expect.objectContaining({ label: 'Bloc imposé absent', detail: expect.stringContaining('{{> mentions_facture}}') }),
+      );
+      const changed = invoice.replace('<h2>Détail</h2>', '<h2>Détail de la prestation</h2>');
+      expect((await call('director', 'POST', '/fac-forfait/import', { source: changed, fileName: 'forfait.html' })).status).toBe(204);
+      expect((await render('officerA', 'fac-forfait', '?version=pending')).body?.html).toContain('<h2>Détail de la prestation</h2>');
+      expect((await render('officerA', 'fac-forfait')).body?.html).not.toContain('<h2>Détail de la prestation</h2>');
+      expect((await call('director', 'DELETE', '/fac-forfait/import')).status).toBe(204);
+    });
+
+    it('refuses what it cannot preview: an unknown example, version or template', async () => {
       expect((await call('officerA', 'GET', '/amiable/render?sample=inconnu')).status).toBe(422);
       expect((await call('officerA', 'GET', '/amiable/render?version=99')).status).toBe(404);
       expect((await call('officerA', 'GET', '/amiable/render?version=pending')).status).toBe(404);

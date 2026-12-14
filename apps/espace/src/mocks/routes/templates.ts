@@ -1,5 +1,6 @@
 import { TEMPLATE_MAX_BYTES, whileHidden, type Session, type TemplateDetail } from '@legarec/contracts';
 import {
+  billingSample,
   blockOf,
   customTemplate,
   previewable,
@@ -50,7 +51,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
   const state = progress[item.id] ?? { status: 'PUBLISHED', pending: null, by: '', bump: 0 };
   const version = item.version + state.bump;
   const extension = item.kind === 'SMS' ? 'txt' : 'html';
-  const { isReminder: _isReminder, ...shown } = item;
+  const { isReminder: _isReminder, file: _file, ...shown } = item;
   return {
     ...shown,
     ...actions(item.id),
@@ -209,11 +210,11 @@ export const templateHandlers = [
       return done();
     }),
   ),
-  // The preview as it leaves (13/12/2026): the same Handlebars as the API, the blocks shown as their text.
+  // The preview as it leaves (13/12/2026): the same Handlebars as the API, the blocks shown as their text; an invoice, a quote
+  // or a contract with the lines of its example.
   http.get(
     '/api/templates/:id/render',
     onTemplate(staff, (item, _session, { request }) => {
-      if (item.kind !== 'LETTER' && item.kind !== 'EMAIL' && item.kind !== 'SMS') return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       const query = new URL(request.url).searchParams;
       const sample = SAMPLES.find((entry) => entry.id === (query.get('sample') || 'bp'));
       if (!sample) return HttpResponse.json({ code: 'UNKNOWN_SAMPLE' }, { status: 422 });
@@ -227,8 +228,13 @@ export const templateHandlers = [
             ? (sources[item.id]?.published ?? sourceOf(item))
             : sourceOf(item);
       if (source === undefined) return notFound();
+      const billing = item.kind === 'INVOICE' || item.kind === 'CONTRACT' ? billingSample(item) : { lignes: [], values: {} };
       try {
-        return HttpResponse.json(simulatedRender(item.kind, source, item.subject ?? item.name, sample.values, query.get('highlight') === '1'));
+        return HttpResponse.json(
+          simulatedRender(item.kind, source, item.subject ?? item.name, { ...sample.values, ...billing.values }, query.get('highlight') === '1', {
+            lignes: billing.lignes,
+          }),
+        );
       } catch {
         return HttpResponse.json({ code: 'TEMPLATE_UNREADABLE' }, { status: 422 });
       }

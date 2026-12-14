@@ -1186,10 +1186,11 @@ export const ACCOUNT_PARITY: Parity[] = [
   ...each(['director', 'manager', 'officer', 'developer'], () => ({ request: 'GET /templates', status: 200, answer: templatesData })),
   ...each(['director', 'officer'], () => ({ request: 'GET /templates/amiable', status: 200, answer: templateDetail })),
   { as: 'officer', request: 'GET /templates/inconnu', status: 404, answer: code('NOT_FOUND') },
-  // The preview as it leaves, rendered with Handlebars (13/12/2026); invoices keep the espace's until lot H2.
+  // The preview as it leaves, rendered with Handlebars (13/12/2026): invoices, quotes and contracts too (lot H2).
   ...each(['director', 'officer'], () => ({ request: 'GET /templates/amiable/render?sample=gh&highlight=1', status: 200, answer: templateRender })),
   { as: 'officer', request: 'GET /templates/sms/render', status: 200, answer: templateRender },
-  { as: 'officer', request: 'GET /templates/fac-com/render', status: 409, answer: code('NOT_AVAILABLE') },
+  { as: 'officer', request: 'GET /templates/fac-com/render?highlight=1', status: 200, answer: templateRender },
+  { as: 'officer', request: 'GET /templates/con-convention/render', status: 200, answer: templateRender },
   { as: 'officer', request: 'GET /templates/amiable/render?sample=inconnu', status: 422, answer: code('UNKNOWN_SAMPLE') },
   { as: 'officer', request: 'POST /templates/amiable/import', body: { source: '<p>x</p>', fileName: 'x.html' }, status: 403, answer: code('FORBIDDEN') },
   { as: 'officer', request: 'POST /templates/amiable/review', body: { approved: true }, status: 403, answer: code('FORBIDDEN') },
@@ -1206,6 +1207,7 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'officer', request: 'POST /templates/inconnu/preview', body: { sample: 'bp' }, status: 404, answer: code('NOT_FOUND') },
   { as: 'officer', request: 'POST /templates/sms/preview', body: { sample: 'bp' }, status: 409, answer: code('NOT_AVAILABLE') },
   { as: 'officer', request: 'POST /templates/amiable/preview', body: { sample: 'bp' }, status: 200, answer: templatePreviewAsked },
+  { as: 'officer', request: 'POST /templates/dev-amiable/preview', body: { sample: 'gh' }, status: 200, answer: templatePreviewAsked },
   { as: 'officer', request: `GET /templates/previews/${UNKNOWN}/file`, status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/inconnu/test', status: 404, answer: code('NOT_FOUND') },
   { as: 'director', request: 'POST /templates/sms/test', status: 409, answer: code('NO_MOBILE') },

@@ -1,7 +1,10 @@
 import { markedData, marksToHtml } from '@legarec/contracts/templateRender';
 import Handlebars from 'handlebars';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { letterBlocks, letterLayout } from '../../letters/layout';
+import { charteAssets, charteEngine } from '../../platform/pdf/charte';
 import { STOP_NOTICE } from '../sms/sms.controller';
 
 /** From the sources, for the tests: a program gives its own folder (`templates/pdf`, beside `dist/` once built). */
@@ -50,6 +53,35 @@ export interface DocumentFacts {
   reference: string;
 }
 
+/** What the fixed blocks and the page of an invoice, a credit note, a quote or a contract read besides the merge fields. */
+export interface BillingBlocks {
+  titre: string;
+  numero: string;
+  libelle_numero: string;
+  emetteur: string;
+  destinataire: string;
+  /** The lines of the address of the client. */
+  adresse: string[];
+  facture: boolean;
+  avoir: boolean;
+  devis: boolean;
+  /** The due day and the settlement of an invoice, the reason and the follow-up of a credit note. */
+  notes: string[];
+  /** The terms of payment of an invoice, or those of a quote. */
+  conditions: string;
+  /** The answer of the client noted on a quote or a contract. */
+  decisions: string[];
+  /** The name, the legal form and the RCS of the firm, at the foot of the document. */
+  identite: string;
+}
+
+/** What an invoice, a credit note, a quote or a contract needs to be printed: the version of its template, its fields, its blocks. */
+export interface BillingFacts {
+  source: string;
+  data: Record<string, unknown>;
+  bloc: BillingBlocks;
+}
+
 /**
  * One engine for the templates of Paramètres › Modèles (13/12/2026): the real Handlebars, with the blocks of a letter
  * (`letter.hbs`, the charte, the signature) and those an e-mail quotes, for the preview of the espace, the PDF of the preview,
@@ -58,11 +90,31 @@ export interface DocumentFacts {
 export class TemplateEngine {
   private readonly letters: ReturnType<typeof letterLayout>;
   private readonly emails: typeof Handlebars;
+  private readonly billings: typeof Handlebars;
+  private readonly billingPage: (data: { content: string; bloc: BillingBlocks; brand: object }) => string;
+  private readonly brand: ReturnType<typeof charteAssets>;
 
   constructor(readonly templates: string) {
     this.letters = letterLayout(templates);
     // An e-mail quotes the blocks without the signature of a letter.
     this.emails = letterBlocks(templates);
+    // An invoice, a quote or a contract (13/12/2026): its own header and mentions, in the page of the charte.
+    this.billings = charteEngine(templates);
+    for (const name of ['en_tete', 'mentions_facture']) this.billings.registerPartial(name, readFileSync(join(templates, 'billing', `${name}.hbs`), 'utf8'));
+    this.billingPage = this.billings.compile(readFileSync(join(templates, 'billing', 'page.hbs'), 'utf8'), { strict: true });
+    this.brand = charteAssets(templates);
+  }
+
+  /**
+   * The page of an invoice, a credit note, a quote or a contract (13/12/2026): the version of its template filled with its
+   * fields, between its fixed header and mentions, in the page of the charte with the logo of the kit. `highlight` marks each
+   * value filled in with its field (« Repérer les champs »); the blocks read their own values, never marked. Throws what the
+   * template refuses.
+   */
+  billing({ source, data, bloc }: BillingFacts, highlight = false): string {
+    const filled = this.billings.compile(source)({ ...(highlight ? markedData(data) : data), bloc, brand: this.brand });
+    const html = this.billingPage({ content: bodyOf(filled), bloc, brand: this.brand });
+    return highlight ? marksToHtml(html) : html;
   }
 
   /**
