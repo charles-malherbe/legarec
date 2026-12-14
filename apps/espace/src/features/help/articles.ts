@@ -229,7 +229,48 @@ export const ARTICLES: Article[] = [
               'Rien n’est demandé aux prestataires pour remplir la carte : elle repose sur ce que l’application et ses tâches de fond ont déjà enregistré. Une tâche en attente depuis plus de 5 minutes signale ainsi un arrêt des envois.',
               'Pour le Directeur et le Développeur, le nom d’un service mène à sa section de Paramètres techniques ([Les Paramètres techniques](/aide/parametres-techniques)).',
               'Si l’état ne peut pas être lu, la carte affiche « État indisponible » et « Réessayer », jamais un état inventé.',
-              'Sur la page « Un incident technique est en cours », le bouton « État des services » mène à cette carte.',
+              'Sur la page « Un incident technique est en cours », le lien « État des services » mène à cette carte.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'pages-d-erreur',
+        title: 'Pages d’erreur et de maintenance',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Quand une page ne peut pas s’afficher, Legarec le dit en clair, avec un titre, une courte explication et de quoi repartir. La page indique aussi qui contacter : le support (support@legarec.fr) pour les collaborateurs, le cabinet (01 87 88 02 98) pour les créanciers et les débiteurs.',
+          },
+          {
+            kind: 'table',
+            head: ['Page', 'Quand, et pour repartir'],
+            rows: [
+              [
+                '« Page introuvable » (Erreur 404)',
+                'Lien ancien, adresse mal recopiée, dossier archivé. « Retour au tableau de bord », « Rechercher un dossier » (ouvre la recherche), « Centre d’aide ».',
+              ],
+              [
+                '« Accès réservé » (Erreur 403)',
+                'Page réservée à d’autres rôles ; le menu reste affiché. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».',
+              ],
+              [
+                '« Un incident technique est en cours » (Erreur 500)',
+                'Un écran n’a pas pu s’afficher ; ce qui était enregistré est conservé. « Réessayer », « Recharger la page », « Retour au tableau de bord », « État des services ».',
+              ],
+              ['« Le service ne répond pas »', 'La session n’a pas pu être vérifiée ; la page revient d’elle-même dès que le service répond. « Réessayer ».'],
+              [
+                '« Legarec est en maintenance »',
+                'Mode maintenance activé dans Paramètres techniques. « Réessayer », « Appeler le 01 87 88 02 98 », « Écrire au support ».',
+              ],
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Quand l’API a donné un numéro à la demande qui a échoué, il s’affiche sous « Référence à communiquer au support » : le citer dans le message permet de retrouver l’incident. Sans numéro, rien n’est affiché ; aucune référence n’est inventée.',
+              'Aucune page d’erreur n’affiche le détail technique de l’erreur ni une donnée d’un dossier.',
+              'Les boutons « Mode malvoyant » et « Mode sombre » restent en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
             ],
           },
         ],
@@ -362,7 +403,7 @@ export const ARTICLES: Article[] = [
               'Contraste.',
               'Espacement.',
               'Police.',
-              'Repères : Liens soulignés, Focus renforcé, Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
+              'Repères : Liens soulignés, Focus renforcé (sans lui, aucun cadre n’entoure l’élément actif, même au clavier ; avec lui, un cadre doré et marine, et le Mode malvoyant l’active), Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
               'Messages : combien de temps les messages de confirmation restent à l’écran.',
               'Animations.',
             ],
@@ -884,11 +925,11 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), la carte « Scénarios de relance » liste les scénarios du cabinet, chacun avec sa clientèle, ses étapes actives et le nombre de mandats en cours et de dossiers ouverts qui le suivent ; « Voir les étapes » les déplie. Les deux du catalogue, « Professionnels (B2B), standard » et « Particuliers (B2C) », gardent leur nom et leur clientèle, et leurs étapes se modifient. Le cabinet ajoute les siens avec « Nouveau scénario », ou part d’un autre avec « Dupliquer » : un nom (60 caractères au plus, jamais deux fois le même), une clientèle (Professionnels ou Particuliers) et de 1 à 12 étapes.',
+            text: 'Dans [Paramètres › Scénarios de relance](/parametres/scenarios), la carte « Scénarios de relance » liste les scénarios du cabinet, chacun avec sa clientèle, ses étapes actives et le nombre de mandats en cours et de dossiers ouverts qui le suivent ; sous son nom, une frise donne le jour et le canal de chaque étape (grisée et marquée « désactivée » pour une étape désactivée), et « Voir l’intitulé des étapes » déplie leur intitulé. Les deux du catalogue, « Professionnels (B2B), standard » et « Particuliers (B2C) », gardent leur nom et leur clientèle, et leurs étapes se modifient. Le cabinet ajoute les siens avec « Nouveau scénario », ou part d’un autre avec « Dupliquer » : un nom (60 caractères au plus, jamais deux fois le même), une clientèle (Professionnels ou Particuliers) et de 1 à 12 étapes.',
           },
           {
             kind: 'p',
-            text: 'Chaque étape a un jour compté depuis l’échéance de la plus ancienne facture impayée (« 7 » pour J+7, « -3 » pour trois jours avant, de J−30 à J+365), un canal (E-mail, SMS, Appel, Courrier ou LRAR), un intitulé et un interrupteur : une étape désactivée reste dans le scénario sans apparaître sur les dossiers. Les étapes sont rangées par jour à l’enregistrement. Aucune étape ne part toute seule. Les étapes de « Professionnels (B2B), standard » à la mise en service :',
+            text: 'Chaque étape a un jour compté depuis l’échéance de la plus ancienne facture impayée (« 7 » pour J+7, « -3 » pour trois jours avant, de J−30 à J+365), un canal (E-mail, SMS, Appel, Courrier ou LRAR), un intitulé et un interrupteur : une étape désactivée reste dans le scénario sans apparaître sur les dossiers. Dans le formulaire, chaque étape tient sur une ligne : son numéro et ce qu’elle donne (« J+7 · E-mail »), puis « Jour », « Canal », « Intitulé », l’interrupteur « Active » et la corbeille ; sur téléphone, un bloc par étape. Les étapes sont rangées par jour à l’enregistrement. Aucune étape ne part toute seule. Les étapes de « Professionnels (B2B), standard » à la mise en service :',
           },
           {
             kind: 'list',
@@ -935,7 +976,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['agenda-des-relances', 'envoyer-une-relance'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'agenda-des-relances',
@@ -2032,7 +2073,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). L’écran du modèle rappelle aussi ses mentions imposées.',
+            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). « Télécharger la liste (.txt) », en haut de cette page, l’enregistre en fichier texte (champs, conditions et listes, blocs imposés), à garder à côté des fichiers des modèles. L’écran du modèle rappelle aussi ses mentions imposées.',
           },
           {
             kind: 'p',
@@ -2303,7 +2344,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour verrouiller tout de suite : cliquez sur votre avatar en haut à droite, puis sur « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, « Verrouiller » mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
-              'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage », sous lesquelles l’écran rappelle « Après 5 codes incorrects, la session se ferme. ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe du code à « Déverrouiller », au lien et à « Se déconnecter », puis revient au code. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
+              'L’écran rappelle votre prénom, l’heure du verrouillage et depuis combien de temps (« Verrouillé le 14/12/2026 à 14 h 05, il y a 27 min ») ; sur un grand écran, l’heure et la date du jour s’affichent aussi en grand, à gauche. Le code se tape dans les 4 cases de « Code de verrouillage » : chaque chiffre passe à la case suivante, Retour arrière efface le dernier chiffre, et un code collé remplit les cases (sur un téléphone, le clavier des chiffres s’ouvre). Le 4e chiffre envoie le code : « Vérification du code… » s’affiche le temps de la réponse. Sous les cases, l’écran rappelle « Après 5 codes incorrects, la session se ferme. » ; après un code incorrect, il dit à la place combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe des cases à « Déverrouiller », au lien et à « Se déconnecter », puis revient aux cases. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
               '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',
@@ -2731,7 +2772,7 @@ export const ARTICLES: Article[] = [
               ['Sécurité', 'Mots de passe, double authentification, blocage, déconnexion automatique, journal d’audit'],
               [
                 'Maintenance',
-                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute un compte à rebours ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
+                '« Mode maintenance » : activé, seuls les Directeurs et les Développeurs gardent l’accès ; les autres collaborateurs, les créanciers et les débiteurs voient « Legarec est en maintenance », avec « Réessayer », « Appeler le 01 87 88 02 98 » et « Écrire au support ». « Retour prévu » (par exemple 13/12/2026 14:30, heure de Paris) y ajoute la phrase « Retour prévu aujourd’hui vers 14 h 30 » (ou « le 16/12/2026 vers 09 h 30 ») et, dessous, le « Temps restant » en jours, heures, minutes et secondes ; à l’heure dite, la page vérifie seule si le service est revenu, puis dit « Le retour prévu … prend un peu plus de temps ». Vide : pas de compte à rebours. Les envois programmés continuent. Activation confirmée, avec preuve d’identité ; chaque changement est noté au journal d’audit',
               ],
               [
                 'Secrets et clés',
@@ -2791,7 +2832,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'assistant-ia',
@@ -2920,6 +2961,21 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'pages-d-erreur',
+        title: 'Page introuvable, service indisponible',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Page introuvable » (Erreur 404) : lien ancien ou adresse mal recopiée. « Retour au tableau de bord » (« Se connecter » sans connexion) et « Écrire au cabinet » (recouvrement@legarec.fr), avec le 01 87 88 02 98.',
+              '« Un incident technique est en cours » (Erreur 500) : une page n’a pas pu s’afficher ; les dossiers ne sont pas touchés. « Réessayer » ou « Recharger la page ».',
+              '« Le service ne répond pas » : la session n’a pas pu être vérifiée ; la page revient d’elle-même dès que le service répond, ou avec « Réessayer ».',
+              'Quand une référence s’affiche (« Référence à communiquer au cabinet »), le créancier la donne au collaborateur qui l’aide : elle permet de retrouver l’incident.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
     updated: '14/12/2026',
@@ -2974,9 +3030,25 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'pages-d-erreur',
+        title: 'Si une page ne s’affiche pas',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              '« Page introuvable » : l’adresse ne mène à aucune page. Sans être connecté, « Accéder à mon dossier » ramène à la page d’accès et « Écrire au cabinet » ouvre l’accès limité ; connecté, « Retour à mon espace » et « Écrire au cabinet » (Messages). Le lien reçu par courrier, e-mail ou SMS ouvre toujours la page d’accès.',
+              '« Un problème est survenu » : une page n’a pas pu s’afficher ; le dossier n’est pas touché. « Réessayer » ou « Recharger la page ».',
+              '« Le service ne répond pas » : l’espace ne peut pas s’ouvrir pour le moment ; la page revient d’elle-même, ou avec « Réessayer ».',
+              '« Legarec est en maintenance » : l’espace revient à l’heure indiquée sous « Retour prévu » ; le cabinet reste joignable au 01 87 88 02 98.',
+              'Chaque page rappelle le 01 87 88 02 98. Quand le débiteur appelle avec une « Référence à donner si vous nous appelez », la transmettre au support (support@legarec.fr).',
+            ],
+          },
+        ],
+      },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '12/12/2026',
+    updated: '14/12/2026',
   },
 ];
 

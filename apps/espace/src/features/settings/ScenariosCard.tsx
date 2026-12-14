@@ -71,7 +71,26 @@ const summary = (item: ReminderScenario) => {
   return item.uses ? `${steps} · suivi par ${plural(item.uses, 'mandat ou dossier ouvert', 'mandats ou dossiers ouverts')}` : steps;
 };
 
-/** Its steps as a timeline, in the order of their day; those turned off greyed. */
+/**
+ * Its steps at a glance, under its name (14/12/2026, « Améliorer page scénarios de relance »): the day and the channel of
+ * each, in the order of their day; those turned off greyed and said so.
+ */
+function Frise({ item }: { item: ReminderScenario }) {
+  return (
+    <ol className={css.frise} aria-label={`Étapes de « ${item.name} »`}>
+      {sortedSteps(item.steps).map((step, index) => (
+        <li key={index} className={css.chip} data-off={step.active ? undefined : true}>
+          <Icone icon={ICONS[step.channel]} size={14} />
+          <span className={css.chipDay}>{scenarioDay(step.day)}</span>
+          <span>{SCENARIO_CHANNEL_LABELS[step.channel]}</span>
+          {!step.active && <span className={css.chipOff}>désactivée</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Its steps as a timeline, in the order of their day; those turned off greyed, with a badge. */
 function Steps({ item }: { item: ReminderScenario }) {
   return (
     <ol className={css.steps}>
@@ -87,7 +106,7 @@ function Steps({ item }: { item: ReminderScenario }) {
               {step.title}
             </span>
           </span>
-          <span className={css.state}>{step.active ? 'Active' : 'Désactivée'}</span>
+          {!step.active && <Badge label="Désactivée" tone="neutral" size="sm" />}
         </li>
       ))}
     </ol>
@@ -209,46 +228,83 @@ export function ScenariosCard() {
         </p>
         {problems.steps && <p className={css.error}>{problems.steps}</p>}
         <ol className={css.rows}>
-          {current.steps.map((step, index) => (
-            <li key={step.key} className={css.row}>
-              <Champ
-                label={`Jour de l’étape ${index + 1}`}
-                value={step.day}
-                inputMode="numeric"
-                maxLength={4}
-                error={problems[`${step.key}.day`]}
-                onChange={(day) => setStep(step.key, { day })}
-              />
-              <Champ
-                label={`Canal de l’étape ${index + 1}`}
-                type="select"
-                value={step.channel}
-                options={CHANNELS}
-                onChange={(channel) => setStep(step.key, { channel: channel as ScenarioChannel })}
-              />
-              <Champ
-                label={`Intitulé de l’étape ${index + 1}`}
-                value={step.title}
-                maxLength={80}
-                error={problems[`${step.key}.title`]}
-                onChange={(title) => setStep(step.key, { title })}
-              />
-              <Interrupteur
-                checked={step.active}
-                label={`Étape ${index + 1} active`}
-                labelPosition="end"
-                onToggle={(active) => setStep(step.key, { active })}
-              />
-              <Bouton
-                label={`Retirer l’étape ${index + 1}`}
-                variant="ghost"
-                icon="trash"
-                iconOnly
-                disabled={current.steps.length === 1}
-                onPress={() => setDraft({ ...current, steps: current.steps.filter((other) => other.key !== step.key) })}
-              />
-            </li>
-          ))}
+          {current.steps.map((step, index) => {
+            const day = dayValue(step.day);
+            return (
+              <li key={step.key} className={css.row}>
+                <div className={css.rowHead}>
+                  <span className={css.rowTitle}>Étape {index + 1}</span>
+                  <span className={css.rowRead} aria-hidden>
+                    {Number.isNaN(day) ? 'Jour à saisir' : scenarioDay(day)} · {SCENARIO_CHANNEL_LABELS[step.channel]}
+                    {step.active ? '' : ' · désactivée'}
+                  </span>
+                </div>
+                <div className={css.remove}>
+                  <Bouton
+                    label={`Retirer l’étape ${index + 1}`}
+                    variant="ghost"
+                    size="sm"
+                    icon="trash"
+                    iconOnly
+                    disabled={current.steps.length === 1}
+                    onPress={() => setDraft({ ...current, steps: current.steps.filter((other) => other.key !== step.key) })}
+                  />
+                </div>
+                {/* The short words above the fields are for the eye; each field keeps its full name for a screen reader. */}
+                <div className={css.rowFields}>
+                  <div>
+                    <span aria-hidden className={css.caption}>
+                      Jour
+                    </span>
+                    <Champ
+                      label={`Jour de l’étape ${index + 1}`}
+                      hideLabel
+                      prefix="J"
+                      value={step.day}
+                      inputMode="numeric"
+                      maxLength={4}
+                      error={problems[`${step.key}.day`]}
+                      onChange={(value) => setStep(step.key, { day: value })}
+                    />
+                  </div>
+                  <div>
+                    <span aria-hidden className={css.caption}>
+                      Canal
+                    </span>
+                    <Champ
+                      label={`Canal de l’étape ${index + 1}`}
+                      hideLabel
+                      type="select"
+                      value={step.channel}
+                      options={CHANNELS}
+                      onChange={(channel) => setStep(step.key, { channel: channel as ScenarioChannel })}
+                    />
+                  </div>
+                  <div className={css.wide}>
+                    <span aria-hidden className={css.caption}>
+                      Intitulé
+                    </span>
+                    <Champ
+                      label={`Intitulé de l’étape ${index + 1}`}
+                      hideLabel
+                      value={step.title}
+                      maxLength={80}
+                      error={problems[`${step.key}.title`]}
+                      onChange={(title) => setStep(step.key, { title })}
+                    />
+                  </div>
+                  <div className={css.toggle}>
+                    <span aria-hidden className={css.caption}>
+                      Active
+                    </span>
+                    <div className={css.toggleBox}>
+                      <Interrupteur checked={step.active} label={`Étape ${index + 1} active`} onToggle={(active) => setStep(step.key, { active })} />
+                    </div>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ol>
         <Bouton
           label="Ajouter une étape"
@@ -301,11 +357,14 @@ export function ScenariosCard() {
                     </span>
                   )}
                 </div>
+                <div className={css.friseLine}>
+                  <Frise item={item} />
+                </div>
                 {draft?.id === item.id ? (
                   editor(draft)
                 ) : (
                   <details className={css.details}>
-                    <summary>Voir les {plural(item.steps.length, 'étape', 'étapes')}</summary>
+                    <summary>Voir l’intitulé des {plural(item.steps.length, 'étape', 'étapes')}</summary>
                     <Steps item={item} />
                   </details>
                 )}

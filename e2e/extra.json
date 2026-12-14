@@ -107,5 +107,25 @@
   "CaseDocuments": {
     "app": "espace",
     "route": "/debiteurs/demo?onglet=documents"
+  },
+  "ErrorForbidden": {
+    "app": "espace",
+    "route": "/erreur-demo?code=403"
+  },
+  "ErrorIncident": {
+    "app": "espace",
+    "route": "/erreur-demo?code=500"
+  },
+  "ErrorSession": {
+    "app": "espace",
+    "route": "/erreur-demo?code=session"
+  },
+  "PartnerNotFound": {
+    "app": "partenaires",
+    "route": "/page-inexistante"
+  },
+  "DebtorNotFound": {
+    "app": "paiement",
+    "route": "/espace/page-inexistante"
   }
 }

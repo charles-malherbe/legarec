@@ -310,3 +310,12 @@ figcaption {
     outline-offset: 2px;
   }
 }
+
+/* No focus frame anywhere (14/12/2026, decision of the user, an exception to WCAG 2.4.7 chosen knowingly: « Pas de cadre
+   de focus bleu nulle part », « Aucun cadre, même au clavier »). « Focus renforcé » (Mon compte › Préférences, and the Mode
+   malvoyant, which turns it on) and the high-contrast mode of the system keep theirs. */
+@media not (forced-colors: active) {
+  :root:not([data-strong-focus='true']) :is(:focus, :focus-visible, :focus-within) {
+    outline: none !important;
+  }
+}

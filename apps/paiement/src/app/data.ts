@@ -45,6 +45,9 @@ export function useSession() {
       }
     },
     staleTime: Infinity,
+    // Without any answer yet, it is asked again until there is one: the page « Le service ne répond pas » goes by itself
+    // (14/12/2026), as in the espace.
+    refetchInterval: (query) => (query.state.status === 'error' && query.state.data === undefined ? 10_000 : false),
   });
 }
 export function useDebtor(): DebtorSession {

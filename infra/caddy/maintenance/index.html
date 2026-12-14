@@ -4,51 +4,213 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
     <title>Legarec est en maintenance</title>
-    <!-- Served by Caddy while a portal does not answer (a deployment): the colours and sizes of the brand, nothing else. -->
+    <!--
+      Served by Caddy while a portal does not answer (a deployment, or the application down): the frame of the error and
+      maintenance pages of the portals (14/12/2026), in plain HTML and the tokens of the brand. No script, no font, no
+      image but the emblem of the media kit.
+    -->
     <link rel="stylesheet" href="/legarec-maintenance.css" />
     <style>
+      :root {
+        --page: var(--surface-2);
+        --card: var(--surface);
+        --line: var(--border);
+        --title: var(--marine);
+        --body: var(--text-2);
+        --muted: var(--text-3);
+        --link: var(--marine-text);
+        --badge-bg: var(--warning-bg);
+        --badge-fg: var(--warning-fg);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: var(--surface-dark);
+          --card: var(--surface-dark-2);
+          --line: var(--border-dark);
+          --title: var(--on-dark);
+          --body: var(--on-dark-2);
+          --muted: var(--on-dark-muted);
+          --link: var(--on-dark-accent);
+          --badge-bg: var(--surface-dark);
+          --badge-fg: var(--or-clair);
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         min-height: 100vh;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--surface-2);
-        color: var(--text-2);
+        flex-direction: column;
+        background: var(--page);
+        color: var(--body);
         font-family: var(--font-text);
+        font-size: var(--fs-base);
+        line-height: 1.5;
+      }
+      header,
+      footer {
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: var(--sp-5) var(--sp-4);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-3);
+      }
+      header img {
+        display: block;
+      }
+      .brand {
+        display: flex;
+        flex-direction: column;
+      }
+      .brand strong {
+        font-size: var(--fs-lg);
+        color: var(--title);
+      }
+      .brand span {
+        font-size: var(--fs-sm);
+        color: var(--muted);
       }
       main {
-        box-sizing: border-box;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 var(--sp-4);
+      }
+      .card {
         width: 100%;
-        max-width: 560px;
-        padding: var(--sp-8) var(--sp-6);
+        max-width: 640px;
         display: flex;
         flex-direction: column;
         gap: var(--sp-4);
+        padding: var(--sp-8) var(--sp-6);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--card);
+        box-shadow: var(--shadow-md);
+      }
+      .icon {
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: var(--r-full);
+        color: var(--badge-fg);
+        background: var(--badge-bg);
       }
       h1 {
         margin: 0;
         font-family: var(--font-title);
         font-size: var(--fs-2xl);
-        color: var(--text);
+        line-height: 1.2;
+        color: var(--title);
       }
       p {
         margin: 0;
-        font-size: var(--fs-base);
-        line-height: 1.5;
       }
-      a {
-        color: var(--marine-text);
+      .note {
+        font-size: var(--fs-sm);
+        color: var(--muted);
+      }
+      .actions,
+      .reach {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sp-2) var(--sp-3);
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sp-2);
+        min-height: var(--control-lg);
+        padding: 0 var(--sp-5);
+        border: 1px solid transparent;
+        border-radius: var(--r-md);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .primary {
+        color: var(--on-primary);
+        background: var(--marine);
+      }
+      .primary:hover {
+        background: var(--marine-hover);
+      }
+      .secondary {
+        min-height: var(--control-md);
+        padding: 0 var(--sp-4);
+        border-color: var(--line);
+        color: var(--link);
+        background: var(--card);
+      }
+      .contact {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-3);
+        padding-top: var(--sp-4);
+        border-top: 1px solid var(--line);
+      }
+      a:focus-visible {
+        outline: 3px solid var(--or);
+        outline-offset: 2px;
+      }
+      footer {
+        font-size: var(--fs-xs);
+        color: var(--muted);
+        text-align: center;
+      }
+      @media (max-width: 559px) {
+        .card {
+          padding: var(--sp-6) var(--sp-4);
+        }
+        .button {
+          width: 100%;
+          justify-content: center;
+        }
       }
     </style>
   </head>
   <body>
+    <header>
+      <picture>
+        <source srcset="https://media.legarec.fr/marque/legarec-embleme-negatif.png" media="(prefers-color-scheme: dark)" />
+        <img src="https://media.legarec.fr/marque/legarec-embleme-couleur.png" alt="" width="40" height="40" />
+      </picture>
+      <span class="brand">
+        <strong>Legarec</strong>
+        <span>Recouvrement de créances</span>
+      </span>
+    </header>
     <main>
-      <img src="https://media.legarec.fr/marque/legarec-logo-horizontal-couleur.png" alt="Legarec" width="180" />
-      <h1>Legarec est en maintenance</h1>
-      <p>Le service revient dans quelques instants. Merci de votre patience : rechargez la page dans une minute.</p>
-      <p>Pour une question urgente, le cabinet répond au <a href="tel:+33187880298">01 87 88 02 98</a>.</p>
+      <section class="card" aria-labelledby="titre">
+        <span class="icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+        </span>
+        <h1 id="titre">Legarec est en maintenance</h1>
+        <p>Nous améliorons le service. Vos dossiers et vos paiements sont en sécurité.</p>
+        <p class="note">Le service revient dans quelques instants : réessayez dans une minute.</p>
+        <div class="actions">
+          <a class="button primary" href="">Réessayer</a>
+        </div>
+        <div class="contact">
+          <p>Une question urgente ? Le cabinet reste joignable.</p>
+          <div class="reach">
+            <a class="button secondary" href="tel:+33187880298">Appeler le 01 87 88 02 98</a>
+            <a class="button secondary" href="mailto:support@legarec.fr?subject=Legarec%20en%20maintenance">Écrire au support</a>
+          </div>
+        </div>
+      </section>
     </main>
+    <footer>Legarec · Recouvrement amiable de créances · Paris</footer>
   </body>
 </html>

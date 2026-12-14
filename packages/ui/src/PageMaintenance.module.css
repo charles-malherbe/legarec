@@ -1,22 +1,44 @@
-/* Mode maintenance (12/12/2026; countdown and contact, 13/12/2026). */
+/* Mode maintenance (12/12/2026; countdown and contact, 13/12/2026; in the frame of the error pages, the return time
+   said first, 14/12/2026). */
 .countdown {
+  box-sizing: border-box;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--r-lg);
+  background: var(--warning-bg);
+}
+.when {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+.when svg {
+  margin-top: var(--sp-0h);
+  color: var(--warning-fg);
+}
+.left {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  padding: var(--sp-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface-2);
 }
-.label {
-  margin: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-3);
+.leftLabel {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
 }
 .units {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+  gap: var(--sp-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -25,8 +47,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 4.5rem;
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-1);
   border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
@@ -34,15 +55,16 @@
 .value {
   font-size: var(--fs-2xl);
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 .name {
   font-size: var(--fs-xs);
-  color: var(--text-3);
+  color: var(--text-2);
 }
-.actions {
+.reach {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
 }

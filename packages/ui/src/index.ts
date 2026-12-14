@@ -53,6 +53,8 @@ export * from './Marque';
 export * from './DepotFichiers';
 export * from './FilMessages';
 export * from './PageLegale';
+export * from './PageErreur';
+export * from './LimiteErreurs';
 export * from './PageMaintenance';
 export * from './EcranVerrouillage';
 export * from './EditeurTexte';
