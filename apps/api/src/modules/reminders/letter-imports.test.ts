@@ -746,3 +746,77 @@ describe('the import finds more of the cases (14/12/2026)', () => {
     expect(await imported('ltr_director')).toMatchObject([{ status: 'MATCHED', case_id: other, automatic: true }]);
   });
 });
+
+describe('each letter joins its debtor wherever it can be told apart (14/12/2026)', () => {
+  const live = (ref: string, to: Record<string, string>, sentDaysAgo = 15): Raw => ({
+    _id: ref,
+    mode: 'live',
+    postage_type: 'ecopli',
+    created_at: ago(sentDaysAgo).toISOString(),
+    to,
+    events: [{ name: 'letter.sent', created_at: ago(sentDaysAgo).toISOString() }],
+  });
+  /** Another case of the debtor of `first`, for `creditor` (one open case per creditor and debtor), opened and closed on those days. */
+  const another = async (first: string, opened: Date, closed: Date | null, creditor = test.s.creditorA) => {
+    reference += 1;
+    const [found] = await rows<{ id: string }>(
+      `INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, status, debtor_address, debtor_postal_code, debtor_city, opened_on, closed_on)
+       SELECT $1, $5::uuid, debtor_id, officer_id, 'REMINDER', debtor_address, debtor_postal_code, debtor_city, $2::date, $3::date FROM cases WHERE id = $4
+       RETURNING id`,
+      [`LGR-2026-${reference}`, dayOf(opened), closed ? dayOf(closed) : null, first, creditor],
+    );
+    return found!.id;
+  };
+  let moved = '';
+  let person = '';
+  let office = '';
+  let then = '';
+
+  // Held and imported by the Director: the manager has asked its ten imports of the hour in this file.
+  beforeAll(async () => {
+    await worker.stop();
+    worker = startMailWorker(test, { letters, proofs, realLetters: true });
+    await storeKey('MYSENDINGBOX_API_KEY', 'live_abcdefghij');
+    moved = await made('Menuiserie Arnaud', '33000', test.s.director);
+    person = await made('Louis Garnier', '35000', test.s.director, 'INDIVIDUAL');
+    await made('Hélène Moreau', '06000', test.s.director, 'INDIVIDUAL');
+    office = await made('Imprimerie Lenoir', '76000', test.s.director, 'COMPANY', '3 rue Jeanne d’Arc');
+    await rows('UPDATE cases SET opened_on = $1::date WHERE id = $2', [dayOf(ago(200)), office]);
+    const old = await made('Transports Vidal', '87000', test.s.director);
+    await rows("UPDATE cases SET opened_on = $1::date, closed_on = $2::date, status = 'SETTLED' WHERE id = $3", [dayOf(ago(300)), dayOf(ago(100)), old]);
+    then = await another(old, ago(90), null);
+    await another(old, ago(5), null, test.s.creditorB);
+    account = [
+      // A company that moved: the name, another postal code.
+      live('ltr_moved', { name: 'Menuiserie Arnaud SARL', address_line1: '2 quai Sainte-Croix', address_postalcode: '33800', address_city: 'Bordeaux' }),
+      // A person in the same city, another postal code.
+      live('ltr_city', { name: 'M. Louis Garnier', address_line1: '6 rue de Brest', address_postalcode: '35200', address_city: 'Ville' }),
+      // A person of that name in another city: a person chooses.
+      live('ltr_elsewhere', { name: 'Mme Hélène Moreau', address_line1: '1 rue Haute', address_postalcode: '13100', address_city: 'Aix' }),
+      // Not the name of the debtor, but their street and postal code.
+      live('ltr_office', { name: 'Service comptabilité', address_line1: '3, rue Jeanne d’Arc', address_postalcode: '76000' }),
+      // Three cases of one debtor: the one open on the day the letter left.
+      live('ltr_then', { name: 'Transports Vidal', address_line1: '1 rue de la Paix', address_postalcode: '87000' }, 30),
+    ];
+  });
+
+  it('joins a company that moved, a person in the same city, the debtor at the street, and the case open on that day', async () => {
+    expect((await call('director', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await imported('ltr_moved')).toMatchObject([{ status: 'MATCHED', case_id: moved, automatic: true }]);
+    expect(await imported('ltr_city')).toMatchObject([{ status: 'MATCHED', case_id: person, automatic: true }]);
+    expect(await imported('ltr_elsewhere')).toMatchObject([{ status: 'PENDING', case_id: null }]);
+    expect(await imported('ltr_office')).toMatchObject([{ status: 'MATCHED', case_id: office, automatic: true }]);
+    expect(await imported('ltr_then')).toMatchObject([{ status: 'MATCHED', case_id: then, automatic: true }]);
+  });
+
+  it('never lets a street decide when the name is that of another debtor', async () => {
+    await made('Garage Lefort', '80000', test.s.director, 'COMPANY', '4 rue Gambetta');
+    await made('Garage Lefort', '80000', test.s.director, 'COMPANY', '4 rue Gambetta');
+    await made('Boucherie Roy', '80000', test.s.director, 'COMPANY', '8 rue Gambetta');
+    account = [live('ltr_named', { name: 'Garage Lefort', address_line1: '8 rue Gambetta', address_postalcode: '80000' })];
+    expect((await call('director', 'POST', '/letters/imports', { since: SINCE })).status).toBe(204);
+    await worker.run();
+    expect(await imported('ltr_named')).toMatchObject([{ status: 'PENDING', case_id: null }]);
+  });
+});
