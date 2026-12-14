@@ -298,6 +298,7 @@ it('helps whoever cannot sign in, as the staff portal does', async () => {
     'Une demande du cabinet vous attend',
     'Double authentification',
     'Toujours bloqué ?',
+    'Page introuvable ou service indisponible',
     'Déconnexion automatique',
     'Vous êtes collaborateur du cabinet ?',
   ]);

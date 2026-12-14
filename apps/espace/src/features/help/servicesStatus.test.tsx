@@ -1,10 +1,10 @@
 import { SERVICE_STATUS_IDS, type ServicesStatus } from '@legarec/contracts';
 import { focusManager } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderUi } from '../../../../../packages/ui/src/testing';
 import { mockApi, openAs } from '../../testing';
 import { ErrorPage } from '../error/ErrorPage';
 import { SERVICES_STATUS_ANCHOR } from './ServicesStatusCard';
@@ -209,11 +209,7 @@ describe('« État des services »', () => {
   });
 
   it('is where « État des services » of the error page leads', async () => {
-    const error = render(
-      <MemoryRouter>
-        <ErrorPage code={500} />
-      </MemoryRouter>,
-    );
+    const error = renderUi(<ErrorPage code={500} />);
     expect(screen.getByRole('link', { name: 'État des services' })).toHaveAttribute('href', `/aide#${SERVICES_STATUS_ANCHOR}`);
     error.unmount();
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
