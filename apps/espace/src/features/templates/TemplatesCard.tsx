@@ -22,12 +22,13 @@ const TONES: Record<string, Tone> = {
   Devis: 'marine',
   Contrat: 'marine',
 };
+/** The kinds of templates first, then « Masqués », a state rather than a kind, last (14/12/2026, user's request). */
 const TABS = [
   ['all', 'Tous'],
   ['COLLECTION', 'Recouvrement'],
   ['BILLING', 'Facturation'],
-  ['HIDDEN', 'Masqués'],
   ['TRANSACTIONAL', 'E-mails transactionnels'],
+  ['HIDDEN', 'Masqués'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 /** In the address (`?onglet=`), as every tab of a page: a link may open « E-mails transactionnels » (13/12/2026). */
