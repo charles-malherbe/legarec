@@ -1,30 +1,10 @@
 import { MANDATORY_BLOCKS, MERGE_FIELDS, withCentsMark } from '@legarec/contracts';
+import { saveFile } from '@legarec/platform';
 import { Carte, EtatListe, PageHeader, Tableau, Toolbar } from '@legarec/ui';
 import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
-
-/**
- * What Handlebars reads besides the fields (13/12/2026): the conditions and lists `checkTemplate` accepts, nothing else (no
- * helper with parameters: the values arrive formatted).
- */
-const LOGIC = [
-  {
-    code: '{{#if debiteur.siret}}…{{else}}…{{/if}}',
-    usage: 'Écrit le premier texte si le champ a une valeur, sinon le second (« {{else}} » est facultatif).',
-    example: '{{#if debiteur.siret}}SIRET {{debiteur.siret}}{{else}}Particulier{{/if}}',
-  },
-  {
-    code: '{{#unless paiement.lien}}…{{/unless}}',
-    usage: 'Écrit le texte seulement si le champ est vide.',
-    example: '{{#unless paiement.lien}}Réglez par chèque ou par virement.{{/unless}}',
-  },
-  {
-    code: '{{#each creance.factures}}…{{/each}}',
-    usage: 'Répète le texte pour chaque élément d’une liste ; dedans, les champs de l’élément.',
-    example: '{{#each creance.factures}}Facture {{facture.numero}} du {{facture.date}} : {{facture.montant}}{{/each}}',
-  },
-] as const;
+import { LOGIC, mergeFieldsText } from './mergeFieldsText';
 
 export function MergeFieldsPage() {
   const [query, setQuery] = useState('');
@@ -32,7 +12,18 @@ export function MergeFieldsPage() {
   const groups = [...new Set(rows.map((item) => item.group))];
   return (
     <>
-      <PageHeader title="Champs de fusion" description="À écrire entre deux accolades dans les fichiers des modèles, par exemple {{debiteur.raison_sociale}}" />
+      <PageHeader
+        title="Champs de fusion"
+        description="À écrire entre deux accolades dans les fichiers des modèles, par exemple {{debiteur.raison_sociale}}"
+        actions={[
+          {
+            label: 'Télécharger la liste (.txt)',
+            icon: 'download',
+            // The whole list, whatever is searched: a file to keep beside the templates (14/12/2026).
+            onPress: () => saveFile(new Blob(['\ufeff', mergeFieldsText()], { type: 'text/plain;charset=utf-8' }), 'champs-de-fusion.txt'),
+          },
+        ]}
+      />
       <Toolbar label="Recherche" placeholder="Champ, description…" query={query} onQuery={setQuery} />
       {groups.length === 0 && (
         <div className={layout.card}>
