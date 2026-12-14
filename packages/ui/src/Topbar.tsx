@@ -332,28 +332,28 @@ export function Topbar(props: TopbarProps) {
                 </div>
                 {/* The status of 3CX is that of a telephone extension: without one, it says nothing. */}
                 {account.extension && (
-                  <div role="radiogroup" aria-label="Statut téléphonique" className={css.section}>
+                  <div className={css.section}>
                     <span className={css.panelTitle}>Statut 3CX · poste {account.extension}</span>
-                    {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        role="radio"
-                        aria-checked={presence.value === value}
-                        className={css.entry}
-                        onClick={() => {
-                          presence.onChange(value);
-                          close();
-                        }}
-                      >
-                        <span aria-hidden className={css.presence} data-value={value} />
-                        <span className={css.grow}>
-                          <span>{PRESENCE[value][0]}</span>
-                          <span className={css.hint}>{PRESENCE[value][1]}</span>
-                        </span>
-                        {presence.value === value && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}
-                      </button>
-                    ))}
+                    {/* Three choices side by side, the hint of the chosen one under them (14/12/2026, « Améliorer le menu de
+                        l'avatar »): the menu stays open, as for the theme. */}
+                    <div role="radiogroup" aria-label="Statut téléphonique" className={css.themes}>
+                      {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={presence.value === value}
+                          aria-describedby={presence.value === value ? 'statut-3cx-detail' : undefined}
+                          onClick={() => presence.onChange(value)}
+                        >
+                          <span aria-hidden className={css.presence} data-value={value} />
+                          {PRESENCE[value][0]}
+                        </button>
+                      ))}
+                    </div>
+                    <span id="statut-3cx-detail" className={`${css.hint} ${css.detail}`}>
+                      {PRESENCE[presence.value][1]}
+                    </span>
                   </div>
                 )}
                 {/* The first link is « Voir mon profil » above: not twice. */}
@@ -368,36 +368,6 @@ export function Topbar(props: TopbarProps) {
                     ))}
                   </nav>
                 )}
-                {/* « Verrouiller » and « Mode malvoyant » in the account menu, opened by the avatar (14/12/2026): the bar keeps
-                    the search, « Créer », the help and the notifications. */}
-                {(props.onLock || props.lockHref) && (
-                  <div className={css.section}>
-                    {props.onLock ? (
-                      <button
-                        type="button"
-                        className={css.entry}
-                        onClick={() => {
-                          close();
-                          props.onLock?.();
-                        }}
-                      >
-                        <Icone icon="lock" size={16} color="var(--text-3)" />
-                        <span className={css.grow}>
-                          <span>Verrouiller</span>
-                          <span className={css.hint}>Votre code à 4 chiffres rouvre l’espace</span>
-                        </span>
-                      </button>
-                    ) : (
-                      <Link to={props.lockHref ?? '/compte'} className={css.entry} onClick={close}>
-                        <Icone icon="lock" size={16} color="var(--text-3)" />
-                        <span className={css.grow}>
-                          <span>Verrouiller</span>
-                          <span className={css.hint}>Choisir d’abord un code à 4 chiffres</span>
-                        </span>
-                      </Link>
-                    )}
-                  </div>
-                )}
                 <div className={css.section}>
                   <span className={css.panelTitle}>Affichage</span>
                   <button
@@ -410,9 +380,7 @@ export function Topbar(props: TopbarProps) {
                     <span className={css.grow}>
                       <span>Mode malvoyant</span>
                       <span className={css.hint}>
-                        {display.value.display.lowVision
-                          ? 'Activé : un clic revient à l’affichage standard'
-                          : 'Thème clair, contraste renforcé, police très lisible'}
+                        {display.value.display.lowVision ? 'Activé : un clic revient à l’affichage standard' : 'Contraste renforcé, police très lisible'}
                       </span>
                     </span>
                     {display.value.display.lowVision && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}
@@ -445,7 +413,36 @@ export function Topbar(props: TopbarProps) {
                     <kbd className={css.kbd}>?</kbd>
                   </button>
                 </div>
+                {/* The session last: « Verrouiller » keeps it, « Se déconnecter » ends it (14/12/2026). */}
                 <div className={css.section}>
+                  {(props.onLock || props.lockHref) && (
+                    <>
+                      {props.onLock ? (
+                        <button
+                          type="button"
+                          className={css.entry}
+                          onClick={() => {
+                            close();
+                            props.onLock?.();
+                          }}
+                        >
+                          <Icone icon="lock" size={16} color="var(--text-3)" />
+                          <span className={css.grow}>
+                            <span>Verrouiller</span>
+                            <span className={css.hint}>Votre code à 4 chiffres rouvre l’espace</span>
+                          </span>
+                        </button>
+                      ) : (
+                        <Link to={props.lockHref ?? '/compte'} className={css.entry} onClick={close}>
+                          <Icone icon="lock" size={16} color="var(--text-3)" />
+                          <span className={css.grow}>
+                            <span>Verrouiller</span>
+                            <span className={css.hint}>Choisir d’abord un code à 4 chiffres</span>
+                          </span>
+                        </Link>
+                      )}
+                    </>
+                  )}
                   <button type="button" className={css.entry} data-danger onClick={props.onLogout}>
                     <Icone icon="logout" size={16} />
                     Se déconnecter
