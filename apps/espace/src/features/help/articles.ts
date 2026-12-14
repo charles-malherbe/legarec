@@ -2032,7 +2032,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). L’écran du modèle rappelle aussi ses mentions imposées.',
+            text: 'Les champs s’écrivent entre deux accolades, par exemple {{debiteur.raison_sociale}}. La liste complète, avec les blocs imposés, est dans [Champs de fusion](/parametres/champs-de-fusion). « Télécharger la liste (.txt) », en haut de cette page, l’enregistre en fichier texte (champs, conditions et listes, blocs imposés), à garder à côté des fichiers des modèles. L’écran du modèle rappelle aussi ses mentions imposées.',
           },
           {
             kind: 'p',

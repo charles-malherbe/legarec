@@ -1,0 +1,43 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MANDATORY_BLOCKS, MERGE_FIELDS } from '@legarec/contracts';
+import { axeViolations } from '../../../../../packages/ui/src/testing';
+import { mockApi, openAs } from '../../testing';
+import { mergeFieldsText } from './mergeFieldsText';
+
+mockApi();
+let saved: { name: string; type: string; text: Promise<string> }[] = [];
+beforeEach(() => {
+  saved = [];
+  let blob: Blob | undefined;
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((value) => ((blob = value as Blob), 'blob:champs'));
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    saved.push({ name: this.download, type: blob!.type, text: blob!.text() });
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe('Champs de fusion as a text file (14/12/2026)', () => {
+  it('holds every field, every form and every block, one per paragraph, with Windows line ends', () => {
+    const text = mergeFieldsText();
+    expect(text.startsWith('Legarec · Champs de fusion des modèles\r\n')).toBe(true);
+    for (const field of MERGE_FIELDS) expect(text).toContain(`\r\n{{${field.code}}}\r\n    ${field.label}\r\n`);
+    for (const block of MANDATORY_BLOCKS) expect(text).toContain(`{{> ${block.code}}}`);
+    expect(text).toContain('== Conditions et listes ==');
+    expect(text).toContain('{{#each creance.factures}}…{{/each}}');
+    expect(text.replace(/\r\n/gu, '')).not.toContain('\n');
+  });
+
+  it('is downloaded whole from the page, whatever is searched', async () => {
+    openAs('cl', '/parametres/champs-de-fusion');
+    await userEvent.type(await screen.findByRole('searchbox'), 'siret');
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger la liste (.txt)' }));
+    expect(saved.map(({ name, type }) => ({ name, type }))).toEqual([{ name: 'champs-de-fusion.txt', type: 'text/plain;charset=utf-8' }]);
+    const text = await saved[0]!.text;
+    expect(text).toContain('{{debiteur.raison_sociale}}');
+    expect(text).toContain('{{creance.principal}}');
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+});
