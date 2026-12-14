@@ -137,7 +137,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » ouvre un débiteur, un créancier, une relance planifiée, un courrier, un échéancier ou un import de factures, selon vos droits.',
-              'La cloche affiche les notifications ; le bouton « Mode malvoyant » (un œil, avec son nom sur un écran large) active le [mode malvoyant](/aide/regler-l-affichage).',
+              'La cloche affiche les notifications. Votre avatar, tout à droite, ouvre le menu du compte : « Voir mon profil », « Verrouiller », « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)), le thème et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
             ],
           },
@@ -322,7 +322,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'En haut de l’écran, le bouton « Mode malvoyant » (un œil, suivi de son nom quand la barre a la place) active ou retire le mode malvoyant en un clic, et la lune le mode sombre sur les pages publiques.',
+              'Dans l’espace, « Mode malvoyant » est dans le menu du compte, ouvert en cliquant sur votre avatar en haut à droite : un clic l’active ou le retire. Sur les pages publiques, le bouton « Mode malvoyant » (un œil) est en haut de l’écran, et la lune y règle le mode sombre.',
               'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
               'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
@@ -339,7 +339,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le bouton « Mode malvoyant », en haut de l’écran (un œil, avec son nom écrit à côté sur un écran large), l’active ou le retire en un clic ; il reste coloré tant que le mode est actif.',
+            text: '« Mode malvoyant », dans le menu ouvert par votre avatar en haut à droite (et en haut des pages publiques), l’active ou le retire en un clic ; une coche le signale tant que le mode est actif.',
           },
           {
             kind: 'p',
@@ -405,7 +405,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   // Dossiers
   {
@@ -2266,7 +2266,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Pour verrouiller tout de suite : le bouton en forme de cadenas, en haut de l’écran à côté du bouton « Mode malvoyant ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, le cadenas mène à Mon compte › Sécurité et connexion pour en choisir un.',
+              'Pour verrouiller tout de suite : cliquez sur votre avatar en haut à droite, puis sur « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, « Verrouiller » mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
               'L’écran rappelle votre prénom et l’heure du verrouillage (« Verrouillé le 13/12/2026 à 14 h 05 ») ; le code se tape dans les 4 cases de « Code de verrouillage », sous lesquelles l’écran rappelle « Après 5 codes incorrects, la session se ferme. ». Après un code incorrect, il dit combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe du code à « Déverrouiller », au lien et à « Se déconnecter », puis revient au code. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
@@ -2278,7 +2278,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '13/12/2026',
+    updated: '14/12/2026',
   },
   {
     slug: 'mon-compte',

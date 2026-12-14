@@ -9,7 +9,7 @@ import { Badge } from './Badge';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
-import { BoutonMalvoyant } from './BoutonMalvoyant';
+import { toggledLowVision } from './BoutonMalvoyant';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
 import css from './Topbar.module.css';
@@ -56,9 +56,9 @@ export interface TopbarProps {
   keyGroups: { label: string; items: { label: string; keys: string[] }[] }[];
   onGoTo: (letter: string) => boolean;
   onLogout: () => void;
-  /** « Verrouiller », in the bar beside « Mode malvoyant » (13/12/2026), once a code of the lock screen is chosen. */
+  /** « Verrouiller », in the account menu (14/12/2026), once a code of the lock screen is chosen. */
   onLock?: () => void;
-  /** Without a code yet, the same button leads where it is chosen (13/12/2026). */
+  /** Without a code yet, the same entry leads where it is chosen (13/12/2026). */
   lockHref?: string;
 }
 const PRESENCE = {
@@ -190,31 +190,6 @@ export function Topbar(props: TopbarProps) {
             })}
           </ol>
         </nav>
-        <BoutonMalvoyant value={display.value} onChange={display.onChange} className={`${css.iconButton} ${css.lowVision}`} textClassName={css.lowVisionText} />
-        {props.onLock ? (
-          <button
-            type="button"
-            className={css.iconButton}
-            aria-label="Verrouiller"
-            title="Verrouiller l’espace : votre code à 4 chiffres le rouvre"
-            onClick={props.onLock}
-          >
-            <Icone icon="lock" size={18} stroke={1.7} />
-            <span data-icon-label>Verrouiller</span>
-          </button>
-        ) : (
-          props.lockHref && (
-            <Link
-              to={props.lockHref}
-              className={css.iconButton}
-              aria-label="Verrouiller : choisir un code de verrouillage"
-              title="Choisissez un code à 4 chiffres pour verrouiller l’espace sans vous déconnecter"
-            >
-              <Icone icon="lock" size={18} stroke={1.7} />
-              <span data-icon-label>Verrouiller</span>
-            </Link>
-          )
-        )}
         <div role="search" className={css.searchBox}>
           <button
             type="button"
@@ -393,8 +368,55 @@ export function Topbar(props: TopbarProps) {
                     ))}
                   </nav>
                 )}
+                {/* « Verrouiller » and « Mode malvoyant » in the account menu, opened by the avatar (14/12/2026): the bar keeps
+                    the search, « Créer », the help and the notifications. */}
+                {(props.onLock || props.lockHref) && (
+                  <div className={css.section}>
+                    {props.onLock ? (
+                      <button
+                        type="button"
+                        className={css.entry}
+                        onClick={() => {
+                          close();
+                          props.onLock?.();
+                        }}
+                      >
+                        <Icone icon="lock" size={16} color="var(--text-3)" />
+                        <span className={css.grow}>
+                          <span>Verrouiller</span>
+                          <span className={css.hint}>Votre code à 4 chiffres rouvre l’espace</span>
+                        </span>
+                      </button>
+                    ) : (
+                      <Link to={props.lockHref ?? '/compte'} className={css.entry} onClick={close}>
+                        <Icone icon="lock" size={16} color="var(--text-3)" />
+                        <span className={css.grow}>
+                          <span>Verrouiller</span>
+                          <span className={css.hint}>Choisir d’abord un code à 4 chiffres</span>
+                        </span>
+                      </Link>
+                    )}
+                  </div>
+                )}
                 <div className={css.section}>
                   <span className={css.panelTitle}>Affichage</span>
+                  <button
+                    type="button"
+                    className={css.entry}
+                    aria-pressed={display.value.display.lowVision}
+                    onClick={() => display.onChange(toggledLowVision(display.value))}
+                  >
+                    <Icone icon="eye" size={16} color="var(--text-3)" />
+                    <span className={css.grow}>
+                      <span>Mode malvoyant</span>
+                      <span className={css.hint}>
+                        {display.value.display.lowVision
+                          ? 'Activé : un clic revient à l’affichage standard'
+                          : 'Thème clair, contraste renforcé, police très lisible'}
+                      </span>
+                    </span>
+                    {display.value.display.lowVision && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}
+                  </button>
                   <div role="radiogroup" aria-label="Thème" className={css.themes}>
                     {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((theme) => (
                       <button

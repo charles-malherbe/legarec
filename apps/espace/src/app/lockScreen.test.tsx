@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -39,8 +39,9 @@ describe('the lock screen', () => {
   it('comes with « Verrouiller », leaves nothing of the page behind it, and is told to the other tabs', async () => {
     openAs('ad', '/debiteurs');
     expect(await screen.findByText(/LGR-2026-00142/)).toBeVisible();
-    // In the bar, beside « Mode malvoyant » (13/12/2026).
-    await userEvent.click(screen.getByRole('button', { name: 'Verrouiller' }));
+    // In the account menu, opened by the avatar (14/12/2026).
+    await userEvent.click(screen.getByRole('button', { name: /^Compte de Marie DUBREUIL/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Verrouiller/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Espace verrouillé' })).toBeVisible();
     expect(screen.queryByText(/LGR-2026-00142/)).toBeNull();
     expect(screen.queryByRole('navigation', { name: /Menu principal/ })).toBeNull();
@@ -64,12 +65,12 @@ describe('the lock screen', () => {
     expect(told).toBeGreaterThan(0);
   });
 
-  it('is offered in the bar once a code is chosen, no longer in the menu of the account (13/12/2026)', async () => {
+  it('is offered in the menu of the account once a code is chosen, no longer in the bar (14/12/2026)', async () => {
     openAs('ad', '/');
     await screen.findByRole('heading', { name: 'Bonjour Marie' });
-    expect(screen.getByRole('button', { name: 'Verrouiller' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Verrouiller/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^Compte de Marie DUBREUIL/ }));
     expect(await screen.findByText('Se déconnecter')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Verrouiller' })).toHaveLength(1);
+    expect(within(screen.getByRole('region', { name: 'Compte' })).getAllByRole('button', { name: /^Verrouiller/ })).toHaveLength(1);
   });
 });
