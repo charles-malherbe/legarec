@@ -133,7 +133,10 @@ describe('what a route receives', () => {
       'POST /staff/search',
       'POST /staff/sms/:id/read',
       // A PDF for oneself alone, from an example: asked again, it replaces the former one, and nothing leaves the firm.
+      // The check of a template being edited in the espace (14/12/2026): nothing is kept, asked again it answers the same.
+      'POST /staff/templates/:id/draft',
       'POST /staff/templates/:id/preview',
+      'POST /staff/transactional-emails/:id/draft',
       // Asked twice, they leave what they left once.
       // The window of an incoming call on one's own extension, answered or declined.
       'PUT /staff/calls/incoming',

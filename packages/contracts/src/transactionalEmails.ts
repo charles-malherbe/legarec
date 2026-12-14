@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { templateImport, templateStatus } from './templates';
+import { templateCheck, templateImport, templateStatus } from './templates';
 
 /**
  * « E-mails transactionnels » of Paramètres › Modèles (13/12/2026): every e-mail of the kit `kits/emails-handlebars` and of
@@ -392,3 +392,6 @@ export const transactionalEmailPreviewQuery = z.object({
 });
 /** `GET /transactional-emails/:id/preview`: the e-mail as it leaves, rendered with the demonstration and the values of the firm. */
 export const transactionalEmailPreview = z.strictObject({ subject: z.string(), html: z.string() });
+/** `POST /transactional-emails/:id/draft` (14/12/2026): the text of the editor checked as an import, and its preview once accepted; nothing kept. */
+export const transactionalEmailDraft = z.object({ accepted: z.boolean(), checks: z.array(templateCheck), preview: transactionalEmailPreview.nullable() });
+export type TransactionalEmailDraft = z.infer<typeof transactionalEmailDraft>;

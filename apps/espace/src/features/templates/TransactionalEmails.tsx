@@ -165,22 +165,7 @@ export function Apercu({
   const { data, error, refetch } = useApi(transactionalEmailPreview, `/transactional-emails/${encodeURIComponent(item.id)}/preview${query}`);
   return (
     <section id={`apercu-e-mail-${item.id}${version === 'current' ? '' : `-${version}`}`} aria-label={label} className={`${layout.stack} ${templates.apercu}`}>
-      <dl className={templates.headers}>
-        <dt>De</dt>
-        <dd>{item.from}</dd>
-        <dt>À</dt>
-        <dd>{item.to}</dd>
-        <dt>Objet</dt>
-        <dd>{data?.subject ?? (version === 'current' ? item.subject : '…')}</dd>
-        <dt>Réponses</dt>
-        <dd>{item.replies}</dd>
-        {item.attachment && (
-          <>
-            <dt>Pièce jointe</dt>
-            <dd>{item.attachment}</dd>
-          </>
-        )}
-      </dl>
+      <Entetes item={item} subject={data?.subject ?? (version === 'current' ? item.subject : '…')} />
       {data ? (
         <iframe title={`E-mail « ${item.name} », avec les données de démonstration`} sandbox="" className={templates.mail} srcDoc={framedEmail(data.html)} />
       ) : firmIncomplete(error) ? (
@@ -190,6 +175,38 @@ export function Apercu({
       ) : (
         <EtatListe kind={error ? 'error' : 'loading'} compact count={2} onAction={() => void refetch()} />
       )}
+    </section>
+  );
+}
+
+/** Who sends the e-mail, to whom, its subject, how answers are read and what it carries. */
+function Entetes({ item, subject }: { item: TransactionalEmail; subject: string }) {
+  return (
+    <dl className={templates.headers}>
+      <dt>De</dt>
+      <dd>{item.from}</dd>
+      <dt>À</dt>
+      <dd>{item.to}</dd>
+      <dt>Objet</dt>
+      <dd>{subject}</dd>
+      <dt>Réponses</dt>
+      <dd>{item.replies}</dd>
+      {item.attachment && (
+        <>
+          <dt>Pièce jointe</dt>
+          <dd>{item.attachment}</dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+/** The text of the editor of the espace (14/12/2026), rendered by the API with the demonstration, as it would leave. */
+export function EmailRendu({ item, label, preview }: { item: TransactionalEmail; label: string; preview: { subject: string; html: string } }) {
+  return (
+    <section aria-label={label} className={`${layout.stack} ${templates.apercu}`}>
+      <Entetes item={item} subject={preview.subject} />
+      <iframe title={`${label}, avec les données de démonstration`} sandbox="" className={templates.mail} srcDoc={framedEmail(preview.html)} />
     </section>
   );
 }

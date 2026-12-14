@@ -87,7 +87,7 @@ const detail = (item: (typeof TRANSACTIONAL_EMAILS)[number], session: Session): 
     fileSize: `${(new Blob([source]).size / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`,
     source,
     fields: emailFields(item.id),
-    pending: waiting ? { fileName: waiting.fileName, accepted: waiting.accepted, checks: waiting.checks } : null,
+    pending: waiting ? { fileName: waiting.fileName, accepted: waiting.accepted, checks: waiting.checks, source: waiting.source } : null,
     canImport: editable && imports(session),
     canValidate: editable && administersTeam(session),
     validator: session.activeDelegations.includes('ADMINISTRATIVE')
@@ -139,6 +139,20 @@ export const transactionalEmailHandlers = [
   http.get(
     '/api/transactional-emails/:id',
     onEmail(staff, (item, session) => HttpResponse.json(detail(item, session))),
+  ),
+  // The editor of the espace (14/12/2026): the text checked as an import; its preview, the demonstration of the kit, as above.
+  http.post(
+    '/api/transactional-emails/:id/draft',
+    onEmail(
+      imports,
+      async (item, _session, { request }) => {
+        const { source } = (await request.json()) as { source: string };
+        if (new Blob([source]).size > TEMPLATE_MAX_BYTES) return HttpResponse.json({ code: 'FILE_TOO_LARGE' }, { status: 413 });
+        const report = checkEmailTemplate(item.id, source);
+        return HttpResponse.json({ accepted: report.accepted, checks: report.checks, preview: report.accepted ? rendered(item.id) : null });
+      },
+      true,
+    ),
   ),
   http.post(
     '/api/transactional-emails/:id/import',

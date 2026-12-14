@@ -1,0 +1,22 @@
+/* The colours of the theme in place of those of Mantine: added in green, removed in red. */
+.root {
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.diff {
+  --diff-add-color: var(--success-bg);
+  --diff-add-highlight-color: var(--success-border);
+  --diff-remove-color: var(--danger-bg);
+  --diff-remove-highlight-color: var(--danger-border);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text);
+}
+.none {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}

@@ -58,6 +58,8 @@ export * from './LimiteErreurs';
 export * from './PageMaintenance';
 export * from './EcranVerrouillage';
 export * from './EditeurTexte';
+export * from './EditeurCode';
+export * from './Differences';
 export * from './Contact';
 export * from './Identifiant';
 export * from './ActiviteCollaborateur';

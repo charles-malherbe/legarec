@@ -455,6 +455,9 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /templates/:id/submit': [{ acknowledged: true }],
     'POST /templates/:id/review': [{ approved: true, reason: '' }, { approved: true }, { approved: false, reason: 'Mention absente' }],
     'POST /templates/:id/preview': [{ sample: 'bp' }],
+    // The editor of the espace (14/12/2026): the text being written, checked and rendered, nothing kept.
+    'POST /templates/:id/draft': [{ source: '<p>{{debiteur.raison_sociale}}</p>{{> mentions_recouvrement}}', sample: 'bp', highlight: true }],
+    'POST /transactional-emails/:id/draft': [{ source: '{{!-- Objet : Quittance --}}\n{{#> layout}}{{/layout}}' }],
     // « E-mails transactionnels » changed by the firm (lot H3): the file of an e-mail, its subject on the first line.
     'POST /transactional-emails/:id/import': [{ fileName: 'quittance.hbs', source: '{{!-- Objet : Quittance --}}\n{{#> layout}}{{/layout}}' }],
     'POST /transactional-emails/:id/restore': [{}, { version: 2 }],
@@ -677,7 +680,12 @@ describe('ceilings', () => {
   });
 
   /** The file of a template is longer than any text: its own ceiling is proven below. */
-  const FILES: Record<string, string[]> = { 'POST /templates/:id/import': ['source'], 'POST /transactional-emails/:id/import': ['source'] };
+  const FILES: Record<string, string[]> = {
+    'POST /templates/:id/import': ['source'],
+    'POST /transactional-emails/:id/import': ['source'],
+    'POST /templates/:id/draft': ['source'],
+    'POST /transactional-emails/:id/draft': ['source'],
+  };
   it.each(ROUTES)('$portal $route: every text, every list and every number has one', ({ route, schema, bodies }) => {
     // The answer of a security key is opaque: checked by the API itself.
     if (OPEN.includes(route)) return;
@@ -695,5 +703,10 @@ describe('ceilings', () => {
     const accepts = (size: number) =>
       acceptsBody('staff', 'POST', '/templates/t1/import', JSON.stringify({ fileName: 'modele.hbs', source: 'x'.repeat(size) }));
     expect([accepts(TEMPLATE_MAX_BYTES), accepts(1_000_000), accepts(1_000_001)]).toEqual([true, true, false]);
+    const drafts = (size: number) => [
+      acceptsBody('staff', 'POST', '/templates/t1/draft', JSON.stringify({ source: 'x'.repeat(size), sample: 'bp', highlight: false })),
+      acceptsBody('staff', 'POST', '/transactional-emails/receipt/draft', JSON.stringify({ source: 'x'.repeat(size) })),
+    ];
+    expect([...drafts(1_000_000), ...drafts(1_000_001)]).toEqual([true, true, false, false]);
   });
 });

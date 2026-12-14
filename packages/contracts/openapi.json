@@ -20993,12 +20993,16 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "source": {
+                          "type": "string"
                         }
                       },
                       "required": [
                         "fileName",
                         "accepted",
-                        "checks"
+                        "checks",
+                        "source"
                       ],
                       "additionalProperties": false
                     },
@@ -21265,6 +21269,115 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
+        }
+      }
+    },
+    "/staff/templates/{id}/draft": {
+      "post": {
+        "operationId": "TemplatesController_draft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "boolean"
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "WARNING",
+                              "ERROR"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "label",
+                          "detail"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "render": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "subject": {
+                          "type": "string"
+                        },
+                        "html": {
+                          "type": "string"
+                        },
+                        "segments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "field": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "field"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "incomplete": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "subject",
+                        "html",
+                        "segments",
+                        "incomplete"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "accepted",
+                    "checks",
+                    "render"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -21690,12 +21803,16 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "source": {
+                          "type": "string"
                         }
                       },
                       "required": [
                         "fileName",
                         "accepted",
-                        "checks"
+                        "checks",
+                        "source"
                       ],
                       "additionalProperties": false
                     },
@@ -21779,6 +21896,90 @@
         ],
         "x-access": {
           "portal": "staff"
+        }
+      }
+    },
+    "/staff/transactional-emails/{id}/draft": {
+      "post": {
+        "operationId": "TransactionalEmailsController_draft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "boolean"
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "level": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "WARNING",
+                              "ERROR"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "level",
+                          "label",
+                          "detail"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "preview": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "subject": {
+                          "type": "string"
+                        },
+                        "html": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "subject",
+                        "html"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "accepted",
+                    "checks",
+                    "preview"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "templates"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ]
         }
       }
     },

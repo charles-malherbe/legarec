@@ -1,14 +1,18 @@
 import {
   AUTOMATIC_SENDER,
+  checkLine,
   fullName,
   measureSms,
+  MERGE_FIELDS,
   templateDetail,
+  templateDraft,
   templatePreviewAsked,
   templateRender,
   templatesData,
   TEMPLATE_FILE_TYPE,
   withCentsMark,
   type TemplateDetail,
+  type TemplateRender,
 } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
@@ -20,8 +24,8 @@ import {
   Champ,
   ChampChoix,
   DepotFichiers,
+  Differences,
   EtatListe,
-  Icone,
   Interrupteur,
   PageHeader,
   useConfirm,
@@ -34,6 +38,7 @@ import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
+import { ChecksList, partsOf, TemplateEditor, type Insertable } from './TemplateEditor';
 import css from './Templates.module.css';
 
 /** Why the API refused « M’envoyer un test », in place of the usual failure of the confirmation. */
@@ -98,6 +103,25 @@ const family = (item: TemplateDetail) =>
   item.kind === 'SMS' ? 'sms' : item.kind === 'CONTRACT' ? 'contract' : item.category === 'COLLECTION' ? 'collection' : ('billing' as const);
 /** The blocks a file must hold: an invoice or a quote its header and its mentions, a contract its header (13/12/2026). */
 const blocksOf = (item: TemplateDetail) => (item.category === 'BILLING' ? [...new Set(['en_tete', item.block])] : [item.block]);
+/**
+ * What « Insérer un champ de fusion » offers (14/12/2026): the fields the checks accept in this template, those of the other
+ * family set apart (a letter reads nothing of an invoice, an invoice nothing of the recovery); a list, its loop; an item of
+ * a list, its name alone, to write in the loop.
+ */
+const insertables = (item: TemplateDetail): Insertable[] =>
+  MERGE_FIELDS.filter((field) => field.scope !== (item.category === 'BILLING' ? 'Recouvrement' : 'Facturation'))
+    .filter((field) => field.code !== 'debiteur.code_acces' || item.kind === 'LETTER')
+    .map((field) => {
+      const list = 'list' in field ? field.list : null;
+      const loop = field.code === 'lignes';
+      return {
+        value: field.code,
+        label: `${field.label} · {{${field.code}}}`,
+        hint: list ? `Dans {{#each ${list}}} … {{/each}}` : field.group,
+        text: loop ? '{{#each lignes}}\n{{/each}}' : `{{${field.code}}}`,
+        rooted: !list && !loop,
+      };
+    });
 
 export function TemplatePage() {
   const { id = '' } = useParams();
@@ -130,6 +154,8 @@ function Template({ item }: { item: TemplateDetail }) {
   const [acknowledged, setAcknowledged] = useState(false);
   const [fileError, setFileError] = useState('');
   const [lastImport, setLastImport] = useState<{ fileName: string; source: string } | null>(null);
+  /** « Modifier dans l’espace »: open, with the line to show first. */
+  const [editing, setEditing] = useState<{ start: { line: number; parts: string[] } | null } | null>(null);
   const sample = item.samples.find((entry) => entry.id === sampleId) ?? item.samples[0];
   const values = sample?.values ?? {};
   const kind = family(item);
@@ -144,6 +170,36 @@ function Template({ item }: { item: TemplateDetail }) {
   const errors = item.pending?.checks.filter((check) => check.level === 'ERROR') ?? [];
   const status = STATUS[item.status](item.version);
   const download = () => saveFile(new Blob([item.source], { type: TEMPLATE_FILE_TYPE }), item.fileName);
+  const editable = item.canImport && item.status !== 'WAITING';
+  /** From the file waiting when there is one (a refused one to correct), else from the version in service. */
+  const edit = (line: number | null = null, parts: string[] = []) => setEditing({ start: line === null ? null : { line, parts } });
+  const saveEdited = async (source: string) => {
+    const body = { fileName: item.fileName.replace(/-v\d+\.hbs$/u, `-v${item.version + 1}.hbs`), source };
+    setFileError('');
+    setAcknowledged(false);
+    await change(`${path}/import`, { body });
+    setLastImport(body);
+    setEditing(null);
+  };
+  const compare = (pending: string) =>
+    openWindow({
+      id: `modele-changements-${item.id}`,
+      title: `${item.name} : changements par rapport à la version ${item.version}`,
+      content: <Differences label={`Changements par rapport à la version ${item.version} en service`} previous={item.source} current={pending} />,
+    });
+  const previewTools = (
+    <span className={layout.inline}>
+      <Champ
+        label="Dossier utilisé pour l’aperçu"
+        hideLabel
+        type="select"
+        value={sampleId}
+        options={item.samples.map((entry) => ({ value: entry.id, label: entry.label }))}
+        onChange={setSampleId}
+      />
+      <Interrupteur checked={highlight} label="Repérer les champs" labelPosition="end" size="sm" onToggle={setHighlight} />
+    </span>
+  );
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     setFileError('');
@@ -284,217 +340,226 @@ function Template({ item }: { item: TemplateDetail }) {
           )}
         </Alerte>
       )}
-      <div className={css.columns}>
-        <div className={layout.stack}>
-          <Carte title="Modèle">
-            <div className={layout.stack}>
-              <div className={layout.form}>
-                <ChampChoix
-                  label="Modèle à modifier"
-                  value={item.id}
-                  options={(list.data?.items ?? [item]).map((entry) => ({ value: entry.id, label: entry.name }))}
-                  onChange={(value) => value && void navigate(`/parametres/modeles/${value}`)}
-                />
-                <Champ label="Nom affiché dans l’application" value={item.name} readOnly />
-              </div>
-              <div className={layout.chips}>
-                {[
-                  ['Type', item.channel],
-                  ['Catégorie', item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'],
-                  ['Version en service', `v${item.version} du ${item.date}`],
-                  ['Validation', item.validator],
-                ].map(([label, value]) => (
-                  <Badge key={label} label={`${label} : ${value}`} tone="neutral" />
-                ))}
-              </div>
-            </div>
-          </Carte>
-          <Carte
-            title="Fichier HBS du modèle"
-            description="Téléchargez le fichier, modifiez-le dans votre éditeur, puis importez la nouvelle version. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
-          >
-            <div className={layout.stack}>
-              <div className={css.file}>
-                <Badge label="HBS" tone="marine" />
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={layout.strong}>{item.fileName}</span>
-                  <span className={layout.hint}>
-                    v{item.version} · {item.fileSize} · importé le {item.date} par {fullName(item.author)}
-                  </span>
-                </span>
-                <Bouton variant="secondary" size="sm" icon="download" label="Télécharger" onPress={download} />
-              </div>
-              {/* Sent at once, never listed: what the API finds in it is shown under the zone. */}
-              {item.canImport && item.status !== 'WAITING' && (!item.pending || errors.length > 0) && (
-                <DepotFichiers
-                  label={`Déposez le fichier .hbs ${item.pending ? 'corrigé' : 'modifié'} ici`}
-                  hint="HBS en UTF-8, 500 Ko maximum, sans script ni ressource externe"
-                  accept={accepted}
-                  maxMb={0.5}
-                  files={[]}
-                  onChange={(files) => void importFile(files[0])}
-                />
-              )}
-              {fileError && <Alerte tone="danger" text={fileError} />}
-              {item.pending && (
-                <div className={layout.stack} role="status">
-                  <div className={layout.between}>
-                    <span className={layout.strong}>
-                      {errors.length > 0
-                        ? `Import refusé : ${errors.length} erreur${errors.length > 1 ? 's' : ''} à corriger`
-                        : warnings.length > 0
-                          ? 'Fichier conforme, alertes à valider'
-                          : 'Fichier conforme, prêt à être soumis'}
-                    </span>
-                    <span className={layout.hint}>{item.pending.fileName}</span>
-                  </div>
-                  <ul className={css.checks}>
-                    {item.pending.checks.map((check) => (
-                      <li key={check.label + check.detail}>
-                        <Icone
-                          icon={check.level === 'OK' ? 'check' : check.level === 'WARNING' ? 'alert' : 'x'}
-                          size={16}
-                          color={`var(--${{ OK: 'success', WARNING: 'warning', ERROR: 'danger' }[check.level]}-fg)`}
-                        />
-                        <span className={layout.text}>
-                          <span>
-                            {check.level === 'WARNING' && 'Alerte : '}
-                            {check.level === 'ERROR' && 'Erreur : '}
-                            {check.label}
-                          </span>
-                          {check.detail && <span className={layout.hint}>{check.detail}</span>}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {warnings.length > 0 && errors.length === 0 && item.status !== 'WAITING' && (
-                    <Case label="J’ai vérifié ces alertes et je les accepte" checked={acknowledged} onToggle={setAcknowledged} />
-                  )}
-                </div>
-              )}
-              {item.canImport && (item.pending || item.status === 'RESTORED') && item.status !== 'WAITING' && (
-                <div className={layout.inline}>
-                  {errors.length === 0 && (
-                    <Bouton size="sm" label="Soumettre pour validation" disabled={warnings.length > 0 && !acknowledged} onPress={submit} />
-                  )}
-                  <Bouton variant="secondary" size="sm" label="Annuler l’import" onPress={() => void cancelImport()} />
-                </div>
-              )}
-              <div className={layout.between}>
-                <span className={layout.hint}>Champs utilisés dans ce modèle ({used.length})</span>
-                <Bouton variant="link" size="sm" label="Liste complète des champs de fusion" href="/parametres/champs-de-fusion" />
-              </div>
-              <div className={layout.chips}>
-                {used.map((code) => (
-                  <span key={code} className={css.code} title={values[code] && withCentsMark(values[code])}>{`{{${code}}}`}</span>
-                ))}
-              </div>
-            </div>
-          </Carte>
-          <Carte
-            title="Mentions imposées"
-            description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} ${blocksOf(item).length > 1 ? 'Blocs à placer dans le fichier' : 'Bloc à placer dans le fichier'} : ${blocksOf(
-              item,
+      {editing ? (
+        <TemplateEditor
+          name={item.name}
+          initial={item.pending?.source ?? item.source}
+          current={item.source}
+          currentVersion={item.version}
+          fields={insertables(item)}
+          draftKey={[path, sampleId, highlight]}
+          draft={(source) => api(templateDraft, `${path}/draft`, { method: 'POST', body: { source, sample: sampleId, highlight } })}
+          preview={(answer) =>
+            answer?.render ? (
+              <RenduModele item={item} data={answer.render} sampleId={sampleId} highlight={highlight} title="Aperçu du texte en cours" />
+            ) : (
+              <EtatListe kind="loading" compact count={2} />
             )
-              .map((code) => `{{> ${code}}}`)
-              .join(' et ')}`}
-            footer="Textes validés par le cabinet."
-          >
-            <ul className={layout.body}>
-              {MANDATORY[kind].map((text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-          </Carte>
-          <Carte title="Historique des versions" padding="none">
-            <ol className={layout.list}>
-              {item.versions.map((version) => (
-                <li key={version.number}>
-                  <span className={layout.strong}>v{version.number}</span>
+          }
+          previewTools={previewTools}
+          start={editing.start}
+          onSave={saveEdited}
+          onClose={() => setEditing(null)}
+        />
+      ) : (
+        <div className={css.columns}>
+          <div className={layout.stack}>
+            <Carte title="Modèle">
+              <div className={layout.stack}>
+                <div className={layout.form}>
+                  <ChampChoix
+                    label="Modèle à modifier"
+                    value={item.id}
+                    options={(list.data?.items ?? [item]).map((entry) => ({ value: entry.id, label: entry.name }))}
+                    onChange={(value) => value && void navigate(`/parametres/modeles/${value}`)}
+                  />
+                  <Champ label="Nom affiché dans l’application" value={item.name} readOnly />
+                </div>
+                <div className={layout.chips}>
+                  {[
+                    ['Type', item.channel],
+                    ['Catégorie', item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'],
+                    ['Version en service', `v${item.version} du ${item.date}`],
+                    ['Validation', item.validator],
+                  ].map(([label, value]) => (
+                    <Badge key={label} label={`${label} : ${value}`} tone="neutral" />
+                  ))}
+                </div>
+              </div>
+            </Carte>
+            <Carte
+              title="Fichier HBS du modèle"
+              description="Modifiez le fichier dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez-le, modifiez-le dans votre éditeur, puis importez la nouvelle version. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
+            >
+              <div className={layout.stack}>
+                <div className={css.file}>
+                  <Badge label="HBS" tone="marine" />
                   <span className={`${layout.text} ${layout.grow}`}>
-                    <span>{version.what}</span>
-                    <span className={layout.hint}>{version.who}</span>
+                    <span className={layout.strong}>{item.fileName}</span>
+                    <span className={layout.hint}>
+                      v{item.version} · {item.fileSize} · importé le {item.date} par {fullName(item.author)}
+                    </span>
                   </span>
-                  <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
-                  {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
-                    <Bouton
-                      variant="ghost"
-                      size="sm"
-                      label="Restaurer"
-                      ariaLabel={`Restaurer : v${version.number}`}
-                      onPress={() =>
-                        void change(`${path}/restore`, { body: { version: version.number } }).then(() =>
-                          toast({
-                            message: `Version ${version.number} copiée dans un nouveau brouillon.`,
-                            undo: () => void change(`${path}/import`, { method: 'DELETE' }),
-                          }),
-                        )
-                      }
-                    />
-                  )}
-                </li>
-              ))}
-            </ol>
-          </Carte>
+                  <Bouton variant="secondary" size="sm" icon="download" label="Télécharger" onPress={download} />
+                  {editable && !item.pending && <Bouton size="sm" icon="edit" label="Modifier dans l’espace" onPress={() => edit()} />}
+                </div>
+                {/* Sent at once, never listed: what the API finds in it is shown under the zone. */}
+                {item.canImport && item.status !== 'WAITING' && (!item.pending || errors.length > 0) && (
+                  <DepotFichiers
+                    label={`Déposez le fichier .hbs ${item.pending ? 'corrigé' : 'modifié'} ici`}
+                    hint="HBS en UTF-8, 500 Ko maximum, sans script ni ressource externe"
+                    accept={accepted}
+                    maxMb={0.5}
+                    files={[]}
+                    onChange={(files) => void importFile(files[0])}
+                  />
+                )}
+                {fileError && <Alerte tone="danger" text={fileError} />}
+                {item.pending && (
+                  <div className={layout.stack} role="status">
+                    <div className={layout.between}>
+                      <span className={layout.strong}>
+                        {errors.length > 0
+                          ? `Import refusé : ${errors.length} erreur${errors.length > 1 ? 's' : ''} à corriger`
+                          : warnings.length > 0
+                            ? 'Fichier conforme, alertes à valider'
+                            : 'Fichier conforme, prêt à être soumis'}
+                      </span>
+                      <span className={layout.hint}>{item.pending.fileName}</span>
+                    </div>
+                    <ChecksList checks={item.pending.checks} onLine={editable ? edit : undefined} />
+                    {warnings.length > 0 && errors.length === 0 && item.status !== 'WAITING' && (
+                      <Case label="J’ai vérifié ces alertes et je les accepte" checked={acknowledged} onToggle={setAcknowledged} />
+                    )}
+                  </div>
+                )}
+                {item.canImport && (item.pending || item.status === 'RESTORED') && item.status !== 'WAITING' && (
+                  <div className={layout.inline}>
+                    {errors.length === 0 && (
+                      <Bouton size="sm" label="Soumettre pour validation" disabled={warnings.length > 0 && !acknowledged} onPress={submit} />
+                    )}
+                    {item.pending && (
+                      <Bouton
+                        variant={errors.length > 0 ? 'primary' : 'secondary'}
+                        size="sm"
+                        icon="edit"
+                        label={errors.length > 0 ? 'Corriger dans l’espace' : 'Modifier dans l’espace'}
+                        onPress={() => {
+                          const first = errors.find((check) => checkLine(check) !== null);
+                          edit(first ? checkLine(first) : null, first ? partsOf(first) : []);
+                        }}
+                      />
+                    )}
+                    {item.pending && <Bouton variant="secondary" size="sm" label="Voir les changements" onPress={() => compare(item.pending!.source)} />}
+                    <Bouton variant="secondary" size="sm" label="Annuler l’import" onPress={() => void cancelImport()} />
+                  </div>
+                )}
+                <div className={layout.between}>
+                  <span className={layout.hint}>Champs utilisés dans ce modèle ({used.length})</span>
+                  <Bouton variant="link" size="sm" label="Liste complète des champs de fusion" href="/parametres/champs-de-fusion" />
+                </div>
+                <div className={layout.chips}>
+                  {used.map((code) => (
+                    <span key={code} className={css.code} title={values[code] && withCentsMark(values[code])}>{`{{${code}}}`}</span>
+                  ))}
+                </div>
+              </div>
+            </Carte>
+            <Carte
+              title="Mentions imposées"
+              description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} ${blocksOf(item).length > 1 ? 'Blocs à placer dans le fichier' : 'Bloc à placer dans le fichier'} : ${blocksOf(
+                item,
+              )
+                .map((code) => `{{> ${code}}}`)
+                .join(' et ')}`}
+              footer="Textes validés par le cabinet."
+            >
+              <ul className={layout.body}>
+                {MANDATORY[kind].map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            </Carte>
+            <Carte title="Historique des versions" padding="none">
+              <ol className={layout.list}>
+                {item.versions.map((version) => (
+                  <li key={version.number}>
+                    <span className={layout.strong}>v{version.number}</span>
+                    <span className={`${layout.text} ${layout.grow}`}>
+                      <span>{version.what}</span>
+                      <span className={layout.hint}>{version.who}</span>
+                    </span>
+                    <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                    {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
+                      <Bouton
+                        variant="ghost"
+                        size="sm"
+                        label="Restaurer"
+                        ariaLabel={`Restaurer : v${version.number}`}
+                        onPress={() =>
+                          void change(`${path}/restore`, { body: { version: version.number } }).then(() =>
+                            toast({
+                              message: `Version ${version.number} copiée dans un nouveau brouillon.`,
+                              undo: () => void change(`${path}/import`, { method: 'DELETE' }),
+                            }),
+                          )
+                        }
+                      />
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </Carte>
+          </div>
+          <section aria-labelledby="apercu-titre" className={layout.stack}>
+            <div className={layout.between}>
+              <h2 id="apercu-titre" className={css.previewTitle}>
+                Aperçu
+              </h2>
+              {previewTools}
+            </div>
+            <div className={css.paper}>
+              <Apercu
+                item={item}
+                version={item.pending?.accepted ? 'pending' : 'current'}
+                sampleId={sample?.id ?? ''}
+                highlight={highlight}
+                title={item.pending?.accepted ? 'Aperçu du fichier importé' : 'Aperçu du modèle'}
+              />
+            </div>
+            <div className={layout.inline}>
+              {item.pending?.accepted && (
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  label="Comparer à la version en service"
+                  onPress={() =>
+                    openWindow({
+                      id: `modele-${item.id}`,
+                      title: `${item.name}, version ${item.version} en service`,
+                      content: (
+                        <div className={css.paper}>
+                          <Apercu
+                            item={item}
+                            version="current"
+                            sampleId={sample?.id ?? ''}
+                            highlight={highlight}
+                            title={`${item.name}, version ${item.version} en service`}
+                          />
+                        </div>
+                      ),
+                    })
+                  }
+                />
+              )}
+              <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" loading={previewing} onPress={() => void previewPdf()} />
+              {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && (
+                <Bouton variant="secondary" size="sm" label="M’envoyer un test" onPress={test} soon={soon('template-tests')} />
+              )}
+            </div>
+          </section>
         </div>
-        <section aria-labelledby="apercu-titre" className={layout.stack}>
-          <div className={layout.between}>
-            <h2 id="apercu-titre" className={css.previewTitle}>
-              Aperçu
-            </h2>
-            <span className={layout.inline}>
-              <Champ
-                label="Dossier utilisé pour l’aperçu"
-                hideLabel
-                type="select"
-                value={sampleId}
-                options={item.samples.map((entry) => ({ value: entry.id, label: entry.label }))}
-                onChange={setSampleId}
-              />
-              <Interrupteur checked={highlight} label="Repérer les champs" labelPosition="end" size="sm" onToggle={setHighlight} />
-            </span>
-          </div>
-          <div className={css.paper}>
-            <Apercu
-              item={item}
-              version={item.pending?.accepted ? 'pending' : 'current'}
-              sampleId={sample?.id ?? ''}
-              highlight={highlight}
-              title={item.pending?.accepted ? 'Aperçu du fichier importé' : 'Aperçu du modèle'}
-            />
-          </div>
-          <div className={layout.inline}>
-            {item.pending?.accepted && (
-              <Bouton
-                variant="secondary"
-                size="sm"
-                label="Comparer à la version en service"
-                onPress={() =>
-                  openWindow({
-                    id: `modele-${item.id}`,
-                    title: `${item.name}, version ${item.version} en service`,
-                    content: (
-                      <div className={css.paper}>
-                        <Apercu
-                          item={item}
-                          version="current"
-                          sampleId={sample?.id ?? ''}
-                          highlight={highlight}
-                          title={`${item.name}, version ${item.version} en service`}
-                        />
-                      </div>
-                    ),
-                  })
-                }
-              />
-            )}
-            <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" loading={previewing} onPress={() => void previewPdf()} />
-            {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && (
-              <Bouton variant="secondary" size="sm" label="M’envoyer un test" onPress={test} soon={soon('template-tests')} />
-            )}
-          </div>
-        </section>
-      </div>
+      )}
     </>
   );
 }
@@ -538,6 +603,23 @@ function Apercu({
     ) : (
       <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
     );
+  return <RenduModele item={item} data={data} sampleId={sampleId} highlight={highlight} title={title} />;
+}
+
+/** A template rendered by the API (its version in service, a file waiting, or the text of the editor of the espace). */
+function RenduModele({
+  item,
+  data,
+  sampleId,
+  highlight,
+  title,
+}: {
+  item: TemplateDetail;
+  data: TemplateRender;
+  sampleId: string;
+  highlight: boolean;
+  title: string;
+}) {
   const sample = item.samples.find((entry) => entry.id === sampleId) ?? item.samples[0];
   const text = data.segments.map((segment) => segment.text).join('');
   const measured = measureSms(text);

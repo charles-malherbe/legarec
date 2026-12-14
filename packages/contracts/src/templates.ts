@@ -4,7 +4,14 @@ export const templateKind = z.enum(['LETTER', 'EMAIL', 'SMS', 'INVOICE', 'CONTRA
 export const templateStatus = z.enum(['PUBLISHED', 'IMPORTED', 'RESTORED', 'WAITING']);
 export const templateCheck = z.object({ level: z.enum(['OK', 'WARNING', 'ERROR']), label: z.string(), detail: z.string() });
 export type TemplateCheck = z.infer<typeof templateCheck>;
-export const templateImport = z.object({ fileName: z.string(), accepted: z.boolean(), checks: z.array(templateCheck) });
+/** The line a check names (« Champ inconnu, ligne 43 »), to lead the editor of the espace to it; null when it names none. */
+export const checkLine = (check: { label: string }): number | null => {
+  const found = /, ligne (\d+)$/u.exec(check.label)?.[1];
+  return found ? Number(found) : null;
+};
+
+/** The file imported and waiting, its checks, and its text (14/12/2026): corrected in the editor of the espace, compared with the version in service. */
+export const templateImport = z.object({ fileName: z.string(), accepted: z.boolean(), checks: z.array(templateCheck), source: z.string() });
 export type TemplateImport = z.infer<typeof templateImport>;
 export const templateSummary = z.object({
   id: z.string(),
@@ -102,6 +109,12 @@ export const templateRender = z.object({
   incomplete: z.boolean(),
 });
 export type TemplateRender = z.infer<typeof templateRender>;
+/**
+ * `POST /templates/:id/draft` (14/12/2026): the text being written in the editor of the espace, checked as an import is and,
+ * once accepted, rendered as the preview; nothing is kept. Saved, it is imported, checked again and validated as any file.
+ */
+export const templateDraft = z.object({ accepted: z.boolean(), checks: z.array(templateCheck), render: templateRender.nullable() });
+export type TemplateDraft = z.infer<typeof templateDraft>;
 
 /** 500 KB, as announced on the import screen. */
 export const TEMPLATE_MAX_BYTES = 500_000;

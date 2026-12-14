@@ -4,6 +4,7 @@ import {
   type Role,
   type TemplateCheck,
   type TemplateDetail,
+  type TemplateDraft,
   type TemplateRender,
   type templateRenderQuery,
   type templatesData,
@@ -25,7 +26,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { z } from 'zod';
 import { emailConfigOf, firmIncomplete } from '../../emails/config';
 import { CONFIG, type Config } from '../../platform/config/config';
-import { Database } from '../../platform/database/database';
+import { Database, type Transaction } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
 import { PLACEHOLDER } from '../../platform/pdf/pdf';
 import { Outbox } from '../../platform/queue/outbox';
@@ -74,6 +75,12 @@ export const shortened = (checks: TemplateCheck[]): TemplateCheck[] =>
           detail: 'Les premiers sont montrés : corrigez-les, puis importez de nouveau le fichier.',
         },
       ];
+
+/** Whoever imports templates, asked of PostgreSQL itself: the guard reads the session, the database the account (« liar »). */
+export async function mustImport(tx: Transaction): Promise<void> {
+  const [asked] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
+  if (asked?.role !== 'DIRECTOR' && asked?.role !== 'COLLECTION_MANAGER') throw forbidden();
+}
 
 /** Templates of the firm: the catalogue, then the versions published here. PostgreSQL decides who changes what. */
 @Injectable()
@@ -195,6 +202,7 @@ export class TemplatesService {
             fileName: pending.fileName,
             accepted: pending.accepted,
             checks: pending.checks as TemplateCheck[],
+            source: pending.source,
           }
         : null,
       fileName: `${slug(item.name)}-v${version}.hbs`,
@@ -235,7 +243,33 @@ export class TemplatesService {
     const item = await this.item(id);
     const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
     if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
-    const source = await this.sourceOfVersion(item, version);
+    return this.renderSource(item, await this.sourceOfVersion(item, version), index, highlight);
+  }
+
+  /**
+   * The editor of the espace (14/12/2026): the text being written, checked as an import is (`checkTemplate`, the same
+   * report), then rendered as the preview once accepted, with the example chosen. Nothing is kept: saved, it is imported, and
+   * checked and validated as any file. A text the example cannot fill keeps its report, without a preview.
+   */
+  async draft(id: string, source: string, sample: string, highlight: boolean): Promise<TemplateDraft> {
+    await mustImport(this.database.tx);
+    const item = await this.item(id);
+    if (Buffer.byteLength(source) > TEMPLATE_MAX_BYTES) throw new ApiError(413, 'FILE_TOO_LARGE');
+    const index = TEMPLATE_SAMPLES.findIndex((entry) => entry.id === sample);
+    if (index < 0) throw new ApiError(422, 'UNKNOWN_SAMPLE');
+    const report = checkTemplate({ ...item, block: blockOf(item) }, source);
+    let render: TemplateRender | null = null;
+    if (report.accepted)
+      try {
+        render = await this.renderSource(item, source, index, highlight);
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+      }
+    return { accepted: report.accepted, checks: shortened(report.checks), render };
+  }
+
+  /** A source filled with an example of the preview and the values of the firm, as it leaves. */
+  private async renderSource(item: StoredTemplate, source: string, index: number, highlight: boolean): Promise<TemplateRender> {
     const settings = await SettingValues.read(this.database.tx);
     if (item.kind === 'INVOICE' || item.kind === 'CONTRACT') {
       let html: string;
@@ -346,9 +380,7 @@ export class TemplatesService {
    */
   async test(id: string): Promise<void> {
     const { tx } = this.database;
-    // Whoever imports templates, asked of PostgreSQL itself.
-    const [asked] = await tx.$queryRaw<{ role: string | null }[]>`SELECT app.staff_role()::text AS role`;
-    if (asked?.role !== 'DIRECTOR' && asked?.role !== 'COLLECTION_MANAGER') throw forbidden();
+    await mustImport(tx);
     const served = await servedTemplate(tx, id);
     if (!served) throw notFound();
     if (served.item.kind === 'SMS') {

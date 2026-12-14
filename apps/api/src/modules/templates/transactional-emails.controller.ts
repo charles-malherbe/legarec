@@ -1,6 +1,7 @@
 import {
   REQUEST_BODIES,
   transactionalEmailDetail,
+  transactionalEmailDraft,
   transactionalEmailPreview,
   transactionalEmailPreviewQuery,
   transactionalEmailsData,
@@ -11,7 +12,9 @@ import type { z } from 'zod';
 import { AnyStaff, Staff, StaffOrOfficeDelegate } from '../../platform/access/access';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import type { StaffActor } from '../cases/cases.service';
+import { DRAFTS } from './templates.controller';
 import { TransactionalEmailsService } from './transactional-emails.service';
 
 const bodies = REQUEST_BODIES.staff;
@@ -28,7 +31,10 @@ const Edits = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
 @ApiTags('templates')
 @Controller('staff/transactional-emails')
 export class TransactionalEmailsController {
-  constructor(@Inject(TransactionalEmailsService) private readonly emails: TransactionalEmailsService) {}
+  constructor(
+    @Inject(TransactionalEmailsService) private readonly emails: TransactionalEmailsService,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+  ) {}
 
   @Get()
   @AnyStaff()
@@ -51,6 +57,19 @@ export class TransactionalEmailsController {
   @ApiOkResponse({ standardSchema: transactionalEmailDetail })
   detail(@Param('id') id: string) {
     return this.emails.detail(currentActor() as StaffActor, id);
+  }
+
+  /** The editor of the espace (14/12/2026): the text being written, checked as an import and rendered once accepted, nothing kept. */
+  @Post(':id/draft')
+  @Edits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: transactionalEmailDraft })
+  async draft(
+    @Param('id') id: string,
+    @Body({ schema: bodies['POST /transactional-emails/:id/draft'] }) { source }: In<'POST /transactional-emails/:id/draft'>,
+  ) {
+    await this.limits.take(DRAFTS, (currentActor() as StaffActor).userId);
+    return this.emails.draft(id, source);
   }
 
   @Post(':id/import')

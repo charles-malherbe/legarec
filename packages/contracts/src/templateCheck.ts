@@ -42,13 +42,97 @@ function distance(a: string, b: string): number {
   }
   return row[b.length]!;
 }
-/** A guess only for a code of a sensible length: the distance costs the product of both lengths. */
-const closest = (code: string) =>
+/** The closest of some codes to a code mistyped, when one is near enough; a guess only for a code of a sensible length, as the distance costs the product of both lengths. */
+export const closestOf = (code: string, codes: readonly string[]) =>
   code.length > 60
     ? undefined
-    : MERGE_FIELD_CODES.map((item) => ({ item, score: distance(code, item) }))
+    : codes
+        .map((item) => ({ item, score: distance(code, item) }))
         .filter((entry) => entry.score <= 4)
         .sort((a, b) => a.score - b.score)[0]?.item;
+const closest = (code: string) => closestOf(code, MERGE_FIELD_CODES);
+
+/**
+ * A syntax error of Handlebars, said in French with its line and what to do (14/12/2026): the message of the parser is in
+ * English and names tokens (« Expecting 'ID', got 'EOF' ») nobody of the firm reads.
+ */
+export function syntaxError(error: unknown, what = 'des champs'): { label: string; detail: string } {
+  const message = error instanceof Error ? error.message : '';
+  const line = /on line (\d+)/u.exec(message)?.[1] ?? / - (\d+):\d+$/u.exec(message)?.[1];
+  const label = `Syntaxe ${what} incorrecte${line ? `, ligne ${line}` : ''}`;
+  const mismatch = /^(\S+) doesn't match (\S+)/u.exec(message);
+  if (mismatch)
+    return {
+      label,
+      detail: `{{#${mismatch[1]}}} est fermé par {{/${mismatch[2]}}} : chaque bloc se ferme par son nom, {{#if …}} par {{/if}}, {{#each …}} par {{/each}}, {{#unless …}} par {{/unless}}.`,
+    };
+  if (/got 'EOF'/u.test(message))
+    return {
+      label,
+      detail:
+        'Le fichier se termine avant la fin d’un champ ou d’un bloc : vérifiez que chaque {{#if}}, {{#each}} ou {{#unless}} a son {{/…}}, et que chaque champ se termine par }}.',
+    };
+  return {
+    label,
+    detail: 'Une accolade manque ou est en trop près de cette ligne : un champ s’écrit {{nom.du_champ}}, une condition {{#if nom.du_champ}} … {{/if}}.',
+  };
+}
+
+/**
+ * What a construct refused by the grammar of the HTML is, and how to correct it (14/12/2026): the label says the kind of
+ * problem, the detail what was found and what is accepted in its place. The grammar itself is unchanged.
+ */
+export function htmlProblem(found: string): { label: string; detail: string } {
+  if (found.startsWith('<!--')) return { label: 'Commentaire HTML', detail: 'Un commentaire s’écrit {{!-- … --}}, jamais <!-- … -->.' };
+  const tag = /^<\/?([a-z][a-z0-9]*)/iu.exec(found)?.[1]?.toLowerCase();
+  if (tag && TAGS.has(tag))
+    return {
+      label: 'Balise mal écrite',
+      detail: `${found} : chaque attribut s’écrit nom="valeur", entre guillemets droits, sans champ ni accolade au milieu d’un nom.`,
+    };
+  if (found.startsWith('<') || found === 'balise HTML')
+    return {
+      label: 'Script, formulaire ou ressource externe',
+      detail: `Élément non autorisé : ${found}. Retirez cette balise : un modèle ne contient ni script, ni formulaire, ni cadre, ni objet extérieur.`,
+    };
+  if (found.startsWith('attribut ') && found.endsWith(' répété'))
+    return { label: 'Attribut répété', detail: `L’${found.replace(' répété', '')} est écrit deux fois dans la même balise : gardez-en un.` };
+  if (found.startsWith('attribut '))
+    return {
+      label: 'Attribut non autorisé',
+      detail: `L’${found} n’est pas permis : retirez-le. Une balise accepte style, class, id, align, width, height, colspan, alt, title, et href ou src pour un lien ou une image.`,
+    };
+  if (found.startsWith('href '))
+    return {
+      label: 'Script, formulaire ou ressource externe',
+      detail: `Lien non autorisé : ${found.slice(5)}. Un lien mène à une page de legarec.fr, à une adresse e-mail @legarec.fr ou à un numéro (tel:).`,
+    };
+  if (found.startsWith('src '))
+    return {
+      label: 'Script, formulaire ou ressource externe',
+      detail: `Image non autorisée : ${found.slice(4)}. Une image vient de https://media.legarec.fr/ ; aucune autre adresse n’est chargée.`,
+    };
+  if (found.startsWith('meta '))
+    return {
+      label: 'Attribut non autorisé',
+      detail: `Balise meta non autorisée : ${found.slice(5)}. Seules celles du jeu de caractères, de la largeur et des couleurs sont permises.`,
+    };
+  if (found.startsWith('valeur de '))
+    return { label: 'Attribut non autorisé', detail: `La ${found} contient un « & » ou un caractère réservé : écrivez la valeur en clair.` };
+  if (found.startsWith('couleur illisible') || found.startsWith('bgcolor '))
+    return {
+      label: 'Couleur illisible',
+      detail: `${found.replace(/^couleur illisible /u, 'Couleur ')} : le texte doit rester lisible sur son fond ; choisissez une couleur plus foncée, ou un fond plus clair.`,
+    };
+  if (found.startsWith('champ ou bloc dans '))
+    return { label: 'Champ mal placé', detail: `Un champ ou un bloc ne s’écrit pas dans ${found.slice(19)} : sortez-le de cette balise.` };
+  if (found.endsWith(' non fermé')) return { label: 'Balise mal écrite', detail: `${found} : ajoutez la balise fermante.` };
+  if (found === '<title>') return { label: 'Balise mal écrite', detail: 'Le titre contient une balise : il ne contient que du texte.' };
+  return {
+    label: 'Style non autorisé',
+    detail: `${found} : seules les règles courantes sont permises (marges, bordures, polices, couleurs, tailles, alignements), sans url(), sans valeur négative ni taille minuscule.`,
+  };
+}
 
 /** Marks a block boundary, a comment or a partial in the scanned text. */
 const BLOCK = '\uE001';
@@ -222,7 +306,8 @@ export function checkTemplate(
   try {
     program = Handlebars.parseWithoutProcessing(source);
   } catch (error) {
-    fail('Syntaxe des champs incorrecte', error instanceof Error ? (error.message.split('\n')[0] ?? '') : '');
+    const problem = syntaxError(error);
+    fail(problem.label, problem.detail);
     return result(fields);
   }
   /**
@@ -231,10 +316,24 @@ export function checkTemplate(
    */
   const knownField = (expression: hbs.AST.Expression, line: number, shown: string, list: string | null): string | null => {
     const path = expression as hbs.AST.PathExpression;
+    // `{{@root.dossier.reference}}` (14/12/2026): a field of the document named from inside a loop, checked as written outside it.
+    const rooted = path.type === 'PathExpression' && path.data && path.depth === 0 && path.parts[0] === 'root' && path.parts.length > 1;
+    if (rooted) {
+      const code = path.parts.slice(1).join('.');
+      if (!MERGE_FIELD_CODES.includes(code) || ITEM_FIELDS.has(code)) {
+        const guess = closest(code);
+        fail(`Champ inconnu, ligne ${line}`, `{{${path.original}}}${guess ? ` : vouliez-vous dire {{@root.${guess}}} ?` : ' : ce champ n’existe pas'}`);
+        return null;
+      }
+      return knownField({ ...path, data: false, parts: path.parts.slice(1), original: code } as hbs.AST.PathExpression, line, shown, null);
+    }
     const plain = path.type === 'PathExpression' && !path.data && path.depth === 0;
     if (plain && list && (LIST_FIELDS[list] ?? []).includes(path.original)) return path.original;
     if (plain && list && MERGE_FIELD_CODES.includes(path.original)) {
-      fail(`Champ hors de la liste, ligne ${line}`, `Entre {{#each ${list}}} et {{/each}}, seuls ${asCode(LIST_FIELDS[list] ?? [])} sont permis`);
+      fail(
+        `Champ hors de la liste, ligne ${line}`,
+        `Entre {{#each ${list}}} et {{/each}}, seuls ${asCode(LIST_FIELDS[list] ?? [])} sont permis : pour {{${path.original}}}, écrivez {{@root.${path.original}}}, ou placez-le hors de la boucle`,
+      );
       return null;
     }
     if (plain && !list && ITEM_FIELDS.has(path.original)) {
@@ -245,7 +344,10 @@ export function checkTemplate(
     if (!plain || !MERGE_FIELD_CODES.includes(path.original)) {
       const code = path.type === 'PathExpression' ? path.original : shown;
       const guess = closest(code);
-      fail(`Champ inconnu, ligne ${line}`, `{{${code}}}${guess ? ` : vouliez-vous dire {{${guess}}} ?` : ''}`);
+      fail(
+        `Champ inconnu, ligne ${line}`,
+        `{{${code}}}${guess ? ` : vouliez-vous dire {{${guess}}} ?` : ' : ce champ n’existe pas ; la liste des champs est dans Paramètres › Champs de fusion'}`,
+      );
       return null;
     }
     if (path.original === ACCESS_CODE && template.kind !== 'LETTER') {
@@ -337,8 +439,10 @@ export function checkTemplate(
   }
 
   const problem = sms ? (/<[a-z!/]/iu.test(html) ? { index: html.search(/<[a-z!/]/iu), found: 'balise HTML' } : null) : scanHtml(html);
-  if (problem) fail(`Script, formulaire ou ressource externe, ligne ${lineOf(html, problem.index)}`, `Élément non autorisé : ${problem.found}`);
-  else pass('Aucun script, formulaire ni ressource externe');
+  if (problem) {
+    const said = htmlProblem(problem.found);
+    fail(`${said.label}, ligne ${lineOf(html, problem.index)}`, said.detail);
+  } else pass('Aucun script, formulaire ni ressource externe');
 
   if (template.isReminder) {
     const missing = FIRST_LETTER.filter((code) => !always.has(code));

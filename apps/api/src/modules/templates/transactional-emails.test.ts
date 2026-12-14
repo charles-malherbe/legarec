@@ -4,6 +4,7 @@ import {
   SECURITY_EMAILS,
   TRANSACTIONAL_EMAILS,
   transactionalEmailDetail,
+  transactionalEmailDraft,
   transactionalEmailPreview,
   transactionalEmailsData,
 } from '@legarec/contracts';
@@ -200,5 +201,26 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     expect((await detail('manager', 'receipt')).status).toBe('PUBLISHED');
     expect((await act('manager', 'POST', '/receipt/import', { source: 'x'.repeat(500_001), fileName: 'gros.hbs' })).status).toBe(413);
     expect((await act('manager', 'POST', '/inconnu/import', { source: kit, fileName: 'x.hbs' })).status).toBe(404);
+  });
+
+  it('checks and previews the text of the editor, keeps nothing, and never for an e-mail of security (14/12/2026)', async () => {
+    const kit = (await detail('manager', 'payment-plan-decision')).source;
+    const draft = async (as: string, id: string, source: string) => {
+      const answer = await act(as, 'POST', `/${id}/draft`, { source });
+      return { status: answer.status, body: answer.status === 200 ? transactionalEmailDraft.parse(answer.body) : null };
+    };
+    // A field of the e-mail inside the loop over the installments: said how to write it, and read once written so.
+    const inLoop = kit.replace('{{number}}', '{{number}} avant le {{case.deadline}}');
+    const refused = await draft('manager', 'payment-plan-decision', inLoop);
+    expect(refused.body).toMatchObject({ accepted: false, preview: null });
+    expect(refused.body?.checks[0]?.detail).toContain('{{@root.case.deadline}}');
+    const rooted = await draft('manager', 'payment-plan-decision', inLoop.replace('{{case.deadline}}', '{{@root.case.deadline}}'));
+    expect(rooted.body?.accepted).toBe(true);
+    expect(rooted.body?.preview?.html).toContain(' avant le ');
+    expect(rooted.body?.preview?.html).not.toContain('{{');
+    expect((await detail('manager', 'payment-plan-decision')).pending).toBeNull();
+    expect((await draft('officerA', 'payment-plan-decision', kit)).status).toBe(403);
+    expect((await draft('manager', SECURITY_EMAILS[0], kit)).status).toBe(409);
+    expect((await draft('manager', 'payment-plan-decision', 'x'.repeat(500_001))).status).toBe(413);
   });
 });
